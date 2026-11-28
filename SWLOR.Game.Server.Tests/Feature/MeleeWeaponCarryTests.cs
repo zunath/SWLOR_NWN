@@ -68,6 +68,35 @@ public class MeleeWeaponCarryTests
     }
 
     [Test]
+    public void RemovingLastWeaponClearsCarryAliasesAndActiveFlag()
+    {
+        var mappings = new Dictionary<string, string> { ["1hreadyr"] = "untouched" };
+        var active = false;
+        void Replace(string source, string destination)
+        {
+            if (destination.Length == 0) mappings.Remove(source);
+            else mappings[source] = destination;
+        }
+
+        MeleeWeaponCarry.ApplyMappings(true, active, Replace, value => active = value);
+        active.Should().BeTrue();
+        mappings["plpause1"].Should().Be(NamedAnimationPlayback.NoHoldName);
+        MeleeWeaponCarry.ApplyMappings(false, active, Replace, value => active = value);
+        active.Should().BeFalse();
+        mappings.Keys.Should().Equal("1hreadyr");
+    }
+
+    [Test]
+    public void NativeUnequipAfterIsRegistered()
+    {
+        var scripts = typeof(MeleeWeaponCarry).GetMethod(nameof(MeleeWeaponCarry.OnNativeUnequipAfter))!
+            .GetCustomAttributes(typeof(NWNEventHandler), false)
+            .Cast<NWNEventHandler>()
+            .Select(attribute => attribute.Script);
+        scripts.Should().Contain(ScriptName.OnItemUnequipAfter);
+    }
+
+    [Test]
     public void LoginResolvesCarryBeforeKatarAndPistolMappings()
     {
         var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);

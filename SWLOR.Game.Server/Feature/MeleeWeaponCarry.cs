@@ -35,6 +35,9 @@ public static class MeleeWeaponCarry
     [NWNEventHandler(ScriptName.OnSWLORItemEquipValidBefore)]
     public static void OnEquipBefore()
     {
+        // Invalidate the outgoing pose before installing the incoming hold mappings.
+        // One handler owns both operations, so native handler order cannot reverse them.
+        NamedAnimation.OnEquipmentChanging();
         if ((InventorySlot)Convert.ToInt32(EventsPlugin.GetEventData("SLOT")) != InventorySlot.RightHand) return;
         var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
         Apply(OBJECT_SELF, UsesLoweredCarry(item, (int)GetCreatureSize(OBJECT_SELF)));
@@ -51,7 +54,19 @@ public static class MeleeWeaponCarry
     public static void OnEquip() => Synchronize(GetPCItemLastEquippedBy());
 
     [NWNEventHandler(ScriptName.OnModuleUnequip)]
-    public static void OnUnequip() => Synchronize(GetPCItemLastUnequippedBy());
+    public static void OnUnequip() => SynchronizeAfterUnequip(GetPCItemLastUnequippedBy());
+
+    [NWNEventHandler(ScriptName.OnItemUnequipAfter)]
+    public static void OnNativeUnequipAfter() => SynchronizeAfterUnequip(OBJECT_SELF);
+
+    private static void SynchronizeAfterUnequip(uint creature)
+    {
+        if (!GetIsObjectValid(creature)) return;
+        Synchronize(creature);
+        // Native inventory drag can report the old slot during the event. Re-read
+        // current equipment after the transition instead of retaining the old flag.
+        AssignCommand(GetModule(), () => DelayCommand(0.1f, () => Synchronize(creature)));
+    }
 
     public static void Synchronize(uint creature)
     {
@@ -60,9 +75,16 @@ public static class MeleeWeaponCarry
 
     private static void Apply(uint creature, bool enabled)
     {
-        if (!enabled && !GetLocalBool(creature, Active)) return;
+        ApplyMappings(enabled, GetLocalBool(creature, Active),
+            (source, replacement) => ReplaceObjectAnimation(creature, source, replacement),
+            active => SetLocalBool(creature, Active, active));
+    }
+
+    public static void ApplyMappings(bool enabled, bool wasEnabled, Action<string, string> replace, Action<bool> setActive)
+    {
+        if (!enabled && !wasEnabled) return;
         foreach (var source in Sources)
-            ReplaceObjectAnimation(creature, source, enabled ? NamedAnimationPlayback.NoHoldName : "");
-        SetLocalBool(creature, Active, enabled);
+            replace(source, enabled ? NamedAnimationPlayback.NoHoldName : "");
+        setActive(enabled);
     }
 }

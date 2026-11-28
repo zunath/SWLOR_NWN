@@ -13,7 +13,7 @@ public class KatarAnimationRemapPlanTests
         KatarAnimationRemapPlan.Pairs.ToDictionary(pair => pair.Source, pair => pair.Replacement);
 
     [Test]
-    public void SwitchingFromKatarToOneHandedBladeGrip_RemovesOnlyRemainingKatarMappings()
+    public void SwitchingFromKatarToDoublehandBlade_RemovesOnlyRemainingKatarMappings()
     {
         const int mode = 1;
         var current = FullRemap();
@@ -32,7 +32,7 @@ public class KatarAnimationRemapPlanTests
     }
 
     [Test]
-    public void SwitchingFromGripToKatarWhileQueued_PreservesSwingUntilRelease()
+    public void SwitchingFromDoublehandToKatarWhileQueued_PreservesSwingUntilRelease()
     {
         var current = new Dictionary<string, string>();
         void Replace(string source, string replacement)

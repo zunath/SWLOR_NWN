@@ -1,6 +1,8 @@
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Feature;
+using SWLOR.Game.Server.Feature.PerkDefinition;
+using SWLOR.Game.Server.Service.PerkService;
 using SWLOR.Game.Server.Service;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
@@ -8,16 +10,23 @@ namespace SWLOR.Game.Server.Tests.Feature;
 
 public class GripTests
 {
-    [TestCase(true)]
-    [TestCase(false)]
-    public void GripPreferenceSurvivesSettingsSerialization(bool enabled)
+    [TestCase(0, 0)]
+    [TestCase(1, 1)]
+    [TestCase(2, 1)]
+    [TestCase(3, 1)]
+    public void DoublehandRankAutomaticallySelectsStyle(int rank, int expected)
     {
-        var settings = new SWLOR.Game.Server.Entity.PlayerSettings { AlternateGripEnabled = enabled };
-        var saved = Newtonsoft.Json.JsonConvert.SerializeObject(settings);
-        Newtonsoft.Json.JsonConvert.DeserializeObject<SWLOR.Game.Server.Entity.PlayerSettings>(saved)!
-            .AlternateGripEnabled.Should().Be(enabled);
-        Newtonsoft.Json.JsonConvert.DeserializeObject<SWLOR.Game.Server.Entity.PlayerSettings>("{}")!
-            .AlternateGripEnabled.Should().BeFalse();
+        Grip.GetMode(rank, BaseItem.Lightsaber, false).Should().Be(expected);
+    }
+
+    [Test]
+    public void DoublehandPurchaseAndRefundTriggerAnimationRefresh()
+    {
+        var definition = new ArmorPerkDefinition().BuildPerks()[PerkType.Doublehand];
+        definition.PurchasedTriggers.Should().ContainSingle()
+            .Which.Method.Name.Should().Be(nameof(Grip.OnDoublehandRankChanged));
+        definition.RefundedTriggers.Should().ContainSingle()
+            .Which.Method.Name.Should().Be(nameof(Grip.OnDoublehandRankChanged));
     }
 
     [TestCase(BaseItem.Lightsaber, 1)]
@@ -42,29 +51,10 @@ public class GripTests
     [TestCase(BaseItem.PowerGlove, 0)]
     public void OnlyOneHandedBladesReceiveTwoHandedStyle(BaseItem weapon, int expected)
     {
-        Grip.GetMode(true, weapon, false).Should().Be(expected);
-        Grip.GetMode(false, weapon, false).Should().Be(0);
-        Grip.GetMode(true, weapon, true).Should().Be(0);
-        Grip.GetMode(true, null, false).Should().Be(0);
-    }
-
-    [TestCase(BaseItem.Lightsaber, false, true)]
-    [TestCase(BaseItem.Electroblade, false, true)]
-    [TestCase(BaseItem.Katar, false, false)]
-    [TestCase(BaseItem.Dagger, false, false)]
-    [TestCase(BaseItem.Katar, true, false)]
-    [TestCase(BaseItem.Dagger, true, false)]
-    [TestCase(BaseItem.Lightsaber, true, false)]
-    [TestCase(BaseItem.GreatSword, false, false)]
-    public void GripCommandRejectsUnsupportedOrOccupiedHands(BaseItem mainHand, bool hasOffhand, bool canToggle)
-    {
-        Grip.CanToggleForEquipment(mainHand, hasOffhand).Should().Be(canToggle);
-    }
-
-    [Test]
-    public void GripCommandRejectsEmptyHand()
-    {
-        Grip.CanToggleForEquipment(null, false).Should().BeFalse();
+        Grip.GetMode(1, weapon, false).Should().Be(expected);
+        Grip.GetMode(0, weapon, false).Should().Be(0);
+        Grip.GetMode(1, weapon, true).Should().Be(0);
+        Grip.GetMode(1, null, false).Should().Be(0);
     }
 
     [Test]

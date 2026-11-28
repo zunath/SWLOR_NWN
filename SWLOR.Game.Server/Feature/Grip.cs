@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
-using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Service;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -10,50 +9,28 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 namespace SWLOR.Game.Server.Feature;
 
 /// <summary>
-/// Cosmetic toggle for one-handed blades using two-handed combat animations.
-/// It does not change weapon classification, damage, equipment or ability rules.
+/// Automatically maps eligible one-handed melee combat animations to the stock two-handed clips
+/// when Doublehand is owned and the offhand is empty. This is purely cosmetic: it does not
+/// change weapon classification, damage, equipment rules or perk behavior.
 /// </summary>
 public static class Grip
 {
-    private const string EnabledVariable = "DOUBLEHAND_ENABLED";
     private const string ModeVariable = "DOUBLEHAND_MODE";
 
     public static void Initialize(uint player)
     {
         if (!GetIsPC(player) || GetIsDM(player)) return;
-        var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
-        SetLocalBool(player, EnabledVariable, dbPlayer?.Settings?.AlternateGripEnabled ?? false);
         Refresh(player, true);
     }
 
-    public static void Toggle(uint player)
-    {
-        if (!GetIsPC(player) || GetIsDead(player)) return;
-        var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
-        if (dbPlayer == null) return;
-        var right = GetItemInSlot(InventorySlot.RightHand, player);
-        var left = GetItemInSlot(InventorySlot.LeftHand, player);
-        if (!CanToggleForEquipment(
-                GetIsObjectValid(right) ? GetBaseItemType(right) : null,
-                GetIsObjectValid(left) && left != right))
-        {
-            SendMessageToPC(player, "Grip requires a supported one-handed blade and an empty offhand. Katars and daggers are not supported.");
-            return;
-        }
-        var enabled = !GetLocalBool(player, EnabledVariable);
-        dbPlayer.Settings ??= new PlayerSettings();
-        dbPlayer.Settings.AlternateGripEnabled = enabled;
-        DB.Set(dbPlayer);
-        SetLocalBool(player, EnabledVariable, enabled);
-        Refresh(player, true);
-        SendMessageToPC(player, enabled ? "Alternate grip enabled: one-handed blades use two-handed combat animations. Keep the offhand empty." : "Alternate grip disabled.");
-    }
+    /// <summary>Refresh the mapping immediately after buying or refunding Doublehand.</summary>
+    public static void OnDoublehandRankChanged(uint creature) => Refresh(creature, true);
 
     [NWNEventHandler(ScriptName.OnModuleRespawn)]
     public static void OnRespawn() => Refresh(GetLastRespawnButtonPresser(), true);
 
     /// <summary>
-    /// Syncs the selected grip on login, equipment changes and queued attack release.
+    /// Syncs the Doublehand style on login, equipment changes and queued attack release.
     /// Only swing aliases owned by an active queued ability are deferred.
     /// No activation/deactivation animation is played.
     /// </summary>
@@ -62,7 +39,12 @@ public static class Grip
         if (!GetIsObjectValid(creature)) return;
         var right = GetItemInSlot(InventorySlot.RightHand, creature);
         var left = GetItemInSlot(InventorySlot.LeftHand, creature);
-        var desired = GetMode(GetLocalBool(creature, EnabledVariable),
+        // Ordinary NPC perk lookup defaults to the maximum rank. Only use it for PCs;
+        // a non-PC must explicitly possess the Doublehand trait to receive this style.
+        var doublehandLevel = GetIsPC(creature) && !GetIsDM(creature) && !GetIsDMPossessed(creature)
+            ? Perk.GetPerkLevel(creature, PerkType.Doublehand)
+            : GetHasFeat(FeatType.DoublehandTrait, creature) ? 1 : 0;
+        var desired = GetMode(doublehandLevel,
             GetIsObjectValid(right) ? GetBaseItemType(right) : null,
             GetIsObjectValid(left) && left != right);
         var applied = GetLocalInt(creature, ModeVariable);
@@ -76,16 +58,9 @@ public static class Grip
         SetLocalInt(creature, ModeVariable, desired);
     }
 
-    /// <summary>
-    /// The command only accepts eligible one-handed weapons with an empty offhand.
-    /// Unsupported weapons (including katars and daggers) cannot toggle the saved preference.
-    /// </summary>
-    public static bool CanToggleForEquipment(BaseItem? rightHand, bool hasOffhand) =>
-        GetMode(true, rightHand, hasOffhand) == 1;
-
-    /// <summary>Only eligible one-handed blades can use the alternate two-handed combat style.</summary>
-    public static int GetMode(bool enabled, BaseItem? rightHand, bool hasOffhand) =>
-        !enabled || hasOffhand ? 0 : rightHand switch
+    /// <summary>Only Doublehand I-III with an eligible one-handed blade and empty offhand enables 2H.</summary>
+    public static int GetMode(int doublehandLevel, BaseItem? rightHand, bool hasOffhand) =>
+        doublehandLevel <= 0 || hasOffhand ? 0 : rightHand switch
         {
             BaseItem.Lightsaber or BaseItem.Electroblade or
             BaseItem.Longsword or BaseItem.BastardSword or BaseItem.Katana or

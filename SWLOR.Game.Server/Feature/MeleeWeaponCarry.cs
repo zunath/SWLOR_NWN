@@ -1,3 +1,4 @@
+using System;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AnimationService;
@@ -22,6 +23,9 @@ public static class MeleeWeaponCarry
 
     public static bool UsesLoweredCarry(AnimationWeaponGrip grip, string resref) =>
         (grip is AnimationWeaponGrip.TwoHanded or AnimationWeaponGrip.Polearm) &&
+        // The violin bow is a right-hand polearm, but is not itself a playable instrument.
+        // Keep its native carrying layer so the bow aligns with either violin in the left hand.
+        !string.Equals(resref, "violin_bow", StringComparison.OrdinalIgnoreCase) &&
         !PerformanceInstrumentCatalog.TryGetFamily(resref, out _);
 
     public static string RestoreMapping(uint creature, string source, string replacement) =>

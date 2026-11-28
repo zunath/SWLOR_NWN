@@ -21,6 +21,26 @@ public class MeleeWeaponCarryTests
         MeleeWeaponCarry.UsesLoweredCarry(AnimationWeaponGrip.Polearm, resref).Should().BeFalse();
     }
 
+    [TestCase("violin_m")]
+    [TestCase("violin_f")]
+    public void EquippedViolinAndRightHandBowKeepNativeCarry(string violinResref)
+    {
+        // Both violin models occupy the offhand and pair with the right-hand
+        // polearm-classified violin_bow. Neither prop should receive sw_nohold.
+        PerformanceInstrumentCatalog.TryGetFamily(violinResref, out var family).Should().BeTrue();
+        PerformanceInstrumentCatalog.RequiresBow(family).Should().BeTrue();
+        MeleeWeaponCarry.UsesLoweredCarry(AnimationWeaponGrip.Polearm, violinResref).Should().BeFalse();
+        MeleeWeaponCarry.UsesLoweredCarry(AnimationWeaponGrip.Polearm, "violin_bow").Should().BeFalse();
+    }
+
+    [TestCase("violin_bow")]
+    [TestCase("VIOLIN_BOW")]
+    public void ViolinBowIsExcludedEvenThoughItIsNotInPlayableInstrumentCatalog(string bowResref)
+    {
+        PerformanceInstrumentCatalog.TryGetFamily(bowResref, out _).Should().BeFalse();
+        MeleeWeaponCarry.UsesLoweredCarry(AnimationWeaponGrip.Polearm, bowResref).Should().BeFalse();
+    }
+
     [TestCase(AnimationWeaponGrip.TwoHanded)]
     [TestCase(AnimationWeaponGrip.Polearm)]
     public void MeleeWeaponsUseLoweredCarry(AnimationWeaponGrip grip)

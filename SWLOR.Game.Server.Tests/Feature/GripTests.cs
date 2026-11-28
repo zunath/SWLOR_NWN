@@ -32,10 +32,10 @@ public class GripTests
     [TestCase(BaseItem.Lightsaber, 1)]
     [TestCase(BaseItem.Longsword, 1)]
     [TestCase(BaseItem.Electroblade, 1)]
-    [TestCase(BaseItem.BastardSword, 1)]
-    [TestCase(BaseItem.Katana, 1)]
-    [TestCase(BaseItem.Scimitar, 1)]
-    [TestCase(BaseItem.BattleAxe, 1)]
+    [TestCase(BaseItem.BastardSword, 0)]
+    [TestCase(BaseItem.Katana, 0)]
+    [TestCase(BaseItem.Scimitar, 0)]
+    [TestCase(BaseItem.BattleAxe, 0)]
     [TestCase(BaseItem.Saberstaff, 0)]
     [TestCase(BaseItem.TwinElectroBlade, 0)]
     [TestCase(BaseItem.GreatSword, 0)]
@@ -49,7 +49,7 @@ public class GripTests
     [TestCase(BaseItem.Dagger, 0)]
     [TestCase(BaseItem.Katar, 0)]
     [TestCase(BaseItem.PowerGlove, 0)]
-    public void OnlyOneHandedBladesReceiveTwoHandedStyle(BaseItem weapon, int expected)
+    public void OnlySupportedOneHandedBladesReceiveTwoHandedStyle(BaseItem weapon, int expected)
     {
         Grip.GetMode(1, weapon, false).Should().Be(expected);
         Grip.GetMode(0, weapon, false).Should().Be(0);

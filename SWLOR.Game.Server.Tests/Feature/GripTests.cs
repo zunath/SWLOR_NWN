@@ -1,8 +1,10 @@
+using System.IO;
+using System.Linq;
 using FluentAssertions;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using SWLOR.Game.Server.Feature;
-using SWLOR.Game.Server.Feature.PerkDefinition;
-using SWLOR.Game.Server.Service.PerkService;
 using SWLOR.Game.Server.Service;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
@@ -22,11 +24,37 @@ public class GripTests
     [Test]
     public void DoublehandPurchaseAndRefundTriggerAnimationRefresh()
     {
-        var definition = new ArmorPerkDefinition().BuildPerks()[PerkType.Doublehand];
-        definition.PurchasedTriggers.Should().ContainSingle()
-            .Which.Method.Name.Should().Be(nameof(Grip.OnDoublehandRankChanged));
-        definition.RefundedTriggers.Should().ContainSingle()
-            .Which.Method.Name.Should().Be(nameof(Grip.OnDoublehandRankChanged));
+        // BuildPerks resolves feat icons via the native engine. Verify the actual
+        // registration wiring without initializing NWN.Core in the unit test.
+        const string path = "SWLOR.Game.Server/Feature/PerkDefinition/ArmorPerkDefinition.cs";
+        for (var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+             directory != null; directory = directory.Parent)
+        {
+            var file = Path.Combine(directory.FullName, path);
+            if (!File.Exists(file)) continue;
+
+            var source = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetCompilationUnitRoot();
+            var build = source.DescendantNodes().OfType<MethodDeclarationSyntax>()
+                .Single(method => method.Identifier.Text == "BuildPerks");
+            build.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                .Should().ContainSingle(call => call.Expression.ToString() == "Doublehand");
+
+            var definition = source.DescendantNodes().OfType<MethodDeclarationSyntax>()
+                .Single(method => method.Identifier.Text == "Doublehand");
+            var calls = definition.DescendantNodes().OfType<InvocationExpressionSyntax>().ToArray();
+            calls.Should().ContainSingle(call => call.Expression.ToString() == "_builder.Create" &&
+                call.ArgumentList.Arguments.Any(argument => argument.Expression.ToString() == "PerkType.Doublehand"));
+            foreach (var trigger in new[] { "TriggerPurchase", "TriggerRefund" })
+            {
+                var registration = calls.Single(call =>
+                    call.Expression is MemberAccessExpressionSyntax member && member.Name.Identifier.Text == trigger);
+                registration.ArgumentList.Arguments.Should().ContainSingle()
+                    .Which.Expression.ToString().Should().Be("Grip." + nameof(Grip.OnDoublehandRankChanged));
+            }
+            return;
+        }
+
+        Assert.Fail("Could not locate ArmorPerkDefinition.cs to verify Doublehand trigger wiring.");
     }
 
     [TestCase(BaseItem.Lightsaber, 1)]

@@ -69,13 +69,13 @@ public static class Grip
 
     public static IReadOnlyList<string> CombatSuffixes { get; } = Array.AsReadOnly(
         new[] { "slashl", "slashr", "slasho", "stab", "closeh", "closel", "reach",
-            "readyl", "readyr" });
+            "readyl", "readyr", "parryl", "parryr" });
 
     private static readonly string[] OneHandedAnimationSources = { "1h", "2w" };
 
     /// <summary>
-    /// Changes ready and ordinary attack clips from 1h/2w to the corresponding
-    /// stock 2h animation, but leaves native 1h/2w parries untouched.
+    /// Changes ready, parry and ordinary attack clips from 1h/2w to the corresponding
+    /// stock 2h animation.
     /// Disabling removes only the owned mappings; it never touches dodges,
     /// plpause1, weapon holds, emotes or actual two-handed weapon styles.
     /// </summary>

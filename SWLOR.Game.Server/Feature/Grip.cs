@@ -70,14 +70,15 @@ public static class Grip
 
     public static IReadOnlyList<string> CombatSuffixes { get; } = Array.AsReadOnly(
         new[] { "slashl", "slashr", "slasho", "stab", "closeh", "closel", "reach",
-            "readyl", "readyr", "parryl", "parryr" });
+            "readyl", "readyr" });
 
     private static readonly string[] OneHandedAnimationSources = { "1h", "2w" };
 
     /// <summary>
-    /// Changes ready, parry and auto-attack clips from 1h/2w to the corresponding
-    /// 2h animation. Disabling removes only those mappings; it never touches
-    /// dodges, plpause1, weapon holds, emotes or actual two-handed weapon styles.
+    /// Changes ready and ordinary attack clips from 1h/2w to the corresponding
+    /// stock 2h animation, but leaves native 1h/2w parries untouched.
+    /// Disabling removes only the owned mappings; it never touches dodges,
+    /// plpause1, weapon holds, emotes or actual two-handed weapon styles.
     /// </summary>
     public static void ApplyTransition(int desired, int applied, bool forceRefresh, Action<string, string> replace)
     {

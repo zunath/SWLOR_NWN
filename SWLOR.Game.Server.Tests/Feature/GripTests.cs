@@ -82,12 +82,49 @@ public class GripTests
         mappings["plpause1"].Should().Be("native_hold");
         mappings["xbowr"].Should().Be("native_rifle");
         mappings["plslashl"].Should().Be("original_polearm");
+        // Defensive parries stay native even when Doublehand changes ready and attacks.
+        foreach (var source in new[] { "1h", "2w" })
+        {
+            mappings.Should().NotContainKey(source + "parryl");
+            mappings.Should().NotContainKey(source + "parryr");
+        }
         mappings.Values.Should().NotContain(value => mappings.ContainsKey(value));
 
         Grip.ApplyTransition(0, 1, false, Replace);
         mappings.Should().HaveCount(4);
         mappings["dodges"].Should().Be("custom_dodge");
         mappings["plpause1"].Should().Be("native_hold");
+    }
+
+    [Test]
+    public void SwitchingToDoublehandPreservesBothNativeParriesAndExistingOwners()
+    {
+        var mappings = new Dictionary<string, string>
+        {
+            ["1hparryl"] = "existing_parry_owner",
+            ["1hparryr"] = "existing_other_parry",
+            ["2wparryl"] = "existing_dual_parry"
+        };
+
+        void Replace(string source, string destination)
+        {
+            if (destination.Length == 0) mappings.Remove(source);
+            else mappings[source] = destination;
+        }
+
+        Grip.ApplyTransition(1, 0, false, Replace);
+        mappings["1hreadyr"].Should().Be("2hreadyr");
+        mappings["1hslashl"].Should().Be("2hslashl");
+        mappings["1hparryl"].Should().Be("existing_parry_owner");
+        mappings["1hparryr"].Should().Be("existing_other_parry");
+        mappings["2wparryl"].Should().Be("existing_dual_parry");
+        mappings.Should().NotContainKey("2wparryr");
+
+        Grip.ApplyTransition(0, 1, false, Replace);
+        mappings.Should().HaveCount(3);
+        mappings["1hparryl"].Should().Be("existing_parry_owner");
+        mappings["1hparryr"].Should().Be("existing_other_parry");
+        mappings["2wparryl"].Should().Be("existing_dual_parry");
     }
 
     [Test]
@@ -113,7 +150,8 @@ public class GripTests
         Grip.ApplyTransition(1, 0, true, Replace);
         mappings["1hslashl"].Should().Be("2hslashl");
         mappings["2wstab"].Should().Be("2hstab");
-        mappings["1hparryr"].Should().Be("2hparryr");
+        mappings.Should().NotContainKey("1hparryr");
+        mappings.Should().NotContainKey("2wparryl");
     }
 
     [Test]
@@ -121,8 +159,8 @@ public class GripTests
     {
         var mappings = new Dictionary<string, string>();
         Grip.ApplyTransition(1, 1, true, (source, destination) => mappings[source] = destination);
-        mappings.Should().HaveCount(22);
+        mappings.Should().HaveCount(18);
         mappings.Keys.Should().OnlyContain(source => source.StartsWith("1h") || source.StartsWith("2w"));
-        mappings.Keys.Should().NotContain(source => source == "dodges" || source == "plpause1");
+        mappings.Keys.Should().NotContain(source => source == "dodges" || source == "plpause1" || source.EndsWith("parryl") || source.EndsWith("parryr"));
     }
 }

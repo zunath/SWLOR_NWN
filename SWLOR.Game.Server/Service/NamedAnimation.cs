@@ -130,7 +130,7 @@ public static class NamedAnimation
     public static void ClearOnDeath(uint creature) => Playback.ClearOnDeath(creature);
 
     /// <summary>Stops restricted and weapon-held poses before equipment changes, preserving the ability's cast/channel and queued actions.</summary>
-    [NWNEventHandler(ScriptName.OnSWLORItemEquipValidBefore)]
+    // Equip-before is routed through MeleeWeaponCarry.OnEquipBefore so cleanup runs first.
     [NWNEventHandler(ScriptName.OnItemUnequipBefore)]
     public static void OnEquipmentChanging()
     {

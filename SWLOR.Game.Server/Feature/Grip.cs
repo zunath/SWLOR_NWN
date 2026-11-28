@@ -63,8 +63,7 @@ public static class Grip
         doublehandLevel <= 0 || hasOffhand ? 0 : rightHand switch
         {
             BaseItem.Lightsaber or BaseItem.Electroblade or
-            BaseItem.Longsword or BaseItem.BastardSword or BaseItem.Katana or
-            BaseItem.Scimitar or BaseItem.BattleAxe => 1,
+            BaseItem.Longsword => 1,
             _ => 0
         };
 

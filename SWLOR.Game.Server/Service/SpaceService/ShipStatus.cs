@@ -17,6 +17,14 @@ namespace SWLOR.Game.Server.Service.SpaceService
             public DateTime RecastStartedAt { get; set; }
             public int ModuleBonus { get; set; }
 
+            public bool IsRecasting(DateTime now) => RecastTime > now;
+
+            public void StartRecast(DateTime start, DateTime end)
+            {
+                RecastStartedAt = start;
+                RecastTime = end;
+            }
+
             /// <summary>The component traits the module item carried when it was installed (plan section 14). Null when none.</summary>
             public List<ShipComponentTraitType> Traits { get; set; }
 
@@ -45,6 +53,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
         }
 
         public string ItemTag { get; set; }
+        public DateTime WeaponFiringUntil { get; set; }
 
         /// <summary>The pilot block of a preset space NPC ship. Null for player ships and legacy NPC ships.</summary>
         public ShipNpcPilot NpcPilot { get; set; }
@@ -52,6 +61,9 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// <summary>Whether this is a preset space NPC ship (its values come from the preset, not from a level term).</summary>
         [JsonIgnore]
         public bool IsPresetNpc => NpcPilot != null;
+
+        [JsonIgnore]
+        public ShipHullEntry PlayerHull => IsPresetNpc ? null : Space.FindShipDetail(ItemTag)?.Hull;
 
         /// <summary>
         /// RequiresSkill ranks on the ship's deed item when it was registered. Null when it had none.
@@ -160,6 +172,12 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// (<see cref="ShipTimedStrengthRules"/>).
         /// </summary>
         public Dictionary<int, DateTime> IonWebs { get; set; } = new();
+
+        /// <summary>Eclipse evasion penalties keyed by their Ion Web's slow strength, so cleansing removes the matching effect.</summary>
+        public Dictionary<int, (int Penalty, DateTime Until)> EvasionWebs { get; set; } = new();
+
+        public int GetWebEvasionPenalty(DateTime now) =>
+            EvasionWebs?.Values.Where(web => web.Until > now).Select(web => web.Penalty).DefaultIfEmpty().Max() ?? 0;
 
         /// <summary>Whether an Interdictor holds the ship right now.</summary>
         public bool IsInterdicted(DateTime now) => now < InterdictedUntil;

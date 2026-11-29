@@ -8,6 +8,19 @@ namespace SWLOR.Game.Server.Service
 {
     public static partial class Space
     {
+        internal static void StartAbilityWeaponRecast(uint ship, ShipStatus status, int slot,
+            ShipStatus.ShipStatusModule module, ShipModuleDetail detail)
+        {
+            var start = DateTime.UtcNow;
+            var seconds = detail.CalculateRecastAction(ship, status, module.ModuleBonus);
+            module.StartRecast(start, start.AddSeconds(seconds));
+            if (GetIsPC(ship))
+            {
+                SaveShipStatus(ship, status);
+                RefreshSlotVisuals(ship, status, slot);
+            }
+        }
+
         /// <summary>Pairs fitted high, mid and low modules with their slot number and independent feat and recast slots.</summary>
         private static IEnumerable<(int SlotNumber, ShipModuleFeat Feat, ShipStatus.ShipStatusModule Module)> ModuleRecastSlots(ShipStatus status)
         {

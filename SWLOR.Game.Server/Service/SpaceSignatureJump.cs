@@ -284,7 +284,7 @@ namespace SWLOR.Game.Server.Service
             SaveShipStatus(player, status);
             _lastSensorSweep[player] = now;
 
-            var range = SensorSweepRules.Range(launcher);
+            var range = SpaceCombatMath.ScaleByPercent(SensorSweepRules.Range(launcher), status.PlayerHull?.SweepRangePercent ?? 0);
             var contacts = new List<SensorSweepContact>();
             foreach (var ship in ObjectSnapshot.InShape(Shape.Sphere, range, GetLocation(player), false, ObjectType.Creature))
             {

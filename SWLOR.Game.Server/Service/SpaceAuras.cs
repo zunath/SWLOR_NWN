@@ -65,8 +65,16 @@ namespace SWLOR.Game.Server.Service
             var extra = _rangeBonuses.Sum(bonus => bonus(ship));
             return SpaceRadii.GetCommandRange(
                 Stat.GetStatAdjustment(SpaceCrew.GetAbilityUser(ship), StatType.LeadershipCommandRadiusBonusMeters),
-                extra);
+                extra + (Space.GetShipStatus(ship)?.PlayerHull?.CommandRangeMeters ?? 0));
         }
+
+        internal static float GetAuraRange(uint ship, ShipHullEntry hull) =>
+            GetCommandRange(ship) * (1 + (hull?.CommandRangePercent ?? 0) / 100f);
+
+        internal static int ApplyHullStrength(uint source, int value) =>
+            Space.IsShipInSpace(source)
+                ? SpaceCombatMath.ScaleByPercent(value, Space.GetShipStatus(source)?.PlayerHull?.AuraStrengthPercent ?? 0)
+                : value;
 
         /// <summary>
         /// Switches an aura on for a commander's ship. The aura reaches party ships within command range, and the
@@ -153,6 +161,7 @@ namespace SWLOR.Game.Server.Service
         /// <summary>Gives every aura its status to the ships in range and takes it from the ships that left.</summary>
         public static void Refresh()
         {
+            Space.RefreshHullAuras();
             foreach (var source in _auras.Keys.ToList())
             {
                 if (!_auras.TryGetValue(source, out var auras))
@@ -196,7 +205,7 @@ namespace SWLOR.Game.Server.Service
             foreach (var ship in SpaceAuraRules.LostCopies(aura.Recipients, x => StatusEffect.HasStatusEffect(x, aura.StatusEffect, source)))
                 aura.Recipients.Remove(ship);
 
-            var inRange = Party.GetAllPartyMembersWithinRange(source, GetCommandRange(source))
+            var inRange = Party.GetAllPartyMembersWithinRange(source, GetAuraRange(source, Space.GetShipStatus(source)?.PlayerHull))
                 .Where(x => Space.IsShipInSpace(x) && !GetIsDead(x) && (aura.TargetsSelf || x != source) &&
                             (x == source || !Space.IsShipHostile(source, x)));
 
@@ -246,10 +255,10 @@ namespace SWLOR.Game.Server.Service
         private static int GetAuraStrength(uint ship, Type statusEffect, (int Base, int Maximum) scale)
         {
             var commander = GetCommander(ship, statusEffect);
-            return SpaceAuraRules.Strength(
+            return ApplyHullStrength(ship, SpaceAuraRules.Strength(
                 scale,
                 AbilityEffectScaling.GetScalingProgress(GetAbilityScore(commander, AbilityType.Social)),
-                SpaceCommand.GetCommanderLeadershipBonusPercent(commander));
+                SpaceCommand.GetCommanderLeadershipBonusPercent(commander)));
         }
 
         /// <summary>Whose stats a ship's copy of an aura carries: the aura's recorded user, otherwise the ship.</summary>

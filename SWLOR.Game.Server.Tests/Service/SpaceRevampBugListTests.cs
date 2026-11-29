@@ -134,8 +134,8 @@ public class SpaceRevampBugListTests
         var loop = area.IndexOf("foreach (var ship in targets)", StringComparison.Ordinal);
         pick.Should().BeGreaterThan(0);
         loop.Should().BeGreaterThan(pick);
-        area.Should().Contain("FireFrom(activator, status, weapon, ship, shipStatus, bonusDmg, options, ammo, consumeAmmo: !spentAmmo)");
-        source.Should().Contain("FireFrom(activator, status, weapon, target, targetStatus, bonusDmg, options, LauncherAmmo(activator, weapon), consumeAmmo: true)");
+        area.Should().Contain("FireFrom(activator, status, weapon, ship, shipStatus, bonusDmg, options, ammo, firstShot: !spentAmmo)");
+        source.Should().Contain("FireFrom(activator, status, weapon, target, targetStatus, bonusDmg, options, ammo, firstShot: i == 0)");
     }
 
     [Test]

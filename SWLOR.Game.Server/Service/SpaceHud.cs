@@ -154,7 +154,7 @@ namespace SWLOR.Game.Server.Service
             stats.CriticalRate = Space.GetShipCriticalRate(player, status);
             stats.SpeedMultiplier = ShipAfterburnerRules.ApplySpeed(
                 ShipCloakRules.ApplySpeed(stats.SpeedMultiplier, Space.GetCloakSpeedMultiplier(player)),
-                Space.GetAfterburnerPercent(status));
+                Space.GetAfterburnerPercent(status)) * (1 + Space.GetHullAura(player).Speed / 100.0);
             stats.CloakText = Space.GetCloakStatusText(player, status);
             stats.IncursionText = Space.GetIncursionStatusText(player);
             stats.RiftRunText = Space.GetRiftRunStatusText(player);

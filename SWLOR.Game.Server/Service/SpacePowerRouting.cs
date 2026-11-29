@@ -92,7 +92,7 @@ namespace SWLOR.Game.Server.Service
                     ShipCloakRules.ApplySpeed(
                         PowerRoutingRules.ApplySpeed(status.SpeedMultiplier, status.PowerRouting, status.PowerRoutingBonusPercent),
                         GetCloakSpeedMultiplier(pilot)),
-                    GetAfterburnerPercent(status)));
+                    GetAfterburnerPercent(status)) * (1 + GetHullAura(pilot).Speed / 100f));
             Stat.ApplyCreatureMovementRate(pilot);
         }
 

@@ -317,8 +317,8 @@ public class SpaceElectronicWarfareTests
         ReadSource("Service", "SpaceToggles.cs").Should()
             .Contain("ShipToggleRules.TargetsEnemy(detail.Type) && !CanShipAttack(creature, target)")
             .And.Contain("if (IsAfterburnerSlot(status, slotNumber))");
-        ReadSource("Service", "SpacePowerRouting.cs").Should().Contain("GetAfterburnerPercent(status)));");
-        ReadSource("Service", "SpaceHud.cs").Should().Contain("Space.GetAfterburnerPercent(status));");
+        ReadSource("Service", "SpacePowerRouting.cs").Should().Contain("GetAfterburnerPercent(status)) * (1 + GetHullAura(pilot).Speed");
+        ReadSource("Service", "SpaceHud.cs").Should().Contain("Space.GetAfterburnerPercent(status)) * (1 + Space.GetHullAura(player).Speed");
     }
 
     private static string ReadSource(params string[] relativePath)

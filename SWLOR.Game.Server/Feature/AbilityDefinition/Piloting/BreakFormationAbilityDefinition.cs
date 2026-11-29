@@ -51,6 +51,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
 
         private static void Apply(uint activator, int accuracyBase, int accuracyMaximum, int weakenedBase, int weakenedMaximum)
         {
+            var duration = SpaceCommand.ApplyHullOrderDuration(activator, DebuffSeconds);
             var affected = new List<uint>();
             foreach (var ship in SpaceCommand.GetEnemyShipsInRange(activator))
             {
@@ -59,7 +60,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                     ship,
                     new FlashStatusEffect(SpaceCommand.ApplyLeadershipScaling(activator,
                         AbilityEffectScaling.ScaleValueBySourceSocial(activator, accuracyBase, accuracyMaximum))),
-                    DebuffSeconds);
+                    duration);
 
                 if (weakenedBase > 0)
                 {
@@ -68,7 +69,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                         ship,
                         new WeakenedStatusEffect(SpaceCommand.ApplyLeadershipScaling(activator,
                             AbilityEffectScaling.ScaleValueBySourceSocial(activator, weakenedBase, weakenedMaximum))),
-                        DebuffSeconds);
+                        duration);
                 }
 
                 if (!applied)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using SWLOR.Game.Server.Feature.ShipDefinition;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AbilityService;
 using SWLOR.Game.Server.Service.SkillService;
@@ -17,11 +18,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
     public static class PilotingAbilityConfiguration
     {
         /// <summary>
-        /// The longest reach of any launcher module (the Missile Launchers' 50 m). An area ability aimed at a ship
+        /// The longest reach of a 50 m missile launcher after hull bonuses. An area ability aimed at a ship
         /// states it as its range, because an area aimed at an object must declare one; the launcher that fires
         /// still limits what the blast can reach.
         /// </summary>
-        public const float LauncherRange = 50f;
+        public static readonly float LauncherRange = RevampShipCatalog.Hulls.Max(hull => hull.WeaponRange(50f));
 
         /// <summary>
         /// How far a goad reaches: the Armor Provoke's 15 m scaled to space. A goad fires no weapon, so it states
@@ -207,10 +208,10 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
         }
 
         /// <summary>
-        /// The longest command range any ship can reach (the base, Command Presence, a Command Ship's bonus and
-        /// Leadership). A cast aimed at a party ship states a range; its validation checks the real command range.
+        /// The targeting ceiling for a party repair includes a hull's remote repair range bonus.
+        /// Validation checks the actual range of the ship issuing the repair.
         /// </summary>
-        public const float CommandRangeCeiling = 100f;
+        public static readonly float CommandRangeCeiling = RevampShipCatalog.Hulls.Max(hull => hull.RepairRange(100f));
 
         /// <summary>
         /// Sets up a repair of one party ship within command range, the pilot's own included: a support cast with a

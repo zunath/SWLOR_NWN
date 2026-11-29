@@ -51,6 +51,40 @@ namespace SWLOR.Game.Server.Service.SpaceService
         public int ExplosivePercent { get; set; }
         public int CriticalBonus { get; set; }
 
+        public int TorpedoDamagePercent { get; set; }
+        public int ThreatPercent { get; set; }
+        public int RemoteRepairPercent { get; set; }
+        public int RepairRangePercent { get; set; }
+        public int CommandRangePercent { get; set; }
+        public int AuraStrengthPercent { get; set; }
+        public int TorpedoShieldStripPercent { get; set; }
+        public int TorpedoResistanceIgnorePercent { get; set; }
+        public ShipSize PointDefenseSize { get; set; }
+        public int ShieldResistance { get; set; }
+        public int RepairPercent { get; set; }
+        public bool CleanseRepairSlow { get; set; }
+        public int PointDefenseDamagePercent { get; set; }
+        public int AllyDamageReductionPercent { get; set; }
+        public int AllyAuraRange { get; set; }
+        public int CommandRangeMeters { get; set; }
+        public int OrderDurationPercent { get; set; }
+        public int TorpedoCriticalBonus { get; set; }
+        public int CriticalCapacitor { get; set; }
+        public int WebbedTargetDamagePercent { get; set; }
+        public int WebEvasionPenalty { get; set; }
+        public int SweepRangePercent { get; set; }
+        public int IdleShieldRegenPercent { get; set; }
+        public int WeaponRangePercent { get; set; }
+        public int RemoteHullRepairPercent { get; set; }
+        public int AllySpeedPercent { get; set; }
+        public int AllyExplosivePercent { get; set; }
+
+        public float WeaponRange(float meters) => meters * (1 + WeaponRangePercent / 100f);
+        public float RepairRange(float meters) => meters * (1 + RepairRangePercent / 100f);
+
+        public int RepairBonus(bool remote, bool hull) =>
+            RepairPercent + (remote ? RemoteRepairPercent + (hull ? RemoteHullRepairPercent : 0) : 0);
+
         public string Signature { get; set; }
         public bool Store { get; set; }
         public RecipeType RecipeType { get; set; }

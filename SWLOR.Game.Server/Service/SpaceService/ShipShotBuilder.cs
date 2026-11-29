@@ -35,6 +35,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
 
             return new SpaceWeaponShot
             {
+                ModuleFamily = step.Family,
+                CycleSeconds = step.CycleSeconds,
                 Family = step.WeaponFamily,
                 DamageType = step.DamageType,
                 Dmg = Math.Max(1, (int)Math.Round(damage, MidpointRounding.AwayFromZero)),
@@ -56,7 +58,10 @@ namespace SWLOR.Game.Server.Service.SpaceService
         {
             var firingSize = status.Size == ShipSize.Invalid ? ShipSize.Small : status.Size;
             var targetSize = targetStatus?.Size ?? ShipSize.Small;
-            return Build(step, firingSize, targetSize, targetStatus?.Shield ?? 0, status.FindNpcShot(step.Tag));
+            var shot = Build(step, firingSize, targetSize, targetStatus?.Shield ?? 0, status.FindNpcShot(step.Tag));
+            if (step.Family == ShipModuleFamily.PointDefenseTurret && status.PlayerHull is { PointDefenseSize: > ShipSize.Invalid } hull)
+                shot.Size = hull.PointDefenseSize;
+            return shot;
         }
 
         /// <summary>The restored amount of a repairer, injector or aura step on a ship of this size.</summary>

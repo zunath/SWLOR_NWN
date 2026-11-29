@@ -5,7 +5,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
-    public sealed class FragmentationStatusEffect : StatusEffectBase
+    public class FragmentationStatusEffect : StatusEffectBase
     {
         private readonly int _damage;
         private readonly float _frequency;

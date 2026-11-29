@@ -769,13 +769,13 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
         /// Repair Efficiency (plan section 10). Droids add their part first (plan section 27): a Logistics hull's bay
         /// droid, and Damage Control Protocol at the Engineer station.
         /// </summary>
-        public static int ApplyRepairEfficiency(uint repairer, int amount)
+        public static int ApplyRepairEfficiency(uint repairer, int amount, int hullBonus = 0)
         {
             return SpaceCombatMath.ApplyRepairEfficiency(
                 ShipCrewSeats.ScaleByEffectiveness(
                     SpaceCombatMath.ScaleByPercent(amount, Space.GetDroidRepairBonusPercent(repairer)),
                     SpaceCrew.GetFireEffectiveness(repairer)),
-                Stat.GetStatAdjustment(SpaceCrew.GetStatSource(repairer), StatType.SpaceRepairEfficiencyPercentAdjustment));
+                Stat.GetStatAdjustment(SpaceCrew.GetStatSource(repairer), StatType.SpaceRepairEfficiencyPercentAdjustment) + hullBonus);
         }
 
         /// <summary>
@@ -796,6 +796,12 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
             AddSupportCombatPoint(activator, new[] { supported });
         }
 
+        internal static void CleanseRepairSlow(ShipHullEntry hull, uint target, ShipStatus targetStatus)
+        {
+            if (hull?.CleanseRepairSlow == true)
+                Space.RemoveOneShipSlow(target, targetStatus);
+        }
+
         /// <summary>Restores shield to the target ship, or to the activator's own when the target is not a friendly ship.</summary>
         public static void RepairShield(uint activator, ShipStatus activatorStatus, uint target, ShipStatus targetStatus, int amount)
         {
@@ -807,7 +813,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
         public static void RepairHull(uint activator, ShipStatus activatorStatus, uint target, ShipStatus targetStatus, int amount)
         {
             ApplySupport(activator, activatorStatus, target, targetStatus, amount, VisualEffect.Vfx_Imp_Breach,
-                "hull HP", Space.RestoreHull, null, status => status.Hull);
+                "hull HP", Space.RestoreHull, null, status => status.Hull, hullRepair: true);
         }
 
         /// <summary>Spends a fuel capsule to restore capacitor to the target ship, or to the activator's own.</summary>
@@ -834,7 +840,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
             string noun,
             System.Action<uint, ShipStatus, int> restore,
             System.Action beforeEffect,
-            System.Func<ShipStatus, int> pool = null)
+            System.Func<ShipStatus, int> pool = null, bool hullRepair = false)
         {
             if (GetSupportTarget(activator, target) != target)
             {
@@ -856,7 +862,11 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
             // A shield or hull repair (not a capacitor injection) is stronger with Repair Efficiency. Either works at
             // a crew station's effectiveness.
             if (pool != null)
-                amount = ApplyRepairEfficiency(activator, amount);
+            {
+                var hull = activatorStatus.PlayerHull;
+                amount = ApplyRepairEfficiency(activator, amount, hull?.RepairBonus(target != activator, hullRepair) ?? 0);
+                CleanseRepairSlow(hull, target, targetStatus);
+            }
             else
                 amount = ShipCrewSeats.ScaleByEffectiveness(amount, SpaceCrew.GetFireEffectiveness(activator));
 

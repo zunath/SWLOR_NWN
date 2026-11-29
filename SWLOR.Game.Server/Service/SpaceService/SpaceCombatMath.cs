@@ -81,6 +81,13 @@ namespace SWLOR.Game.Server.Service.SpaceService
         public static double ResistanceMultiplier(int resistancePercent) =>
             1.0 - Math.Clamp(resistancePercent, MinimumResistance, MaximumResistance) / 100.0;
 
+        // The shot already includes ordinary resistance. Only the shield portion gets the extra resistance.
+        public static double AdditionalShieldResistanceMultiplier(int resistance, int bonus)
+        {
+            var normal = ResistanceMultiplier(resistance);
+            return bonus > 0 && normal > 0 ? ResistanceMultiplier(resistance + bonus) / normal : 1.0;
+        }
+
         /// <summary>
         /// A target's resistance plus the bonus of its strongest Shield Hardener still cycling
         /// (<see cref="ShipStatus.GetHardenedAmount"/>).
@@ -95,7 +102,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// removed, which leaves out damage beyond the hull's last point.
         /// </summary>
         public static double ApplyToPools(
-            ref double shield, ref double hull, double damage, bool shieldBypass, double shieldDamageMultiplier)
+            ref double shield, ref double hull, double damage, bool shieldBypass, double shieldDamageMultiplier,
+            int extraShieldPercent = 0, double shieldResistanceMultiplier = 1.0)
         {
             if (damage <= 0 || hull <= 0)
                 return 0;
@@ -103,7 +111,9 @@ namespace SWLOR.Game.Server.Service.SpaceService
             if (shieldDamageMultiplier <= 0)
                 shieldDamageMultiplier = 1.0;
 
-            var removed = 0.0;
+            var removed = Math.Min(shield, damage * extraShieldPercent / 100.0);
+            shield -= removed;
+            shieldDamageMultiplier *= shieldResistanceMultiplier;
             var toHull = damage;
             if (!shieldBypass && shield > 0)
             {
@@ -111,7 +121,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 if (shield >= shieldCost)
                 {
                     shield -= shieldCost;
-                    return shieldCost;
+                    return removed + shieldCost;
                 }
 
                 toHull = damage - shield / shieldDamageMultiplier;

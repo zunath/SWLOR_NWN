@@ -1628,7 +1628,7 @@ namespace SWLOR.Game.Server.Service
 
             // Check recast requirements
             var now = DateTime.UtcNow;
-            if (shipModule.RecastTime > now)
+            if (shipModule.IsRecasting(now))
             {
                 SendActivationMessage(user, "That module is not ready.");
                 return;
@@ -2123,6 +2123,7 @@ namespace SWLOR.Game.Server.Service
                 defenderStatus.Evasion,
                 GetPilotScore(defender, defenderStatus, AbilityType.Agility));
 
+            evasion -= defenderStatus.GetWebEvasionPenalty(DateTime.UtcNow);
             evasion += GetNpcLevelBonus(defender, defenderStatus, level => 8 + 2 * level);
 
             return SpaceCombatMath.AdjustRating(
@@ -2183,7 +2184,9 @@ namespace SWLOR.Game.Server.Service
         public static double GetShipShieldRegenPerSecond(uint ship, ShipStatus shipStatus)
         {
             var wil = GetPilotScore(ship, shipStatus, AbilityType.Willpower);
-            return PowerRoutingRules.ApplyShieldRegen(
+            var idleBonus = shipStatus.PlayerHull?.IdleShieldRegenPercent ?? 0;
+            var weaponActive = shipStatus.WeaponFiringUntil > DateTime.UtcNow;
+            return (weaponActive ? 1 : 1 + idleBonus / 100.0) * PowerRoutingRules.ApplyShieldRegen(
                 ShipNpcRules.ShieldRegenPerSecond(shipStatus, shipStatus.GetEffectiveMaxShield(DateTime.UtcNow), wil),
                 shipStatus.PowerRouting,
                 shipStatus.PowerRoutingBonusPercent);
@@ -2258,6 +2261,17 @@ namespace SWLOR.Game.Server.Service
             if (riders.Count > 0)
                 shot = shot.WithBonusDmg(riders.Sum(x => x.BonusDmg));
 
+            var hull = activatorStatus.PlayerHull;
+            if (hull is { IdleShieldRegenPercent: > 0 })
+            {
+                var until = DateTime.UtcNow.AddSeconds(shot.CycleSeconds);
+                if (until > activatorStatus.WeaponFiringUntil)
+                {
+                    activatorStatus.WeaponFiringUntil = until;
+                    SaveShipStatus(activator, activatorStatus);
+                }
+            }
+            var torpedo = shot.ModuleFamily == ShipModuleFamily.TorpedoLauncher;
             var weaponSize = shot.Size ?? NormalizeShipSize(activatorStatus.Size);
             var targetSize = NormalizeShipSize(targetStatus.Size);
 
@@ -2311,6 +2325,8 @@ namespace SWLOR.Game.Server.Service
                 GetShotStatAdjustment(activator, source, StatType.WeaponCriticalRatePercentAdjustment),
                 shot.IsAbility,
                 activatorStatus.CriticalBonus);
+            if (torpedo)
+                criticalRate += hull?.TorpedoCriticalBonus ?? 0;
             result.IsCritical = Random.D100(1) <= SpaceCombatMath.CriticalRate(per, targetVit, shot.Rank, criticalRate);
 
             // A warded ship takes a critical hit as a normal hit that rolls minimum damage.
@@ -2366,6 +2382,14 @@ namespace SWLOR.Game.Server.Service
 
             var bonusPercent = 0;
             activatorStatus.DamageBonusPercent?.TryGetValue(shot.DamageType, out bonusPercent);
+            if (torpedo)
+                bonusPercent += hull?.TorpedoDamagePercent ?? 0;
+            if (shot.ModuleFamily == ShipModuleFamily.PointDefenseTurret)
+                bonusPercent += hull?.PointDefenseDamagePercent ?? 0;
+            if (hull is { WebbedTargetDamagePercent: > 0 } && ShipTimedStrengthRules.Strongest(targetStatus.IonWebs, DateTime.UtcNow) > 0)
+                bonusPercent += hull.WebbedTargetDamagePercent;
+            if (shot.DamageType == CombatDamageType.Explosive)
+                bonusPercent += GetHullAura(activator).Explosive;
             bonusPercent += PowerRoutingRules.WeaponDamagePercent(activatorStatus.PowerRouting);
             // A Wild Space system's modifiers sit on the firing ship (ApplyWildSpaceEnvironment), so every shot the ship
             // fires takes them: the pilot's, a crew member's and a droid's (whose stat source is invalid).
@@ -2378,6 +2402,11 @@ namespace SWLOR.Game.Server.Service
             var resistance = 0;
             targetStatus.Resistances?.TryGetValue(GetShipResistanceType(shot.DamageType), out resistance);
             resistance = SpaceCombatMath.HardenedResistance(resistance, targetStatus.GetHardenedAmount(DateTime.UtcNow));
+
+            var shieldResistance = targetStatus.PlayerHull?.ShieldResistance ?? 0;
+            result.ShieldResistanceMultiplier = SpaceCombatMath.AdditionalShieldResistanceMultiplier(resistance, shieldResistance);
+            if (torpedo && resistance > 0)
+                resistance = SpaceCombatMath.ScaleByPercent(resistance, -(hull?.TorpedoResistanceIgnorePercent ?? 0));
 
             var damage = rolled
                          * SpaceCombatMath.SizeDamageMultiplier(weaponSize, targetSize, shot.IgnoreSizePenalty)
@@ -2405,7 +2434,9 @@ namespace SWLOR.Game.Server.Service
             if (takenPercent != 0)
                 result.Damage = SpaceCombatMath.ApplyDamageTaken(result.Damage, takenPercent);
 
+            result.TorpedoShieldStripPercent = torpedo ? hull?.TorpedoShieldStripPercent ?? 0 : 0;
             result.Enmity = result.Damage;
+            result.CriticalCapacitor = result.IsCritical ? hull?.CriticalCapacitor ?? 0 : 0;
 
             foreach (var rider in riders)
             {
@@ -2481,7 +2512,7 @@ namespace SWLOR.Game.Server.Service
                         target,
                         result.Damage,
                         shot.ShieldBypass,
-                        shot.ShieldDamageMultiplier);
+                        shot.ShieldDamageMultiplier, result.TorpedoShieldStripPercent, result.ShieldResistanceMultiplier);
                     result.ShieldDamage = shieldDamage;
                     result.HullDamage = hullDamage;
 
@@ -2490,6 +2521,11 @@ namespace SWLOR.Game.Server.Service
 
                     if (result.IsCritical)
                     {
+                        if (result.CriticalCapacitor > 0 && GetShipStatus(activator) is { PlayerHull.CriticalCapacitor: > 0 } firingShip)
+                        {
+                            RestoreCapacitor(activator, firingShip, result.CriticalCapacitor);
+                            SaveShipStatus(activator, firingShip);
+                        }
                         Combat.ApplyCriticalHitEffects(
                             activator,
                             target,
@@ -2595,7 +2631,7 @@ namespace SWLOR.Game.Server.Service
             uint target,
             int amount,
             bool shieldBypass,
-            double shieldDamageMultiplier)
+            double shieldDamageMultiplier, int extraShieldPercent = 0, double shieldResistanceMultiplier = 1.0)
         {
             if (amount < 0) return (0, 0);
 
@@ -2610,6 +2646,7 @@ namespace SWLOR.Game.Server.Service
                 return (0, 0);
 
             amount = ApplyPvpDamageRamp(attacker, target, amount);
+            amount = SpaceCombatMath.ScaleByPercent(amount, -GetHullAura(target).Reduction);
 
             // A Wild Space environment makes shields stronger or weaker.
             shieldDamageMultiplier = WildSpaceRules.AdjustShieldDamageMultiplier(
@@ -2623,7 +2660,8 @@ namespace SWLOR.Game.Server.Service
 
             double shield = shieldBefore;
             double hull = hullBefore;
-            SpaceCombatMath.ApplyToPools(ref shield, ref hull, amount, shieldBypass, shieldDamageMultiplier);
+            SpaceCombatMath.ApplyToPools(ref shield, ref hull, amount, shieldBypass, shieldDamageMultiplier,
+                extraShieldPercent, shieldResistanceMultiplier);
 
             // The pools are whole numbers. The shield rounds to the nearest point; the hull rounds down, so damage
             // that spills over a shield always costs at least a point of hull.
@@ -2748,6 +2786,7 @@ namespace SWLOR.Game.Server.Service
                 return;
 
             amount = ApplyPvpDamageRamp(attacker, target, amount);
+            amount = SpaceCombatMath.ScaleByPercent(amount, -GetHullAura(target).Reduction);
 
             // Firing on a convoy or customs patrol turns its group hostile and costs lawful standing.
             Trade.OnShipAttacked(attacker, target);

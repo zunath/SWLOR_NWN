@@ -32,15 +32,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Piloting
                 SpaceWeaponFilter.Energy,
                 (activator, target, _, _) =>
                 {
-                    var first = SpaceAbilities.FireWeapon(activator, target, SpaceWeaponFilter.Energy, bonusDmg);
-                    if (!first.Fired)
+                    var shots = SpaceAbilities.FireWeaponShots(activator, target, SpaceWeaponFilter.Energy, bonusDmg, 2);
+                    if (!shots[0].Fired)
                     {
-                        PilotingAbilityConfiguration.ReportFailure(activator, new[] { first });
+                        PilotingAbilityConfiguration.ReportFailure(activator, shots);
                         return;
                     }
 
-                    var second = SpaceAbilities.FireWeapon(activator, target, SpaceWeaponFilter.Energy, bonusDmg);
-                    if (!first.IsCritical && !second.IsCritical)
+                    if (!shots[0].IsCritical && !shots[1].IsCritical)
                         return;
 
                     var ability = Ability.GetActiveAbilityImpactSummary(activator)?.Ability;

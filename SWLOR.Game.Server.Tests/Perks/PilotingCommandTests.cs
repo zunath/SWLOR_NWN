@@ -377,9 +377,9 @@ public class PilotingCommandTests
         command.Should().Contain("StatType.SpaceMarkTargetDamagePercent");
 
         var actions = ReadServerSource("Feature", "ShipModuleDefinition", "ShipModuleActions.cs");
-        actions.Should().Contain("amount = ApplyRepairEfficiency(activator, amount);");
+        actions.Should().Contain("amount = ApplyRepairEfficiency(activator, amount, hull?.RepairBonus(target != activator, hullRepair) ?? 0);");
         ReadServerSource("Feature", "ShipModuleDefinition", "RevampModuleDefinition.cs")
-            .Should().Contain("ShipModuleActions.ApplyRepairEfficiency(activator, repair)");
+            .Should().Contain("ShipModuleActions.ApplyRepairEfficiency(activator, repair,");
 
         var crew = ReadServerSource("Service", "SpaceService", "SpaceCrew.cs");
         crew.Should().Contain("StatType.SpaceCrewEffectivenessPercentAdjustment");

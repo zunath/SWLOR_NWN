@@ -6487,6 +6487,10 @@ namespace SWLOR.Game.Server.Service.StatService
         [StatType(StatTypeCategory.NonBeneficial, StatTypeAggregation.Maximum)]
         SpaceHostileAbilityUsedEvasionDurationSeconds = 1452,
 
+        /// <summary>Area launcher hits also apply Saturation Strike's independent fragmentation.</summary>
+        [StatType(StatTypeCategory.BeneficialWhenPositive)]
+        SpaceSaturationStrikeZones = 1453,
+
         /// <summary>
         /// Movement speed percent a ship gains after its pilot uses a hostile space ability.
         /// </summary>

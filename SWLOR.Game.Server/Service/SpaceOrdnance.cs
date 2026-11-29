@@ -102,11 +102,15 @@ namespace SWLOR.Game.Server.Service
             var damage = Stat.GetStatAdjustment(user, StatType.SpaceLauncherAreaFragmentationDamage);
             var pulse = Stat.GetStatAdjustment(user, StatType.SpaceLauncherAreaFragmentationPulseSeconds);
             var duration = Stat.GetStatAdjustment(user, StatType.SpaceLauncherAreaFragmentationDurationSeconds);
-            if (damage <= 0 || pulse <= 0 || duration <= 0)
-                return;
-
+            var zones = Stat.GetStatAdjustment(user, StatType.SpaceSaturationStrikeZones) > 0;
             foreach (var ship in hits)
-                Space.ApplyStatusToShip(activator, ship, new FragmentationStatusEffect(damage, pulse), duration);
+            {
+                if (damage > 0 && pulse > 0 && duration > 0)
+                    Space.ApplyStatusToShip(activator, ship, new FragmentationStatusEffect(damage, pulse), duration);
+                if (zones)
+                    Space.ApplyStatusToShip(activator, ship, typeof(SaturationFragmentationStatusEffect),
+                        SaturationFragmentationStatusEffect.DurationSeconds);
+            }
         }
 
         private static void ApplyHitSequence(uint activator, uint user, IEnumerable<uint> hits)
@@ -167,24 +171,12 @@ namespace SWLOR.Game.Server.Service
         // Saturation Strike
 
         /// <summary>
-        /// Starts the fragmentation zones of Saturation Strike: for <paramref name="zoneSeconds"/>, the user's area
-        /// launcher abilities add this fragmentation to the Shrapnel Warheads' (the stats add, as the ground's do). The
-        /// zones go on the ability user, whose stats <see cref="OnAreaAbilityResolved"/> reads.
+        /// Lets the ability user's area launcher hits apply Saturation Strike fragmentation for the zone window.
         /// </summary>
-        public static void StartFragmentationZones(
-            uint activator,
-            int damage,
-            int pulseSeconds,
-            int durationSeconds,
-            int zoneSeconds)
+        public static void StartFragmentationZones(uint activator, int zoneSeconds)
         {
             var user = SpaceCrew.GetAbilityUser(activator);
-            TemporaryStatModifier.Replace(
-                user, StatType.SpaceLauncherAreaFragmentationDamage, damage, zoneSeconds, FragmentationZoneGroup);
-            TemporaryStatModifier.Replace(
-                user, StatType.SpaceLauncherAreaFragmentationPulseSeconds, pulseSeconds, zoneSeconds, FragmentationZoneGroup);
-            TemporaryStatModifier.Replace(
-                user, StatType.SpaceLauncherAreaFragmentationDurationSeconds, durationSeconds, zoneSeconds, FragmentationZoneGroup);
+            TemporaryStatModifier.Replace(user, StatType.SpaceSaturationStrikeZones, 1, zoneSeconds, FragmentationZoneGroup);
         }
 
         /// <summary>Forgets a pilot's hit counts and zones when they leave space, so none follow them onto the ground.</summary>
@@ -193,15 +185,7 @@ namespace SWLOR.Game.Server.Service
             foreach (var key in _hitSequences.Keys.Where(x => x.Attacker == ship || x.Target == ship).ToList())
                 _hitSequences.Remove(key);
 
-            foreach (var stat in new[]
-                     {
-                         StatType.SpaceLauncherAreaFragmentationDamage,
-                         StatType.SpaceLauncherAreaFragmentationPulseSeconds,
-                         StatType.SpaceLauncherAreaFragmentationDurationSeconds
-                     })
-            {
-                TemporaryStatModifier.Consume(ship, stat, FragmentationZoneGroup);
-            }
+            TemporaryStatModifier.Consume(ship, StatType.SpaceSaturationStrikeZones, FragmentationZoneGroup);
         }
 
         private static void PruneHitSequences(DateTime now)

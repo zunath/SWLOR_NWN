@@ -85,12 +85,38 @@ namespace SWLOR.Game.Server.Service
             {
                 var now = DateTime.UtcNow;
                 ShipElectronicWarfareRules.Web(targetStatus, percent, seconds, now);
+                if (hull is { WebEvasionPenalty: > 0 })
+                {
+                    targetStatus.EvasionWebs ??= new();
+                    targetStatus.EvasionWebs[percent] = (hull.WebEvasionPenalty, now.AddSeconds(seconds));
+                }
                 ApplyStrongestIonWeb(target, targetStatus, now);
             }
 
             ApplyEffectToObject(DurationType.Temporary, EffectBeam(VisualEffect.Vfx_Beam_Silent_Lightning, activator, BodyNode.Chest), target, 1.0f);
             ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Slow), target);
             BreakCloakByElectronicWarfare(target, "An Ion Web broke your cloak.");
+        }
+
+        public static void RemoveOneShipSlow(uint target, ShipStatus status)
+        {
+            var now = DateTime.UtcNow;
+            var web = ShipTimedStrengthRules.Strongest(status.IonWebs, now);
+            if (web > 0)
+            {
+                status.IonWebs.Remove(web);
+                status.EvasionWebs?.Remove(web);
+                ApplyStrongestIonWeb(target, status, now);
+                return;
+            }
+
+            for (var effect = GetFirstEffect(target); GetIsEffectValid(effect); effect = GetNextEffect(target))
+            {
+                if (GetEffectType(effect) != EffectTypeScript.MovementSpeedDecrease)
+                    continue;
+                RemoveEffect(target, effect);
+                return;
+            }
         }
 
         /// <summary>

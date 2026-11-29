@@ -139,10 +139,12 @@ namespace SWLOR.Game.Server.Service
             if (target == commander)
                 return true;
 
+            var range = SpaceAuras.GetCommandRange(commander);
+            var repairRange = Space.GetShipStatus(commander)?.PlayerHull?.RepairRange(range) ?? range;
             return Party.IsInParty(commander, target) &&
                    !Space.IsShipHostile(commander, target) &&
                    GetArea(commander) == GetArea(target) &&
-                   GetDistanceBetween(commander, target) <= SpaceAuras.GetCommandRange(commander);
+                   GetDistanceBetween(commander, target) <= repairRange;
         }
 
         // Orders
@@ -156,14 +158,14 @@ namespace SWLOR.Game.Server.Service
             var user = SpaceCrew.GetAbilityUser(commander);
             var baseBonus = Stat.GetStatAdjustment(user, StatType.SpaceCommandDurationBonusBaseSeconds);
             var maximumBonus = Stat.GetStatAdjustment(user, StatType.SpaceCommandDurationBonusMaximumSeconds);
-            if (maximumBonus <= 0)
-                return seconds;
-
-            var bonus = maximumBonus > baseBonus
-                ? AbilityEffectScaling.ScaleValueBySourceSocial(commander, baseBonus, maximumBonus)
-                : baseBonus;
-            return seconds + bonus;
+            var bonus = maximumBonus > 0 ? baseBonus : 0;
+            if (maximumBonus > baseBonus)
+                bonus = AbilityEffectScaling.ScaleValueBySourceSocial(commander, baseBonus, maximumBonus);
+            return ApplyHullOrderDuration(commander, seconds + bonus);
         }
+
+        internal static float ApplyHullOrderDuration(uint commander, float seconds) =>
+            seconds * (1 + (Space.GetShipStatus(commander)?.PlayerHull?.OrderDurationPercent ?? 0) / 100f);
 
         /// <summary>
         /// Gives a party order's status to every party ship within command range, the commander's own included.
@@ -171,7 +173,7 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static List<uint> ApplyOrder(uint commander, Type statusEffect, float seconds, bool capstone)
         {
-            var duration = capstone ? seconds : ApplyDurationBonus(commander, seconds);
+            var duration = capstone ? ApplyHullOrderDuration(commander, seconds) : ApplyDurationBonus(commander, seconds);
             var affected = new List<uint>();
 
             foreach (var ship in GetPartyShipsInRange(commander))

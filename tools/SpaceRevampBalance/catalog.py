@@ -562,6 +562,9 @@ def ships(recipe_start):
     for i, (name, role, maker, adv, model_row, text, sig) in enumerate(m.SHIPS, 1):
         r = m.ROLES[role]
         h = m.hull_stats(role, maker, adv, sig)
+        bonuses = dict(r.get("bonuses", {}))
+        for key, value in sig.get("bonuses", {}).items():
+            bonuses[key] = bonuses[key] + value if key in bonuses else value
         tag = ship_tag(name)
         assert tag not in tags, tag
         tags.add(tag)
@@ -576,7 +579,7 @@ def ships(recipe_start):
             Attack=h["atk"], Accuracy=h["acc"], Defense=h["df"], Evasion=h["ev"], Cargo=h["cargo"], Interior=r["interior"],
             RepairMultiplier=r["repair"], ResistAll=h["res"], HullPercent=h["pct"]["hull"], ShieldPercent=h["pct"]["shield"],
             CapacitorPercent=h["pct"]["cap"], ShieldRegenPercent=h["pct"]["shieldregen"], DamagePercent=h["dmg"],
-            ExplosivePercent=h["explosive"], CriticalBonus=h["crit"], BuiltInBonus=r["bonus"], Signature=text,
+            ExplosivePercent=h["explosive"], CriticalBonus=h["crit"], **bonuses, BuiltInBonus=r["bonus"], Signature=text,
             Store=name in STORE_SHIPS, RecipeType=recipe, RecipeName="ShipDeed" + "".join(c for c in name.title() if c.isalnum()),
             RecipeLevel=min(50, lvl),
             Components=hull_bill(role, adv, maker), Cost={"Small": 500, "Medium": 2500, "Large": 10000, "Capital": 30000}[r["size"]] * (2 if adv else 1),
@@ -627,7 +630,7 @@ def cs(v):
 
 ENUMS = {"Row": "ShipModulePowerType.", "Activation": "ShipModuleActivation.", "Family": "ShipModuleFamily.",
          "WeaponFamily": "SpaceWeaponFamily.", "DamageType": "CombatDamageType.", "FixedSize": "ShipSize.",
-         "Size": "ShipSize.", "Role": "ShipRole.", "Manufacturer": "ShipManufacturer.", "Layout": "PropertyLayoutType.",
+         "Size": "ShipSize.", "PointDefenseSize": "ShipSize.", "Role": "ShipRole.", "Manufacturer": "ShipManufacturer.", "Layout": "PropertyLayoutType.",
          "Skill": "SkillType."}
 SKIP = {"Components", "BaseItem", "ModelPart", "Cost", "BuiltInBonus", "Theme", "Number", "RepairCostMultiplier"}
 

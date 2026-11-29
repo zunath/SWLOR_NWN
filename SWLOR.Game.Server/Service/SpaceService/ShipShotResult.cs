@@ -23,6 +23,10 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// <summary>The threat the shot adds: its damage, or a nominal amount for a miss.</summary>
         public int Enmity { get; set; }
 
+        public double ShieldResistanceMultiplier { get; set; } = 1.0;
+        public int CriticalCapacitor { get; set; }
+        public int TorpedoShieldStripPercent { get; set; }
+
         /// <summary>Damage actually removed from the shield once applied.</summary>
         public int ShieldDamage { get; set; }
 

@@ -187,7 +187,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
         private void Weapon(ShipModuleStep step)
         {
             _builder
-                .MaxDistance(step.Range)
+                .MaxDistance((_, status, _, _, _) => status.PlayerHull?.WeaponRange(step.Range) ?? step.Range)
                 .ValidTargetType(ObjectType.Creature)
                 .ActivatedAction((activator, status, target, targetStatus, _) =>
                 {
@@ -205,7 +205,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
         {
             var ammoResref = ShipModuleActions.GetAmmoResref(step.Family);
             _builder
-                .MaxDistance(step.Range)
+                .MaxDistance((_, status, _, _, _) => status.PlayerHull?.WeaponRange(step.Range) ?? step.Range)
                 .ValidTargetType(ObjectType.Creature)
                 .ValidationAction((activator, status, _, targetStatus, _) =>
                 {
@@ -282,7 +282,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
             _builder
                 .CanTargetSelf()
                 .FallsBackToSelfOnEnemyTarget()
-                .MaxDistance(step.Range)
+                .MaxDistance((_, status, _, _, _) => status.PlayerHull?.RepairRange(step.Range) ?? step.Range)
                 .ValidTargetType(ObjectType.Creature)
                 .ActivatedAction((activator, status, target, targetStatus, _) =>
                     repair(activator, status, target, targetStatus,
@@ -353,20 +353,23 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                 .CanTargetSelf()
                 .IgnoresSelectedTarget()
                 .MaxDistance(SelfRange)
-                .ActivatedAction((activator, _, _, _, _) =>
+                .ActivatedAction((activator, status, _, _, _) =>
                 {
                     // The Engineer's (or pilot's) Engineering rank adds to the field's repair (W11n).
                     var repair = Space.ApplySeatSkillBonus(activator, ShipModuleType.RepairFieldGenerator, Effective(step).Repair);
                     ApplyEffectToObject(DurationType.Temporary, EffectVisualEffect(VisualEffect.Vfx_Dur_Aura_Pulse_Red_White), activator, (float)step.CycleSeconds);
 
                     var supported = new List<uint>();
-                    foreach (var ally in ShipModuleActions.GetNearbyShips(activator, step.Range, MaxAuraAllies, true))
+                    var radius = status.PlayerHull?.RepairRange(step.Range) ?? step.Range;
+                    foreach (var ally in ShipModuleActions.GetNearbyShips(activator, radius, MaxAuraAllies, true))
                     {
                         ApplyEffectToObject(DurationType.Temporary, EffectBeam(VisualEffect.Vfx_Beam_Disintegrate, activator, BodyNode.Chest), ally, 1.0f);
 
                         var allyStatus = Space.GetShipStatus(ally);
                         var shieldBefore = allyStatus.Shield;
-                        Space.RestoreAllyShield(ally, allyStatus, ShipModuleActions.ApplyRepairEfficiency(activator, repair));
+                        ShipModuleActions.CleanseRepairSlow(status.PlayerHull, ally, allyStatus);
+                        Space.RestoreAllyShield(ally, allyStatus, ShipModuleActions.ApplyRepairEfficiency(activator, repair,
+                            status.PlayerHull?.RepairBonus(true, false) ?? 0));
                         Space.ApplyRepairEnmity(activator, ally, allyStatus.Shield - shieldBefore);
                         supported.Add(ally);
                     }

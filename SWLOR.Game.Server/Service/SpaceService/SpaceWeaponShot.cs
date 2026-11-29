@@ -7,6 +7,8 @@ namespace SWLOR.Game.Server.Service.SpaceService
     /// </summary>
     public class SpaceWeaponShot
     {
+        public double CycleSeconds { get; set; }
+        public ShipModuleFamily ModuleFamily { get; set; }
         public SpaceWeaponFamily Family { get; set; } = SpaceWeaponFamily.Energy;
 
         /// <summary>Thermal, EM or Explosive.</summary>

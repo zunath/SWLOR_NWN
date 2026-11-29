@@ -6,7 +6,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
     public abstract class SocialScalingStatusEffectBase : StatusEffectBase
     {
-        protected int ScaleBySourceSocial(int baseValue, int maximumValue)
+        protected virtual int ScaleBySourceSocial(int baseValue, int maximumValue)
         {
             // A ship in space also scales the value by its captain's Leadership rank (plan section 10).
             return SpaceCommand.ApplyLeadershipScaling(

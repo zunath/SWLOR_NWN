@@ -374,7 +374,7 @@ public class PilotingOrdnanceTests
             .And.Contain("Ability.GetActiveAbilityImpactSummary(activator)?.Ability;", "the ship runs the impact");
         var zones = ordnance[ordnance.IndexOf("public static void StartFragmentationZones(", StringComparison.Ordinal)..];
         zones.Should().Contain("var user = SpaceCrew.GetAbilityUser(activator);")
-            .And.Contain("TemporaryStatModifier.Replace(\n                user, StatType.SpaceLauncherAreaFragmentationDamage");
+            .And.Contain("TemporaryStatModifier.Replace(user, StatType.SpaceSaturationStrikeZones");
         ordnance.Should().Contain("Space.ApplyStatusToShip(activator, ship, new FragmentationStatusEffect(damage, pulse), duration);")
             .And.Contain("Space.ApplyStatusToShip(activator, ship, typeof(ExposedStatusEffect), exposedSeconds);")
             .And.Contain("ApplyTriggeredDamage(activator, ship, damage);", "the ship stays the damage source");

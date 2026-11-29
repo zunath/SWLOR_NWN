@@ -111,7 +111,8 @@ namespace SWLOR.Game.Server.Service
                 // The pilot's abilities fire Helm slots only; crew stations fire for their crew (plan section 10), and only
                 // weapons whose rank the crew member meets, as switching the module on requires ("Gear rank on stations").
                 var usable = SpaceCrew.CanActingSeatFire(ship, status, weapon.Slot) &&
-                             Space.GetStationSlotEffectiveness(ship, status, weapon.Slot) > 0;
+                             Space.GetStationSlotEffectiveness(ship, status, weapon.Slot) > 0 &&
+                             (weapon.Detail.Activation != ShipModuleActivation.OnePress || !weapon.Module.IsRecasting(DateTime.UtcNow));
 
                 // The module's own checks (ammo, a launcher too large for the target) decide whether it can fire at the target.
                 if (usable && GetIsObjectValid(target) && targetStatus != null)
@@ -121,7 +122,7 @@ namespace SWLOR.Game.Server.Service
                 }
 
                 var range = weapon.Detail.ModuleMaxDistanceAction == null || !GetIsObjectValid(target) || targetStatus == null
-                    ? weapon.Fitted.Step.Range
+                    ? status.PlayerHull?.WeaponRange(weapon.Fitted.Step.Range) ?? weapon.Fitted.Step.Range
                     : weapon.Detail.ModuleMaxDistanceAction(ship, status, target, targetStatus, weapon.Module.ModuleBonus);
 
                 return new SpaceWeaponCandidate
@@ -154,9 +155,13 @@ namespace SWLOR.Game.Server.Service
         /// Why a ship cannot fire a weapon of this family at the target, or an empty string when it can. Abilities
         /// call it from their custom validation so a ship with no weapon is turned away before the STM is paid.
         /// </summary>
-        public static string GetFireError(uint ship, uint target, SpaceWeaponFilter filter)
+        public static string GetFireError(uint ship, uint target, SpaceWeaponFilter filter) =>
+            GetFireError(ship, Space.GetShipStatus(ship), target, Space.GetShipStatus(target), filter, out _);
+
+        private static string GetFireError(uint ship, ShipStatus status, uint target, ShipStatus targetStatus,
+            SpaceWeaponFilter filter, out FittedWeapon weapon)
         {
-            var status = Space.GetShipStatus(ship);
+            weapon = null;
             if (status == null)
                 return "You must be piloting a ship.";
 
@@ -167,7 +172,6 @@ namespace SWLOR.Game.Server.Service
             if (!GetIsObjectValid(target) || target == ship)
                 return "A target is required.";
 
-            var targetStatus = Space.GetShipStatus(target);
             if (targetStatus == null)
                 return "That is not a ship.";
 
@@ -176,7 +180,7 @@ namespace SWLOR.Game.Server.Service
             if (!string.IsNullOrEmpty(pvpRefusal))
                 return pvpRefusal;
 
-            return PickWeapon(ship, status, target, targetStatus, filter, out _);
+            return PickWeapon(ship, status, target, targetStatus, filter, out weapon);
         }
 
         private static string PickWeapon(
@@ -228,16 +232,25 @@ namespace SWLOR.Game.Server.Service
             int bonusDmg = 0,
             SpaceFireOptions options = null)
         {
-            options ??= new SpaceFireOptions();
+            return FireWeaponShots(activator, target, filter, bonusDmg, 1, options)[0];
+        }
 
+        /// <summary>All shots of one ability use the same fitted weapon and commit its recast once.</summary>
+        internal static List<SpaceFireResult> FireWeaponShots(uint activator, uint target, SpaceWeaponFilter filter,
+            int bonusDmg, int shots, SpaceFireOptions options = null)
+        {
+            options ??= new SpaceFireOptions();
             var status = Space.GetShipStatus(activator);
             var targetStatus = Space.GetShipStatus(target);
-            var error = GetFireError(activator, target, filter);
-            if (!string.IsNullOrWhiteSpace(error))
-                return SpaceFireResult.Failure(error);
+            var error = GetFireError(activator, status, target, targetStatus, filter, out var weapon);
+            if (!string.IsNullOrEmpty(error))
+                return new List<SpaceFireResult> { SpaceFireResult.Failure(error) };
 
-            PickWeapon(activator, status, target, targetStatus, filter, out var weapon);
-            return FireFrom(activator, status, weapon, target, targetStatus, bonusDmg, options, LauncherAmmo(activator, weapon), consumeAmmo: true);
+            var results = new List<SpaceFireResult>(shots);
+            var ammo = LauncherAmmo(activator, weapon);
+            for (var i = 0; i < shots; i++)
+                results.Add(FireFrom(activator, status, weapon, target, targetStatus, bonusDmg, options, ammo, firstShot: i == 0));
+            return results;
         }
 
         /// <summary>
@@ -295,7 +308,7 @@ namespace SWLOR.Game.Server.Service
             // The weapon is chosen to reach the point the area is centered on; each ship must be within its reach too.
             var aim = GetIsObjectValid(primaryTarget) ? primaryTarget : targets[0];
             var aimStatus = Space.GetShipStatus(aim);
-            var error = PickWeapon(activator, status, aim, aimStatus, filter, out var weapon);
+            var error = GetFireError(activator, status, aim, aimStatus, filter, out var weapon);
             if (!string.IsNullOrWhiteSpace(error))
             {
                 results.Add(SpaceFireResult.Failure(error));
@@ -303,7 +316,7 @@ namespace SWLOR.Game.Server.Service
             }
 
             var reach = weapon.Detail.ModuleMaxDistanceAction == null
-                ? weapon.Fitted.Step.Range
+                ? status.PlayerHull?.WeaponRange(weapon.Fitted.Step.Range) ?? weapon.Fitted.Step.Range
                 : weapon.Detail.ModuleMaxDistanceAction(activator, status, aim, aimStatus, weapon.Module.ModuleBonus);
 
             // The volley spends one ammo item, and every ship it reaches takes that ammo's shot.
@@ -318,7 +331,7 @@ namespace SWLOR.Game.Server.Service
                 if (shipStatus == null)
                     continue;
 
-                results.Add(FireFrom(activator, status, weapon, ship, shipStatus, bonusDmg, options, ammo, consumeAmmo: !spentAmmo));
+                results.Add(FireFrom(activator, status, weapon, ship, shipStatus, bonusDmg, options, ammo, firstShot: !spentAmmo));
                 spentAmmo = true;
             }
 
@@ -348,7 +361,7 @@ namespace SWLOR.Game.Server.Service
             int bonusDmg,
             SpaceFireOptions options,
             string ammo,
-            bool consumeAmmo)
+            bool firstShot)
         {
             // The weapon's component traits and Module Bonus shape the step, as on its own cycle (RevampModuleDefinition.Effective).
             var step = ShipTraitRules.Apply(weapon.Fitted.Step, weapon.Fitted.Traits,
@@ -366,7 +379,11 @@ namespace SWLOR.Game.Server.Service
             if (options.DamageType.HasValue)
                 shot.DamageType = options.DamageType.Value;
 
-            if (consumeAmmo && ammo != null)
+            // The first shot commits this slot once, including on a miss or a multi-target volley.
+            if (firstShot && weapon.Detail.Activation == ShipModuleActivation.OnePress)
+                Space.StartAbilityWeaponRecast(activator, status, weapon.Slot, weapon.Module, weapon.Detail);
+
+            if (firstShot && ammo != null)
                 ShipModuleActions.ConsumeAmmo(activator, ammo);
 
             var roll = ShipModuleActions.FireStep(step, activator, status, target, targetStatus, shot, true,

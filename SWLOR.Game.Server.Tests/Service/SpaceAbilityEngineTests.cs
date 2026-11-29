@@ -406,7 +406,7 @@ public class SpaceAbilityEngineTests
         var reconcile = auras[auras.IndexOf("private static void Reconcile(uint source, SpaceAura aura)", StringComparison.Ordinal)..];
         reconcile.IndexOf("using var userScope = BeginUserScope(source, aura);", StringComparison.Ordinal)
             .Should().BeGreaterThan(0)
-            .And.BeLessThan(reconcile.IndexOf("GetCommandRange(source)", StringComparison.Ordinal));
+            .And.BeLessThan(reconcile.IndexOf("GetAuraRange(source,", StringComparison.Ordinal));
         auras.Should().Contain("StatusEffect.ApplyStatusEffect(source, ship, statusEffect, 0f)")
             .And.Contain("StatusEffect.RemoveStatusEffect(ship, aura.StatusEffect, source, false);")
             .And.Contain("var sourceStrength = GetAuraStrength(source, aura.StatusEffect, scale);")

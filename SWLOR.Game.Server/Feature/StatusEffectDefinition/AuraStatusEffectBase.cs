@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.StatusEffectService;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
@@ -14,6 +15,9 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         public virtual (int Base, int Maximum) StrengthScale => StandardStrengthScale;
 
         public override StatusEffectCategory Categories => StatusEffectCategory.Buff;
+        protected override int ScaleBySourceSocial(int baseValue, int maximumValue) =>
+            SpaceAuras.ApplyHullStrength(Source, base.ScaleBySourceSocial(baseValue, maximumValue));
+
         public override bool PersistsOnLogout => false;
 
         /// <summary>

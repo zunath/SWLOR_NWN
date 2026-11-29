@@ -247,8 +247,7 @@ namespace SWLOR.Game.Server.Service
 
             if (applyRecast)
             {
-                shipModule.RecastStartedAt = recastStart;
-                shipModule.RecastTime = recastEnd;
+                shipModule.StartRecast(recastStart, recastEnd);
 
                 if (setGlobalRecast)
                     activatorShipStatus.GlobalRecast = recastStart.AddSeconds(2f);

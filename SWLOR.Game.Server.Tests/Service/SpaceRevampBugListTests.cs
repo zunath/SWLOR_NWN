@@ -130,7 +130,9 @@ public class SpaceRevampBugListTests
 
         // A volley picks its ammo once, before its first shot, so every ship it reaches takes the shot of the ammo spent.
         var area = source.Substring(source.IndexOf("public static List<SpaceFireResult> FireWeaponArea(", StringComparison.Ordinal));
+        var validate = area.IndexOf("GetFireError(activator, status, aim, aimStatus, filter, out var weapon)", StringComparison.Ordinal);
         var pick = area.IndexOf("var ammo = LauncherAmmo(activator, weapon);", StringComparison.Ordinal);
+        validate.Should().BeGreaterThan(0).And.BeLessThan(pick, "a blocked volley must preserve its ammo and fitted slot deadline");
         var loop = area.IndexOf("foreach (var ship in targets)", StringComparison.Ordinal);
         pick.Should().BeGreaterThan(0);
         loop.Should().BeGreaterThan(pick);

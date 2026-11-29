@@ -308,7 +308,7 @@ namespace SWLOR.Game.Server.Service
             // The weapon is chosen to reach the point the area is centered on; each ship must be within its reach too.
             var aim = GetIsObjectValid(primaryTarget) ? primaryTarget : targets[0];
             var aimStatus = Space.GetShipStatus(aim);
-            var error = PickWeapon(activator, status, aim, aimStatus, filter, out var weapon);
+            var error = GetFireError(activator, status, aim, aimStatus, filter, out var weapon);
             if (!string.IsNullOrWhiteSpace(error))
             {
                 results.Add(SpaceFireResult.Failure(error));
@@ -316,7 +316,7 @@ namespace SWLOR.Game.Server.Service
             }
 
             var reach = weapon.Detail.ModuleMaxDistanceAction == null
-                ? weapon.Fitted.Step.Range
+                ? status.PlayerHull?.WeaponRange(weapon.Fitted.Step.Range) ?? weapon.Fitted.Step.Range
                 : weapon.Detail.ModuleMaxDistanceAction(activator, status, aim, aimStatus, weapon.Module.ModuleBonus);
 
             // The volley spends one ammo item, and every ship it reaches takes that ammo's shot.

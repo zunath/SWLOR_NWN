@@ -2631,7 +2631,7 @@ namespace SWLOR.Game.Server.Service
             uint target,
             int amount,
             bool shieldBypass,
-            double shieldDamageMultiplier, int extraShieldPercent = 0, double shieldResistanceMultiplier = 1.0)
+            double shieldDamageMultiplier, int extraShieldPercent = 0, double? shieldResistanceMultiplier = null)
         {
             if (amount < 0) return (0, 0);
 
@@ -2660,8 +2660,11 @@ namespace SWLOR.Game.Server.Service
 
             double shield = shieldBefore;
             double hull = hullBefore;
+            // Flat damage (splash, riders and status ticks) reaches the pools without a weapon resistance roll.
+            var shieldProtection = shieldResistanceMultiplier ??
+                SpaceCombatMath.AdditionalShieldResistanceMultiplier(0, targetShipStatus.PlayerHull?.ShieldResistance ?? 0);
             SpaceCombatMath.ApplyToPools(ref shield, ref hull, amount, shieldBypass, shieldDamageMultiplier,
-                extraShieldPercent, shieldResistanceMultiplier);
+                extraShieldPercent, shieldProtection);
 
             // The pools are whole numbers. The shield rounds to the nearest point; the hull rounds down, so damage
             // that spills over a shield always costs at least a point of hull.

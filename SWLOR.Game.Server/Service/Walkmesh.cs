@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Service.AIService;
 using SWLOR.Game.Server.Service.SpawnService;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWNX;
@@ -349,8 +350,19 @@ namespace SWLOR.Game.Server.Service
             var area = GetArea(creature);
             var position = GetPosition(creature);
             var allowedZones = GetNoSpawnZonesAt(area, position);
+
+            // A creature that returns home walks only within its leash: the AI does not interrupt a move to send it home.
+            Vector3? home = null;
+            if (AI.GetAIFlag(creature).HasFlag(AIFlag.ReturnHome))
+            {
+                var homeLocation = GetLocalLocation(creature, "HOME_LOCATION");
+                if (GetAreaFromLocation(homeLocation) == area)
+                    home = GetPositionFromLocation(homeLocation);
+            }
+
             if (RandomWalkDestination.TryPick(AreaBakeStep, position, Random.Next,
-                    (int x, int y, out Vector3 point) => TryGetWalkPoint(area, x, y, allowedZones, out point), out var destination))
+                    (int x, int y, out Vector3 point) => TryGetWalkPoint(area, x, y, allowedZones, out point), out var destination,
+                    home, AI.ReturnHomeRadius))
                 ActionMoveToLocation(Location(area, destination, Random.Next(360)));
         }
 

@@ -39,9 +39,12 @@ namespace SWLOR.Game.Server.Service.SpawnService
         /// <param name="nextIndex">Returns a random index below the given count.</param>
         /// <param name="tryGetWalkPoint">Looks up a cell's walk point.</param>
         /// <param name="destination">The chosen walk point.</param>
+        /// <param name="leashCenter">For a creature that returns home, its home; walk points farther from it than
+        /// <paramref name="leashRadius"/> are skipped, so a walk never ends outside the leash.</param>
+        /// <param name="leashRadius">The home leash radius, in meters.</param>
         /// <returns>False when no walk point lies in range; the creature then stays put.</returns>
         public static bool TryPick(float latticeStep, Vector3 from, Func<int, int> nextIndex,
-            TryGetWalkPoint tryGetWalkPoint, out Vector3 destination)
+            TryGetWalkPoint tryGetWalkPoint, out Vector3 destination, Vector3? leashCenter = null, float leashRadius = 0f)
         {
             var cells = new List<(int X, int Y)>();
             var reach = (int)MathF.Ceiling(SearchRadius / latticeStep);
@@ -64,7 +67,8 @@ namespace SWLOR.Game.Server.Service.SpawnService
             {
                 var index = nextIndex(cells.Count);
                 var (x, y) = cells[index];
-                if (tryGetWalkPoint(x, y, out destination))
+                if (tryGetWalkPoint(x, y, out destination) &&
+                    (leashCenter == null || Vector3.Distance(destination, leashCenter.Value) <= leashRadius))
                     return true;
 
                 cells[index] = cells[^1];

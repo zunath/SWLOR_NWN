@@ -97,6 +97,27 @@ public class RandomWalkDestinationTests
     }
 
     [Test]
+    public void TryPick_WithALeash_KeepsTheWalkInsideTheHomeRadius()
+    {
+        var home = new Vector3(60f, 60f, 5f);
+        var from = new Vector3(72f, 60f, 5f);
+        var destinations = new List<Vector3>();
+        var accepted = new HashSet<(int, int)>();
+        var walkPoints = Farmland();
+        while (RandomWalkDestination.TryPick(Step, from, count => count - 1,
+                   (int x, int y, out Vector3 point) => walkPoints(x, y, out point) && !accepted.Contains((x, y)),
+                   out var destination, home, 15f))
+        {
+            destinations.Add(destination);
+            accepted.Add(((int)MathF.Round(destination.X / Step), (int)MathF.Round(destination.Y / Step)));
+        }
+
+        destinations.Should().NotBeEmpty().And.OnlyContain(p => Vector3.Distance(p, home) <= 15f,
+            "the AI does not interrupt a walk to send a creature home, so the walk must end inside its leash");
+        destinations.Should().Contain(p => p.X > from.X, "the leash still leaves room to walk away from home");
+    }
+
+    [Test]
     public void TryPick_TriesEachCellOnce()
     {
         var tried = new List<(int, int)>();

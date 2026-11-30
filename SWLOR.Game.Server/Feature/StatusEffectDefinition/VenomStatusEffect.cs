@@ -7,7 +7,7 @@ using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
-    public sealed class VenomStatusEffect : StatusEffectBase
+    public sealed class VenomStatusEffect : StatusEffectBase, IVenomStatusEffect
     {
         public const int TickIntervalSeconds = 6;
         public const int DefaultDamagePerTick = 8;

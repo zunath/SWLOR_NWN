@@ -154,6 +154,9 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICreatureStatService, CreatureStatService>();
             services.AddSingleton<IStatService, StatService>();
             services.AddSingleton<IStatRecordService, StatRecordService>();
+            // The content ports of the status effect keys and the typed creators: no constructor parameters, so no construction cycle.
+            services.AddSingleton<IStatusEffectKeyTable, SWLOR.Game.Server.Feature.StatusEffectDefinition.StatusEffectKeyTable>();
+            services.AddSingleton<IStatusEffectFactory, SWLOR.Game.Server.Feature.StatusEffectDefinition.StatusEffectFactory>();
             services.AddSingleton<IStatusEffectCatalogService, StatusEffectCatalogService>();
             services.AddSingleton<IStatusEffectService, StatusEffectService>();
             // Part 7 of the status effect split: login, logout, restart and reload; it registers as the holder of logged-out effects.

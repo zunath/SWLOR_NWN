@@ -8,12 +8,21 @@ namespace SWLOR.Game.Server.Domain.Character
     /// <summary>
     /// The definition catalog of the status effects (part 2 of the status effect split): the search over the loaded assemblies that
     /// finds every status effect type when the module caches, and what the catalog answers about a type. Holds no tracker and calls
-    /// no other service, so every other part may read it. The search sits behind one-line <c>protected virtual</c> method whose
+    /// no other service (the key table is content with no services), so every other part may read it. The search sits behind one-line <c>protected virtual</c> method whose
     /// body is the original call.
     /// </summary>
     public class StatusEffectCatalogService : IStatusEffectCatalogService
     {
         private readonly Dictionary<Type, StatusEffectMetadata> _statusEffects = new();
+        private readonly IStatusEffectKeyTable _keyTable;
+
+        public StatusEffectCatalogService(IStatusEffectKeyTable keyTable)
+        {
+            _keyTable = keyTable;
+        }
+
+        /// <summary>The class a key stands for, through the content key table; it answers from the container build on.</summary>
+        public Type GetStatusEffectType(StatusEffectKey key) => _keyTable.GetStatusEffectType(key);
 
         /// <summary>
         /// When the module caches, status effects will be discovered and cached.

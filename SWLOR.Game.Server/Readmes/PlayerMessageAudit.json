@@ -211,35 +211,35 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 446,
+    "Line": 496,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(source, durationResistanceMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 471,
+    "Line": 521,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(creature, BuildApplicationMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 476,
+    "Line": 526,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, BuildApplicationMessage(creature))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 478,
+    "Line": 528,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(source, BuildApplicationMessage(source))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 489,
+    "Line": 539,
     "Member": "SendStatusEffectFailure",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(recipient, message)"
@@ -281,14 +281,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectService.cs",
-    "Line": 724,
+    "Line": 725,
     "Member": "RemoveStatusEffectInstance",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(creature, BuildWornOffMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectService.cs",
-    "Line": 726,
+    "Line": 727,
     "Member": "RemoveStatusEffectInstance",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, BuildWornOffMessage(creature))"

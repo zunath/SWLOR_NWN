@@ -261,6 +261,22 @@ namespace SWLOR.Game.Server.Domain.Character
             return _allActiveEffects.FirstOrDefault(x => x.GetType() == effectType);
         }
 
+        /// <summary>The first effect that is of <paramref name="type"/> or a subclass of it, or null: what <see cref="GetEffect{T}"/> finds for the class <paramref name="type"/> (<see cref="GetEffect(Type)"/> matches the exact type only).</summary>
+        public IStatusEffect FindEffect(Type type)
+        {
+            // The key table maps StatusEffectKey.Invalid to no type, so a keyed read of Invalid finds nothing, as GetEffect(Type) does.
+            if (type == null)
+                return null;
+
+            foreach (var effect in _allActiveEffects)
+            {
+                if (type.IsInstanceOfType(effect))
+                    return effect;
+            }
+
+            return null;
+        }
+
         public T GetEffect<T>()
             where T : class, IStatusEffect
         {

@@ -10,7 +10,8 @@ public sealed class TestStatusEffectCatalogService : StatusEffectCatalogService
 {
     private readonly StatusEffectBench _bench;
 
-    public TestStatusEffectCatalogService(StatusEffectBench bench)
+    public TestStatusEffectCatalogService(StatusEffectBench bench, IStatusEffectKeyTable keyTable)
+        : base(keyTable)
     {
         _bench = bench;
     }

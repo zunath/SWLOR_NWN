@@ -4,9 +4,10 @@ using Vector3 = System.Numerics.Vector3;
 namespace SWLOR.Game.Server.Service.SpawnService
 {
     /// <summary>
-    /// Picks where a randomly walking creature heads next: one of the area's random spawn points near it. The engine's
-    /// own random walk ignores map edges, so creatures walked onto the edge line, hung over the void past it, or dropped
-    /// off it. Spawn points already keep off the edges, out of unreachable pockets and out of No Spawn Zones.
+    /// Picks where a randomly walking creature heads next: a walk point on the spawn bake's lattice near it. The
+    /// engine's own random walk ignores map edges, so creatures walked onto the edge line, hung over the void past it,
+    /// or dropped off it. Walk points follow the spawn bake's rules except its distance from objects: they keep off the
+    /// area edges, stand on walkable ground with room to stand, and lie outside No Spawn Zones.
     /// </summary>
     public static class RandomWalkDestination
     {
@@ -21,80 +22,57 @@ namespace SWLOR.Game.Server.Service.SpawnService
         public const float MinimumDistance = 2f;
 
         /// <summary>
-        /// Farthest horizontal distance, in meters, searched for the nearest spawn point when none lies within
-        /// <see cref="SearchRadius"/>, so a creature that strayed from them walks back toward them.
+        /// Looks up the walk point of a lattice cell.
         /// </summary>
-        public const float FallbackRadius = 30f;
+        /// <param name="cellX">The cell's column (meters divided by the lattice step).</param>
+        /// <param name="cellY">The cell's row.</param>
+        /// <param name="point">The walk point, on the ground.</param>
+        /// <returns>False when the cell is no walk point.</returns>
+        public delegate bool TryGetWalkPoint(int cellX, int cellY, out Vector3 point);
 
         /// <summary>
-        /// Indexes an area's spawn points by their cell in the bake lattice.
+        /// Picks a random walk point between <see cref="MinimumDistance"/> and <see cref="SearchRadius"/> from the
+        /// creature's position, trying cells in random order until one is a walk point.
         /// </summary>
-        /// <param name="points">The area's baked spawn points.</param>
-        /// <param name="latticeStep">Distance, in meters, between neighbouring lattice points.</param>
-        /// <returns>The points keyed by lattice cell.</returns>
-        public static Dictionary<(int X, int Y), Vector3> BuildLattice(IEnumerable<Vector3> points, float latticeStep)
-        {
-            var lattice = new Dictionary<(int X, int Y), Vector3>();
-            foreach (var point in points)
-                lattice[Cell(point.X, point.Y, latticeStep)] = point;
-
-            return lattice;
-        }
-
-        /// <summary>
-        /// Picks a random spawn point between <see cref="MinimumDistance"/> and <see cref="SearchRadius"/> from the
-        /// creature's position. With none in that range, picks the nearest spawn point within <see cref="FallbackRadius"/>.
-        /// </summary>
-        /// <param name="lattice">The area's spawn points from <see cref="BuildLattice"/>.</param>
-        /// <param name="latticeStep">Distance, in meters, between neighbouring lattice points.</param>
+        /// <param name="latticeStep">Distance, in meters, between neighbouring lattice cells.</param>
         /// <param name="from">The creature's position.</param>
         /// <param name="nextIndex">Returns a random index below the given count.</param>
-        /// <param name="destination">The chosen spawn point.</param>
-        /// <returns>False when no spawn point lies within <see cref="FallbackRadius"/>.</returns>
-        public static bool TryPick(IReadOnlyDictionary<(int X, int Y), Vector3> lattice, float latticeStep,
-            Vector3 from, Func<int, int> nextIndex, out Vector3 destination)
+        /// <param name="tryGetWalkPoint">Looks up a cell's walk point.</param>
+        /// <param name="destination">The chosen walk point.</param>
+        /// <returns>False when no walk point lies in range; the creature then stays put.</returns>
+        public static bool TryPick(float latticeStep, Vector3 from, Func<int, int> nextIndex,
+            TryGetWalkPoint tryGetWalkPoint, out Vector3 destination)
         {
-            var candidates = new List<Vector3>();
-            var nearest = default(Vector3);
-            var nearestDistanceSquared = float.MaxValue;
-            var (centerX, centerY) = Cell(from.X, from.Y, latticeStep);
-            var reach = (int)MathF.Ceiling(FallbackRadius / latticeStep);
+            var cells = new List<(int X, int Y)>();
+            var reach = (int)MathF.Ceiling(SearchRadius / latticeStep);
+            var centerX = (int)MathF.Round(from.X / latticeStep);
+            var centerY = (int)MathF.Round(from.Y / latticeStep);
             for (var x = centerX - reach; x <= centerX + reach; x++)
             {
                 for (var y = centerY - reach; y <= centerY + reach; y++)
                 {
-                    if (!lattice.TryGetValue((x, y), out var point))
-                        continue;
-
-                    var dx = point.X - from.X;
-                    var dy = point.Y - from.Y;
+                    var dx = x * latticeStep - from.X;
+                    var dy = y * latticeStep - from.Y;
                     var distanceSquared = dx * dx + dy * dy;
-                    if (distanceSquared > FallbackRadius * FallbackRadius)
-                        continue;
-
                     if (distanceSquared >= MinimumDistance * MinimumDistance &&
                         distanceSquared <= SearchRadius * SearchRadius)
-                        candidates.Add(point);
-
-                    if (distanceSquared < nearestDistanceSquared)
-                    {
-                        nearest = point;
-                        nearestDistanceSquared = distanceSquared;
-                    }
+                        cells.Add((x, y));
                 }
             }
 
-            if (candidates.Count > 0)
+            while (cells.Count > 0)
             {
-                destination = candidates[nextIndex(candidates.Count)];
-                return true;
+                var index = nextIndex(cells.Count);
+                var (x, y) = cells[index];
+                if (tryGetWalkPoint(x, y, out destination))
+                    return true;
+
+                cells[index] = cells[^1];
+                cells.RemoveAt(cells.Count - 1);
             }
 
-            destination = nearest;
-            return nearestDistanceSquared < float.MaxValue;
+            destination = default;
+            return false;
         }
-
-        private static (int X, int Y) Cell(float x, float y, float latticeStep) =>
-            ((int)MathF.Round(x / latticeStep), (int)MathF.Round(y / latticeStep));
     }
 }

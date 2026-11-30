@@ -50,7 +50,7 @@ public class RandomWalkLeashTests
             }
             public static class Walkmesh
             {
-                public static void ActionRandomWalkToSpawnPoint()
+                public static void ActionRandomWalkInBounds()
                 {
                     Commands.Add("wander");
                     CurrentAction = ActionType.MoveToPoint;

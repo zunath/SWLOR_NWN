@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using FluentAssertions;
 using NUnit.Framework;
@@ -11,42 +10,39 @@ public class RandomWalkDestinationTests
 {
     private const float Step = 2f;
 
-    // A 130 x 150 m area whose spawn points keep 6 m from the west, south and east edges, like the Ruined Farmlands.
-    private static Dictionary<(int X, int Y), Vector3> FarmlandLattice()
-    {
-        var points = new List<Vector3>();
-        for (var x = 6; x <= 124; x += 2)
-        for (var y = 6; y <= 148; y += 2)
-            points.Add(new Vector3(x, y, 5f));
+    // A 130 x 150 m field whose walk points keep 6 m from the west, south and east edges, like the Ruined Farmlands.
+    private static RandomWalkDestination.TryGetWalkPoint Farmland() => Cells((x, y) => x >= 3 && y >= 3 && x <= 62 && y <= 74);
 
-        return RandomWalkDestination.BuildLattice(points, Step);
-    }
+    private static RandomWalkDestination.TryGetWalkPoint Cells(Func<int, int, bool> isWalkPoint) =>
+        (int x, int y, out Vector3 point) =>
+        {
+            point = new Vector3(x * Step, y * Step, 5f);
+            return isWalkPoint(x, y);
+        };
 
-    private static List<Vector3> AllDestinations(IReadOnlyDictionary<(int X, int Y), Vector3> lattice, Vector3 from)
+    // Every destination the picker can return, by refusing each one it has already returned.
+    private static List<Vector3> AllDestinations(RandomWalkDestination.TryGetWalkPoint walkPoints, Vector3 from)
     {
         var destinations = new List<Vector3>();
-        for (var index = 0; ; index++)
+        var accepted = new HashSet<(int, int)>();
+        while (RandomWalkDestination.TryPick(Step, from, count => count - 1,
+                   (int x, int y, out Vector3 point) => walkPoints(x, y, out point) && !accepted.Contains((x, y)),
+                   out var destination))
         {
-            var current = index;
-            var exhausted = false;
-            if (!RandomWalkDestination.TryPick(lattice, Step, from, count =>
-                {
-                    exhausted = current >= count;
-                    return Math.Min(current, count - 1);
-                }, out var destination) || exhausted)
-                return destinations;
-
             destinations.Add(destination);
+            accepted.Add(((int)MathF.Round(destination.X / Step), (int)MathF.Round(destination.Y / Step)));
         }
+
+        return destinations;
     }
 
     [TestCase(129.9f, 83f, TestName = "From the east edge line beside the large rock")]
     [TestCase(0f, 60f, TestName = "From the west edge line")]
     [TestCase(60f, 0f, TestName = "From the south edge line")]
-    [TestCase(124f, 84f, TestName = "From the spawn point nearest the east edge")]
-    public void Destinations_AreSpawnPointsOffTheOpenEdges(float x, float y)
+    [TestCase(124f, 84f, TestName = "From the walk point nearest the east edge")]
+    public void Destinations_AreWalkPointsOffTheOpenEdges(float x, float y)
     {
-        var destinations = AllDestinations(FarmlandLattice(), new Vector3(x, y, 5f));
+        var destinations = AllDestinations(Farmland(), new Vector3(x, y, 5f));
 
         destinations.Should().NotBeEmpty();
         destinations.Should().OnlyContain(p => p.X >= 6f && p.Y >= 6f && p.X <= 124f,
@@ -58,9 +54,9 @@ public class RandomWalkDestinationTests
     {
         var from = new Vector3(65f, 75f, 5f);
 
-        var destinations = AllDestinations(FarmlandLattice(), from);
+        var destinations = AllDestinations(Farmland(), from);
 
-        destinations.Should().NotBeEmpty();
+        destinations.Should().HaveCountGreaterThan(60);
         destinations.Should().OnlyContain(p =>
             Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(from.X, from.Y)) >= RandomWalkDestination.MinimumDistance &&
             Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(from.X, from.Y)) <= RandomWalkDestination.SearchRadius);
@@ -69,37 +65,48 @@ public class RandomWalkDestinationTests
     }
 
     [Test]
-    public void Destinations_SkipCellsWithoutASpawnPoint()
+    public void TryPick_SkipsCellsThatAreNoWalkPoint()
     {
-        var lattice = RandomWalkDestination.BuildLattice(new[] { new Vector3(70f, 70f, 5f), new Vector3(90f, 90f, 5f) }, Step);
+        var walkPoints = Cells((x, y) => (x, y) == (35, 35));
 
-        AllDestinations(lattice, new Vector3(66f, 66f, 5f)).Should().Equal(new Vector3(70f, 70f, 5f));
+        AllDestinations(walkPoints, new Vector3(66f, 66f, 5f)).Should().Equal(new Vector3(70f, 70f, 5f));
     }
 
     [Test]
-    public void TryPick_WithNoSpawnPointInRange_HeadsForTheNearestWithinTheFallbackRadius()
+    public void TryPick_WithNoWalkPointInRange_StaysPut()
     {
-        var lattice = RandomWalkDestination.BuildLattice(new[] { new Vector3(10f, 10f, 5f), new Vector3(46f, 46f, 5f) }, Step);
+        var walkPoints = Cells((x, y) => (x, y) == (5, 5) || (x, y) == (40, 40));
 
-        RandomWalkDestination.TryPick(lattice, Step, new Vector3(26f, 26f, 5f), _ => 0, out var destination).Should().BeTrue();
-        destination.Should().Be(new Vector3(10f, 10f, 5f));
+        RandomWalkDestination.TryPick(Step, new Vector3(40f, 40f, 5f), _ => 0, walkPoints, out _).Should().BeFalse(
+            "a creature with nowhere to walk stays put rather than taking the engine walk past the map edge");
+        RandomWalkDestination.TryPick(Step, new Vector3(10.5f, 10f, 5f), _ => 0, walkPoints, out _).Should().BeFalse(
+            "the only walk point in range is too close to count as a walk");
     }
 
     [Test]
-    public void TryPick_WithNoSpawnPointWithinTheFallbackRadius_ReturnsFalse()
+    public void TryPick_ReturnsTheWalkPointOnTheGround()
     {
-        var lattice = RandomWalkDestination.BuildLattice(new[] { new Vector3(70f, 70f, 5f) }, Step);
+        RandomWalkDestination.TryGetWalkPoint raised = (int x, int y, out Vector3 point) =>
+        {
+            point = new Vector3(x * Step, y * Step, 7.25f);
+            return (x, y) == (15, 15);
+        };
 
-        RandomWalkDestination.TryPick(lattice, Step, new Vector3(25f, 25f, 5f), _ => 0, out _).Should().BeFalse(
-            "a creature with no spawn point nearby stays put rather than taking the engine walk past the map edge");
-    }
-
-    [Test]
-    public void TryPick_KeepsTheSpawnPointHeight()
-    {
-        var lattice = RandomWalkDestination.BuildLattice(new[] { new Vector3(30f, 30f, 7.25f) }, Step);
-
-        RandomWalkDestination.TryPick(lattice, Step, new Vector3(25f, 30f, 5f), _ => 0, out var destination).Should().BeTrue();
+        RandomWalkDestination.TryPick(Step, new Vector3(25f, 30f, 5f), _ => 0, raised, out var destination).Should().BeTrue();
         destination.Should().Be(new Vector3(30f, 30f, 7.25f));
+    }
+
+    [Test]
+    public void TryPick_TriesEachCellOnce()
+    {
+        var tried = new List<(int, int)>();
+        RandomWalkDestination.TryPick(Step, new Vector3(50f, 50f, 5f), _ => 0, (int x, int y, out Vector3 point) =>
+        {
+            tried.Add((x, y));
+            point = default;
+            return false;
+        }, out _).Should().BeFalse();
+
+        tried.Should().OnlyHaveUniqueItems().And.HaveCountGreaterThan(60);
     }
 }

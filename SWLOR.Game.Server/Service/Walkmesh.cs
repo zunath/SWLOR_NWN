@@ -17,7 +17,8 @@ namespace SWLOR.Game.Server.Service
         private static readonly Dictionary<uint, List<uint>> _noSpawnZoneTriggers = new();
         private static Dictionary<string, List<Vector3>> _walkmeshesByArea = new();
         private static Dictionary<string, List<Vector3>> _placeableSpawnPointsByArea = new();
-        private static readonly Dictionary<string, Dictionary<(int X, int Y), Vector3>> _randomWalkLatticeByArea = new();
+        private static readonly Dictionary<uint, Dictionary<(int X, int Y), (Vector3? Point, ulong Zones)>> _walkPointsByArea = new();
+        private static readonly Dictionary<uint, List<uint>> _walkNoSpawnZonesByArea = new();
         private static readonly Dictionary<int, bool> _surfaceMaterialIsWalkable = new();
         private static readonly Dictionary<ushort, bool> _placeableHasWalkmesh = new();
         private static readonly (float X, float Y)[] _stepDirections =
@@ -49,7 +50,8 @@ namespace SWLOR.Game.Server.Service
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             StoreNoSpawnZoneTriggers();
             _placeableSpawnPointsByArea = new Dictionary<string, List<Vector3>>();
-            _randomWalkLatticeByArea.Clear();
+            _walkPointsByArea.Clear();
+            _walkNoSpawnZonesByArea.Clear();
 
             for (var area = GetFirstArea(); GetIsObjectValid(area); area = GetNextArea())
             {
@@ -115,7 +117,8 @@ namespace SWLOR.Game.Server.Service
 
             _walkmeshesByArea = serverConfig.WalkmeshesByArea;
             _placeableSpawnPointsByArea = serverConfig.PlaceableSpawnPointsByArea;
-            _randomWalkLatticeByArea.Clear();
+            _walkPointsByArea.Clear();
+            _walkNoSpawnZonesByArea.Clear();
             Console.WriteLine($"Loaded {_walkmeshesByArea.Count} area walkmeshes.");
         }
 
@@ -336,25 +339,101 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Queues a random walk for the calling creature: a move to a random spawn point near it (see
-        /// <see cref="RandomWalkDestination"/>). With no spawn point in range the creature stays put: the engine's own
+        /// Queues a random walk for the calling creature: a move to a random walk point near it (see
+        /// <see cref="RandomWalkDestination"/>). With no walk point in range the creature stays put: the engine's own
         /// random walk ignores map edges, and once started the AI never interrupts it.
         /// </summary>
-        public static void ActionRandomWalkToSpawnPoint()
+        public static void ActionRandomWalkInBounds()
         {
             var creature = OBJECT_SELF;
             var area = GetArea(creature);
-            var resref = GetResRef(area);
-            if (!_randomWalkLatticeByArea.TryGetValue(resref, out var lattice))
+            var position = GetPosition(creature);
+            var allowedZones = GetNoSpawnZonesAt(area, position);
+            if (RandomWalkDestination.TryPick(AreaBakeStep, position, Random.Next,
+                    (int x, int y, out Vector3 point) => TryGetWalkPoint(area, x, y, allowedZones, out point), out var destination))
+                ActionMoveToLocation(Location(area, destination, Random.Next(360)));
+        }
+
+        /// <summary>
+        /// Returns the No Spawn Zones containing a position, as a bit per zone (see <see cref="TryGetWalkPoint"/>).
+        /// </summary>
+        /// <param name="area">The area.</param>
+        /// <param name="position">The position.</param>
+        /// <returns>The zones containing the position.</returns>
+        public static ulong GetNoSpawnZonesAt(uint area, Vector3 position)
+        {
+            // One bit per zone; the most any area has is 35.
+            var zones = GetWalkNoSpawnZones(area);
+            var mask = 0UL;
+            for (var index = 0; index < zones.Count && index < 64; index++)
             {
-                lattice = _walkmeshesByArea.TryGetValue(resref, out var points)
-                    ? RandomWalkDestination.BuildLattice(points, AreaBakeStep)
-                    : new Dictionary<(int X, int Y), Vector3>();
-                _randomWalkLatticeByArea[resref] = lattice;
+                if (ObjectPlugin.GetPositionIsInTrigger(zones[index], position))
+                    mask |= 1UL << index;
             }
 
-            if (RandomWalkDestination.TryPick(lattice, AreaBakeStep, GetPosition(creature), Random.Next, out var destination))
-                ActionMoveToLocation(Location(area, destination, Random.Next(360)));
+            return mask;
+        }
+
+        /// <summary>
+        /// Returns the walk point of a spawn bake lattice cell: the spawn bake's checks (inside the edge margin,
+        /// walkable surface, room to stand, outside No Spawn Zones) without its distance from objects, which keeps
+        /// spawns apart but would leave interiors with nowhere to walk. A walker may not walk into a No Spawn Zone, but
+        /// one already inside a zone (a camp whose creatures spawn on waypoints inside it) may wander within it. Worked
+        /// out on first use and cached.
+        /// </summary>
+        /// <param name="area">The area.</param>
+        /// <param name="cellX">The cell's column (meters divided by the bake step).</param>
+        /// <param name="cellY">The cell's row.</param>
+        /// <param name="allowedZones">The No Spawn Zones the walker stands in, from <see cref="GetNoSpawnZonesAt"/>.</param>
+        /// <param name="point">The walk point, on the ground.</param>
+        /// <returns>False when the cell is no walk point for this walker.</returns>
+        public static bool TryGetWalkPoint(uint area, int cellX, int cellY, ulong allowedZones, out Vector3 point)
+        {
+            if (!_walkPointsByArea.TryGetValue(area, out var cells))
+                _walkPointsByArea[area] = cells = new Dictionary<(int X, int Y), (Vector3? Point, ulong Zones)>();
+
+            if (!cells.TryGetValue((cellX, cellY), out var cell))
+            {
+                var found = FindWalkPoint(area, cellX, cellY);
+                cells[(cellX, cellY)] = cell = (found, found.HasValue ? GetNoSpawnZonesAt(area, found.Value) : 0UL);
+            }
+
+            point = cell.Point ?? default;
+            return cell.Point.HasValue && (cell.Zones & ~allowedZones) == 0;
+        }
+
+        private static List<uint> GetWalkNoSpawnZones(uint area)
+        {
+            if (!_walkNoSpawnZonesByArea.TryGetValue(area, out var zones))
+            {
+                _walkNoSpawnZonesByArea[area] = zones = new List<uint>();
+                for (var obj = GetFirstObjectInArea(area); GetIsObjectValid(obj); obj = GetNextObjectInArea(area))
+                {
+                    if (GetResRef(obj) == "anti_spawn_trigg")
+                        zones.Add(obj);
+                }
+            }
+
+            return zones;
+        }
+
+        private static Vector3? FindWalkPoint(uint area, int cellX, int cellY)
+        {
+            // Same lattice range as the bake: one step in from every edge.
+            if (cellX < 1 || cellY < 1 ||
+                cellX >= GetAreaSize(Dimension.Width, area) * (10 / AreaBakeStep) ||
+                cellY >= GetAreaSize(Dimension.Height, area) * (10 / AreaBakeStep))
+                return null;
+
+            var (walkable, groundHeight) = SampleGround(area, cellX * AreaBakeStep, cellY * AreaBakeStep);
+            if (!walkable)
+                return null;
+
+            var nativeArea = NWNXLib.g_pAppManager.m_pServerExoApp.GetAreaByGameObjectID(area);
+            if (LacksStandingRoom(nativeArea, cellX * AreaBakeStep, cellY * AreaBakeStep, groundHeight))
+                return null;
+
+            return Vector3(cellX * AreaBakeStep, cellY * AreaBakeStep, groundHeight);
         }
 
         /// <summary>

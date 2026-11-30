@@ -280,8 +280,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         /// <summary>
         /// The engine's own random walk ignores map edges: wandering Thunes in the Ruined Farmlands walked onto the edge
         /// line within minutes, hung over the void past it, and one dropped off it below the ground. Random walks now
-        /// head for nearby spawn points, which keep 6 m off the open edges. A Thune standing still keeps its whole body
-        /// on the map; one walking around the rocks near an edge passes about 2.5 m from it, side-on.
+        /// head for nearby walk points, which the No Spawn Zones keep 6 m off the open edges. A Thune standing still keeps
+        /// its whole body on the map; one walking around the rocks near an edge passes about 2.5 m from it, side-on.
         /// </summary>
         [EngineTest("Ruined Farmlands wandering Thunes stay off the open map edges", Category = "SpawnReachability", TimeoutSeconds = 150f)]
         public static async Task RuinedFarmlandsWanderingThunesStayOffTheOpenMapEdges(EngineTestContext ctx)
@@ -335,7 +335,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     travelled[thune] += Vector2Distance(position, last[thune]);
                     last[thune] = position;
                     if (standing)
-                        AssignCommand(thune, Walkmesh.ActionRandomWalkToSpawnPoint);
+                        AssignCommand(thune, Walkmesh.ActionRandomWalkInBounds);
                 }
 
                 await ctx.DelaySecondsAsync(1f);

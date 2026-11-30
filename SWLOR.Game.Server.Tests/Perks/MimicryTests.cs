@@ -1065,19 +1065,19 @@ public class MimicryTests
     {
         // Baseline: Mimicry rank at the technique requirement, no Pattern Recognition, Perception at the
         // baseline (10) contributes nothing beyond the flat 20% base chance.
-        GameServices.Mimicry.CalculateLearnChance(0, 0, 0, 10).Should().Be(20, "base chance with no bonuses");
+        GameServices.MimicryWitness.CalculateLearnChance(0, 0, 0, 10).Should().Be(20, "base chance with no bonuses");
 
         // Perception above the baseline adds 1% per point.
-        GameServices.Mimicry.CalculateLearnChance(0, 0, 0, 17).Should().Be(27, "7 Perception above baseline adds 7%");
+        GameServices.MimicryWitness.CalculateLearnChance(0, 0, 0, 17).Should().Be(27, "7 Perception above baseline adds 7%");
 
         // Perception below the baseline never reduces the chance below the other contributions.
-        GameServices.Mimicry.CalculateLearnChance(0, 0, 0, 5).Should().Be(20, "Perception below baseline is floored at 0 contribution");
+        GameServices.MimicryWitness.CalculateLearnChance(0, 0, 0, 5).Should().Be(20, "Perception below baseline is floored at 0 contribution");
 
         // Skill rank above the technique requirement adds 2% per rank; Pattern Recognition adds 10% per level.
-        GameServices.Mimicry.CalculateLearnChance(20, 15, 2, 10).Should().Be(20 + 2 * 5 + 20, "rank delta and pattern recognition stack");
+        GameServices.MimicryWitness.CalculateLearnChance(20, 15, 2, 10).Should().Be(20 + 2 * 5 + 20, "rank delta and pattern recognition stack");
 
         // Everything is capped at the maximum learn chance.
-        GameServices.Mimicry.CalculateLearnChance(45, 0, 2, 60).Should().Be(75, "combined bonuses are clamped to the cap");
+        GameServices.MimicryWitness.CalculateLearnChance(45, 0, 2, 60).Should().Be(75, "combined bonuses are clamped to the cap");
     }
 
     [Test]
@@ -1107,7 +1107,7 @@ public class MimicryTests
     public void ObservationXP_IsSmallRankRelativeAndStopsAtMastery(int npcLevel, int mimicryRank, int expectedXP)
     {
         Skill.CacheXPChartData();
-        GameServices.Mimicry.CalculateAnalysisXP(npcLevel, mimicryRank).Should().Be(expectedXP);
+        GameServices.MimicryWitness.CalculateAnalysisXP(npcLevel, mimicryRank).Should().Be(expectedXP);
     }
 
     [Test]

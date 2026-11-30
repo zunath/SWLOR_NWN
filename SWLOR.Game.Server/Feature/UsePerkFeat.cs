@@ -588,7 +588,7 @@ namespace SWLOR.Game.Server.Feature
 
                 if (!GetIsPC(activator))
                 {
-                    GameServices.Mimicry.OnCreatureAbilityUsed(activator, feat);
+                    GameServices.MimicryWitness.OnCreatureAbilityUsed(activator, feat);
                 }
             }
             finally
@@ -1554,7 +1554,7 @@ namespace SWLOR.Game.Server.Feature
 
                 if (!GetIsPC(activator))
                 {
-                    GameServices.Mimicry.OnCreatureAbilityUsed(activator, activeWeaponAbility);
+                    GameServices.MimicryWitness.OnCreatureAbilityUsed(activator, activeWeaponAbility);
                 }
             }
             finally

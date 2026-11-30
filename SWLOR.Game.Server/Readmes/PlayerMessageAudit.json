@@ -49,29 +49,29 @@
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You cannot manage techniques while in combat.\"))"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Abilities/MimicryService.cs",
-    "Line": 414,
+    "File": "SWLOR.Game.Server/Domain/Abilities/MimicryWitnessService.cs",
+    "Line": 257,
     "Member": "TryRecordWitness",
     "Delivery": "Rate limited in Production",
     "Call": "_playerFeedback.SendWarningToPlayer(player, \"MIMICRY_RANK_\" + (int)techniqueFeat, ColorToken.Gray(\n                    $\"Your combat analyzer detects {techniqueDetail.Name}, but the pattern is beyond your current analysis level. (Requires Mimicry {requiredSkillRank})\"), intervalSeconds: 60)"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Abilities/MimicryService.cs",
-    "Line": 419,
+    "File": "SWLOR.Game.Server/Domain/Abilities/MimicryWitnessService.cs",
+    "Line": 262,
     "Member": "TryRecordWitness",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Cyan($\"Your combat analyzer records {techniqueDetail.Name}...\"))"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Abilities/MimicryService.cs",
-    "Line": 509,
+    "File": "SWLOR.Game.Server/Domain/Abilities/MimicryWitnessService.cs",
+    "Line": 352,
     "Member": "TryLearnTechniques",
     "Delivery": "Rate limited in Production",
     "Call": "_playerFeedback.SendWarningToPlayer(player, \"MIMICRY_DECODE_\" + (int)feat, ColorToken.Orange(\n                        $\"Your combat analyzer failed to decode {detail.Name}. Analyze it again to retry.\"), intervalSeconds: 60)"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Abilities/MimicryService.cs",
-    "Line": 527,
+    "File": "SWLOR.Game.Server/Domain/Abilities/MimicryWitnessService.cs",
+    "Line": 370,
     "Member": "TryLearnTechniques",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green($\"You learned the technique: {detail.Name}!\"))"

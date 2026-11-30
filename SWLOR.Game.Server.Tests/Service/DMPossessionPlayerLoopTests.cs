@@ -94,6 +94,12 @@ public class DMPossessionPlayerLoopTests
                 private const float WitnessRadius = 15.0f;
                 private static readonly Dictionary<FeatType, FeatType> _techniqueByNpcFeat = new() { [FeatType.Strike] = FeatType.Technique };
                 private static readonly Dictionary<FeatType, AbilityDetail> _techniques = new() { [FeatType.Technique] = new AbilityDetail() };
+                // The technique catalog the witness code reads through the stay-part (a field of the interface type loses its receiver in the text), as this harness models it.
+                private static bool TryGetTechniqueForNpcFeat(FeatType npcFeat, out FeatType technique, out AbilityDetail detail)
+                {
+                    detail = null;
+                    return _techniqueByNpcFeat.TryGetValue(npcFeat, out technique) && _techniques.TryGetValue(technique, out detail);
+                }
                 public static readonly List<uint> Witnesses = new();
                 private static void TryRecordWitness(uint npc, uint player, FeatType techniqueFeat, AbilityDetail techniqueDetail) =>
                     Witnesses.Add(player);

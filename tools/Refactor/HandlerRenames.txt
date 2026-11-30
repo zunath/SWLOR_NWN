@@ -111,10 +111,10 @@ SWLOR.Game.Server.Service.MeleeTechnique.OnPlayerDeath SWLOR.Game.Server.Domain.
 SWLOR.Game.Server.Service.MeleeTechnique.OnUnequip SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.OnUnequip
 SWLOR.Game.Server.Service.MeleeTechnique.RefreshAll SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.RefreshAll
 SWLOR.Game.Server.Service.MeleeTechnique.ResetProfiles SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.ResetProfiles
-SWLOR.Game.Server.Service.Mimicry.CacheData SWLOR.Game.Server.Domain.Abilities.MimicryService.CacheData SWLOR.Game.Server.Domain.Character.MimicryTraitStatsService.CacheData
-SWLOR.Game.Server.Service.Mimicry.ClearAnalysisOnPlayerExit SWLOR.Game.Server.Domain.Abilities.MimicryService.ClearAnalysisOnPlayerExit
-SWLOR.Game.Server.Service.Mimicry.CombatPointXPDistributed SWLOR.Game.Server.Domain.Abilities.MimicryService.CombatPointXPDistributed
-SWLOR.Game.Server.Service.Mimicry.OnCreatureDeath SWLOR.Game.Server.Domain.Abilities.MimicryService.OnCreatureDeath
+SWLOR.Game.Server.Service.Mimicry.CacheData SWLOR.Game.Server.Domain.Abilities.MimicryService.CacheData SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.ScheduleWitnessSweep SWLOR.Game.Server.Domain.Character.MimicryTraitStatsService.CacheData
+SWLOR.Game.Server.Service.Mimicry.ClearAnalysisOnPlayerExit SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.ClearAnalysisOnPlayerExit
+SWLOR.Game.Server.Service.Mimicry.CombatPointXPDistributed SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.CombatPointXPDistributed
+SWLOR.Game.Server.Service.Mimicry.OnCreatureDeath SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.OnCreatureDeath
 SWLOR.Game.Server.Service.Mimicry.OnMimicrySkillDecay SWLOR.Game.Server.Domain.Abilities.MimicryLoadoutService.OnMimicrySkillDecay
 SWLOR.Game.Server.Service.Mimicry.OnPlayerLogin SWLOR.Game.Server.Domain.Abilities.MimicryLoadoutService.OnPlayerLogin
 SWLOR.Game.Server.Service.QuickCast.ApplyOnEnter SWLOR.Game.Server.Domain.Abilities.QuickCastService.ApplyOnEnter

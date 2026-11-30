@@ -109,7 +109,7 @@ public class MimicryWitnessTranscriptTests
         public IMimicryService Techniques => Bench.Get<IMimicryService>();
 
         /// <summary>The witness and learn code: the service that holds it, so a split changes this one line.</summary>
-        public IMimicryService Witness => Bench.Get<IMimicryService>();
+        public IMimicryWitnessService Witness => Bench.Get<IMimicryWitnessService>();
 
         public List<uint> Nearby => _nearby;
 

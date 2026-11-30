@@ -4,7 +4,10 @@ namespace SWLOR.Game.Server.Domain.Abilities
 {
     /// <summary>
     /// The witness and learning half of Mimicry: a player with the Combat Analyzer perk witnesses a creature using a technique
-    /// in combat, is paid analysis XP for it, and when the creature dies rolls a chance to learn the technique permanently.
+    /// in combat, and when the creature dies rolls a chance to learn the technique permanently. Witnessing and analysis XP are
+    /// separate: a witness is recorded whether or not the player has combat points against the creature, but analysis credit
+    /// is recorded only for a player who already has them, and the XP is paid only when the normal kill payout pays that
+    /// player. A player can therefore get a learn roll without being paid analysis XP.
     /// The technique catalog it reads is <see cref="IMimicryService"/>'s.
     /// </summary>
     public interface IMimicryWitnessService
@@ -48,9 +51,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
         /// <summary>
         /// Computes the percent chance to learn a witnessed technique when the source creature dies.
         /// Scales off Mimicry skill rank above the technique's individual requirement, the Pattern Recognition
-        /// perk, and the player's Perception attribute (each point above <see cref="PerceptionLearnChanceBaseline"/>
-        /// adds <see cref="LearnChancePerPerceptionPoint"/> percent, rewarding perceptive characters).
-        /// The result is clamped to <see cref="MaxLearnChancePercent"/>.
+        /// perk, and the player's Perception attribute (each point of Perception above 10 adds 1 percent, rewarding
+        /// perceptive characters). The result is clamped to 75 percent.
         /// </summary>
         int CalculateLearnChance(int skillRank, int requiredSkillRank, int patternRecognitionLevel, int perception);
 

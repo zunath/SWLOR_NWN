@@ -99,25 +99,39 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var module = GetModule();
             var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
             var creature = fixture.Creature;
+            var npc = OBJECT_INVALID;
+            try
+            {
+                var detail = Mimicry.GetTechniqueDetail(Technique);
+                fixture.Update(record =>
+                {
+                    record.Perks[PerkType.CombatAnalyzer] = 1;
+                    record.Skills[SkillType.Mimicry] = new PlayerSkill { Rank = 50 };
+                    record.LearnedTechniques.Remove(Technique);
+                });
+
+                npc = ctx.SpawnCreature("nw_rat001", 2f);
+                await ctx.WaitFrameAsync();
+                CombatPoint.AddCombatPoint(creature, npc, SkillType.Mimicry, 3);
+                await ctx.ExecuteInCreatureContextAsync(npc, () => Witness.OnCreatureAbilityUsed(npc, detail.MimicrySourceFeat));
+                AssertCarried(ctx, npc, fixture.Id);
+                AssertHandlers(ctx);
+            }
+            catch
+            {
+                // A failed prepare keeps nothing across reloads: the player goes offline here, the context still tracks the
+                // player and the creature and cleans them up, and the arena is not retained.
+                Witnesses.Remove(npc);
+                Observers.Remove(npc);
+                fixture.Dispose();
+                throw;
+            }
+
+            // Only a prepare that succeeded keeps the player, the creature and the arena for the next generation.
             ctx.Untrack(creature);
+            ctx.Untrack(npc);
             fixture.KeepAcrossReloads();
             SetLocalInt(module, EngineTest.KeepArenaVariable, 1);
-
-            var detail = Mimicry.GetTechniqueDetail(Technique);
-            fixture.Update(record =>
-            {
-                record.Perks[PerkType.CombatAnalyzer] = 1;
-                record.Skills[SkillType.Mimicry] = new PlayerSkill { Rank = 50 };
-                record.LearnedTechniques.Remove(Technique);
-            });
-
-            var npc = ctx.SpawnCreature("nw_rat001", 2f);
-            ctx.Untrack(npc);
-            await ctx.WaitFrameAsync();
-            CombatPoint.AddCombatPoint(creature, npc, SkillType.Mimicry, 3);
-            await ctx.ExecuteInCreatureContextAsync(npc, () => Witness.OnCreatureAbilityUsed(npc, detail.MimicrySourceFeat));
-            AssertCarried(ctx, npc, fixture.Id);
-            AssertHandlers(ctx);
 
             SetLocalObject(module, Prefix + "CREATURE", creature);
             SetLocalObject(module, Prefix + "NPC", npc);

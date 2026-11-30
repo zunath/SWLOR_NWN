@@ -3,14 +3,13 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Tests.Support;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Tests.Domain.Character;
 
 /// <summary>
-/// The key lookup and <c>FindStatusEffect</c> sit on the status effect read paths, so a call through <c>GameServices</c> allocates
+/// The key lookup and <c>FindStatusEffect</c> sit on the status effect read paths, so a call allocates
 /// nothing: the lookup reads a <c>switch</c> and the find is a plain loop with <c>IsInstanceOfType</c> (the form of
-/// <see cref="StatusEffectFacadeAllocationTests"/>).
+/// <see cref="StatusEffectFacadeAllocationTests"/>, over the services of the container).
 /// </summary>
 [TestFixture]
 [NonParallelizable]
@@ -23,6 +22,11 @@ public class StatusEffectKeyAllocationTests
     private FacadeContainer _container = null!;
     private IDisposable _installed = null!;
 
+    // Resolved once per test, so the measured calls do not include the container's own work.
+    private IStatusEffectService Service = null!;
+    private IStatusEffectApplicationService Application = null!;
+    private IStatusEffectCatalogService Catalog = null!;
+
     [OneTimeSetUp]
     public void BuildContainer() => _container = new FacadeContainer();
 
@@ -33,6 +37,9 @@ public class StatusEffectKeyAllocationTests
     public void SetUp()
     {
         _installed = _container.Install();
+        Service = _container.Get<IStatusEffectService>();
+        Application = _container.Get<IStatusEffectApplicationService>();
+        Catalog = _container.Get<IStatusEffectCatalogService>();
         _container.Get<IStatusEffectNativeService>().OnApplyNWNStatusEffect(Tracked);
         _container.Get<IStatusEffectService>().GetCreatureStatusEffects(Tracked).Add(new BleedStatusEffect());
     }
@@ -60,10 +67,10 @@ public class StatusEffectKeyAllocationTests
     {
         var sink = 0;
 
-        Allocated(() => sink += StatusEffect.GetStatusEffectType(StatusEffectKey.Bleed) == null ? 1 : 0).Should().Be(0);
-        Allocated(() => sink += StatusEffectApplication.GetStatusEffectType(StatusEffectKey.Bleed) == null ? 1 : 0).Should().Be(0);
-        Allocated(() => sink += StatusEffectCatalog.GetStatusEffectType(StatusEffectKey.Bleed) == null ? 1 : 0).Should().Be(0);
-        Allocated(() => sink += StatusEffect.GetStatusEffectType(StatusEffectKey.Invalid) == null ? 1 : 0).Should().Be(0);
+        Allocated(() => sink += Service.GetStatusEffectType(StatusEffectKey.Bleed) == null ? 1 : 0).Should().Be(0);
+        Allocated(() => sink += Application.GetStatusEffectType(StatusEffectKey.Bleed) == null ? 1 : 0).Should().Be(0);
+        Allocated(() => sink += Catalog.GetStatusEffectType(StatusEffectKey.Bleed) == null ? 1 : 0).Should().Be(0);
+        Allocated(() => sink += Service.GetStatusEffectType(StatusEffectKey.Invalid) == null ? 1 : 0).Should().Be(0);
         GC.KeepAlive(sink);
     }
 
@@ -74,9 +81,9 @@ public class StatusEffectKeyAllocationTests
         var bleed = typeof(BleedStatusEffect);
         var missing = typeof(PoisonStatusEffect);
 
-        Allocated(() => sink += StatusEffect.FindStatusEffect(Tracked, bleed) == null ? 1 : 0).Should().Be(0);
-        Allocated(() => sink += StatusEffect.FindStatusEffect(Tracked, missing) == null ? 1 : 0).Should().Be(0);
-        Allocated(() => sink += StatusEffect.FindStatusEffect(Untracked, bleed) == null ? 1 : 0).Should().Be(0);
+        Allocated(() => sink += Service.FindStatusEffect(Tracked, bleed) == null ? 1 : 0).Should().Be(0);
+        Allocated(() => sink += Service.FindStatusEffect(Tracked, missing) == null ? 1 : 0).Should().Be(0);
+        Allocated(() => sink += Service.FindStatusEffect(Untracked, bleed) == null ? 1 : 0).Should().Be(0);
         GC.KeepAlive(sink);
     }
 }

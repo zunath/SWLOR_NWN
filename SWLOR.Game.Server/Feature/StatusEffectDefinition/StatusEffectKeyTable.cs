@@ -9,157 +9,81 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
     /// </summary>
     public sealed class StatusEffectKeyTable : IStatusEffectKeyTable
     {
-        public Type GetStatusEffectType(StatusEffectKey key)
+        public Type GetStatusEffectType(StatusEffectKey key) => key switch
         {
-            switch (key)
-            {
-                case StatusEffectKey.Invalid:
-                    return null;
-                case StatusEffectKey.AttackCycleTracker:
-                    return typeof(AttackCycleTrackerStatusEffect);
-                case StatusEffectKey.Bleed:
-                    return typeof(BleedStatusEffect);
-                case StatusEffectKey.Blind:
-                    return typeof(BlindStatusEffect);
-                case StatusEffectKey.Breach:
-                    return typeof(BreachStatusEffect);
-                case StatusEffectKey.CarefulHands:
-                    return typeof(CarefulHandsStatusEffect);
-                case StatusEffectKey.ChallengeEnmity:
-                    return typeof(ChallengeEnmityStatusEffect);
-                case StatusEffectKey.ChangingAngles:
-                    return typeof(ChangingAnglesStatusEffect);
-                case StatusEffectKey.ColdWorking:
-                    return typeof(ColdWorkingStatusEffect);
-                case StatusEffectKey.ContainmentNet:
-                    return typeof(ContainmentNetStatusEffect);
-                case StatusEffectKey.ConvergingFire:
-                    return typeof(ConvergingFireStatusEffect);
-                case StatusEffectKey.CoolUnderFire:
-                    return typeof(CoolUnderFireStatusEffect);
-                case StatusEffectKey.CrippledDefense:
-                    return typeof(CrippledDefenseStatusEffect);
-                case StatusEffectKey.CriticalRateStackTracker:
-                    return typeof(CriticalRateStackTrackerStatusEffect);
-                case StatusEffectKey.CruelMomentum:
-                    return typeof(CruelMomentumStatusEffect);
-                case StatusEffectKey.CrushingBlow:
-                    return typeof(CrushingBlowStatusEffect);
-                case StatusEffectKey.DangerSense:
-                    return typeof(DangerSenseStatusEffect);
-                case StatusEffectKey.Dazed:
-                    return typeof(DazedStatusEffect);
-                case StatusEffectKey.Disoriented:
-                    return typeof(DisorientedStatusEffect);
-                case StatusEffectKey.DisruptionField:
-                    return typeof(DisruptionFieldStatusEffect);
-                case StatusEffectKey.EclipseOfResolve1:
-                    return typeof(EclipseOfResolve1StatusEffect);
-                case StatusEffectKey.ExposeWeakPoint:
-                    return typeof(ExposeWeakPointStatusEffect);
-                case StatusEffectKey.Exposed:
-                    return typeof(ExposedStatusEffect);
-                case StatusEffectKey.FoggyMind:
-                    return typeof(FoggyMindStatusEffect);
-                case StatusEffectKey.ForceConvergence:
-                    return typeof(ForceConvergenceStatusEffect);
-                case StatusEffectKey.ForceDisruption:
-                    return typeof(ForceDisruptionStatusEffect);
-                case StatusEffectKey.ForceErosion:
-                    return typeof(ForceErosionStatusEffect);
-                case StatusEffectKey.ForceSuppression:
-                    return typeof(ForceSuppressionStatusEffect);
-                case StatusEffectKey.Forcebane:
-                    return typeof(ForcebaneStatusEffect);
-                case StatusEffectKey.FracturedFocus:
-                    return typeof(FracturedFocusStatusEffect);
-                case StatusEffectKey.Freezing:
-                    return typeof(FreezingStatusEffect);
-                case StatusEffectKey.Hamstring:
-                    return typeof(HamstringStatusEffect);
-                case StatusEffectKey.Hemorrhage:
-                    return typeof(HemorrhageStatusEffect);
-                case StatusEffectKey.HostileAbilityForceAttack:
-                    return typeof(HostileAbilityForceAttackStatusEffect);
-                case StatusEffectKey.HotForging:
-                    return typeof(HotForgingStatusEffect);
-                case StatusEffectKey.IdleSkillAbilityReady:
-                    return typeof(IdleSkillAbilityReadyStatusEffect);
-                case StatusEffectKey.Infection:
-                    return typeof(InfectionStatusEffect);
-                case StatusEffectKey.Inspired:
-                    return typeof(InspiredStatusEffect);
-                case StatusEffectKey.Knockdown:
-                    return typeof(KnockdownStatusEffect);
-                case StatusEffectKey.MarkedForDeath:
-                    return typeof(MarkedForDeathStatusEffect);
-                case StatusEffectKey.MarkingToss:
-                    return typeof(MarkingTossStatusEffect);
-                case StatusEffectKey.MeleeRepeatedTargetDamage:
-                    return typeof(MeleeRepeatedTargetDamageStatusEffect);
-                case StatusEffectKey.NightmareField1:
-                    return typeof(NightmareField1StatusEffect);
-                case StatusEffectKey.OpeningAttackReady:
-                    return typeof(OpeningAttackReadyStatusEffect);
-                case StatusEffectKey.OrdinaryAttackHaste:
-                    return typeof(OrdinaryAttackHasteStatusEffect);
-                case StatusEffectKey.Overclock:
-                    return typeof(OverclockStatusEffect);
-                case StatusEffectKey.Overwatch:
-                    return typeof(OverwatchStatusEffect);
-                case StatusEffectKey.Poison:
-                    return typeof(PoisonStatusEffect);
-                case StatusEffectKey.PredatorsMark1:
-                    return typeof(PredatorsMark1StatusEffect);
-                case StatusEffectKey.PvpCombat:
-                    return typeof(PvpCombatStatusEffect);
-                case StatusEffectKey.PvpHealingReduction1:
-                    return typeof(PvpHealingReduction1StatusEffect);
-                case StatusEffectKey.PvpHealingReduction2:
-                    return typeof(PvpHealingReduction2StatusEffect);
-                case StatusEffectKey.PvpHealingReduction3:
-                    return typeof(PvpHealingReduction3StatusEffect);
-                case StatusEffectKey.PvpHealingReduction4:
-                    return typeof(PvpHealingReduction4StatusEffect);
-                case StatusEffectKey.PvpHealingReduction5:
-                    return typeof(PvpHealingReduction5StatusEffect);
-                case StatusEffectKey.Rest:
-                    return typeof(RestStatusEffect);
-                case StatusEffectKey.SafeMode:
-                    return typeof(SafeModeStatusEffect);
-                case StatusEffectKey.Shock:
-                    return typeof(ShockStatusEffect);
-                case StatusEffectKey.SoulAscension:
-                    return typeof(SoulAscensionStatusEffect);
-                case StatusEffectKey.SoulSacrifice:
-                    return typeof(SoulSacrificeStatusEffect);
-                case StatusEffectKey.SpottersRhythm:
-                    return typeof(SpottersRhythmStatusEffect);
-                case StatusEffectKey.Stealth:
-                    return typeof(StealthStatusEffect);
-                case StatusEffectKey.StripMining:
-                    return typeof(StripMiningStatusEffect);
-                case StatusEffectKey.SubdualPenalty:
-                    return typeof(SubdualPenaltyStatusEffect);
-                case StatusEffectKey.Sunder:
-                    return typeof(SunderStatusEffect);
-                case StatusEffectKey.Suppression:
-                    return typeof(SuppressionStatusEffect);
-                case StatusEffectKey.SustainedFire:
-                    return typeof(SustainedFireStatusEffect);
-                case StatusEffectKey.ToxicRush:
-                    return typeof(ToxicRushStatusEffect);
-                case StatusEffectKey.Toxin:
-                    return typeof(ToxinStatusEffect);
-                case StatusEffectKey.Tranquilized:
-                    return typeof(TranquilizedStatusEffect);
-                case StatusEffectKey.Venom:
-                    return typeof(VenomStatusEffect);
-                case StatusEffectKey.Weakened:
-                    return typeof(WeakenedStatusEffect);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(key), key, null);
-            }
-        }
+            StatusEffectKey.Invalid => null,
+            StatusEffectKey.AttackCycleTracker => typeof(AttackCycleTrackerStatusEffect),
+            StatusEffectKey.Bleed => typeof(BleedStatusEffect),
+            StatusEffectKey.Blind => typeof(BlindStatusEffect),
+            StatusEffectKey.Breach => typeof(BreachStatusEffect),
+            StatusEffectKey.CarefulHands => typeof(CarefulHandsStatusEffect),
+            StatusEffectKey.ChallengeEnmity => typeof(ChallengeEnmityStatusEffect),
+            StatusEffectKey.ChangingAngles => typeof(ChangingAnglesStatusEffect),
+            StatusEffectKey.ColdWorking => typeof(ColdWorkingStatusEffect),
+            StatusEffectKey.ContainmentNet => typeof(ContainmentNetStatusEffect),
+            StatusEffectKey.ConvergingFire => typeof(ConvergingFireStatusEffect),
+            StatusEffectKey.CoolUnderFire => typeof(CoolUnderFireStatusEffect),
+            StatusEffectKey.CrippledDefense => typeof(CrippledDefenseStatusEffect),
+            StatusEffectKey.CriticalRateStackTracker => typeof(CriticalRateStackTrackerStatusEffect),
+            StatusEffectKey.CruelMomentum => typeof(CruelMomentumStatusEffect),
+            StatusEffectKey.CrushingBlow => typeof(CrushingBlowStatusEffect),
+            StatusEffectKey.DangerSense => typeof(DangerSenseStatusEffect),
+            StatusEffectKey.Dazed => typeof(DazedStatusEffect),
+            StatusEffectKey.Disoriented => typeof(DisorientedStatusEffect),
+            StatusEffectKey.DisruptionField => typeof(DisruptionFieldStatusEffect),
+            StatusEffectKey.EclipseOfResolve1 => typeof(EclipseOfResolve1StatusEffect),
+            StatusEffectKey.ExposeWeakPoint => typeof(ExposeWeakPointStatusEffect),
+            StatusEffectKey.Exposed => typeof(ExposedStatusEffect),
+            StatusEffectKey.FoggyMind => typeof(FoggyMindStatusEffect),
+            StatusEffectKey.ForceConvergence => typeof(ForceConvergenceStatusEffect),
+            StatusEffectKey.ForceDisruption => typeof(ForceDisruptionStatusEffect),
+            StatusEffectKey.ForceErosion => typeof(ForceErosionStatusEffect),
+            StatusEffectKey.ForceSuppression => typeof(ForceSuppressionStatusEffect),
+            StatusEffectKey.Forcebane => typeof(ForcebaneStatusEffect),
+            StatusEffectKey.FracturedFocus => typeof(FracturedFocusStatusEffect),
+            StatusEffectKey.Freezing => typeof(FreezingStatusEffect),
+            StatusEffectKey.Hamstring => typeof(HamstringStatusEffect),
+            StatusEffectKey.Hemorrhage => typeof(HemorrhageStatusEffect),
+            StatusEffectKey.HostileAbilityForceAttack => typeof(HostileAbilityForceAttackStatusEffect),
+            StatusEffectKey.HotForging => typeof(HotForgingStatusEffect),
+            StatusEffectKey.IdleSkillAbilityReady => typeof(IdleSkillAbilityReadyStatusEffect),
+            StatusEffectKey.Infection => typeof(InfectionStatusEffect),
+            StatusEffectKey.Inspired => typeof(InspiredStatusEffect),
+            StatusEffectKey.Knockdown => typeof(KnockdownStatusEffect),
+            StatusEffectKey.MarkedForDeath => typeof(MarkedForDeathStatusEffect),
+            StatusEffectKey.MarkingToss => typeof(MarkingTossStatusEffect),
+            StatusEffectKey.MeleeRepeatedTargetDamage => typeof(MeleeRepeatedTargetDamageStatusEffect),
+            StatusEffectKey.NightmareField1 => typeof(NightmareField1StatusEffect),
+            StatusEffectKey.OpeningAttackReady => typeof(OpeningAttackReadyStatusEffect),
+            StatusEffectKey.OrdinaryAttackHaste => typeof(OrdinaryAttackHasteStatusEffect),
+            StatusEffectKey.Overclock => typeof(OverclockStatusEffect),
+            StatusEffectKey.Overwatch => typeof(OverwatchStatusEffect),
+            StatusEffectKey.Poison => typeof(PoisonStatusEffect),
+            StatusEffectKey.PredatorsMark1 => typeof(PredatorsMark1StatusEffect),
+            StatusEffectKey.PvpCombat => typeof(PvpCombatStatusEffect),
+            StatusEffectKey.PvpHealingReduction1 => typeof(PvpHealingReduction1StatusEffect),
+            StatusEffectKey.PvpHealingReduction2 => typeof(PvpHealingReduction2StatusEffect),
+            StatusEffectKey.PvpHealingReduction3 => typeof(PvpHealingReduction3StatusEffect),
+            StatusEffectKey.PvpHealingReduction4 => typeof(PvpHealingReduction4StatusEffect),
+            StatusEffectKey.PvpHealingReduction5 => typeof(PvpHealingReduction5StatusEffect),
+            StatusEffectKey.Rest => typeof(RestStatusEffect),
+            StatusEffectKey.SafeMode => typeof(SafeModeStatusEffect),
+            StatusEffectKey.Shock => typeof(ShockStatusEffect),
+            StatusEffectKey.SoulAscension => typeof(SoulAscensionStatusEffect),
+            StatusEffectKey.SoulSacrifice => typeof(SoulSacrificeStatusEffect),
+            StatusEffectKey.SpottersRhythm => typeof(SpottersRhythmStatusEffect),
+            StatusEffectKey.Stealth => typeof(StealthStatusEffect),
+            StatusEffectKey.StripMining => typeof(StripMiningStatusEffect),
+            StatusEffectKey.SubdualPenalty => typeof(SubdualPenaltyStatusEffect),
+            StatusEffectKey.Sunder => typeof(SunderStatusEffect),
+            StatusEffectKey.Suppression => typeof(SuppressionStatusEffect),
+            StatusEffectKey.SustainedFire => typeof(SustainedFireStatusEffect),
+            StatusEffectKey.ToxicRush => typeof(ToxicRushStatusEffect),
+            StatusEffectKey.Toxin => typeof(ToxinStatusEffect),
+            StatusEffectKey.Tranquilized => typeof(TranquilizedStatusEffect),
+            StatusEffectKey.Venom => typeof(VenomStatusEffect),
+            StatusEffectKey.Weakened => typeof(WeakenedStatusEffect),
+            _ => throw new ArgumentOutOfRangeException(nameof(key), key, null),
+        };
     }
 }

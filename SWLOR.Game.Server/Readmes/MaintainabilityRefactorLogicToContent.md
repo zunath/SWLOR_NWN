@@ -478,7 +478,9 @@ lower.
   `PistolAnimationRemap`); Combat adds the service `PistolAnimationService : IPistolAnimationService`, `IPistolAnimationService :
   IExplicitThrowAnimation`, no constructor parameters, forwarding to the static class. `NamedAnimationService` (0 parameters today)
   takes `IExplicitThrowAnimation`. No cycle: the service resolves `NamedAnimation` only at call time through the static class, as
-  today.
+  today. The call keeps its named arguments (`immediate: true, releaseAuthoredPose: false`), so the port keeps the parameter names. The
+  tests that build `new NamedAnimationService()` (`NamedAnimationServiceTests`, `NativeAnimationPreviewTests`) pass a
+  `PistolAnimationService`, so `PlayNativePreview_of_a_throw_suspends_the_pistol_remap_and_keeps_its_ownership` still runs the real remap.
 - **`TwinPistolEquipmentValidation.GetUnusableEquipmentError`** (P5-2o, after P5-16b): the member (15 lines, `TwinPistolEquipment` and
   `Item`) moves to a new static `Domain/Combat/TwinPistolEquipmentErrors.cs`. Its callers are `AbilityActivationService`'s seam and the
   attack-object code P5-16b moves into Combat. It stays static: `TwinPistolEquipmentService` taking `IItemService` would close a

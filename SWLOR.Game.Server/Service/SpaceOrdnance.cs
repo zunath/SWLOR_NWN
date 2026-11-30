@@ -108,8 +108,8 @@ namespace SWLOR.Game.Server.Service
                 if (damage > 0 && pulse > 0 && duration > 0)
                     Space.ApplyStatusToShip(activator, ship, new FragmentationStatusEffect(damage, pulse), duration);
                 if (zones)
-                    Space.ApplyStatusToShip(activator, ship, typeof(SaturationFragmentationStatusEffect),
-                        SaturationFragmentationStatusEffect.DurationSeconds);
+                    Space.ApplyStatusToShip(activator, ship, typeof(SaturationStrikeFragmentationStatusEffect),
+                        SaturationStrikeFragmentationStatusEffect.DurationSeconds);
             }
         }
 

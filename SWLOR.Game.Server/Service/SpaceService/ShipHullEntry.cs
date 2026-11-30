@@ -82,6 +82,22 @@ namespace SWLOR.Game.Server.Service.SpaceService
         public float WeaponRange(float meters) => meters * (1 + WeaponRangePercent / 100f);
         public float RepairRange(float meters) => meters * (1 + RepairRangePercent / 100f);
 
+        /// <summary>
+        /// The hull's own ally aura: its radius and what it gives. A fixed-radius aura keeps its radius and values. One
+        /// that reaches across command range is a command aura, so it takes the ship's command aura range
+        /// (<paramref name="commandAuraRange"/>, already lengthened by the Command Ship role) and the role's aura strength.
+        /// </summary>
+        public (float Range, int Speed, int Explosive, int Reduction) AllyAura(float commandAuraRange)
+        {
+            if (AllyAuraRange > 0)
+                return (AllyAuraRange, AllySpeedPercent, AllyExplosivePercent, AllyDamageReductionPercent);
+
+            return (commandAuraRange,
+                SpaceCombatMath.ScaleByPercent(AllySpeedPercent, AuraStrengthPercent),
+                SpaceCombatMath.ScaleByPercent(AllyExplosivePercent, AuraStrengthPercent),
+                SpaceCombatMath.ScaleByPercent(AllyDamageReductionPercent, AuraStrengthPercent));
+        }
+
         public int RepairBonus(bool remote, bool hull) =>
             RepairPercent + (remote ? RemoteRepairPercent + (hull ? RemoteHullRepairPercent : 0) : 0);
 

@@ -30,6 +30,13 @@ namespace SWLOR.Game.Server.Service
 
         private static readonly Dictionary<uint, ShipWreck> _wrecks = new();
 
+        /// <summary>Whether the ship is a preset Boss NPC ship, which cannot be dazed (<see cref="ShipNpcRules.IsDazeImmune"/>).</summary>
+        public static bool IsDazeImmuneShip(uint ship)
+        {
+            return !GetIsPC(ship) && _shipNPCs.ContainsKey(ship) &&
+                   _npcPresets.TryGetValue(GetTag(ship), out var preset) && ShipNpcRules.IsDazeImmune(preset);
+        }
+
         /// <summary>When a preset NPC ship is destroyed, leave its wreck where it died.</summary>
         [NWNEventHandler(ScriptName.OnCreatureDeathBefore)]
         public static void SpawnWreckOnShipDeath()

@@ -4,6 +4,7 @@ using FluentAssertions;
 using Newtonsoft.Json;
 using NUnit.Framework;
 using SWLOR.Game.Server.Feature.ShipDefinition;
+using SWLOR.Game.Server.Feature.SpaceObjectDefinition;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.SpaceService;
@@ -94,19 +95,51 @@ public class SpaceHullBonusTests
         new ShipStatus.ShipStatusModule { RecastTime = now.AddSeconds(8) }.IsRecasting(now).Should().BeTrue();
     }
 
+    [TestCase("Terminus Corsair", 6, 0)]
+    [TestCase("Crusader Corvette", 0, 6)]
+    public void CommandRangeShipAurasTakeTheCommandShipRangeAndStrength(string name, int speed, int explosive)
+    {
+        var hull = Hull(name);
+        hull.CommandRangePercent.Should().Be(50);
+        hull.AuraStrengthPercent.Should().Be(20);
+        var aura = hull.AllyAura(150f);
+        aura.Range.Should().Be(150f);
+        aura.Speed.Should().Be(speed);
+        aura.Explosive.Should().Be(explosive);
+        aura.Reduction.Should().Be(0);
+    }
+
+    [Test]
+    public void FixedRadiusShipAuraKeepsItsRadiusAndValue()
+    {
+        var aura = Hull("Republic Quartermaster").AllyAura(150f);
+        aura.Range.Should().Be(30f);
+        aura.Reduction.Should().Be(5);
+    }
+
+    [Test]
+    public void OnlyBossPresetShipsShrugOffDaze()
+    {
+        var bosses = RevampNpcShipCatalog.Ships.Where(ShipNpcRules.IsDazeImmune).ToList();
+        bosses.Should().NotBeEmpty();
+        bosses.Should().OnlyContain(ship => ship.Difficulty == "Boss");
+        RevampNpcShipCatalog.Ships.Where(ship => ship.Difficulty != "Boss").Should().NotContain(ship => ShipNpcRules.IsDazeImmune(ship));
+        ShipNpcRules.IsDazeImmune(null).Should().BeFalse();
+    }
+
     [Test]
     public void SaturationRefreshKeepsItsOwnSixSecondPulseAlongsideThreeSecondShrapnel()
     {
         var now = DateTime.UtcNow;
         var shrapnel = new FragmentationStatusEffect(7, 3);
         shrapnel.ApplyEffect(1, 2, 10, 30, now);
-        var zone = new SaturationFragmentationStatusEffect();
+        var zone = new SaturationStrikeFragmentationStatusEffect();
         zone.ApplyEffect(1, 2, 5, 30, now.AddSeconds(2));
         var refreshed = zone.Clone();
-        refreshed.Should().BeOfType<SaturationFragmentationStatusEffect>();
+        refreshed.Should().BeOfType<SaturationStrikeFragmentationStatusEffect>();
         refreshed.Frequency.Should().Be(6);
         shrapnel.Frequency.Should().Be(3);
-        SaturationFragmentationStatusEffect.DurationSeconds.Should().Be(30);
+        SaturationStrikeFragmentationStatusEffect.DurationSeconds.Should().Be(30);
         StatusEffect.GetRefreshTickAnchor(refreshed, new IStatusEffect[] { shrapnel, zone }, 1).Should().Be(zone.LastTickTime);
         StatusEffect.GetRefreshTickAnchor(refreshed, new[] { shrapnel }, 1).Should().BeNull();
     }

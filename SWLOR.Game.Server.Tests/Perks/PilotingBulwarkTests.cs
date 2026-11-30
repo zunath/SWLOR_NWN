@@ -254,12 +254,16 @@ public class PilotingBulwarkTests
         SpaceCombatMath.PercentOfDefense(101, 4).Should().Be(5);
         SpaceCombatMath.PercentOfDefense(0, 10).Should().Be(0);
 
-        // Critical Ward: 16 s, 0.5 s less per MGT, never under 12 s.
-        SpaceCombatMath.CriticalWardCooldownMilliseconds(0).Should().Be(16000);
-        SpaceCombatMath.CriticalWardCooldownMilliseconds(4).Should().Be(14000);
-        SpaceCombatMath.CriticalWardCooldownMilliseconds(8).Should().Be(12000);
-        SpaceCombatMath.CriticalWardCooldownMilliseconds(40).Should().Be(12000);
+        // Critical Ward: 16 s, 0.5 s less per MGT above 10, never under 12 s, so it scales across real scores.
+        SpaceCombatMath.CriticalWardCooldownMilliseconds(8).Should().Be(16000);
+        SpaceCombatMath.CriticalWardCooldownMilliseconds(10).Should().Be(16000);
+        SpaceCombatMath.CriticalWardCooldownMilliseconds(14).Should().Be(14000);
+        SpaceCombatMath.CriticalWardCooldownMilliseconds(17).Should().Be(12500);
+        SpaceCombatMath.CriticalWardCooldownMilliseconds(18).Should().Be(12000);
+        SpaceCombatMath.CriticalWardCooldownMilliseconds(26).Should().Be(12000);
         SpaceCombatMath.CriticalWardCooldownMilliseconds(-5).Should().Be(16000);
+        for (var might = 0; might <= 30; might++)
+            SpaceCombatMath.CriticalWardCooldownMilliseconds(might).Should().Be(Combat.CriticalWardCooldownMilliseconds(might));
     }
 
     [Test]

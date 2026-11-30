@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.PerkService;
 using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.Game.Server.Service.StatService;
@@ -151,11 +152,11 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.CriticalWardTrait)
-                .Description("If you would receive a critical hit, downgrade the attack to a normal hit. The attack will do minimum damage to you. This can trigger once every 16 seconds, reduced by 0.5 seconds per MGT to a minimum of 12 seconds.")
+                .Description("If you would receive a critical hit, downgrade the attack to a normal hit. The attack will do minimum damage to you. This can trigger once every 16 seconds, reduced by 0.5 seconds per MGT above 10 to a minimum of 12 seconds.")
                 .IncreasesStat(StatType.IncomingCriticalHitDowngradeToMinimumDamage, 1)
                 .IncreasesStat(
                     StatType.IncomingCriticalHitDowngradeCooldownMilliseconds,
-                    creature => Math.Max(12000, 16000 - Math.Max(0, GetAbilityScore(creature, AbilityType.Might)) * 500))
+                    creature => Combat.CriticalWardCooldownMilliseconds(GetAbilityScore(creature, AbilityType.Might)))
                 .Price(2)
                 .RequirementSkill(SkillType.HeavyVibroblade, 35);
         }

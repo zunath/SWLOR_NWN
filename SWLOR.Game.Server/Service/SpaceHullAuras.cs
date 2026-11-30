@@ -24,16 +24,16 @@ namespace SWLOR.Game.Server.Service
                 if (hull == null || (hull.AllySpeedPercent == 0 && hull.AllyExplosivePercent == 0 && hull.AllyDamageReductionPercent == 0))
                     continue;
 
-                var range = hull.AllyAuraRange > 0 ? hull.AllyAuraRange : SpaceAuras.GetCommandRange(source);
+                var (range, speed, explosive, reduction) = hull.AllyAura(SpaceAuras.GetAuraRange(source, hull));
                 foreach (var ally in Party.GetAllPartyMembersWithinRange(source, range))
                 {
                     if (ally == source || !IsShipInSpace(ally) || GetIsDead(ally) || IsShipHostile(source, ally))
                         continue;
 
                     var current = next.GetValueOrDefault(ally);
-                    next[ally] = (Math.Max(current.Speed, hull.AllySpeedPercent),
-                                  Math.Max(current.Explosive, hull.AllyExplosivePercent),
-                                  Math.Max(current.Reduction, hull.AllyDamageReductionPercent));
+                    next[ally] = (Math.Max(current.Speed, speed),
+                                  Math.Max(current.Explosive, explosive),
+                                  Math.Max(current.Reduction, reduction));
                 }
             }
 

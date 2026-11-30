@@ -4055,6 +4055,13 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Critical Ward's cooldown on the ground and in space: 16 s, reduced by 0.5 s per point of Might above 10, to
+        /// a minimum of 12 s (reached at 18 Might).
+        /// </summary>
+        public static int CriticalWardCooldownMilliseconds(int might) =>
+            Math.Max(12000, 16000 - Math.Max(0, might - 10) * 500);
+
+        /// <summary>
         /// Retrieves the percentage of damage a successful Guard removes from an incoming hit,
         /// including stat adjustments and the effective minimum and maximum bounds.
         /// </summary>

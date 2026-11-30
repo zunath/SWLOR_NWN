@@ -181,7 +181,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.BulwarkCriticalWardTrait)
-                .Description("If you would receive a critical hit, it becomes a normal hit dealing minimum damage. Once every 16 s, reduced by 0.5 s per MGT to a minimum of 12 s.")
+                .Description("If you would receive a critical hit, it becomes a normal hit dealing minimum damage. Once every 16 s, reduced by 0.5 s per MGT above 10 to a minimum of 12 s.")
                 .IncreasesStat(StatType.SpaceIncomingCriticalHitDowngradeToMinimumDamage, 1)
                 .IncreasesStat(
                     StatType.SpaceIncomingCriticalHitDowngradeCooldownMilliseconds,

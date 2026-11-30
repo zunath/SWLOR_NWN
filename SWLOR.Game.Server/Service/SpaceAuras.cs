@@ -72,7 +72,7 @@ namespace SWLOR.Game.Server.Service
             GetCommandRange(ship) * (1 + (hull?.CommandRangePercent ?? 0) / 100f);
 
         internal static int ApplyHullStrength(uint source, int value) =>
-            Space.IsShipInSpace(source)
+            value != 0 && source != 0 && source != OBJECT_INVALID && Space.IsShipInSpace(source)
                 ? SpaceCombatMath.ScaleByPercent(value, Space.GetShipStatus(source)?.PlayerHull?.AuraStrengthPercent ?? 0)
                 : value;
 

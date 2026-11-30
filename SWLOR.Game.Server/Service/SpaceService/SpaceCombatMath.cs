@@ -222,10 +222,10 @@ namespace SWLOR.Game.Server.Service.SpaceService
         }
 
         /// <summary>
-        /// The ground's Critical Ward cooldown: 16 s, reduced by 0.5 s per Might, to a minimum of 12 s.
+        /// The ground's Critical Ward cooldown (<see cref="Combat.CriticalWardCooldownMilliseconds"/>).
         /// </summary>
         public static int CriticalWardCooldownMilliseconds(int might) =>
-            Math.Max(12000, 16000 - Math.Max(0, might) * 500);
+            Combat.CriticalWardCooldownMilliseconds(might);
 
         /// <summary>The ground's Shield Bash bonus damage: a percent of Defense, rounded up.</summary>
         public static int PercentOfDefense(int defense, int percent) =>

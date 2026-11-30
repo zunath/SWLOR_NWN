@@ -112,7 +112,7 @@ namespace SWLOR.Game.Server.Service
                 // weapons whose rank the crew member meets, as switching the module on requires ("Gear rank on stations").
                 var usable = SpaceCrew.CanActingSeatFire(ship, status, weapon.Slot) &&
                              Space.GetStationSlotEffectiveness(ship, status, weapon.Slot) > 0 &&
-                             (weapon.Detail.Activation != ShipModuleActivation.OnePress || !weapon.Module.IsRecasting(DateTime.UtcNow));
+                             !IsRecharging(weapon);
 
                 // The module's own checks (ammo, a launcher too large for the target) decide whether it can fire at the target.
                 if (usable && GetIsObjectValid(target) && targetStatus != null)
@@ -200,14 +200,24 @@ namespace SWLOR.Game.Server.Service
             var pick = SpaceWeaponPicker.Pick(candidates, filter, GetDistanceBetween(ship, target));
             if (pick == null)
             {
-                return candidates.Any(x => x.Usable && SpaceWeaponPicker.Matches(filter, x.Family))
-                    ? "Your target is out of range of your weapons."
+                if (candidates.Any(x => x.Usable && SpaceWeaponPicker.Matches(filter, x.Family)))
+                    return "Your target is out of range of your weapons.";
+
+                return weapons.Any(x => SpaceWeaponPicker.Matches(filter, x.Fitted.Step.WeaponFamily) && IsRecharging(x))
+                    ? RechargingError
                     : "Your weapons cannot fire at that target right now.";
             }
 
             picked = (FittedWeapon)pick.Source;
             return string.Empty;
         }
+
+        /// <summary>The refusal when every weapon that could answer the ability is a one-press module still recharging.</summary>
+        public const string RechargingError = "Your weapon is still recharging.";
+
+        /// <summary>Whether a one-press weapon is still recharging, so an ability cannot fire it (it shares the module's recast).</summary>
+        private static bool IsRecharging(FittedWeapon weapon) =>
+            weapon.Detail.Activation == ShipModuleActivation.OnePress && weapon.Module.IsRecasting(DateTime.UtcNow);
 
         private static string FamilyError(SpaceWeaponFilter filter) => filter switch
         {

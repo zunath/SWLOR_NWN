@@ -117,6 +117,15 @@ namespace SWLOR.Game.Server.Service.SpaceService
                 : SpaceCombatMath.ShieldRegenPerSecond(maxShield, status.Size == ShipSize.Invalid ? ShipSize.Small : status.Size, wil, status.ShieldRegenBonusPercent);
         }
 
+        /// <summary>
+        /// Whether a preset NPC ship shrugs off Daze. A Boss would otherwise lose every weapon for the 15 s of a
+        /// Concussion Barrage out of each 35 s, since a dazed ship neither cycles its toggles nor presses modules.
+        /// </summary>
+        public static bool IsDazeImmune(ShipNpcEntry preset)
+        {
+            return preset != null && ShipSalvageRules.ParseDifficulty(preset.Difficulty) == WreckDifficulty.Boss;
+        }
+
         /// <summary>An error message when a preset NPC ship's weapon cannot fire at a target of this size.</summary>
         public static string TargetError(ShipModuleFamily family, ShipStatus attacker, ShipSize targetSize)
         {

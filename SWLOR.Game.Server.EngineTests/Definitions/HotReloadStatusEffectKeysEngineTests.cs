@@ -9,8 +9,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     /// <summary>
-    /// What the status effect keys and the typed creators keep and rebuild across hot reloads (MaintainabilityRefactorLogicToContent.md,
-    /// P5-2b). The scenario spans generations of the build, so it keeps its state on the module and runs in phases, one per generation
+    /// What the status effect keys and the typed creators keep and rebuild across hot reloads. The scenario spans generations of the build, so it keeps its state on the module and runs in phases, one per generation
     /// like <see cref="HotReloadPlayersEngineTests"/>: the first run applies Weakened, built from its key, to a headless player it leaves
     /// online; every run, in the build it ran in, checks that
     /// <list type="bullet">

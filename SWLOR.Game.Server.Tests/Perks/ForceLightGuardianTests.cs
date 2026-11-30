@@ -196,10 +196,10 @@ public class ForceLightGuardianTests
 
         var weaponDamage = NativeCombatSource.DamageRoll();
         var weaponProcessDamageStart = weaponDamage.IndexOf(
-            "private static int ProcessDamage(",
+            "int ProcessDamage(",
             StringComparison.Ordinal);
         var weaponAddDamageStart = weaponDamage.IndexOf(
-            "private static void AddDamageToAttackData(",
+            "void AddDamageToAttackData(",
             StringComparison.Ordinal);
         weaponProcessDamageStart.Should().BeGreaterThan(-1);
         weaponAddDamageStart.Should().BeGreaterThan(weaponProcessDamageStart);
@@ -245,11 +245,11 @@ public class ForceLightGuardianTests
             "the queued hit that consumes the final Guardian Ward pool must reflect before its damage is applied, then the next hit revalidates the consumed pool");
 
         var weaponPreDamageNotification = weaponProcessDamage.IndexOf(
-            "StatusEffectCombatEvent.NotifyPreDamageStatusEffects(",
+            "NotifyPreDamageStatusEffects(",
             StringComparison.Ordinal);
         weaponPreDamageNotification.Should().BeGreaterThan(-1);
         weaponPreDamageNotification.Should().BeLessThan(
-            weaponProcessDamage.IndexOf("GameServices.CombatDamageReflection.ApplyDamageReflectionEffects(", weaponPreDamageNotification, StringComparison.Ordinal),
+            weaponProcessDamage.IndexOf("ApplyDamageReflectionEffects(", weaponPreDamageNotification, StringComparison.Ordinal),
             "an exhausted conditional reflection status must be removed before weapon reflection is calculated");
         weaponProcessDamage.Should().NotContain("PublishDamageDealtEvent(",
             "reflection must retain its original position in weapon damage calculation rather than moving across damage-dealt callbacks");

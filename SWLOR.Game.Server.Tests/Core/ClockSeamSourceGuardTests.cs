@@ -31,9 +31,12 @@ public class ClockSeamSourceGuardTests
         "Service/Craft.cs",
         "Domain/Crafting/CraftService.cs",
         "Domain/Crafting/CraftDeviceService.cs",
-        "Native/PairedRangedPresentation.cs",
-        "Native/OnAIActionAttackObject.cs",
-        "NativeSinks/OnAIActionAttackObjectSink.cs",
+    ];
+
+    // The native hooks that read the clock: each is listed by its hook file or sink, or by the parts the hook split moved its code to.
+    private static readonly string[][] NativeHookEntries =
+    [
+        .. new[] { "PairedRangedPresentation.cs", "OnAIActionAttackObjectSink.cs" }.Select(file => NativeCombatSource.HomesOf(file).ToArray()),
     ];
 
     [Test]
@@ -41,7 +44,10 @@ public class ClockSeamSourceGuardTests
     {
         var root = ClockSeamSources.FindRepositoryRoot();
 
-        ClockSeamSources.ReadEntries(root).Should().Contain(LockedSystemEntries);
+        var entries = ClockSeamSources.ReadEntries(root);
+        entries.Should().Contain(LockedSystemEntries);
+        foreach (var homes in NativeHookEntries)
+            entries.Should().Contain(entry => homes.Contains(entry), $"one of {string.Join(", ", homes)} reads the clock");
         ClockSeamSources.ListFiles(root).Should().HaveCountGreaterThan(LockedSystemEntries.Length);
     }
 

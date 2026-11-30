@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using FluentAssertions;
 using Newtonsoft.Json;
@@ -115,6 +116,23 @@ public class SpaceHullBonusTests
         var aura = Hull("Republic Quartermaster").AllyAura(150f);
         aura.Range.Should().Be(30f);
         aura.Reduction.Should().Be(5);
+    }
+
+    [Test]
+    public void ARechargingWeaponKeepsItsReachForRangeChecks()
+    {
+        // The ability range check (Ability.cs) and NPC spacing read GetLongestWeaponRange before the fire check runs.
+        // Dropping a recharging one-press weapon there made a ship whose only weapon was recharging report a 0 m range
+        // instead of "Your weapon is still recharging."
+        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln")))
+            directory = directory.Parent;
+        var source = File.ReadAllText(Path.Combine(directory!.FullName, "SWLOR.Game.Server", "Service", "SpaceAbilities.cs"));
+        var longest = source.Substring(source.IndexOf("public static float GetLongestWeaponRange(", StringComparison.Ordinal));
+        longest = longest.Substring(0, longest.IndexOf("public static string GetFireError(", StringComparison.Ordinal));
+        longest.Should().Contain("countRecharging: true");
+        source.Should().Contain("(countRecharging || !IsRecharging(weapon))");
+        SpaceAbilities.RechargingError.Should().Be("Your weapon is still recharging.");
     }
 
     [Test]

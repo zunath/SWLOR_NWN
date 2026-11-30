@@ -104,7 +104,8 @@ namespace SWLOR.Game.Server.Service
             ShipStatus status,
             List<FittedWeapon> weapons,
             uint target,
-            ShipStatus targetStatus)
+            ShipStatus targetStatus,
+            bool countRecharging = false)
         {
             return weapons.Select(weapon =>
             {
@@ -112,7 +113,7 @@ namespace SWLOR.Game.Server.Service
                 // weapons whose rank the crew member meets, as switching the module on requires ("Gear rank on stations").
                 var usable = SpaceCrew.CanActingSeatFire(ship, status, weapon.Slot) &&
                              Space.GetStationSlotEffectiveness(ship, status, weapon.Slot) > 0 &&
-                             !IsRecharging(weapon);
+                             (countRecharging || !IsRecharging(weapon));
 
                 // The module's own checks (ammo, a launcher too large for the target) decide whether it can fire at the target.
                 if (usable && GetIsObjectValid(target) && targetStatus != null)
@@ -147,7 +148,9 @@ namespace SWLOR.Game.Server.Service
             if (status == null)
                 return 0f;
 
-            var candidates = BuildCandidates(ship, status, GetFittedWeapons(status), OBJECT_INVALID, null);
+            // A recharging one-press weapon keeps its reach: the ability range check and NPC spacing measure what the
+            // ship is fitted to reach, and the fire check then says the weapon is recharging.
+            var candidates = BuildCandidates(ship, status, GetFittedWeapons(status), OBJECT_INVALID, null, countRecharging: true);
             return SpaceWeaponPicker.LongestRange(candidates, filter);
         }
 

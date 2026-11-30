@@ -1,6 +1,7 @@
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using System.Collections.Generic;
+using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.World;
 using SWLOR.Game.Server.Entity;
@@ -17,7 +18,7 @@ namespace SWLOR.Game.Server.Domain.Social
     /// <see cref="IPerformanceWatchingService"/>'s, the Flourish bank is <see cref="IPerformanceFlourishService"/>'s and the Watching
     /// window's actions are <see cref="IPerformanceWatchingWindowService"/>'s.
     /// </summary>
-    public class PerformanceAudienceService : IPerformanceAudienceService
+    public class PerformanceAudienceService : IPerformanceAudienceService, IPerformanceBandMusic
     {
         private const string SkippedMessage = "Performance audience skipped a participant: PlayerId={PlayerId}";
 
@@ -33,6 +34,8 @@ namespace SWLOR.Game.Server.Domain.Social
         private readonly ISkillXPService _skill;
         [ReloadState(ReloadStateKind.Runtime)]
         private readonly List<PerformerSnapshot> _scratchPartners = new();
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly Dictionary<uint, List<PerformerSnapshot>> _bandsByArea = new();
         private IDisposable _tickSchedule;
 
         public PerformanceAudienceService(
@@ -67,6 +70,7 @@ namespace SWLOR.Game.Server.Domain.Social
             // The watching is the music's listener for a replaced track. A reload rebuilds the music's list, so the boot
             // handler that starts the tick (rerun on a reload) registers it again.
             _music.RegisterMusicReplacedListener(_watching);
+            _watching.RegisterBandMusic(this);
             _tickSchedule?.Dispose();
             _tickSchedule = ScheduleRepeating(
                 OnAudienceTick, TimeSpan.FromSeconds(PerformanceAudienceRules.TickSeconds));
@@ -94,6 +98,7 @@ namespace SWLOR.Game.Server.Domain.Social
             _watching.NextTick();
 
             var sessions = GetSessions();
+            _bandsByArea.Clear();
             if (sessions.Count == 0)
             {
                 _watching.ReleaseUnseenStates();
@@ -101,6 +106,12 @@ namespace SWLOR.Game.Server.Domain.Social
             }
 
             var shows = BuildShows(sessions);
+            foreach (var show in shows.Values)
+            {
+                if (show.Performers.Exists(performer => performer.Kind == PerformanceKind.Music))
+                    _bandsByArea[show.Area] = show.Performers;
+            }
+
             if (shows.Count > 0)
             {
                 CollectWatchers(shows);
@@ -113,7 +124,7 @@ namespace SWLOR.Game.Server.Domain.Social
             _watching.ReleaseUnseenStates();
         }
 
-        private Dictionary<uint, PerformanceAreaShow> BuildShows(IReadOnlyList<PerformanceSession> sessions)
+        private Dictionary<uint, PerformanceAreaShow> BuildShows(IEnumerable<PerformanceSession> sessions)
         {
             var shows = new Dictionary<uint, PerformanceAreaShow>();
             foreach (var session in sessions)
@@ -279,7 +290,6 @@ namespace SWLOR.Game.Server.Domain.Social
                 state.ContinuousMinutes, entry.Dancer, entry.Musician, PerformanceAudienceRules.TroupeCount(entry.Candidates));
             state.CapMinutes = plan.CapMinutes;
             report.Plan = plan;
-            UpdateBandMusic(show, entry);
 
             var hasEffect = IsInspired(watcher);
             var frozenSeconds = PerformanceAudienceRules.FrozenRemainingSeconds(
@@ -472,28 +482,54 @@ namespace SWLOR.Game.Server.Domain.Social
                 GiveSkillXP(performer.Performer, SkillType.Performance, xp);
         }
 
-        // Sends the band's song only when the one a listener should hear actually changes.
-        private void UpdateBandMusic(PerformanceAreaShow show, PerformanceWatcherEntry entry)
+        public void RebuildAreaBands(uint area)
         {
-            var state = entry.State;
-            int? desired = entry.Musician?.BandTrackId;
-            if (desired.HasValue && desired.Value < 0)
-                desired = null;
+            var sessions = GetSessions().Where(session => session.Area == area && session.Kind == PerformanceKind.Music);
+            var shows = BuildShows(sessions);
+            if (shows.TryGetValue(area, out var show))
+                _bandsByArea[area] = show.Performers;
+            else
+                _bandsByArea.Remove(area);
 
-            // A watcher who cleared "Play the performer's song" in the Watching window keeps their own music.
-            if (desired.HasValue && !GetPreference(entry.Player).PlayPerformerSong)
-                desired = null;
+        }
 
-            if (desired == state.BandTrackId && (!desired.HasValue || state.BandArea == show.Area))
+        // Sends the band's song only when the one a listener should hear actually changes.
+        public void UpdateBandMusic(uint player)
+        {
+            _watching.TryGetState(player, out var state);
+            if (_bandsByArea.Count == 0 && state?.BandTrackId == null)
                 return;
 
-            if (desired.HasValue)
-                _music.PlayTemporaryTrack(entry.Player, desired.Value);
-            else
-                _music.RestoreBackgroundMusic(entry.Player);
+            if (!GetIsObjectValid(player))
+                return;
 
-            state.BandTrackId = desired;
-            state.BandArea = desired.HasValue ? show.Area : 0;
+            var area = GetArea(player);
+            if (!GetIsObjectValid(area))
+                return;
+
+            int? track = null;
+            if (_bandsByArea.TryGetValue(area, out var performers) && GetIsPC(player) &&
+                !GetIsDM(player) && !GetIsDMPossessed(player) && !GetIsDead(player) && !GetIsInCombat(player))
+            {
+                var playing = TryGetSession(player, out var session) && session.Kind == PerformanceKind.Music;
+                track = PerformanceFollow.BandTrackForListener(performers, GetPosition(player), player, playing,
+                    GetPreference(player).PlayPerformerSong, state?.MusicianChoice ?? 0, state?.FollowedMusician ?? 0);
+            }
+
+            if (!track.HasValue)
+            {
+                if (state?.BandTrackId != null)
+                    _watching.RestoreMusic(state);
+                return;
+            }
+
+            if (state?.BandTrackId == track && state.BandArea == area)
+                return;
+
+            _music.PlayTemporaryTrack(player, track.Value);
+            state ??= _watching.GetState(player);
+            state.BandTrackId = track;
+            state.BandArea = area;
         }
 
         private InspiredEffectData Compose(

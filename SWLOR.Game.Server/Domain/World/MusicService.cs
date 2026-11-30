@@ -192,7 +192,10 @@ namespace SWLOR.Game.Server.Domain.World
             // The client resumes background music when battle music stops. Keep stopped area music
             // off unless the player has their own track playing.
             if (IsAreaMusicStopped(GetArea(player)) && GetPersonalTrackId(player) == null)
+            {
                 PlayerPlugin.MusicBackgroundToggle(player, false);
+                ForgetBandSong(player);
+            }
         }
 
         public void GrantStarterSongs(uint player)
@@ -369,11 +372,13 @@ namespace SWLOR.Game.Server.Domain.World
 
         public void PlayTemporaryTrack(uint player, int trackId)
         {
+            PlayerPlugin.MusicBackgroundToggle(player, false);
             ApplyBackgroundTrackToPlayer(player, trackId, trackId);
         }
 
         public void RestoreBackgroundMusic(uint player)
         {
+            PlayerPlugin.MusicBackgroundToggle(player, false);
             var personalTrackId = GetPersonalTrackId(player);
             if (personalTrackId != null)
             {

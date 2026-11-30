@@ -157,7 +157,11 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             host.Set(region, $"SelectedPart{channel}Region");
             host.Set(host.Get<GuiColor>(source + "Tint") ?? new GuiColor(0, 0, 0), $"SelectedPart{channel}Tint");
             host.SetIfChanged($"SelectedPart{channel}Custom", custom);
-            host.SetIfChanged($"SelectedPart{channel}Code", SwatchCode(region, custom));
+            var code = SwatchCode(region, custom);
+            host.SetIfChanged($"SelectedPart{channel}Code", code);
+            host.SetIfChanged($"SelectedPart{channel}Tooltip", string.IsNullOrEmpty(code)
+                ? "Uses the outfit color. Right-click to clear a part override."
+                : $"{code}. Colors only this part. Right-click to use the outfit color.");
         }
 
         public void SyncSelectedPartSelection(IAppearanceEditorHost host)
@@ -332,6 +336,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
                 host.PaletteSelectionPoints = list;
             }
             host.SetIfChanged(nameof(AppearanceEditorViewModel.IsPaletteSelectionVisible), points.Length > 0);
+            host.RefreshEquipmentColorSwatches();
         }
 
         public GuiRectangle BuildColorRegion(IAppearanceEditorHost host, AppearanceColorTarget target, AppearanceArmorColor colorChannel)

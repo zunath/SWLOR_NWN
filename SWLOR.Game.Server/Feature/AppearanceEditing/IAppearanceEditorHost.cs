@@ -33,6 +33,9 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         (GuiBindingList<GuiComboEntry> Options, int Selection, Action<int> Select) GetArmorPartBinding(AppearanceArmor partType);
         void WatchArmorSelections();
 
+        /// <summary>Publishes the paired whole-body and part color swatch lists from the current color bindings.</summary>
+        void RefreshEquipmentColorSwatches();
+
         /// <summary>Whether the window this editor is bound to is still open for its player.</summary>
         bool IsWindowOpen();
 

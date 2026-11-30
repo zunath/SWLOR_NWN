@@ -23,13 +23,13 @@ namespace SWLOR.Game.Server.Domain.Social
 
         /// <summary>
         /// Changing area interrupts watching even when the next tick finds the player at another show, and it replaces
-        /// the client's music, so the band song is sent again at the next tick.
+        /// the client's music, so the heartbeat checks which band is in range again.
         /// </summary>
         void StopWatchingOnAreaEnter();
 
         /// <summary>
         /// Stepping out of every performer's range, or into combat, interrupts watching. The minute tick would miss a gap
-        /// shorter than a minute, so each watcher's heartbeat checks; anyone else returns after one lookup.
+        /// shorter than a minute, so each player's heartbeat checks their music and watch progress.
         /// </summary>
         void StopWatchingWhenOutOfRange();
 
@@ -43,13 +43,21 @@ namespace SWLOR.Game.Server.Domain.Social
         void OnPerformanceStarted(uint performer);
 
         /// <summary>
-        /// A band that loses a member stops playing for the watchers who followed that member. Watchers following another
-        /// band member hear the new leader's song at the next tick.
+        /// Removes an ended performer from audience choices and updates the songs heard in the area.
         /// </summary>
         void OnSessionEnded(PerformanceSession session, PerformanceEndReason reason);
 
-        /// <summary>A musician picked another song in the Perform window; the band's audience hears it at the next tick.</summary>
+        /// <summary>A change to the leader's song reaches the whole band and its listeners.</summary>
         void SetPerformerSong(uint performer, int trackId);
+
+        /// <summary>Names the service that plays the band music; the audience service registers itself when the module loads.</summary>
+        void RegisterBandMusic(IPerformanceBandMusic bandMusic);
+
+        /// <summary>Rebuilds the bands of the area and updates the music of its players.</summary>
+        void RefreshAreaBands(uint area);
+
+        /// <summary>Sends the player the song of the band they should hear, or hands back their own music.</summary>
+        void UpdateBandMusic(uint player);
 
         /// <summary>The number of the audience tick that is running, or ran last.</summary>
         int TickNumber { get; }
@@ -72,10 +80,10 @@ namespace SWLOR.Game.Server.Domain.Social
         /// <summary>Keeps the performer's state until their session ends.</summary>
         void SetPerformerState(uint performer, PerformancePerformerState state);
 
-        /// <summary>A player who left every show forgets their warm-up and gets their own music back; players who picked a performer keep that pick.</summary>
+        /// <summary>A player who left every show forgets their warm-up. Their music follows their current position.</summary>
         void ReleaseUnseenStates();
 
-        /// <summary>The warm-up starts over and the player's own music comes back. Picked performers are kept.</summary>
+        /// <summary>The warm-up starts over. Picked performers are kept.</summary>
         void InterruptWatching(PerformanceAudienceState state);
 
         /// <summary>Hands the watcher their own music back.</summary>

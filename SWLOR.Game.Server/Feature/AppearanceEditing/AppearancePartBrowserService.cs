@@ -177,6 +177,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
                 host.Set(false, $"SelectedPart{channel}Custom");
                 host.Set(false, $"SelectedPart{channel}Selected");
                 host.Set(string.Empty, $"SelectedPart{channel}Code");
+                host.Set("Uses the outfit color. Right-click to clear a part override.", $"SelectedPart{channel}Tooltip");
             }
             foreach (var (name, _, _) in AppearanceSwatchService.BodyColorSwatches)
             {

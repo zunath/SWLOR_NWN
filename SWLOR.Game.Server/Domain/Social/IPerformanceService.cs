@@ -36,7 +36,7 @@ namespace SWLOR.Game.Server.Domain.Social
 
         /// <summary>
         /// Picks the Cantina song a musician plays. The song must be one they own (or the starter song). A band's audience
-        /// hears the new song at the next audience tick when the musician leads the band.
+        /// hears the new song when the musician leads the band.
         /// </summary>
         bool SetSong(uint player, int trackId);
 

@@ -169,7 +169,7 @@ Kinds: **install** (the `[NWNEventHandler]` that enables the hook, `[BootPhase(N
 `LegacyItemProperties.cs` until P5-2o). Why each stays: hook installs must be `SWLOR.Game.Server.Native.<HookFile>` (`NativeSinkBindingTests`) and
 are `[BootPhase(NativeHook)]` handlers; the rest reads or writes engine memory, GFF fields or packets with engine constants and is used by code of
 several domains (`AppliedEffects`, the muzzle geometry, the packet projection, the attack result codes), or holds counters other code reads.
-`NativeSinks/` keeps 18 forwarding sinks of 15 to 30 lines each.
+`NativeSinks/` keeps 18 forwarding sinks of about 15 to 45 lines each (the Vitality sink forwards seven methods).
 
 ## Homes
 

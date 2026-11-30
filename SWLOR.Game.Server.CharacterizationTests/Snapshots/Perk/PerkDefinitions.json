@@ -460,7 +460,7 @@
     [800, "Alertness", "Alertness", "General", "Player", true, null, null, [], [], null, 3, []],
     [801, "FalseIdentities", "False Identities", "EspionageTradecraft", "Player", true, null, null, [], [], null, 3, []],
     [802, "CoverStory", "Cover Story", "EspionageTradecraft", "Player", true, null, null, [], [], null, 2, []],
-    [803, "Doublehand", "Doublehand", "General", "Player", true, null, null, [], [], null, 3, []],
+    [803, "Doublehand", "Doublehand", "General", "Player", true, null, null, [], [], null, 3, ["PurchasedTriggers:1", "RefundedTriggers:1"]],
     [804, "Jab", "Jab", "UnarmedMartialArtist", "Player", true, "ife_jab", null, [], [], null, 4, []],
     [805, "FlowingForm", "Flowing Form", "UnarmedMartialArtist", "Player", true, "ife_flowform", null, [], [], null, 1, []],
     [806, "PalmStrike", "Palm Strike", "UnarmedMartialArtist", "Player", true, "ife_palmstr", null, [], [], null, 3, []],

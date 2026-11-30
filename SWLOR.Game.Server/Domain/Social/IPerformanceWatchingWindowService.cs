@@ -38,7 +38,7 @@ namespace SWLOR.Game.Server.Domain.Social
 
         /// <summary>
         /// The Watching window's "Play the performer's song" box. Clearing it hands the watcher their own music back at once;
-        /// checking it brings the band they follow back without waiting for the next tick.
+        /// checking it brings the band they follow back without waiting for the heartbeat.
         /// </summary>
         void SetPlayPerformerSong(uint watcher, bool play);
     }

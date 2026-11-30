@@ -1,5 +1,5 @@
 == step 1 the beasts of the scenario
--- mutations: Kath Hound (3 mutations); plain: Shattervein Wolf
+-- mutations: Kath Hound (3 mutations); plain: Echa'olm
 == step 2 mutation suppressed: no roll, the DNA beast
 Engine.CreateItemOnObject(beast_egg, Attacker, 1, )
 Engine.ItemPropertyCustom(DNAType, 5, -1, -1)
@@ -37,9 +37,9 @@ DB.Deleted IncubationJob job-1
 == step 3 no mutations possible: the chance is rolled, nothing to choose
 Random.Next(1000) = 663
 Engine.CreateItemOnObject(beast_egg, Attacker, 1, )
-Engine.ItemPropertyCustom(DNAType, 34, -1, -1)
+Engine.ItemPropertyCustom(DNAType, 35, -1, -1)
 Engine.AddItemProperty(Permanent, ItemProperty, Egg2, 0)
-Engine.SetName(Egg2, Beast Egg: Shattervein Wolf)
+Engine.SetName(Egg2, Beast Egg: Echa'olm)
 Engine.ItemPropertyCustom(Incubation, 2, 400, -1)
 Engine.ItemPropertyCustom(Incubation, 3, 500, -1)
 Engine.ItemPropertyCustom(Incubation, 4, 600, -1)
@@ -221,9 +221,9 @@ Engine.SetName(Egg7, Beast Egg: Kath Hound)
 == step 9 the egg of a job with no resistance purities and no experience penalty
 Random.Next(1000) = 326
 Engine.CreateItemOnObject(beast_egg, Attacker, 1, )
-Engine.ItemPropertyCustom(DNAType, 34, -1, -1)
+Engine.ItemPropertyCustom(DNAType, 35, -1, -1)
 Engine.AddItemProperty(Permanent, ItemProperty, Egg8, 0)
-Engine.SetName(Egg8, Beast Egg: Shattervein Wolf)
+Engine.SetName(Egg8, Beast Egg: Echa'olm)
 Engine.ItemPropertyCustom(Incubation, 2, 400, -1)
 Engine.ItemPropertyCustom(Incubation, 3, 500, -1)
 Engine.ItemPropertyCustom(Incubation, 4, 600, -1)

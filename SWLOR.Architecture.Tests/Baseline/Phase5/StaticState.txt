@@ -52,6 +52,7 @@ SWLOR.Game.Server.Feature.ChatCommandDefinition.DMCommunicationChatCommand | 1
 SWLOR.Game.Server.Feature.ChatCommandDefinition.DMSpawnChatCommand | 1
 SWLOR.Game.Server.Feature.EchaniTempleMonks | 1
 SWLOR.Game.Server.Feature.EventRegistration | 1
+SWLOR.Game.Server.Feature.Grip | 2
 SWLOR.Game.Server.Feature.GuiDefinition.AppearanceEditorDefinition | 1
 SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemText | 1
 SWLOR.Game.Server.Feature.GuiDefinition.PerformanceFootworkDefinition | 2

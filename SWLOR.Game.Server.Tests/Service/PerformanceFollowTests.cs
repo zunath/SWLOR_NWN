@@ -1,12 +1,43 @@
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Social;
+using System.Numerics;
 using static SWLOR.Game.Server.Tests.Service.PerformanceTestSnapshots;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
 public class PerformanceFollowTests
 {
+    [Test]
+    public void SoloMusicianHearsTheirSongEvenWithAudiencePlaybackOff()
+    {
+        var soloist = Musician(1, song: 509);
+        var performers = new[] { soloist };
+        PerformanceShow.Prepare(performers);
+
+        PerformanceFollow.BandTrackForListener(performers, soloist.Position, 1, true, false, 0, 0)
+            .Should().Be(509);
+    }
+
+    [Test]
+    public void BandmateAndListenerHearTheLeaderUntilTheLeaderStops()
+    {
+        var leader = Musician(1, minutesAgo: 2, song: 509);
+        var bandmate = Musician(2, x: 15, song: 510);
+        var band = new[] { leader, bandmate };
+        PerformanceShow.Prepare(band);
+        var listener = new Vector3(30, 0, 0);
+
+        PerformanceFollow.BandTrackForListener(band, bandmate.Position, 2, true, true, 0, 0).Should().Be(509);
+        PerformanceFollow.BandTrackForListener(band, listener, 3, false, true, 0, 0).Should().Be(509);
+
+        var remaining = new[] { bandmate };
+        PerformanceShow.Prepare(remaining);
+        PerformanceFollow.BandTrackForListener(remaining, listener, 3, false, true, 1, 1).Should().Be(510);
+        PerformanceFollow.BandTrackForListener(remaining, listener, 3, false, false, 0, 0).Should().BeNull();
+        PerformanceFollow.BandTrackForListener(remaining, new Vector3(36, 0, 0), 3, false, true, 2, 2).Should().BeNull();
+    }
+
     [Test]
     public void Choose_DefaultsToTheDancerWithTheHighestScaledXpBonus()
     {

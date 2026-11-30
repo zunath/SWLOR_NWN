@@ -4,14 +4,16 @@ using FluentAssertions;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Feature;
-using SWLOR.Game.Server.Service;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
 public class GripTests
 {
+    private static readonly IReadOnlyList<string> SwingKeys = new QueuedAttackAnimationPlayback(new KatarAnimationRemapPlanTests.UnusedRuntime()).SwingKeys;
+
     [TestCase(0, 0)]
     [TestCase(1, 1)]
     [TestCase(2, 1)]
@@ -156,15 +158,15 @@ public class GripTests
         }
 
         Grip.ApplyTransition(1, 0, false, Replace);
-        foreach (var key in QueuedAttackAnimationPlayback.SwingKeys) mappings[key] = "queued_attack";
+        foreach (var key in SwingKeys) mappings[key] = "queued_attack";
         Grip.ApplyTransition(0, 1, false, (source, destination) =>
         {
-            if (!QueuedAttackAnimationPlayback.SwingKeys.Contains(source)) Replace(source, destination);
+            if (!SwingKeys.Contains(source)) Replace(source, destination);
         });
-        foreach (var key in QueuedAttackAnimationPlayback.SwingKeys) mappings[key].Should().Be("queued_attack");
+        foreach (var key in SwingKeys) mappings[key].Should().Be("queued_attack");
         mappings.Should().NotContainKey("1hreadyr");
 
-        foreach (var key in QueuedAttackAnimationPlayback.SwingKeys) mappings.Remove(key);
+        foreach (var key in SwingKeys) mappings.Remove(key);
         Grip.ApplyTransition(1, 0, true, Replace);
         mappings["1hslashl"].Should().Be("2hslashl");
         mappings["2wstab"].Should().Be("2hstab");

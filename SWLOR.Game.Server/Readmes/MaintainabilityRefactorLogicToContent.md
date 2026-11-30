@@ -1,0 +1,775 @@
+# Maintainability Refactor: Logic That Names Content (P5-2 map)
+
+The plan for removing the `LogicToContent.txt` lines the splits leave: game logic outside `Feature/` (Domain, Native, NativeSinks)
+that still names a content type. Status lives in [MaintainabilityRefactorStatus.md](MaintainabilityRefactorStatus.md) (row P5-2).
+Targets and rules: [MaintainabilityRefactorPhase5.md](MaintainabilityRefactorPhase5.md) ("Domain order and cycles", target 4); the order
+and the supply rule: [MaintainabilityRefactorDomainOrder.md](MaintainabilityRefactorDomainOrder.md) (section 2, "Inversions and how the
+lower domain gets the implementation", Appendix D). The format follows the
+[Character and Companions split](MaintainabilityRefactorCharacterCompanionsSplit.md). This file goes away at cutover.
+
+Measured on `feature/maintainability-refactor` at `8a6b2df206` (2026-11-30) with the baseline file, a scan of each listed file for the
+names of the content unit it names (the per-line counts match the baseline's on all 119 lines), member scans of the content types
+named, and a search of the server, the tests and the engine tests for callers. Nothing was built for the measurements; the
+architecture tests were run once at the end to show this guide changes no baseline.
+
+## What counts
+
+`SWLOR.Architecture.Tests/Debt/LogicToContentScanner.cs` writes the baseline. A line is `<file> -> <content unit> | <types>`:
+
+- `<file>` is code outside `Feature` (Domain, Native, NativeSinks, Core). `Composition` is exempt (`contentRuleExemptAreas`), so the
+  composition root may register content. The native sinks are wiring in the order but stay under this rule.
+- `<content unit>` is a `Feature` folder (`Feature/StatusEffectDefinition`) or a type directly in `Feature` (`Feature.UsePerkFeat`).
+- `<types>` counts the distinct types of that unit the file names: in code, attributes, `using static`, constants and `nameof`
+  included. A file's own domain's content counts.
+- Names are bound by the compiler. A content member reached without naming its type (a variable typed by a logic interface, an
+  extension method) is not seen. Every fix below removes the name, not only the call: a logic interface that content implements, a
+  type that moves into `Domain`, a constant that moves down.
+
+**Target.** "Target 4" is the fourth Phase 5 target ("No `Domain/` or `Native*/` code references a `Feature/` type, its own
+domain's included"). Its count is zero: `DebtReport.md` lists the target of measure 6 as "none". No line is meant to stay at the
+end of Phase 5. P5-2 removes 94 of the 119 lines; 25 are removed by the items that own their code (P5-16 22, P5-12 2, P5-15 1;
+D13 and the last column of "Every line").
+
+## Decisions
+
+Settled under the refactor's standing rules (the owner delegated maintainability decisions). Change only on a finding in review.
+
+- **D1. Three ways out, in this order of preference.** (1) A type that only logic needs, or that has no content dependency, moves
+  into `Domain` with the type move tool (`tools/Refactor/SWLOR.TypeMoves`, data `tools/Refactor/DomainOrderTypeMoves.json`),
+  whole file, to the lowest domain at or below every logic caller and at or above everything it uses. (2) A member that logic needs
+  moves alone into logic when its class cannot move. (3) Otherwise logic owns an interface and content implements it. No call is
+  inverted by a `Lazy<>`, `Func<>` or late lookup.
+- **D2. Content implementations of logic interfaces are registered like `IWeaponAppearanceCatalog`.** A content class that
+  implements a logic-owned interface and takes no services is registered in `Composition/ServiceRegistrations.cs`
+  (`services.AddSingleton<ILogicPort, ContentClass>();`, the form of line 57 today). It is not a content singleton
+  (`ContentRegistrations.cs` lists only content whose constructor takes registered types), so the content injection tool leaves it
+  alone. Each one forwards to static content code or holds a `switch`, so the container builds it with no cycle. Five are added:
+  `StatusEffectKeyTable`, `StatusEffectFactory`, `AppearanceFits`, `CapstoneProofCatalog`, `ExamineItemWindowOpener`.
+- **D3. Status effects keep their classes and are named by key.** Logic names a status effect it must recognise by a Character-owned
+  enum, `StatusEffectKey`, and turns the key into the effect's `Type` through the status services it already holds. The `Type` APIs
+  of the status services do not change, so every call receives the same `Type` object it gets today. Moving the effect classes into
+  logic was rejected: they use Companions and Abilities services (Bleed uses `Droid`), name other content, carry hot-reload state by
+  full type name (`ReloadCarryBinder` writes `Type.FullName`), and are made content that P5-14 C7 converts.
+- **D4. No new constructor parameter on a status effect consumer.** The key lookup (`IStatusEffectTypeLookup`) is extended by
+  `IStatusEffectService`, `IStatusEffectApplicationService` and `IStatusEffectCatalogService`; the typed creators (`IStatusEffectFactory`)
+  are extended by `IStatusEffectApplicationService`. Every consumer holds one of the two services already (checked per file: six hold
+  only `IStatusEffectService`, ten only `IStatusEffectApplicationService`), so no consumer changes its constructor. Six consumers sit at
+  10 services (`CombatActivityService`, `CombatCriticalHitEffectsService`, `CombatDamageModifiersService`,
+  `CombatDamageTakenEffectsService`, `DeathService`, and `TrapsService` in World); a new parameter would push each over the limit.
+  `StatusEffectService` is at 997 lines, so it gains one forwarding line only (D5).
+- **D5. Where each status member lives.** `StatusEffectCatalogService` takes the content key table and implements
+  `GetStatusEffectType(StatusEffectKey)`. `StatusEffectService` and `StatusEffectApplicationService` forward that one member to their
+  catalog field. `StatusEffectApplicationService` takes the content factory (8 to 9 parameters), forwards each typed creator to it, and
+  implements `CreateStatusEffect(StatusEffectKey)` as `(IStatusEffect)Activator.CreateInstance(GetStatusEffectType(key))`, the exact
+  expression the generic `ApplyStatusEffect<T>` uses today (it needs no catalog cache, so it behaves the same at any time). The subclass-inclusive read that
+  `GetStatusEffect<T>` does (`OfType<T>().FirstOrDefault()`) becomes the extension method `StatusEffectQueries.FindStatusEffect(this
+  IStatusEffectService, uint creature, Type statusEffectClass)` over `TryGetCreatureStatusEffects` (a `TryGetValue` on the same
+  dictionary) and a new `CreatureStatusEffect.GetEffect(Type)`, a plain loop over `_allActiveEffects` with `IsInstanceOfType` (no
+  LINQ, no delegate, so no allocation is added).
+- **D6. Member reads go through capability interfaces owned by the consumer.** Where logic reads a member of one effect class, the
+  class implements a small interface: Combat owns `IHostileAbilityForceAttackStatusEffect`, `IInfectionStatusEffect`,
+  `IVenomStatusEffect`, `IToxicRushStatusEffect`, `IOrdinaryAttackHasteStatusEffect`; Character owns `IInspiredStatusEffect` (its data
+  type `InspiredEffectData` is in Character already). Where the existing member takes the concrete type, the class implements the
+  interface member explicitly and calls its own member, so the content body does not change.
+- **D7. Type tests keep `is` semantics.** `effect is XStatusEffect` becomes `type.IsInstanceOfType(effect)` and `.OfType<X>()` becomes
+  `.Where(type.IsInstanceOfType)` with `type` resolved once before the loop; `x.GetType() == typeof(X)` keeps `==`.
+- **D8. Static rule code returns keys.** Static classes that map a value to an effect (`CombatRules.GetSourceStatusStackEffectType`,
+  the three crafting style tables) return a `StatusEffectKey`; their callers resolve it. `StatusEffectKey.Invalid` resolves to `null`,
+  which is what the tables return for "none" today.
+- **D9. Keys are vocabulary, not stored.** `StatusEffectKey` is never persisted (status effects are saved by class name through
+  `Player.TogglesToRestore` and carried by full type name; neither changes), so it needs no migration. Members are named after the
+  class without the `StatusEffect` suffix, numbered explicitly from 1 in ordinal order, `Invalid = 0`; a later key is appended.
+  No existing enum moves or is renamed in P5-2, so no data migration is needed anywhere in this map.
+- **D10. Helpers that move keep their call text.** A whole-type move changes only `using` lines and qualified names (the tool's job).
+  A member move changes the receiver at each call site and nothing else. Every moved body is token-identical (Tests).
+- **D11. Handlers that move keep their event and position.** A moved static class with `[NWNEventHandler]` methods keeps each
+  method's name; its line in `SWLOR.Game.Server/Core/ScriptHandlerOrder.txt` changes namespace in place (the tool rewrites names in
+  other text) and `tools/Refactor/HandlerRenames.txt` gains one `<master name> <branch name>` line per handler (13 in all: 4 `DMActions`,
+  2 `LightsaberAudio`, 2 `PlayerTemporaryEffects`, 5 `PistolAnimationRemap`).
+- **D12. Upward edges are not created.** Each move's target is at or below its lowest logic caller. Where a moved type would call up,
+  the call goes through a lower-domain port that the upper service interface extends, so the existing call text binds to the lower
+  member (the precedent is `ICombatLeash` in the Creatures split: "the scan no longer sees a Creatures member. The call text is
+  unchanged."). The three such ports are `ITemporaryHitPointRecording`, `ICraftStyleRestore` and `IExplicitThrowAnimation`.
+- **D13. What another item removes anyway is not done twice.** `UsePerkFeat` (19 lines) is P5-16's (order rule 4: content types
+  named in P5-16 stay untouched until P5-16 merges). `EmbattledStatusEffect` (3 lines) has static state that P5-16 moves into a
+  service. The saved-character record effects (2 lines) are rebuilt by P5-12, which turns the saved-character file objects into data.
+  `ConversationService` (1 line) waits for the window host P5-15 decides (`MaintainabilityRefactorDomainOrder.md`, "P5-15b").
+- **D14. P5-2 never edits a file P5-16b owns.** Every `Native/` and `NativeSinks/` file on the baseline is P5-16b's (hook logic into
+  Combat). A P5-2 move whose tool run would edit one of them waits for the P5-16b pull request that moves that file (Conflicts).
+
+## Inventory
+
+119 lines in 14 content units, naming 235 type names (140 distinct types). By the unit named:
+
+| Content unit | Domain of the unit | Lines | Type names | Distinct types |
+|---|---|---:|---:|---:|
+| `Feature/StatusEffectDefinition` | Character | 41 | 138 | 94 |
+| `Feature.UsePerkFeat` | Gameplay | 19 | 19 | 1 |
+| `Feature/AbilityDefinition` | Abilities | 16 | 17 | 6 |
+| `Feature/AppearanceDefinition` | Character | 11 | 21 | 8 |
+| `Feature/GuiDefinition` | UI | 10 | 13 | 13 |
+| `Feature/MigrationDefinition` | Foundation | 7 | 12 | 7 |
+| `Feature/QuestDefinition` | Quests | 3 | 3 | 3 |
+| `Feature.PistolAnimationRemap` | Gameplay | 3 | 3 | 1 |
+| `Feature/DialogDefinition` | Foundation | 2 | 2 | 2 |
+| `Feature.TwinPistolEquipmentValidation` | Gameplay | 2 | 2 | 1 |
+| `Feature.PlayerTemporaryEffects` | Gameplay | 2 | 2 | 1 |
+| `Feature/ItemDefinition` | Items | 1 | 1 | 1 |
+| `Feature.LightsaberAudio` | Gameplay | 1 | 1 | 1 |
+| `Feature.DMActions` | Gameplay | 1 | 1 | 1 |
+
+By the file's area: `Domain/Combat` 52, `Domain/Companions` 10, `Domain/Social` 8, `Domain/Crafting` 8, `Domain/Abilities` 6,
+`Domain/Foundation` 5, `Domain/World` 4, `Domain/Creatures` 3, `Domain/Character` 3, `Domain/Quests` 2, `Domain/UI`, `Domain/Items`,
+`Domain/Administration` 1 each, `Native` 13, `NativeSinks` 2.
+
+By what the logic does with the content (a line can do several):
+
+- **Names a status effect as a key** (`typeof(X)`, `HasStatusEffect<X>`, `RemoveStatusEffect<X>`, `ApplyStatusEffect<X>`, `GetStatusEffect<X>`,
+  `is`, `as`, `OfType`): 67 types in 33 lines.
+- **Builds a status effect** (`new X(...)`): 46 types, 39 with values and 7 parameterless.
+- **Reads a member of a status effect** (`as X`, `is X`, `OfType<X>`, a typed seam): 11 types.
+- **Calls into a content class** (static members, nested types): `UsePerkFeat` 19 lines, the ability helpers 16, the appearance
+  helpers 11, the top-level `Feature` helpers 9, the migration helpers 7, `HarvesterItemDefinition` 1; `EmbattledStatusEffect`,
+  `MeleeRepeatedTargetDamageStatusEffect` and `ContainmentNetStatusEffect` static members in 5 of the status lines.
+- **Builds a GUI payload or refresh event** (`new ...Payload`, `new ...RefreshEvent`): 8 types in 7 lines.
+- **Casts a view model** to call it: 4 view models in 4 lines.
+- **Reads content constants or data**: quest IDs, the stable quest list, the capstone proof list, the armor catalog, `nameof` of two
+  menus.
+
+### Every line
+
+`Unit` is the content unit; `Names` the type count on the baseline; the last column is the item that removes the line (a `then`
+means the line shrinks in the first and goes in the second).
+
+| File | Unit | Names | Types | Use | Fix | Item |
+|---|---|---:|---|---|---|---|
+| `Domain/Abilities/AbilityActivationService.cs` | `Feature.TwinPistolEquipmentValidation` | 1 | TwinPistolEquipmentValidation | static call (seam) | member to Combat `TwinPistolEquipmentErrors` | P5-2o |
+| `Domain/Abilities/AbilityActivationStateService.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call | UsePerkFeat split | P5-16 |
+| `Domain/Abilities/AbilityService.cs` | `Feature.PistolAnimationRemap` | 1 | PistolAnimationRemap | static calls (3) | type to `Domain.Combat` | P5-2o |
+| `Domain/Abilities/QuickCastService.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call | UsePerkFeat split | P5-16 |
+| `Domain/Abilities/QuickCastService.cs` | `Feature/AbilityDefinition` | 1 | ActionInterruption | static call (seam) | `ActionInterruption` to `Domain.Combat` | P5-2h |
+| `Domain/Abilities/TwinPistolAbilityService.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static calls (seams) | UsePerkFeat split | P5-16 |
+| `Domain/Administration/DMBlueprintCatalogService.cs` | `Feature.DMActions` | 1 | DMActions | static calls | type to `Domain.Administration` | P5-2i |
+| `Domain/Character/CreatureStatService.cs` | `Feature/AbilityDefinition` | 1 | TemporaryHitPointEffects | static call | `TemporaryHitPointEffects` to `Domain.Character` | P5-2g |
+| `Domain/Character/RobeModelRenderer.cs` | `Feature/AppearanceDefinition` | 1 | EquippedItemAppearance | static call | `Apply` into `TintMapApplyService` | P5-2k |
+| `Domain/Character/StatusEffectService.cs` | `Feature/AbilityDefinition` | 1 | TemporaryHitPointEffects | static call (seam) | `TemporaryHitPointEffects` to `Domain.Character` | P5-2g |
+| `Domain/Combat/AbilityEffectScaling.cs` | `Feature/AbilityDefinition` | 1 | TemporaryHitPointEffects | static call | `TemporaryHitPointEffects` to `Domain.Character` | P5-2g |
+| `Domain/Combat/CombatAbilityAreaImpactService.cs` | `Feature/StatusEffectDefinition` | 6 | Bleed, Exposed, FoggyMind, Fragmentation, Poison, SaturationToss | keys, `new` with values | status keys and factory | P5-2c |
+| `Domain/Combat/CombatAbilityBonusService.cs` | `Feature/StatusEffectDefinition` | 6 | CriticalRateStackTracker, ExposeWeakPoint, Exposed, FoggyMind, ForceDisruption, Sunder | keys | status keys and factory | P5-2c |
+| `Domain/Combat/CombatAbilityCostEffectsService.cs` | `Feature/AbilityDefinition` | 1 | TemporaryHitPointEffects | static call | `TemporaryHitPointEffects` to `Domain.Character` | P5-2g |
+| `Domain/Combat/CombatAbilityCostEffectsService.cs` | `Feature/StatusEffectDefinition` | 3 | DangerSense, ForceConvergence, SoulSacrifice | keys | status keys and factory | P5-2c |
+| `Domain/Combat/CombatAbilityDefenseEffectsService.cs` | `Feature/StatusEffectDefinition` | 4 | EvasiveFootwork, GuardingStep, RangedDeflection, SentinelGuard | `new` with values | status keys and factory | P5-2c |
+| `Domain/Combat/CombatAbilityHitAdjustmentService.cs` | `Feature/StatusEffectDefinition` | 2 | Disoriented, Sunder | keys | status keys and factory | P5-2c |
+| `Domain/Combat/CombatAbilityHitRidersService.cs` | `Feature/StatusEffectDefinition` | 2 | DamageDealtAdjustment, Exposed | key, `new` with values | status keys and factory | P5-2c |
+| `Domain/Combat/CombatAbilityOffenseEffectsService.cs` | `Feature/StatusEffectDefinition` | 2 | ButchersTempo, HostileAbilityForceAttack | key, `as` + member read, `new` | status keys and factory | P5-2c |
+| `Domain/Combat/CombatAbilityStatusAppliedService.cs` | `Feature/AbilityDefinition` | 1 | LeadershipAbilityEffects | static calls | 3 members to Combat `LeadershipCommandScaling` | P5-2h |
+| `Domain/Combat/CombatAbilityStatusAppliedService.cs` | `Feature/StatusEffectDefinition` | 2 | ChallengeEnmity, HostileAbilityPartyBuff | `is`, `new` with values | status keys and factory | P5-2c |
+| `Domain/Combat/CombatAbilityWeaponActivationService.cs` | `Feature/AbilityDefinition` | 1 | TemporaryHitPointEffects | static calls | `TemporaryHitPointEffects` to `Domain.Character` | P5-2g |
+| `Domain/Combat/CombatAbilityWeaponActivationService.cs` | `Feature/StatusEffectDefinition` | 3 | Centering, EvasiveCombat, GuardiansResolve | `new` with values | status keys and factory | P5-2c |
+| `Domain/Combat/CombatAbilityWeaponRidersService.cs` | `Feature/AbilityDefinition` | 1 | ActionInterruption | static call | `ActionInterruption` to `Domain.Combat` | P5-2h |
+| `Domain/Combat/CombatAbilityWeaponRidersService.cs` | `Feature/StatusEffectDefinition` | 22 | 22 effects (key list) | keys, `new`, `OfType` | status keys and factory | P5-2c |
+| `Domain/Combat/CombatActivityService.cs` | `Feature/StatusEffectDefinition` | 2 | IdleSkillAbilityReady, OpeningAttackReady | keys, parameterless `new` | status keys and factory | P5-2d |
+| `Domain/Combat/CombatAutoAttackEffectsService.cs` | `Feature/StatusEffectDefinition` | 3 | Hamstring, Infection, Sunder | keys, `as` + `AddStack`, `new` | status keys and factory | P5-2d |
+| `Domain/Combat/CombatCriticalHitEffectsService.cs` | `Feature/StatusEffectDefinition` | 7 | 7 effects (key list) | keys, `new` with values | status keys and factory | P5-2d |
+| `Domain/Combat/CombatDamageModifiersService.cs` | `Feature/StatusEffectDefinition` | 9 | 9 effects (key list) | keys | status keys and factory | P5-2d |
+| `Domain/Combat/CombatDamageReflectionService.cs` | `Feature/StatusEffectDefinition` | 2 | Embattled, ForceWarding | `new` (ForceWarding); static call (Embattled) | factory; Embattled: static state into a service | P5-2d, then P5-16 |
+| `Domain/Combat/CombatDamageTakenEffectsService.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call | UsePerkFeat split | P5-16 |
+| `Domain/Combat/CombatDamageTakenEffectsService.cs` | `Feature/AbilityDefinition` | 1 | TemporaryHitPointEffects | static calls | `TemporaryHitPointEffects` to `Domain.Character` | P5-2g |
+| `Domain/Combat/CombatDamageTakenEffectsService.cs` | `Feature/StatusEffectDefinition` | 4 | Embattled, GuardianReflexes, RangedDeflection, Unbreakable | `new` (3); static call (Embattled) | factory; Embattled: static state into a service | P5-2d, then P5-16 |
+| `Domain/Combat/CombatDamageTakenService.cs` | `Feature/AbilityDefinition` | 1 | TemporaryHitPointEffects | static calls | `TemporaryHitPointEffects` to `Domain.Character` | P5-2g |
+| `Domain/Combat/CombatDealtEffectsService.cs` | `Feature/StatusEffectDefinition` | 10 | 10 effects (key list) | keys (one in a table), generic + `Stacks`, `new` | status keys and factory | P5-2d |
+| `Domain/Combat/CombatDefeatedEnemyEffectsService.cs` | `Feature/StatusEffectDefinition` | 4 | Bleed, CruelMomentum, Poison, SoulAscension | keys, `is` | status keys and factory | P5-2d |
+| `Domain/Combat/CombatQueuedAbilityBonusService.cs` | `Feature/StatusEffectDefinition` | 1 | OpeningAttackReady | key | status keys and factory | P5-2e |
+| `Domain/Combat/CombatRateModifiersService.cs` | `Feature/StatusEffectDefinition` | 2 | AttackCycleTracker, Exposed | key, `new` with values | status keys and factory | P5-2e |
+| `Domain/Combat/CombatRecorderService.cs` | `Feature/AbilityDefinition` | 1 | TemporaryHitPointEffects | static call (seam) | `TemporaryHitPointEffects` to `Domain.Character` | P5-2g |
+| `Domain/Combat/CombatRepeatedTargetService.cs` | `Feature/StatusEffectDefinition` | 3 | MeleeRepeatedTargetDamage, SpottersRhythm, SustainedFire | keys, `new`; static `Refresh` | status keys and factory; `Refresh` moves in | P5-2e |
+| `Domain/Combat/CombatResourcesService.cs` | `Feature/StatusEffectDefinition` | 1 | EnergizedFormsHaste | `new` with value | status keys and factory | P5-2e |
+| `Domain/Combat/CombatRules.cs` | `Feature/StatusEffectDefinition` | 1 | Infection | key in a static rule | status keys (D8) | P5-2e |
+| `Domain/Combat/CombatService.cs` | `Feature/StatusEffectDefinition` | 3 | CriticalRateStackTracker, IdleSkillAbilityReady, OpeningAttackReady | keys | status keys and factory | P5-2e |
+| `Domain/Combat/CombatSuppressionService.cs` | `Feature/StatusEffectDefinition` | 3 | ContainmentNet, Overwatch, Suppression | `OfType`, `new`, static rules | status keys and factory; `ContainmentNetRules` | P5-2e |
+| `Domain/Combat/DeathService.cs` | `Feature.PlayerTemporaryEffects` | 1 | PlayerTemporaryEffects | static call (seam) | type to `Domain.Character` | P5-2i |
+| `Domain/Combat/DeathService.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call (seam) | UsePerkFeat split | P5-16 |
+| `Domain/Combat/DeathService.cs` | `Feature/AbilityDefinition` | 1 | ReviveRules | static call (seam) | `ReviveRules` to `Domain.Combat` | P5-2h |
+| `Domain/Combat/DeathService.cs` | `Feature/StatusEffectDefinition` | 2 | Knockdown, SubdualPenalty | keys | status keys | P5-2f |
+| `Domain/Combat/MeleeTechniqueService.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call | UsePerkFeat split | P5-16 |
+| `Domain/Combat/MeleeTechniqueService.cs` | `Feature/AbilityDefinition` | 1 | TemporaryHitPointEffects | static call | `TemporaryHitPointEffects` to `Domain.Character` | P5-2g |
+| `Domain/Combat/OrdinaryAttackTraitsService.cs` | `Feature/StatusEffectDefinition` | 1 | OrdinaryAttackHaste | generic + typed members, key, `new` | status keys and factory | P5-2f |
+| `Domain/Combat/PairedRangedTraitsService.cs` | `Feature/StatusEffectDefinition` | 5 | Cadence, ChangingAngles, ConvergingFire, CoolUnderFire, TwinSuns | `new` (2 with values, 3 parameterless) | status keys and factory | P5-2f |
+| `Domain/Combat/PoisonsService.cs` | `Feature/StatusEffectDefinition` | 1 | Venom | key, `as` + `UpdatePotency`, `new` | status keys and factory | P5-2f |
+| `Domain/Combat/PowerGloveEquipmentService.cs` | `Feature/AppearanceDefinition` | 2 | EquippedItemAppearance, PowerGloveFit | static calls (seams) | `IEquippedItemAppearance` (Items); `IAppearanceFits` (Character) | P5-2k, then P5-2l |
+| `Domain/Combat/PowerGloveEquipmentService.cs` | `Feature/MigrationDefinition` | 1 | PlayerEquipmentStorage | static call (seam) | `PlayerEquipmentStorage` to `Domain.Items` | P5-2j |
+| `Domain/Combat/PvpCombatService.cs` | `Feature/StatusEffectDefinition` | 6 | PvpCombat, PvpHealingReduction1 to 5 | keys in arrays | status keys | P5-2f |
+| `Domain/Combat/ResourceRestoredEffectsService.cs` | `Feature/StatusEffectDefinition` | 2 | ForceLensAttack, ForceLensForceAttack | `new` with values | status factory | P5-2f |
+| `Domain/Combat/StealthService.cs` | `Feature.LightsaberAudio` | 1 | LightsaberAudio | static calls | type to `Domain.Combat` | P5-2i |
+| `Domain/Combat/StealthService.cs` | `Feature/StatusEffectDefinition` | 2 | Rest, Stealth | generic keys | status keys | P5-2f |
+| `Domain/Combat/TwinPistolEquipmentService.cs` | `Feature/AppearanceDefinition` | 1 | EquippedItemAppearance | static call (seam) | `IEquippedItemAppearance` (Items) | P5-2k |
+| `Domain/Combat/TwinPistolEquipmentService.cs` | `Feature/MigrationDefinition` | 1 | PlayerEquipmentStorage | static call (seam) | `PlayerEquipmentStorage` to `Domain.Items` | P5-2j |
+| `Domain/Combat/TwinPistolMasteryService.cs` | `Feature/QuestDefinition` | 1 | TwinPistolCapstoneQuestDefinition | constants | `CapstoneQuestIds` (Character) | P5-2m |
+| `Domain/Companions/BeastEventService.cs` | `Feature/AbilityDefinition` | 1 | ReviveRules | static call (seam) | `ReviveRules` to `Domain.Combat` | P5-2h |
+| `Domain/Companions/BeastEventService.cs` | `Feature/StatusEffectDefinition` | 1 | Rest | key | status keys | P5-2f |
+| `Domain/Companions/BeastStableCapacity.cs` | `Feature/QuestDefinition` | 1 | BeastStableQuestDefinition | static list | list to `Domain.Companions.BeastStableQuestIds` | P5-2m |
+| `Domain/Companions/DroidService.cs` | `Feature/StatusEffectDefinition` | 1 | Rest | key | status keys (in `DroidEventService` after P5-10i1) | P5-2p |
+| `Domain/Companions/NeckModelRenderer.cs` | `Feature/AppearanceDefinition` | 2 | EquippedItemAppearance, NeckAppearance | static calls | armor appearance group to `Domain.Companions` | P5-2k |
+| `Domain/Companions/PartSkinModelRenderer.cs` | `Feature/AppearanceDefinition` | 2 | EquippedItemAppearance, NeckAppearance | static calls | armor appearance group to `Domain.Companions` | P5-2k |
+| `Domain/Companions/ShoulderModelRenderer.cs` | `Feature/AppearanceDefinition` | 2 | EquippedItemAppearance, NeckAppearance | static calls | armor appearance group to `Domain.Companions` | P5-2k |
+| `Domain/Companions/TintMapApplyService.cs` | `Feature/AppearanceDefinition` | 3 | HornFit, PowerGloveFit, WeaponHandFit | static calls | `IAppearanceFits` (Character) | P5-2l |
+| `Domain/Companions/TintMapModelResolver.cs` | `Feature/AppearanceDefinition` | 1 | NeckAppearance | static call | armor appearance group to `Domain.Companions` | P5-2k |
+| `Domain/Companions/TintMapService.cs` | `Feature/AppearanceDefinition` | 4 | ArmorPartAppearance, EquippedItemAppearance, NeckAppearance, RobeAppearance | static calls | armor appearance group to `Domain.Companions` | P5-2k |
+| `Domain/Crafting/CraftDeviceService.cs` | `Feature/GuiDefinition` | 2 | RecipesPayload, ResearchPayload | payloads (`new`) | payload types to `Domain.Crafting` | P5-2m |
+| `Domain/Crafting/Minigame/Circuit/CircuitStyles.cs` | `Feature/StatusEffectDefinition` | 2 | Overclock, SafeMode | keys in a static style table | status keys (D8) | P5-2f |
+| `Domain/Crafting/Minigame/Forge/ForgeStyles.cs` | `Feature/StatusEffectDefinition` | 2 | ColdWorking, HotForging | keys in a static style table | status keys (D8) | P5-2f |
+| `Domain/Crafting/Minigame/Gathering/GatheringStyles.cs` | `Feature/StatusEffectDefinition` | 2 | CarefulHands, StripMining | keys in a static style table | status keys (D8) | P5-2f |
+| `Domain/Crafting/Minigame/NwnCraftSessionWorld.cs` | `Feature.PlayerTemporaryEffects` | 1 | PlayerTemporaryEffects | static call | type to `Domain.Character` | P5-2i |
+| `Domain/Crafting/NwnProspectingWorld.cs` | `Feature/GuiDefinition` | 1 | ProspectingPayload | payload (`new`) | payload type to `Domain.Crafting` | P5-2m |
+| `Domain/Crafting/NwnProspectingWorld.cs` | `Feature/ItemDefinition` | 1 | HarvesterItemDefinition | static call | `DestroyProp` to `Domain.Crafting.ProspectingResourceProps` | P5-2m |
+| `Domain/Crafting/NwnScavengeWorld.cs` | `Feature/GuiDefinition` | 1 | SearchPayload | payload (`new`) | payload type to `Domain.Crafting` | P5-2m |
+| `Domain/Creatures/AIActionService.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call | UsePerkFeat split | P5-16 |
+| `Domain/Creatures/CompanionControlService.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static calls | UsePerkFeat split | P5-16 |
+| `Domain/Creatures/CompanionControlService.cs` | `Feature/StatusEffectDefinition` | 1 | Rest | key | status keys | P5-2f |
+| `Domain/Foundation/ConversationService.cs` | `Feature/GuiDefinition` | 2 | ConversationPayload, ConversationViewModel | payload (`new`), view model cast | the Foundation window host (P5-15b's open row) | P5-15 |
+| `Domain/Foundation/NamedAnimationService.cs` | `Feature.PistolAnimationRemap` | 1 | PistolAnimationRemap | static call | Foundation port `IExplicitThrowAnimation` | P5-2o |
+| `Domain/Foundation/SavedCharacter.cs` | `Feature/MigrationDefinition` | 4 | Field, Node, SavedEquipmentStatEffects, StoredObjectData | file nodes; record effect | three types to `Domain.Foundation`; the record effect with P5-12 | P5-2j, then P5-12 |
+| `Domain/Foundation/SavedCharacterDataStore.cs` | `Feature/MigrationDefinition` | 1 | SavedCharacterGameRules | static call | cache warm-up port with P5-12's saved-character service | P5-12 |
+| `Domain/Foundation/SavedItem.cs` | `Feature/MigrationDefinition` | 3 | Field, Node, StoredObjectData | file nodes | types to `Domain.Foundation` | P5-2j |
+| `Domain/Items/WardrobeService.cs` | `Feature/AppearanceDefinition` | 2 | ArmorAppearanceCatalog, EquippedItemAppearance | catalog read; static calls (seams) | catalog to `Domain.Items`; `IEquippedItemAppearance` | P5-2k |
+| `Domain/Quests/CapstoneProofService.cs` | `Feature/QuestDefinition` | 1 | CapstoneProofDefinitions | static list | Quests port `ICapstoneProofCatalog` | P5-2m |
+| `Domain/Quests/QuestDetail.cs` | `Feature/DialogDefinition` | 1 | QuestRewardSelectionDialog | `nameof` | menu name constant in `Domain.Quests` | P5-2m |
+| `Domain/Social/ExtraHotbarsEquipService.cs` | `Feature/MigrationDefinition` | 1 | PlayerEquipmentStorage | static call (seam) | `PlayerEquipmentStorage` to `Domain.Items` | P5-2j |
+| `Domain/Social/ExtraHotbarsService.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call | UsePerkFeat split | P5-16 |
+| `Domain/Social/ExtraHotbarsWindowService.cs` | `Feature/GuiDefinition` | 1 | ExtraHotbarViewModel | view model casts and calls | Social capability `IExtraHotbarWindow` | P5-2n |
+| `Domain/Social/HostedEventsService.cs` | `Feature/GuiDefinition` | 1 | HostedEventsChangedRefreshEvent | refresh event (`new`) | type to `Domain.Social` | P5-2m |
+| `Domain/Social/PerformanceInspiredService.cs` | `Feature/StatusEffectDefinition` | 1 | Inspired | `new`, generic, typed members, key | status keys, factory, `IInspiredStatusEffect` | P5-2p |
+| `Domain/Social/PerformanceService.cs` | `Feature/AppearanceDefinition` | 1 | HornFit | static call (seam) | `IAppearanceFits` through `IPerformanceAnimationService` | P5-2l |
+| `Domain/Social/PerformanceWindowsService.cs` | `Feature/GuiDefinition` | 1 | PerformanceWatchingViewModel | view model `is` + call | Social capability `IPerformanceWatchingWindow` | P5-2n |
+| `Domain/Social/PlayerListService.cs` | `Feature/GuiDefinition` | 1 | PlayerListRefreshEvent | refresh event (`new`) | type to `Domain.Social` | P5-2m |
+| `Domain/UI/GuiService.cs` | `Feature/GuiDefinition` | 2 | CharacterSheetViewModel, ExamineItemViewModel | view model `is` + call; static call | UI capability `ICharacterSheetTarget`; UI port `IExamineItemWindowOpener` | P5-2n |
+| `Domain/World/NwnFishingFightWorld.cs` | `Feature/GuiDefinition` | 1 | LinePayload | payload (`new`) | payload type to `Domain.World` | P5-2m |
+| `Domain/World/PropertyStructurePlacementService.cs` | `Feature/DialogDefinition` | 1 | PlaceCityHallDialog | `nameof` | menu name constant in `Domain.World` | P5-2m |
+| `Domain/World/TrapsService.cs` | `Feature/AbilityDefinition` | 2 | CombatAreaPulses, DeviceAbilityEffects | static calls | `CombatAreaPulses` to `Domain.Abilities`; marker members to `Domain.Abilities.FieldEngineerMarkers` | P5-2h |
+| `Domain/World/TrapsService.cs` | `Feature/StatusEffectDefinition` | 1 | Bleed | key, generic apply | status keys | P5-2f |
+| `Native/AttackRollAccuracy.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static calls (queued weapon ability) | lands in Combat with P5-16b; UsePerkFeat split | P5-16b, then P5-16 |
+| `Native/AttackRollCritical.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call (queued weapon ability) | lands in Combat with P5-16b; UsePerkFeat split | P5-16b, then P5-16 |
+| `Native/AttackRollDefense.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call (queued weapon ability) | lands in Combat with P5-16b; UsePerkFeat split | P5-16b, then P5-16 |
+| `Native/AttackRollFeedback.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call (queued weapon ability) | lands in Combat with P5-16b; UsePerkFeat split | P5-16b, then P5-16 |
+| `Native/AttackRollSettlement.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static calls (queued weapon ability) | lands in Combat with P5-16b; UsePerkFeat split | P5-16b, then P5-16 |
+| `Native/AttackRollSettlement.cs` | `Feature/StatusEffectDefinition` | 1 | Embattled | static call | lands in Combat with P5-16b; static state into a service | P5-16b, then P5-16 |
+| `Native/CombatRecorderEffectHooks.cs` | `Feature/AbilityDefinition` | 1 | TemporaryHitPointEffects | static call | lands in Combat with P5-16b; `TemporaryHitPointEffects` to `Domain.Character` | P5-16b, then P5-2g |
+| `Native/GetDamageRoll.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static calls (queued weapon ability) | lands in Combat with P5-16b; UsePerkFeat split | P5-16b, then P5-16 |
+| `Native/LegacyItemProperties.cs` | `Feature/MigrationDefinition` | 1 | SaberRecalibration | static call | formula into the file that holds `LegacyItemProperties` after P5-16b | P5-16b, then P5-2o |
+| `Native/PairedRangedAttackCycle.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static calls (queued weapon ability) | lands in Combat with P5-16b; UsePerkFeat split | P5-16b, then P5-16 |
+| `Native/PairedRangedPresentation.cs` | `Feature.PistolAnimationRemap` | 1 | PistolAnimationRemap | constant | lands in Combat with P5-16b; `PistolAnimationRemap` to `Domain.Combat` | P5-16b, then P5-2o |
+| `Native/ResolveAttackRoll.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static calls (queued weapon ability) | lands in Combat with P5-16b; UsePerkFeat split | P5-16b, then P5-16 |
+| `Native/WeaponAttackCycle.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call (queued weapon ability) | lands in Combat with P5-16b; UsePerkFeat split | P5-16b, then P5-16 |
+| `NativeSinks/OnAIActionAttackObjectSink.cs` | `Feature.TwinPistolEquipmentValidation` | 1 | TwinPistolEquipmentValidation | static call | lands in Combat with P5-16b; member to `TwinPistolEquipmentErrors` | P5-16b, then P5-2o |
+| `NativeSinks/OnAIActionAttackObjectSink.cs` | `Feature.UsePerkFeat` | 1 | UsePerkFeat | static call | lands in Combat with P5-16b; UsePerkFeat split | P5-16b, then P5-16 |
+
+Totals by remover: P5-2 94 lines (P5-2c 10, d 6, e 7, f 13, g 10, h 6, i 4, j 4, k 8, l 3, m 12, n 3, o 6, p 2); P5-16 22
+(`UsePerkFeat` 19, `Embattled` 3); P5-12 2; P5-15 1. Inside P5-2, the status keys and factory remove 38 lines (c to f, p) and the
+moves, ports and constants the other 56 (g to o).
+
+## How each unit goes
+
+### `Feature/StatusEffectDefinition` (41 lines, P5-2b to P5-2f and P5-2p)
+
+**New Character types** (all in `SWLOR.Game.Server.Domain.Character`, one per file; P5-2b):
+
+- `StatusEffectKey` (enum, D9). One member per effect that logic identifies (67), builds without values (ChangingAngles,
+  ConvergingFire, CoolUnderFire; the other four parameterless builds are identified too) or removes through the moved `Refresh`
+  (MeleeRepeatedTargetDamage): 71 keys. In ordinal order, without the suffix: AttackCycleTracker, Bleed, Blind, Breach,
+  CarefulHands, ChallengeEnmity, ChangingAngles, ColdWorking, ContainmentNet, ConvergingFire, CoolUnderFire, CrippledDefense,
+  CriticalRateStackTracker, CruelMomentum, CrushingBlow, DangerSense, Dazed, Disoriented, DisruptionField, EclipseOfResolve1,
+  ExposeWeakPoint, Exposed, FoggyMind, ForceConvergence, ForceDisruption, ForceErosion, ForceSuppression, Forcebane, FracturedFocus,
+  Freezing, Hamstring, Hemorrhage, HostileAbilityForceAttack, HotForging, IdleSkillAbilityReady, Infection, Inspired, Knockdown,
+  MarkedForDeath, MarkingToss, MeleeRepeatedTargetDamage, NightmareField1, OpeningAttackReady, OrdinaryAttackHaste, Overclock,
+  Overwatch, Poison, PredatorsMark1, PvpCombat, PvpHealingReduction1, PvpHealingReduction2, PvpHealingReduction3,
+  PvpHealingReduction4, PvpHealingReduction5, Rest, SafeMode, Shock, SoulAscension, SoulSacrifice, SpottersRhythm, Stealth,
+  StripMining, SubdualPenalty, Sunder, Suppression, SustainedFire, ToxicRush, Toxin, Tranquilized, Venom, Weakened. `Embattled` gets
+  none (D13). The "key list" of the inventory table is this list filtered by the file.
+- `IStatusEffectTypeLookup`: `Type GetStatusEffectType(StatusEffectKey key);` (`Invalid` returns `null`).
+- `IStatusEffectKeyTable`: `Type GetStatusEffectType(StatusEffectKey key);`, implemented by content.
+- `IStatusEffectFactory`: one creator per (type, constructor) logic uses, named `Create` plus the class name without the suffix, with
+  the constructor's parameter names and types, returning `IStatusEffect` (except `CreateInspired`, which returns `IInspiredStatusEffect`).
+  The creators: AttackCycleTracker(string name, EffectIconType icon), ButchersTempo(int), Cadence(int), Centering(int),
+  ChallengeEnmity(int), ContainmentNet(int), CoveringClaws(int), CriticalRateStackTracker(string, EffectIconType),
+  DamageDealtAdjustment(the five values of its call site), EnergizedFormsHaste(int), EvasiveCombat(int, int, int), EvasiveFootwork(int),
+  Exposed(int), FoggyMind(int), ForceErosion(int, int), ForceLensAttack(int), ForceLensForceAttack(int), ForceWarding(int),
+  Fragmentation(int, float), GuardianReflexes(int), GuardiansResolve(int, int), GuardingStep(int, int, int),
+  HostileAbilityForceAttack(int), HostileAbilityPartyBuff(int, int, int, EffectIconType), Infection(int), Inspired(InspiredEffectData),
+  LimitedHaste(its call site's values), MeleeRepeatedTargetDamage(int, EffectIconType), OrdinaryAttackHaste(int, int), PredatorsMark1(int),
+  RangedDeflection(int, EffectIconType), SaturationToss(int, float), SentinelGuard(its three values), Sunder(int), Suppression(int),
+  SustainedFire(int, int, int), ToxicRush(int, int, int), TwinSuns(int), Unbreakable(int), Venom(int, int) (40 creators). The seven
+  parameterless builds (OpeningAttackReady, IdleSkillAbilityReady, ConvergingFire, ChangingAngles, CoolUnderFire, Overwatch,
+  ForceDisruption) use `CreateStatusEffect(StatusEffectKey)` (D5). The builder copies each multi-value signature from the constructor
+  the call site binds to today ("its call site's values"); where a constructor has optional parameters the creator keeps them.
+- `IInspiredStatusEffect`: `InspiredEffectData Data { get; }`, `void ResetRequiem()`, `void CarryStateFrom(IInspiredStatusEffect existing,
+  bool bankedAgain)`, `double GetRemainingDurationSeconds(DateTime nowUtc)`.
+- `StatusEffectQueries` (static, extension methods): `FindStatusEffect(this IStatusEffectService statusEffect, uint creature, Type
+  statusEffectClass)` (D5).
+- Interface changes: `IStatusEffectService : IStatusEffectTypeLookup`; `IStatusEffectApplicationService : IStatusEffectTypeLookup,
+  IStatusEffectFactory` plus `IStatusEffect CreateStatusEffect(StatusEffectKey key);`; `IStatusEffectCatalogService :
+  IStatusEffectTypeLookup`. `CreatureStatusEffect` gains `IStatusEffect GetEffect(Type type)`.
+
+**New Combat types** (`SWLOR.Game.Server.Domain.Combat`, P5-2b): `IHostileAbilityForceAttackStatusEffect { int ForceAttack { get; } }`,
+`IInfectionStatusEffect { void AddStack(int maximumStacks); }`, `IVenomStatusEffect { void UpdatePotency(int baseDamagePerTick, int
+damageBonusPercent); }` (the parameter order of `VenomStatusEffect.UpdatePotency`), `IToxicRushStatusEffect { int Stacks { get; } }`,
+`IOrdinaryAttackHasteStatusEffect { int Stacks { get; } int HastePerStack { get; } }`; `ContainmentNetRules` (static: the constant
+`MaximumDamagePenaltyPercent`, `ShouldRemainActive`, `GetCappedDamageAdjustment`, moved from `ContainmentNetStatusEffect`, bodies
+verbatim; the content class calls them there).
+
+**New content** (`Feature/StatusEffectDefinition`, P5-2b): `StatusEffectKeyTable : IStatusEffectKeyTable` (a `switch` from each key to
+`typeof(<Key>StatusEffect)`, `Invalid` to `null`, any other value throws `ArgumentOutOfRangeException`); `StatusEffectFactory :
+IStatusEffectFactory` (each creator is `new <Name>StatusEffect(<arguments>)`). The five effect classes behind the Combat interfaces of
+D6 gain their interface in P5-2b. `CreateInspired` and `InspiredStatusEffect : IInspiredStatusEffect` come in P5-2p (D13: the class has
+static state that P5-16 moves); P5-2b adds the other 39 creators and the `IInspiredStatusEffect` file. Registration: two
+`AddSingleton` lines (D2).
+
+**Consumers** (P5-2c to P5-2f, P5-2p), the rewrite per use:
+
+| Today | After |
+|---|---|
+| `typeof(XStatusEffect)` passed to a status service | `_holder.GetStatusEffectType(StatusEffectKey.X)` on whichever of `_statusEffect` or `_statusEffectApplication` the file holds |
+| `HasStatusEffect<X>(c)`, `RemoveStatusEffect<X>(c)` | `HasStatusEffect(c, type)`, `RemoveStatusEffect(type, c)` (the generic bodies forward to these today) |
+| `ApplyStatusEffect<X>(s, c, d, ...)` | `ApplyStatusEffect(s, c, _statusEffectApplication.CreateStatusEffect(StatusEffectKey.X), d, ...)` (the generic body today) |
+| `GetStatusEffect<X>(c)` | `_statusEffect.FindStatusEffect(c, type)` cast to the D6 interface |
+| `new XStatusEffect(values)` | `_statusEffectApplication.CreateX(values)` |
+| `new XStatusEffect()` | `_statusEffectApplication.CreateStatusEffect(StatusEffectKey.X)` |
+| `e is X`, `.OfType<X>()` | D7 |
+| `existing as X` then a member | `as` the D6 interface |
+| an instance `Type[]` field of keys (`PvpCombatService`) | built in the constructor from the keys; the arrays are the same length and order |
+| a static table with a `Type` (`CombatDealtEffectsService` line 292, the crafting style tables, `CombatRules`) | the table holds `StatusEffectKey`; the use site resolves (D8) |
+
+Special cases: `MeleeRepeatedTargetDamageStatusEffect.Refresh` (static, two callers in `CombatRepeatedTargetService`) moves into
+`CombatRepeatedTargetService` as a private method `RefreshMeleeRepeatedTargetDamage`, body verbatim except that `StatusEffect.` and
+`StatusEffectApplication.` become the service's own fields, the type is the key and the build is the creator; its constant
+`VisualDurationSeconds` moves with it if nothing else reads it. The crafting style tables rename `StatusEffectOf` to
+`StatusEffectKeyOf`; `CraftingStyleDefinition` keeps its positional form with `StatusEffectKey StatusEffect` in place of `Type
+StatusEffectType`, and `CraftStyleEffectsService` resolves at each use. Inside the three static style classes the resolution goes
+through the `StatusEffect` lookup they use today (`StatusEffect.HasEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)),
+player)`), so their lookup counts do not change. `DeathService` keeps its `ApplyStatusEffect(...Type...)` seam and passes the resolved
+type.
+
+### `Feature.UsePerkFeat` (19 lines, P5-16)
+
+Not touched by P5-2 (D13). For P5-16: the members logic calls must land at or below their lowest logic caller. The queued weapon
+ability members (`HasQueuedWeaponAbility`, `TryGetQueuedWeaponAbility`, `ReserveQueuedWeaponAbilityAttack`,
+`CaptureQueuedWeaponAbilityHit`, `ResolveQueuedWeaponAbilityHit`, `GetQueuedWeaponTraitAccuracy`, `BeginWeaponAttackRoll`,
+`SuppressesAutoAttacks`), `InterruptActivationOnDamage`, `ClearQueuedAbility` and `GetActiveAbilityActivationId` are read by Combat
+(after P5-16b, the attack roll code is Combat): they go to Combat or a Combat-owned port. `TryUseAbility`,
+`InterruptAbilityActivation`, `DequeueWeaponAbility` and `GetActiveWeaponTraits` are read by Abilities, Creatures and Social: Abilities or
+lower.
+
+### `Feature/AbilityDefinition` (16 lines, P5-2g, P5-2h)
+
+- **`TemporaryHitPointEffects` to `Domain.Character`** (P5-2g, 656 lines, no handlers, no state). It names no content and only
+  Character and Foundation types; its recorder calls (`CombatRecorder.IsRecording` and `CombatRecordDamage.`
+  `RecordTemporaryHitPointPoolRemoving`, `RecordTemporaryHitPointsGranted`, `RecordTemporaryHitPointsTrimmed`, five sites) would point up. Character
+  gains `ITemporaryHitPointRecording` with the three record members, moved from `ICombatRecordDamageService`, which now extends it;
+  the call text stays (D12). `IsRecording` is declared on Core's `ICombatRecordingState` already. Character is the lowest logic
+  caller (`CreatureStatService`, `StatusEffectService`); every Combat caller points down.
+- **`ActionInterruption` to `Domain.Combat`** (P5-2h, 48 lines, Native types only). Lowest logic caller: `CombatAbilityWeaponRidersService`.
+- **`LeadershipAbilityEffects`** (P5-2h): its three members that Combat calls (`GetLeadershipCommandRadius`,
+  `ApplyLeadershipCommandRadiusBonus`, `ApplyLeadershipCommandDurationBonus`; `Stat` only) move to a new static
+  `Domain/Combat/LeadershipCommandScaling.cs`. The rest names status effects and stays. 11 content files and
+  `LeadershipCombatUpgradeTests` change receiver.
+- **`ReviveRules` to `Domain.Combat`, with `ReviveHistoryService`** (P5-2h). `ReviveRules` (176 lines) uses `PvpCombat` (Combat),
+  `Party.GetAllPartyMembers` (Social's `IPartyService`) and `ReviveHistory` (Abilities). The party read changes receiver to the existing
+  `GameServices.PartyRoster` (typed by Combat's `IPartyRoster`): `PartyService.GetAllPartyMembers` is the one line
+  `_roster.GetAllPartyMembers(creature)`, so the same roster method runs. `ReviveHistoryService` is a state store
+  with no dependencies whose only user is `ReviveRules`, so both move to Combat: `ReviveHistoryService` and `IReviveHistoryService`
+  through `DomainOrderTypeMoves.json`, `DomainMap.json` moves `ReviveHistory` from the Abilities services to Combat's,
+  `ConvertedServices.json` follows, the `GameServices` property moves from `GameServices.Abilities.cs` to `GameServices.Combat.cs`, and
+  both carried fields get `[ReloadCarriedFrom("SWLOR.Game.Server.Domain.Abilities.ReviveHistoryService")]`. Callers: `DeathService`
+  (Combat), `BeastEventService` (Companions), content.
+- **`CombatAreaPulses` to `Domain.Abilities`** (P5-2h, 153 lines, `Ability` only). Caller: `TrapsService` (World).
+- **`DeviceAbilityEffects.CreateTemporaryFieldEngineerMarker`** (P5-2h) moves to a new static `Domain/Abilities/FieldEngineerMarkers.cs`
+  with every private member of `DeviceAbilityEffects` that only it reaches. If a member it calls is also called elsewhere in
+  `DeviceAbilityEffects`, that member moves too and the content calls it in its new place. A moved member may name no content; the
+  builder stops and reports if one does.
+
+### `Feature/AppearanceDefinition` (11 lines, P5-2k, P5-2l)
+
+- **Data down to Items** (P5-2k): `ArmorAppearanceCatalog`, `IArmorAppearanceDefinition`, `BaseArmorAppearanceDefinition`,
+  `DroidArmorAppearanceDefinition`, `GeneralArmorAppearanceDefinition` (258 lines, no services) to `Domain.Items`. `WardrobeService` is
+  the lowest logic reader. Their `StaticState.txt` line (`ArmorAppearanceCatalog | 2`) is re-keyed.
+- **Behaviour up to Companions** (P5-2k): `EquippedItemAppearance`, `NeckAppearance`, `RobeAppearance`, `ArmorPartAppearance` (570
+  lines, no handlers) to `Domain.Companions`, beside `TintMapService` and the model renderers. Together with the data above they are
+  the closure of the four: nothing else in `Feature` is named. They use `Droid` and `TintMapApply` (Companions) and `Domain.UI` types,
+  all at or below Companions. `ArmorPartAppearance`'s `StaticState.txt` line is re-keyed.
+- **`RobeModelRenderer.Apply`** (P5-2k), the one member of the Character class that names `EquippedItemAppearance`, has one caller,
+  `TintMapApplyService.ApplyCurrentColors`. It moves there as a private method `ApplyRobeModel` (body verbatim); `GetBasePhenotype`,
+  `SupportsRgb` and `RobeModelCatalog` stay in Character.
+- **The callers below Companions** (P5-2k): Items owns `IEquippedItemAppearance` (`void Refresh(uint creature, uint item)`, `void
+  ApplyOutfit(uint creature, uint clothes, uint template)`, `void ApplyHelmet(uint creature, uint helmet, uint template)`). Companions
+  adds `ItemAppearanceRefreshService : IItemAppearanceRefreshService`, with `IItemAppearanceRefreshService : IEquippedItemAppearance`, no
+  constructor parameters, each member one line into the static `EquippedItemAppearance` (the default `resetShaderOverrides` of `Refresh`
+  is kept). It is a service, so `DomainMap.json` (Companions services), `ConvertedServices.json`, `ServiceRegistrations.cs` and a
+  `GameServices.Companions.cs` property `ItemAppearanceRefresh` follow. The name avoids `EquippedItemAppearance`, which would collide
+  with the static class in files that import `GameServices` statically. Holders: `PowerGloveEquipmentService` (2 to 3),
+  `TwinPistolEquipmentService` (3 to 4), `WardrobeService` (1 to 2), each through its existing seam.
+- **The fits** (P5-2l): Character owns `IAppearanceFits` (`void ApplyPowerGloveFit(uint creature)`, `void ApplyHornFit(uint creature)`,
+  `void ApplyWeaponHandFit(uint creature)`, `float GetMirroredPowerGloveTransform(uint main, uint companion, ObjectVisualTransform
+  transform, ObjectVisualTransformDataScopeType scope)`); content `Feature/AppearanceDefinition/ItemAppearance/AppearanceFits.cs`
+  forwards to `PowerGloveFit.Apply`, `HornFit.Apply`, `WeaponHandFit.Apply` and `PowerGloveFit.GetMirroredTransform` (D2). The fit
+  classes stay content: their closure is 34 files and 3,050 lines with 26 handlers. Holders: `TintMapApplyService` (3 to 4; the
+  three calls keep their order), `PowerGloveEquipmentService` (3 to 4), and `PerformanceAnimationService` (2 to 3), which gains
+  `ApplyHornFit(uint player)` on `IPerformanceAnimationService`; `PerformanceService` (at 10 services) calls `_animation.ApplyHornFit` in
+  its seam.
+
+### `Feature/GuiDefinition` (10 lines, P5-2m, P5-2n, P5-15)
+
+- **Payloads and refresh events move to their logic user** (P5-2m, `DomainOrderTypeMoves.json`): `RecipesPayload`, `ResearchPayload`,
+  `ProspectingPayload`, `SearchPayload` to `Domain.Crafting`; `LinePayload` to `Domain.World`; `HostedEventsChangedRefreshEvent`,
+  `PlayerListRefreshEvent` to `Domain.Social`. Each derives from `GuiPayloadBase` or implements `IGuiRefreshEvent` (UI) and names only
+  types at or below its target. The view models that read them are content.
+- **View models through capabilities the consumer owns** (P5-2n): Social `IExtraHotbarWindow` (the members `ExtraHotbarsWindowService`
+  calls on the cast: `ApplyLockedGeometry`, `KeepClearOfLowerBars` and those used at lines 194 to 222), Social
+  `IPerformanceWatchingWindow` (`void ShowView(PerformanceWatchView view)`), UI `ICharacterSheetTarget` (`bool IsViewingTarget(uint
+  target)`); each view model implements its interface. The `is`/cast keeps its meaning: each window type holds one view model type.
+- **The examine window** (P5-2n): UI owns `IExamineItemWindowOpener` (`void ShowExamineWindow(uint viewer, uint item)`); content
+  `Feature/GuiDefinition/ExamineItemWindowOpener.cs` forwards to `ExamineItemViewModel.ShowExamineWindow` (D2). `GuiService` takes it
+  (3 to 4). It cannot take a view model service directly: `ShowExamineWindow` uses `Gui` and `Space`.
+- **`ConversationService`** (P5-15): left as the P5-15b note says (a window host owned by Foundation plus the payload move).
+
+### `Feature/MigrationDefinition` (7 lines, P5-2j, P5-2o, P5-12)
+
+- **`PlayerEquipmentStorage` to `Domain.Items`** (P5-2j, 125 lines, native item code, no services). Logic callers: Combat (2), Social (1);
+  Items is the equipment domain and below both.
+- **`StoredObjectData` (with its nested `Node` and `Field`) to `Domain.Foundation`** (P5-2j, 472 lines). It names one content type,
+  `ObsoleteItemMigration`, for `IsObsoleteResRef` and `TryGetConversionResRef`. Those two members and their two static tables
+  (`ObsoleteItemResRefs`, `ObsoleteItemConversions`) move to a new static `Domain/Foundation/ObsoleteItemResRefs.cs`; the migration's own
+  calls change receiver. `StaticState.txt` re-keys `StoredObjectData | 7` and moves `ObsoleteItemMigration | 2` to the new class.
+- **`SavedEquipmentStatEffects` (from `SavedCharacter`) and `SavedCharacterGameRules` (from `SavedCharacterDataStore`)** (P5-12): both
+  reach Items, Combat and Character services and cannot move down. P5-12 turns the saved-character file objects into data with their
+  behaviour in a Foundation service; that service takes Foundation-owned ports (`ISavedEquipmentStatEffects`, `ISavedCharacterCacheWarmup`)
+  implemented by the two content classes. Doing it now would need two temporary `GameServices` properties that P5-12 removes again.
+- **`SaberRecalibration.CalculateLegacyDamageBonus` from `Native/LegacyItemProperties.cs`** (P5-2o, after P5-16b): the 7-line pure
+  formula moves into the class that holds `LegacyItemProperties` after P5-16b (in `Native` or in an Items or Combat file), and
+  `SaberRecalibration` calls it there (content may name any logic).
+
+### `Feature/QuestDefinition`, `Feature/DialogDefinition`, `Feature/ItemDefinition` (6 lines, P5-2m)
+
+- `TwinPistolMasteryService` names `TwinPistolCapstoneQuestDefinition.TwinSunsMasteryQuestId` and `FinalSalvoMasteryQuestId`, which
+  alias `CapstoneQuestIds` (Character) already: the service names `CapstoneQuestIds`.
+- `BeastStableQuestDefinition.StableSlotQuestIds` moves to a new static `Domain/Companions/BeastStableQuestIds.cs` (the list and the
+  constants it lists that live in the quest file); the quest definition reads it there.
+- `CapstoneProofDefinitions.All` names status effects, so it stays content. Quests owns `ICapstoneProofCatalog` (`IReadOnlyList<...> All
+  { get; }`, the element type of `All` today); content `CapstoneProofCatalog` returns `CapstoneProofDefinitions.All` (the same list
+  object). `CapstoneProofService` takes it (3 to 4).
+- `nameof(QuestRewardSelectionDialog)` and `nameof(PlaceCityHallDialog)` become constants with the same strings:
+  `Domain/Quests/QuestMenuNames.cs` (`QuestRewardSelection = "QuestRewardSelectionDialog"`) and `Domain/World/PropertyMenuNames.cs`
+  (`PlaceCityHall = "PlaceCityHallDialog"`); a test asserts each equals the `nameof` of its dialog.
+- `HarvesterItemDefinition.DestroyProp` (9 lines, NWScript only) moves to a new static `Domain/Crafting/ProspectingResourceProps.cs`;
+  the item definition calls it there.
+
+### `Feature` top-level types (9 lines, P5-2i, P5-2o)
+
+- **`DMActions` to `Domain.Administration`** (P5-2i, 113 lines, 4 handlers, `DB` and `Gui`). Caller: `DMBlueprintCatalogService`.
+- **`LightsaberAudio` to `Domain.Combat`** (P5-2i, 154 lines, 2 handlers, `Stealth`). Caller: `StealthService`. The handlers keep their
+  `Stealth` lookup; P5-12 converts the class and must break the `StealthService` and `LightsaberAudio` loop then (Risks).
+- **`PlayerTemporaryEffects` to `Domain.Character`** (P5-2i, 127 lines, 2 handlers, `DB`, `CreatureStat`, `CraftStyleEffects`). The one
+  upward call, `CraftStyleEffects.Restore`, goes through Character's new `ICraftStyleRestore` (`void Restore(uint creature)`), which
+  `ICraftStyleEffectsService` extends; the declaration moves, the call text stays (D12). Callers: `DeathService` (Combat),
+  `NwnCraftSessionWorld` (Crafting).
+- **`PistolAnimationRemap` to `Domain.Combat`** (P5-2o, 380 lines, 5 handlers, `Item`, `NamedAnimation`, `TwinPistolEquipment`).
+  Callers: `AbilityService` (Abilities), `UsePerkFeat` (content; it imports `Domain.Combat` already, so the file does not change),
+  `Native/PairedRangedPresentation.cs` (in Combat after P5-16b) and `NamedAnimationService` (Foundation). For Foundation: Foundation owns
+  `IExplicitThrowAnimation` with the overload `NamedAnimationService.PlayNativePreview` calls (`void PlayAnimationPreservingExplicitThrow(uint
+  creature, Animation animation, float speed, float durationSeconds, bool immediate, bool releaseAuthoredPose)`, named as in
+  `PistolAnimationRemap`); Combat adds the service `PistolAnimationService : IPistolAnimationService`, `IPistolAnimationService :
+  IExplicitThrowAnimation`, no constructor parameters, forwarding to the static class. `NamedAnimationService` (0 parameters today)
+  takes `IExplicitThrowAnimation`. No cycle: the service resolves `NamedAnimation` only at call time through the static class, as
+  today. The call keeps its named arguments (`immediate: true, releaseAuthoredPose: false`), so the port keeps the parameter names. The
+  tests that build `new NamedAnimationService()` (`NamedAnimationServiceTests`, `NativeAnimationPreviewTests`) pass a
+  `PistolAnimationService`, so `PlayNativePreview_of_a_throw_suspends_the_pistol_remap_and_keeps_its_ownership` still runs the real remap.
+- **`TwinPistolEquipmentValidation.GetUnusableEquipmentError`** (P5-2o, after P5-16b): the member (15 lines, `TwinPistolEquipment` and
+  `Item`) moves to a new static `Domain/Combat/TwinPistolEquipmentErrors.cs`. Its callers are `AbilityActivationService`'s seam and the
+  attack-object code P5-16b moves into Combat. It stays static: `TwinPistolEquipmentService` taking `IItemService` would close a
+  constructor cycle with `ItemService`, which holds `ITwinPistolEquipmentService`.
+
+## Native and NativeSinks lines (P5-16b)
+
+P5-16b moves the hook logic of `Native/` and `NativeSinks/` into Combat services. A content name moves with its code; it is removed
+only by the item that fixes the content side. For each of the 15 lines:
+
+| File | Names | After P5-16b | Removed by |
+|---|---|---|---|
+| `Native/AttackRollAccuracy.cs` | `UsePerkFeat` | the attack roll accuracy part (Combat) | P5-16 |
+| `Native/AttackRollCritical.cs` | `UsePerkFeat` | the critical part (Combat) | P5-16 |
+| `Native/AttackRollDefense.cs` | `UsePerkFeat` | the defense part (Combat) | P5-16 |
+| `Native/AttackRollFeedback.cs` | `UsePerkFeat` | the feedback part (Combat) | P5-16 |
+| `Native/AttackRollSettlement.cs` | `UsePerkFeat`; `EmbattledStatusEffect` | the settlement part (Combat) | P5-16 (both) |
+| `Native/GetDamageRoll.cs` | `UsePerkFeat` | the damage roll parts (Combat) | P5-16 |
+| `Native/PairedRangedAttackCycle.cs` | `UsePerkFeat` | the paired ranged cycle (Combat) | P5-16 |
+| `Native/ResolveAttackRoll.cs` | `UsePerkFeat` | the attack roll (Combat) | P5-16 |
+| `Native/WeaponAttackCycle.cs` | `UsePerkFeat` | the weapon attack cycle (Combat) | P5-16 |
+| `NativeSinks/OnAIActionAttackObjectSink.cs` | `UsePerkFeat` | the attack-object service (Combat) | P5-16 |
+| `NativeSinks/OnAIActionAttackObjectSink.cs` | `TwinPistolEquipmentValidation` | the attack-object service (Combat) | P5-2o |
+| `Native/CombatRecorderEffectHooks.cs` | `TemporaryHitPointEffects` | Combat (Appendix C: "same domain once the hook logic moves") | P5-2g |
+| `Native/PairedRangedPresentation.cs` | `PistolAnimationRemap` | the paired ranged presentation (Combat) | P5-2o |
+| `Native/LegacyItemProperties.cs` | `SaberRecalibration` | where P5-16b puts the item-load conversion (it is not attack logic; it may stay in `Native`) | P5-2o |
+
+None is removed by P5-16b's move itself. P5-16b keeps the names verbatim (`LogicToContent.txt` lines re-keyed to the new files), as
+P5-7 did. If P5-16b chooses to name the new Combat members' content calls through the ports above when they exist by then, it may;
+the table then shortens.
+
+## Dependencies
+
+Every target is checked against the order (bottom to top: Platform, Foundation, Character, UI, Gameplay, Items, Administration, Combat,
+Abilities, Creatures, Crafting, World, Companions, Quests, Space, Economy, Social; content above all logic):
+
+| Moved or new | Target | Uses (highest) | Logic callers (lowest) |
+|---|---|---|---|
+| `StatusEffectKey`, `IStatusEffectTypeLookup`, `IStatusEffectKeyTable`, `IStatusEffectFactory`, `IInspiredStatusEffect`, `StatusEffectQueries` | Character | Character | Combat, Companions, Creatures, Crafting, Social, World |
+| Combat capability interfaces, `ContainmentNetRules`, `LeadershipCommandScaling`, `TwinPistolEquipmentErrors` | Combat | Combat, Items, Character | Combat, Abilities |
+| `TemporaryHitPointEffects` (+ `ITemporaryHitPointRecording`) | Character | Character, Foundation | Character |
+| `ActionInterruption` | Combat | Platform | Combat |
+| `ReviveRules`, `ReviveHistoryService` | Combat | Combat | Combat |
+| `CombatAreaPulses`, `FieldEngineerMarkers` | Abilities | Abilities | World |
+| `DMActions` | Administration | UI | Administration |
+| `LightsaberAudio`, `PistolAnimationRemap`, `PistolAnimationService` | Combat | Combat | Abilities (`IExplicitThrowAnimation` for Foundation) |
+| `PlayerTemporaryEffects` (+ `ICraftStyleRestore`) | Character | Character | Combat |
+| `PlayerEquipmentStorage`, armor catalog types, `IEquippedItemAppearance` | Items | Platform | Items |
+| `StoredObjectData`, `ObsoleteItemResRefs`, `IExplicitThrowAnimation` | Foundation | Platform | Foundation |
+| Armor appearance behaviour, `ItemAppearanceRefreshService` | Companions | Companions | Companions |
+| `IAppearanceFits` | Character | - | Combat |
+| Crafting payloads, `ProspectingResourceProps` | Crafting | UI | Crafting |
+| `LinePayload`, `PropertyMenuNames` | World | UI | World |
+| Social refresh events, `IExtraHotbarWindow`, `IPerformanceWatchingWindow` | Social | UI | Social |
+| `ICharacterSheetTarget`, `IExamineItemWindowOpener` | UI | - | UI |
+| `ICapstoneProofCatalog`, `QuestMenuNames` | Quests | Quests | Quests |
+| `BeastStableQuestIds` | Companions | - | Companions |
+
+No `Lazy<>`, `Func<>` or late lookup is added. Every content implementation (D2) and both adapter services take no constructor
+parameters, so no construction cycle can form. `DomainCycles.txt` loses `Gameplay` and content pairs where the last name goes; no pair
+is added.
+
+## Tests
+
+**Source readers and doubles.** The status benches (`StatusEffectBench`, `TestStatusEffectCatalogService`,
+`TestStatusEffectApplicationService`) build the catalog and the application service; P5-2b gives them a real `StatusEffectKeyTable` and
+`StatusEffectFactory` (test code may name content). Tests that call a moved static member by its old class name change receiver with
+the move (`LeadershipCombatUpgradeTests`, `CombatRulesTests`, the crafting style tests `GatheringPerkLineTests`, `SmitheryPerkLineTests`,
+`CraftingStyleStatusEffectTests`, `GatheringStyleTests`, `ReviveRulesEngineTests`). Tests that override a seam whose type changes
+(`OrdinaryAttackTraitsService.GetHasteEffect`, `PerformanceInspiredService.GetInspiredEffect`, `ApplyEffect`) follow it.
+
+**New tests, P5-2b:** every `StatusEffectKey` except `Invalid` maps to the type named `<Key>StatusEffect` and to a registered status
+effect; `Invalid` maps to `null`; every `IStatusEffectFactory` creator returns the class it names with the same field values and
+`StatGroup` as `new` with the same arguments (a reflection comparison of public properties); `FindStatusEffect` returns what
+`GetStatusEffect<T>` returns for a tracked and an untracked creature, with subclasses; `StatusEffectQueries` and the key lookup
+allocate 0 bytes (the `StatusEffectFacadeAllocationTests` form).
+
+**Per PR** (build once with `-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly`, then `dotnet test <project> --no-build --filter`):
+
+- **Unit filters** (`FullyQualifiedName~`): every service the PR edits, with `StatusEffect`, `ConvertedServiceContainer`,
+  `LazyDependencyCycle`, `ScriptHandlerOrder`, `BootHandlerClassification`, `PlayerMessageAudit`, `ClockSeamSourceGuard`,
+  `ReloadCarryHistory`, `ReloadStateCarrier`; `SWLOR.Architecture.Tests` with the baselines regenerated
+  (`SWLOR_UPDATE_SNAPSHOTS=1`, every moved line explained); `SWLOR.Game.Server.CharacterizationTests` with no expectation changed.
+- **Unit filters per PR** (with the common ones above): b `StatusEffect`, `CreatureStatusEffect`; c the ten `CombatAbility...`
+  part names, `CombatTranscript`; d `CombatActivity`, `CombatAutoAttackEffects`, `CombatCriticalHitEffects`, `CombatDamageModifiers`,
+  `CombatDamageReflection`, `CombatDamageTakenEffects`, `CombatDealtEffects`, `CombatDefeatedEnemyEffects`, `CombatTranscript`; e
+  `CombatQueuedAbilityBonus`, `CombatRateModifiers`, `CombatRepeatedTarget`, `CombatResources`, `CombatRules`, `CombatService`,
+  `CombatSuppression`, `ContainmentNet`; f `Death`, `OrdinaryAttackTraits`, `PairedRangedTraits`, `Poisons`, `PvpCombat`,
+  `ResourceRestored`, `Stealth`, `BeastEvent`, `CompanionControl`, `Traps`, `CraftingStyle`, `GatheringStyle`, `GatheringPerkLine`,
+  `SmitheryPerkLine`, `CraftStyleEffects`; g `TemporaryHitPoint`, `CombatRecordDamage`, `CombatRecorder`, `CreatureStat`; h
+  `ActionInterruption`, `QuickCast`, `Leadership`, `ReviveRules`, `ReviveHistory`, `CombatAreaPulses`, `DeviceAbilityEffects`, `Traps`; i
+  `DMActions`, `DMBlueprintCatalog`, `LightsaberAudio`, `PlayerTemporaryEffects`, `CraftStyleEffects`, `Death`, `Stealth`; j
+  `PlayerEquipmentStorage`, `StoredObjectData`, `ObsoleteItem`, `SavedCharacter`, `SavedItem`, `PowerGloveEquipment`,
+  `TwinPistolEquipment`, `ExtraHotbarsEquip`; k `EquippedItemAppearance`, `NeckAppearance`, `RobeAppearance`, `ArmorPartAppearance`,
+  `ArmorAppearanceCatalog`, `ItemAppearanceCatalog`, `Wardrobe`, `TintMap`, `PowerGloveEquipment`, `TwinPistolEquipment`; l
+  `PowerGloveFit`, `HornFit`, `WeaponHandFit`, `TintMapApply`, `PerformanceAnimation`, `PerformanceService`; m `CapstoneProof`,
+  `TwinPistolMastery`, `BeastStable`, `QuestDetail`, `PropertyStructurePlacement`, `CraftDevice`, `Prospecting`, `Scavenge`, `Fishing`,
+  `HostedEvents`, `PlayerList`; n `ExtraHotbarsWindow`, `PerformanceWindows`, `GuiService`, `ExamineItem`, `CharacterSheet`; o
+  `PistolAnimationRemap`, `NamedAnimation`, `NativeAnimationPreview`, `TwinPistolEquipmentValidation`, `AbilityActivation`,
+  `SaberRecalibration`, `LegacyItemProperties`; p `Droid`, `PerformanceInspired`, `Inspired`. A filter that matches no test is reported
+  in the PR, not dropped silently.
+- **Roslyn token comparison** of every moved member, old against new, with modifiers, receivers, the namespace and the named rewrites
+  ignored (the P5-7 tool; `tools/Refactor/CompareCombatSplit.sh` is its text-level ancestor). For P5-2c to P5-2f the comparison runs on
+  whole Combat members, and each difference must be one row of the rewrite table above.
+- **Engine tests, base against head** (same module and haks; per-test outcomes identical), and **CombatSim** (seed 1, 50 runs)
+  byte-identical on P5-2c to P5-2g (it reads `CombatRules`, which P5-2e edits).
+- **Hot reload check** (`--reloads 2`, as P5-10 ran it) on P5-2h (`ReviveHistoryService`'s carried fields), P5-2i and P5-2o (moved
+  handlers), and P5-2b (the catalog's constructor changes and is rebuilt per generation).
+- **Client evidence**, one NWN client at the base and at the head, same module, haks and steps; no waivers. Message kinds and counts
+  match; random numbers are compared by range.
+
+| PR | Engine tests | Client scene |
+|---|---|---|
+| b | `StatusEffectEngineTests`, `StatusEffectRefreshInPlaceEngineTests`, `StatusEffectTickStatEngineTests` | apply and remove Bleed and a stance; the icons and messages |
+| c | `CombatPipelineEngineTests`, `WeaponAbilityCrossSkillTraitEngineTests`, `WeaponAbilityDamageTypeEngineTests`, `MarkedForDeathEngineTests`, `HostileAbilityDelayEngineTests`, `BloodFrenzyButcherAbilityEngineTests`, `HitPointCostAbilityEngineTests` | a spear disabler (Sunder, Disoriented, Force Disruption), an area ability that bleeds, Guarding Step, Centering, a Challenge, a hostile ability stacking Force Attack; icons, log lines, durations |
+| d | `CombatPipelineEngineTests`, `EmbattledRefreshEngineTests`, `PeriodicDamageMitigationEngineTests`, `CombatPerkRegressionEngineTests` | an auto-attack round with a critical hit (Exposed, Limited Haste), Infection stacking, Toxic Rush stacks, Unbreakable at low HP, Guardian Reflexes, Force Warding |
+| e | `RepeatedTargetDamageEngineTests`, `CombatPipelineEngineTests`, `CombatPerkRegressionEngineTests` | Suppression and a Containment Net, Overwatch, Sustained Fire stacks, the melee repeated-target icon, Energized Forms |
+| f | `PvpCombatEngineTests`, `GhostProtocolStealthEngineTests`, `StealthRetargetEngineTests`, `TwinPistolEngineTests`, `TwinPistolPresentationEngineTests`, `TrapDamageEngineTests`, `CraftingStyleStatusEngineTests`, `CraftingStyleSelectionEngineTests`, `SmitheryStyleSelectionEngineTests`, `DeathRespawnPointEngineTests` | subdual (Knockdown, Subdual Penalty), Cadence and Twin Suns icons, ordinary attack haste, venom coating, PvP healing reduction, Force Lens, stealth and rest, a beast resting, a bleed trap, the three crafting styles |
+| g | `TemporaryHitPointCapEngineTests`, `TemporaryHitPointDisplayEngineTests`, `CombatRecorderEngineTests` | a temporary HP shield, the low HP shield, the cap after a max HP drop; a combat record export with the grant |
+| h | `ReviveRulesEngineTests`, `TrapDamageEngineTests`, `TrapPlacementEngineTests`, `AbilityAttackResumeEngineTests`, `PlayerBeastAbilityEngineTests` | a queued attack interrupted by quick cast, Press the Attack radius and duration, a death and a mid-fight revive refusal, a beast revive, a field engineer trap pulse |
+| i | `PlayerGhostEngineTests`, `DMToolbarEngineTests`, `StealthedPlayerAreaAbilityEngineTests`, `DeathRespawnPointEngineTests` | a DM spawn (undroppable inventory), DM RP XP, a lightsaber hum silenced in stealth and restored, login height and speed, the ghost after a subdual revive and in a craft session |
+| j | `TwinPistolEquipmentRecoveryEngineTests`, `PowerGlovePairEngineTests`, `ExtraHotbarSetupEngineTests`, `PlayerItemMigrationEngineTests`, `SavedPlayerInventoryEngineTests`, `SavedDataItemSweepEngineTests` | twin pistol and power glove unequip into a full inventory (recovery bag), an extra hotbar equip swap, a login that migrates a saved character |
+| k | `EquippedItemAppearanceEngineTests`, `NeckAppearanceEngineTests`, `PartSkinAppearanceEngineTests`, `ShoulderAppearanceEngineTests`, `TintMapEngineTests`, `WardrobeEngineTests`, `AppearanceEditorEngineTests`, `TwinPistolAppearanceEngineTests`, `PowerGloveAppearanceEngineTests` | armor equip and unequip (neck, robe, parts), a wardrobe outfit and helmet, the appearance editor neck and robe, a droid's armor |
+| l | `PowerGloveFitEngineTests`, `PowerGloveKatarParityEngineTests`, `PerformanceInstrumentEngineTests`, `TintMapEngineTests` | power glove, horn and weapon hand fits on equip; a horn performance |
+| m | `CapstoneProofEngineTests`, `TwinPistolMasteryEngineTests`, `ResearchExperimentEngineTests`, `ScavengeLeftoverDespawnEngineTests`, `FishingBaitEngineTests`, `PlayerListEngineTests`, `ManageStructuresSelectionEngineTests` | the stables capacity, a capstone proof, the quest reward menu, city hall placement, the recipes, research, prospecting, search and fishing line windows, the hosted events and player list refresh |
+| n | `ExtraHotbarSetupEngineTests`, `ExamineItemEngineTests`, `DMPlayerExamineEngineTests`, `PerformanceAbilityEngineTests` | extra hotbar layout, the watching window view change, the character sheet refresh on a target, the examine window |
+| o | `PistolPresentationEngineTests`, `TwinPistolPresentationEngineTests`, `TwinPistolEquipmentEngineTests`, `SavedAnimationMappingsEngineTests` | twin pistol shots (sound and animation), a native throw preview, an ability with an explicit throw, the unusable twin pistol refusal, a legacy saber loaded |
+| p | `MigrationDroidEngineTests`, `DroidCombatWeaponEngineTests`, `PerformanceAbilityEngineTests`, `PerformancePerkEngineTests` | a droid resting, an Inspired performance buff with its requiem reset |
+
+## Order
+
+One pull request per row; one Sonnet agent builds and proves each (the P5-10 rows are the yardstick). P5-2b lands every key, creator and
+capability at once, so the consumer rows only edit their own files. Lines are `LogicToContent.txt` lines removed.
+
+| PR | Contents | Lines | Files touched | Waits for |
+|---|---|---:|---|---|
+| P5-2a | This guide; the Phase 5 row links it | 0 | `Readmes` | - |
+| P5-2b | Status keys and factory: the Character and Combat types, the content key table and factory, the five Combat capability implementations, `ContainmentNetRules`, the catalog and service changes, registrations, tests. No consumer changes | 0 | 4 status service files, `CreatureStatusEffect.cs`, 6 content files, about 15 new files, test support | P5-2a |
+| P5-2c | Consumers: the ten Combat ability parts | 10 | 10 Combat files, their tests | b |
+| P5-2d | Consumers: Activity, AutoAttack, CriticalHit, DamageModifiers, DamageReflection, DamageTakenEffects, Dealt, DefeatedEnemy | 6 (2 shrink) | 8 Combat files | b |
+| P5-2e | Consumers: QueuedAbilityBonus, RateModifiers, RepeatedTarget (with the `Refresh` move), Resources, `CombatRules`, `CombatService`, Suppression | 7 | 7 Combat files, 1 content file | b |
+| P5-2f | Consumers: Death, OrdinaryAttackTraits, PairedRangedTraits, Poisons, PvpCombat, ResourceRestored, Stealth; BeastEvent, CompanionControl, Traps; the three crafting style tables | 13 | 13 logic files, `CraftingStyleDefinition.cs`, `CraftStyleEffectsService.cs`, 4 test files | b |
+| P5-2g | `TemporaryHitPointEffects` to Character with `ITemporaryHitPointRecording` | 10 | the type move (53 files name it), `ICombatRecordDamageService.cs` | c, d (shared Combat files); P5-16b's move of `CombatRecorderEffectHooks.cs` |
+| P5-2h | `ActionInterruption`, `LeadershipCommandScaling`, `ReviveRules` with `ReviveHistoryService`, `CombatAreaPulses`, `FieldEngineerMarkers` | 6 | 4 type moves (5 types), 2 member moves, `DomainMap.json` | c, f (shared files) |
+| P5-2i | `DMActions`, `LightsaberAudio`, `PlayerTemporaryEffects` with `ICraftStyleRestore` (8 handlers) | 4 | 3 type moves, `ICraftStyleEffectsService.cs`, `ScriptHandlerOrder.txt`, `HandlerRenames.txt` | f, h (`DeathService.cs`, `StealthService.cs`) |
+| P5-2j | `PlayerEquipmentStorage` to Items; `StoredObjectData` and `ObsoleteItemResRefs` to Foundation | 4 (1 shrinks) | 2 type moves, 1 member move | P5-2a |
+| P5-2k | Armor appearance: data to Items, behaviour to Companions, `RobeModelRenderer.Apply`, `IEquippedItemAppearance` and `ItemAppearanceRefreshService` | 8 (1 shrinks) | 9 type moves, 3 holders, `TintMapApplyService.cs` | j (`PowerGloveEquipmentService.cs`, `TwinPistolEquipmentService.cs`); P5-10i3 |
+| P5-2l | `IAppearanceFits` and `AppearanceFits`; `IPerformanceAnimationService.ApplyHornFit` | 3 | 4 holders, 1 content file | k |
+| P5-2m | Payload and event moves, `CapstoneQuestIds`, `BeastStableQuestIds`, `ICapstoneProofCatalog`, the two menu constants, `ProspectingResourceProps` | 12 | 7 type moves, 11 logic files, 4 content files | P5-2a |
+| P5-2n | `IExtraHotbarWindow`, `IPerformanceWatchingWindow`, `ICharacterSheetTarget`, `IExamineItemWindowOpener` | 3 | 3 logic files, 3 view models, 1 content file | P5-2a |
+| P5-2o | `PistolAnimationRemap` to Combat with `IExplicitThrowAnimation` and `PistolAnimationService` (5 handlers); `TwinPistolEquipmentErrors`; the legacy damage formula | 6 | 1 type move, 2 member moves, `NamedAnimationService.cs`, `AbilityActivationService.cs`, the P5-16b Combat files that hold the moved hook code | P5-16b's moves of `PairedRangedPresentation`, `OnAIActionAttackObjectSink` and `LegacyItemProperties` |
+| P5-2p | The two lines that wait for other items: Rest in `DroidEventService` (or wherever P5-10i put it); `Inspired` with `IInspiredStatusEffect` | 2 | 2 logic files, `InspiredStatusEffect.cs` | b; P5-10i3; P5-16's static state PR for `InspiredStatusEffect` (or before it starts) |
+
+Sizes: P5-2b is about 700 new lines, most of them the key table, the factory and its forwarders; c to f rewrite 20 to 90 call sites
+each; g moves 656 lines and rewrites usings in 53 files by tool; k moves 828 lines in 9 files by tool with no body change. The P5-10
+PRs moved 180 to 670 lines each plus tests.
+
+**Parallel lanes** (at most three agents; two never on the same files; every PR rebases and regenerates the baselines, which all of
+them share):
+
+- **Lane A (status):** b, then c, d, e and f, which touch disjoint Combat files and may run two at a time once b merges.
+- **Lane B (other moves):** j and m and n from the start (no file in common with lane A or each other); then k after j and P5-10i3, l
+  after k.
+- **Lane C (after lane A):** g after c and d; h after c and f; i after f and h.
+- **Last:** o after P5-16b's three moves; p after b, P5-10i3 and the `Inspired` state move.
+
+With three agents: A (b) with j and m; then two of c to f with n; then the rest of A with k; then g, h, l; then i; o and p when their
+items allow.
+
+### Baseline lines each PR changes
+
+- **`LogicToContent.txt`** (lines removed): b none; c 10; d 6, and the `CombatDamageReflectionService` (2 to 1) and
+  `CombatDamageTakenEffectsService` `StatusEffectDefinition` (4 to 1) lines shrink to `Embattled`; e 7; f 13; g 10; h 6; i 4; j 4, and
+  `SavedCharacter.cs` shrinks 4 to 1; k 8, and `PowerGloveEquipmentService.cs` `AppearanceDefinition` shrinks 2 to 1; l 3; m 12; n 3;
+  o 6; p 2. After P5-2: 25 lines (the owners above).
+- **`StaticLookups.txt`**: every whole-type move re-keys the moved file's line to its new path with the same count (g, h, i, j, k, o).
+  A member move moves its lookups with it (h: `LeadershipCommandScaling`, `FieldEngineerMarkers`; e: the content
+  `MeleeRepeatedTargetDamageStatusEffect` line shrinks by its `StatusEffect` and `StatusEffectApplication` uses, which become the
+  service's own fields; o: `TwinPistolEquipmentErrors`). The content ports add none (they forward to static code that already counts).
+- **`StaticState.txt`**: j re-keys `StoredObjectData | 7` and moves `ObsoleteItemMigration | 2` to `ObsoleteItemResRefs`; k re-keys
+  `ArmorAppearanceCatalog | 2` and `ArmorPartAppearance | 1`; m re-keys `BeastStableQuestDefinition` if the list is a listed field.
+- **`UpwardEdges.txt`**: no line is added (D12). A moved file's lines are re-keyed with its path; g, i, k and o are the PRs where a
+  moved type would have pointed up without its port, and each PR's regeneration shows no new direction.
+- **`DomainCycles.txt`**: content pairs (`Gameplay content`, `Abilities content` with lower content) may drop when the last name goes;
+  none is added.
+- **`ServicesPerType.txt`**: no change; no type reaches 11.
+- **`LargeTypes.txt`**, **`LongMethods.txt`**, **`DeferredResolution.txt`**, **`SinkWork.txt`**: no change.
+- **`CrossDomainEdges.txt`**, **`EdgesIntoCoreAndPlatform.txt`**: member counts only; revert them as P5-5g did unless an edge appears or
+  goes.
+
+`DebtReport.md` is regenerated with each. Constructor counts after P5-2: `StatusEffectApplicationService` 9, `StatusEffectCatalogService` 1,
+`CapstoneProofService` 4, `GuiService` 4, `NamedAnimationService` 1, `PowerGloveEquipmentService` 4, `TwinPistolEquipmentService` 4,
+`WardrobeService` 2, `TintMapApplyService` 4, `PerformanceAnimationService` 3; none reaches 11. `StatusEffectService` grows by one line
+(997 to 998) and `StatusEffectApplicationService` by about 100 (494 to about 600). Also with each: `ServiceRegistrations.cs`,
+`GameServices.<Domain>.cs`, `ConvertedServices.json` and `DomainMap.json` for the three new services (`ItemAppearanceRefresh`,
+`PistolAnimation`) and the moved one (`ReviveHistory`); `DomainOrderTypeMoves.json` for every type move; `HandlerRenames.txt` and
+`ScriptHandlerOrder.txt` for i and o; `PlayerMessageAudit.json` rows keyed by a moved file.
+
+## Conflicts
+
+**With in-flight and queued items.**
+
+- **P5-16b (owns every `Native/` and `NativeSinks/` file).** P5-2 edits none of them (D14). Three P5-2 moves name types those files
+  name: `TemporaryHitPointEffects` (`CombatRecorderEffectHooks.cs`), `PistolAnimationRemap` (`PairedRangedPresentation.cs`),
+  `TwinPistolEquipmentValidation` (`OnAIActionAttackObjectSink.cs`), plus `LegacyItemProperties.cs`'s formula. P5-2g and P5-2o wait for
+  the P5-16b pull request that moves each file, then edit the Combat file it became. The P5-16b files: `Native/AttackRollAccuracy.cs`,
+  `AttackRollCritical.cs`, `AttackRollDefense.cs`, `AttackRollFeedback.cs`, `AttackRollSettlement.cs`, `CombatRecorderEffectHooks.cs`,
+  `GetDamageRoll.cs`, `LegacyItemProperties.cs`, `PairedRangedAttackCycle.cs`, `PairedRangedPresentation.cs`, `ResolveAttackRoll.cs`,
+  `WeaponAttackCycle.cs`, `NativeSinks/OnAIActionAttackObjectSink.cs`.
+- **P5-10i1 to i3 (`DroidService`).** P5-2 edits no Droid file until P5-10i3 merges: the Rest line is P5-2p's, and P5-2k waits because
+  P5-10i2 and i3 each edit one content file that may be `EquippedItemAppearance.cs` (its `Droid.UpdateEquippedItemSnapshot` call).
+- **P5-16.** `UsePerkFeat.cs` is untouched: the moves into `Domain.Combat` and `Domain.Character` add no `using` there, because it
+  imports both namespaces already; the builders of g, h and o confirm the tool reports no edit to it or to the other P5-16 files
+  (`WeaponAbilityProfile.cs`, `ShipManagementViewModel.cs`, `ShipManagementDefinition.cs`). `EmbattledStatusEffect.cs` is
+  untouched. `InspiredStatusEffect.cs` gains one interface in P5-2p, timed around P5-16's state move.
+- **P5-9 (`ItemService`).** No P5-2 move is named in `ItemService.cs`. `IEquippedItemAppearance` is a new Items file; `WardrobeService`
+  is not P5-9's.
+- **P5-6 (`SpaceService`).** `ExamineItemViewModel.ShowExamineWindow` calls `Space`; P5-2n does not edit that body.
+- **P5-12.** P5-2 moves 14 content classes with code into `Domain` (`TemporaryHitPointEffects`, `ActionInterruption`, `ReviveRules`,
+  `CombatAreaPulses`, `DMActions`, `LightsaberAudio`, `PlayerTemporaryEffects`, `PistolAnimationRemap`, `PlayerEquipmentStorage`,
+  `StoredObjectData`, the four armor appearance classes), five armor catalog data types and seven payload and event types, and adds six
+  static classes (`LeadershipCommandScaling`, `TwinPistolEquipmentErrors`, `FieldEngineerMarkers`, `ObsoleteItemResRefs`,
+  `ContainmentNetRules`, `ProspectingResourceProps`). Those that use the lookup join P5-12's static helpers; P5-14 C2 and C8 shrink by
+  the same. P5-12 starts after P5-2's moves merge or works on other files until then.
+- **P5-14 C7.** `StatusEffectFactory` is the one place logic builds status effects. When C7 gives an effect services, the tool rewrites
+  that `new` to `Content.Create<...>` there; `StatusEffectFactory` then takes `IContentFactory`, becomes a content singleton
+  (`ContentRegistrations.cs`), and its `ServiceRegistrations.cs` line becomes an alias of the singleton.
+- **Shared files between P5-2 rows.** `CombatAbilityWeaponRidersService.cs` (c, h), `CombatAbilityStatusAppliedService.cs` (c, h),
+  `CombatAbilityCostEffectsService.cs` and `CombatAbilityWeaponActivationService.cs` (c, g), `CombatDamageTakenEffectsService.cs` (d, g),
+  `DeathService.cs` (f, h, i), `StealthService.cs` (f, i), `BeastEventService.cs` (f, h), `TrapsService.cs` (f, h),
+  `PowerGloveEquipmentService.cs` and `TwinPistolEquipmentService.cs` (j, k, l), `NwnProspectingWorld.cs` (m twice, one PR). The order
+  above serialises them.
+
+**With master.** Master still holds this code in the old layout (`Service/Combat.cs`, the `Feature` files). Its edits to a moved
+`Feature` file follow the rename when the sync re-runs the type move script; its edits to a moved member or to a rewritten Combat call
+site are ported by hand with a Port log row. New master code that writes `typeof(XStatusEffect)` in a `Service/` file reappears as a
+`LogicToContent.txt` line at the sync; the sync adds the key (and creator) and rewrites it, as P5-1e's syncs handle new names.
+
+## Master porting
+
+- **Whole-type moves** (`DomainOrderTypeMoves.json`): `TemporaryHitPointEffects`, `ActionInterruption`, `ReviveRules`,
+  `ReviveHistoryService`, `IReviveHistoryService`, `CombatAreaPulses`, `DMActions`, `LightsaberAudio`, `PlayerTemporaryEffects`,
+  `PistolAnimationRemap`, `PlayerEquipmentStorage`, `StoredObjectData`, the five armor catalog types, the four armor appearance classes,
+  the seven payload and event types. Git follows each rename on merge.
+- **Member moves** (ported by hand): `LeadershipAbilityEffects` (3 members), `DeviceAbilityEffects.CreateTemporaryFieldEngineerMarker`
+  and its private helpers, `ContainmentNetStatusEffect` (3), `MeleeRepeatedTargetDamageStatusEffect.Refresh`, `RobeModelRenderer.Apply`,
+  `ObsoleteItemMigration` (2 and the tables), `BeastStableQuestDefinition.StableSlotQuestIds`, `HarvesterItemDefinition.DestroyProp`,
+  `TwinPistolEquipmentValidation.GetUnusableEquipmentError`, `SaberRecalibration.CalculateLegacyDamageBonus`.
+- **Declarations that move to a port** (the implementation does not change): three record members of `ICombatRecordDamageService`,
+  `ICraftStyleEffectsService.Restore`.
+- **Call sites rewritten in place** (master edits to these lines port by hand): every status effect call site of the 37 consumer
+  files, the 19 consumer seams that change receiver.
+
+## Settled questions
+
+1. **Status effects by key, not by moving the classes** (D3). The classes use higher-domain services and are carried by full type name.
+2. **No new dependency on a status consumer** (D4). The alternative, a factory port in each consumer's constructor, would push
+   `CombatCriticalHitEffectsService` and `CombatDamageTakenEffectsService` to 11 services.
+3. **Lines another item removes are left to it** (D13): 25 lines, owners named per line.
+4. **Static content helpers move as static `Domain` helpers**, still on the lookup, and P5-12 converts them, as P5-1e did with
+   `AbilityEffectScaling` and `AbilityTargeting`.
+5. **The fit classes stay content behind `IAppearanceFits`**: their closure (34 files, 26 handlers, the species registry) is not logic.
+6. **`ConversationService` waits for P5-15**, which owns the Foundation window host decision.
+
+## Open questions for the owner
+
+None. No decision here changes player-visible behaviour or stored data: no key is persisted (D9), no handler changes event or position
+(D11), and every moved body is token-identical.
+
+## Risks
+
+- **`StatusEffectService` has two lines of headroom** (997 of 1,000). P5-2 adds one. A master port that adds lines to it needs a
+  member moved out first.
+- **A wrong key.** A key that maps to the wrong class fails silently at run time. The P5-2b test pins every key to `<Key>StatusEffect`,
+  and the token comparison of c to f shows each rewritten site's key against the `typeof` it replaced.
+- **Generic versus `Type` APIs.** `GetStatusEffect<T>` matches subclasses and `GetStatusEffect(c, Type)` does not; D5's
+  `FindStatusEffect` keeps the subclass rule. A builder must not swap one for the other.
+- **Construction order.** The key table is a `switch` in a container-built object, so it answers from container build on, before
+  `OnModuleCacheBefore`; constructors may resolve keys (`PvpCombatService`). `CreateStatusEffect(key)` is `Activator.CreateInstance` on
+  the resolved type, as `ApplyStatusEffect<T>` is today, so it needs no catalog cache either. A builder must not route it through
+  `IStatusEffectCatalogService.CreateStatusEffect(Type)`, which throws before the cache is filled.
+- **Static loops for P5-12.** `StealthService` and `LightsaberAudio`, and `TwinPistolEquipmentErrors` with `ItemService` and
+  `TwinPistolEquipmentService`, reach each other through the lookup. When P5-12 turns them into services, each needs a notice or a
+  port; the lookup hides the loop until then.
+- **Handler renames.** 13 handlers change namespace. A missing `HandlerRenames.txt` line breaks the parity run; the handler order
+  tests catch a position change.
+- **Adapter services.** `ItemAppearanceRefreshService` and `PistolAnimationService` only forward to static classes until P5-12 folds
+  the static code into them.
+
+## Progress
+
+P5-2a: this guide (2026-11-30).

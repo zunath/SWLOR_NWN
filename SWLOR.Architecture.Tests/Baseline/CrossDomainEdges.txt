@@ -12,7 +12,7 @@
 Domain/Abilities -> Domain/Administration | 2
 
 # Abilities -> Character (3 edges)
-Domain/Abilities -> Domain/Character | 357
+Domain/Abilities -> Domain/Character | 345
 Feature/AbilityDefinition -> Domain/Character | 1058
 Feature/AbilityDefinition -> Feature/StatusEffectDefinition | 443
 
@@ -168,7 +168,7 @@ Domain/Crafting -> Domain/Items | 33
 Feature/RecipeDefinition -> Feature/ItemDefinition | 2
 
 # Crafting -> UI (1 edge)
-Domain/Crafting -> Domain/UI | 27
+Domain/Crafting -> Domain/UI | 19
 
 # Creatures -> Abilities (1 edge)
 Domain/Creatures -> Domain/Abilities | 9
@@ -411,7 +411,7 @@ Feature/LootTableDefinition -> Domain/Companions | 7
 
 # Items -> Crafting (2 edges)
 Domain/Items -> Domain/Crafting | 3
-Feature/ItemDefinition -> Domain/Crafting | 5
+Feature/ItemDefinition -> Domain/Crafting | 4
 
 # Items -> Economy (1 edge)
 Feature/ItemDefinition -> Domain/Economy | 4
@@ -530,12 +530,12 @@ Feature/ChatCommandDefinition -> Domain/Space | 3
 
 # Social -> UI (4 edges)
 Domain/Social -> Domain/UI | 49
-Domain/Social -> Feature/GuiDefinition | 5
+Domain/Social -> Feature/GuiDefinition | 7
 Feature/ChatCommandDefinition -> Domain/UI | 34
 Feature/ChatCommandDefinition -> Feature/GuiDefinition | 2
 
 # Social -> World (2 edges)
-Domain/Social -> Domain/World | 39
+Domain/Social -> Domain/World | 42
 Feature/ChatCommandDefinition -> Domain/World | 3
 
 # Space -> Abilities (1 edge)
@@ -574,7 +574,7 @@ Domain/UI -> Domain/Character | 1
 Feature/AppearanceEditing -> Domain/Character | 40
 Feature/AppearanceEditing -> Feature/AppearanceDefinition | 50
 Feature/GuiDefinition -> Domain/Character | 286
-Feature/GuiDefinition -> Feature/AppearanceDefinition | 25
+Feature/GuiDefinition -> Feature/AppearanceDefinition | 24
 
 # UI -> Combat (2 edges)
 Feature/AppearanceEditing -> Domain/Combat | 6
@@ -585,7 +585,7 @@ Feature/AppearanceEditing -> Domain/Companions | 50
 Feature/GuiDefinition -> Domain/Companions | 98
 
 # UI -> Crafting (1 edge)
-Feature/GuiDefinition -> Domain/Crafting | 461
+Feature/GuiDefinition -> Domain/Crafting | 212
 
 # UI -> Creatures (1 edge)
 Feature/GuiDefinition -> Domain/Creatures | 1
@@ -610,13 +610,13 @@ Feature/GuiDefinition -> Domain/Items | 93
 Feature/GuiDefinition -> Domain/Quests | 33
 
 # UI -> Social (1 edge)
-Feature/GuiDefinition -> Domain/Social | 151
+Feature/GuiDefinition -> Domain/Social | 149
 
 # UI -> Space (1 edge)
 Feature/GuiDefinition -> Domain/Space | 20
 
 # UI -> World (1 edge)
-Feature/GuiDefinition -> Domain/World | 152
+Feature/GuiDefinition -> Domain/World | 88
 
 # World -> Abilities (2 edges)
 Domain/World -> Domain/Abilities | 6
@@ -647,4 +647,4 @@ Domain/World -> Domain/Space | 1
 Feature/PropertyLayoutDefinition -> Domain/Space | 1
 
 # World -> UI (1 edge)
-Domain/World -> Domain/UI | 20
+Domain/World -> Domain/UI | 18

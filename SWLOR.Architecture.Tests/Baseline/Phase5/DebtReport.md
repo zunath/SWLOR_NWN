@@ -14,7 +14,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 5. Deferred resolution | `DeferredResolution.txt` | 22 | 27 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 107 | 222 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 82 edges | none |
-| 8. Static entry points and static state | `StaticState.txt` | 123 | 222 members | each kept with an approved reason, or removed |
+| 8. Static entry points and static state | `StaticState.txt` | 122 | 221 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 106 | 209 members | none: every reference follows the domain order |
 | 10. Sink work | `SinkWork.txt` | 16 | 2,194 lines | none: a sink only forwards |
 
@@ -190,12 +190,12 @@ Largest 15 of 22 (all in `DomainCycles.txt`):
 
 ## 8. Static entry points and static state
 
-- To classify: 123 types, 221 static fields, 1 static members that resolve from the container.
-- Logic (outside Feature/): 35 types, 67 fields; written after initialization (runtime state): 30 fields in 16 types.
+- To classify: 122 types, 220 static fields, 1 static members that resolve from the container.
+- Logic (outside Feature/): 34 types, 66 fields; written after initialization (runtime state): 30 fields in 16 types.
 - Content (Feature/): 88 types, 154 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 
-Largest 15 of 123 (all in `StaticState.txt`):
+Largest 15 of 122 (all in `StaticState.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|

@@ -62,7 +62,7 @@ Domain/Combat -> Platform/Root | 1
 # Companions -> Foundation (3 edges)
 Domain/Companions -> Domain/Foundation | 194
 Domain/Companions -> Platform/Entity | 49
-Feature/BeastDefinition -> Domain/Foundation | 177
+Feature/BeastDefinition -> Domain/Foundation | 174
 
 # Companions -> Platform (3 edges)
 Domain/Companions -> Platform/Composition | 33
@@ -70,7 +70,7 @@ Domain/Companions -> Platform/Core | 72
 Domain/Companions -> Platform/Extension | 1
 
 # Crafting -> Foundation (3 edges)
-Domain/Crafting -> Domain/Foundation | 407
+Domain/Crafting -> Domain/Foundation | 399
 Domain/Crafting -> Platform/Entity | 99
 Feature/RecipeDefinition -> Domain/Foundation | 89
 
@@ -341,7 +341,7 @@ Domain/Quests -> Platform/Extension | 1
 Feature/QuestDefinition -> Platform/Composition | 157
 
 # Social -> Foundation (7 edges)
-Domain/Social -> Domain/Foundation | 178
+Domain/Social -> Domain/Foundation | 173
 Domain/Social -> Feature/MigrationDefinition | 1
 Domain/Social -> Platform/Entity | 111
 Domain/Social -> Platform/Enumeration | 20
@@ -350,7 +350,7 @@ Feature/ChatCommandDefinition -> Platform/Entity | 17
 Feature/ChatCommandDefinition -> Platform/Enumeration | 104
 
 # Social -> Platform (6 edges)
-Domain/Social -> Platform/Core | 78
+Domain/Social -> Platform/Core | 77
 Domain/Social -> Platform/Extension | 1
 Domain/Social -> Platform/Root | 3
 Feature/ChatCommandDefinition -> Platform/Composition | 74
@@ -376,7 +376,7 @@ Domain/UI -> Platform/Entity | 3
 Domain/UI -> Platform/Enumeration | 7
 Feature/AppearanceEditing -> Domain/Foundation | 34
 Feature/AppearanceEditing -> Platform/Entity | 15
-Feature/GuiDefinition -> Domain/Foundation | 802
+Feature/GuiDefinition -> Domain/Foundation | 801
 Feature/GuiDefinition -> Platform/Entity | 386
 Feature/GuiDefinition -> Platform/Enumeration | 11
 
@@ -387,7 +387,7 @@ Domain/UI -> Platform/Properties | 1
 Domain/UI -> Platform/Root | 1
 Feature/AppearanceEditing -> Platform/Core | 3
 Feature/GuiDefinition -> Platform/Composition | 612
-Feature/GuiDefinition -> Platform/Core | 290
+Feature/GuiDefinition -> Platform/Core | 291
 Feature/GuiDefinition -> Platform/Extension | 3
 Feature/GuiDefinition -> Platform/Root | 9
 

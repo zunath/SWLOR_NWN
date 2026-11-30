@@ -46,6 +46,7 @@ namespace SWLOR.Game.Server.Feature
 
                 InitializeNativeCombatStats(player);
                 ExecuteScript(ScriptName.OnCharacterInitAfter, OBJECT_SELF);
+                Grip.Initialize(player);
                 return;
             }
 
@@ -69,6 +70,7 @@ namespace SWLOR.Game.Server.Feature
                 PlayerNameOverride.RefreshNameOverridesForPlayer(player);
 
             ExecuteScript(ScriptName.OnCharacterInitAfter, OBJECT_SELF);
+            Grip.Initialize(player);
         }
 
         internal static bool RequiresExistingPlayerRecord(Player player)

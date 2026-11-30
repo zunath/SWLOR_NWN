@@ -895,6 +895,7 @@ mod_respawn
   action      SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ReapplyAuraOnRespawn
   action      SWLOR.Game.Server.Domain.Combat.DeathService.OnPlayerRespawn
   action      SWLOR.Game.Server.Feature.CraftingInterruptions.GrantPendingXpOnRespawn
+  action      SWLOR.Game.Server.Feature.Grip.OnRespawn
   action      SWLOR.Game.Server.Feature.PistolAnimationRemap.OnPlayerRespawn
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnRespawn
   action      SWLOR.Game.Server.Feature.ScavengePoint.ReturnPendingSearchFindsOnRespawn

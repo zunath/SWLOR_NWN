@@ -83,6 +83,9 @@ Feature/StatusEffectDefinition -> Domain/Companions | 4
 Feature/PerkDefinition -> Domain/Crafting | 12
 Feature/StatusEffectDefinition -> Domain/Crafting | 6
 
+# Character -> Gameplay (1 edge)
+Feature/PerkDefinition -> Feature.Grip | 1
+
 # Character -> Items (2 edges)
 Domain/Character -> Domain/Items | 1
 Feature/PerkDefinition -> Domain/Items | 4
@@ -277,7 +280,7 @@ Feature.DMToolbarWindow -> Domain/Administration | 6
 Feature.RoleplayXP -> Domain/Administration | 1
 Feature.ServerTasks -> Domain/Administration | 1
 
-# Gameplay -> Character (26 edges)
+# Gameplay -> Character (27 edges)
 Domain/Gameplay -> Domain/Character | 1
 Feature.AchievementProgression -> Domain/Character | 6
 Feature.Auditing -> Domain/Character | 3
@@ -287,6 +290,7 @@ Feature.DMToolbarWindow -> Domain/Character | 4
 Feature.EchaniTempleMonks -> Domain/Character | 2
 Feature.EquipmentRestrictions -> Domain/Character | 2
 Feature.EquipmentStats -> Domain/Character | 9
+Feature.Grip -> Domain/Character | 1
 Feature.NaturalRegeneration -> Domain/Character | 2
 Feature.OrdinaryAttackCombatLifecycle -> Domain/Character | 1
 Feature.PistolAnimationRemap -> Domain/Character | 3
@@ -305,9 +309,10 @@ Feature.UnarmedTechniqueProfile -> Feature/StatusEffectDefinition | 1
 Feature.UsePerkFeat -> Domain/Character | 24
 Feature/EquipmentStatActions -> Domain/Character | 19
 
-# Gameplay -> Combat (15 edges)
+# Gameplay -> Combat (16 edges)
 Feature.EquipmentRestrictions -> Domain/Combat | 3
 Feature.EquipmentStats -> Domain/Combat | 2
+Feature.Grip -> Domain/Combat | 1
 Feature.KatarAnimationRemap -> Domain/Combat | 2
 Feature.NaturalRegeneration -> Domain/Combat | 1
 Feature.OrdinaryAttackCombatLifecycle -> Domain/Combat | 7
@@ -593,10 +598,11 @@ Feature/GuiDefinition -> Domain/Creatures | 1
 # UI -> Economy (1 edge)
 Feature/GuiDefinition -> Domain/Economy | 39
 
-# UI -> Gameplay (6 edges)
+# UI -> Gameplay (7 edges)
 Feature/AppearanceEditing -> Feature.ArmorDisplay | 3
 Feature/GuiDefinition -> Feature.ArmorDisplay | 2
 Feature/GuiDefinition -> Feature.EquipmentRestrictions | 1
+Feature/GuiDefinition -> Feature.Grip | 1
 Feature/GuiDefinition -> Feature.PlayerInitialization | 1
 Feature/GuiDefinition -> Feature.PlayerStatusWindow | 1
 Feature/GuiDefinition -> Feature.PowerGlovePairLifecycle | 1

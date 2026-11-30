@@ -540,14 +540,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathRespawnService.cs",
-    "Line": 150,
+    "Line": 151,
     "Member": "ApplyPenalties",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Requiem spares you any XP debt.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathRespawnService.cs",
-    "Line": 192,
+    "Line": 193,
     "Member": "ApplyPenalties",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"{newDebt} XP added to your debt. (Total: {dbPlayer.XPDebt} XP)\")"
@@ -1821,14 +1821,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/PerformanceAudienceService.cs",
-    "Line": 313,
+    "Line": 323,
     "Member": "PayWatcher",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(watcher, $\"The performance inspires you. (+{composition.XPBonusPercent}% skill XP while Inspired)\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/PerformanceAudienceService.cs",
-    "Line": 337,
+    "Line": 347,
     "Member": "ClearDebt",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(watcher, $\"The performance clears {cleared} XP of your debt. (Remaining: {dbPlayer.XPDebt})\")"
@@ -2871,7 +2871,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/AppearanceEditing/AppearancePartBrowserService.cs",
-    "Line": 504,
+    "Line": 505,
     "Member": "ClickMapSlot",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(host.Player, ColorToken.Red($\"No {(itemType == 1 ? \"helmet\" : \"cloak\")} is equipped.\"))"
@@ -4320,28 +4320,28 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CharacterFullRebuildViewModel.cs",
-    "Line": 771,
+    "Line": 774,
     "Member": "OnClickSave",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Red(\"Please distribute all ability points and skill points first. Resize the window if needed.\"), Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CharacterFullRebuildViewModel.cs",
-    "Line": 778,
+    "Line": 781,
     "Member": "OnClickSave",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"One or more selected skills are unavailable to this character type.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CharacterFullRebuildViewModel.cs",
-    "Line": 784,
+    "Line": 787,
     "Member": "OnClickSave",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"This race cannot select that character type.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CharacterFullRebuildViewModel.cs",
-    "Line": 827,
+    "Line": 830,
     "Member": "OnClickSave",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Green(\"Character rebuild complete!\"), Player, false)"

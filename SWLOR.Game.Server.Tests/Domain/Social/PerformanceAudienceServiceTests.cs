@@ -132,6 +132,10 @@ public class PerformanceAudienceServiceTests
             return null;
         });
 
+        var areaLookup = ScriptedProxy.Create<IAreaLookup>(out var areaScript);
+        areaScript.On("GetPlayersInArea", arguments => _areas.Where(pair => pair.Value == (uint)arguments[0]! && _pcs.Contains(pair.Key))
+            .Select(pair => pair.Key).ToList());
+
         var inspired = new PerformanceInspiredService(FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<IStatusEffectDurationService>());
         var registry = FacadeForwarder.For<IPerformanceRegistryService>();
         _audience = new AudienceBench
@@ -139,11 +143,11 @@ public class PerformanceAudienceServiceTests
             Now = T0,
             PositionOf = creature => _positions.GetValueOrDefault(creature, Vector3.Zero)
         };
-        _watching = new TestWatching(_audience, windows, music, inspired, registry);
+        _watching = new TestWatching(_audience, windows, music, inspired, registry, areaLookup);
         _audience.Service = new TestAudience(
             _audience, _db, venue, windows, music, new PerformanceSongService(music), new PerformanceSnapshotService(registry, FacadeForwarder.For<IPerformanceRiderService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IStatService>()), inspired, registry, _watching);
         _flourish = new TestFlourish(_audience, _watching, registry, inspired);
-        _window = new TestWindowActions(_audience, _watching, windows, music, registry);
+        _window = new TestWindowActions(_audience, _watching, windows, registry);
     }
 
     [TearDown]
@@ -335,12 +339,14 @@ public class PerformanceAudienceServiceTests
         StartTickLoop();
 
         Tick(0);
-        Tick();
+        _watching.UpdateBandMusic(WatcherId);
+        _watching.UpdateBandMusic(WatcherId);
 
         _played.Should().ContainSingle(play => play.Player == WatcherId);
 
         _audience.Sessions.Clear();
         Tick();
+        _watching.UpdateBandMusic(WatcherId);
         _restored.Should().Contain(WatcherId);
     }
 
@@ -353,6 +359,7 @@ public class PerformanceAudienceServiceTests
         StartTickLoop();
 
         Tick(0);
+        _watching.UpdateBandMusic(WatcherId);
 
         _played.Should().BeEmpty();
     }
@@ -368,6 +375,7 @@ public class PerformanceAudienceServiceTests
         Tick();
         Tick();
         Tick();
+        _watching.UpdateBandMusic(WatcherId);
         _played.Clear();
         _restored.Clear();
 
@@ -459,9 +467,11 @@ public class PerformanceAudienceServiceTests
         _window.Follow(WatcherId, MusicianId);
         Tick(0);
         Tick();
+        _watching.UpdateBandMusic(WatcherId);
         _played.Should().NotBeEmpty();
         _restored.Clear();
 
+        _audience.Sessions.Remove(MusicianId);
         _watching.OnSessionEnded(musician, PerformanceEndReason.Stopped);
         _watching.OnSessionEnded(_audience.Sessions[DancerId], PerformanceEndReason.Stopped);
 
@@ -470,17 +480,17 @@ public class PerformanceAudienceServiceTests
     }
 
     [Test]
-    public void ASongPickedWhilePerformingIsUsedAtTheNextTick()
+    public void ASongPickedWhilePerformingReachesTheBandAtOnce()
     {
         Perform(MusicianId, PerformanceKind.Music);
         Watch(WatcherId);
         _audience.Preferences[WatcherId] = new PerformancePreference();
         StartTickLoop();
         Tick(0);
+        _watching.UpdateBandMusic(WatcherId);
 
         _watching.SetPerformerSong(MusicianId, 44);
         _watching.SetPerformerSong(9999, 44);
-        Tick();
 
         _played.Should().Contain(play => play.Track == 44);
     }
@@ -630,11 +640,12 @@ public class PerformanceAudienceServiceTests
         _audience.Preferences[WatcherId] = new PerformancePreference();
         StartTickLoop();
         Tick(0);
+        _watching.UpdateBandMusic(WatcherId);
         _played.Should().HaveCount(1);
 
         _watching.OnPlayerMusicReplaced(WatcherId);
         _watching.OnPlayerMusicReplaced(9999);
-        Tick();
+        _watching.UpdateBandMusic(WatcherId);
         _played.Should().HaveCount(2, "the band song is sent again after it was forgotten");
 
         _engine.SetReturn("GetExitingObject", WatcherId);
@@ -911,8 +922,9 @@ public class PerformanceAudienceServiceTests
             IPerformanceWindowsService windows,
             IMusicService music,
             IPerformanceInspiredService inspired,
-            IPerformanceRegistryService registry)
-            : base(windows, music, inspired, registry, FacadeForwarder.For<IPlayerNameService>(), FacadeForwarder.For<IStatService>())
+            IPerformanceRegistryService registry,
+            IAreaLookup area)
+            : base(windows, music, inspired, registry, FacadeForwarder.For<IPlayerNameService>(), FacadeForwarder.For<IStatService>(), area)
         {
             _bench = bench;
         }
@@ -969,9 +981,8 @@ public class PerformanceAudienceServiceTests
             AudienceBench bench,
             IPerformanceWatchingService watching,
             IPerformanceWindowsService windows,
-            IMusicService music,
             IPerformanceRegistryService registry)
-            : base(watching, windows, music, registry)
+            : base(watching, windows, registry)
         {
             _bench = bench;
         }

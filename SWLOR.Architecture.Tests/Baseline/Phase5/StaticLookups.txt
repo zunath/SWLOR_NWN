@@ -772,6 +772,7 @@ SWLOR.Game.Server/Feature/EquipmentStatActions/EquipmentRatingStatActions.cs | 3
 SWLOR.Game.Server/Feature/EquipmentStatActions/EquipmentVitalStatActions.cs | 23
 SWLOR.Game.Server/Feature/EquipmentStats.cs | 34
 SWLOR.Game.Server/Feature/EventRegistration.cs | 4
+SWLOR.Game.Server/Feature/Grip.cs | 3
 SWLOR.Game.Server/Feature/GuiDefinition/KeyItemsDefinition.cs | 2
 SWLOR.Game.Server/Feature/GuiDefinition/SkillsDefinition.cs | 2
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/AchievementsViewModel.cs | 6

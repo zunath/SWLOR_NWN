@@ -9,6 +9,7 @@ using SWLOR.Game.Server.Service.DBService;
 using SWLOR.Game.Server.Service.MigrationService;
 using SWLOR.Game.Server.Service.PlayerMarketService;
 using SWLOR.Game.Server.Service.PropertyService;
+using SWLOR.Game.Server.Service.ShuttleService;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration;
 
@@ -22,6 +23,10 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration;
 /// starlane arrival point, to the waypoint's new spot beside the Eshan dock, so launching from Eshan arrives at the
 /// dock. Docking and registering copy the waypoint's position into the ship, so ships saved before the move keep the
 /// old spot until changed here.</item>
+/// <item>Clears the fare and tax saved on unboarded shuttle tickets. Until this release the flights terminal never took
+/// the credits (its conversation runs with the module as OBJECT_SELF), so a refund of a saved ticket would pay out a
+/// fare nobody paid. The ticket stays valid; refunding it now returns nothing. Rides already in the air need no change,
+/// since only an unboarded ticket can be refunded.</item>
 /// </list>
 /// </summary>
 public sealed class _32_NextReleaseServerMigration : IServerMigration
@@ -35,6 +40,37 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
     {
         MoveTunicListingsToArmor();
         MoveStarshipsToNewEshanOrbit();
+        ClearUnpaidShuttleTicketFares();
+    }
+
+    private static void ClearUnpaidShuttleTicketFares()
+    {
+        var query = new DBQuery<ShuttleRide>()
+            .AddFieldSearch(nameof(ShuttleRide.Status), (int)ShuttleRideStatus.Ticketed);
+        var count = (int)DB.SearchCount(query);
+        if (count == 0)
+            return;
+
+        foreach (var ride in DB.Search(query.AddPaging(count, 0)).ToList())
+        {
+            if (ClearUnpaidTicketFare(ride))
+                DB.Set(ride);
+        }
+    }
+
+    /// <summary>
+    /// Zeroes the fare and tax recorded on an unboarded ticket, which were never taken from the player.
+    /// </summary>
+    /// <param name="ride">The saved shuttle ride. Updated in place.</param>
+    /// <returns>true if the ride changed, false otherwise.</returns>
+    public static bool ClearUnpaidTicketFare(ShuttleRide ride)
+    {
+        if (ride.Status != ShuttleRideStatus.Ticketed || (ride.FarePaid == 0 && ride.TaxPaid == 0))
+            return false;
+
+        ride.FarePaid = 0;
+        ride.TaxPaid = 0;
+        return true;
     }
 
     public const string EshanOrbitAreaResref = "eshanorbit";

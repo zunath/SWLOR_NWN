@@ -3,8 +3,6 @@ using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
-using SWLOR.Game.Server.Feature.ItemDefinition;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Prospecting;
@@ -61,7 +59,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             SetPlotFlag(node, false);
             ApplyEffectToObject(DurationType.Instant, EffectDeath(), node);
 
-            HarvesterItemDefinition.DestroyProp(node);
+            ProspectingResourceProps.DestroyProp(node);
         }
 
         public int GetCharges(uint harvester) => GetIsObjectValid(harvester) ? GetItemCharges(harvester) : 0;

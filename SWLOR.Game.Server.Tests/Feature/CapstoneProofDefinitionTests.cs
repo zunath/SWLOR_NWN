@@ -12,6 +12,14 @@ namespace SWLOR.Game.Server.Tests.Feature;
 public class CapstoneProofDefinitionTests
 {
     [Test]
+    public void TheCatalog_ReturnsTheSameListObjectAsTheDefinitions()
+    {
+        ICapstoneProofCatalog catalog = new CapstoneProofCatalog();
+
+        catalog.All.Should().BeSameAs(CapstoneProofDefinitions.All);
+    }
+
+    [Test]
     public void ViralCascade_RejectsItemVenomAndForeignAbilitiesButCountsVibroknifeVenomAndInfection()
     {
         var proof = Proof("viral_cascade");

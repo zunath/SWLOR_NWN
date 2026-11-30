@@ -12,7 +12,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 3. Long methods | `LongMethods.txt` | 7 | 2,187 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 10 | 149 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 22 | 27 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 119 | 235 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 107 | 222 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 82 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 123 | 222 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 106 | 209 members | none: every reference follows the domain order |
@@ -138,11 +138,11 @@ Largest 15 of 22 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 99 logic files name content: 119 file-to-content-unit lines, 235 named content types, 48 unit edges.
-- Unit edges from Domain/ into another domain's content: 36. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
-- Domain/ files that name their own domain's content: 7.
+- 88 logic files name content: 107 file-to-content-unit lines, 222 named content types, 40 unit edges.
+- Unit edges from Domain/ into another domain's content: 29. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
+- Domain/ files that name their own domain's content: 6.
 
-Largest 15 of 119 (all in `LogicToContent.txt`):
+Largest 15 of 107 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
@@ -166,7 +166,7 @@ Largest 15 of 119 (all in `LogicToContent.txt`):
 
 - 22 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 5 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,127.
+- Members both ways: 3,129.
 
 Largest 15 of 22 (all in `DomainCycles.txt`):
 
@@ -184,15 +184,15 @@ Largest 15 of 22 (all in `DomainCycles.txt`):
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 10 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 281 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
-| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1123 member(s) |
+| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1125 member(s) |
 | `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 173 member(s) |
 | `Character <-> Items` | 2 | Character -> Items: 1 edge(s), 1 member(s); Items -> Character: 1 edge(s), 30 member(s) |
 
 ## 8. Static entry points and static state
 
 - To classify: 123 types, 221 static fields, 1 static members that resolve from the container.
-- Logic (outside Feature/): 34 types, 66 fields; written after initialization (runtime state): 30 fields in 16 types.
-- Content (Feature/): 89 types, 155 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
+- Logic (outside Feature/): 35 types, 67 fields; written after initialization (runtime state): 30 fields in 16 types.
+- Content (Feature/): 88 types, 154 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 
 Largest 15 of 123 (all in `StaticState.txt`):

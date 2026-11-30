@@ -11,8 +11,11 @@ namespace SWLOR.Game.Server.Domain.Companions
         public const string StableTrialOneQuestId = "stablemaster_trial_1";
         public const string StableTrialTwoQuestId = "stablemaster_trial_2";
 
-        /// <summary>Every quest whose completion adds one stable slot.</summary>
-        public static IReadOnlyList<string> StableSlotQuestIds { get; } = new[]
+        /// <summary>
+        /// Every quest whose completion adds one stable slot. Each read builds the list, because a class of a converted
+        /// domain holds no static state.
+        /// </summary>
+        public static IReadOnlyList<string> StableSlotQuestIds => new[]
         {
             StableTrialOneQuestId,
             StableTrialTwoQuestId,

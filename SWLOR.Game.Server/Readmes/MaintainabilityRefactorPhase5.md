@@ -248,7 +248,7 @@ smaller.
 | P5-1f | Constant and nested-type extractions | P5-1c, P5-1e | Sonnet build, Opus review |
 | P5-1g | Recording, companion and refresh interfaces | P5-1e; before P5-4 | Opus |
 | P5-1h | Misplaced code moves | P5-1b | Sonnet build, Opus review |
-| P5-2 | Remove the logic-to-content references the splits leave (map [MaintainabilityRefactorLogicToContent.md](MaintainabilityRefactorLogicToContent.md)) | P5-7 | Sonnet build, Opus review |
+| P5-2 | Remove the logic-to-content references the splits leave (map [MaintainabilityRefactorLogicToContent.md](MaintainabilityRefactorLogicToContent.md)) | P5-7; P5-16b for P5-2g and P5-2o; P5-10i3 for P5-2k and P5-2p; P5-16 (the `Inspired` state move) for P5-2p | Sonnet build, Opus review |
 | P5-3 | Split `AbilityService` (master freeze; part map [MaintainabilityRefactorAbilitySplit.md](MaintainabilityRefactorAbilitySplit.md)) | P5-1e | Opus |
 | P5-4 | Split `StatService` (master freeze; part map [MaintainabilityRefactorStatSplit.md](MaintainabilityRefactorStatSplit.md)) | P5-3 | Opus |
 | P5-5 | Split `StatusEffectService` (master freeze; part map [MaintainabilityRefactorStatusEffectSplit.md](MaintainabilityRefactorStatusEffectSplit.md)) | P5-4 | Opus |

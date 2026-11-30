@@ -240,6 +240,32 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Finds the player's chosen top among the tops a weapon configuration offers: the same
+        /// emitter by its unique preview resref, otherwise the same style and color by name (a
+        /// lightsaber shoto and a saberstaff shoto share a name but not a model). Returns -1 when
+        /// the configuration cannot take that emitter, such as a shoto or crossguard on a curved hilt.
+        /// </summary>
+        public static int FindTopIndex(IReadOnlyList<SaberBladeColor> tops, SaberBladeColor chosen)
+        {
+            if (chosen == null)
+                return -1;
+
+            for (var i = 0; i < tops.Count; i++)
+            {
+                if (tops[i].PreviewResref == chosen.PreviewResref)
+                    return i;
+            }
+
+            for (var i = 0; i < tops.Count; i++)
+            {
+                if (tops[i].Name == chosen.Name)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        /// <summary>
         /// Locates an unattuned Kyber Token item in the player's inventory,
         /// or OBJECT_INVALID if none is carried.
         /// </summary>

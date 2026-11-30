@@ -375,7 +375,7 @@ public class ScanningTests
             .Should().BeInRange(0, sweep.IndexOf("var shipStatus = GetShipStatus(ship);", StringComparison.Ordinal),
                 "station crew and viewport passengers beside their pilot are no contact of their own");
         sweep.IndexOf("var launcher = GetBestWorkedProbeLauncher(player, status);", StringComparison.Ordinal)
-            .Should().BeLessThan(sweep.IndexOf("var range = SensorSweepRules.Range(launcher);", StringComparison.Ordinal), "the range and cloak reveal come from the worked launcher");
+            .Should().BeLessThan(sweep.IndexOf("var range = SpaceCombatMath.ScaleByPercent(SensorSweepRules.Range(launcher),", StringComparison.Ordinal), "the range and cloak reveal come from the worked launcher");
     }
 
     [Test]

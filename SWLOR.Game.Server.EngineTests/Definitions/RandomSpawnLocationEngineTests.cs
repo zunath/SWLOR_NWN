@@ -213,9 +213,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var area = FindArea("dan_destroyfarm");
             ctx.Assert(GetIsObjectValid(area), "dan_destroyfarm is loaded");
 
-            var points = GetBakedPoints()["dan_destroyfarm"]
-                .Where(p => p.X <= 2 * EdgeMarginMeters || p.Y <= 2 * EdgeMarginMeters)
-                .ToList();
+            // The baked column and row nearest the west and south edges.
+            var baked = GetBakedPoints()["dan_destroyfarm"];
+            var westColumn = baked.Min(p => p.X);
+            var southRow = baked.Min(p => p.Y);
+            var points = baked.Where(p => p.X == westColumn || p.Y == southRow).ToList();
             ctx.Assert(points.Count > 50, $"the west and south edges keep spawn points ({points.Count})");
 
             // Thunes are wide, so neighbors 2 m apart would shove each other; each batch keeps them 8 m apart.
@@ -249,30 +251,105 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         /// <summary>
         /// The Ruined Farmlands' west, south and east edges open onto the void past the map. A Thune's body reaches
         /// about 3 m from its centre, so one spawned on the bake's edge column, 2 m in, hung its head over the void (and
-        /// behind the large rock on the east edge, it stood wedged between the rock and the void). No Spawn Zones keep
-        /// spawns 4 m from those edges.
+        /// behind the large rock on the east edge, it stood wedged between the rock and the void). No Spawn Zones 5 m
+        /// deep keep spawn points, and so random walk destinations, 6 m from those edges.
         /// </summary>
         [EngineTest("Ruined Farmlands spawns keep Thunes off the open map edges", Category = "SpawnReachability", TimeoutSeconds = 60f)]
         public static async Task RuinedFarmlandsSpawnsKeepThunesOffTheOpenMapEdges(EngineTestContext ctx)
         {
             await Task.CompletedTask;
-            const float thuneReachMeters = 3f;
+            const float edgeStripMeters = 5f;
             var area = FindArea("dan_destroyfarm");
             ctx.Assert(GetIsObjectValid(area), "dan_destroyfarm is loaded");
 
             var width = GetAreaSize(Dimension.Width, area) * 10f;
             var points = GetBakedPoints()["dan_destroyfarm"];
             var onEdge = points
-                .Where(p => p.X < thuneReachMeters || p.Y < thuneReachMeters || p.X > width - thuneReachMeters)
+                .Where(p => p.X < edgeStripMeters || p.Y < edgeStripMeters || p.X > width - edgeStripMeters)
                 .ToList();
             ctx.Assert(onEdge.Count == 0,
-                $"dan_destroyfarm has {onEdge.Count} spawn points within {thuneReachMeters} m of an open map edge, e.g. " +
+                $"dan_destroyfarm has {onEdge.Count} spawn points within {edgeStripMeters} m of an open map edge, e.g. " +
                 string.Join(", ", onEdge.Take(5).Select(p => $"({p.X:0},{p.Y:0})")));
 
-            // The zones cover only the edge column: the next one in still spawns along each edge.
-            ctx.Assert(points.Count(p => p.X == 4f) > 30, "the column 4 m from the west edge keeps spawn points");
-            ctx.Assert(points.Count(p => p.Y == 4f) > 30, "the row 4 m from the south edge keeps spawn points");
-            ctx.Assert(points.Count(p => p.X == width - 4f) > 30, "the column 4 m from the east edge keeps spawn points");
+            // The zones cover only the edge strip: the next column in still spawns along each edge.
+            ctx.Assert(points.Count(p => p.X == 6f) > 30, "the column 6 m from the west edge keeps spawn points");
+            ctx.Assert(points.Count(p => p.Y == 6f) > 30, "the row 6 m from the south edge keeps spawn points");
+            ctx.Assert(points.Count(p => p.X == width - 6f) > 30, "the column 6 m from the east edge keeps spawn points");
+        }
+
+        /// <summary>
+        /// The engine's own random walk ignores map edges: wandering Thunes in the Ruined Farmlands walked onto the edge
+        /// line within minutes, hung over the void past it, and one dropped off it below the ground. Random walks now
+        /// head for nearby spawn points, which keep 6 m off the open edges. A Thune standing still keeps its whole body
+        /// on the map; one walking around the rocks near an edge passes about 2.5 m from it, side-on.
+        /// </summary>
+        [EngineTest("Ruined Farmlands wandering Thunes stay off the open map edges", Category = "SpawnReachability", TimeoutSeconds = 150f)]
+        public static async Task RuinedFarmlandsWanderingThunesStayOffTheOpenMapEdges(EngineTestContext ctx)
+        {
+            const float thuneReachMeters = 3f;
+            const float passingMeters = 2f;
+            var area = FindArea("dan_destroyfarm");
+            ctx.Assert(GetIsObjectValid(area), "dan_destroyfarm is loaded");
+
+            var width = GetAreaSize(Dimension.Width, area) * 10f;
+            var points = GetBakedPoints()["dan_destroyfarm"];
+            var minX = points.Min(p => p.X);
+            var minY = points.Min(p => p.Y);
+            var maxX = points.Max(p => p.X);
+            var starts = points.Where(p => p.X == minX).Where((_, i) => i % 6 == 0)
+                .Concat(points.Where(p => p.Y == minY).Where((_, i) => i % 6 == 0))
+                .Concat(points.Where(p => p.X == maxX).Where((_, i) => i % 6 == 0))
+                .ToList();
+
+            var thunes = new List<uint>();
+            AssignCommand(GetModule(), () =>
+            {
+                foreach (var start in starts)
+                {
+                    var thune = CreateObject(ObjectType.Creature, "thune", Location(area, start, 0f));
+                    ChangeToStandardFaction(thune, StandardFaction.Commoner);
+                    SetAILevel(thune, AILevel.High);
+                    thunes.Add(thune);
+                }
+            });
+            await ctx.DelaySecondsAsync(0.5f);
+            foreach (var thune in thunes)
+                ctx.Track(thune);
+
+            float EdgeDistance(Vector3 p) => Math.Min(Math.Min(p.X, p.Y), width - p.X);
+            var nearestStanding = (Distance: float.MaxValue, At: Vector3.Zero);
+            var nearestWalking = (Distance: float.MaxValue, At: Vector3.Zero);
+            var travelled = thunes.ToDictionary(t => t, _ => 0f);
+            var last = thunes.ToDictionary(t => t, GetPosition);
+            for (var second = 0; second < 90; second++)
+            {
+                foreach (var thune in thunes)
+                {
+                    var position = GetPosition(thune);
+                    var distance = EdgeDistance(position);
+                    var standing = GetCurrentAction(thune) == ActionType.Invalid;
+                    if (standing && distance < nearestStanding.Distance)
+                        nearestStanding = (distance, position);
+                    if (!standing && distance < nearestWalking.Distance)
+                        nearestWalking = (distance, position);
+                    travelled[thune] += Vector2Distance(position, last[thune]);
+                    last[thune] = position;
+                    if (standing)
+                        AssignCommand(thune, Walkmesh.ActionRandomWalkToSpawnPoint);
+                }
+
+                await ctx.DelaySecondsAsync(1f);
+            }
+
+            ctx.Log($"{thunes.Count} Thunes wandered 90 s; nearest to an open edge standing {nearestStanding.Distance:0.00} m " +
+                    $"at ({nearestStanding.At.X:0.0},{nearestStanding.At.Y:0.0}), walking {nearestWalking.Distance:0.00} m " +
+                    $"at ({nearestWalking.At.X:0.0},{nearestWalking.At.Y:0.0}); least distance walked {travelled.Values.Min():0.0} m");
+            ctx.Assert(thunes.Count >= 20, $"enough Thunes wandered ({thunes.Count})");
+            ctx.Assert(travelled.Values.All(d => d > 10f), "every Thune kept wandering");
+            ctx.Assert(nearestStanding.Distance >= thuneReachMeters,
+                $"a Thune stood {nearestStanding.Distance:0.00} m from an open map edge at ({nearestStanding.At.X:0.0},{nearestStanding.At.Y:0.0})");
+            ctx.Assert(nearestWalking.Distance >= passingMeters,
+                $"a Thune walked {nearestWalking.Distance:0.00} m from an open map edge at ({nearestWalking.At.X:0.0},{nearestWalking.At.Y:0.0})");
         }
 
         private static Dictionary<string, List<Vector3>> GetBakedPoints()

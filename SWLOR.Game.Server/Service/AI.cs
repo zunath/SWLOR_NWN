@@ -457,7 +457,7 @@ namespace SWLOR.Game.Server.Service
             else if(aiFlags.HasFlag(AIFlag.RandomWalk) &&
                 Random.D100(1) <= 40)
             {
-                AssignCommand(self, ActionRandomWalk);
+                AssignCommand(self, Walkmesh.ActionRandomWalkToSpawnPoint);
             }
         }
 

@@ -7845,11 +7845,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": -1.5
+                "value": -2.5
               },
               "PointY": {
                 "type": "float",
-                "value": -148.5
+                "value": -147.5
               },
               "PointZ": {
                 "type": "float",
@@ -7860,11 +7860,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": 1.5
+                "value": 2.5
               },
               "PointY": {
                 "type": "float",
-                "value": -148.5
+                "value": -147.5
               },
               "PointZ": {
                 "type": "float",
@@ -7875,11 +7875,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": 1.5
+                "value": 2.5
               },
               "PointY": {
                 "type": "float",
-                "value": 1.5
+                "value": 2.5
               },
               "PointZ": {
                 "type": "float",
@@ -7890,11 +7890,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": -1.5
+                "value": -2.5
               },
               "PointY": {
                 "type": "float",
-                "value": 1.5
+                "value": 2.5
               },
               "PointZ": {
                 "type": "float",
@@ -8004,7 +8004,7 @@
         },
         "XPosition": {
           "type": "float",
-          "value": 1.5
+          "value": 2.5
         },
         "YOrientation": {
           "type": "float",
@@ -8012,7 +8012,7 @@
         },
         "YPosition": {
           "type": "float",
-          "value": 148.5
+          "value": 147.5
         },
         "ZOrientation": {
           "type": "float",
@@ -8048,11 +8048,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": -1.5
+                "value": -2.5
               },
               "PointY": {
                 "type": "float",
-                "value": -1.5
+                "value": -2.5
               },
               "PointZ": {
                 "type": "float",
@@ -8063,11 +8063,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": 128.5
+                "value": 127.5
               },
               "PointY": {
                 "type": "float",
-                "value": -1.5
+                "value": -2.5
               },
               "PointZ": {
                 "type": "float",
@@ -8078,11 +8078,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": 128.5
+                "value": 127.5
               },
               "PointY": {
                 "type": "float",
-                "value": 1.5
+                "value": 2.5
               },
               "PointZ": {
                 "type": "float",
@@ -8093,11 +8093,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": -1.5
+                "value": -2.5
               },
               "PointY": {
                 "type": "float",
-                "value": 1.5
+                "value": 2.5
               },
               "PointZ": {
                 "type": "float",
@@ -8207,7 +8207,7 @@
         },
         "XPosition": {
           "type": "float",
-          "value": 1.5
+          "value": 2.5
         },
         "YOrientation": {
           "type": "float",
@@ -8215,7 +8215,7 @@
         },
         "YPosition": {
           "type": "float",
-          "value": 1.5
+          "value": 2.5
         },
         "ZOrientation": {
           "type": "float",
@@ -8251,11 +8251,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": -1.5
+                "value": -2.5
               },
               "PointY": {
                 "type": "float",
-                "value": -148.5
+                "value": -147.5
               },
               "PointZ": {
                 "type": "float",
@@ -8266,11 +8266,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": 1.5
+                "value": 2.5
               },
               "PointY": {
                 "type": "float",
-                "value": -148.5
+                "value": -147.5
               },
               "PointZ": {
                 "type": "float",
@@ -8281,11 +8281,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": 1.5
+                "value": 2.5
               },
               "PointY": {
                 "type": "float",
-                "value": 1.5
+                "value": 2.5
               },
               "PointZ": {
                 "type": "float",
@@ -8296,11 +8296,11 @@
               "__struct_id": 3,
               "PointX": {
                 "type": "float",
-                "value": -1.5
+                "value": -2.5
               },
               "PointY": {
                 "type": "float",
-                "value": 1.5
+                "value": 2.5
               },
               "PointZ": {
                 "type": "float",
@@ -8410,7 +8410,7 @@
         },
         "XPosition": {
           "type": "float",
-          "value": 128.5
+          "value": 127.5
         },
         "YOrientation": {
           "type": "float",
@@ -8418,7 +8418,7 @@
         },
         "YPosition": {
           "type": "float",
-          "value": 148.5
+          "value": 147.5
         },
         "ZOrientation": {
           "type": "float",

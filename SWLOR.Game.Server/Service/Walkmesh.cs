@@ -17,6 +17,7 @@ namespace SWLOR.Game.Server.Service
         private static readonly Dictionary<uint, List<uint>> _noSpawnZoneTriggers = new();
         private static Dictionary<string, List<Vector3>> _walkmeshesByArea = new();
         private static Dictionary<string, List<Vector3>> _placeableSpawnPointsByArea = new();
+        private static readonly Dictionary<string, Dictionary<(int X, int Y), Vector3>> _randomWalkLatticeByArea = new();
         private static readonly Dictionary<int, bool> _surfaceMaterialIsWalkable = new();
         private static readonly Dictionary<ushort, bool> _placeableHasWalkmesh = new();
         private static readonly (float X, float Y)[] _stepDirections =
@@ -48,6 +49,7 @@ namespace SWLOR.Game.Server.Service
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             StoreNoSpawnZoneTriggers();
             _placeableSpawnPointsByArea = new Dictionary<string, List<Vector3>>();
+            _randomWalkLatticeByArea.Clear();
 
             for (var area = GetFirstArea(); GetIsObjectValid(area); area = GetNextArea())
             {
@@ -113,6 +115,7 @@ namespace SWLOR.Game.Server.Service
 
             _walkmeshesByArea = serverConfig.WalkmeshesByArea;
             _placeableSpawnPointsByArea = serverConfig.PlaceableSpawnPointsByArea;
+            _randomWalkLatticeByArea.Clear();
             Console.WriteLine($"Loaded {_walkmeshesByArea.Count} area walkmeshes.");
         }
 
@@ -330,6 +333,28 @@ namespace SWLOR.Game.Server.Service
                 (fromX, fromY, toX, toY) =>
                     grid.IsLineWalkable(fromX, fromY, toX, toY) &&
                     nativeArea.NoNonWalkPolys(fromX, fromY, toX, toY, minZ, maxZ, 0.0f) != 0);
+        }
+
+        /// <summary>
+        /// Queues a random walk for the calling creature: a move to a random spawn point near it (see
+        /// <see cref="RandomWalkDestination"/>). With no spawn point in range the creature stays put: the engine's own
+        /// random walk ignores map edges, and once started the AI never interrupts it.
+        /// </summary>
+        public static void ActionRandomWalkToSpawnPoint()
+        {
+            var creature = OBJECT_SELF;
+            var area = GetArea(creature);
+            var resref = GetResRef(area);
+            if (!_randomWalkLatticeByArea.TryGetValue(resref, out var lattice))
+            {
+                lattice = _walkmeshesByArea.TryGetValue(resref, out var points)
+                    ? RandomWalkDestination.BuildLattice(points, AreaBakeStep)
+                    : new Dictionary<(int X, int Y), Vector3>();
+                _randomWalkLatticeByArea[resref] = lattice;
+            }
+
+            if (RandomWalkDestination.TryPick(lattice, AreaBakeStep, GetPosition(creature), Random.Next, out var destination))
+                ActionMoveToLocation(Location(area, destination, Random.Next(360)));
         }
 
         /// <summary>

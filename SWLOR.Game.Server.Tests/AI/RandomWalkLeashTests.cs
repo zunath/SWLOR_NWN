@@ -48,6 +48,14 @@ public class RandomWalkLeashTests
             {
                 public static int D100(int rolls) { Commands.Add("roll"); return 1; }
             }
+            public static class Walkmesh
+            {
+                public static void ActionRandomWalkToSpawnPoint()
+                {
+                    Commands.Add("wander");
+                    CurrentAction = ActionType.MoveToPoint;
+                }
+            }
             public static class IdleAI
             {
                 {{radius}}
@@ -105,11 +113,6 @@ public class RandomWalkLeashTests
                     if (!ReferenceEquals(home, Home)) throw new InvalidOperationException("Wrong return destination");
                     Commands.Add("home");
                     CurrentAction = ActionType.MoveToPoint;
-                }
-                public static void ActionRandomWalk()
-                {
-                    Commands.Add("wander");
-                    CurrentAction = ActionType.RandomWalk;
                 }
             }
             """;

@@ -246,6 +246,35 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
         }
 
+        /// <summary>
+        /// The Ruined Farmlands' west, south and east edges open onto the void past the map. A Thune's body reaches
+        /// about 3 m from its centre, so one spawned on the bake's edge column, 2 m in, hung its head over the void (and
+        /// behind the large rock on the east edge, it stood wedged between the rock and the void). No Spawn Zones keep
+        /// spawns 4 m from those edges.
+        /// </summary>
+        [EngineTest("Ruined Farmlands spawns keep Thunes off the open map edges", Category = "SpawnReachability", TimeoutSeconds = 60f)]
+        public static async Task RuinedFarmlandsSpawnsKeepThunesOffTheOpenMapEdges(EngineTestContext ctx)
+        {
+            await Task.CompletedTask;
+            const float thuneReachMeters = 3f;
+            var area = FindArea("dan_destroyfarm");
+            ctx.Assert(GetIsObjectValid(area), "dan_destroyfarm is loaded");
+
+            var width = GetAreaSize(Dimension.Width, area) * 10f;
+            var points = GetBakedPoints()["dan_destroyfarm"];
+            var onEdge = points
+                .Where(p => p.X < thuneReachMeters || p.Y < thuneReachMeters || p.X > width - thuneReachMeters)
+                .ToList();
+            ctx.Assert(onEdge.Count == 0,
+                $"dan_destroyfarm has {onEdge.Count} spawn points within {thuneReachMeters} m of an open map edge, e.g. " +
+                string.Join(", ", onEdge.Take(5).Select(p => $"({p.X:0},{p.Y:0})")));
+
+            // The zones cover only the edge column: the next one in still spawns along each edge.
+            ctx.Assert(points.Count(p => p.X == 4f) > 30, "the column 4 m from the west edge keeps spawn points");
+            ctx.Assert(points.Count(p => p.Y == 4f) > 30, "the row 4 m from the south edge keeps spawn points");
+            ctx.Assert(points.Count(p => p.X == width - 4f) > 30, "the column 4 m from the east edge keeps spawn points");
+        }
+
         private static Dictionary<string, List<Vector3>> GetBakedPoints()
         {
             var field = typeof(Walkmesh).GetField("_walkmeshesByArea", BindingFlags.NonPublic | BindingFlags.Static);

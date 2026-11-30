@@ -200,7 +200,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         }
 
         private static Dictionary<uint, HashSet<string>> Observers =>
-            ServiceInternals.Field<IMimicryService, Dictionary<uint, HashSet<string>>>("_analysisObservers");
+            ServiceInternals.Field<IMimicryWitnessService, Dictionary<uint, HashSet<string>>>("_analysisObservers");
 
         private static void Configure(PlayerAbilityFixture fixture, int mimicryRank, bool analyzer)
         {
@@ -246,6 +246,6 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
         private static int AfterPenalty(int xp) => xp - (int)(xp * 0.3f);
 
-        private static void Sweep() => ServiceInternals.Invoke<IMimicryService>("SweepStaleWitnesses");
+        private static void Sweep() => ServiceInternals.Invoke<IMimicryWitnessService>("SweepStaleWitnesses");
     }
 }

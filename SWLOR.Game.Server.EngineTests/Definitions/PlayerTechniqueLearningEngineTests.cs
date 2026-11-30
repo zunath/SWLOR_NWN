@@ -30,7 +30,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 GameServices.MimicryWitness.OnCreatureAbilityUsed(npc, detail.MimicrySourceFeat);
             });
-            var witnesses = ServiceInternals.Field<IMimicryService, Dictionary<uint, Dictionary<string, HashSet<FeatType>>>>("_witnesses");
+            var witnesses = ServiceInternals.Field<IMimicryWitnessService, Dictionary<uint, Dictionary<string, HashSet<FeatType>>>>("_witnesses");
             ctx.Assert(witnesses.TryGetValue(npc, out var recorded) && recorded.TryGetValue(fixture.Id, out var witnessed) && witnessed.Contains(feat),
                 "native PC proximity records the witnessed technique");
             ctx.Assert(recorded.TryGetValue(secondFixture.Id, out var secondWitnessed) && secondWitnessed.Contains(feat),

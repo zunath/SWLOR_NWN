@@ -280,12 +280,14 @@ namespace SWLOR.Game.Server.Feature
             if (!GetIsObjectValid(activator) || GetCurrentHitPoints(activator) <= 0)
                 return false;
 
+            // MaxRange was enforced when the ability activated and its cost and recast are
+            // already spent. A target that moves away during the impact delay (a leap's
+            // animation) must not cancel the committed impact.
             if (ability.RequiresTarget)
             {
                 if (!GetIsObjectValid(target) ||
                     GetCurrentHitPoints(target) <= 0 ||
                     GetArea(activator) != GetArea(target) ||
-                    GetDistanceBetween(activator, target) > ability.MaxRange ||
                     !LineOfSightObject(activator, target) ||
                     !LineOfSightVector(GetPosition(activator), GetPosition(target)))
                 {

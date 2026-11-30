@@ -7,7 +7,7 @@ namespace SWLOR.Game.Server.Domain.Character
     /// The definition catalog of the status effects: every status effect type the server finds when the module caches, and
     /// the creation of a fresh effect by type. Part 2 of the status effect split; the tracker and the other parts read it.
     /// </summary>
-    public interface IStatusEffectCatalogService
+    public interface IStatusEffectCatalogService : IStatusEffectTypeLookup
     {
         /// <summary>
         /// When the module caches, status effects will be discovered and cached.

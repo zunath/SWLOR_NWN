@@ -125,7 +125,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                         return;
                     }
 
-                    var learnedCount = GameServices.Mimicry.GrantAllTechniques(user);
+                    var learnedCount = GameServices.MimicryWitness.GrantAllTechniques(user);
                     SendMessageToPC(user,
                         $"Learned {learnedCount} new Mimicry technique(s). Open the Techniques window to equip them.");
                 });

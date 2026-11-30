@@ -167,6 +167,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "ICombatLeash", "ICompanionTargetQuery" })
             // The status effect split: the resistance reads the status effects own, which Combat answers.
             .Concat(new[] { "IStatusResistance" })
+            // The status effect keys: the key table and the typed creators the content implements, which the status services read.
+            .Concat(new[] { "IStatusEffectKeyTable", "IStatusEffectFactory" })
             // The recorder split: the state and queue of a recording, a store with no services.
             .Concat(new[] { "ICombatRecordSession" })
             // The player name split: the display name read Foundation owns, which the name service answers, and the stale portrait tell refusal Character owns, which the chat portrait service answers.

@@ -20,8 +20,9 @@ public sealed class TestStatusEffectApplicationService : StatusEffectApplication
         IPlayerNameService playerName,
         IStatusEffectDurationService duration,
         IStatusEffectCombatEventService combatEvents,
-        IStatusEffectNativeService native)
-        : base(statusEffect, statusCatalog, messaging, playerName, FacadeForwarder.For<IActiveAbilityImpact>(), duration, combatEvents, native)
+        IStatusEffectNativeService native,
+        IStatusEffectFactory factory)
+        : base(statusEffect, statusCatalog, messaging, playerName, FacadeForwarder.For<IActiveAbilityImpact>(), duration, combatEvents, native, factory)
     {
         _bench = bench;
     }

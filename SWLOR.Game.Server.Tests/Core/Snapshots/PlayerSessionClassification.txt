@@ -152,7 +152,7 @@ mod_exit (46)
               Ends the player's call; the call state stays in engine locals.
   Quiesce     SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.OnExit -> ClearTechniquesFor
               The technique chains cannot be carried (they hold ability definitions), so their status effects are taken off as at logout instead of outliving their owner.
-  LogoutOnly  SWLOR.Game.Server.Domain.Abilities.MimicryService.ClearAnalysisOnPlayerExit
+  LogoutOnly  SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.ClearAnalysisOnPlayerExit
               Forgets the player as an observer; the observers are carried.
   LogoutOnly  SWLOR.Game.Server.Domain.World.MusicService.ForgetBattleThemeCombat
               Forgets the player's battle music time; it is carried.

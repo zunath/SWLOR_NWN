@@ -82,6 +82,7 @@ mod_cache_aft  # run by EventRegistration.OnModulePreload through ExecuteScript,
   action      SWLOR.Game.Server.Domain.Companions.IncubationFieldNoteService.LoadDisplayText
   action      SWLOR.Game.Server.Domain.Foundation.MigrationService.AfterCacheLoaded
   action      SWLOR.Game.Server.Domain.Abilities.MimicryService.CacheData
+  action      SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.ScheduleWitnessSweep
   action      SWLOR.Game.Server.Domain.Character.MimicryTraitStatsService.CacheData
   action      SWLOR.Game.Server.Domain.Character.PerkGrantedFeatService.CachePerkFeatData
   action      SWLOR.Game.Server.Domain.Abilities.AnimationPreviewCatalog.CacheCategories
@@ -199,7 +200,7 @@ area_exit
   action      SWLOR.Game.Server.Domain.Combat.EnmityChangeService.PlayerExit
   action      SWLOR.Game.Server.Domain.Character.EspionageInfiltrationService.OnPlayerExit
   action      SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.OnExit
-  action      SWLOR.Game.Server.Domain.Abilities.MimicryService.ClearAnalysisOnPlayerExit
+  action      SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.ClearAnalysisOnPlayerExit
   action      SWLOR.Game.Server.Domain.Social.PerformanceService.EndOnAreaExit
   action      SWLOR.Game.Server.Domain.World.PropertyService.ExitPropertyInstance
   action      SWLOR.Game.Server.Domain.World.ShuttleService.HandleShuttleAreaExit
@@ -315,7 +316,7 @@ corpse_disturbed
 
 cp_xp_distribute
   action      SWLOR.Game.Server.Domain.Companions.BeastMasteryService.CombatPointXPDistributed
-  action      SWLOR.Game.Server.Domain.Abilities.MimicryService.CombatPointXPDistributed
+  action      SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.CombatPointXPDistributed
 
 craft_on_used
   action      SWLOR.Game.Server.Domain.Crafting.CraftDeviceService.UseCraftingDevice
@@ -363,7 +364,7 @@ crea_death_aft
   action      SWLOR.Game.Server.Domain.Combat.EnmityChangeService.CreatureDeath
   action      SWLOR.Game.Server.Domain.Character.EspionageInfiltrationService.OnNpcRemoved
   action      SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.OnDeath
-  action      SWLOR.Game.Server.Domain.Abilities.MimicryService.OnCreatureDeath
+  action      SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.OnCreatureDeath
   action      SWLOR.Game.Server.Domain.Space.SpaceService.CreatureDeath
   action      SWLOR.Game.Server.Domain.Creatures.SpawnService.QueueRespawn
   action      SWLOR.Game.Server.Native.PairedRangedPresentation.OnCreatureDeath
@@ -835,7 +836,7 @@ mod_exit
   action      SWLOR.Game.Server.Domain.UI.GuiService.SavePlayerWindowGeometry
   action      SWLOR.Game.Server.Domain.World.HoloComService.OnModuleLeave
   action      SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.OnExit
-  action      SWLOR.Game.Server.Domain.Abilities.MimicryService.ClearAnalysisOnPlayerExit
+  action      SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.ClearAnalysisOnPlayerExit
   action      SWLOR.Game.Server.Domain.World.MusicService.ForgetBattleThemeCombat
   action      SWLOR.Game.Server.Domain.Social.PartyService.LeaveServer
   action      SWLOR.Game.Server.Domain.Social.PerformanceService.EndOnLogout

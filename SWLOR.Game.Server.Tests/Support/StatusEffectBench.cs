@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Quests;
 using SWLOR.Game.Server.Domain.UI;
+using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -92,11 +93,14 @@ public sealed partial class StatusEffectBench : IDisposable
             return null;
         });
 
-        Catalog = new TestStatusEffectCatalogService(this);
+        // The content key table and factory, as the container registers them: the catalog and the application service answer keys and typed creators.
+        var keyTable = new StatusEffectKeyTable();
+        var factory = new StatusEffectFactory();
+        Catalog = new TestStatusEffectCatalogService(this, keyTable);
         _createService = () => new TestStatusEffectService(this, Catalog, messaging, playerName, gui);
         _createDuration = (service, native) => new TestStatusEffectDurationService(this, service, resistance, recorder, native);
         _createApplication = (service, native, duration, combatEvents) =>
-            new TestStatusEffectApplicationService(this, service, Catalog, messaging, playerName, duration, combatEvents, native);
+            new TestStatusEffectApplicationService(this, service, Catalog, messaging, playerName, duration, combatEvents, native, factory);
         Service = _createService();
         Native = new TestStatusEffectNativeService(this, Service);
         Duration = _createDuration(Service, Native);

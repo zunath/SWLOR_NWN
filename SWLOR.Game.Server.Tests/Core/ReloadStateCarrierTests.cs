@@ -42,6 +42,7 @@ public class ReloadStateCarrierTests
         {
             nameof(StatusEffectService), nameof(PartyRosterService), nameof(AbilityAuraService), "CombatActivityService", "CombatPointService",
             "EnmityService", nameof(PlayerNameOverrideService), "PvpCombatService", "TemporaryStatModifierService", nameof(ShuttleStateService),
+            nameof(MimicryWitnessService),
         });
     }
 
@@ -447,6 +448,56 @@ public class ReloadStateCarrierTests
         hasher.Hash(FieldOf(typeof(AbilityAuraService), "_playerAuras").GetValue(freshAuras)).Should().Be(aurasBefore, "the auras are carried as they were");
         taken.Should().OnlyHaveUniqueItems().And.Contain(new[] { formerParty, formerAbility });
         store.Should().BeEmpty("both former texts were read");
+    }
+
+    [Test]
+    public void AReloadFromTheParentBuildReadsTheWitnessesAndObserversFromTheMimicryServiceAndCarriesThemUnderTheWitnessPart()
+    {
+        // The parent build carried both tables in MimicryService, the same fields by name and type.
+        const string formerMimicry = ReloadStateCarrier.KeyPrefix + "SWLOR.Game.Server.Domain.Abilities.MimicryService";
+        var fields = FieldsOf(typeof(MimicryWitnessService));
+        fields.Select(field => field.Name).Should().BeEquivalentTo(new[] { "_witnesses", "_analysisObservers" }, "the sweep flag is runtime state");
+        var before = ReloadCarrySamples.Owner(typeof(MimicryWitnessService), fields);
+        SetField(before, "_witnesses", new Dictionary<uint, Dictionary<string, HashSet<FeatType>>>
+        {
+            [70u] = new() { ["uuid-1"] = new HashSet<FeatType> { (FeatType)3001, (FeatType)3002 }, ["uuid-2"] = new HashSet<FeatType> { (FeatType)3002 } },
+            [71u] = new() { ["uuid-1"] = new HashSet<FeatType> { (FeatType)3003 } },
+        });
+        SetField(before, "_analysisObservers", new Dictionary<uint, HashSet<string>> { [70u] = new() { "uuid-1", "uuid-2" } });
+        var hasher = new ReloadDigestHasher(Game);
+        var witnessesBefore = hasher.Hash(FieldOf(typeof(MimicryWitnessService), "_witnesses").GetValue(before));
+        var observersBefore = hasher.Hash(FieldOf(typeof(MimicryWitnessService), "_analysisObservers").GetValue(before));
+        var store = new Dictionary<string, string> { [formerMimicry] = Carrier().Write(fields, before) };
+
+        var fresh = ReloadCarrySamples.Owner(typeof(MimicryWitnessService), fields);
+        SetField(fresh, "_witnesses", ReloadCarrySamples.EmptyCollection(FieldOf(typeof(MimicryWitnessService), "_witnesses").FieldType));
+        SetField(fresh, "_analysisObservers", ReloadCarrySamples.EmptyCollection(FieldOf(typeof(MimicryWitnessService), "_analysisObservers").FieldType));
+        var taken = new List<string>();
+        Carrier().Invoking(carrier => carrier.AdoptAll(
+            type => type == typeof(MimicryWitnessService) ? fresh : null,
+            key =>
+            {
+                taken.Add(key);
+                return store.Remove(key, out var text) ? text : null;
+            })).Should().NotThrow();
+
+        hasher.Hash(FieldOf(typeof(MimicryWitnessService), "_witnesses").GetValue(fresh)).Should().Be(witnessesBefore, "the witnesses are carried as they were");
+        hasher.Hash(FieldOf(typeof(MimicryWitnessService), "_analysisObservers").GetValue(fresh)).Should().Be(observersBefore, "the analysis observers are carried as they were");
+        taken.Should().Contain(formerMimicry);
+        store.Should().BeEmpty("the former text was read");
+
+        // The next reload starts from this build, which writes both tables under the witness part's own name and reads them back from it.
+        var ownKey = ReloadStateCarrier.KeyPrefix + typeof(MimicryWitnessService).FullName;
+        var next = new Dictionary<string, string> { [ownKey] = Carrier().Write(fields, fresh) };
+        var later = ReloadCarrySamples.Owner(typeof(MimicryWitnessService), fields);
+        SetField(later, "_witnesses", ReloadCarrySamples.EmptyCollection(FieldOf(typeof(MimicryWitnessService), "_witnesses").FieldType));
+        SetField(later, "_analysisObservers", ReloadCarrySamples.EmptyCollection(FieldOf(typeof(MimicryWitnessService), "_analysisObservers").FieldType));
+        Carrier().Invoking(carrier => carrier.AdoptAll(
+            type => type == typeof(MimicryWitnessService) ? later : null,
+            key => next.Remove(key, out var text) ? text : null)).Should().NotThrow();
+        hasher.Hash(FieldOf(typeof(MimicryWitnessService), "_witnesses").GetValue(later)).Should().Be(witnessesBefore);
+        hasher.Hash(FieldOf(typeof(MimicryWitnessService), "_analysisObservers").GetValue(later)).Should().Be(observersBefore);
+        next.Should().BeEmpty("its own text was read");
     }
 
     [Test]

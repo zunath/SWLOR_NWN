@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.Domain.Character
     /// Status effects: applying, refreshing and removing them, what a creature currently has, and the module events that
     /// drive them. Runs on every attack and effect tick; the reads allocate nothing.
     /// </summary>
-    public interface IStatusEffectService
+    public interface IStatusEffectService : IStatusEffectTypeLookup
     {
         /// <summary>
         /// Registers who is told when a player's status effects are restored and when a stat-adjusting effect changes

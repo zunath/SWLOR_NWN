@@ -7,7 +7,7 @@ using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
-    public sealed class InfectionStatusEffect : StatusEffectBase
+    public sealed class InfectionStatusEffect : StatusEffectBase, IInfectionStatusEffect
     {
         private const int DamagePerStack = 2;
 

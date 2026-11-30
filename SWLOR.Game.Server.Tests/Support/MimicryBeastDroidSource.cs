@@ -28,6 +28,7 @@ public static class MimicryBeastDroidSource
         {
             "SWLOR.Game.Server/Domain/Abilities/MimicryService.cs",
             "SWLOR.Game.Server/Domain/Abilities/MimicryLoadoutService.cs",
+            "SWLOR.Game.Server/Domain/Abilities/MimicryWitnessService.cs",
         },
         [Beast] = new[]
         {
@@ -42,7 +43,7 @@ public static class MimicryBeastDroidSource
     /// <summary>The interfaces of each service and of its parts, whose fields lose their receiver in the text (see <see cref="PartSourceFiles"/>).</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> Interfaces = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
     {
-        [Mimicry] = new HashSet<string>(StringComparer.Ordinal) { "IMimicryService", "IMimicryLoadoutService" },
+        [Mimicry] = new HashSet<string>(StringComparer.Ordinal) { "IMimicryService", "IMimicryLoadoutService", "IMimicryWitnessService" },
         [Beast] = new HashSet<string>(StringComparer.Ordinal) { "IBeastMasteryService", "IBeastSpawnService", "IBeastEventService", "IBeastIncubationService" },
         [Droid] = new HashSet<string>(StringComparer.Ordinal) { "IDroidService" },
     };

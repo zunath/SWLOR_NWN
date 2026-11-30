@@ -22,6 +22,7 @@ public sealed partial class AbilityBench
     private IStatusEffectApplicationService StatusApplications()
     {
         var service = ScriptedProxy.Create<IStatusEffectApplicationService>(out var proxy);
+        proxy.ScriptFactory();
         proxy.On("ApplyStatusEffect", args =>
             {
                 var effect = args[2] as IStatusEffect;
@@ -38,6 +39,7 @@ public sealed partial class AbilityBench
     private IStatusEffectService StatusEffects()
     {
         var service = ScriptedProxy.Create<IStatusEffectService>(out var proxy);
+        proxy.ScriptKeys();
         proxy
             .On("GetCreatureStatusEffects", args => CreatureEffects.TryGetValue((uint)args[0]!, out var found)
                 ? found

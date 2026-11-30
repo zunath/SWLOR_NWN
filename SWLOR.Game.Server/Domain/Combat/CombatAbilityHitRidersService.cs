@@ -88,7 +88,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _statusEffectApplication.ApplyStatusEffect(
                     activator,
                     target,
-                    typeof(ExposedStatusEffect),
+                    _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Exposed),
                     exposedDuration,
                     CombatDamageType.Physical);
             }
@@ -142,7 +142,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 activator,
                 target,
-                new DamageDealtAdjustmentStatusEffect(
+                _statusEffectApplication.CreateDamageDealtAdjustment(
                     damageDealt,
                     nameStrRef,
                     icon,

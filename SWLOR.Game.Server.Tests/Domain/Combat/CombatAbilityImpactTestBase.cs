@@ -292,6 +292,7 @@ public abstract class CombatAbilityImpactTestBase
                 return null;
             });
         var statusEffect = ScriptedProxy.Create<IStatusEffectService>(out var statusCalls);
+        statusCalls.ScriptKeys();
         statusCalls
             .On(nameof(IStatusEffectService.HasStatusEffect), args => args.Length == 3 && args[2] is uint source
                 ? _sourceStatuses.Contains(((uint)args[0]!, (Type)args[1]!, source))
@@ -313,6 +314,7 @@ public abstract class CombatAbilityImpactTestBase
             return true;
         });
         var statusApplication = ScriptedProxy.Create<IStatusEffectApplicationService>(out var statusApplicationCalls);
+        statusApplicationCalls.ScriptFactory();
         statusApplicationCalls.On(nameof(IStatusEffectApplicationService.ApplyStatusEffect), args =>
             {
                 var type = args[2] as Type ?? args[2]!.GetType();

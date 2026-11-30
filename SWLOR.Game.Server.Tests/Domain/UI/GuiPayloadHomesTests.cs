@@ -43,4 +43,17 @@ public class GuiPayloadHomesTests
         recipes.Skill.Should().Be(SkillType.Smithery);
         new PlayerListRefreshEvent(null).Subjects.Should().BeNull();
     }
+
+    [Test]
+    public void The_payloads_hold_what_they_are_built_with()
+    {
+        var research = new ResearchPayload("property-1", 1234u, RecipeType.Invalid);
+        research.PropertyId.Should().Be("property-1");
+        research.BlueprintItem.Should().Be(1234u);
+        research.SelectedRecipe.Should().Be(RecipeType.Invalid);
+
+        new ProspectingPayload(null).Session.Should().BeNull();
+        new SearchPayload(null).Session.Should().BeNull();
+        new LinePayload(null).Fight.Should().BeNull();
+    }
 }

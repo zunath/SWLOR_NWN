@@ -39,6 +39,17 @@ public class StatusEffectQueriesTests : StatusEffectServiceTestBase
     }
 
     [Test]
+    public void FindStatusEffectFindsNothingForTheInvalidKeysType()
+    {
+        Tracked(Target).Add(new BleedStatusEffect());
+        var invalidType = new StatusEffectKeyTable().GetStatusEffectType(StatusEffectKey.Invalid);
+
+        invalidType.Should().BeNull();
+        Service.FindStatusEffect(Target, invalidType).Should().BeNull();
+        Service.GetStatusEffect(Target, invalidType).Should().BeNull("the exact-type read also finds nothing for no type");
+    }
+
+    [Test]
     public void FindStatusEffectMatchesASubclassAsTheGenericReadDoes()
     {
         var bleed = new BleedStatusEffect();

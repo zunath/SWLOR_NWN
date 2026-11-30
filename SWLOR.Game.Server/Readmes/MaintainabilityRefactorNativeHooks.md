@@ -1,0 +1,652 @@
+# Maintainability Refactor: Native Hooks (P5-16b part map)
+
+The plan for moving the hook logic out of `Native/` and `NativeSinks/` and turning the "sink does no work" baseline into a guard:
+P5-16b in [MaintainabilityRefactorPhase5.md](MaintainabilityRefactorPhase5.md) (Items) and decision 3 of
+[MaintainabilityRefactorDomainOrder.md](MaintainabilityRefactorDomainOrder.md) (`NativeSinks` counts as wiring under a guard like the
+trampoline rule: a sink only forwards; the hook logic moves into Combat services). Status lives in
+[MaintainabilityRefactorStatus.md](MaintainabilityRefactorStatus.md) (row P5-16b). The homes P5-7 created are in
+[MaintainabilityRefactorCombatServicesSplit.md](MaintainabilityRefactorCombatServicesSplit.md) (Conflicts, the P5-16b note), and the content names
+that ride along are in [MaintainabilityRefactorLogicToContent.md](MaintainabilityRefactorLogicToContent.md) ("Native and NativeSinks lines
+(P5-16b)", D14). The format follows the [Character and Companions split](MaintainabilityRefactorCharacterCompanionsSplit.md). This file goes away
+at cutover.
+
+Measured on `feature/maintainability-refactor` at `a754238ab4` (2026-11-30, after P5-10g2) with `wc -l`, a scan of member spans (doc comments and
+attributes included), the Phase 5 baselines (`SinkWork.txt`, `UpwardEdges.txt`, `StaticLookups.txt`, `StaticState.txt`, `ServicesPerType.txt`,
+`LogicToContent.txt`, `DomainCycles.txt`) and their `DebtReport.md` detail, and a search of the server, the tests, the engine tests and the tools for
+callers. Master facts come from `origin/master` at `e7f8963679`. Nothing was built for the measurements; the architecture tests were run once at the
+end to show this guide changes no baseline. Part sizes and service counts are projections (about 10%); each PR re-measures.
+
+## Decisions
+
+Settled under the refactor's standing rules (the owner delegated maintainability decisions). Change only on a finding in review.
+
+- **D1. A sink forwards to one handler.** Each sink keeps a `readonly` field of its handler, a constructor that only assigns it, and one-line
+  forwards that pass the sink's own parameters as written (the exact shape `SinkWorkScanner` counts as no work). The handler's member has the sink
+  method's signature, `nint original` included, so the engine function is called by the handler exactly where the sink calls it today. A handler
+  with no state and no services may be a static class; its sink forwards to it statically (`=> Handler.Method(...)`), as `ResolveAttackRollSink`
+  does today.
+- **D2. Sinks are built by the container.** Each sink is registered by its contract interface, and `NativeSinkSet` is built from them in
+  `Composition/NativeSinkRegistrations.cs`; `NativeSinks/NativeSinkFactory.cs` is deleted. Both entries bind the set in a new shared bootstrap step,
+  `BindNativeSinks`, right after `BuildServiceContainer` and before `RegisterEventHandlers`: the native entry through `new NativeHookTable()` as
+  today, the host entry through the `INativeSinkBinding` that `HostedBoot` now carries; `IGenerationBoot` hands the bound set back, and
+  `GameGeneration.DisposeAsync` unbinds it as today. Nothing can call a hook between the old and the new binding point: constructors do not call
+  the engine (hot reload rule 9), the hooks stay uninstalled until the boot handlers enable them, and on a reload the hooks are unbound in that
+  window today as well.
+- **D3. Where hook code lands.** Combat hook logic goes into new Combat parts. Engine glue that names no domain type stays in `Native/`
+  (Platform): stateless members stay or become static members of the hook file; per-build state goes into an instance hook class in `Native/`
+  built by the container (never back into a static field). Hook logic of other domains goes into a hook class of the domain that owns the
+  behaviour when that domain is at or above everything the code names, otherwise of the lowest domain that is. A `Native/` file keeps its hook
+  install and the members that name no domain type, hold no static state and are used outside the moved code; private helpers move with their
+  callers.
+- **D4. New files only.** No existing Combat service gains moved code. Existing files change only where they call a moved type
+  (`TwinPistolAbilityService`, `CombatRecordDamageService`, two content files, the sinks) or gain a port (`IAbilityAuraService`).
+- **D5. Moved code stays verbatim** except for the named rewrites ("Named rewrites"): receivers (a `GameServices` property or a moved static class
+  becomes an injected field), `static` dropped where a member now reads instance state or services, visibility raised where another part calls a
+  member, the attack tables reached through the part that owns them, the four cuts, `RangedWeaponAttackContext.Roll` renamed, and two ports. Every
+  moved body is compared token by token (Tests).
+- **D6. No upward edge, no cycle, no deferred resolution.** The two calls that would point up go through Combat-owned ports: the leash through the
+  existing `ICombatLeash`, the Leadership weapon hit through a new `ILeadershipWeaponHitRecording` that `IAbilityAuraService` extends (the
+  precedent is `ICombatLeash` in the Creatures split and D12 of the P5-2 map: the call text binds to the lower member). Every part's dependencies
+  point down or across Combat, and no part depends on a part above it ("Dependencies"). No `Lazy<>`, `Func<>`, `IServiceProvider` or late lookup
+  is added.
+- **D7. The lower references into `Native` stay down.** `AppliedEffects` (read by `StatusEffectNativeService`, `StatusEffectSessionService`,
+  `AIDecisionService`, `StealthService`) and `VitalityHitPoints.CalculateOddScoreBonus` (read by `SavedCharacter`) name no domain type and stay in
+  `Native/`, so the `Character -> Native`, `Creatures -> Native` and `Foundation -> Native` rows of Appendix C of the domain order never point up
+  (the paragraph after the measures table: they would only if the helper moved into Combat). `CombatRecorderService -> CombatRecorderEffectHooks`
+  keeps calling `Install`, which stays in `Native/`. `TwinPistolAbilityService -> PairedRangedAttackCycle` becomes Abilities -> Combat (down).
+- **D8. Content names ride along.** A content name moves with its code and keeps its `LogicToContent.txt` line, re-keyed to the new file (P5-2 D14
+  and its table). The removals stay with their owners: `UsePerkFeat` and `EmbattledStatusEffect` (P5-16), `TwinPistolEquipmentValidation` and
+  `PistolAnimationRemap` and the saber formula (P5-2o), `TemporaryHitPointEffects` (P5-2g).
+- **D9. Static helpers the moved code calls stay static** (P5-12's, P5-16's and P5-2's work is not done twice): `WeaponAttackTiming`,
+  `WeaponDamage`, `WeaponShotProfile.Capture`, `EquipmentPredicates`, `CombatRules`, `ColorToken`, `Random`, `Clock`, `Log`, `ServerManager.Executor`,
+  the NWNX plugins and the content statics of D8.
+- **D10. How a hook body reaches its services: through constructors only.** The sink is built by the container with its handler; the handler and
+  every Combat part take their services through their constructors. No moved body uses `GameServices`. Four new parts get a `GameServices`
+  property because content or engine tests call them statically (`CombatOffHandCycle`, `CombatPairedRangedPresentation`, `CombatSwingAnimation`,
+  `CombatAttackWeapon`); P5-14 deletes them with the lookup when those callers take the parts through their constructors.
+- **D11. State moves onto instances.** A static field that moves into a domain becomes an instance field of a container singleton, which a new
+  build creates fresh, as a new build's assembly creates its statics fresh today. Markers move with the fields (`[ReloadState(Runtime)]` on the
+  muzzle anchors); the one carried field, `RangedWeaponAttackContext._nextRoll`, keeps its key with `[ReloadCarriedFrom]`. Handlers and the reload
+  hook move onto the part's instance and keep their events and positions (`HandlerRenames.txt` lines).
+- **D12. Engine-only hook code keeps its own coverage measurement.** `tools/Refactor/check_coverage.py` gains an `areaFiles` list in
+  `CoverageFloors.json` (a path pattern and the area it counts in), and every file this map moves into a `Domain/` folder is listed under a new area
+  `Native hooks`, whose floor starts at the combined `Native` and `NativeSinks` measurement of P5-16b2. The `Domain/` floors do not change, so they
+  keep measuring unit-testable logic, and the overall figure does not move (lines move within `SWLOR.Game.Server`). The `Native` and `NativeSinks`
+  floors are re-set by hand as their code leaves, with the reason in the PR (the floors file's documented by-hand edit). The owner is deciding the
+  same question for P5-2j (native `PlayerEquipmentStorage` against the `Domain/Items` floor); if that ruling differs, P5-16b follows it.
+- **D13. Top-down inside the combat code.** A piece moves only after every `Native/` caller of it has moved, so no `Native/` code ever calls a
+  part through a lookup and no temporary upward edge appears. The order is: the paired and dual-wield cycles, the attack action, the attack roll,
+  the damage roll, the presentation, the attack weapon context ("Order").
+- **D14. Every part at or under 10 services and 1,000 lines; no method over 150.** The largest part is `CombatAttackMovementService` at about 370
+  lines. Two parts sit at 10 (`CombatOffHandCycleService`, `CombatWeaponHitEffectsService`) and so does `TwinPistolAbilityService` after the move;
+  each has a named fallback (Risks). Three of today's `ServicesPerType.txt` lines go (`AttackRollCritical` 11, `ResolveAttackRoll` 11,
+  `DamageRollCreature` 12).
+- **D15. The guard.** Once `SinkWork.txt` is empty, `NativeHookRulesTests.Every_native_sink_only_forwards` fails on any working sink member, the
+  `SinkWork.txt` baseline and its debt measure go, and `SinkWorkScanner` stays as the rule's scanner (P5-16b13).
+
+## What the code is
+
+`Native/` holds 43 `.cs` files (4,558 lines) and `Symbols/` (the symbol table and its readme); `NativeSinks/` holds 18 sinks and the factory
+(2,628 lines). The sinks do 2,194 lines of work in 120 members in 16 sinks (`SinkWork.txt`; `GetDamageRollSink` and `ResolveAttackRollSink` already
+forward). The combat hook files reach services through 170 lookups (`StaticLookups.txt`, 16 files), the sinks through 50 (7 files); 51 lines of
+`UpwardEdges.txt` (123 members) and 15 lines of `LogicToContent.txt` come from them.
+
+### NativeSinks
+
+| Sink | Lines | Work | What it does | Names (services, content) | State | Home |
+|---|---:|---:|---|---|---|---|
+| `OnAIActionAttackObjectSink` | 916 | 879 | Replaces the attack action: target checks, approach, delay, round, swing | `UsePerkFeat`, `TwinPistolEquipmentValidation`; PairedRangedTraits, OrdinaryAttackTraits, CombatQueries, CombatAttackTiming, WeaponAttackEligibility, Skill, TwinPistolEquipment, StatusEffectCombatEvent | none (tables in the hook file) | five Combat parts (b7, b8) |
+| `ClientJsonUtf8GuardSink` | 279 | 225 | Repairs or rejects client NUI JSON with invalid UTF-8, reports per sender | PlayerName | instance: reports, text, flag, sender | UI hook (b4) |
+| `VitalityHitPointsSink` | 222 | 190 | Odd-Vitality HP across seven engine functions | none | instance: three tables | `Native` hook class (b3) |
+| `LegacyItemPropertiesSink` | 174 | 146 | Rewrites retired item property rows before the item loader | none | six static label arrays | `Native/LegacyItemProperties.cs` (b3) |
+| `CombatRecorderEffectHooksSink` | 166 | 144 | Records damage and heal applications for the combat recorder | CombatRecorder, CombatRecordSession, CombatRecordDamage | none | Combat recorder part (b5) |
+| `PlayerFileCheckpointSink` | 149 | 124 | Writes and restores the migration checkpoint and the craft file sequence in the BIC | `MigrationService` constant, `CraftSessionFileSequence`, `NwnCraftSessionWorld` | three static label arrays | Crafting hook (b4), labels stay in `Native` |
+| `PlayerSlotAssignmentSink` | 135 | 109 | Rotates connection slots | none | instance: rotation, checked layer | `Native` hook class (b3) |
+| `WeaponAttackAnimationSink` | 119 | 100 | The two per-frame object update hooks of the swing animation | none | none (playbacks in the hook file) | Combat part (b12) |
+| `StaleDriveAfterJumpSink` | 96 | 75 | Corrects stale drive paths after a teleport | none | instance: watches | `Native` hook class (b3) |
+| `ProgFxCoatEffectHooksSink` | 80 | 57 | Queues coat tint refreshes on visual effects and petrify | ProgFxCoat, TintMapApply | none | Companions hook (b4) |
+| `NeckAppearanceSerializationSink` | 61 | 44 | Projects neck, shoulder and part-skin models into the sent appearance | the Companions model renderers (static) | none | Companions hook, static (b4) |
+| `PlayerListNamePrivacySink` | 51 | 35 | Sends player-list additions per observer | none | none | `Native/PlayerListNamePrivacy.cs` (b3) |
+| `PlayerCreationSink` | 49 | 35 | Records an accepted new character for initial setup | DB (`Entity.Player`) | none | Foundation hook (b4) |
+| `ChatPortraitSpeakersSink` | 29 | 13 | Records each chat line's speaker for portrait tells | ChatPortraitTells | none | Social hook (b4) |
+| `QuickbarFeatLoadingSink` | 22 | 10 | Applies quick cast preferences after the quickbar loads | QuickCast | none | Abilities hook (b4) |
+| `SavedPlayerInventorySink` | 17 | 8 | Keeps saved item stacks apart while a player file loads | none | none | `Native/SavedPlayerInventory.cs` (b3) |
+| `GetDamageRollSink` | 14 | 0 | Forwards to `Native.GetDamageRoll.ResolveWeaponDamage` | - | - | forwards to `CombatWeaponDamageRollService` (b10) |
+| `ResolveAttackRollSink` | 14 | 0 | Forwards to `Native.ResolveAttackRoll.ResolveWeaponRoll` | - | - | forwards to `CombatAttackRollService` (b9) |
+| `NativeSinkFactory` | 35 | - | Creates the set (not measured) | - | - | deleted; the set is built in Composition (b2) |
+
+**Sink work to move for the guard to reach zero: 2,194 lines.** By home: Combat 1,123 (attack action 879, recorder 144, swing animation 100);
+`Native` 563 (Vitality 190, legacy item properties 146, slots 109, stale drive 75, player list 35, saved inventory 8); UI 225; Crafting 124;
+Companions 101; Foundation 35; Social 13; Abilities 10.
+
+### Native
+
+Kinds: **install** (the `[NWNEventHandler]` that enables the hook, `[BootPhase(NativeHook)]`), **logic** (game rules that name domain types),
+**glue** (engine data access, engine constants, pure geometry or packet code that names no domain type), **data**.
+
+| File | Lines | Kind | Domain names (upward lines) | Static state | Outcome |
+|---|---:|---|---|---|---|
+| `ResolveAttackRoll.cs` | 254 | install, logic, glue | Character, Combat, Foundation (3); `UsePerkFeat` | - | logic to the attack roll parts (b9); install, the attack result constants (now `internal`) and `IsSuccessfulAttackResult` stay |
+| `AttackRollAccuracy.cs` | 191 | logic | Character, Combat, Foundation, Items (4); `UsePerkFeat` | - | accuracy and defense parts (b9); deleted |
+| `AttackRollCritical.cs` | 133 | logic | Character, Combat, Foundation (3); `UsePerkFeat` | - | critical and critical rate parts (b9); deleted |
+| `AttackRollDefense.cs` | 85 | logic | Character, Combat, Foundation (3); `UsePerkFeat` | - | defense part (b9); deleted |
+| `AttackRollFeedback.cs` | 80 | logic | Character, Combat, Foundation (3); `UsePerkFeat` | - | feedback part (b9); deleted |
+| `AttackRollSettlement.cs` | 84 | logic | Character, Combat, Foundation (3); `UsePerkFeat`, `EmbattledStatusEffect` | - | settlement part (b9); deleted |
+| `GetDamageRoll.cs` | 400 | install, logic | Character, Combat, Foundation (3); `UsePerkFeat` | - | damage roll, target and force conversion parts (b10); install stays |
+| `DamageRollCreature.cs` | 151 | logic | Combat, Foundation (2) | - | creature damage, stats and mitigation parts (b11); deleted |
+| `DamageRollHitEffects.cs` | 96 | logic | Combat, Foundation (2) | - | hit effects part (b11); deleted |
+| `DamageRollMitigation.cs` | 109 | logic | Combat, Foundation (2) | - | mitigation part (b11), `ResolveDamagePower` to the attack weapon part (b14); deleted |
+| `DamageRollWeapon.cs` | 148 | logic | Character, Combat, Foundation, Items (4) | - | stats part (b11); deleted |
+| `WeaponDamageProfile.cs` | 20 | data | Foundation (1) | - | `Domain/Combat/WeaponDamageProfile.cs`, public (b11) |
+| `OnAIActionAttackObject.cs` | 266 | install, logic, glue | Combat (1) | 2 tables | tables, movement plan and leash cancel to the movement part (b7); install, engine constants, records and engine geometry stay (about 130 lines) |
+| `AttackSwing.cs` | 22 | data | Foundation (1) | - | `Domain/Combat/AttackSwing.cs`, public (b7) |
+| `WeaponAttackCycle.cs` | 186 | logic | Abilities, Character, Combat, Items (4); `UsePerkFeat` | pending hands | off-hand cycle part (b6); `GetAttackWeapon` to the attack weapon part (b14); deleted in b14 |
+| `PairedRangedAttackCycle.cs` | 235 | logic | Abilities, Character, Combat, Foundation, Items (5); `UsePerkFeat` | pending hands | off-hand cycle and paired shot parts (b6); deleted |
+| `ResolvedCombatDamage.cs` | 40 | logic | Combat, Foundation (2) | - | paired shot part as `ApplyResolvedDamage` (b6); deleted |
+| `RangedWeaponAttackContext.cs` | 76 | logic | Combat, Foundation (2) | 3 (one carried) | attack weapon part, `Roll` to `WeaponRollShot` (b14); deleted |
+| `PairedRangedPresentation.cs` | 274 | logic, glue | Character (1, `ITwinPistolPairQuery`); `PistolAnimationRemap` | 5 (3 runtime) | anchors, handlers and launches to the presentation part (b12); muzzle geometry, constants and offsets stay (about 75 lines) |
+| `WeaponAttackAnimation.cs` | 316 | install, logic, glue | Combat (1, `CombatRules`) | playbacks | playbacks, timing and the heartbeat to the swing animation part (b12); install and packet glue stay (about 215 lines) |
+| `CombatRecorderEffectHooks.cs` | 74 | install, glue | Combat (1); `TemporaryHitPointEffects` | - | the two pool reads to `CombatRecordHitPointReads` (b5); `Install` stays |
+| `AppliedEffects.cs` | 52 | glue | - | - | stays (D7) |
+| `VitalityHitPoints.cs`, `VitalityPlayerState.cs` | 26, 32 | install, glue | - | - | stay (D7); the sink body joins them as `VitalityHitPointsHook` (b3) |
+| `StaleDriveAfterJump.cs`, `StaleDriveDecision.cs`, `StaleDriveState.cs` | 87, 15, 17 | install, glue | - | - | stay; `StaleDriveAfterJumpHook` joins them (b3) |
+| `PlayerSlotAssignment.cs`, `PlayerSlotRotation.cs` | 84, 74 | install, glue | - | 1 (`HookDisabled`) | stay; `PlayerSlotAssignmentHook` joins them (b3) |
+| `LegacyItemProperties.cs` | 48 | install, glue | `SaberRecalibration` | 1 table | stays and takes the sink's conversion, about 195 lines (b3); the formula is P5-2o's |
+| `PlayerListNamePrivacy.cs` | 18 | install | - | - | stays and takes the sink's dispatch (b3) |
+| `SavedPlayerInventory.cs`, `SavedPlayerClassLayout.cs` | 52, 140 | install, glue | - | 1, 4 | stay; `CompareItem` joins (b3) |
+| `PlayerFileCheckpoint.cs` | 25 | install | - | - | stays and takes the three GFF labels and `ReadCharacterId` (b4) |
+| `ClientJsonUtf8Guard.cs`, `ClientJsonRepairReport.cs`, `UbjsonTextRepair.cs`, `Utf8TextRepair.cs` | 30, 61, 349, 107 | install, glue, data | - | 2 counters | stay (the counters are read outside the hook) |
+| `ChatPortraitSpeakers.cs`, `NeckAppearanceSerialization.cs`, `PlayerCreation.cs`, `ProgFxCoatEffectHooks.cs`, `QuickbarFeatLoading.cs` | 23, 18, 21, 22, 17 | install | - | - | stay |
+
+**Hook logic to move out of `Native/`: about 2,360 member lines** (attack roll 650, damage roll 780, cycles 390, attack action 150, presentation
+200, swing animation 100, weapon context 55, recorder reads 40). With the sink work, P5-16b moves about **4,560 lines**: Combat 3,480, `Native`
+(from the sinks) 560, UI 225, Crafting 125, Companions 100, Foundation 35, Social 15, Abilities 10.
+
+**After P5-16b, `Native/` keeps** the 18 hook files and their engine glue: 15 files are deleted (the five `AttackRoll*.cs`, the four
+`DamageRoll*.cs`, `WeaponDamageProfile.cs`, `AttackSwing.cs`, `PairedRangedAttackCycle.cs`, `ResolvedCombatDamage.cs`,
+`RangedWeaponAttackContext.cs`, `WeaponAttackCycle.cs`) and three are added (`VitalityHitPointsHook.cs`, `StaleDriveAfterJumpHook.cs`,
+`PlayerSlotAssignmentHook.cs`): 31 `.cs` files, about 2,500 lines, none of which names a domain type, uses the lookup or names content (except
+`LegacyItemProperties.cs` until P5-2o). Why each stays: hook installs must be `SWLOR.Game.Server.Native.<HookFile>` (`NativeSinkBindingTests`) and
+are `[BootPhase(NativeHook)]` handlers; the rest reads or writes engine memory, GFF fields or packets with engine constants and is used by code of
+several domains (`AppliedEffects`, the muzzle geometry, the packet projection, the attack result codes), or holds counters other code reads.
+`NativeSinks/` keeps 18 forwarding sinks of 15 to 30 lines each.
+
+## Homes
+
+All Combat parts go in `Domain/Combat/`, namespace `SWLOR.Game.Server.Domain.Combat`, each with its own interface `I<Part>`, listed in
+`ConvertedServices.json` as parts (extras) of `Combat` (sorted), except `CombatRecordDamageEffectHooksService`, a part of `CombatRecordDamage`.
+No name starts with a longer Combat service name (`CombatPoint`, `CombatRating`, `CombatRecorder`, `CombatRecordAbility`,
+`CombatDeflectionReaction`), so `UnitClassifier` counts each as a part of `Combat`, and `CombatRecordDamageEffectHooksService` as a part of
+`CombatRecordDamage`. They are `public class` (as the P5-7 parts), `unsafe` where a member takes a pointer. "Final" service counts are after every
+PR; "at birth" gives the count in the PR that adds the part.
+
+### Combat parts
+
+| Part (PR) | From | Public members (interface) | Lines | Services (final) |
+|---|---|---|---:|---|
+| `CombatAttackActionService` (b8) | the sink: `AttackObject`, `IsActiveAttackTarget`, `ApproachAttackTarget` | `int AttackObject(void* creature, void* node)` | 270 | 8: PairedRangedTraits, OrdinaryAttackTraits, CombatQueries, CombatAttackTiming, WeaponAttackEligibility, OffHandCycle, AttackMovement, AttackReady |
+| `CombatAttackMovementService` (b7) | the sink: `MoveTowardAttackTarget`, `QueueMoveToAttackTarget`; the hook file: both tables, `CreateBlockedLineMovementPlan`, `GetRangedLineRepositionDestination`, `GetRangedRepositionDirection`, `AlternateRangedRepositionDirection`, `ResolveEngineDesiredAttackRange` (static), `TryCancelAttackForCombatLeash` | `Dictionary<uint, DateTime> CreatureAttackDelays { get; }`, `Dictionary<uint, float> RangedRepositionDirections { get; }`, `TryCancelAttackForCombatLeash`, `MoveTowardAttackTarget` | 370 | 2: `ICombatLeash`, CombatAttackTiming |
+| `CombatAttackReadyService` (b8) | the sink: `ResolveReadyAttack` | `int ResolveReadyAttack(...)` | 160 | 9: AttackMovement, TwinPistolEquipment, PairedRangedTraits, OrdinaryAttackTraits, Skill, AttackSwing, AttackRound, SwingAnimation (b12), AttackWeapon (b14); 7 at birth |
+| `CombatAttackRoundService` (b7) | the sink: `ProcessUnpausedCombatRound`, `ProcessPendingAction`, `ResolvePendingAttack` | `int ProcessUnpausedCombatRound(...)` | 250 | 3: AttackMovement, CombatAttackTiming, AttackSwing |
+| `CombatAttackSwingService` (b7) | the sink: `CalculateAttackSwing`, `ResolveSwing` | `AttackSwing CalculateAttackSwing(...)`, `void ResolveSwing(...)` | 180 | 4: StatusEffectCombatEvent, CombatAttackTiming, OffHandCycle, SwingAnimation (b12); 3 at birth |
+| `CombatOffHandCycleService` (b6) | `WeaponAttackCycle` except `GetAttackWeapon`; `PairedRangedAttackCycle` except `ResolveCompanion` | `ResolveDualWield`, `CancelPendingHand`, `Resolve`, `HasPendingCompanion`, `Cancel`, `ForgetDestroyed`; static `PrepareDualWieldAttacks`, `CompanionDelaySeconds` | 340 | 10: StatusEffectCombatEvent, PowerGloveEquipment, CombatPoint, Skill, `ILeadershipWeaponHitRecording`, Loot, TwinPistolEquipment, PairedRangedShot, SwingAnimation (b12), PairedRangedPresentation (b12); 8 at birth |
+| `CombatPairedRangedShotService` (b6) | `PairedRangedAttackCycle.ResolveCompanion`; `ResolvedCombatDamage.Apply` as private `ApplyResolvedDamage` | `void ResolveCompanion(CNWSCreature creature, CNWSObject target, WeaponShotProfile profile)` | 130 | 9: AttackWeapon (b14), AttackRoll (b9), WeaponDamageRoll (b10), PairedRangedPresentation (b12), `ILeadershipWeaponHitRecording`, Loot, CombatRecorder, CombatPoint, TwinPistolMastery; 5 at birth |
+| `CombatPairedRangedPresentationService` (b12) | `PairedRangedPresentation`: the three anchor tables, `Prepare`, `GetLaunchCount`, `ReleaseAllForReload`, `Release`, `Park`, `MoveIfNeeded`, `VisualScale`, `ParkSettledActors`, `StartParking`, `OnCompanionLaunch`, `OnAbilityWeaponLaunch`, `OnLaunch`, `Launch`, `DestroyAnchors`, the handlers, the two private constants | `Prepare`, `GetLaunchCount`, `Release`, `Park`, `OnCompanionLaunch`, `OnAbilityWeaponLaunch`, `ReleaseFor`; handlers and the reload hook on the instance | 210 | 1: TwinPistolEquipment |
+| `CombatSwingAnimationService` (b12) | `WeaponAttackAnimation`: playbacks, `Playback`, `CalculateSwingDuration` (static), `Capture`, `Cancel`, `CompleteOffHand`, `IsPlaying`, `TryGetPlayback`, `ObserverStage`, `NeedsAnimationUpdate`, `ClearInactive` (heartbeat); the sink: `ComputeUpdate`, `WriteUpdate`, `WriteObjectUpdate` | `Capture`, `Cancel`, `CompleteOffHand`, `IsPlaying`, `NeedsAnimationUpdate`, `ComputeUpdate`, `WriteUpdate` | 260 | 0 |
+| `CombatAttackWeaponService` (b14) | `RangedWeaponAttackContext` (all, `Roll` aside); `WeaponAttackCycle.GetAttackWeapon` and `OffHandAttackType`; `ResolveDamagePower` from the mitigation part | `SelectProfile`, `GetProfile`, `IsSimulated`, `GetWeapon`, `BeginRoll`, `GetRoll`, `Clear`, `GetAttackWeapon`, `ResolveDamagePower` | 140 | 1: PowerGloveEquipment |
+| `CombatForceConversionStanceService` (b10) | `GetDamageRoll`: `PrepareForceConversionStanceAttack`, `SettleForceConversionStanceAttack`, `ApplyForceConversionStance`, the two local-variable constants | the three, public | 75 | 1: Stat |
+| `CombatAttackRollService` (b9) | `ResolveAttackRoll.ResolveWeaponRoll` | `void ResolveWeaponRoll(void* thisPtr, void* pTarget)` | 120 | 9: AttackWeapon (b14), WeaponAttackEligibility, Skill, ForceConversionStance (b10), CombatQueries, MeleeTechnique, PairedRangedTraits, StatusEffectCombatEvent, CreatureAttackRoll; 7 at birth |
+| `CombatCreatureAttackRollService` (b9) | `ResolveAttackRoll.ResolveCreatureTargetRoll` (cut: the hit and miss branch goes to the settlement part) | `void ResolveCreatureTargetRoll(...)` | 95 | 8: AttackAccuracy, AttackDefense, AttackSettlement, AttackFeedback, CombatQueries, CombatRateModifiers, CombatAbilityHit, CombatDamageReflection |
+| `CombatAttackAccuracyService` (b9) | `AttackRollAccuracy`: `GetAttackerAccuracy`, `GetAccuracyModifiers`, `CalculateRangeModifiers`, the constants | `GetAttackerAccuracy`, `GetAccuracyModifiers` | 140 | 7: CombatQueries, AttackWeapon (b14), CombatRating, Stat, MeleeTechnique, CombatDamageModifiers, Item; 6 at birth |
+| `CombatAttackDefenseService` (b9) | `AttackRollDefense` (all); `AttackRollAccuracy.GetHitChanceModifier` | `GetDefenderEvasion`, `GetHitChanceModifier`, `CheckDeflection` | 110 | 8: CombatRating, CombatRateModifiers, CombatDamageTaken, CombatDeflectionReaction, AttackFeedback, CombatSuppression, CombatAbilityHitAdjustment, CombatQueuedAbilityBonus |
+| `CombatAttackCriticalService` (b9) | `AttackRollCritical.ResolveHitResult` | `ResolveHitResult` | 85 | 8: CombatAbilityBonus, CombatAttackTiming, CombatQueuedAbilityBonus, CombatRateModifiers, CombatDamageModifiers, TemporaryStatModifier, PlayerName, AttackCriticalRate |
+| `CombatAttackCriticalRateService` (b9) | `AttackRollCritical`: `CalculateCriticalRateModifier`, `GetCriticalSkillRank` | both, public | 65 | 5: Stat, CombatDamageModifiers, CombatAbilityHitAdjustment, Skill, DB |
+| `CombatAttackSettlementService` (b9) | `AttackRollSettlement.SettleAttackRoll`; the new `ApplyRollResult` (cut) | `SettleAttackRoll`, `ApplyRollResult` | 120 | 8: CombatDamageTakenEffects, CombatRecorder, ForceConversionStance (b10), CombatQueuedAbilityBonus, PairedRangedTraits, StatusEffectCombatEvent, AttackCritical, CombatActivity; 7 at birth |
+| `CombatAttackFeedbackService` (b9) | `AttackRollFeedback` (all) | `SendAttackFeedback`, `BuildDeflectionFeedback` | 70 | 2: CombatFeedback, PlayerName |
+| `CombatWeaponDamageRollService` (b10) | `GetDamageRoll`: `ResolveWeaponDamage`, `LogAttackInfo`, `GetFallbackAttackWeapon`, `GetCreatureNaturalWeapon`, `LogDamageCalculation`, `IsLandedAttackOnDamageableTarget`, the attribute constants | `int ResolveWeaponDamage(void* thisPtr, void* pTarget, int bOffHand, int bCritical, int bSneakAttack = 0, int bDeathAttack = 0, int bForceMax = 0, Action<Action> convertedDamageScheduler = null, Action<Action<int>> weaponImpactScheduler = null, Action<Func<int>> damageTakenResolverCapture = null)` | 185 | 9: AttackWeapon (b14), WeaponAttackEligibility, WeaponDamageStats (b11), Skill, ForceConversionStance, CombatRating, CombatPoint, WeaponDamageTarget, WeaponHitEffects (b11); 6 at birth |
+| `CombatWeaponDamageTargetService` (b10) | `GetDamageRoll`: `ProcessDamage`, `ApplyNonCreatureOrdinaryAttackDamage` (static), `AddDamageToAttackData`, `CalculateTargetSpecificDamage` | `ProcessDamage`; static `ApplyNonCreatureOrdinaryAttackDamage` | 140 | 7: CombatAutoAttackEffects, AttackWeapon (b14), Stat, StatusEffectCombatEvent, CombatDamageReflection, CreatureWeaponDamage (b11), CombatDamageRoll; 5 at birth |
+| `CombatWeaponDamageStatsService` (b11) | `DamageRollWeapon` (all); the new `CalculateAttackDamage` (cut B) | `ExtractWeaponDamageProfile`, `GetWeaponDamageAbilityType`, `GetWeaponDeltaCap`, `ApplyCombatModeBonus`, `ApplyMightModifierDamageBonus`, `CalculateAttackDamage` | 165 | 7: CombatQueries, CombatRating, Stat, Item, CombatAbilityBonus, CombatHitEffects, MeleeTechnique |
+| `CombatCreatureWeaponDamageService` (b11) | `DamageRollCreature.CalculateCreatureDamage` with cuts D, B and T | `CalculateCreatureDamage` | 110 | 8: WeaponDamageMitigation, WeaponDamageStats, MeleeTechnique, CombatDamageModifiers, CombatFeedback, CombatQueuedAbilityBonus, CombatAutoAttackEffects, AttackWeapon (b14); 7 at birth |
+| `CombatWeaponDamageMitigationService` (b11) | `DamageRollMitigation` (all; `ResolveDamagePower` leaves in b14); the new `ResolveCreatureDefense` (cut D) and `ApplyCreatureDamageTail` (cut T, with `ElectricalDroidMultiplier`) | `CaptureDamageTakenResolution`, `ApplyCreatureDamageTaken`, `ResolveCreatureDefense`, `ApplyCreatureDamageTail` | 150 | 9: CombatGuardedHit, CombatDamageTakenEffects, CombatDamageTaken, CombatAbilityBonus, CombatDamageReflection, Resistance, CombatRating, CombatDamageModifiers, AttackWeapon (b14, in place of PowerGloveEquipment) |
+| `CombatWeaponHitEffectsService` (b11) | `DamageRollHitEffects` (all) | `CompleteShot`, `ApplyLandedHitEffects` | 95 | 10: PairedRangedTraits, OrdinaryAttackTraits, TwinPistolMastery, CombatPoint, CombatResources, CombatFeedback, CombatCriticalHitEffects, CombatRecorder, CombatHitEffects, AttackWeapon (b14); 9 at birth |
+| `CombatRecordDamageEffectHooksService` (b5, part of `CombatRecordDamage`) | the sink: `ApplyDamage`, `ApplyHeal`, `LogFailure` | `ApplyDamage`, `ApplyHeal` | 170 | 3: CombatRecorder, `ICombatRecordSession`, CombatRecordDamage |
+
+Service names are the `GameServices` property names; the injected type is the property's type (`ICombatLeash` for the leash, the new port for
+`AbilityAura`). Parts named here by their short name are the `Combat<Name>Service` parts of this table.
+
+**Other new Combat types.** `ILeadershipWeaponHitRecording` (b6, `Domain/Combat/`): `void RecordLeadershipWeaponHit(uint player, uint target);`
+`IAbilityAuraService` extends it (the member moves to the port; `AbilityAuraService` is unchanged) and `ServiceRegistrations` aliases it
+(`services.AddSingleton<ILeadershipWeaponHitRecording>(provider => provider.GetRequiredService<IAbilityAuraService>())`, the form of the
+`IDisplayNameLookup` line). `CombatRecordHitPointReads` (b5, static): `GetHitPointsExcludingTemporary`, both `CaptureTemporaryHitPointPools` and
+`EngineTemporaryHitPointsEffectType`, the pure native reads of `CombatRecorderEffectHooks`. `AttackSwing` (b7), `WeaponDamageProfile` (b11) and
+`WeaponRollShot` (b14, the former `RangedWeaponAttackContext.Roll`) become public types of their own files (a public interface may not take an
+internal type).
+
+### Hooks outside Combat
+
+| Hook (PR) | File | Kind | Members | Services |
+|---|---|---|---|---|
+| `VitalityHitPointsHook` (b3) | `Native/VitalityHitPointsHook.cs` | `public sealed unsafe class`, registered as itself | all sink members and its three tables | none |
+| `StaleDriveAfterJumpHook` (b3) | `Native/StaleDriveAfterJumpHook.cs` | same | `JumpToPoint`, `AddDriveAction`, the watches | none |
+| `PlayerSlotAssignmentHook` (b3) | `Native/PlayerSlotAssignmentHook.cs` | same | `SetSlidingWindow`, `HoldBackSlotsBefore`, `Release`, `Disable`, the rotation and checked layer | none |
+| `LegacyItemProperties` (b3) | `Native/LegacyItemProperties.cs` | static, existing | the sink's `LoadItem` and its helpers, constants and labels | none |
+| `PlayerListNamePrivacy` (b3) | `Native/PlayerListNamePrivacy.cs` | static, existing | `SendPlayerListAdd`, `Dispatch`, the three recipient constants | none |
+| `SavedPlayerInventory` (b3) | `Native/SavedPlayerInventory.cs` | static, existing | `CompareItem` | none |
+| `ChatPortraitSpeakersHook` (b4) | `Domain/Social/` with `IChatPortraitSpeakersHook` | instance | `Send` | ChatPortraitTells |
+| `ClientJsonUtf8GuardHook` (b4) | `Domain/UI/` with `IClientJsonUtf8GuardHook` | instance | `HandleNuiEvent`, `ReadJson` and every private member, the four state fields | PlayerName |
+| `NeckAppearanceSerializationHook` (b4) | `Domain/Companions/` | static | `Write` | none (the renderers are static) |
+| `ProgFxCoatEffectHook` (b4) | `Domain/Companions/` with `IProgFxCoatEffectHook` | instance | the four hooks, `QueueVisualEffect`, `QueueCreature`, `LogFailure` | ProgFxCoat, TintMapApply |
+| `PlayerCreationHook` (b4) | `Domain/Foundation/` with `IPlayerCreationHook` | instance | `Validate`; `RecordValidatedCreation` stays `internal static` | DB |
+| `PlayerFileCheckpointHook` (b4) | `Domain/Crafting/Minigame/` | static | `Save`, `Load`, `ReadStats`, `RestoreCheckpoint` | none; the three GFF labels, `CharacterIdFieldName` and `ReadCharacterId` stay in `Native/PlayerFileCheckpoint.cs` as `internal static` (a static array in `Domain` breaks the static-state rule) |
+| `QuickbarFeatLoadingHook` (b4) | `Domain/Abilities/` with `IQuickbarFeatLoadingHook` | instance | `LoadQuickButtons` | QuickCast |
+
+Why these homes (D3): the chat portrait, coat, neck, creation and quickbar hooks sit in the domain of the one service or helper they call. The
+client JSON guard is about NUI messages, which UI owns, and UI sits above `PlayerName` (Character), the only domain type it names. The file
+checkpoint belongs to the character file (Foundation) but names the craft session types, so it goes to the lowest domain at or above them,
+Crafting, beside `CraftSessionFileSequence` (the craft login handler already moved there, `HandlerRenames.txt` line 420). The `Native` hook
+classes are registered as their sealed types, so the per-frame Vitality hooks call them without an interface dispatch.
+
+## Dependencies
+
+Checked against the order (bottom to top: Platform, Foundation, Character, UI, Gameplay, Items, Administration, Combat, Abilities, Creatures,
+Crafting, World, Companions, Quests, Space, Economy, Social; content above all logic).
+
+| New or moved | Target | Uses (highest) | Callers (lowest) |
+|---|---|---|---|
+| The 26 Combat parts, the port, `CombatRecordHitPointReads`, the three data types | Combat | Combat (Items for `Item` and `Loot`; Character; Foundation; Platform) | the sinks (wiring), Abilities (`TwinPistolAbilityService`), content and engine tests through `GameServices` |
+| `VitalityHitPointsHook`, `StaleDriveAfterJumpHook`, `PlayerSlotAssignmentHook`, the static additions | Platform | Platform (`Core`, NWN API, `SWLOR.Game.NativeHooks`) | the sinks |
+| `ChatPortraitSpeakersHook` | Social | Social | the sink |
+| `ClientJsonUtf8GuardHook` | UI | Character (`PlayerName`), Platform | the sink |
+| `NeckAppearanceSerializationHook`, `ProgFxCoatEffectHook` | Companions | Companions | the sinks |
+| `PlayerCreationHook` | Foundation | Foundation | the sink |
+| `PlayerFileCheckpointHook` | Crafting | Crafting, Foundation, Platform | the sink |
+| `QuickbarFeatLoadingHook` | Abilities | Abilities | the sink |
+
+**Part graph (no cycle).** Bottom to top: AttackWeapon, ForceConversionStance, SwingAnimation, AttackFeedback, AttackCriticalRate,
+PairedRangedPresentation, WeaponDamageStats, AttackMovement; then AttackAccuracy, AttackDefense (on Feedback), AttackCritical (on CriticalRate),
+WeaponDamageMitigation, WeaponHitEffects; AttackSettlement (on Critical), CreatureWeaponDamage (on Mitigation, Stats); CreatureAttackRoll,
+WeaponDamageTarget (on CreatureWeaponDamage); AttackRoll, WeaponDamageRoll; PairedRangedShot; OffHandCycle; AttackSwing; AttackRound; AttackReady;
+AttackAction. `CombatRecordDamageEffectHooksService` sits on the recorder, the session core and `CombatRecordDamageService`, none of which takes it.
+`TwinPistolAbilityService` takes OffHandCycle and PairedRangedPresentation; nothing below it takes `TwinPistolAbilityService`.
+`AbilityAuraService` takes Status, Party, Stat and `CombatPoint` services and none of the parts, so the port adds no construction cycle.
+
+**Upward edges.** `UpwardEdges.txt` loses all 51 `Native/` lines (123 members) and gains none: the leash goes through `ICombatLeash`
+(`hook: Native -> Creatures`), the aura through the port (`hook: Native -> Abilities`), and everything else the parts name is Combat or below.
+`DomainCycles.txt` loses `Abilities <-> Platform` (b6), `Items <-> Platform` (b11), `Combat <-> Platform` and `Foundation <-> Platform` (b14):
+their `Platform -> X` halves came only from `Native/`. `Character <-> Platform` stays (`ApplicationSettings`, P5-1h's line).
+
+## How a hook body reaches its code
+
+- **Thread.** Hooks run on the engine thread inside the engine call that NWNX intercepted. Nothing about that changes: the trampoline still reads
+  its sink from its `volatile` static field and calls it; the sink now makes one more interface or direct call to its handler. Bodies that wrapped
+  their work in `ServerManager.Executor.ExecuteInScriptContext` keep the wrap at the same place, now inside the handler.
+- **Services.** The container builds every sink with its handler (D2), and every handler and part takes its services through its constructor
+  (D10). On the attack path that replaces about 220 lookups (170 in `Native/`, 50 in `NativeSinks/`) and about 70 static calls between the moved
+  pieces with injected fields. The lambdas and local functions that used static services now capture `this` in the closure object they already
+  allocate, so no allocation is added.
+- **Hot reload.** The trampolines (`SWLOR.Game.NativeHooks`, never reloaded) hold only the current set in their volatile fields, the engine
+  functions' pointers and two thread-static data scopes (`VitalityRecalculation.Current`, `PlayerFileLoadDepth`), as today. The sinks, their
+  handlers and every service they reach belong to the generation's container and are released when `GameGeneration.DisposeAsync` unbinds the set,
+  so nothing a reload replaces is captured outside the generation; `RealBuildReloadTests` (25 reloads, zero retained contexts) and the reload check
+  prove it per PR. State that moves keeps its lifetime (D11): the attack tables, pending hands, playbacks and anchors were statics that died with
+  their build and are now singletons that die with it; `_nextRoll` stays carried under its old key.
+- **Later items.** P5-12 has no `Native/` or `NativeSinks/` file left to convert. P5-14 deletes the four `GameServices` properties of D10 when
+  `TwinPistolCombatLifecycle` and `PistolAnimationRemap` (content waves) and the engine tests (the runner's factory) take the parts through their
+  constructors. P5-16's `UsePerkFeat` split rewrites the `UsePerkFeat.X` call sites in the parts (11 part files after b10: attack roll,
+  accuracy, defense, critical, settlement, feedback, force conversion, damage target, off-hand cycle, shot, action).
+
+## Named rewrites
+
+Every difference the token comparison may report, by PR. Anything else is a defect.
+
+- **Everywhere:** the receiver of a service call (`GameServices.Stat.X`, or `Stat.X` under `using static GameServices`) becomes the injected field
+  (`_stat.X`); field names follow the P5-7 parts (`_queries`, `_rateModifiers`, `_attackTiming`, ...) or, for a new one, the property name in camel
+  case without a leading `Combat`. A call into a moved static class becomes a call on its part (`AttackRollAccuracy.GetAttackerAccuracy(` ->
+  `_accuracy.GetAttackerAccuracy(`); a call to a member that moved into the same class loses its receiver. `static` is dropped from a member that
+  reads instance state or a field; `private` or `internal` becomes `public` where another part or the sink calls the member. The
+  `using static SWLOR.Game.Server.Composition.GameServices;` line goes from every moved file.
+- **b3:** none beyond moving members between classes (`LegacyItemProperties.ConvertedVariable` and `TryGetLegacyDamageBonus` keep their qualified
+  text inside their own class).
+- **b4:** `PlayerFileCheckpoint`'s three labels, `CharacterIdFieldName` and `ReadCharacterId` move into `Native/PlayerFileCheckpoint.cs` as
+  `internal static`; the Crafting hook reads them through `using static SWLOR.Game.Server.Native.PlayerFileCheckpoint` (same text).
+- **b5:** `CombatRecorderEffectHooks.CaptureTemporaryHitPointPools(` and `.GetHitPointsExcludingTemporary(` -> `CombatRecordHitPointReads.` (in the
+  part and in `CombatRecordDamageService`, two sites).
+- **b6:** `ResolvedCombatDamage.Apply(` -> `ApplyResolvedDamage(` (one site and the declaration); `ResolveCompanion(` in `Finish` ->
+  `_pairedRangedShot.ResolveCompanion(`; `GameServices.AbilityAura.` -> `_abilityAura.` typed as the port. Callers: the sink's
+  `WeaponAttackCycle.ResolveDualWield`, `.CancelPendingHand` and `PairedRangedAttackCycle.Resolve`, `.Cancel` -> `_offHandCycle.`;
+  `WeaponAttackCycle.PrepareDualWieldAttacks(` -> `CombatOffHandCycleService.PrepareDualWieldAttacks(`; `TwinPistolAbilityService`'s two seam bodies;
+  `TwinPistolCombatLifecycle`'s three calls -> `CombatOffHandCycle.` (the new property under its existing `using static`).
+- **b7:** `ContinueAttackAction` moves from the sink into `Native/OnAIActionAttackObject.cs` beside the `ACTION_*` constants (`internal const`, its
+  comment kept), so every part reads it unchanged. Outside the movement part, `_creatureAttackDelays.` -> `_movement.CreatureAttackDelays.` and
+  `_rangedRepositionDirections.` -> `_movement.RangedRepositionDirections.` (inside it the fields keep their names and the properties return them).
+  `AI.TryStartCombatLeashEvade(` -> `_leash.TryStartCombatLeashEvade(`. The sink's calls into moved members -> `_movement.`, `_round.`, `_swing.`;
+  `ResolveEngineDesiredAttackRange(` stays bare through `using static SWLOR.Game.Server.Domain.Combat.CombatAttackMovementService`.
+- **b8:** `ResolveReadyAttack(` in `AttackObject` -> `_ready.ResolveReadyAttack(`; the sink forwards.
+- **b9:** `DefaultMissedBy`, `DefaultToHitMod` and `DefaultToHitRoll` become `internal` in `Native/ResolveAttackRoll.cs`; the parts read them and
+  the `AttackResult*` constants through `using static SWLOR.Game.Server.Native.ResolveAttackRoll` as today. **Cut:** in `ResolveCreatureTargetRoll`
+  the `// Hit` and `// Miss` blocks (the `if (isHit) { ... } else { ... }` statement, 28 lines) move unchanged into
+  `CombatAttackSettlementService.ApplyRollResult(CNWSCreature attacker, CNWSCreature defender, CNWSCreatureStats attackerStats,
+  CNWSCombatAttackData pAttackData, CNWSItem weapon, SkillType weaponSkillType, int autoAttackCycleCriticalRate, bool isHit,
+  bool accuracyEvasionMiss, bool deflected)`, called at the same place. `PairedRangedShot`'s `ResolveAttackRoll.ResolveWeaponRoll(` ->
+  `_attackRoll.ResolveWeaponRoll(`; the sink -> `_attackRoll.ResolveWeaponRoll(thisPtr, pTarget)`.
+- **b10:** `GetDamageRoll.PrepareForceConversionStanceAttack(` (attack roll) and `.SettleForceConversionStanceAttack(` (settlement) ->
+  `_forceConversion.`; `ApplyForceConversionStance(` -> `_forceConversion.ApplyForceConversionStance(`; `ProcessDamage(` -> `_damageTarget.`;
+  `PairedRangedShot`'s `GetDamageRoll.ResolveWeaponDamage(` -> `_weaponDamageRoll.`; the sink forwards its seven parameters.
+- **b11:** the remaining `DamageRollWeapon.`, `DamageRollCreature.`, `DamageRollMitigation.`, `DamageRollHitEffects.` receivers -> the parts.
+  **Cut D:** lines 29-42 of `CalculateCreatureDamage` (from `var defenderAbility` to `ApplyRangedAttackDefenseIgnore`) become
+  `int ResolveCreatureDefense(CNWSCreature attacker, CNWSCreature target, CombatDamageType damageType, int bOffHand, SkillType skillType,
+  out int defenderStat, out byte damagePower)` on the mitigation part. **Cut B:** lines 46-61 (`guardedHitBonuses` to `attackDamage`) become
+  `int CalculateAttackDamage(CNWSCreature attacker, CNWSCreature target, WeaponDamageProfile damageProfile, SkillType skillType,
+  bool isLandedAttack, out <the type ConsumeNextAttackGuardedHitAutoAttackBonuses returns> guardedHitBonuses)` on the stats part.
+  **Cut T:** lines 119-148 (from the Saber Ward comment to the final `return`) become `int ApplyCreatureDamageTail(CNWSCreature attacker,
+  CNWSCreature target, CombatDamageType damageType, int damage, int targetStatusDamageAdjustment, Action<Action> convertedDamageScheduler,
+  Action<Func<int>> damageTakenResolverCapture, uint damageFlags, byte damagePower, uint attackType, bool isLandedAttack,
+  <the same type> guardedHitBonuses)` on the mitigation part, with `ElectricalDroidMultiplier`; the body keeps its text
+  (`guardedHitBonuses.EnmityBonus`, `ref damage` on its own parameter, both returns). The creature part ends with
+  `return _mitigation.ApplyCreatureDamageTail(...)`. Each cut is a contiguous run, so every call keeps its order and every draw its place.
+  `WeaponDamageProfile` becomes `public`.
+- **b12:** `WeaponAttackAnimation.Capture`, `.Cancel`, `.CompleteOffHand`, `.IsPlaying` -> `_swingAnimation.`;
+  `WeaponAttackAnimation.CalculateSwingDuration(` -> `CombatSwingAnimationService.CalculateSwingDuration(`; the members that stay in `Native/`
+  (`HasQueuedAttack`, `Roll`, `TransitionDuration`, `WithSwingVariant`, ...) keep their text. `PairedRangedPresentation.Park`,
+  `.OnCompanionLaunch`, `.OnAbilityWeaponLaunch`, `.Prepare`, `.Release` -> the presentation part; the pure geometry stays
+  `PairedRangedPresentation.` (Native) and reads bare in the part through `using static`. Content (`PistolAnimationRemap` two sites,
+  `TwinPistolCombatLifecycle` one) -> `CombatPairedRangedPresentation.`; `TwinPistolAbilityService`'s third seam.
+- **b14:** `RangedWeaponAttackContext.X(` -> `_attackWeapon.X(` in every part and `CombatAttackWeapon.` in `TwinPistolCombatLifecycle` (three
+  sites); `WeaponAttackCycle.GetAttackWeapon(` -> `_attackWeapon.GetAttackWeapon(`; `ResolveDamagePower(` in the mitigation part ->
+  `_attackWeapon.ResolveDamagePower(`, and inside it `RangedWeaponAttackContext.IsSimulated(` -> `IsSimulated(`. The type
+  `RangedWeaponAttackContext.Roll` -> `WeaponRollShot` in every signature and local; `Id { get; } = Interlocked.Increment(ref _nextRoll)` ->
+  `Id { get; init; }` and `BeginRoll` sets `Id = Interlocked.Increment(ref _nextRoll)` first in its initializer (the same increment per roll);
+  `Scope` takes the `_weapons` dictionary as its first constructor parameter. `_nextRoll` gets
+  `[ReloadCarriedFrom("SWLOR.Game.Server.Native.RangedWeaponAttackContext", "_nextRoll")]`.
+
+## Tests
+
+- **Source readers.** 16 test files read the hook code by path or through `NativeCombatSource` (`CombatDamageTests` 17 reads,
+  `GeneratedWeaponPerkBehaviorTests` 8, `ForceConversionStanceTests` 6, `CrossSkillPerkInteractionSafetyTests` 4, `CombatAttackDelayTests` 3,
+  `LightsaberPerkBehaviorTests` 3, `AIModelTests` 2, `BareHandedAttackSkillTests` 2, `PlayerMessageAuditTests` 2, `WeaponDeflectionTests`,
+  `EnmityTests`, `LeadershipCombatUpgradeTests`, `ForceLightGuardianTests`, `RifleSuppressionFeedbackTests`, `DestroyedOwnerCleanupTests`,
+  `CraftFileSequenceReaderTests`), plus `ClockSeamSourceGuardTests` by file list. **P5-16b1** makes
+  `NativeCombatSource` find a member wherever it lives (the `Native/` file, the sink, or the part this map names, in reading order) and drop the
+  receivers that the moves change: a moved static class's name, a `GameServices` property name (`GameServices.X.` or `X.`), and an injected field
+  of the same file. It rewrites every needle to that receiver-free form and shows each still matches at the base, and points
+  `ForceConversionStanceTests`' Roslyn matches at member names. It also adds a `HookParts` set to `CombatParts` (EngineTests framework) with the 26
+  part names: `CombatParts.IsPartTypeName` and so `CombatSource` and `CombatMembers` exclude them, so the combined Combat source the P5-7 tests read
+  does not change. No later PR edits a needle.
+- **Unit tests that call moved members.** `CombatDamageTests` (`ApplyNonCreatureOrdinaryAttackDamage`, b10), `WeaponImpactProfileTests` (the
+  context, b14, on an instance), `TwinPistolPresentationTests` (`CompanionDelaySeconds` b6; the pure geometry stays), `WeaponAttackAnimationTests`
+  (`CalculateSwingDuration` b12; the rest stays), `NativeSinkBehaviorTests` (each sink built with its handler, b3 to b5), `PlayerMigrationTests`
+  (`RecordValidatedCreation` on `PlayerCreationHook`, b4), `PlayerListNamePrivacyTests` (`Dispatch` on `PlayerListNamePrivacy`, b3),
+  `PairedRangedPresentationReloadTests` (b12), `TwinPistolAbility*` doubles (b6, b12), `NativeSinkBindingTests` and `GameGenerationTests` (b2).
+- **Engine tests that call moved members** move to the `GameServices` properties of D10: 18 files, 75 sites (`DualWield` 15,
+  `TwinPistolPresentation` 10, `TwinPistolPvpBalance` 10, `TwinPistolCrossSkill` 8, `PowerGlovePair` 5, the rest 1 to 3), each in the PR that
+  moves the member. The pure members that stay in `Native/` (`HasQueuedAttack`, `ReadAnimationReplacements`, the muzzle geometry, ...) keep their
+  call text.
+- **New tests.** b1: the reader's own tests (a member is found in each of its possible homes; each rewrite is shown). b2: the set is built from
+  the container, a new set per container, bound after the container and before any handler is registered, unbound on dispose. b13: the guard and
+  its fixture (a working member fails it). Each part with a pure static member keeps its existing tests.
+- **Coverage.** Under D12 the moved files count in `Native hooks`; each PR runs `check_coverage.py` and records the `Native hooks`, `Native` and
+  `NativeSinks` figures. No `Domain/` floor changes.
+
+**Per PR** (build once with `-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly`, then `dotnet test <project> --no-build --filter`):
+
+- **Unit filters** (`FullyQualifiedName~`), always: `NativeSink`, `NativeHook`, `NativeCombatSource`, `CombatSource`, `ConvertedService`,
+  `LazyDependencyCycle`, `ScriptHandlerOrder`, `BootHandlerClassification`, `PlayerSessionClassification`, `ReloadCarryHistory`,
+  `ReloadStateCarrier`, `ReloadAdoption`, `ReloadDigest`, `ClockSeamSourceGuard`, `PlayerMessageAudit`; `SWLOR.Architecture.Tests` with the
+  baselines regenerated (`SWLOR_UPDATE_SNAPSHOTS=1`, every changed line explained); `SWLOR.Game.Server.CharacterizationTests` with no expectation
+  changed. Per PR as well: b1 every reader file above; b2 `GameGeneration`, `ServerBootstrapper`, `CompositionRoot`, `SWLOR.Game.NativeHooks.Tests`,
+  `SWLOR.Game.Host.Tests` (`RealBuildReload`); b3 `VitalityHitPoints`, `StaleDriveAfterJump`, `PlayerSlot`, `PlayerListNamePrivacy`,
+  `LegacyItemProperties`, `SavedPlayerInventory`, `MaxHitPoint`; b4 `PlayerMigration`, `CraftFileSequenceReader`, `ClientJson`, `Utf8TextRepair`,
+  `UbjsonTextRepair`, `ChatPortraitTells`, `QuickCast`, `ProgFxCoat`, `NeckAppearance`; b5 `CombatRecordDamage`, `CombatRecorder`,
+  `CombatRecordSession`, `TemporaryHitPoint`; b6 `TwinPistolAbility`, `TwinPistolPresentation`, `DestroyedOwnerCleanup`, `AbilityAura`; b7 and b8
+  `CombatAttackDelay`, `GeneratedWeaponPerkBehavior`, `AIModel`, `Enmity`, `MeleeTechnique`, `CombatAttackTiming`; b9 `CombatDamage`,
+  `WeaponDeflection`, `ForceConversionStance`, `CrossSkillPerkInteractionSafety`, `LightsaberPerkBehavior`, `LeadershipCombatUpgrade`,
+  `ForceLightGuardian`, `RifleSuppressionFeedback`; b10 and b11 `CombatDamage`, `ForceConversionStance`, `BareHandedAttackSkill`,
+  `SingleWeaponDamage`, `CombatAttackDelay`, `WeaponImpactProfile`; b12 `TwinPistolPresentation`, `PairedRangedPresentationReload`,
+  `WeaponAttackAnimation`, `ReloadHooks`, `DestroyedOwnerCleanup`, `TwinPistolAbility`, `SWLOR.Game.Host.Tests`; b13 `NativeHookRules`,
+  `DomainOrderMeasure`, `Phase5Debt`; b14 `WeaponImpactProfile`, `TwinPistol`, `DestroyedOwnerCleanup`, `SWLOR.Game.Host.Tests`. A filter that
+  matches no test is reported in the PR, not dropped.
+- **Roslyn token comparison** of every moved member, old against new, with modifiers, receivers and the namespace ignored (the P5-7 and P5-10
+  form); every difference is a row of "Named rewrites".
+- **CombatSim** on b2 and b5 to b14: `team-fight`, `twin-pistol-barrage`, `twin-pistol-crossfire` and `solo-boss` (seed 1, 50 runs, Markdown and
+  JSON) and the ability table (`abilities`), built at the base and at the head: all nine files byte-identical. CombatSim reads `CombatRules`,
+  `StatusEffectRules` and `StatRules` only, so a difference means a rule changed. b1, b3, b4 and b13 change no combat code and skip it.
+- **Engine tests, base against head** (host entry, same module and haks; per-test outcomes identical), and the engine characterization
+  (`Update-EngineCharacterization.ps1`, `WeaponAttackScenarios` and `WeaponProcScenarios` with the other 39 snapshots, none changed) on b6 to b12
+  and b14:
+
+| PR | Engine tests |
+|---|---|
+| b2 | `CombatPipelineEngineTests`, `DualWieldEngineTests`, `VitalityHitPointsEngineTests`, `ChatPortraitTellEngineTests`, `ClientJsonUtf8EngineTests`, `PlayerSlotAssignmentEngineTests`, `CombatRecorderEngineTests`, `NeckAppearanceEngineTests`, on both entries (`-Entry host` and `-Entry native`): every hook bound |
+| b3 | `VitalityHitPointsEngineTests`, `MaxHitPointReconciliationEngineTests`, `StaleDriveAfterJumpEngineTests`, `PlayerSlotAssignmentEngineTests`, `PlayerListNamePrivacyEngineTests`, `PlayerListEngineTests`, `MigrationLegacyAccuracyEngineTests`, `SavedPlayerInventoryEngineTests`, `SavedPlayerClassLayoutEngineTests`, `PlayerFileMigrationEngineTests` |
+| b4 | `ChatPortraitTellEngineTests`, `ClientJsonUtf8EngineTests`, `NeckAppearanceEngineTests`, `PowerGloveAppearanceEngineTests`, `TwinPistolAppearanceEngineTests`, `TintMapEngineTests`, `PlayerFileCheckpointEngineTests`, `PlayerFileMigrationEngineTests`, `PlayerInitializationEngineTests`, `QuickCastEngineTests`, `AutomaticTargetingOwnershipEngineTests` |
+| b5 | `CombatRecorderEngineTests`, `TemporaryHitPointCapEngineTests`, `TemporaryHitPointDisplayEngineTests` |
+| b6 | twin pistol: `TwinPistolEngineTests`, `TwinPistolAccuracyEngineTests`, `TwinPistolCastCancellationEngineTests`, `TwinPistolCompanionArrivalEngineTests`, `TwinPistolCrossSkillEngineTests`, `TwinPistolEquipmentEngineTests`, `TwinPistolFatalSaveEngineTests`, `TwinPistolFocusedBurstEngineTests`, `TwinPistolHostileDelayEngineTests`, `TwinPistolMasteryEngineTests`, `TwinPistolPvpBalanceEngineTests`, `PairedRangedConversionEngineTests`; dual wield: `DualWieldEngineTests`, `DoubleWeaponEngineTests`, `PowerGlovePairEngineTests`, `PowerGloveKatarParityEngineTests`, `PairedHandWeightEngineTests`, `WeaponRotationBalanceEngineTests` |
+| b7, b8 | `CombatPipelineEngineTests`, `MeleeTechniqueEngineTests`, `MeleeTechniqueLifecycleEngineTests`, `BareHandedAttackSkillEngineTests`, `SingleWeaponEngineTests`, `DualWieldEngineTests`, `DoubleWeaponEngineTests`, `TwinPistolEngineTests`, `TwinPistolEquipmentEngineTests`, `AbilityAttackResumeEngineTests`, `BossMinimumHitChanceEngineTests`, `WeaponRotationBalanceEngineTests` |
+| b9 | attack roll and deflection: `CombatPipelineEngineTests`, `BossMinimumHitChanceEngineTests`, `TwinPistolAccuracyEngineTests`, `WeaponAbilityCrossSkillTraitEngineTests`, `MeleeTechniqueEngineTests`, `DualWieldEngineTests`, `DoubleWeaponEngineTests`, `TwinPistolEngineTests`, `TwinPistolCompanionArrivalEngineTests` |
+| b10, b11 | damage roll: `CombatPipelineEngineTests`, `SingleWeaponEngineTests`, `BareHandedAttackSkillEngineTests`, `WeaponAbilityDamageTypeEngineTests`, `PeriodicDamageMitigationEngineTests`, `RepeatedTargetDamageEngineTests`, `DroidCombatWeaponEngineTests`, `KorcryptRareWeaponEngineTests`, `RareEliteWeaponEngineTests`, `WeaponStatusSpreadEngineTests`, `PowerGlovePairEngineTests`, `TwinPistolEngineTests`, `TwinPistolCompanionArrivalEngineTests`, `PairedRangedConversionEngineTests` |
+| b12 | `TwinPistolPresentationEngineTests`, `TwinPistolEngineTests`, `DualWieldEngineTests`, `DoubleWeaponEngineTests`, `KatarAnimationRemapEngineTests`, `SavedAnimationMappingsEngineTests`, `PowerGloveKatarParityEngineTests`, `WeaponRotationBalanceEngineTests` |
+| b14 | the b6 twin pistol set, `PowerGlovePairEngineTests`, `DualWieldEngineTests`, `WeaponAbilityCrossSkillTraitEngineTests` |
+
+- **Hot reload check** (`scripts/run-hot-reload-check.sh --reloads 2`, then `--engine-filter HotReloadPlayers --reloads 2`, as P5-10 ran it) on
+  every PR that moves a sink's handler or state: b2 (the binding point), b3, b4, b5, b6, b7, b8, b9, b10, b12 (the muzzle tables with
+  `[ReloadState(Runtime)]`, the handlers and `ReleaseAllForReload`) and b14 (the carried `_nextRoll`: `ReloadCarryHistory.txt` gains
+  `SWLOR.Game.Server.Domain.Combat.CombatAttackWeaponService._nextRoll`, `ReloadAdoption.txt` re-keys it, and a reload from the base build carries
+  the counter). b1, b11 (stateless parts, no sink change) and b13 skip it with that reason.
+- **Client evidence**, one NWN client at the base and at the head, same module, haks and steps, no waivers (the owner rule); a second client where
+  the scene needs an observer. Message kinds and counts match; random numbers are compared by range. b1 and b13 have no in-game surface and say
+  so in the handoff.
+
+| PR | Client scene |
+|---|---|
+| b2 | On the host entry: log in, attack an NPC (hits and misses in the log), the sheet's max HP of an odd-Vitality character, a tell between two clients, typing in a NUI text field, log out and back in |
+| b3 | An odd-Vitality character's max HP before and after a Vitality buff and debuff; two clients joining and leaving (each sees its own names in the player list; the newcomer does not take the departed player's slot); Shadow Step or Force Leap while holding a movement key (no pull-back); log in a character with a legacy saber (the converted property on examine) |
+| b4 | A new character to initial setup; a portrait tell between two clients; accented text typed in a NUI field; armor with a custom neck and shoulders seen by a second client; a DM coating visual effect on a creature (tint refresh); quickbar targeting preferences after a relog; a craft, then log out and in (the craft file sequence) |
+| b5 | A combat recording: hits on a character with a temporary HP shield, a heal, the export; record lines match |
+| b6 | Dual-wield rounds (both hands hit and animate), a Power Glove pair's off-hand on-hit, twin pistol rounds (the companion shot after the main one, ammunition spent, the companion's damage on arrival), a twin pistol ability cancelling a cycle |
+| b7, b8 | Melee approach and the swing delay; a ranged attack around a blocking obstacle (the arc reposition); an unreachable target (the can't-reach feedback); a weapon equipped mid-round; an NPC leashing home; haste rounds; the twin pistol unusable-equipment refusal |
+| b9 | Hits, misses, critical hits, a critical-immune target's message, shield, melee and ranged deflection lines on both sides, Deflecting Return, a queued weapon ability's hit message, the hit-rate log lines |
+| b10, b11 | Damage numbers against an NPC (normal and critical), a placeable and a door; Imbuement Stance (FP spent only on landed swings); Guard; Saber Ward's Force share; a droid hit with electrical damage; the twin pistol companion's damage on arrival |
+| b12 | Twin pistol bolts from both muzzles seen by a second client; dual-wield alternating swings seen by an observer; an area change and a death releasing the anchors |
+| b14 | Twin pistol ordinary hits with the haste trait (roll ids); a Power Glove pair's off-hand damage power; a dev-stack reload during twin pistol combat, combat carrying on |
+
+## Order
+
+One pull request per row; one Sonnet agent builds and proves each (the P5-7 and P5-10 rows are the yardstick: 170 to 850 moved lines). Lines are
+member lines moved. Sink work is the `SinkWork.txt` total once the PRs before it have merged.
+
+| PR | Contents | Lines | Other files touched | Waits for | Sink work after |
+|---|---|---:|---|---|---:|
+| P5-16b0 | This guide; the Phase 5 row and the README link it | 0 | `Readmes` | - | 2,194 |
+| P5-16b1 | Test groundwork: `NativeCombatSource` by member, the needles receiver-free, `CombatParts.HookParts`. No production code | 0 | tests only | b0 | 2,194 |
+| P5-16b2 | Sinks built by the container (D2): `Composition/NativeSinkRegistrations.cs`, the `BindNativeSinks` step, `HostedBoot` carries the binding, `NativeSinkFactory.cs` deleted; `check_coverage.py` `areaFiles` and the `Native hooks` area (D12); `CoreSystems.md` "Binding" | 0 | `ServerBootstrapper.cs`, `IGenerationBoot.cs`, `HostedBoot.cs`, `GameGeneration.cs`, `ServiceRegistrations.cs`, `CoverageFloors.json`, `check_coverage.py` | b0 | 2,194 |
+| P5-16b3 | `Native` hooks: Vitality, stale drive, slots (instance classes); legacy item properties, player list, saved inventory (static) | 563 | 6 sinks, 3 new `Native` files, 3 `Native` files | b2 | 1,631 |
+| P5-16b4 | Hooks of other domains: Social, UI, Companions (2), Foundation, Crafting, Abilities | 508 | 7 sinks, 11 new files, `Native/PlayerFileCheckpoint.cs` | b2 | 1,123 |
+| P5-16b5 | `CombatRecordDamageEffectHooksService`, `CombatRecordHitPointReads` | 186 | the sink, `Native/CombatRecorderEffectHooks.cs`, `CombatRecordDamageService.cs` | b2 | 979 |
+| P5-16b6 | `CombatOffHandCycleService`, `CombatPairedRangedShotService`, `ILeadershipWeaponHitRecording` | 390 | `OnAIActionAttackObjectSink.cs` (receivers, constructor), `IAbilityAuraService.cs`, `TwinPistolAbilityService.cs`, `Feature/TwinPistolCombatLifecycle.cs`; deletes `PairedRangedAttackCycle.cs`, `ResolvedCombatDamage.cs`; `WeaponAttackCycle.cs` keeps `GetAttackWeapon` | b1, b2 | 979 |
+| P5-16b7 | `CombatAttackMovementService`, `CombatAttackRoundService`, `CombatAttackSwingService`, `AttackSwing` | 700 | the sink, `Native/OnAIActionAttackObject.cs`; deletes `AttackSwing.cs` | b6 | about 430 |
+| P5-16b8 | `CombatAttackActionService`, `CombatAttackReadyService`; the attack action sink forwards | 330 | the sink | b7 | 100 |
+| P5-16b9 | The eight attack roll parts with the result cut; `ResolveAttackRollSink` forwards to the part | 650 | `Native/ResolveAttackRoll.cs`, the sink, `CombatPairedRangedShotService.cs`; deletes the five `AttackRoll*.cs` | b6 | 100 |
+| P5-16b10 | `CombatWeaponDamageRollService`, `CombatWeaponDamageTargetService`, `CombatForceConversionStanceService` | 430 | `Native/GetDamageRoll.cs`, the sink, `CombatAttackRollService.cs`, `CombatAttackSettlementService.cs`, `CombatPairedRangedShotService.cs` | b9 | 100 |
+| P5-16b11 | `CombatWeaponDamageStatsService`, `CombatCreatureWeaponDamageService`, `CombatWeaponDamageMitigationService`, `CombatWeaponHitEffectsService`; cuts D, B and T; `WeaponDamageProfile` | 425 | `CombatWeaponDamageRollService.cs`, `CombatWeaponDamageTargetService.cs`; deletes the four `DamageRoll*.cs` and `WeaponDamageProfile.cs` | b10 | 100 |
+| P5-16b12 | `CombatPairedRangedPresentationService`, `CombatSwingAnimationService`; the animation sink forwards; seven handlers and the reload hook move | 400 | `PairedRangedPresentation.cs`, `WeaponAttackAnimation.cs`, the sink, `CombatOffHandCycleService.cs`, `CombatPairedRangedShotService.cs`, `CombatAttackReadyService.cs`, `CombatAttackSwingService.cs`, `TwinPistolAbilityService.cs`, `Feature/PistolAnimationRemap.cs`, `Feature/TwinPistolCombatLifecycle.cs`, `ScriptHandlerOrder.txt`, `HandlerRenames.txt`, the classification snapshots | b8, b10 | 0 |
+| P5-16b13 | The guard (D15): `Every_native_sink_only_forwards`, `SinkWork.txt` and its measure removed, `SinkWorkScanner.FactoryType` removed; `CoreSystems.md` "Native hooks and sinks" and `HotReload.md` rule 8 say where hook bodies live now | 0 | `SWLOR.Architecture.Tests`, `Readmes` | b3, b4, b5, b8, b12 | guard |
+| P5-16b14 | `CombatAttackWeaponService`, `WeaponRollShot`, the carried counter; close-out: this guide's Progress, the README line, the `Native` and `NativeSinks` floors, `NativeCombatSource`'s `Native/` paths that no longer exist | 95 (and receivers in 11 part files) | 11 part files (attack roll, creature roll, accuracy, settlement, ready, damage roll, target, creature damage, mitigation, hit effects, shot), `Feature/TwinPistolCombatLifecycle.cs`; deletes `RangedWeaponAttackContext.cs`, `WeaponAttackCycle.cs` | b11, b12, b13 | guard |
+
+**Parallel lanes** (at most three agents; two never on the same files; every PR rebases and regenerates the baselines, and the shared
+registration files `ServiceRegistrations.cs`, `NativeSinkRegistrations.cs`, `GameServices.Combat.cs` and `ConvertedServices.json` take appends
+only):
+
+- **Start:** b1 and b2 together (tests against production files).
+- **Lane A (hooks outside the attack path, after b2):** b3, b4, b5 in any order; they share no file.
+- **Lane B (attack action, after b1 and b2):** b6, b7, b8.
+- **Lane C (rolls, after b6):** b9, b10, b11. b9 and b10 edit `CombatPairedRangedShotService.cs`, so lane C is serial; lane B does not touch the
+  shot part after b6.
+- **Last:** b12 after b8 and b10 (it edits the shot, the ready and swing parts and `TwinPistolAbilityService.cs`); b11 and b12 may overlap. b13
+  once the sink work is zero. b14 after b11, b12 and b13.
+
+With three agents: b1, b2; then b3, b6, b4; then b5, b7, b9; then b8, b10; then b11, b12; then b13; then b14.
+
+### Baseline lines each PR changes
+
+- **`SinkWork.txt`:** b3 six lines go (Vitality 190, legacy items 146, slots 109, stale drive 75, player list 35, saved inventory 8); b4 seven
+  (client JSON 225, checkpoint 124, coat 57, neck 44, creation 35, chat portrait 13, quickbar 10); b5 recorder 144; b7 the attack action 879 ->
+  about 327 (`AttackObject` 98, `IsActiveAttackTarget` 46, `ApproachAttackTarget` 73, `ResolveReadyAttack` 110); b8 that line goes; b12 animation
+  100 goes; b13 deletes the file.
+- **`UpwardEdges.txt`** (51 `Native/` lines, 123 members; none added): b5 `CombatRecorderEffectHooks.cs` (1); b6 `PairedRangedAttackCycle.cs`
+  (5), `ResolvedCombatDamage.cs` (2), `WeaponAttackCycle.cs` 4 lines -> 1 (`GetAttackWeapon` names `PowerGloveEquipment`); b7
+  `OnAIActionAttackObject.cs` (1), `AttackSwing.cs` (1); b9 the five `AttackRoll*.cs` (16), `ResolveAttackRoll.cs` (3); b10 `GetDamageRoll.cs` (3);
+  b11 the four `DamageRoll*.cs` (10), `WeaponDamageProfile.cs` (1); b12 `PairedRangedPresentation.cs` (1), `WeaponAttackAnimation.cs` (1); b14
+  `RangedWeaponAttackContext.cs` (2), `WeaponAttackCycle.cs` (1).
+- **`DomainCycles.txt`:** b6 `Abilities <-> Platform` goes; b11 `Items <-> Platform`; b14 `Combat <-> Platform` and `Foundation <-> Platform`
+  (22 -> 18 pairs).
+- **`ServicesPerType.txt`:** b9 `Native.AttackRollCritical` (11) and `Native.ResolveAttackRoll` (11) go; b11 `Native.DamageRollCreature` (12) goes.
+  No part reaches 11; `TwinPistolAbilityService` reaches 10 at b12 (no line).
+- **`StaticLookups.txt`:** the `Native/` and `NativeSinks/` lines go with their code (b4 `ChatPortraitSpeakersSink` 2, `ClientJsonUtf8GuardSink` 2,
+  `PlayerCreationSink` 3, `ProgFxCoatEffectHooksSink` 3, `QuickbarFeatLoadingSink` 2; b5 `CombatRecorderEffectHooksSink` 9; b6
+  `PairedRangedAttackCycle.cs` 17, `ResolvedCombatDamage.cs` 3, `WeaponAttackCycle.cs` 11 -> 1; b7 `OnAIActionAttackObject.cs` 3; b8
+  `OnAIActionAttackObjectSink.cs` 29; b9 the five `AttackRoll*.cs` 52, `ResolveAttackRoll.cs` 15; b10 `GetDamageRoll.cs` 17; b11 the four
+  `DamageRoll*.cs` 47; b12 `PairedRangedPresentation.cs` 5; b14 `WeaponAttackCycle.cs` 1). They grow where content and engine tests switch from a
+  static `Native` call to a D10 property: `TwinPistolCombatLifecycle.cs` 16 -> 19 (b6) -> 20 (b12) -> 23 (b14), `PistolAnimationRemap.cs` 6 -> 8
+  (b12), and the 18 engine test files of "Tests" (75 uses, each in its PR). Every moved part has none.
+- **`StaticState.txt`:** b3 `NativeSinks.LegacyItemPropertiesSink` 6 goes and `Native.LegacyItemProperties` 1 -> 7; b4
+  `NativeSinks.PlayerFileCheckpointSink` 3 goes and `Native.PlayerFileCheckpoint` 3 appears (the labels); b6 `Native.WeaponAttackCycle` 1 and
+  `Native.PairedRangedAttackCycle` 1 go; b7 `Native.OnAIActionAttackObject` 2 goes; b12 `Native.PairedRangedPresentation` 5 -> 2 (the offsets)
+  and `Native.WeaponAttackAnimation` 1 goes; b14 `Native.RangedWeaponAttackContext` 3 goes.
+- **`LogicToContent.txt`** (lines re-keyed, D8): b5 `Native/CombatRecorderEffectHooks.cs` -> `Domain/Combat/CombatRecordHitPointReads.cs`; b6
+  `Native/PairedRangedAttackCycle.cs` -> `CombatPairedRangedShotService.cs`, `Native/WeaponAttackCycle.cs` -> `CombatOffHandCycleService.cs`; b8
+  both `OnAIActionAttackObjectSink.cs` lines -> `CombatAttackActionService.cs`; b9 seven lines -> `CombatAttackRollService.cs`,
+  `CombatAttackAccuracyService.cs`, `CombatAttackDefenseService.cs`, `CombatAttackCriticalService.cs`, `CombatAttackFeedbackService.cs` and
+  `CombatAttackSettlementService.cs` (two); b10 `Native/GetDamageRoll.cs` -> `CombatWeaponDamageTargetService.cs` and
+  `CombatForceConversionStanceService.cs` (one line becomes two, so the file gains a line; both are P5-16's `UsePerkFeat` lines); b12
+  `Native/PairedRangedPresentation.cs` -> `CombatPairedRangedPresentationService.cs`. `Native/LegacyItemProperties.cs` stays.
+- **`LargeTypes.txt`, `LongMethods.txt`, `DeferredResolution.txt`:** no change (the attack action's longest member is `ResolveReadyAttack`, 110
+  lines).
+- **`CrossDomainEdges.txt`, `EdgesIntoCoreAndPlatform.txt`:** the `Platform/Native -> ...` edges lose members and go as their files move (b6 to
+  b14); new edges into Platform appear from `Domain/UI` and `Domain/Crafting` (b4). Regenerate and explain each line.
+
+`DebtReport.md` is regenerated with each. Also with each PR, where it applies: `ServiceRegistrations.cs` and `NativeSinkRegistrations.cs` (a
+handler and its sink), `ConvertedServices.json` (the parts), `GameServices.Combat.cs` (the four D10 properties: b6, b12, b12, b14),
+`CoverageFloors.json` `areaFiles` (every moved domain file), `ClockSeamFiles.txt` (b4 the checkpoint hook; b7 and b8 the ready and round parts
+replace the sink; b12 the two parts replace `PairedRangedPresentation.cs`, `WeaponAttackAnimation.cs` and `WeaponAttackAnimationSink.cs`;
+`Native/OnAIActionAttackObject.cs` leaves when it no longer reads the clock), `PlayerMessageAudit.json` (b7 the can't-reach row of
+`MoveTowardAttackTarget` -> the movement part; b8 the equipment error row of `AttackObject` -> the action part; b9 five rows -> the critical,
+defense and feedback parts, the defense rows' call text naming `_feedback.BuildDeflectionFeedback`), and in b12 `ScriptHandlerOrder.txt` (eight
+lines change type in place), `HandlerRenames.txt` (seven lines: `StartParking`, `OnAreaEnter`, `OnExit`, `OnCreatureDeath`, `OnPlayerDeath`,
+`RemoveAbandonedAnchors`, `ClearInactive`, each `SWLOR.Game.Server.Native.<Class>.<Method> SWLOR.Game.Server.Domain.Combat.<Part>.<Method>`),
+`BootHandlerClassification.txt` (`StartParking`) and `PlayerSessionClassification.txt` (`OnExit -> ReleaseFor`).
+
+## Conflicts
+
+**With in-flight and queued items.**
+
+- **P5-2 (c to p).** D14 of the P5-2 map holds both ways: P5-2 edits no `Native/` or `NativeSinks/` file, and P5-16b edits no file a P5-2 row
+  lists, except `Feature/PistolAnimationRemap.cs` (b12, two receivers), which P5-2o moves only after b12. P5-2g waits for **b5** and then edits
+  `Domain/Combat/CombatRecordHitPointReads.cs` (`TemporaryHitPointEffects.GetEffectKey`). P5-2o waits for **b3** (`Native/LegacyItemProperties.cs`
+  holds the saber formula's caller), **b8** (`CombatAttackActionService.AttackObject` calls `TwinPistolEquipmentValidation.GetUnusableEquipmentError`)
+  and **b12** (`CombatPairedRangedPresentationService.Launch` reads `PistolAnimationRemap.PistolShotSound`). The P5-2 consumer rows edit Combat
+  services the parts call (`PairedRangedTraits`, `OrdinaryAttackTraits`, the damage modifiers and reflection parts, ...) but none of the parts.
+- **P5-16 (`UsePerkFeat`, static content state).** P5-16b does not edit `UsePerkFeat.cs` or `EmbattledStatusEffect.cs` (order rule 4); the parts
+  call them as the hook files do. P5-16's `UsePerkFeat` split runs after P5-16b and rewrites the call sites in the parts.
+- **P5-9 (`ItemService`).** The accuracy part (`CalculateRangeModifiers`, three reads of `RifleBaseItemTypes`) and the stats part
+  (`ApplyMightModifierDamageBonus`, `StaffBaseItemTypes`) read `IItemService`; the off-hand cycle and the shot read `ILootService`. Whichever lands
+  second changes those receivers by script.
+- **P5-10i1 to i3 (`DroidService`), P5-6 (`SpaceService`).** No shared file.
+- **P5-12, P5-13, P5-14.** P5-12's `Native` and `NativeSinks` work is done here (the moved code takes its services through constructors); the
+  static helpers the parts call stay P5-12's (D9). P5-14 removes the D10 properties. P5-13's content factory is not involved.
+- **P5-15.** No `Lazy<>` is added or removed; the port is an interface extension, not a construction cycle.
+- **Within P5-16b.** "Order" serializes every shared file; the shared registration files take appends.
+
+**With master.** Master still holds this code in its `Native/` hook files, with the bodies inline (no sinks, no P5-16a split). Commits since
+2026-10-01 at `e7f8963679`: `GetDamageRoll.cs` 20, `ResolveAttackRoll.cs` 15, `PairedRangedAttackCycle.cs` 11, `CombatRecorderEffectHooks.cs` 8,
+`OnAIActionAttackObject.cs` 6, `PairedRangedPresentation.cs` 5, `WeaponAttackAnimation.cs` 3, `NeckAppearanceSerialization.cs` 3, two or fewer for
+the rest; 91 commits in all, 9 since 2026-11-01 (the latest, #3521 coat tint and #3520 JSON report sender, are synced), none since the last sync
+(`61e47b4c6`). No master freeze is needed: the rate is low and every edit is ported by the table below.
+
+## Master porting
+
+From the PR that moves a member, the daily sync ports master's edits to it by hand into the file this table names, with a Port log row in the
+status file's form: `| <master sha> (#<PR>) | Native/<File>.cs (<member or region>) | Domain/Combat/<Part>.cs (<member>) | #<sync PR> |`. Master's
+monolithic methods map by region (the P5-16a split named the regions; the hook entry methods `*Hook` and `RegisterHook*` are trampolines and
+installs and stay where they are).
+
+| Master file | Member or region | Branch file after P5-16b |
+|---|---|---|
+| `Native/ResolveAttackRoll.cs` | `ResolveWeaponRoll` up to the creature check (eligibility, queued ability, technique, shot) | `CombatAttackRollService.ResolveWeaponRoll` |
+| | the creature roll (accuracy sum, roll, hit rate, deflection call, override) | `CombatCreatureAttackRollService.ResolveCreatureTargetRoll` |
+| | the hit and miss branch | `CombatAttackSettlementService.ApplyRollResult` |
+| | accuracy and modifiers; `CalculateRangeModifiers` | `CombatAttackAccuracyService` |
+| | evasion, hit chance modifier; `CheckDeflection`, `GetDeflectionChance` | `CombatAttackDefenseService` |
+| | the critical block; `CalculateCriticalRateModifier`, `GetCriticalSkillRank` | `CombatAttackCriticalService`; `CombatAttackCriticalRateService` |
+| | Embattled, defensive effects, force conversion settle, queued ability, recording | `CombatAttackSettlementService.SettleAttackRoll` |
+| | `BuildAttackFeedbackMessage`, `BuildDeflectionFeedback`, the feedback sends | `CombatAttackFeedbackService` |
+| | constants, `IsSuccessfulAttackResult` | `Native/ResolveAttackRoll.cs` (unchanged) |
+| `Native/GetDamageRoll.cs` | `ResolveWeaponDamage`, its logging and fallback weapon helpers | `CombatWeaponDamageRollService` |
+| | `ProcessDamage`, `ApplyNonCreatureOrdinaryAttackDamage`, `AddDamageToAttackData`, `CalculateTargetSpecificDamage` | `CombatWeaponDamageTargetService` |
+| | the three force conversion members | `CombatForceConversionStanceService` |
+| | `ExtractWeaponDamageProfile` to `ApplyMightModifierDamageBonus`, `WeaponDamageProfile` | `CombatWeaponDamageStatsService`; `Domain/Combat/WeaponDamageProfile.cs` |
+| | `CalculateCreatureDamage`: defense lines; DMG riders; the formula to Leadership; the Saber Ward tail | mitigation `ResolveCreatureDefense`; stats `CalculateAttackDamage`; `CombatCreatureWeaponDamageService`; mitigation `ApplyCreatureDamageTail` |
+| | `CaptureDamageTakenResolution`, `ApplyCreatureDamageTaken`; `ResolveDamagePower` | `CombatWeaponDamageMitigationService`; `CombatAttackWeaponService` |
+| | the landed hit effects, `PublishDamageDealtEvent` | `CombatWeaponHitEffectsService` |
+| `Native/OnAIActionAttackObject.cs` | `HandleOnAIActionAttackObject`: entry checks and target activity, approach | `CombatAttackActionService` |
+| | movement and path queueing; the tables; `CreateBlockedLineMovementPlan` to `AlternateRangedRepositionDirection`; `ResolveEngineDesiredAttackRange`; `TryCancelAttackForCombatLeash` | `CombatAttackMovementService` |
+| | ready check and delay gate | `CombatAttackReadyService` |
+| | the round and pending actions | `CombatAttackRoundService` |
+| | the swing (delay calculation, attacks per swing, the three cycles) | `CombatAttackSwingService` |
+| | constants, `ResolveWeaponEngagementRange`, `ResolveMaximumAttackRange`, `MagnitudeSquared`, `Sqr`, `IsAIState` | `Native/OnAIActionAttackObject.cs` (unchanged) |
+| `Native/WeaponAttackCycle.cs` | `GetAttackWeapon`; the rest | `CombatAttackWeaponService`; `CombatOffHandCycleService` |
+| `Native/PairedRangedAttackCycle.cs` | `ResolveCompanion`; the rest | `CombatPairedRangedShotService`; `CombatOffHandCycleService` |
+| `Native/ResolvedCombatDamage.cs` | `Apply` | `CombatPairedRangedShotService.ApplyResolvedDamage` |
+| `Native/RangedWeaponAttackContext.cs` | all; `Roll` | `CombatAttackWeaponService`; `Domain/Combat/WeaponRollShot.cs` |
+| `Native/PairedRangedPresentation.cs` | anchors, launches, handlers; the muzzle geometry | `CombatPairedRangedPresentationService`; `Native/PairedRangedPresentation.cs` |
+| `Native/WeaponAttackAnimation.cs` | playbacks, timing, `ClearInactive`, the two update hook bodies; the packet glue | `CombatSwingAnimationService`; `Native/WeaponAttackAnimation.cs` |
+| `Native/CombatRecorderEffectHooks.cs` | the damage and heal hook bodies; the pool reads | `CombatRecordDamageEffectHooksService`; `CombatRecordHitPointReads` |
+| The other hook files | the hook body | the handler of "Hooks outside Combat" |
+
+Master code that calls a moved static (`PairedRangedAttackCycle.Cancel(...)` in a content file, say) is rewritten at the sync to the D10 property
+or to the part's field, as the facade tool does for the old service statics (`Apply-FacadeRemoval.ps1`); `RemovedFacades.json` does not apply
+(these are not `Service/` facades), so the sync agent rewrites such a line by hand and records it.
+
+## Settled questions
+
+1. **Combat parts or helpers in `Native`?** Parts (decision 3). `Native` keeps engine glue only (D3).
+2. **How sinks get their handlers:** constructor injection, sinks built by the container (D2), not a lookup.
+3. **Homes of the hooks outside Combat:** the domain that owns the behaviour when it is at or above what the code names, otherwise the lowest
+   domain that is (D3, "Hooks outside Combat").
+4. **The two upward calls:** `ICombatLeash` and the new `ILeadershipWeaponHitRecording` (D6).
+5. **`AppliedEffects` and `VitalityHitPoints`:** stay in `Native` (D7), which closes the three lower rows of Appendix C without a move.
+6. **Static state:** onto container singletons, the carried counter re-keyed (D11).
+7. **Cuts:** four, each a contiguous run (Named rewrites); no part needs another.
+8. **Coverage:** an `areaFiles` area for engine-only hook code (D12), subject to the owner's P5-2j ruling.
+9. **The guard:** a named rule in `NativeHookRulesTests` once the baseline is empty (D15).
+
+## Open questions for the owner
+
+None. No decision here changes player-visible behaviour or stored data: every moved body is token-identical apart from the named rewrites, the
+four cuts keep every call and draw in order, the hooks keep their engine functions and install moments, handlers keep their events and positions,
+and the one carried key (`_nextRoll`, dev and test servers only) is read under its old name. The coverage measurement of D12 is the question the
+owner is already answering for P5-2j; P5-16b follows that answer.
+
+## Risks
+
+- **Parts at 10 services.** `CombatOffHandCycleService` and `CombatWeaponHitEffectsService` (10 each) and `TwinPistolAbilityService` (8 -> 10 at
+  b12). Fallbacks: `CompleteShot` moves to a small part with the three trait services and the context (the hit effects part drops to 6); the
+  off-hand cycle splits back into dual-wield and paired-ranged parts and `TwinPistolAbilityService` takes a one-member Combat port for the
+  ability launch. A reviewer regenerates `ServicesPerType.txt` in b6, b11, b12 and b14 to confirm none appears.
+- **The binding point (b2).** Binding moves from before the container build to after it on the native entry, and from before the boot to inside it
+  on the host entry. A hook enabled earlier than today would run unbound (the engine function alone): the b2 test pins that binding precedes
+  handler registration, and the engine runs on both entries show every hook bound.
+- **The cuts (b9, b11).** Four bodies are not pure moves. Each is a contiguous run with its order kept; the token comparison reports them as the
+  only intended differences, and the engine characterization and the damage roll engine tests show the outcomes unchanged.
+- **One more call per hook.** Each hooked engine call gains one call from the sink to its handler; the per-frame hooks (`GetMaximum`,
+  `CalculateModifier`, `ComputeUpdate`, `WriteUpdate`) gain a direct call (Vitality) or one interface call (animation), no allocation. The
+  `SWLOR.Game.NativeHooks.Tests` allocation pins stay; b12's client run compares the `ObjectUpdateHook` frame metric at base and head.
+- **Domain code with native pointers.** About 3,500 lines of pointer code join `Domain/` (Combat mostly). Precedent: `CombatDeflectionReactionService`,
+  `ItemService`. D12 keeps it out of the `Domain/` coverage floors.
+- **Carried key.** Without `[ReloadCarriedFrom]` a reload from a build before b14 would restart roll ids at 1 and the haste trait's dedup history
+  could match a stale id. `ReloadCarryHistoryTests` fails without the attribute.
+- **Master edits during the chain.** Master's monolithic methods map to several parts; a sync during lanes B and C ports by region (the table)
+  and the token comparison of the next PR shows the ported lines.
+
+## Progress
+
+P5-16b0: this guide (2026-11-30).

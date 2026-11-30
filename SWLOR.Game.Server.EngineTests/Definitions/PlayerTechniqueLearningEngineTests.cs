@@ -28,7 +28,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             // Use the public observation path and the real death event. No learn-all shortcut.
             await ctx.ExecuteInCreatureContextAsync(npc, () =>
             {
-                GameServices.Mimicry.OnCreatureAbilityUsed(npc, detail.MimicrySourceFeat);
+                GameServices.MimicryWitness.OnCreatureAbilityUsed(npc, detail.MimicrySourceFeat);
             });
             var witnesses = ServiceInternals.Field<IMimicryService, Dictionary<uint, Dictionary<string, HashSet<FeatType>>>>("_witnesses");
             ctx.Assert(witnesses.TryGetValue(npc, out var recorded) && recorded.TryGetValue(fixture.Id, out var witnessed) && witnessed.Contains(feat),
@@ -51,7 +51,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.SeedRandom(attempt + 1);
                 await ctx.ExecuteInCreatureContextAsync(npc, () =>
                 {
-                    GameServices.Mimicry.OnCreatureAbilityUsed(npc, detail.MimicrySourceFeat);
+                    GameServices.MimicryWitness.OnCreatureAbilityUsed(npc, detail.MimicrySourceFeat);
                     ApplyEffectToObject(DurationType.Instant, EffectDeath(), npc);
                 });
                 await ctx.WaitUntilAsync(() => !witnesses.ContainsKey(npc), 5f, "learning death event");

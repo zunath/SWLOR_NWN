@@ -8,14 +8,14 @@ namespace SWLOR.Game.Server.Tests.Support;
 public sealed class TestSkillXPService : SkillXPService
 {
     public TestSkillXPService(IDBService db, IGuiService gui, IPlayerFeedbackService feedback, ISkillService skill, ISkillRankService skillRank)
-        : base(db, gui, feedback, FacadeForwarder.LazyFor<IStatService>(), skill, skillRank)
+        : base(db, gui, feedback, FacadeForwarder.For<IStatService>(), skill, skillRank)
     {
     }
 
     /// <summary>The service with every seam at its default body (the original calls), for the test that proves each one runs without a server.</summary>
     public static SkillXPService CreateWithDefaultSeams(IDBService db, ISkillService skill, ISkillRankService skillRank) =>
         new(db, ScriptedProxy.Create<IGuiService>(out _), ScriptedProxy.Create<IPlayerFeedbackService>(out _),
-            FacadeForwarder.LazyFor<IStatService>(), skill, skillRank);
+            FacadeForwarder.For<IStatService>(), skill, skillRank);
 
     public int StatAdjustment { get; set; }
     public List<uint> StatAdjustmentRequests { get; } = new();

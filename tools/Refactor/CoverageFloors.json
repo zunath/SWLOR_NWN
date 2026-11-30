@@ -67,6 +67,10 @@
       "reason": "Generated folders, such as the NWScript/NWNX bindings in SWLOR.NWN.API/Generated (mirrors coverlet.runsettings)."
     },
     {
+      "pattern": "SWLOR.Game.Server/Domain/Items/PlayerEquipmentStorage.cs",
+      "reason": "Native inventory repository code (CNWSItem and CItemRepository calls) that only a running server reaches; the in-engine tests TwinPistolEquipment, PowerGlovePair and PlayerItemMigration cover it. It moved here from Feature in P5-2j and would take Domain/Items below its floor."
+    },
+    {
       "pattern": "SWLOR.Game.Server/Feature/BeastDefinition/**",
       "reason": "Generated beast definitions, hundreds of thousands of lines of data (mirrors coverlet.runsettings)."
     }

@@ -11,18 +11,15 @@ namespace SWLOR.Game.Server.Domain.Social
     {
         private readonly IPerformanceWatchingService _watching;
         private readonly IPerformanceWindowsService _windows;
-        private readonly IMusicService _music;
         private readonly IPerformanceRegistryService _sessions;
 
         public PerformanceWatchingWindowService(
             IPerformanceWatchingService watching,
             IPerformanceWindowsService windows,
-            IMusicService music,
             IPerformanceRegistryService sessions)
         {
             _watching = watching;
             _windows = windows;
-            _music = music;
             _sessions = sessions;
         }
 
@@ -98,6 +95,7 @@ namespace SWLOR.Game.Server.Domain.Social
             // just picked and banks against that performer's cap.
             var entry = state.LastEntry;
             PerformanceFollow.Apply(entry, state);
+            _watching.UpdateBandMusic(watcher);
             var plan = PerformanceWatchPlan.Create(
                 state.ContinuousMinutes, entry.Dancer, entry.Musician, PerformanceAudienceRules.TroupeCount(entry.Candidates));
             state.CapMinutes = plan.CapMinutes;
@@ -125,27 +123,12 @@ namespace SWLOR.Game.Server.Domain.Social
 
         /// <summary>
         /// The Watching window's "Play the performer's song" box. Clearing it hands the watcher their own music back at once;
-        /// checking it brings the band they follow back without waiting for the next tick.
+        /// checking it brings the band they follow back without waiting for the heartbeat.
         /// </summary>
         public void SetPlayPerformerSong(uint watcher, bool play)
         {
             GetPreference(watcher).PlayPerformerSong = play;
-            if (!_watching.TryGetState(watcher, out var state))
-                return;
-
-            if (!play)
-            {
-                _watching.RestoreMusic(state);
-                return;
-            }
-
-            int? desired = state.LastEntry?.Musician?.BandTrackId;
-            if (!desired.HasValue || desired.Value < 0 || state.BandTrackId == desired || state.WatchingArea == 0)
-                return;
-
-            _music.PlayTemporaryTrack(watcher, desired.Value);
-            state.BandTrackId = desired;
-            state.BandArea = state.WatchingArea;
+            _watching.UpdateBandMusic(watcher);
         }
 
         // The calls into the Performance session service, one line each so a test can answer them.

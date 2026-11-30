@@ -41,53 +41,6 @@ namespace SWLOR.Game.Server.Domain.Abilities
         string GetTechniqueDescription(FeatType feat);
 
         /// <summary>
-        /// Called from the ability-use pipeline whenever a non-player creature uses a registered feat.
-        /// If the feat maps to a technique, every nearby player who has the Combat Analyzer perk and
-        /// hasn't already learned the technique has the witness recorded (used at the creature's death
-        /// to roll for learning). Sends a one-time floating text per (npc, player, technique).
-        /// </summary>
-        /// <param name="activator">The creature that used the ability.</param>
-        /// <param name="npcFeat">The feat that was used.</param>
-        void OnCreatureAbilityUsed(uint activator, FeatType npcFeat);
-
-        /// <summary>
-        /// Pays observation XP only after the normal kill payout has validated participation,
-        /// survival, area, and distance. Consuming the credit prevents repeat event payouts.
-        /// </summary>
-        void CombatPointXPDistributed();
-
-        /// <summary>
-        /// Observation grants 5% of rank-relative kill XP, capped at 30 before normal penalties.
-        /// Trivial enemies and mastered Mimicry grant no observation XP.
-        /// </summary>
-        int CalculateAnalysisXP(int npcLevel, int mimicryRank);
-
-        void ClearAnalysisOnPlayerExit();
-
-        /// <summary>
-        /// When a creature dies, every player who witnessed one of its techniques gets a chance to
-        /// learn it permanently. The witness cache entry for this creature is always cleared afterward.
-        /// </summary>
-        void OnCreatureDeath();
-
-        /// <summary>
-        /// Computes the percent chance to learn a witnessed technique when the source creature dies.
-        /// Scales off Mimicry skill rank above the technique's individual requirement, the Pattern Recognition
-        /// perk, and the player's Perception attribute (each point above <see cref="PerceptionLearnChanceBaseline"/>
-        /// adds <see cref="LearnChancePerPerceptionPoint"/> percent, rewarding perceptive characters).
-        /// The result is clamped to <see cref="MaxLearnChancePercent"/>.
-        /// </summary>
-        int CalculateLearnChance(int skillRank, int requiredSkillRank, int patternRecognitionLevel, int perception);
-
-        /// <summary>
-        /// Grants every registered technique to a player as learned, bypassing the witness/roll flow.
-        /// Intended for tester and DM tooling (e.g. the learn-all chat command). Does not equip the
-        /// techniques or grant the Combat Analyzer perk; the player still equips them through the
-        /// Techniques window. Returns the number of techniques newly added to the player's learned set.
-        /// </summary>
-        int GrantAllTechniques(uint player);
-
-        /// <summary>
         /// Reads a technique straight from the technique table. The key is not normalised the way
         /// <see cref="GetTechniqueDetail"/> and <see cref="IsTechnique"/> normalise theirs.
         /// </summary>

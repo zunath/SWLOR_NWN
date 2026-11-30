@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 
 namespace SWLOR.Game.Server.Domain.Social
 {
@@ -14,13 +15,15 @@ namespace SWLOR.Game.Server.Domain.Social
             IReadOnlyList<PerformerSnapshot> candidates,
             PerformanceKind kind,
             uint chosenPerformer,
-            uint previouslyFollowed)
+            uint previouslyFollowed,
+            Vector3? listenerPosition = null)
         {
             PerformerSnapshot best = null;
             for (var index = 0; index < candidates.Count; index++)
             {
                 var candidate = candidates[index];
-                if (candidate.Kind != kind)
+                if (candidate.Kind != kind || listenerPosition is { } position &&
+                    !PerformanceAudienceRules.IsWithinRange(position, candidate.Position, candidate.RangeMeters))
                     continue;
 
                 if (chosenPerformer != 0 && candidate.Performer == chosenPerformer)
@@ -31,6 +34,18 @@ namespace SWLOR.Game.Server.Domain.Social
             }
 
             return best;
+        }
+
+        public static int? BandTrackForListener(
+            IReadOnlyList<PerformerSnapshot> performers, Vector3 position, uint listener, bool playingInstrument,
+            bool playPerformerSong, uint chosenMusician, uint followedMusician)
+        {
+            if (!playingInstrument && !playPerformerSong)
+                return null;
+
+            var musician = Choose(performers, PerformanceKind.Music, playingInstrument ? listener : chosenMusician,
+                followedMusician, position);
+            return musician?.BandTrackId is >= 0 ? musician.BandTrackId : null;
         }
 
         /// <summary>Picks the dancer and musician the watcher follows and records them on their state, which a Flourish reads.</summary>

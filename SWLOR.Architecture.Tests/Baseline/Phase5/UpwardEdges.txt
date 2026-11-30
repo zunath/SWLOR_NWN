@@ -38,7 +38,7 @@ SWLOR.Game.Server/Feature/BeastStableTrials.cs: Gameplay content -> Quests conte
 SWLOR.Game.Server/Feature/DialogDefinition/MarketDialog.cs: Foundation content -> UI content | 1
 SWLOR.Game.Server/Feature/GuiDefinition/CharacterSheetWindow/CharacterSheetAccuracyRows.cs: UI content -> Abilities content | 1
 SWLOR.Game.Server/Feature/GuiDefinition/CharacterSheetWindow/CharacterSheetSurvivalRows.cs: UI content -> Gameplay content | 1
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CharacterFullRebuildViewModel.cs: UI content -> Gameplay content | 1
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CharacterFullRebuildViewModel.cs: UI content -> Gameplay content | 2
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CharacterSheetViewModel.cs: UI content -> Abilities content | 1
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DMPlayerExamineViewModel.cs: UI content -> Abilities content | 1
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DMSettingsViewModel.cs: UI content -> Gameplay content | 2
@@ -55,6 +55,7 @@ SWLOR.Game.Server/Feature/MigrationDefinition/PelvisAppearanceMigration.cs: Foun
 SWLOR.Game.Server/Feature/MigrationDefinition/RetiredAppearanceMigration.cs: Foundation content -> Character content | 1
 SWLOR.Game.Server/Feature/MigrationDefinition/StoredObjectData.FurnitureRenames.cs: Foundation content -> UI content | 1
 SWLOR.Game.Server/Feature/NaturalRegeneration.cs: Gameplay content -> Abilities content | 1
+SWLOR.Game.Server/Feature/PerkDefinition/ArmorPerkDefinition.cs: Character content -> Gameplay content | 1
 SWLOR.Game.Server/Feature/PerkDefinition/DevicesGrenadierPerkDefinition.cs: Character content -> Abilities content | 1
 SWLOR.Game.Server/Feature/PerkDefinition/LeadershipVanguardCommandPerkDefinition.cs: Character content -> Abilities content | 1
 SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.cs: Foundation content -> Gameplay content | 3

@@ -582,6 +582,7 @@ public class MusicServiceTests
         _db.Saved.Should().BeEmpty();
         Stored().Settings.PersonalMusicTrackId.Should().BeNull();
         PluginCalls("MusicBackgroundChangeTimeToggle", "MusicBackgroundToggle").Should().Equal(
+            Render("MusicBackgroundToggle", Player, false),
             Render("MusicBackgroundChangeTimeToggle", Player, 77, false),
             Render("MusicBackgroundChangeTimeToggle", Player, 77, true),
             Render("MusicBackgroundToggle", Player, true));
@@ -596,6 +597,7 @@ public class MusicServiceTests
 
         _db.Saved.Should().BeEmpty();
         PluginCalls("MusicBackgroundChangeTimeToggle", "MusicBackgroundToggle").Should().Equal(
+            Render("MusicBackgroundToggle", Player, false),
             Render("MusicBackgroundChangeTimeToggle", Player, 77, false),
             Render("MusicBackgroundChangeTimeToggle", Player, 77, true),
             Render("MusicBackgroundToggle", Player, true));
@@ -607,6 +609,7 @@ public class MusicServiceTests
         _service.RestoreBackgroundMusic(Player);
 
         PluginCalls("MusicBackgroundChangeTimeToggle", "MusicBackgroundToggle").Should().Equal(
+            Render("MusicBackgroundToggle", Player, false),
             Render("MusicBackgroundChangeTimeToggle", Player, DayTrack, false),
             Render("MusicBackgroundChangeTimeToggle", Player, NightTrack, true),
             Render("MusicBackgroundToggle", Player, true));
@@ -620,6 +623,7 @@ public class MusicServiceTests
         _service.RestoreBackgroundMusic(Player);
 
         PluginCalls("MusicBackgroundToggle").Should().Equal(
+            Render("MusicBackgroundToggle", Player, false),
             Render("MusicBackgroundToggle", Player, true),
             Render("MusicBackgroundToggle", Player, false));
     }

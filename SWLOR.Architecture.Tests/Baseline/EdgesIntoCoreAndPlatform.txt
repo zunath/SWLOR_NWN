@@ -47,9 +47,8 @@ Feature/PerkDefinition -> Platform/Composition | 8
 Feature/StatusEffectDefinition -> Platform/Composition | 115
 Feature/StatusEffectDefinition -> Platform/Core | 5
 
-# Combat -> Foundation (3 edges)
+# Combat -> Foundation (2 edges)
 Domain/Combat -> Domain/Foundation | 802
-Domain/Combat -> Feature/MigrationDefinition | 2
 Domain/Combat -> Platform/Entity | 35
 
 # Combat -> Platform (5 edges)
@@ -115,7 +114,7 @@ Feature/SnippetDefinition -> Platform/Composition | 20
 Feature/SnippetDefinition -> Platform/Core | 26
 Platform/Entity -> Platform/Core | 1
 
-# Gameplay -> Foundation (59 edges)
+# Gameplay -> Foundation (58 edges)
 Feature.AchievementProgression -> Domain/Foundation | 7
 Feature.AchievementProgression -> Platform/Entity | 6
 Feature.AreaConfiguration -> Domain/Foundation | 1
@@ -170,7 +169,6 @@ Feature.StoreManagement -> Domain/Foundation | 1
 Feature.TlkOverrides -> Domain/Foundation | 2
 Feature.TrashCan -> Domain/Foundation | 1
 Feature.TwinPistolEquipmentValidation -> Domain/Foundation | 3
-Feature.TwinPistolEquipmentValidation -> Feature/MigrationDefinition | 1
 Feature.UnarmedMastery -> Domain/Foundation | 1
 Feature.UsePerkFeat -> Domain/Foundation | 12
 Feature/EquipmentStatActions -> Domain/Foundation | 20
@@ -338,9 +336,8 @@ Domain/Quests -> Platform/Core | 33
 Domain/Quests -> Platform/Extension | 1
 Feature/QuestDefinition -> Platform/Composition | 157
 
-# Social -> Foundation (7 edges)
+# Social -> Foundation (6 edges)
 Domain/Social -> Domain/Foundation | 173
-Domain/Social -> Feature/MigrationDefinition | 1
 Domain/Social -> Platform/Entity | 111
 Domain/Social -> Platform/Enumeration | 20
 Feature/ChatCommandDefinition -> Domain/Foundation | 44

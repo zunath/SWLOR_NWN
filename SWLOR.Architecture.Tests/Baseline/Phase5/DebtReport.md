@@ -12,9 +12,9 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 3. Long methods | `LongMethods.txt` | 7 | 2,187 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 10 | 149 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 22 | 27 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 119 | 235 types | none |
-| 7. Domain cycles | `DomainCycles.txt` | 21 | 78 edges | none |
-| 8. Static entry points and static state | `StaticState.txt` | 122 | 220 members | each kept with an approved reason, or removed |
+| 6. Logic referencing content | `LogicToContent.txt` | 116 | 232 types | none |
+| 7. Domain cycles | `DomainCycles.txt` | 21 | 77 edges | none |
+| 8. Static entry points and static state | `StaticState.txt` | 121 | 218 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 105 | 207 members | none: every reference follows the domain order |
 | 10. Sink work | `SinkWork.txt` | 16 | 2,194 lines | none: a sink only forwards |
 
@@ -138,11 +138,11 @@ Largest 15 of 22 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 99 logic files name content: 119 file-to-content-unit lines, 235 named content types, 48 unit edges.
-- Unit edges from Domain/ into another domain's content: 36. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
+- 98 logic files name content: 116 file-to-content-unit lines, 232 named content types, 46 unit edges.
+- Unit edges from Domain/ into another domain's content: 34. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 7.
 
-Largest 15 of 119 (all in `LogicToContent.txt`):
+Largest 15 of 116 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
@@ -166,7 +166,7 @@ Largest 15 of 119 (all in `LogicToContent.txt`):
 
 - 21 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,123.
+- Members both ways: 3,124.
 
 Largest 15 of 21 (all in `DomainCycles.txt`):
 
@@ -177,9 +177,9 @@ Largest 15 of 21 (all in `DomainCycles.txt`):
 | `Abilities <-> Platform` | 6 | Abilities -> Platform: 5 edge(s), 75 member(s); Platform -> Abilities: 1 edge(s), 2 member(s) |
 | `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 138 member(s); Platform -> Character: 2 edge(s), 32 member(s) |
 | `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 252 member(s); Platform -> Combat: 1 edge(s), 48 member(s) |
-| `Foundation content <-> Gameplay content` | 5 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 3 edge(s), 3 member(s) |
 | `Abilities content <-> Gameplay content` | 4 | Abilities content -> Gameplay content: 2 edge(s), 5 member(s); Gameplay content -> Abilities content: 2 edge(s), 2 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
+| `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Items <-> Platform` | 4 | Items -> Platform: 3 edge(s), 46 member(s); Platform -> Items: 1 edge(s), 6 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 10 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 281 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
@@ -190,12 +190,12 @@ Largest 15 of 21 (all in `DomainCycles.txt`):
 
 ## 8. Static entry points and static state
 
-- To classify: 122 types, 219 static fields, 1 static members that resolve from the container.
+- To classify: 121 types, 217 static fields, 1 static members that resolve from the container.
 - Logic (outside Feature/): 34 types, 66 fields; written after initialization (runtime state): 30 fields in 16 types.
-- Content (Feature/): 88 types, 153 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
+- Content (Feature/): 87 types, 151 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 
-Largest 15 of 122 (all in `StaticState.txt`):
+Largest 15 of 121 (all in `StaticState.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|

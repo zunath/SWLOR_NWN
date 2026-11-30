@@ -66,13 +66,11 @@ SWLOR.Game.Server/Domain/Combat/OrdinaryAttackTraitsService.cs -> Feature/Status
 SWLOR.Game.Server/Domain/Combat/PairedRangedTraitsService.cs -> Feature/StatusEffectDefinition | 5
 SWLOR.Game.Server/Domain/Combat/PoisonsService.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs -> Feature/AppearanceDefinition | 2
-SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs -> Feature/MigrationDefinition | 1
 SWLOR.Game.Server/Domain/Combat/PvpCombatService.cs -> Feature/StatusEffectDefinition | 6
 SWLOR.Game.Server/Domain/Combat/ResourceRestoredEffectsService.cs -> Feature/StatusEffectDefinition | 2
 SWLOR.Game.Server/Domain/Combat/StealthService.cs -> Feature.LightsaberAudio | 1
 SWLOR.Game.Server/Domain/Combat/StealthService.cs -> Feature/StatusEffectDefinition | 2
 SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Feature/AppearanceDefinition | 1
-SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Feature/MigrationDefinition | 1
 SWLOR.Game.Server/Domain/Combat/TwinPistolMasteryService.cs -> Feature/QuestDefinition | 1
 SWLOR.Game.Server/Domain/Companions/BeastEventService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Companions/BeastEventService.cs -> Feature/StatusEffectDefinition | 1
@@ -103,7 +101,6 @@ SWLOR.Game.Server/Domain/Foundation/SavedItem.cs -> Feature/MigrationDefinition 
 SWLOR.Game.Server/Domain/Items/WardrobeService.cs -> Feature/AppearanceDefinition | 2
 SWLOR.Game.Server/Domain/Quests/CapstoneProofService.cs -> Feature/QuestDefinition | 1
 SWLOR.Game.Server/Domain/Quests/QuestDetail.cs -> Feature/DialogDefinition | 1
-SWLOR.Game.Server/Domain/Social/ExtraHotbarsEquipService.cs -> Feature/MigrationDefinition | 1
 SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Social/ExtraHotbarsWindowService.cs -> Feature/GuiDefinition | 1
 SWLOR.Game.Server/Domain/Social/HostedEventsService.cs -> Feature/GuiDefinition | 1

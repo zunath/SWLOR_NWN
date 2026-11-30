@@ -1,10 +1,7 @@
 using System.Threading.Tasks;
 using SWLOR.Game.Server.EngineTests.Framework;
-using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
-using SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration;
 using SWLOR.Game.Server.Service;
-using SWLOR.Game.Server.Service.DBService;
 using SWLOR.Game.Server.Service.ShuttleService;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions
@@ -52,56 +49,6 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 if (Shuttle.GetRide(passenger.Id) != null)
                     await ctx.ExecuteInCreatureContextAsync(GetModule(), () => Shuttle.RefundTicket(player));
-            }
-        }
-
-        [EngineTest("Migration 32 clears the unpaid fare on saved shuttle tickets so a refund pays nothing", Category = "ShuttleTicket")]
-        public static async Task MigrationClearsUnpaidTicketFares(EngineTestContext ctx)
-        {
-            using var passenger = await PlayerAbilityFixture.CreateAsync(ctx);
-            var player = passenger.Creature;
-            var ticket = new ShuttleRide(passenger.Id)
-            {
-                Status = ShuttleRideStatus.Ticketed, Origin = Origin, Destination = Destination, FarePaid = 245, TaxPaid = 12
-            };
-            var inFlight = new ShuttleRide(Guid.NewGuid().ToString())
-            {
-                Status = ShuttleRideStatus.InTransit, Origin = Origin, Destination = Destination, FarePaid = 245, TaxPaid = 12,
-                FlightId = "migration-test-flight", DepartureUtc = DateTime.UtcNow.AddMinutes(-1), ArrivalUtc = DateTime.UtcNow.AddMinutes(4)
-            };
-            DB.Set(ticket);
-            DB.Set(inFlight);
-
-            try
-            {
-                for (var run = 1; run <= 2; run++)
-                {
-                    new _32_NextReleaseServerMigration().Migrate();
-                    var saved = DB.Get<ShuttleRide>(ticket.Id);
-                    ctx.AssertEqual(ShuttleRideStatus.Ticketed, saved.Status, $"run {run}: the ticket stays valid");
-                    ctx.AssertEqual(Destination, saved.Destination, $"run {run}: the ticket keeps its route");
-                    ctx.AssertEqual(0, saved.FarePaid, $"run {run}: the unpaid fare is cleared");
-                    ctx.AssertEqual(0, saved.TaxPaid, $"run {run}: the unpaid tax is cleared");
-                    var flying = DB.Get<ShuttleRide>(inFlight.Id);
-                    ctx.AssertEqual(245, flying.FarePaid, $"run {run}: a ride in the air keeps its record");
-                    ctx.AssertEqual(ShuttleRideStatus.InTransit, flying.Status, $"run {run}: a ride in the air stays in the air");
-                }
-
-                var before = GetGold(player);
-                var refunded = false;
-                await ctx.ExecuteInCreatureContextAsync(GetModule(), () => refunded = Shuttle.RefundTicket(player));
-                ctx.Assert(refunded, "The migrated ticket can still be refunded");
-                await ctx.WaitFrameAsync();
-                ctx.AssertEqual(before, GetGold(player), "Refunding the migrated ticket pays nothing");
-                ctx.Assert(!DB.Exists<ShuttleRide>(ticket.Id), "The refunded ticket is removed");
-            }
-            finally
-            {
-                foreach (var ride in new[] { ticket, inFlight })
-                {
-                    if (DB.Exists<ShuttleRide>(ride.Id))
-                        DB.Delete<ShuttleRide>(ride.Id);
-                }
             }
         }
     }

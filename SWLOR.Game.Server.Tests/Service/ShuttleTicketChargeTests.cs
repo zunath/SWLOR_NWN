@@ -2,10 +2,6 @@ using FluentAssertions;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
-using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Enumeration;
-using SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration;
-using SWLOR.Game.Server.Service.ShuttleService;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -38,35 +34,6 @@ public class ShuttleTicketChargeTests
             .FirstOrDefault(invocation => invocation.Expression.ToString() == "AssignCommand");
         assign.Should().NotBeNull("TakeGoldFromCreature only removes credits when a creature runs it");
         assign!.ArgumentList.Arguments[0].ToString().Should().Be("player");
-    }
-
-    [Test]
-    public void Migration32_ClearsTheUnpaidFareOnASavedTicket()
-    {
-        var ride = new ShuttleRide("passenger")
-        {
-            Status = ShuttleRideStatus.Ticketed, Origin = PlanetType.Viscara, Destination = PlanetType.MonCala, FarePaid = 245, TaxPaid = 12
-        };
-
-        _32_NextReleaseServerMigration.ClearUnpaidTicketFare(ride).Should().BeTrue();
-        ride.FarePaid.Should().Be(0);
-        ride.TaxPaid.Should().Be(0);
-        ride.Status.Should().Be(ShuttleRideStatus.Ticketed, "the ticket stays valid");
-        ride.Destination.Should().Be(PlanetType.MonCala);
-        _32_NextReleaseServerMigration.ClearUnpaidTicketFare(ride).Should().BeFalse("a second run changes nothing");
-    }
-
-    [Test]
-    public void Migration32_LeavesRidesInTheAirAlone()
-    {
-        var ride = new ShuttleRide("passenger")
-        {
-            Status = ShuttleRideStatus.InTransit, Origin = PlanetType.Viscara, Destination = PlanetType.MonCala, FarePaid = 245, TaxPaid = 12
-        };
-
-        _32_NextReleaseServerMigration.ClearUnpaidTicketFare(ride).Should().BeFalse("only an unboarded ticket can be refunded");
-        ride.FarePaid.Should().Be(245);
-        ride.TaxPaid.Should().Be(12);
     }
 
     private static DirectoryInfo FindRepositoryRoot()

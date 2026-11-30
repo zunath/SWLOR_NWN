@@ -463,6 +463,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 // refund triggers, so clearing it here cannot be overwritten by this stale copy.
                 CraftingStyleSelection.ClearAll(dbPlayer);
                 DB.Set(dbPlayer);
+                // Refund callbacks above run before this save. Clear any Doublehand
+                // animation aliases now that the persisted rank is actually zero.
+                Grip.Refresh(Player, true);
             }
 
             void RefundAllSkills()

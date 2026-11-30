@@ -97,13 +97,24 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var module = GetModule();
             var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
             var creature = fixture.Creature;
+            try
+            {
+                VerifyWiring(ctx);
+                Apply(ctx, creature, AppliedKeys[0]);
+                VerifyAppliedEffects(ctx, creature, 1);
+            }
+            catch
+            {
+                // A failed prepare keeps nothing across reloads: the player goes offline here, the context still tracks the
+                // player and cleans it up, and the arena is not retained.
+                fixture.Dispose();
+                throw;
+            }
+
+            // Only a prepare that succeeded keeps the player and the arena for the next generation.
             ctx.Untrack(creature);
             fixture.KeepAcrossReloads();
             SetLocalInt(module, EngineTest.KeepArenaVariable, 1);
-
-            VerifyWiring(ctx);
-            Apply(ctx, creature, AppliedKeys[0]);
-            VerifyAppliedEffects(ctx, creature, 1);
 
             SetLocalObject(module, Prefix + "CREATURE", creature);
             SetLocalInt(module, Prefix + "CLIENT", (int)fixture.ClientId);

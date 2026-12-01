@@ -521,11 +521,7 @@ public class EnmityTests
     public void AttackMovement_UsesWeaponRangeInsteadOfAppearancePreferredDistance()
     {
         var repositoryRoot = FindRepositoryRoot().FullName;
-        var nativeSource = File.ReadAllText(Path.Combine(
-            repositoryRoot,
-            "SWLOR.Game.Server",
-            "NativeSinks",
-            "OnAIActionAttackObjectSink.cs"));
+        var nativeSource = NativeCombatSource.AttackAction();
         var enmitySource = EnmitySource.Read();
 
         nativeSource.Should().Contain("CombatRules.GetWeaponEngagementRange(attackSkillType)");

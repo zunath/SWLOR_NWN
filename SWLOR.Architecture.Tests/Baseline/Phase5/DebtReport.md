@@ -12,9 +12,9 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 9 | 135 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 119 | 235 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 104 | 218 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 82 edges | none |
-| 8. Static entry points and static state | `StaticState.txt` | 123 | 222 members | each kept with an approved reason, or removed |
+| 8. Static entry points and static state | `StaticState.txt` | 122 | 221 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 106 | 209 members | none: every reference follows the domain order |
 | 10. Sink work | `SinkWork.txt` | 16 | 2,194 lines | none: a sink only forwards |
 
@@ -135,11 +135,11 @@ Largest 15 of 19 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 99 logic files name content: 119 file-to-content-unit lines, 235 named content types, 48 unit edges.
-- Unit edges from Domain/ into another domain's content: 36. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
-- Domain/ files that name their own domain's content: 7.
+- 85 logic files name content: 104 file-to-content-unit lines, 218 named content types, 38 unit edges.
+- Unit edges from Domain/ into another domain's content: 28. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
+- Domain/ files that name their own domain's content: 5.
 
-Largest 15 of 119 (all in `LogicToContent.txt`):
+Largest 15 of 104 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
@@ -163,7 +163,7 @@ Largest 15 of 119 (all in `LogicToContent.txt`):
 
 - 22 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 5 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,133.
+- Members both ways: 3,135.
 
 Largest 15 of 22 (all in `DomainCycles.txt`):
 
@@ -181,18 +181,18 @@ Largest 15 of 22 (all in `DomainCycles.txt`):
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 10 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 281 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
-| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1123 member(s) |
+| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1125 member(s) |
 | `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 177 member(s) |
 | `Character <-> Items` | 2 | Character -> Items: 1 edge(s), 1 member(s); Items -> Character: 1 edge(s), 30 member(s) |
 
 ## 8. Static entry points and static state
 
-- To classify: 123 types, 221 static fields, 1 static members that resolve from the container.
+- To classify: 122 types, 220 static fields, 1 static members that resolve from the container.
 - Logic (outside Feature/): 34 types, 66 fields; written after initialization (runtime state): 30 fields in 16 types.
-- Content (Feature/): 89 types, 155 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
+- Content (Feature/): 88 types, 154 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 
-Largest 15 of 123 (all in `StaticState.txt`):
+Largest 15 of 122 (all in `StaticState.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|

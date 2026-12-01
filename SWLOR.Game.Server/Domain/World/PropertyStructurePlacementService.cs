@@ -6,7 +6,6 @@ using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
-using SWLOR.Game.Server.Feature.DialogDefinition;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -99,7 +98,7 @@ namespace SWLOR.Game.Server.Domain.World
                 SetLocalFloat(player, "PROPERTY_CITY_HALL_X", position.X);
                 SetLocalFloat(player, "PROPERTY_CITY_HALL_Y", position.Y);
                 SetLocalFloat(player, "PROPERTY_CITY_HALL_Z", position.Z);
-                _conversationMenu.Start(player, player, nameof(PlaceCityHallDialog));
+                _conversationMenu.Start(player, player, PropertyMenuNames.PlaceCityHall);
                 return;
             }
 

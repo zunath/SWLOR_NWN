@@ -108,6 +108,7 @@ namespace SWLOR.Game.Server.Domain.Character
             return _loggedOutSources.SelectMany(source => source.GetLoggedOutEffects());
         }
 
+        public Type GetStatusEffectType(StatusEffectKey key) => _statusCatalog.GetStatusEffectType(key);
         public bool TryGetCreatureStatusEffects(uint creature, out CreatureStatusEffect effects)
         {
             return _creatureEffects.TryGetValue(creature, out effects);

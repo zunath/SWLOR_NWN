@@ -3,7 +3,6 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.Game.Server.Domain.Character;
 using ResearchJob = SWLOR.Game.Server.Entity.ResearchJob;

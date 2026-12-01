@@ -7,6 +7,7 @@ using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
+using SWLOR.NWN.API.NWScript.Enum.Creature;
 using SWLOR.NWN.API.NWScript.Enum.Item.Property;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions
@@ -23,8 +24,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// droid is killed and the death handler of this build clears the summon, then a new droid is summoned; after the second reload that droid is
     /// dismissed and the despawn code of this build removes it and keeps the saved record;</item>
     /// <item>a droid summoned in this build is spawned by this build's <see cref="DroidSpawnService"/> and restored by its
-    /// <see cref="DroidRestoreService"/>: both are types of the same build as the event part whose handlers are checked, and the droid comes back with the
-    /// equipped ring and the carried item saved on its controller.</item>
+    /// <see cref="DroidRestoreService"/>: both are types of the same build as the event part whose handlers are checked, and the droid comes back
+    /// with the equipped ring and the carried item saved on its controller.</item>
     /// </list>
     /// Reload is off in the normal engine sweep, so there the scenario skips; it runs with <c>scripts/run-hot-reload-check.sh
     /// --engine-filter HotReloadPlayers --reloads 2</c>.
@@ -33,6 +34,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     {
         private const string Prefix = "SWLOR_HRD_";
         private const int ReloadsToVerify = 2;
+        private const string SavedName = "HotReloadDroidRecord";
         private const string DroidObjectVariable = "ACTIVE_DROID";
         private const string EquippedName = "Reload Equipped Ring";
         private const string CarriedName = "Reload Carried Ring";
@@ -86,35 +88,44 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             if (GetLocalString(module, Prefix + "TOKEN") == GenerationToken)
                 ctx.Skip("No reload since the last phase of this scenario ran.");
 
-            var owner = GetLocalObject(module, Prefix + "OWNER");
-            var controller = GetLocalObject(module, Prefix + "CONTROLLER");
-            var droid = GetLocalObject(module, Prefix + "DROID");
-            ctx.Assert(GetIsObjectValid(owner), "the kept owner still exists");
-            ctx.Assert(GetIsObjectValid(controller), "the kept controller still exists");
-            AssertHandlers(ctx);
-            AssertParts(ctx);
-            ctx.Assert(GetIsObjectValid(droid) && Droids.IsDroid(droid), "the droid summoned before the reload still exists");
-            ctx.AssertEqual(droid, Droids.GetDroid(owner), "the droid summoned before the reload is still the owner's droid");
-            ctx.AssertEqual(controller, Droids.GetControllerItem(droid), "the droid still reads its controller");
-
-            var verified = GetLocalInt(module, Prefix + "VERIFIED") + 1;
-            if (verified < ReloadsToVerify)
+            // Any failure past this point must not leave the kept player, arena and module state behind for later runs; a skip above keeps them.
+            try
             {
-                await VerifyDeath(ctx, owner, controller, droid);
-                droid = await SpawnAsync(ctx, owner, controller);
-                ctx.Untrack(droid);
-                SetLocalObject(module, Prefix + "DROID", droid);
-            }
-            else
-            {
-                await VerifyDismissal(ctx, owner, controller, droid);
-            }
+                var owner = GetLocalObject(module, Prefix + "OWNER");
+                var controller = GetLocalObject(module, Prefix + "CONTROLLER");
+                var droid = GetLocalObject(module, Prefix + "DROID");
+                ctx.Assert(GetIsObjectValid(owner), "the kept owner still exists");
+                ctx.Assert(GetIsObjectValid(controller), "the kept controller still exists");
+                AssertHandlers(ctx);
+                AssertParts(ctx);
+                ctx.Assert(GetIsObjectValid(droid) && Droids.IsDroid(droid), "the droid summoned before the reload still exists");
+                ctx.AssertEqual(droid, Droids.GetDroid(owner), "the droid summoned before the reload is still the owner's droid");
+                ctx.AssertEqual(controller, Droids.GetControllerItem(droid), "the droid still reads its controller");
 
-            SetLocalString(module, Prefix + "TOKEN", GenerationToken);
-            SetLocalInt(module, Prefix + "VERIFIED", verified);
-            ctx.SetResultDetail($"verified after reload {verified} of {ReloadsToVerify}");
-            if (verified >= ReloadsToVerify)
+                var verified = GetLocalInt(module, Prefix + "VERIFIED") + 1;
+                if (verified < ReloadsToVerify)
+                {
+                    await VerifyDeath(ctx, owner, controller, droid);
+                    droid = await SpawnAsync(ctx, owner, controller);
+                    ctx.Untrack(droid);
+                    SetLocalObject(module, Prefix + "DROID", droid);
+                }
+                else
+                {
+                    await VerifyDismissal(ctx, owner, controller, droid);
+                }
+
+                SetLocalString(module, Prefix + "TOKEN", GenerationToken);
+                SetLocalInt(module, Prefix + "VERIFIED", verified);
+                ctx.SetResultDetail($"verified after reload {verified} of {ReloadsToVerify}");
+                if (verified >= ReloadsToVerify)
+                    Release(ctx);
+            }
+            catch
+            {
                 Release(ctx);
+                throw;
+            }
 
             await ctx.WaitFrameAsync();
         }
@@ -188,7 +199,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitUntilAsync(() => !GetIsObjectValid(Droids.GetDroid(owner)), 5f, "the death handler of this build to clear the droid's summon");
             ctx.Assert(!GetIsObjectValid(GetLocalObject(owner, DroidObjectVariable)), "the owner no longer holds the dead droid");
             ctx.Assert(!GetIsObjectValid(GetLocalObject(droid, "ACTIVE_DROID_ITEM")), "the dead droid no longer links to its controller");
-            ctx.Assert(Droids.LoadConstructedDroid(controller) != null, "the controller keeps the droid's saved record");
+            ctx.AssertEqual(SavedName, Droids.LoadConstructedDroid(controller).Name, "the controller keeps the droid's saved record");
             if (GetIsObjectValid(droid))
                 DestroyObject(droid);
             await ctx.WaitFrameAsync();
@@ -201,7 +212,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitUntilAsync(() => !GetIsObjectValid(droid), 5f, "the despawn code of this build to dismiss the droid");
             ctx.Assert(!GetIsObjectValid(Droids.GetDroid(owner)), "the owner no longer has a droid");
             ctx.Assert(!GetIsObjectValid(Droids.GetControllerItem(droid)), "the dismissed droid no longer links to its controller");
-            ctx.Assert(Droids.LoadConstructedDroid(controller) != null, "the controller keeps the droid's saved record");
+            ctx.AssertEqual(SavedName, Droids.LoadConstructedDroid(controller).Name, "the controller keeps the droid's saved record");
         }
 
         private async Task<uint> SpawnAsync(EngineTestContext ctx, uint owner, uint controller)
@@ -216,6 +227,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.AssertEqual(EquippedName, GetName(GetItemInSlot(InventorySlot.RightRing, droid)), "the restore part equipped the saved ring");
                 ctx.AssertEqual(1, CountItems(droid, CarriedName), "the restore part gave the droid its saved carried item");
                 ctx.AssertEqual(0, CountItems(droid, EquippedName), "the equipped ring is not also carried");
+                ctx.AssertEqual(SavedName, Droids.LoadConstructedDroid(controller).Name, "the restore part kept the saved record");
             });
             await ctx.DelaySecondsAsync(0.5f);
             return droid;
@@ -230,10 +242,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             return count;
         }
 
-        /// <summary>Saves an equipped ring and a carried ring on the controller, so every summon has something to restore.</summary>
+        /// <summary>Saves the distinctive record name, an equipped ring and a carried ring on the controller, so every summon has something to restore.</summary>
         private async Task SeedSavedItems(EngineTestContext ctx, uint owner, uint controller)
         {
-            var saved = new ConstructedDroid();
+            var saved = Droids.LoadConstructedDroid(controller);
+            saved.Name = SavedName;
             await ctx.ExecuteInCreatureContextAsync(owner, () =>
             {
                 var equipped = CreateItemOnObject("advent_ring", owner);
@@ -280,7 +293,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             return controller;
         }
 
-        /// <summary>The last phase: takes the kept owner offline and lets the runner destroy the arena again.</summary>
+        /// <summary>The last phase, or a failed one: takes the kept owner offline and lets the runner destroy the arena and what the context tracks.</summary>
         private void Release(EngineTestContext ctx)
         {
             var module = GetModule();
@@ -290,6 +303,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
 
             ctx.Track(owner);
+            var droid = GetLocalObject(module, Prefix + "DROID");
+            if (GetIsObjectValid(droid))
+            {
+                ctx.Untrack(droid);
+                ctx.Track(droid);
+            }
+
             foreach (var name in new[] { "OWNER", "CONTROLLER", "DROID" })
                 DeleteLocalObject(module, Prefix + name);
             DeleteLocalString(module, Prefix + "TOKEN");

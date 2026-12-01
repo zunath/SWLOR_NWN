@@ -265,8 +265,10 @@ public class RealBuildReloadTests
             Require(sink != null, $"Generation {generation} did not bind its {name} sink.");
 
             // A sink that keeps state forwards to a hook class of its own build (the Vitality, stale drive and slot sinks):
-            // the class comes from this generation's assembly, and no generation reuses the previous one's instance.
-            var hookField = sink!.GetType().GetField("_hook", BindingFlags.Instance | BindingFlags.NonPublic);
+            // the class comes from this generation's assembly, and no generation reuses the previous one's instance. The
+            // attack action sink holds the off-hand cycle part the same way (it keeps the pending hands of its build).
+            var hookField = sink!.GetType().GetField("_hook", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? sink.GetType().GetField("_offHandCycle", BindingFlags.Instance | BindingFlags.NonPublic);
             if (hookField == null)
                 continue;
 

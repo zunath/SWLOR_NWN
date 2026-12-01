@@ -1322,9 +1322,9 @@ public class CombatUpgradeBibleSyncTests : SkillFacadeFixture
         var migrationSource = File.ReadAllText(Path.Combine(
             root.FullName,
             "SWLOR.Game.Server",
-            "Feature",
-            "MigrationDefinition",
-            "ObsoleteItemMigration.cs"));
+            "Domain",
+            "Foundation",
+            "ObsoleteItemResRefs.cs"));
         using var perkCache = new DroidPerkCacheScope();
         var migrationMaxLevels = Enum.GetValues<PerkType>()
             .Select(type => DroidInstructions.TryNormalize(new DroidPerk(type, int.MaxValue), out var normalized) ? normalized : null)
@@ -1369,7 +1369,7 @@ public class CombatUpgradeBibleSyncTests : SkillFacadeFixture
         foreach (var template in templates.OrderBy(x => x.Resref))
         {
             var isObsolete = (bool)typeof(DroidInstructions).Assembly
-                .GetType("SWLOR.Game.Server.Feature.MigrationDefinition.ObsoleteItemMigration")!
+                .GetType("SWLOR.Game.Server.Domain.Foundation.ObsoleteItemResRefs")!
                 .GetMethod("IsObsoleteResRef", BindingFlags.Public | BindingFlags.Static)!
                 .Invoke(null, new object[] { template.Resref })!;
             isObsolete.Should().BeFalse(

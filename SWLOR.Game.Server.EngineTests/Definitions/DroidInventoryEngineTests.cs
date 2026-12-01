@@ -54,7 +54,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     droid = Droid.GetDroid(owner);
                     ctx.Track(droid);
                     AssertRestoredItems(ctx, controller, droid, 0);
-                    Droid.RemoveAssociate();
+                    DroidDespawn.RemoveAssociate();
                     ctx.AssertEqual(5, Droid.LoadConstructedDroid(controller).EquippedItems.Count, "Same-script dismissal retains every intended equipment slot");
                 });
                 await ctx.WaitUntilAsync(() => !GetIsObjectValid(droid), 5f, "immediate dismissal to finish");
@@ -308,7 +308,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     if (death)
                         ApplyEffectToObject(DurationType.Instant, EffectDeath(), droid);
                     else
-                        Droid.RemoveAssociate();
+                        DroidDespawn.RemoveAssociate();
                 });
                 await ctx.WaitUntilAsync(() => !GetIsObjectValid(Droid.GetDroid(owner)), 5f, "the droid to finish dismissal or death");
                 await ctx.DelaySecondsAsync(0.3f);
@@ -623,7 +623,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
         private static async Task Dismiss(EngineTestContext ctx, uint owner, uint droid)
         {
-            await ctx.ExecuteInCreatureContextAsync(owner, Droid.RemoveAssociate);
+            await ctx.ExecuteInCreatureContextAsync(owner, DroidDespawn.RemoveAssociate);
             await ctx.WaitUntilAsync(() => !GetIsObjectValid(droid), 5f, "the droid to be dismissed");
         }
 

@@ -219,6 +219,7 @@
     { "type": "LinePayload", "from": "SWLOR.Game.Server.Feature.GuiDefinition.Payload", "to": "SWLOR.Game.Server.Domain.World" },
     { "type": "HostedEventsChangedRefreshEvent", "from": "SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent", "to": "SWLOR.Game.Server.Domain.Social" },
     { "type": "PlayerListRefreshEvent", "from": "SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent", "to": "SWLOR.Game.Server.Domain.Social" },
+    { "type": "PlayerEquipmentStorage", "from": "SWLOR.Game.Server.Feature.MigrationDefinition", "to": "SWLOR.Game.Server.Domain.Items" },
   ],
   "textExcludes": [
     "SWLOR.Game.Server/Readmes/Maintainability*",

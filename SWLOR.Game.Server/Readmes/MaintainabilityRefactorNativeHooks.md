@@ -68,12 +68,13 @@ Settled under the refactor's standing rules (the owner delegated maintainability
   build creates fresh, as a new build's assembly creates its statics fresh today. Markers move with the fields (`[ReloadState(Runtime)]` on the
   muzzle anchors); the one carried field, `RangedWeaponAttackContext._nextRoll`, keeps its key with `[ReloadCarriedFrom]`. Handlers and the reload
   hook move onto the part's instance and keep their events and positions (`HandlerRenames.txt` lines).
-- **D12. Engine-only hook code keeps its own coverage measurement.** `tools/Refactor/check_coverage.py` gains an `areaFiles` list in
-  `CoverageFloors.json` (a path pattern and the area it counts in), and every file this map moves into a `Domain/` folder is listed under a new area
-  `Native hooks`, whose floor starts at the combined `Native` and `NativeSinks` measurement of P5-16b2. The `Domain/` floors do not change, so they
-  keep measuring unit-testable logic, and the overall figure does not move (lines move within `SWLOR.Game.Server`). The `Native` and `NativeSinks`
-  floors are re-set by hand as their code leaves, with the reason in the PR (the floors file's documented by-hand edit). The owner is deciding the
-  same question for P5-2j (native `PlayerEquipmentStorage` against the `Domain/Items` floor); if that ruling differs, P5-16b follows it.
+- **D12. Engine-only hook code keeps its own coverage measurement** (owner ruling, 2026-11-30, made for P5-2j). P5-2j gives
+  `tools/Refactor/check_coverage.py` an `areaFiles` list in `CoverageFloors.json` (a path pattern, the area it counts in, and the reason) and the
+  area `Engine-only code` (its first entry is the native `PlayerEquipmentStorage`, floor 0). Each PR that moves hook code into a `Domain/` folder
+  adds an `areaFiles` entry per moved file and re-sets the area's floor by hand to its measurement in that PR (rounded down), with the reason in
+  the PR. P5-16b2 moves no file, so it changes no coverage entry. The `Domain/` floors do not change, so they keep measuring unit-testable logic, and the overall figure does not move (lines move within
+  `SWLOR.Game.Server`). The `Native` and `NativeSinks` floors are re-set by hand as their code leaves, with the reason in the PR (the floors
+  file's documented by-hand edit).
 - **D13. Top-down inside the combat code.** A piece moves only after every `Native/` caller of it has moved, so no `Native/` code ever calls a
   part through a lookup and no temporary upward edge appears. The order is: the paired and dual-wield cycles, the attack action, the attack roll,
   the damage roll, the presentation, the attack weapon context ("Order").
@@ -384,7 +385,7 @@ Every difference the token comparison may report, by PR. Anything else is a defe
 - **New tests.** b1: the reader's own tests (a member is found in each of its possible homes; each rewrite is shown). b2: the set is built from
   the container, a new set per container, bound after the container and before any handler is registered, unbound on dispose. b13: the guard and
   its fixture (a working member fails it). Each part with a pure static member keeps its existing tests.
-- **Coverage.** Under D12 the moved files count in `Native hooks`; each PR runs `check_coverage.py` and records the `Native hooks`, `Native` and
+- **Coverage.** Under D12 the moved files count in `Engine-only code`; each PR runs `check_coverage.py` and records the `Engine-only code`, `Native` and
   `NativeSinks` figures. No `Domain/` floor changes.
 
 **Per PR** (build once with `-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly`, then `dotnet test <project> --no-build --filter`):
@@ -458,7 +459,7 @@ member lines moved. Sink work is the `SinkWork.txt` total once the PRs before it
 |---|---|---:|---|---|---:|
 | P5-16b0 | This guide; the Phase 5 row and the README link it | 0 | `Readmes` | - | 2,194 |
 | P5-16b1 | Test groundwork: `NativeCombatSource` by member, the needles receiver-free, `CombatParts.HookParts`. No production code | 0 | tests only | b0 | 2,194 |
-| P5-16b2 | Sinks built by the container (D2): `Composition/NativeSinkRegistrations.cs`, the `BindNativeSinks` step, `HostedBoot` carries the binding, `NativeSinkFactory.cs` deleted; `check_coverage.py` `areaFiles` and the `Native hooks` area (D12); `CoreSystems.md` "Binding" | 0 | `ServerBootstrapper.cs`, `IGenerationBoot.cs`, `HostedBoot.cs`, `GameGeneration.cs`, `ServiceRegistrations.cs`, `CoverageFloors.json`, `check_coverage.py` | b0 | 2,194 |
+| P5-16b2 | Sinks built by the container (D2): `Composition/NativeSinkRegistrations.cs`, the `BindNativeSinks` step, `HostedBoot` carries the binding, `NativeSinkFactory.cs` deleted; `CoreSystems.md` "Binding" | 0 | `ServerBootstrapper.cs`, `IGenerationBoot.cs`, `HostedBoot.cs`, `GameGeneration.cs`, `ServiceRegistrations.cs` | b0 | 2,194 |
 | P5-16b3 | `Native` hooks: Vitality, stale drive, slots (instance classes); legacy item properties, player list, saved inventory (static) | 563 | 6 sinks, 3 new `Native` files, 3 `Native` files | b2 | 1,631 |
 | P5-16b4 | Hooks of other domains: Social, UI, Companions (2), Foundation, Crafting, Abilities | 508 | 7 sinks, 11 new files, `Native/PlayerFileCheckpoint.cs` | b2 | 1,123 |
 | P5-16b5 | `CombatRecordDamageEffectHooksService`, `CombatRecordHitPointReads` | 186 | the sink, `Native/CombatRecorderEffectHooks.cs`, `CombatRecordDamageService.cs` | b2 | 979 |
@@ -616,7 +617,7 @@ or to the part's field, as the facade tool does for the old service statics (`Ap
 5. **`AppliedEffects` and `VitalityHitPoints`:** stay in `Native` (D7), which closes the three lower rows of Appendix C without a move.
 6. **Static state:** onto container singletons, the carried counter re-keyed (D11).
 7. **Cuts:** four, each a contiguous run (Named rewrites); no part needs another.
-8. **Coverage:** an `areaFiles` area for engine-only hook code (D12), subject to the owner's P5-2j ruling.
+8. **Coverage:** engine-only hook code counts in the `Engine-only code` area (D12; owner ruling for P5-2j, 2026-11-30).
 9. **The guard:** a named rule in `NativeHookRulesTests` once the baseline is empty (D15).
 
 ## Open questions for the owner

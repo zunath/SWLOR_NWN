@@ -528,9 +528,8 @@ Feature/ChatCommandDefinition -> Domain/Quests | 4
 Domain/Social -> Domain/Space | 9
 Feature/ChatCommandDefinition -> Domain/Space | 3
 
-# Social -> UI (4 edges)
+# Social -> UI (3 edges)
 Domain/Social -> Domain/UI | 49
-Domain/Social -> Feature/GuiDefinition | 7
 Feature/ChatCommandDefinition -> Domain/UI | 34
 Feature/ChatCommandDefinition -> Feature/GuiDefinition | 2
 

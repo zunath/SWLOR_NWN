@@ -93,7 +93,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             if (skillType == SkillType.Throwing &&
                 GetIsObjectValid(defender) &&
-                (_statusEffect.HasStatusEffect(defender, typeof(DisorientedStatusEffect)) ||
+                (_statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Disoriented)) ||
                  _statusEffect.HasStatusEffectCategory(defender, StatusEffectCategory.Bleeding)))
             {
                 totalAdjustment += _stat.GetStatAdjustment(attacker, StatType.ThrowingAbilityCriticalRateToBleedingOrDisorientedTargetPercentAdjustment);
@@ -183,14 +183,14 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         public int GetHitChanceAgainstSunderedTargetAdjustment(uint attacker, uint defender)
         {
-            return GetIsObjectValid(defender) && _statusEffect.HasStatusEffect(defender, typeof(SunderStatusEffect))
+            return GetIsObjectValid(defender) && _statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Sunder))
                 ? _stat.GetStatAdjustment(attacker, StatType.HitChanceAgainstSunderedTargetPercentAdjustment)
                 : 0;
         }
 
         public int GetCriticalRateAgainstSunderedTargetAdjustment(uint attacker, uint defender)
         {
-            return GetIsObjectValid(defender) && _statusEffect.HasStatusEffect(defender, typeof(SunderStatusEffect))
+            return GetIsObjectValid(defender) && _statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Sunder))
                 ? _stat.GetStatAdjustment(attacker, StatType.CriticalRateAgainstSunderedTargetPercentAdjustment)
                 : 0;
         }

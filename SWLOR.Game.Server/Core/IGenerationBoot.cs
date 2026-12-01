@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SWLOR.Game.Contracts;
 
 namespace SWLOR.Game.Server.Core
 {
@@ -11,8 +12,12 @@ namespace SWLOR.Game.Server.Core
         /// <summary>Builds the service container with validation and discards it. Runs off the engine thread.</summary>
         void Validate();
 
-        /// <summary>Boots the server on the engine thread: the host entry's bootstrap steps.</summary>
-        void Activate(HostedBoot boot);
+        /// <summary>
+        /// Boots the server on the engine thread: the host entry's bootstrap steps, which bind the container's sinks to the
+        /// host's native hooks (<see cref="HostedBoot.SinkBinding"/>) right after the container is built.
+        /// </summary>
+        /// <returns>The sinks the boot bound, which the generation unbinds when it lets the build go.</returns>
+        NativeSinkSet Activate(HostedBoot boot);
 
         /// <summary>
         /// On the engine thread, after <see cref="Activate"/> on a reload: what the server does when NWNX signals that the

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
 
 namespace SWLOR.Game.Server.Domain.Combat

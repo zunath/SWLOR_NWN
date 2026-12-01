@@ -716,7 +716,7 @@ SWLOR.Game.Server/Feature/AbilityDefinition/NPC/UnnervingRoarAbilityDefinition.c
 SWLOR.Game.Server/Feature/AbilityDefinition/Performance/DanceAbilityDefinition.cs | 1
 SWLOR.Game.Server/Feature/AbilityDefinition/Performance/PlayInstrumentAbilityDefinition.cs | 1
 SWLOR.Game.Server/Feature/AbilityDefinition/Spear/SpearActiveAbilityDefinitionBase.cs | 2
-SWLOR.Game.Server/Feature/AbilityDefinition/TemporaryHitPointEffects.cs | 15
+SWLOR.Game.Server/Domain/Character/TemporaryHitPointEffects.cs | 15
 SWLOR.Game.Server/Feature/AbilityDefinition/TwinPistol/TwinPistolAbilityDefinitionBase.cs | 5
 SWLOR.Game.Server/Feature/AbilityDefinition/Unarmed/UnarmedAbilityDefinitionBase.cs | 6
 SWLOR.Game.Server/Feature/AbilityDefinition/Vibroblade/BloodFrenzyAbilityDefinition.cs | 2

@@ -498,14 +498,14 @@ SWLOR.Game.Server/Domain/Companions/TintMapMaterialRegistry.cs | 5
 SWLOR.Game.Server/Domain/Crafting/CraftRankMilestones.cs | 6
 SWLOR.Game.Server/Domain/Crafting/GatheringLevels.cs | 4
 SWLOR.Game.Server/Domain/Crafting/Minigame/Circuit/CircuitPerkLines.cs | 2
-SWLOR.Game.Server/Domain/Crafting/Minigame/Circuit/CircuitStyles.cs | 9
+SWLOR.Game.Server/Domain/Crafting/Minigame/Circuit/CircuitStyles.cs | 14
 SWLOR.Game.Server/Domain/Crafting/Minigame/CraftEnhancementReader.cs | 3
 SWLOR.Game.Server/Domain/Crafting/Minigame/CraftMinigameXp.cs | 3
 SWLOR.Game.Server/Domain/Crafting/Minigame/Fabricator/FabricatorSetup.cs | 2
 SWLOR.Game.Server/Domain/Crafting/Minigame/Forge/ForgePerkLines.cs | 2
-SWLOR.Game.Server/Domain/Crafting/Minigame/Forge/ForgeStyles.cs | 9
+SWLOR.Game.Server/Domain/Crafting/Minigame/Forge/ForgeStyles.cs | 14
 SWLOR.Game.Server/Domain/Crafting/Minigame/Gathering/GatheringPerkLines.cs | 2
-SWLOR.Game.Server/Domain/Crafting/Minigame/Gathering/GatheringStyles.cs | 9
+SWLOR.Game.Server/Domain/Crafting/Minigame/Gathering/GatheringStyles.cs | 14
 SWLOR.Game.Server/Domain/Crafting/Minigame/NwnCraftSessionWorld.cs | 23
 SWLOR.Game.Server/Domain/Crafting/Minigame/NwnQuickCraftWorld.cs | 2
 SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs | 19

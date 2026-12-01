@@ -152,9 +152,8 @@ Domain/Companions -> Domain/UI | 21
 # Companions -> World (1 edge)
 Domain/Companions -> Domain/World | 2
 
-# Crafting -> Character (3 edges)
+# Crafting -> Character (2 edges)
 Domain/Crafting -> Domain/Character | 89
-Domain/Crafting -> Feature/StatusEffectDefinition | 3
 Feature/RecipeDefinition -> Domain/Character | 3
 
 # Crafting -> Combat (1 edge)
@@ -181,9 +180,8 @@ Domain/Creatures -> Domain/Abilities | 9
 # Creatures -> Administration (1 edge)
 Domain/Creatures -> Domain/Administration | 6
 
-# Creatures -> Character (3 edges)
+# Creatures -> Character (2 edges)
 Domain/Creatures -> Domain/Character | 87
-Domain/Creatures -> Feature/StatusEffectDefinition | 2
 Feature/AIDefinition -> Domain/Character | 5
 
 # Creatures -> Combat (1 edge)
@@ -630,9 +628,8 @@ Domain/World -> Feature/AbilityDefinition | 3
 # World -> Administration (1 edge)
 Domain/World -> Domain/Administration | 7
 
-# World -> Character (3 edges)
+# World -> Character (2 edges)
 Domain/World -> Domain/Character | 41
-Domain/World -> Feature/StatusEffectDefinition | 2
 Feature/TrapDefinition -> Domain/Character | 1
 
 # World -> Combat (1 edge)

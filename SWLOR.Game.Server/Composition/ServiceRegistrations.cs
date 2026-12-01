@@ -232,6 +232,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatRecordSession, CombatRecordSessionCore>();
             services.AddSingleton<ICombatRecorderService, CombatRecorderService>();
             services.AddSingleton<ICombatRecordDamageService, CombatRecordDamageService>();
+            services.AddSingleton<ICombatRecordDamageEffectHooksService, CombatRecordDamageEffectHooksService>();
             // The same instance, seen through the interfaces the lower domains and the platform own.
             services.AddSingleton<ICombatRecording>(provider => provider.GetRequiredService<ICombatRecorderService>());
             services.AddSingleton<ICharacterRecording>(provider => provider.GetRequiredService<ICombatRecorderService>());

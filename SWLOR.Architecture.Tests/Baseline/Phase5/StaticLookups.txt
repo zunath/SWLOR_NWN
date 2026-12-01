@@ -1091,7 +1091,6 @@ SWLOR.Game.Server/Native/PairedRangedPresentation.cs | 5
 SWLOR.Game.Server/Native/ResolveAttackRoll.cs | 15
 SWLOR.Game.Server/Native/ResolvedCombatDamage.cs | 3
 SWLOR.Game.Server/Native/WeaponAttackCycle.cs | 11
-SWLOR.Game.Server/NativeSinks/CombatRecorderEffectHooksSink.cs | 9
 SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs | 29
 SWLOR.Toolset.Tests/FishingAnimationTests.cs | 2
 SWLOR.Toolset/Editors/Creatures/CreatureEditorViewModel.cs | 1

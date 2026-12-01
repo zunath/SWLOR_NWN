@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,086 | 12,850 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,085 | 12,841 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,146 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 9 | 135 services | none over 10 services |
@@ -15,13 +15,13 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 6. Logic referencing content | `LogicToContent.txt` | 59 | 75 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 80 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 120 | 219 members | each kept with an approved reason, or removed |
-| 9. References up the domain order | `UpwardEdges.txt` | 105 | 208 members | none: every reference follows the domain order |
-| 10. Sink work | `SinkWork.txt` | 3 | 1,123 lines | none: a sink only forwards |
+| 9. References up the domain order | `UpwardEdges.txt` | 104 | 207 members | none: every reference follows the domain order |
+| 10. Sink work | `SinkWork.txt` | 2 | 979 lines | none: a sink only forwards |
 
 ## 1. Static service lookup
 
-- 1,086 files, 12,850 uses: 822 using directives and 12,028 uses in code (7,285 in a static context).
-- SWLOR.Game.Server: 631 file(s), 5,348 use(s) (Feature/ 522, Domain/ 89, Native/ 16, NativeSinks/ 2, Composition/ 1, Core/ 1).
+- 1,085 files, 12,841 uses: 821 using directives and 12,020 uses in code (7,285 in a static context).
+- SWLOR.Game.Server: 630 file(s), 5,339 use(s) (Feature/ 522, Domain/ 89, Native/ 16, Composition/ 1, Core/ 1, NativeSinks/ 1).
 - SWLOR.Game.Server.EngineTests: 237 file(s), 5,272 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,072 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -36,7 +36,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - Content (Feature/) uses in code: 4,067 (1,519 in a static context).
 - Content (Feature/) types that use it: 520. Static classes: 62. Instance classes that use it from a static member: 197 (154 only from static members).
 
-Largest 15 of 1,086 (all in `StaticLookups.txt`):
+Largest 15 of 1,085 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -135,8 +135,8 @@ Largest 15 of 19 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 53 logic files name content: 59 file-to-content-unit lines, 75 named content types, 30 unit edges.
-- Unit edges from Domain/ into another domain's content: 21. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
+- 53 logic files name content: 59 file-to-content-unit lines, 75 named content types, 29 unit edges.
+- Unit edges from Domain/ into another domain's content: 21. From Platform/Native and Platform/NativeSinks: 6. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 4.
 
 Largest 15 of 59 (all in `LogicToContent.txt`):
@@ -163,7 +163,7 @@ Largest 15 of 59 (all in `LogicToContent.txt`):
 
 - 22 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 5 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,164.
+- Members both ways: 3,166.
 
 Largest 15 of 22 (all in `DomainCycles.txt`):
 
@@ -173,7 +173,7 @@ Largest 15 of 22 (all in `DomainCycles.txt`):
 | `Foundation <-> Platform` | 9 | Foundation -> Platform: 6 edge(s), 97 member(s); Platform -> Foundation: 3 edge(s), 36 member(s) |
 | `Abilities <-> Platform` | 6 | Abilities -> Platform: 5 edge(s), 79 member(s); Platform -> Abilities: 1 edge(s), 2 member(s) |
 | `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 138 member(s); Platform -> Character: 2 edge(s), 32 member(s) |
-| `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 265 member(s); Platform -> Combat: 1 edge(s), 48 member(s) |
+| `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 268 member(s); Platform -> Combat: 1 edge(s), 47 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Items <-> Platform` | 4 | Items -> Platform: 3 edge(s), 46 member(s); Platform -> Items: 1 edge(s), 6 member(s) |
@@ -214,12 +214,12 @@ Largest 15 of 120 (all in `StaticState.txt`):
 
 ## 9. References up the domain order
 
-- 208 members in 71 files reference a domain above their own: 27 directions, 42 unit edges.
-- Logic: 164 members in 17 directions; content: 44 members in 10 directions.
-- From the hook logic in Platform/Native (P5-16b): 123 members in 51 lines.
-- By direction: Platform -> Combat 48, Platform -> Foundation 36, Platform -> Character 32, Character content -> Abilities content 10, Combat -> Abilities 10, UI content -> Gameplay content 10, Items -> Combat 8, Foundation -> UI 6, Platform -> Items 6, Foundation content -> UI content 5, Foundation content -> Character content 4, Foundation content -> Gameplay content 4, Quests -> Economy 4, UI content -> Abilities content 4, Items -> Crafting 3, Items content -> Abilities content 3, Character -> Companions 2, Character -> Quests 2, Gameplay content -> Quests content 2, Platform -> Abilities 2, Character -> Combat 1, Character -> Items 1, Character content -> Gameplay content 1, Gameplay content -> Abilities content 1, Items -> Companions 1, Items -> World 1, World -> Space 1.
+- 207 members in 70 files reference a domain above their own: 27 directions, 42 unit edges.
+- Logic: 163 members in 17 directions; content: 44 members in 10 directions.
+- From the hook logic in Platform/Native (P5-16b): 122 members in 50 lines.
+- By direction: Platform -> Combat 47, Platform -> Foundation 36, Platform -> Character 32, Character content -> Abilities content 10, Combat -> Abilities 10, UI content -> Gameplay content 10, Items -> Combat 8, Foundation -> UI 6, Platform -> Items 6, Foundation content -> UI content 5, Foundation content -> Character content 4, Foundation content -> Gameplay content 4, Quests -> Economy 4, UI content -> Abilities content 4, Items -> Crafting 3, Items content -> Abilities content 3, Character -> Companions 2, Character -> Quests 2, Gameplay content -> Quests content 2, Platform -> Abilities 2, Character -> Combat 1, Character -> Items 1, Character content -> Gameplay content 1, Gameplay content -> Abilities content 1, Items -> Companions 1, Items -> World 1, World -> Space 1.
 
-Largest 15 of 105 (all in `UpwardEdges.txt`):
+Largest 15 of 104 (all in `UpwardEdges.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
@@ -241,15 +241,14 @@ Largest 15 of 105 (all in `UpwardEdges.txt`):
 
 ## 10. Sink work
 
-- 3 of 18 sink types do work: 1,123 lines in 18 members. 44 members only forward or hold what was injected.
-- Forwarding only: ChatPortraitSpeakersSink, ClientJsonUtf8GuardSink, GetDamageRollSink, LegacyItemPropertiesSink, NeckAppearanceSerializationSink, PlayerCreationSink, PlayerFileCheckpointSink, PlayerListNamePrivacySink, PlayerSlotAssignmentSink, ProgFxCoatEffectHooksSink, QuickbarFeatLoadingSink, ResolveAttackRollSink, SavedPlayerInventorySink, StaleDriveAfterJumpSink, VitalityHitPointsSink.
+- 2 of 18 sink types do work: 979 lines in 15 members. 48 members only forward or hold what was injected.
+- Forwarding only: ChatPortraitSpeakersSink, ClientJsonUtf8GuardSink, CombatRecorderEffectHooksSink, GetDamageRollSink, LegacyItemPropertiesSink, NeckAppearanceSerializationSink, PlayerCreationSink, PlayerFileCheckpointSink, PlayerListNamePrivacySink, PlayerSlotAssignmentSink, ProgFxCoatEffectHooksSink, QuickbarFeatLoadingSink, ResolveAttackRollSink, SavedPlayerInventorySink, StaleDriveAfterJumpSink, VitalityHitPointsSink.
 
-Largest 3 of 3 (all in `SinkWork.txt`):
+Largest 2 of 2 (all in `SinkWork.txt`):
 
 | Entry | Lines | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.NativeSinks.OnAIActionAttackObjectSink` | 879 | ContinueAttackAction, AttackObject, IsActiveAttackTarget, ApproachAttackTarget, MoveTowardAttackTarget, QueueMoveToAttackTarget, ResolveReadyAttack, CalculateAttackSwing, ProcessUnpausedCombatRound, ProcessPendingAction, ResolvePendingAttack, ResolveSwing |
-| `SWLOR.Game.Server.NativeSinks.CombatRecorderEffectHooksSink` | 144 | ApplyDamage, ApplyHeal, LogFailure |
 | `SWLOR.Game.Server.NativeSinks.WeaponAttackAnimationSink` | 100 | ComputeUpdate, WriteUpdate, WriteObjectUpdate |
 
 ## Exemptions

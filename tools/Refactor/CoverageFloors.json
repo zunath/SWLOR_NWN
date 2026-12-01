@@ -22,13 +22,13 @@
     "Domain/Space": 20,
     "Domain/UI": 81,
     "Domain/World": 95,
-    "Engine-only code": 33,
+    "Engine-only code": 34,
     "Entity": 92,
     "Enumeration": 100,
     "Extension": 25,
     "Feature": 67,
     "Native": 24,
-    "NativeSinks": 5,
+    "NativeSinks": 6,
     "SWLOR.CLI": 44,
     "SWLOR.CombatSim": 94,
     "SWLOR.ContentInjection": 83,
@@ -82,6 +82,16 @@
       "pattern": "SWLOR.Game.Server/Domain/Abilities/QuickbarFeatLoadingHook.cs",
       "area": "Engine-only code",
       "reason": "The hook on the engine's quickbar loading (CNWSCreature quickbar read); the QuickCast and AutomaticTargetingOwnership in-engine tests cover it. It moved here from NativeSinks in P5-16b4."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatRecordDamageEffectHooksService.cs",
+      "area": "Engine-only code",
+      "reason": "The damage and heal hook bodies of the combat recorder (CNWSObject and CGameEffect reads around the engine function) that only a running server reaches; the in-engine test CombatRecorderEngineTests covers them. They moved here from NativeSinks in P5-16b5."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatRecordHitPointReads.cs",
+      "area": "Engine-only code",
+      "reason": "Hit point and temporary hit point pool reads from the native effect list (NWNXUtils and CNWSObject calls) that only a running server reaches; the in-engine tests CombatRecorderEngineTests and TemporaryHitPointCapEngineTests cover them. They moved here from Native in P5-16b5."
     }
   ],
   "excludes": [

@@ -225,6 +225,9 @@
     { "type": "ReviveHistoryService", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Combat" },
     { "type": "IReviveHistoryService", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Combat" },
     { "type": "CombatAreaPulses", "from": "SWLOR.Game.Server.Feature.AbilityDefinition", "to": "SWLOR.Game.Server.Domain.Abilities" },
+    { "type": "DMActions", "from": "SWLOR.Game.Server.Feature", "to": "SWLOR.Game.Server.Domain.Administration" },
+    { "type": "LightsaberAudio", "from": "SWLOR.Game.Server.Feature", "to": "SWLOR.Game.Server.Domain.Combat" },
+    { "type": "PlayerTemporaryEffects", "from": "SWLOR.Game.Server.Feature", "to": "SWLOR.Game.Server.Domain.Character" },
   ],
   "textExcludes": [
     "SWLOR.Game.Server/Readmes/Maintainability*",

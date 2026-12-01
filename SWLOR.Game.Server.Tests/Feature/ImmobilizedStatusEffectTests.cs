@@ -60,7 +60,7 @@ public class ImmobilizedStatusEffectTests
             "Crafting",
             "Minigame",
             "NwnCraftSessionWorld.cs"));
-        var temporaryEffects = File.ReadAllText(Path.Combine(server, "Feature", "PlayerTemporaryEffects.cs"));
+        var temporaryEffects = File.ReadAllText(Path.Combine(server, "Domain", "Character", "PlayerTemporaryEffects.cs"));
 
         holoCom.Should().Contain(
             "PlayerActivityEffectTag.HoloComImmobilize);");

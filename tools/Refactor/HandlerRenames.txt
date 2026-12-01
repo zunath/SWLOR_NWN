@@ -420,3 +420,11 @@ SWLOR.Game.Server.Service.HostedEvents.LoadEvents SWLOR.Game.Server.Domain.Socia
 SWLOR.Game.Server.Native.PlayerFileCheckpoint.ApplyLoadedCraftSequence SWLOR.Game.Server.Domain.Crafting.CraftService.ApplyLoadedCraftSequence
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.ProgFxCoatRenderer.LoadCoatingVisualEffects SWLOR.Game.Server.Domain.Companions.ProgFxCoatService.LoadCoatingVisualEffects
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.ProgFxCoatRenderer.LoadCoatOnlyMaterials SWLOR.Game.Server.Domain.Companions.ProgFxCoatService.LoadCoatOnlyMaterials
+SWLOR.Game.Server.Feature.DMActions.DisableGiveLevel SWLOR.Game.Server.Domain.Administration.DMActions.DisableGiveLevel
+SWLOR.Game.Server.Feature.DMActions.GrantRPXPViaDMCommand SWLOR.Game.Server.Domain.Administration.DMActions.GrantRPXPViaDMCommand
+SWLOR.Game.Server.Feature.DMActions.DisableTeleportAll SWLOR.Game.Server.Domain.Administration.DMActions.DisableTeleportAll
+SWLOR.Game.Server.Feature.DMActions.OnDMSpawnObject SWLOR.Game.Server.Domain.Administration.DMActions.OnDMSpawnObject
+SWLOR.Game.Server.Feature.PlayerTemporaryEffects.ApplyTemporaryEffects SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.ApplyTemporaryEffects
+SWLOR.Game.Server.Feature.LightsaberAudio.EquipLightsaber SWLOR.Game.Server.Domain.Combat.LightsaberAudio.EquipLightsaber
+SWLOR.Game.Server.Feature.LightsaberAudio.UnequipLightsaber SWLOR.Game.Server.Domain.Combat.LightsaberAudio.UnequipLightsaber
+SWLOR.Game.Server.Feature.PlayerTemporaryEffects.RestoreGhostOnSpaceExit SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.RestoreGhostOnSpaceExit

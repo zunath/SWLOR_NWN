@@ -11,21 +11,25 @@ namespace SWLOR.Game.Server.Tests.Feature;
 /// </summary>
 public class DestroyedOwnerCleanupTests
 {
-    // The expected calls are written without a receiver: the receiver of a call into the paired ranged cycle or the presentation
-    // is what the hook split changes. A call listed twice must appear twice.
-    [TestCase("Feature/OrdinaryAttackCombatLifecycle.cs", "ForgetDestroyed(OBJECT_SELF)")]
-    [TestCase("Feature/UsePerkFeat.cs", "RemoveQueuedWeaponTraits(creature);", "RemoveQueuedWeaponAttack(creature);")]
-    [TestCase("Feature/TwinPistolCombatLifecycle.cs", "ForgetDestroyed(actor);", "ForgetDestroyed(actor);", "Release(actor);")]
+    // Each expected call is a pattern matched on its own, receiver included. Where the native hooks split renames a receiver, the
+    // pattern names the old and the new one: the off-hand cycle part takes the paired ranged cycle's calls and the presentation part
+    // the presentation's.
+    [TestCase("Feature/OrdinaryAttackCombatLifecycle.cs", @"OrdinaryAttackTraits\.ForgetDestroyed\(OBJECT_SELF\)")]
+    [TestCase("Feature/UsePerkFeat.cs", @"AbilityActivationState\.RemoveQueuedWeaponTraits\(creature\);",
+        @"AbilityActivationState\.RemoveQueuedWeaponAttack\(creature\);")]
+    [TestCase("Feature/TwinPistolCombatLifecycle.cs", @"PairedRangedTraits\.ForgetDestroyed\(actor\);", @"TwinPistolAbility\.ForgetDestroyed\(actor\);",
+        @"(?:PairedRangedAttackCycle|CombatOffHandCycle)\.ForgetDestroyed\(actor\);",
+        @"(?:PairedRangedPresentation|CombatPairedRangedPresentation)\.Release\(actor\);")]
     public void OwnerKeyedStateIsDroppedWhenTheOwnerIsDestroyed(string file, params string[] expected)
     {
-        var source = NativeCombatSource.Normalise(File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", file)))
+        var source = File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", file))
             .Replace("\r\n", "\n");
         var start = source.IndexOf("[NWNEventHandler(ScriptName.OnObjectDestroyed)]", StringComparison.Ordinal);
         start.Should().BeGreaterThanOrEqualTo(0, $"{file} needs an OnObjectDestroyed handler");
         var end = source.IndexOf("\n    }", start + 1, StringComparison.Ordinal);
         var handler = source.Substring(start, (end < 0 ? source.Length : end) - start);
-        foreach (var call in expected.GroupBy(call => call))
-            Regex.Matches(handler, Regex.Escape(call.Key)).Count.Should().BeGreaterThanOrEqualTo(call.Count(), call.Key);
+        foreach (var call in expected)
+            Regex.IsMatch(handler, @"(?<!\w)" + call).Should().BeTrue($"the handler must call {call}");
     }
 
     [Test]

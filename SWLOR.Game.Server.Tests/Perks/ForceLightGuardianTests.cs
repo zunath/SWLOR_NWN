@@ -194,18 +194,8 @@ public class ForceLightGuardianTests
         temporaryHPKeyConsumers.Should().NotContain("\"GUARDIAN_WARD\"",
             "shared temporary-HP identifiers must be referenced through named constants");
 
-        var weaponDamage = NativeCombatSource.DamageRoll();
-        var weaponProcessDamageStart = weaponDamage.IndexOf(
-            "int ProcessDamage(",
-            StringComparison.Ordinal);
-        var weaponAddDamageStart = weaponDamage.IndexOf(
-            "void AddDamageToAttackData(",
-            StringComparison.Ordinal);
-        weaponProcessDamageStart.Should().BeGreaterThan(-1);
-        weaponAddDamageStart.Should().BeGreaterThan(weaponProcessDamageStart);
-        var weaponProcessDamage = weaponDamage.Substring(
-            weaponProcessDamageStart,
-            weaponAddDamageStart - weaponProcessDamageStart);
+        var weaponProcessDamage = NativeCombatSource.Member("ProcessDamage");
+        weaponProcessDamage.Should().Contain("int ProcessDamage(");
         var abilityDamage = AbilitySource.Read();
         var abilityPreDamageNotification = abilityDamage.IndexOf(
             "_statusEffectCombatEvents.NotifyPreDamageStatusEffects(activator, target, damage, damageType);",

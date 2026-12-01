@@ -101,7 +101,8 @@ public sealed class NativeCombatReader
 
     /// <summary>
     /// The text of the member of this name (a method, constructor, property or field) in whichever home declares it. Where one home
-    /// only forwards (a sink member that hands its arguments to a handler) and another holds the code, the one that holds the code.
+    /// only forwards (a sink member whose body is a single call of its own name, on a handler) and another holds the code, the one that
+    /// holds the code.
     /// </summary>
     public string Member(string name) => Choose(name).Node.ToString();
 
@@ -133,12 +134,27 @@ public sealed class NativeCombatReader
     /// <summary>
     /// Drops the receivers the moves change from a file's text: <c>GameServices.X.</c> and <c>X.</c> for a <c>GameServices</c> property,
     /// a dissolved static class's name, and an injected field of the same file (<c>private readonly I...</c>); a call on such a field
-    /// to one of the two attack delay tables reads as the static field it was. Everything else stays as it is.
+    /// to one of the two attack delay tables reads as the static field it was. Only code is rewritten: string and character literals
+    /// and comments keep their text. Everything else stays as it is.
     /// </summary>
     public static string Normalise(string text)
     {
-        var result = text;
-        foreach (var field in InjectedField.Matches(text).Select(match => match.Groups["name"].Value).Distinct())
+        var fields = InjectedField.Matches(text).Select(match => match.Groups["name"].Value).Distinct().ToArray();
+        var builder = new StringBuilder(text.Length);
+        var start = 0;
+        foreach (var kept in NotCode(text))
+        {
+            builder.Append(NormaliseCode(text[start..kept.Start], fields)).Append(text, kept.Start, kept.Length);
+            start = kept.End;
+        }
+
+        return builder.Append(NormaliseCode(text[start..], fields)).ToString();
+    }
+
+    private static string NormaliseCode(string code, IReadOnlyList<string> fields)
+    {
+        var result = code;
+        foreach (var field in fields)
         {
             foreach (var (property, original) in RenamedProperties)
                 result = Regex.Replace(
@@ -156,6 +172,29 @@ public sealed class NativeCombatReader
 
         return ServiceReceiver.Value.Replace(DissolvedReceiver.Replace(result, string.Empty), string.Empty);
     }
+
+    // The literals and comments of a text, in text order.
+    private static IEnumerable<Microsoft.CodeAnalysis.Text.TextSpan> NotCode(string text)
+    {
+        foreach (var token in CSharpSyntaxTree.ParseText(text).GetRoot().DescendantTokens())
+        {
+            foreach (var trivia in token.LeadingTrivia.Where(IsComment))
+                yield return trivia.FullSpan;
+            if (IsLiteral(token))
+                yield return token.Span;
+            foreach (var trivia in token.TrailingTrivia.Where(IsComment))
+                yield return trivia.FullSpan;
+        }
+    }
+
+    private static bool IsComment(SyntaxTrivia trivia) =>
+        trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) ||
+        trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia);
+
+    private static bool IsLiteral(SyntaxToken token) =>
+        token.IsKind(SyntaxKind.StringLiteralToken) || token.IsKind(SyntaxKind.CharacterLiteralToken) ||
+        token.IsKind(SyntaxKind.InterpolatedStringTextToken) || token.IsKind(SyntaxKind.SingleLineRawStringLiteralToken) ||
+        token.IsKind(SyntaxKind.MultiLineRawStringLiteralToken) || token.IsKind(SyntaxKind.Utf8StringLiteralToken);
 
     private string FullPath(string relative) => Path.GetFullPath(Path.Combine(_root, ServerFolder, relative));
 
@@ -195,16 +234,27 @@ public sealed class NativeCombatReader
         _ => false
     };
 
-    // A member that only hands its arguments on: an expression body without a lambda, or a block of one short statement.
-    private static bool IsForwarder(SyntaxNode node) => node switch
+    // A member that only hands its arguments on to a member of its own name: its expression body, or the one return or expression
+    // statement of its block, is a single call of that name (on any receiver).
+    private static bool IsForwarder(SyntaxNode node) =>
+        node is MethodDeclarationSyntax method &&
+        ForwardedCall(method) is { } call &&
+        CalledName(call) == method.Identifier.ValueText;
+
+    private static InvocationExpressionSyntax? ForwardedCall(MethodDeclarationSyntax method)
     {
-        MethodDeclarationSyntax { ExpressionBody: not null } method =>
-            !method.ExpressionBody!.Expression.DescendantNodesAndSelf().OfType<LambdaExpressionSyntax>().Any() &&
-            method.ExpressionBody.Expression.ToString().Length < 160,
-        MethodDeclarationSyntax { Body: not null } method =>
-            method.Body!.Statements.Count == 1 && method.Body.ToString().Length < 160,
-        _ => false
-    };
+        if (method.ExpressionBody != null)
+            return method.ExpressionBody.Expression as InvocationExpressionSyntax;
+        if (method.Body is not { Statements.Count: 1 } body)
+            return null;
+
+        return body.Statements[0] switch
+        {
+            ReturnStatementSyntax { Expression: InvocationExpressionSyntax call } => call,
+            ExpressionStatementSyntax { Expression: InvocationExpressionSyntax call } => call,
+            _ => null
+        };
+    }
 
     private SyntaxTree NormalisedTree(string path)
     {

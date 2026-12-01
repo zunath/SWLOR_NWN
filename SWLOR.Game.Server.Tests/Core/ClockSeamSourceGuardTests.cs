@@ -33,11 +33,9 @@ public class ClockSeamSourceGuardTests
         "Domain/Crafting/CraftDeviceService.cs",
     ];
 
-    // The native hooks that read the clock: each is listed by its hook file or sink, or by the parts the hook split moved its code to.
-    private static readonly string[][] NativeHookEntries =
-    [
-        .. new[] { "PairedRangedPresentation.cs", "OnAIActionAttackObjectSink.cs" }.Select(file => NativeCombatSource.HomesOf(file).ToArray()),
-    ];
+    // The native hooks that read the clock, by the file each started in. Whichever of its homes (the hook file, the sink, or the
+    // parts the hook split moves its code to) reads time must be listed.
+    private static readonly string[] NativeHookFamilies = ["PairedRangedPresentation.cs", "OnAIActionAttackObjectSink.cs"];
 
     [Test]
     public void ManifestListsTheLockedSystemsAndEveryEntryExists()
@@ -46,8 +44,15 @@ public class ClockSeamSourceGuardTests
 
         var entries = ClockSeamSources.ReadEntries(root);
         entries.Should().Contain(LockedSystemEntries);
-        foreach (var homes in NativeHookEntries)
-            entries.Should().Contain(entry => homes.Contains(entry), $"one of {string.Join(", ", homes)} reads the clock");
+        foreach (var family in NativeHookFamilies)
+        {
+            var readers = NativeCombatSource.HomesOf(family)
+                .Where(home => File.Exists(Path.Combine(root, "SWLOR.Game.Server", home)))
+                .Where(home => ClockSeamSources.ReadsTime(File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", home))))
+                .ToArray();
+            readers.Should().NotBeEmpty($"a home of {family} reads the clock");
+            entries.Should().Contain(readers, $"each home of {family} that reads time must be listed");
+        }
         ClockSeamSources.ListFiles(root).Should().HaveCountGreaterThan(LockedSystemEntries.Length);
     }
 
@@ -110,6 +115,14 @@ public class ClockSeamSourceGuardTests
 
         callers.Should().BeEmpty("only tests may override the clock, and a scope left active would freeze the server's time");
     }
+
+    [TestCase("var now = Clock.UtcNow;", true)]
+    [TestCase("var now = Clock.TickCount64 + 5;", true)]
+    [TestCase("var now = DateTime.UtcNow;", true)]
+    [TestCase("// Clock.UtcNow\nvar text = \"Clock.TickCount64\";", false)]
+    [TestCase("var now = Clock.Now();", false)]
+    public void ATimeReadIsFoundThroughTheClockOrDirectlyInCodeOnly(string statement, bool reads) =>
+        ClockSeamSources.ReadsTime("class Sample { void Run() { " + statement + " } }").Should().Be(reads);
 
     [Test]
     public void DirectReadsAreFoundInCodeButNotInCommentsStringsOrOtherTypes()

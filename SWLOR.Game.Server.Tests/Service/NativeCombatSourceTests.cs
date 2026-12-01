@@ -119,6 +119,17 @@ public class NativeCombatSourceTests
         reader.HomeOf("Score").Should().Be(Sink);
     }
 
+    [TestCase("public int Score(int x) { return x + 1; }")]
+    [TestCase("public int Score(int x) => x + 1;")]
+    [TestCase("public int Score(int x) => Bonus(x);")]
+    public void AShortBodyThatCallsNoMemberOfItsNameIsNotAForwarder(string part)
+    {
+        Write(Sink, "class RollSink { public int Score(int x) => _roll.Score(x); }");
+        Write(Part, "class CombatRollService { " + part + " }");
+
+        new NativeCombatReader(_root, RollHomes).HomeOf("Score").Should().Be(Part);
+    }
+
     [Test]
     public void AFieldAndAPropertyAreMembersToo()
     {
@@ -246,8 +257,21 @@ public class NativeCombatSourceTests
     [TestCase("var x = GameServices.Missing.GetFoo(a);")]
     [TestCase("// Native/GetDamageRoll.cs and Native/AttackRollDefense.cs hold it")]
     [TestCase("var x = AttackRollAccuracy;")]
+    [TestCase("Report(\"AttackRollAccuracy.GetFoo(a)\");")]
+    [TestCase("var c = 'x'; /* Stat.GetFoo(a) */")]
+    [TestCase("/// <see cref=\"GameServices.Stat.GetFoo\"/>\nvoid Run() { }")]
+    [TestCase("var s = \"\"\"\n    Stat.GetFoo(a)\n    \"\"\";")]
     public void NothingElseIsRewritten(string text) =>
         NativeCombatReader.Normalise(text).Should().Be(text);
+
+    [Test]
+    public void LiteralsAndCommentsKeepTheirReceiversBetweenCodeThatLosesThem()
+    {
+        const string text = "var x = Stat.GetFoo(a); Report(\"Stat.GetFoo(b)\", $\"{AttackRollAccuracy.GetBar(c)} Stat.X\"); // Stat.GetFoo(d)\nStat.Done();";
+
+        NativeCombatReader.Normalise(text).Should().Be(
+            "var x = GetFoo(a); Report(\"Stat.GetFoo(b)\", $\"{GetBar(c)} Stat.X\"); // Stat.GetFoo(d)\nDone();");
+    }
 
     [Test]
     public void AFieldThatIsNotAnInjectedInterfaceKeepsItsReceiver()

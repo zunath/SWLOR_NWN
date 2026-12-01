@@ -1039,7 +1039,6 @@ SWLOR.Game.Server/Feature/StatusEffectDefinition/InspiredStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/IronGuardCoverStatusEffect.cs | 9
 SWLOR.Game.Server/Feature/StatusEffectDefinition/KnockdownStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/MarkedForDeathStatusEffect.cs | 2
-SWLOR.Game.Server/Feature/StatusEffectDefinition/MeleeRepeatedTargetDamageStatusEffect.cs | 3
 SWLOR.Game.Server/Feature/StatusEffectDefinition/PoisonResistancePenaltyStatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/PoisonStatusEffect.cs | 7
 SWLOR.Game.Server/Feature/StatusEffectDefinition/PowerSurgeStatusEffect.cs | 2
@@ -1088,13 +1087,8 @@ SWLOR.Game.Server/Native/PairedRangedPresentation.cs | 5
 SWLOR.Game.Server/Native/ResolveAttackRoll.cs | 15
 SWLOR.Game.Server/Native/ResolvedCombatDamage.cs | 3
 SWLOR.Game.Server/Native/WeaponAttackCycle.cs | 11
-SWLOR.Game.Server/NativeSinks/ChatPortraitSpeakersSink.cs | 2
-SWLOR.Game.Server/NativeSinks/ClientJsonUtf8GuardSink.cs | 2
 SWLOR.Game.Server/NativeSinks/CombatRecorderEffectHooksSink.cs | 9
 SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs | 29
-SWLOR.Game.Server/NativeSinks/PlayerCreationSink.cs | 3
-SWLOR.Game.Server/NativeSinks/ProgFxCoatEffectHooksSink.cs | 3
-SWLOR.Game.Server/NativeSinks/QuickbarFeatLoadingSink.cs | 2
 SWLOR.Toolset.Tests/FishingAnimationTests.cs | 2
 SWLOR.Toolset/Editors/Creatures/CreatureEditorViewModel.cs | 1
 SWLOR.Toolset/Workspace/BlueprintPreviewRenderer.cs | 1

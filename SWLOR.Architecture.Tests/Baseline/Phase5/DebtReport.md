@@ -7,12 +7,12 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,086 | 12,820 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,086 | 12,823 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,144 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 9 | 135 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 78 | 110 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 65 | 82 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 81 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 121 | 219 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 106 | 209 members | none: every reference follows the domain order |
@@ -20,8 +20,8 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,086 files, 12,820 uses: 826 using directives and 11,994 uses in code (7,254 in a static context).
-- SWLOR.Game.Server: 635 file(s), 5,354 use(s) (Feature/ 524, Domain/ 86, Native/ 16, NativeSinks/ 7, Composition/ 1, Core/ 1).
+- 1,086 files, 12,823 uses: 826 using directives and 11,997 uses in code (7,257 in a static context).
+- SWLOR.Game.Server: 635 file(s), 5,357 use(s) (Feature/ 524, Domain/ 86, Native/ 16, NativeSinks/ 7, Composition/ 1, Core/ 1).
 - SWLOR.Game.Server.EngineTests: 233 file(s), 5,243 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,065 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -135,35 +135,35 @@ Largest 15 of 19 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 65 logic files name content: 78 file-to-content-unit lines, 110 named content types, 36 unit edges.
-- Unit edges from Domain/ into another domain's content: 26. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
+- 57 logic files name content: 65 file-to-content-unit lines, 82 named content types, 33 unit edges.
+- Unit edges from Domain/ into another domain's content: 23. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 5.
 
-Largest 15 of 78 (all in `LogicToContent.txt`):
+Largest 15 of 65 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server/Domain/Combat/PvpCombatService.cs -> Feature/StatusEffectDefinition` | 6 | Combat -> Character: PvpCombatStatusEffect, PvpHealingReduction1StatusEffect, PvpHealingReduction2StatusEffect, PvpHealingReduction3StatusEffect, PvpHealingReduction4StatusEffect, PvpHealingReduction5StatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/PairedRangedTraitsService.cs -> Feature/StatusEffectDefinition` | 5 | Combat -> Character: CadenceStatusEffect, ChangingAnglesStatusEffect, ConvergingFireStatusEffect, CoolUnderFireStatusEffect, TwinSunsStatusEffect |
 | `SWLOR.Game.Server/Domain/Companions/TintMapService.cs -> Feature/AppearanceDefinition` | 4 | Companions -> Character: ArmorPartAppearance, EquippedItemAppearance, NeckAppearance, RobeAppearance |
 | `SWLOR.Game.Server/Domain/Foundation/SavedCharacter.cs -> Feature/MigrationDefinition` | 4 | same domain: SavedEquipmentStatEffects, StoredObjectData, Field, Node |
 | `SWLOR.Game.Server/Domain/Companions/TintMapApplyService.cs -> Feature/AppearanceDefinition` | 3 | Companions -> Character: HornFit, PowerGloveFit, WeaponHandFit |
 | `SWLOR.Game.Server/Domain/Foundation/SavedItem.cs -> Feature/MigrationDefinition` | 3 | same domain: StoredObjectData, Field, Node |
-| `SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: KnockdownStatusEffect, SubdualPenaltyStatusEffect |
 | `SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs -> Feature/AppearanceDefinition` | 2 | Combat -> Character: EquippedItemAppearance, PowerGloveFit |
-| `SWLOR.Game.Server/Domain/Combat/ResourceRestoredEffectsService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: ForceLensAttackStatusEffect, ForceLensForceAttackStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/StealthService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: RestStatusEffect, StealthStatusEffect |
 | `SWLOR.Game.Server/Domain/Companions/NeckModelRenderer.cs -> Feature/AppearanceDefinition` | 2 | Companions -> Character: EquippedItemAppearance, NeckAppearance |
 | `SWLOR.Game.Server/Domain/Companions/PartSkinModelRenderer.cs -> Feature/AppearanceDefinition` | 2 | Companions -> Character: EquippedItemAppearance, NeckAppearance |
 | `SWLOR.Game.Server/Domain/Companions/ShoulderModelRenderer.cs -> Feature/AppearanceDefinition` | 2 | Companions -> Character: EquippedItemAppearance, NeckAppearance |
-| `SWLOR.Game.Server/Domain/Crafting/Minigame/Circuit/CircuitStyles.cs -> Feature/StatusEffectDefinition` | 2 | Crafting -> Character: OverclockStatusEffect, SafeModeStatusEffect |
-| `SWLOR.Game.Server/Domain/Crafting/Minigame/Forge/ForgeStyles.cs -> Feature/StatusEffectDefinition` | 2 | Crafting -> Character: ColdWorkingStatusEffect, HotForgingStatusEffect |
+| `SWLOR.Game.Server/Domain/Foundation/ConversationService.cs -> Feature/GuiDefinition` | 2 | Foundation -> UI: ConversationPayload, ConversationViewModel |
+| `SWLOR.Game.Server/Domain/Items/WardrobeService.cs -> Feature/AppearanceDefinition` | 2 | Items -> Character: ArmorAppearanceCatalog, EquippedItemAppearance |
+| `SWLOR.Game.Server/Domain/World/TrapsService.cs -> Feature/AbilityDefinition` | 2 | World -> Abilities: CombatAreaPulses, DeviceAbilityEffects |
+| `SWLOR.Game.Server/Domain/Abilities/AbilityActivationService.cs -> Feature.TwinPistolEquipmentValidation` | 1 | Abilities -> Gameplay: TwinPistolEquipmentValidation |
+| `SWLOR.Game.Server/Domain/Abilities/AbilityActivationStateService.cs -> Feature.UsePerkFeat` | 1 | Abilities -> Gameplay: UsePerkFeat |
+| `SWLOR.Game.Server/Domain/Abilities/AbilityService.cs -> Feature.PistolAnimationRemap` | 1 | Abilities -> Gameplay: PistolAnimationRemap |
+| `SWLOR.Game.Server/Domain/Abilities/QuickCastService.cs -> Feature.UsePerkFeat` | 1 | Abilities -> Gameplay: UsePerkFeat |
 
 ## 7. Domain cycles
 
 - 22 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 5 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,138.
+- Members both ways: 3,141.
 
 Largest 15 of 22 (all in `DomainCycles.txt`):
 
@@ -181,7 +181,7 @@ Largest 15 of 22 (all in `DomainCycles.txt`):
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 10 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 281 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
-| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1127 member(s) |
+| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1130 member(s) |
 | `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 177 member(s) |
 | `Character <-> Items` | 2 | Character -> Items: 1 edge(s), 1 member(s); Items -> Character: 1 edge(s), 30 member(s) |
 

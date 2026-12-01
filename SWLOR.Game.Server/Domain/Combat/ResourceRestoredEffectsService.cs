@@ -27,7 +27,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffect.ApplyStatusEffect(
                 creature,
                 creature,
-                new ForceLensForceAttackStatusEffect(forceAttack),
+                _statusEffect.CreateForceLensForceAttack(forceAttack),
                 duration);
         }
 
@@ -41,7 +41,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffect.ApplyStatusEffect(
                 creature,
                 creature,
-                new ForceLensAttackStatusEffect(attack),
+                _statusEffect.CreateForceLensAttack(attack),
                 duration);
         }
     }

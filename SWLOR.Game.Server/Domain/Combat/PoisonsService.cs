@@ -2,7 +2,6 @@ using System;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -65,10 +64,12 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             // Refresh the existing instance so attacks near the six-second boundary cannot
             // continually replace Venom before its first damage tick.
-            var venom = GetStatusEffect(defender, typeof(VenomStatusEffect), attacker) as VenomStatusEffect;
-            var applied = venom != null && !venom.IsFlaggedForRemoval
-                ? RefreshStatusEffectDuration(defender, typeof(VenomStatusEffect), attacker, durationSeconds)
-                : ApplyStatusEffect(attacker, defender, new VenomStatusEffect(potency, damagePerTick), durationSeconds);
+            var venomType = _statusEffect.GetStatusEffectType(StatusEffectKey.Venom);
+            var existing = GetStatusEffect(defender, venomType, attacker);
+            var venom = existing as IVenomStatusEffect;
+            var applied = venom != null && !existing.IsFlaggedForRemoval
+                ? RefreshStatusEffectDuration(defender, venomType, attacker, durationSeconds)
+                : ApplyStatusEffect(attacker, defender, _statusEffectApplication.CreateVenom(potency, damagePerTick), durationSeconds);
             if (applied)
             {
                 venom?.UpdatePotency(damagePerTick, potency);

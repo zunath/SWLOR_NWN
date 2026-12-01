@@ -154,7 +154,8 @@ public class StatusEffectDeliveryTests
             arg.NameColon != null && arg.NameColon.Name.Identifier.ValueText == "isSelfApplied" &&
             arg.Expression.ToString() == "source == creature"));
         DeathSource.Read()
-            .Should().Contain("ApplyStatusEffect(player, player, typeof(KnockdownStatusEffect), 60f);");
+            .Should().Contain("ApplyStatusEffect(player, player, _statusEffect.GetStatusEffectType(StatusEffectKey.Knockdown), 60f);");
+        DeathSource.Read().Should().NotContain("typeof(KnockdownStatusEffect)");
     }
 
     [Test]

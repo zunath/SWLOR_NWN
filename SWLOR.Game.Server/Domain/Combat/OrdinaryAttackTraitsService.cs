@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Combat;
 
 namespace SWLOR.Game.Server.Domain.Combat;
@@ -110,18 +109,18 @@ public class OrdinaryAttackTraitsService : IOrdinaryAttackTraitsService
     protected virtual int GetStatAdjustment(uint creature, StatType stat) => _stat.GetStatAdjustment(creature, stat);
 
     /// <summary>The unconverted <c>StatusEffect</c> service.</summary>
-    protected virtual OrdinaryAttackHasteStatusEffect GetHasteEffect(uint actor) =>
-        _statusEffect.GetStatusEffect<OrdinaryAttackHasteStatusEffect>(actor);
+    protected virtual IOrdinaryAttackHasteStatusEffect GetHasteEffect(uint actor) =>
+        _statusEffect.FindStatusEffect(actor, _statusEffect.GetStatusEffectType(StatusEffectKey.OrdinaryAttackHaste)) as IOrdinaryAttackHasteStatusEffect;
 
     /// <summary>The unconverted <c>StatusEffect</c> service.</summary>
     protected virtual void RemoveHasteEffect(uint actor) =>
-        _statusEffect.RemoveStatusEffect<OrdinaryAttackHasteStatusEffect>(actor);
+        _statusEffect.RemoveStatusEffect(_statusEffect.GetStatusEffectType(StatusEffectKey.OrdinaryAttackHaste), actor);
 
     /// <summary>The unconverted <c>StatusEffect</c> service.</summary>
     protected virtual void RefreshHasteEffectDuration(uint actor, float remaining) =>
-        _statusEffectDuration.RefreshStatusEffectDuration(actor, typeof(OrdinaryAttackHasteStatusEffect), actor, remaining);
+        _statusEffectDuration.RefreshStatusEffectDuration(actor, _statusEffect.GetStatusEffectType(StatusEffectKey.OrdinaryAttackHaste), actor, remaining);
 
     /// <summary>The unconverted <c>StatusEffect</c> service.</summary>
     protected virtual void ApplyHasteEffect(uint actor, int stacks, int hastePerStack, float remaining) =>
-        _statusEffectApplication.ApplyStatusEffect(actor, actor, new OrdinaryAttackHasteStatusEffect(stacks, hastePerStack), remaining);
+        _statusEffectApplication.ApplyStatusEffect(actor, actor, _statusEffectApplication.CreateOrdinaryAttackHaste(stacks, hastePerStack), remaining);
 }

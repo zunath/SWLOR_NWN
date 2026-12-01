@@ -6,7 +6,6 @@ using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -114,8 +113,8 @@ namespace SWLOR.Game.Server.Domain.Combat
                 ApplyEffectToObject(DurationType.Instant, EffectResurrection(), player);
                 RestoreGhostAfterRevive(player);
                 DelayCommand(0.1f, () => ReapplyAuraEffectsForCreature(player));
-                ApplyStatusEffect(player, player, typeof(KnockdownStatusEffect), 60f);
-                ApplyStatusEffect(player, player, typeof(SubdualPenaltyStatusEffect), 300f);
+                ApplyStatusEffect(player, player, _statusEffect.GetStatusEffectType(StatusEffectKey.Knockdown), 60f);
+                ApplyStatusEffect(player, player, _statusEffect.GetStatusEffectType(StatusEffectKey.SubdualPenalty), 300f);
             }
             else
             {

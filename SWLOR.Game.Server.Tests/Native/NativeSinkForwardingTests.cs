@@ -110,6 +110,51 @@ public class NativeSinkForwardingTests
     }
 
     [Test]
+    public void Each_container_builds_hooks_of_its_own_so_a_reload_generation_never_shares_one()
+    {
+        // A reload builds a new container, whose set holds sinks that hold that container's hooks (the same states a generation
+        // of the hot reload has: the hooks are replaced with the build, never carried).
+        var first = BuildSetAndHooks();
+        var second = BuildSetAndHooks();
+
+        foreach (var hook in Forwarded.Where(entry => entry.Instance).Select(entry => entry.Hook))
+        {
+            first.Hooks[hook].Should().NotBeSameAs(second.Hooks[hook], $"{hook.Name} belongs to its container's generation");
+            first.Hooks[hook].Should().BeAssignableTo(hook);
+        }
+
+        foreach (var (sink, hook) in new (object, Type)[]
+                 {
+                     (first.Set.ChatPortraitSpeakers, typeof(IChatPortraitSpeakersHook)), (first.Set.ClientJsonUtf8Guard, typeof(IClientJsonUtf8GuardHook)),
+                     (first.Set.PlayerCreation, typeof(IPlayerCreationHook)), (first.Set.ProgFxCoatEffectHooks, typeof(IProgFxCoatEffectHook)),
+                     (first.Set.QuickbarFeatLoading, typeof(IQuickbarFeatLoadingHook)),
+                 })
+        {
+            HeldHook(sink).Should().BeSameAs(first.Hooks[hook]);
+        }
+
+        foreach (var (sink, hook) in new (object, Type)[]
+                 {
+                     (second.Set.ChatPortraitSpeakers, typeof(IChatPortraitSpeakersHook)), (second.Set.PlayerCreation, typeof(IPlayerCreationHook)),
+                 })
+        {
+            HeldHook(sink).Should().BeSameAs(second.Hooks[hook]).And.NotBeSameAs(first.Hooks[hook]);
+        }
+    }
+
+    private static (NativeSinkSet Set, Dictionary<Type, object> Hooks) BuildSetAndHooks()
+    {
+        var services = new ServiceCollection();
+        CompositionRoot.RegisterServerServices(services);
+        using var provider = ContainerHost.Create(services);
+        var hooks = Forwarded.Where(entry => entry.Instance).ToDictionary(entry => entry.Hook, entry => provider.GetRequiredService(entry.Hook));
+        return (provider.GetRequiredService<NativeSinkSet>(), hooks);
+    }
+
+    private static object? HeldHook(object sink) =>
+        sink.GetType().GetField("_hook", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sink);
+
+    [Test]
     public void Each_hook_class_is_a_sealed_public_class_of_the_domain_that_owns_the_behavior()
     {
         var expected = new (Type Hook, string Namespace, bool Static)[]

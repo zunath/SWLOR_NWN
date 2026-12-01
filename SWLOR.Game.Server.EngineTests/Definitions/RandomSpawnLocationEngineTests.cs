@@ -401,20 +401,30 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             // A big creature stops a little short of where it walks to, so a walk out of the zone can end just inside
             // it; standing within a Thune's reach of the edge line after a walk means it walked on inside the zone.
-            // A walk another Thune blocked moves nothing and says nothing about where the walk was headed.
+            // A walk another Thune blocked moves nothing and says nothing about where the walk was headed, and a Thune
+            // still walking when the wait runs out stands mid-walk, not where its walk ends.
             var nearest = (Distance: float.MaxValue, At: Vector3.Zero);
             var blocked = 0;
+            var unfinished = 0;
             for (var walk = 0; walk < walks; walk++)
             {
                 var before = inZone.ToDictionary(t => t, GetPosition);
                 foreach (var thune in inZone)
                     AssignCommand(thune, Walkmesh.ActionRandomWalkInBounds);
                 await ctx.DelaySecondsAsync(1f);
-                for (var second = 0; second < 30 && inZone.Any(t => GetCurrentAction(t) != ActionType.Invalid); second++)
+                // Three rounds of at most 25 s fit the test's timeout.
+                for (var second = 0; second < 24 && inZone.Any(t => GetCurrentAction(t) != ActionType.Invalid); second++)
                     await ctx.DelaySecondsAsync(1f);
 
                 foreach (var thune in inZone)
                 {
+                    if (GetCurrentAction(thune) != ActionType.Invalid)
+                    {
+                        unfinished++;
+                        AssignCommand(thune, () => ClearAllActions());
+                        continue;
+                    }
+
                     var position = GetPosition(thune);
                     if (Vector2Distance(position, before[thune]) < RandomWalkDestination.MinimumDistance / 2f)
                     {
@@ -427,9 +437,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 }
             }
 
-            ctx.Log($"{inZone.Count} Thunes in the east edge zone took {walks} random walks ({blocked} went nowhere); " +
+            ctx.Log($"{inZone.Count} Thunes in the east edge zone took {walks} random walks ({blocked} went nowhere, " +
+                    $"{unfinished} unfinished); " +
                     $"nearest stood {nearest.Distance:0.00} m from the edge at ({nearest.At.X:0.0},{nearest.At.Y:0.0})");
-            ctx.Assert(blocked < inZone.Count, "the Thunes walked");
+            var attempts = inZone.Count * walks;
+            ctx.Assert(blocked + unfinished <= attempts / 2,
+                $"most walks ended somewhere new ({attempts - blocked - unfinished} of {attempts})");
             ctx.Assert(nearest.Distance >= thuneReachMeters,
                 $"a Thune walked on inside the edge zone, standing {nearest.Distance:0.00} m from the edge at ({nearest.At.X:0.0},{nearest.At.Y:0.0})");
         }

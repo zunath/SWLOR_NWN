@@ -109,14 +109,15 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         Walkmesh.TryGetWalkPoint(area, x, y, zones, out point) &&
                         (!leashed || Vector3.Distance(point, position) <= AI.ReturnHomeRadius);
 
-                    // A walker wanders from the walk point it stands on, or first walks to one near it.
-                    var first = position;
-                    if (!IsWalkPoint(Cell(position).X, Cell(position).Y, out _) &&
-                        !RandomWalkDestination.TryPick(LatticeStep, position, _ => 0, IsWalkPoint, out first))
+                    // A walker's first walk starts where it stands, which can be off the lattice; after that it wanders
+                    // from walk point to walk point, starting from the one it stands on or its first walk's end.
+                    if (!RandomWalkDestination.TryPick(LatticeStep, position, _ => 0, IsWalkPoint, out var firstHop))
                     {
-                        stuck.Add(($"{label} ({position.X:0},{position.Y:0}) has no walk point within {RandomWalkDestination.SearchRadius} m", position));
+                        stuck.Add(($"{label} ({position.X:0},{position.Y:0}) has no walk point {RandomWalkDestination.MinimumDistance}-{RandomWalkDestination.SearchRadius} m away", position));
                         continue;
                     }
+
+                    var first = IsWalkPoint(Cell(position).X, Cell(position).Y, out _) ? position : firstHop;
 
                     // The shared cache holds free walkers on open ground only: a leash depends on each walker's home.
                     var size = WanderRange(IsWalkPoint, first,

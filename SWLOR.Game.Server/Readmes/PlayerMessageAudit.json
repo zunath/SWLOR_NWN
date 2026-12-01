@@ -1898,14 +1898,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/PerformanceWindowsService.cs",
-    "Line": 73,
+    "Line": 72,
     "Member": "ShowFallbackStrip",
     "Delivery": "Retained",
     "Call": "PostString(performer, text, -text.Length / 2, FallbackStripRow, ScreenAnchor.Center,\n                beatSeconds + FallbackStripOverlapSeconds, GuiService.ColorWhite, GuiService.ColorWhite, _fallbackStrip.StartId, GuiService.TextName)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/PerformanceWindowsService.cs",
-    "Line": 79,
+    "Line": 78,
     "Member": "ClearFallbackStrip",
     "Delivery": "Retained",
     "Call": "PostString(performer, string.Empty, 0, FallbackStripRow, ScreenAnchor.Center, 0.1f,\n                GuiService.ColorWhite, GuiService.ColorWhite, _fallbackStrip.StartId, GuiService.TextName)"
@@ -2059,14 +2059,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/UI/GuiService.cs",
-    "Line": 330,
+    "Line": 331,
     "Member": "HandleNuiEvents",
     "Delivery": "Shared transport; policy at caller",
     "Call": "SendMessageToPC(uiTarget, ColorToken.Red($\"You have moved too far away from the {GetName(viewModel.TetherObject)}.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/UI/GuiService.cs",
-    "Line": 938,
+    "Line": 939,
     "Member": "Draw",
     "Delivery": "Shared transport; policy at caller",
     "Call": "PostString(player, message, x, y, anchor, lifeTime, ColorWhite, ColorWhite, id, GuiFontName)"

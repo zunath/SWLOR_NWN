@@ -35,7 +35,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         IGuiRefreshable<PerkAcquiredRefreshEvent>,
         IGuiRefreshable<PerkRefundedRefreshEvent>,
         IGuiRefreshable<TechniqueChangedRefreshEvent>,
-        ICharacterSheetHost
+        ICharacterSheetHost,
+        ICharacterSheetTarget
     {
         private const int AttributesTabId = 0;
         private const int StatsTabId = 1;

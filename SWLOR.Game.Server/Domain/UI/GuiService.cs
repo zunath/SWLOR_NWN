@@ -4,7 +4,6 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
-using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.UI.Component;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -32,12 +31,14 @@ namespace SWLOR.Game.Server.Domain.UI
         private readonly IDBService _db;
         private readonly IDMWindowPresence _dmPresence;
         private readonly IContentFactory _content;
+        private readonly IExamineItemWindowOpener _examineOpener;
 
-        public GuiService(IDBService db, IDMWindowPresence dmPresence, IContentFactory content)
+        public GuiService(IDBService db, IDMWindowPresence dmPresence, IContentFactory content, IExamineItemWindowOpener examineOpener)
         {
             _db = db;
             _dmPresence = dmPresence;
             _content = content;
+            _examineOpener = examineOpener;
         }
 
         /// <summary>
@@ -585,7 +586,7 @@ namespace SWLOR.Game.Server.Domain.UI
                 if (!_playerWindows.TryGetValue(observerId, out var windows) ||
                     !windows.TryGetValue(GuiWindowType.CharacterSheet, out var playerWindow) ||
                     NuiFindWindow(observer, windowId) == 0 ||
-                    playerWindow.ViewModel is not CharacterSheetViewModel viewModel ||
+                    playerWindow.ViewModel is not ICharacterSheetTarget viewModel ||
                     !viewModel.IsViewingTarget(target) ||
                     viewModel is not IGuiRefreshable<T> refreshable)
                 {
@@ -634,7 +635,7 @@ namespace SWLOR.Game.Server.Domain.UI
             }
             else if (panelType == GuiPanel.ExamineItem)
             {
-                ExamineItemViewModel.ShowExamineWindow(player, target);
+                _examineOpener.ShowExamineWindow(player, target);
             }
             else if (panelType == GuiPanel.PlayerList)
             {

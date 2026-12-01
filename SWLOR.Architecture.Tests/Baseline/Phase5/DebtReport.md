@@ -12,7 +12,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 3. Long methods | `LongMethods.txt` | 7 | 2,187 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 10 | 146 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 20 | 25 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 107 | 222 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 104 | 218 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 82 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 122 | 221 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 106 | 209 members | none: every reference follows the domain order |
@@ -137,11 +137,11 @@ Largest 15 of 20 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 88 logic files name content: 107 file-to-content-unit lines, 222 named content types, 40 unit edges.
-- Unit edges from Domain/ into another domain's content: 29. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
-- Domain/ files that name their own domain's content: 6.
+- 85 logic files name content: 104 file-to-content-unit lines, 218 named content types, 38 unit edges.
+- Unit edges from Domain/ into another domain's content: 28. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
+- Domain/ files that name their own domain's content: 5.
 
-Largest 15 of 107 (all in `LogicToContent.txt`):
+Largest 15 of 104 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|

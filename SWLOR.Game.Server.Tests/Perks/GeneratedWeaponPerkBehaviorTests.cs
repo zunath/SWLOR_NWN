@@ -185,7 +185,7 @@ public class GeneratedWeaponPerkBehaviorTests
         combat.Should().Contain("Next ranged ability +{currentTotal}% Critical Rate");
         combat.Should().Contain("Attack +{criticalRate}% Critical Rate");
         combat.Should().Contain("_statusEffectApplication.CreateCriticalRateStackTracker(");
-        combat.Should().Contain("new AttackCycleTrackerStatusEffect(");
+        combat.Should().Contain("_statusEffectApplication.CreateAttackCycleTracker(");
         combat.Should().NotContain("new DeadeyeReloadStatusEffect(");
         combat.Should().NotContain("new LuckyChamberStatusEffect(");
         combat.Should().Contain("ConsumePersistentNextSkillAbilityCriticalRateBonus");
@@ -1527,11 +1527,13 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("StatType.HighFPAndStaminaAbilityDamagePercentAdjustmentThresholdPercent");
         combatSource.Should().Contain("StatType.HighFPAndStaminaAbilityDamagePercentAdjustment");
         combatSource.Should().Contain("_statusEffectApplication.CreateHostileAbilityForceAttack(total)");
-        combatSource.Should().Contain("new EnergizedFormsHasteStatusEffect(haste)");
+        combatSource.Should().Contain("_statusEffect.CreateEnergizedFormsHaste(haste)");
         // The riders of any FP or Stamina restore left the resources part for their own service with the stat split.
         var restoredEffectsSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Combat", "ResourceRestoredEffectsService.cs"));
-        restoredEffectsSource.Should().Contain("new ForceLensForceAttackStatusEffect(forceAttack)");
-        restoredEffectsSource.Should().Contain("new ForceLensAttackStatusEffect(attack)");
+        restoredEffectsSource.Should().Contain("_statusEffect.CreateForceLensForceAttack(forceAttack)");
+        restoredEffectsSource.Should().NotContain("new ForceLensForceAttackStatusEffect(");
+        restoredEffectsSource.Should().Contain("_statusEffect.CreateForceLensAttack(attack)");
+        restoredEffectsSource.Should().NotContain("new ForceLensAttackStatusEffect(");
         combatSource.Should().NotContain("SaberstaffConduitForceLens",
             "shared resource restoration must remain stat-driven rather than checking a specific perk identity");
         restoredEffectsSource.Should().NotContain("SaberstaffConduitForceLens",
@@ -1548,7 +1550,7 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("ApplySameTargetPressureDamageEffects(attacker, defender, skillType)");
         combatSource.Should().Contain("GetSameTargetPressureWeaponAbilityDamageBonus");
         combatSource.Should().Contain("ConsumeSameTargetPressureWeaponAbilityDamageBonus");
-        combatSource.Should().Contain("typeof(SpottersRhythmStatusEffect)");
+        combatSource.Should().Contain("StatusEffectKey.SpottersRhythm");
         var consumePressureIndex = abilitySource.IndexOf("ConsumeSameTargetPressureWeaponAbilityDamageBonus", StringComparison.Ordinal);
         var applyDamageDealtIndex = abilitySource.IndexOf("ApplyDamageDealtEffects(", StringComparison.Ordinal);
         consumePressureIndex.Should().BeGreaterThanOrEqualTo(0);
@@ -1731,7 +1733,7 @@ public class GeneratedWeaponPerkBehaviorTests
         statusEffectSource.Should().Contain("NotifyStatusApplied(source, creature, statusEffect.Categories)");
         usePerkFeatSource.Should().Contain("public static bool InterruptAbilityActivation(uint activator)");
         usePerkFeatSource.Should().Contain("activation.Ability.ChannelInterruptAction?.Invoke(activator)");
-        combatSource.Should().Contain("StatusEffectCategory.Infection => typeof(InfectionStatusEffect)");
+        combatSource.Should().Contain("StatusEffectCategory.Infection => StatusEffectKey.Infection");
         abilitySource.Should().Contain("beforeSuccessfulImpactRiders?.Invoke(target)");
         abilitySource.Should().Contain("ApplySuccessfulAbilityImpactRiders(");
         abilitySource.Should().Contain("beforeSuccessfulImpactRiders");

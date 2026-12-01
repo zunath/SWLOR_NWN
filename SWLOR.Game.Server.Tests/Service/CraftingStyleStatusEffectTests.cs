@@ -95,8 +95,8 @@ public class CraftingStyleStatusEffectTests
             StatusEffectCleanseType.Purify | StatusEffectCleanseType.TreatmentKit2, (MoveSpeed, -10), (StatType.CircuitLoadBoostPercent, 5)));
 
     private static IStatusEffect[] RealStyles() => CircuitStyles.All
-        .Select(style => (IStatusEffect)Activator.CreateInstance(CircuitStyles.StatusEffectOf(style))!)
-        .Concat(ForgeStyles.All.Select(style => (IStatusEffect)Activator.CreateInstance(ForgeStyles.StatusEffectOf(style))!))
+        .Select(style => (IStatusEffect)Activator.CreateInstance(StatusEffectKeyAnswers.Resolve(CircuitStyles.StatusEffectKeyOf(style)))!)
+        .Concat(ForgeStyles.All.Select(style => (IStatusEffect)Activator.CreateInstance(StatusEffectKeyAnswers.Resolve(ForgeStyles.StatusEffectKeyOf(style)))!))
         .ToArray();
 
     [Test]

@@ -67,7 +67,7 @@ public class CrossSkillPerkInteractionSafetyTests : SkillFacadeFixture
         combat.Should().Contain("_idleSkillAbilityStatChannels");
         combat.Should().Contain("StatType.AlternateIdleSkillAbilitySkillType");
         combat.Should().Contain("foreach (var channel in _idleSkillAbilityStatChannels)");
-        combat.Should().Contain("typeof(IdleSkillAbilityReadyStatusEffect)");
+        combat.Should().Contain("StatusEffectKey.IdleSkillAbilityReady");
         combat.Should().Contain("ColorToken.Combat(\"Idle Skill Ability Ready\")");
         // The login handler is a call of its per-player step (a hot reload runs the step for players who stay online).
         ExtractMethod(combat, "public static void RestoreIdleReadinessOnPlayerEnter()").Should().Contain("RestoreIdleReadiness(GetEnteringObject())");

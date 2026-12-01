@@ -616,9 +616,9 @@ public class EspionageSystemTests
         var calls = syntax.DescendantNodes()
             .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax>().ToArray();
         calls.Should().Contain(call => call.ToString() ==
-            "GetStatusEffect(defender, typeof(VenomStatusEffect), attacker)");
+            "GetStatusEffect(defender, venomType, attacker)");
         calls.Should().Contain(call => call.ToString() ==
-            "RefreshStatusEffectDuration(defender, typeof(VenomStatusEffect), attacker, durationSeconds)");
+            "RefreshStatusEffectDuration(defender, venomType, attacker, durationSeconds)");
         calls.Should().Contain(call => call.ToString() == ".UpdatePotency(damagePerTick, potency)");
         var credit = calls.Single(call => call.Expression.ToString() == "AddEspionageCombatPoint");
         credit.ArgumentList.Arguments.Select(arg => arg.ToString()).Should()
@@ -626,7 +626,11 @@ public class EspionageSystemTests
         source.Should().Contain("_combatPoint.AddCombatPoint(player, creature, SkillType.Espionage)");
         credit.Ancestors().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.IfStatementSyntax>()
             .Should().Contain(statement => statement.Condition.ToString() == "applied");
-        source.Should().Contain("venom != null && !venom.IsFlaggedForRemoval");
+        source.Should().Contain("venom != null && !existing.IsFlaggedForRemoval");
+        source.Should().Contain("_statusEffect.GetStatusEffectType(StatusEffectKey.Venom)");
+        source.Should().Contain("_statusEffectApplication.CreateVenom(potency, damagePerTick)");
+        source.Should().NotContain("typeof(VenomStatusEffect)");
+        source.Should().NotContain("new VenomStatusEffect(");
     }
 
     [Test]

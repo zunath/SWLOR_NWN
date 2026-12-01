@@ -345,12 +345,12 @@ namespace SWLOR.Game.Server.Domain.Combat
                    SkillTypeMatches(skillType, GetSkillTypeFromStat(source[StatType.AbilityDamageToBleedingTargetSkillType]));
         }
 
-        internal static Type GetSourceStatusStackEffectType(StatusEffectCategory category)
+        internal static StatusEffectKey GetSourceStatusStackEffectType(StatusEffectCategory category)
         {
             return category switch
             {
-                StatusEffectCategory.Infection => typeof(InfectionStatusEffect),
-                _ => null
+                StatusEffectCategory.Infection => StatusEffectKey.Infection,
+                _ => StatusEffectKey.Invalid
             };
         }
 

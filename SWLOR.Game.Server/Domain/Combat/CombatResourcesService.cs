@@ -692,7 +692,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffect.ApplyStatusEffect(
                 activator,
                 activator,
-                new EnergizedFormsHasteStatusEffect(haste),
+                _statusEffect.CreateEnergizedFormsHaste(haste),
                 duration);
         }
 

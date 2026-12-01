@@ -15,7 +15,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         IGuiRefreshable<ExtraHotbarRefreshEvent>,
         IGuiRefreshable<ExtraHotbarStatusRefreshEvent>,
         IGuiRefreshable<ExtraHotbarCooldownRefreshEvent>,
-        IGuiRefreshable<PlayerStatusRefreshEvent>
+        IGuiRefreshable<PlayerStatusRefreshEvent>,
+        IExtraHotbarWindow
     {
         public const string SlotsElement = "extra_hotbar_slots";
         public const int StackedRowLength = 6;

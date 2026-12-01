@@ -211,7 +211,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         protected virtual IDisposable BeginRespawnAttribution() => _combatRecorder.BeginRespawnAttribution();
 
-        protected virtual void RestoreGhostAfterRevive(uint creature) => Feature.PlayerTemporaryEffects.RestoreGhostAfterRevive(creature);
+        protected virtual void RestoreGhostAfterRevive(uint creature) => Domain.Character.PlayerTemporaryEffects.RestoreGhostAfterRevive(creature);
 
         /// <summary>
         /// Tells the services that keep state by area of effect (the ability auras) that the creature was revived in place, as

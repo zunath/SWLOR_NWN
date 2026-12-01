@@ -4,6 +4,9 @@ namespace SWLOR.Game.Server.Composition
 {
     public static partial class GameServices
     {
+        /// <summary>The head scale port Character owns and Companions answers (<c>IHeadScaleAppearance</c>).</summary>
+        public static IHeadScaleAppearance HeadScaleAppearance => FacadeAccessor.Resolve<IHeadScaleAppearance>();
+
         /// <summary>The companion questions the lower domains ask (<c>ICompanionLookup</c>).</summary>
         public static ICompanionLookup CompanionQuery => FacadeAccessor.Resolve<ICompanionLookup>();
 

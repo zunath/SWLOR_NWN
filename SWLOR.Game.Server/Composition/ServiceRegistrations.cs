@@ -298,6 +298,8 @@ namespace SWLOR.Game.Server.Composition
             // Companions
             // The companion questions Character, Items, Creatures and Combat ask; the lookup takes no service.
             services.AddSingleton<ICompanionLookup, CompanionLookup>();
+            // The head scale Character's login effects ask for; the adapter takes no service.
+            services.AddSingleton<IHeadScaleAppearance, HeadScaleAppearance>();
             services.AddSingleton<IBeastMasteryService, BeastMasteryService>();
             services.AddSingleton<IBeastSpawnService, BeastSpawnService>();
             services.AddSingleton<IBeastEventService, BeastEventService>();

@@ -23,13 +23,13 @@ namespace SWLOR.Game.Server.Domain.Companions
 {
     /// <summary>
     /// Player droids: the logic and state that used to be static in <c>Service.Droid</c>, moved here unchanged. The event
-    /// handlers run on the container's instance; static callers reach it through <c>GameServices.Droid</c>.
+    /// handlers run on the container's instance; static callers reach it through <c>GameServices.Droid</c>. The droid event
+    /// handlers are on <see cref="DroidEventService"/> and the despawn and death code is on <see cref="DroidDespawnService"/>.
     /// </summary>
     public class DroidService : IDroidService
     {
         private readonly IAIService _ai;
         private readonly ICombatRecorderService _combatRecorder;
-        private readonly ICompanionControlService _companionControl;
         private readonly IDroidEquipmentDiagnosticsService _diagnostics;
         private readonly DroidControllerReader _reader = new();
         private readonly IGuiService _gui;
@@ -37,41 +37,33 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IPerkGrantedFeatService _perkGrantedFeat;
         private readonly IPowerGloveEquipmentService _powerGloveEquipment;
         private readonly IRaceService _race;
-        private readonly IRecastService _recast;
         private readonly IResistanceService _resistance;
         private readonly ICreatureStatService _stat;
-        private readonly IStatusEffectApplicationService _statusEffect;
         private readonly ITwinPistolEquipmentService _twinPistolEquipment;
 
         public DroidService(
             IAIService ai,
             ICombatRecorderService combatRecorder,
-            ICompanionControlService companionControl,
             IDroidEquipmentDiagnosticsService diagnostics,
             IGuiService gui,
             IItemService item,
             IPerkGrantedFeatService perkGrantedFeat,
             IPowerGloveEquipmentService powerGloveEquipment,
             IRaceService race,
-            IRecastService recast,
             IResistanceService resistance,
             ICreatureStatService stat,
-            IStatusEffectApplicationService statusEffect,
             ITwinPistolEquipmentService twinPistolEquipment)
         {
             _ai = ai;
             _combatRecorder = combatRecorder;
-            _companionControl = companionControl;
             _diagnostics = diagnostics;
             _gui = gui;
             _item = item;
             _perkGrantedFeat = perkGrantedFeat;
             _powerGloveEquipment = powerGloveEquipment;
             _race = race;
-            _recast = recast;
             _resistance = resistance;
             _stat = stat;
-            _statusEffect = statusEffect;
             _twinPistolEquipment = twinPistolEquipment;
         }
 
@@ -79,15 +71,15 @@ namespace SWLOR.Game.Server.Domain.Companions
 
         public const string DroidResref = "pc_droid";
         public const string DroidControlItemResref = ICompanionLookup.DroidControlItemResref;
-        private const string DroidObjectVariable = "ACTIVE_DROID";
-        private const string DroidControlItemVariable = DroidControllerReader.DroidControlItemVariable;
+        public const string DroidObjectVariable = "ACTIVE_DROID";
+        public const string DroidControlItemVariable = DroidControllerReader.DroidControlItemVariable;
         private const string ConstructedDroidVariable = DroidControllerReader.ConstructedDroidVariable;
         private const string DroidIsSpawning = "DROID_IS_SPAWNING";
         private const string DroidItemId = "DROID_ITEM_ID";
         // Keep undeliverable returns in the existing inventory payloads so item migrations still visit them.
         private const string PendingItemReturnPrefix = "DROID_RETURN_ITEM:";
         private const string PendingItemRestorePrefix = "DROID_RESTORE_ITEM:";
-        private const float RecastDelaySeconds = 1800f;
+        public const float RecastDelaySeconds = 1800f;
 
         public string GetInstructionDiscValidationError(uint user, uint item)
         {
@@ -116,6 +108,12 @@ namespace SWLOR.Game.Server.Domain.Companions
             CachePersonalities();
         }
 
+
+        /// <summary>
+        /// The personality that speaks a droid's phrases, from the table built at module load.
+        /// </summary>
+        /// <param name="type">The personality type saved on the droid.</param>
+        public IDroidPersonality GetPersonality(DroidPersonalityType type) => _droidPersonalities[type];
 
         private void CachePersonalities()
         {
@@ -168,31 +166,6 @@ namespace SWLOR.Game.Server.Domain.Companions
             return _reader.GetControllerItem(droid);
         }
 
-        /// <summary>
-        /// When a player uses a droid assembly terminal, displays the UI.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnDroidAssociateUsed)]
-        public void UseDroidAssemblyTerminal()
-        {
-            var player = GetLastUsedBy();
-            if (!GetIsPC(player) || GetIsDM(player))
-                return;
-
-            _gui.TogglePlayerWindow(player, GuiWindowType.DroidAssembly, null, OBJECT_SELF);
-        }
-
-        /// <summary>
-        /// When a player leaves the server, any droids they have actives are despawned.
-        /// </summary>
-        [PlayerSession(PlayerReload.LogoutOnly,
-            "Despawns the player's droid; it stays in the world.")]
-        [NWNEventHandler(ScriptName.OnModuleExit)]
-        public void OnPlayerExit()
-        {
-            var player = GetExitingObject();
-            DespawnDroid(player, applyRecastDelay: !ServerRestart.IsRestarting);
-        }
-
         private string CanGiveItemToDroid(uint item)
         {
             if (GetHasInventory(item))
@@ -218,7 +191,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             AcquireDroidItem(droid, GetModuleItemAcquired());
         }
 
-        private void AcquireDroidItem(uint droid, uint item)
+        public void AcquireDroidItem(uint droid, uint item)
         {
             if (!IsDroid(droid))
                 return;
@@ -806,93 +779,6 @@ namespace SWLOR.Game.Server.Domain.Companions
                 CreaturePlugin.RunEquip(droid, item, slot);
         }
 
-        private void ClearTemporaryData(uint player, uint droid)
-        {
-            var item = GetControllerItem(droid);
-            SetItemCursedFlag(item, false);
-
-            DeleteLocalObject(player, DroidObjectVariable);
-            DeleteLocalObject(player, DroidControlItemVariable);
-            DeleteLocalObject(droid, DroidControlItemVariable);
-        }
-
-        private void DespawnDroid(uint player, bool applyRecastDelay = true)
-        {
-            var droid = GetDroid(player);
-            if (!GetIsObjectValid(droid))
-                return;
-
-            var item = GetControllerItem(droid);
-            var droidDetails = LoadDroidItemPropertyDetails(item);
-            var personality = _droidPersonalities[droidDetails.PersonalityType];
-
-            AssignCommand(droid, () =>
-            {
-                SpeakString(personality.DismissedPhrase());
-            });
-
-            _companionControl.Clear(droid);
-            ReturnRejectedItems(droid, player);
-            SaveItemSnapshot(droid);
-            DestroyObject(droid, 0.1f);
-            ClearTemporaryData(player, droid);
-
-            if (applyRecastDelay)
-                _recast.ApplyRecastDelay(player, RecastGroup.DroidController, RecastDelaySeconds);
-            CloseAppearanceEditor(player);
-        }
-
-        /// <summary>
-        /// When the appearance of a droid is changed, update the data on the local variable.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnAppearanceEdit)]
-        public void EditDroidAppearance()
-        {
-            var droid = OBJECT_SELF;
-            if (!IsDroid(droid))
-                return;
-            var controller = GetControllerItem(droid);
-
-            var constructedDroid = LoadConstructedDroid(controller);
-
-            constructedDroid.AppearanceParts[CreaturePart.Head] = GetCreatureBodyPart(CreaturePart.Head, droid);
-            constructedDroid.AppearanceParts[CreaturePart.Torso] = GetCreatureBodyPart(CreaturePart.Torso, droid);
-            constructedDroid.AppearanceParts[CreaturePart.Pelvis] = GetCreatureBodyPart(CreaturePart.Pelvis, droid);
-
-            constructedDroid.AppearanceParts[CreaturePart.RightBicep] = GetCreatureBodyPart(CreaturePart.RightBicep, droid);
-            constructedDroid.AppearanceParts[CreaturePart.RightForearm] = GetCreatureBodyPart(CreaturePart.RightForearm, droid);
-            constructedDroid.AppearanceParts[CreaturePart.RightHand] = GetCreatureBodyPart(CreaturePart.RightHand, droid);
-            constructedDroid.AppearanceParts[CreaturePart.RightThigh] = GetCreatureBodyPart(CreaturePart.RightThigh, droid);
-            constructedDroid.AppearanceParts[CreaturePart.RightShin] = GetCreatureBodyPart(CreaturePart.RightShin, droid);
-            constructedDroid.AppearanceParts[CreaturePart.RightFoot] = GetCreatureBodyPart(CreaturePart.RightFoot, droid);
-
-            constructedDroid.AppearanceParts[CreaturePart.LeftBicep] = GetCreatureBodyPart(CreaturePart.LeftBicep, droid);
-            constructedDroid.AppearanceParts[CreaturePart.LeftForearm] = GetCreatureBodyPart(CreaturePart.LeftForearm, droid);
-            constructedDroid.AppearanceParts[CreaturePart.LeftHand] = GetCreatureBodyPart(CreaturePart.LeftHand, droid);
-            constructedDroid.AppearanceParts[CreaturePart.LeftThigh] = GetCreatureBodyPart(CreaturePart.LeftThigh, droid);
-            constructedDroid.AppearanceParts[CreaturePart.LeftShin] = GetCreatureBodyPart(CreaturePart.LeftShin, droid);
-            constructedDroid.AppearanceParts[CreaturePart.LeftFoot] = GetCreatureBodyPart(CreaturePart.LeftFoot, droid);
-
-            SaveConstructedDroid(controller, constructedDroid);
-        }
-
-        private void CloseAppearanceEditor(uint player)
-        {
-            if(_gui.IsWindowOpen(player, GuiWindowType.AppearanceEditor))
-                _gui.CloseWindow(player, GuiWindowType.AppearanceEditor, player);
-        }
-
-        /// <summary>
-        /// When a player enters space or forcefully removes a droid from the party, the droid gets despawned.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnSpaceEnter)]
-        [NWNEventHandler(ScriptName.OnAssociateRemoveBefore)]
-        public void RemoveAssociate()
-        {
-            var player = OBJECT_SELF;
-            DespawnDroid(player);
-        }
-
         private string GetDroidItemId(uint item)
         {
             if (string.IsNullOrWhiteSpace(GetLocalString(item, DroidItemId)))
@@ -914,7 +800,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return itemId;
         }
 
-        private bool IsStoredItem(uint item)
+        public bool IsStoredItem(uint item)
         {
             var itemType = GetBaseItemType(item);
             return itemType != BaseItem.CreatureBludgeonWeapon &&
@@ -927,7 +813,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                    itemType != BaseItem.CreatureItem;
         }
 
-        private void ReturnRejectedItems(uint droid, uint player)
+        public void ReturnRejectedItems(uint droid, uint player)
         {
             var controller = GetControllerItem(droid);
             if (!GetIsObjectValid(controller))
@@ -1070,124 +956,6 @@ namespace SWLOR.Game.Server.Domain.Companions
                 AddItemProperty(DurationType.Permanent,
                     ItemPropertyCustom(ItemPropertyType.DroidInstruction, (int)instruction.Perk, instruction.Level), controller);
             SaveConstructedDroid(controller, constructedDroid);
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidBlocked)]
-        public void DroidOnBlocked()
-        {
-            ExecuteScript("x0_ch_hen_block", OBJECT_SELF);
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidRoundEnd)]
-        public void DroidOnEndCombatRound()
-        {
-            _companionControl.ProcessCombatRound(OBJECT_SELF);
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidConversation)]
-        public void DroidOnConversation()
-        {
-            if (!_companionControl.HandleConversation(OBJECT_SELF))
-                ExecuteScript("x0_ch_hen_conv", OBJECT_SELF);
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidDamaged)]
-        public void DroidOnDamaged()
-        {
-            _companionControl.RegisterDefensiveThreat(OBJECT_SELF, GetLastDamager(OBJECT_SELF));
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidDeath)]
-        public void DroidOnDeath()
-        {
-            var droid = OBJECT_SELF;
-            var player = GetMaster(droid);
-            ReturnRejectedItems(droid, player);
-            SaveItemSnapshot(droid);
-            _companionControl.Clear(droid);
-            ExecuteScript("x2_hen_death", droid);
-
-            var item = GetControllerItem(droid);
-            var droidDetail = LoadDroidItemPropertyDetails(item);
-            var personality = _droidPersonalities[droidDetail.PersonalityType];
-
-            SpeakString(personality.DeathPhrase());
-            ClearTemporaryData(player, droid);
-            _recast.ApplyRecastDelay(player, RecastGroup.DroidController, RecastDelaySeconds);
-            CloseAppearanceEditor(player);
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidDisturbed)]
-        public void DroidOnDisturbed()
-        {
-            var droid = OBJECT_SELF;
-            var item = GetInventoryDisturbItem(droid);
-            var disturbType = GetInventoryDisturbType(droid);
-            if (disturbType == DisturbType.Added)
-            {
-                AcquireDroidItem(droid, item);
-            }
-            else
-            {
-                if (GetIsObjectValid(item) && IsStoredItem(item))
-                    SetDroppableFlag(item, true);
-                SaveItemSnapshot(droid);
-            }
-            // The stock henchman reaction can switch ranged weapons to melee.
-            // Preserve theft retaliation through the companion's combat handlers.
-            if (disturbType == DisturbType.Stolen)
-                _companionControl.RegisterDefensiveThreat(droid, GetLastDisturbed());
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidHeartbeat)]
-        public void DroidOnHeartbeat()
-        {
-            _stat.RestoreNPCStats(false, null);
-            _companionControl.ProcessHeartbeat(OBJECT_SELF);
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidAttacked)]
-        public void DroidOnPhysicalAttacked()
-        {
-            _companionControl.RegisterDefensiveThreat(OBJECT_SELF, GetLastAttacker(OBJECT_SELF));
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidRest)]
-        public void DroidOnRested()
-        {
-            var droid = OBJECT_SELF;
-            ExecuteScript("x0_ch_hen_rest", droid);
-
-            AssignCommand(droid, () => ClearAllActions());
-
-            _statusEffect.ApplyStatusEffect(droid, droid, typeof(RestStatusEffect), 0f);
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidSpawn)]
-        public void DroidOnSpawn()
-        {
-            var droid = OBJECT_SELF;
-            AssignCommand(droid, () =>
-            {
-                SetIsDestroyable(true, false, false);
-            });
-            _stat.LoadNPCStats();
-            _stat.ApplyCreatureMovementRate(droid);
-            _companionControl.Initialize(droid, true);
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidSpellCast)]
-        public void DroidOnSpellCastAt()
-        {
-            if (GetLastSpellHarmful())
-                _companionControl.RegisterDefensiveThreat(OBJECT_SELF, GetLastSpellCaster());
-        }
-
-        [NWNEventHandler(ScriptName.OnDroidUserDefined)]
-        public void DroidOnUserDefined()
-        {
-            ExecuteScript("x0_ch_hen_usrdef", OBJECT_SELF);
-
         }
 
     }

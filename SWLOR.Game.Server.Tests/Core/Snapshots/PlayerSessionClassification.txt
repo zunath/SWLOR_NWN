@@ -138,7 +138,7 @@ mod_exit (46)
               Forgets hits in flight, which go with the old build.
   LogoutOnly  SWLOR.Game.Server.Domain.Combat.CombatPointService.OnPlayerExit
               Forfeits the player's combat points at logout; a reload carries them.
-  LogoutOnly  SWLOR.Game.Server.Domain.Companions.DroidService.OnPlayerExit
+  LogoutOnly  SWLOR.Game.Server.Domain.Companions.DroidDespawnService.OnPlayerExit
               Despawns the player's droid; it stays in the world.
   LogoutOnly  SWLOR.Game.Server.Domain.Combat.EnmityChangeService.PlayerExit
               Makes enemies drop the player; a reload carries the enmity tables.

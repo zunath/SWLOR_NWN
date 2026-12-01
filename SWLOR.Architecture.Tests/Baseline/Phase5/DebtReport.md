@@ -8,11 +8,11 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
 | 1. Static service lookup | `StaticLookups.txt` | 1,087 | 12,823 uses | none: GameServices and FacadeAccessor deleted |
-| 2. Large types | `LargeTypes.txt` | 5 | 9,338 lines | none over 1,000 lines |
+| 2. Large types | `LargeTypes.txt` | 4 | 8,144 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 7 | 2,187 lines | none over 150 lines (400 for layout) |
-| 4. Services per type | `ServicesPerType.txt` | 10 | 149 services | none over 10 services |
+| 4. Services per type | `ServicesPerType.txt` | 10 | 146 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 20 | 25 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 104 | 219 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 101 | 215 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 81 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 121 | 219 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 106 | 209 members | none: every reference follows the domain order |
@@ -58,11 +58,11 @@ Largest 15 of 1,087 (all in `StaticLookups.txt`):
 
 ## 2. Large types
 
-- 5 types over 1,000 lines, 9,338 lines in all.
+- 4 types over 1,000 lines, 8,144 lines in all.
 - Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
-Largest 5 of 5 (all in `LargeTypes.txt`):
+Largest 4 of 4 (all in `LargeTypes.txt`):
 
 | Entry | Lines | Detail |
 |---|---:|---|
@@ -70,7 +70,6 @@ Largest 5 of 5 (all in `LargeTypes.txt`):
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel` | 2,081 | ShipManagementViewModel.cs |
 | `SWLOR.Game.Server.Feature.UsePerkFeat` | 1,687 | UsePerkFeat.cs |
 | `SWLOR.Game.Server.Domain.Items.ItemService` | 1,605 | ItemService.cs |
-| `SWLOR.Game.Server.Domain.Companions.DroidService` | 1,194 | DroidService.cs |
 
 ## 3. Long methods
 
@@ -100,12 +99,12 @@ Largest 10 of 10 (all in `ServicesPerType.txt`):
 |---|---:|---|
 | `SWLOR.Game.Server.Feature.UsePerkFeat` | 35 | constructor 0, lookup 35 |
 | `SWLOR.Game.Server.Domain.Space.SpaceService` | 19 | constructor 19, lookup 0 |
-| `SWLOR.Game.Server.Domain.Companions.DroidService` | 14 | constructor 14, lookup 0 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityDamageInputService` | 13 | constructor 13, lookup 0 |
 | `SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade.HeavyVibrobladeActiveAbilityDefinitionBase` | 12 | constructor 0, lookup 12 |
 | `SWLOR.Game.Server.Native.DamageRollCreature` | 12 | constructor 0, lookup 12 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityDamageStageService` | 11 | constructor 11, lookup 0 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityImpactLifecycleService` | 11 | constructor 11, lookup 0 |
+| `SWLOR.Game.Server.Domain.Companions.DroidService` | 11 | constructor 11, lookup 0 |
 | `SWLOR.Game.Server.Native.AttackRollCritical` | 11 | constructor 0, lookup 11 |
 | `SWLOR.Game.Server.Native.ResolveAttackRoll` | 11 | constructor 0, lookup 11 |
 
@@ -138,11 +137,11 @@ Largest 15 of 20 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 87 logic files name content: 104 file-to-content-unit lines, 219 named content types, 38 unit edges.
-- Unit edges from Domain/ into another domain's content: 27. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
-- Domain/ files that name their own domain's content: 6.
+- 84 logic files name content: 101 file-to-content-unit lines, 215 named content types, 36 unit edges.
+- Unit edges from Domain/ into another domain's content: 26. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
+- Domain/ files that name their own domain's content: 5.
 
-Largest 15 of 104 (all in `LogicToContent.txt`):
+Largest 15 of 101 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
@@ -166,7 +165,7 @@ Largest 15 of 104 (all in `LogicToContent.txt`):
 
 - 22 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 5 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,132.
+- Members both ways: 3,134.
 
 Largest 15 of 22 (all in `DomainCycles.txt`):
 
@@ -185,7 +184,7 @@ Largest 15 of 22 (all in `DomainCycles.txt`):
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 281 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
 | `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1125 member(s) |
-| `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 173 member(s) |
+| `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 175 member(s) |
 | `Character <-> Items` | 2 | Character -> Items: 1 edge(s), 1 member(s); Items -> Character: 1 edge(s), 30 member(s) |
 
 ## 8. Static entry points and static state

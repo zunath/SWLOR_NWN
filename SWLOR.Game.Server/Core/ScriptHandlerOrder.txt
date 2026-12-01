@@ -162,7 +162,7 @@ appear
   conditional SWLOR.Game.Server.Domain.Foundation.SnippetService.ConversationAppearsWhen
 
 appearance_edit
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.EditDroidAppearance
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.EditDroidAppearance
   action      SWLOR.Game.Server.Domain.Companions.TintMapService.OnAppearanceEdit
 
 appears
@@ -219,7 +219,7 @@ asso_add_bef
 
 asso_rem_bef
   action      SWLOR.Game.Server.Domain.Companions.BeastEventService.RemoveAssociate
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.RemoveAssociate
+  action      SWLOR.Game.Server.Domain.Companions.DroidDespawnService.RemoveAssociate
   action      SWLOR.Game.Server.Domain.Social.PartyService.AssociateLeaveParty
 
 assoc_stateffect
@@ -493,47 +493,47 @@ door_relock_shut
   action      SWLOR.Game.Server.Feature.DoorScripts.RelockClosedDoor
 
 droid_ass_used
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.UseDroidAssemblyTerminal
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.UseDroidAssemblyTerminal
 
 droid_attacked
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnPhysicalAttacked
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnPhysicalAttacked
 
 droid_blocked
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnBlocked
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnBlocked
 
 droid_convers
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnConversation
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnConversation
 
 droid_damaged
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnDamaged
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnDamaged
 
 droid_death
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnDeath
+  action      SWLOR.Game.Server.Domain.Companions.DroidDespawnService.DroidOnDeath
 
 droid_disturbed
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnDisturbed
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnDisturbed
 
 droid_hb
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnHeartbeat
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnHeartbeat
   action      SWLOR.Game.Server.Domain.Companions.DroidEquipmentDiagnosticsService.CheckHands
 
 droid_rest
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnRested
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnRested
 
 droid_roundend
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnEndCombatRound
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnEndCombatRound
 
 droid_spawn
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnSpawn
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnSpawn
   action      SWLOR.Game.Server.Domain.Companions.TintMapService.OnCreatureSpawn
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.HornFit.OnSpawn
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveFit.OnSpawn
 
 droid_spellcast
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnSpellCastAt
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnSpellCastAt
 
 droid_userdef
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.DroidOnUserDefined
+  action      SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnUserDefined
 
 effect_app_aft
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.PlayerTemporaryHitPointsChanged
@@ -829,7 +829,7 @@ mod_exit
   action      SWLOR.Game.Server.Domain.Combat.CombatService.ClearStatTriggerState
   action      SWLOR.Game.Server.Domain.Combat.CombatPointService.ClearPendingWeaponAttackPoints
   action      SWLOR.Game.Server.Domain.Combat.CombatPointService.OnPlayerExit
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.OnPlayerExit
+  action      SWLOR.Game.Server.Domain.Companions.DroidDespawnService.OnPlayerExit
   action      SWLOR.Game.Server.Domain.Combat.EnmityChangeService.PlayerExit
   action      SWLOR.Game.Server.Domain.Character.EspionageInfiltrationService.OnPlayerExit
   action      SWLOR.Game.Server.Domain.Social.ExtraHotbarsWindowService.LockBarsOnExit
@@ -1129,7 +1129,7 @@ slice_terminal
 space_enter
   action      SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnSpaceEntry
   action      SWLOR.Game.Server.Domain.Companions.BeastEventService.RemoveAssociate
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.RemoveAssociate
+  action      SWLOR.Game.Server.Domain.Companions.DroidDespawnService.RemoveAssociate
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.RefreshStatusDisplayOnSpaceTransition
 
 space_exit

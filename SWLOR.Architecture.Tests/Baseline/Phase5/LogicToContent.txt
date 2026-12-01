@@ -73,7 +73,7 @@ SWLOR.Game.Server/Domain/Combat/StealthService.cs -> Feature/StatusEffectDefinit
 SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Feature/AppearanceDefinition | 1
 SWLOR.Game.Server/Domain/Companions/BeastEventService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Companions/BeastEventService.cs -> Feature/StatusEffectDefinition | 1
-SWLOR.Game.Server/Domain/Companions/DroidService.cs -> Feature/StatusEffectDefinition | 1
+SWLOR.Game.Server/Domain/Companions/DroidEventService.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Domain/Companions/NeckModelRenderer.cs -> Feature/AppearanceDefinition | 2
 SWLOR.Game.Server/Domain/Companions/PartSkinModelRenderer.cs -> Feature/AppearanceDefinition | 2
 SWLOR.Game.Server/Domain/Companions/ShoulderModelRenderer.cs -> Feature/AppearanceDefinition | 2
@@ -94,11 +94,8 @@ SWLOR.Game.Server/Domain/Foundation/SavedCharacterDataStore.cs -> Feature/Migrat
 SWLOR.Game.Server/Domain/Foundation/SavedItem.cs -> Feature/MigrationDefinition | 3
 SWLOR.Game.Server/Domain/Items/WardrobeService.cs -> Feature/AppearanceDefinition | 2
 SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs -> Feature.UsePerkFeat | 1
-SWLOR.Game.Server/Domain/Social/ExtraHotbarsWindowService.cs -> Feature/GuiDefinition | 1
 SWLOR.Game.Server/Domain/Social/PerformanceInspiredService.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Domain/Social/PerformanceService.cs -> Feature/AppearanceDefinition | 1
-SWLOR.Game.Server/Domain/Social/PerformanceWindowsService.cs -> Feature/GuiDefinition | 1
-SWLOR.Game.Server/Domain/UI/GuiService.cs -> Feature/GuiDefinition | 2
 SWLOR.Game.Server/Domain/World/TrapsService.cs -> Feature/AbilityDefinition | 2
 SWLOR.Game.Server/Domain/World/TrapsService.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Native/AttackRollAccuracy.cs -> Feature.UsePerkFeat | 1

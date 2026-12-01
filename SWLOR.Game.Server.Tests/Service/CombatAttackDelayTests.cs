@@ -547,11 +547,7 @@ public class CombatAttackDelayTests
     [Test]
     public void NativeAttackAction_StillCapsLimitedChargesWhenAnArmedNoDelayOverlaps()
     {
-        var source = File.ReadAllText(Path.Combine(
-            FindRepositoryRoot().FullName,
-            "SWLOR.Game.Server",
-            "NativeSinks",
-            "OnAIActionAttackObjectSink.cs"));
+        var source = NativeCombatSource.AttackAction();
         var countStart = source.IndexOf(
             "var limitedDelayReductionRemainingAttacks = hasLimitedAttackDelayReduction",
             System.StringComparison.Ordinal);
@@ -1048,17 +1044,17 @@ public class CombatAttackDelayTests
             "ProfilerPlugin.PopPerfScope();",
             landedBranchStart,
             StringComparison.Ordinal);
-        damageRoll[landedBranchStart..landedBranchEnd].Should().Contain("DamageRollHitEffects.ApplyLandedHitEffects(");
+        damageRoll[landedBranchStart..landedBranchEnd].Should().Contain("ApplyLandedHitEffects(");
         var hitEffects = NativeCombatSource.Read("DamageRollHitEffects.cs");
         var landedDamageHandlingStart = hitEffects.IndexOf(
-            "internal static void ApplyLandedHitEffects(",
+            "void ApplyLandedHitEffects(",
             StringComparison.Ordinal);
         var landedDamageHandlingEnd = hitEffects.IndexOf(
-            "private static void PublishDamageDealtEvent(",
+            "void PublishDamageDealtEvent(",
             landedDamageHandlingStart,
             StringComparison.Ordinal);
         var landedDamageHandling = hitEffects[landedDamageHandlingStart..landedDamageHandlingEnd];
-        landedDamageHandling.Should().Contain("GameServices.CombatCriticalHitEffects.ApplyCriticalHitEffects(");
+        landedDamageHandling.Should().Contain("ApplyCriticalHitEffects(");
         landedDamageHandling.Should().NotContain("if (isLandedAttack && totalDamage > 0)",
             "a fully mitigated landed native critical must still notify critical-hit effects");
     }

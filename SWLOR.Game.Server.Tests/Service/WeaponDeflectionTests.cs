@@ -76,12 +76,12 @@ public class WeaponDeflectionTests
 
         source.Should().Contain("UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack)");
         source.Should().Contain("weaponSkillType == SkillType.Invalid");
-        source.Should().Contain("GameServices.CombatDamageTaken.IsHostileAttackSource(defender.m_idSelf, attacker.m_idSelf)");
+        source.Should().Contain("IsHostileAttackSource(defender.m_idSelf, attacker.m_idSelf)");
         source.Should().NotContain("!GetIsReactionTypeHostile(attacker.m_idSelf, defender.m_idSelf) ||");
-        source.Should().Contain("var shieldDeflection = CombatRating.GetShieldDeflectionChanceNative(defender);");
-        source.Should().Contain("CombatRating.GetRangedDeflectionChanceNative(defender)");
-        source.Should().Contain("CombatRating.GetMeleeDeflectionChanceNative(defender)");
-        source.Should().Contain("CombatDeflectionReaction.ApplyDeflectionEffectsNative(defender, source)");
+        source.Should().Contain("var shieldDeflection = GetShieldDeflectionChanceNative(defender);");
+        source.Should().Contain("GetRangedDeflectionChanceNative(defender)");
+        source.Should().Contain("GetMeleeDeflectionChanceNative(defender)");
+        source.Should().Contain("ApplyDeflectionEffectsNative(defender, source)");
         source.Should().Contain("deflectionSource == DeflectionSource.Ranged");
         source.Should().Contain("CombatRules.GetDeflectionResultName(source)");
         source.Should().NotContain("private static string GetDeflectionName");
@@ -101,8 +101,8 @@ public class WeaponDeflectionTests
         combatSource.Should().Contain("!HasRecentDeflection(attacker, requiredSource, window)");
         combatSource.Should().NotContain("HasRecentDeflection(attacker, DeflectionSource.Ranged, window)");
 
-        source.IndexOf("var shieldDeflection = CombatRating.GetShieldDeflectionChanceNative(defender);", StringComparison.Ordinal)
-            .Should().BeLessThan(source.IndexOf("CombatRating.GetRangedDeflectionChanceNative(defender)", StringComparison.Ordinal));
+        source.IndexOf("var shieldDeflection = GetShieldDeflectionChanceNative(defender);", StringComparison.Ordinal)
+            .Should().BeLessThan(source.IndexOf("GetRangedDeflectionChanceNative(defender)", StringComparison.Ordinal));
     }
 
     [Test]

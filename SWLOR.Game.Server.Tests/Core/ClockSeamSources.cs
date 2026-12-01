@@ -96,6 +96,14 @@ public static class ClockSeamSources
     }
 
     /// <summary>
+    /// Whether the code of a source reads time: a <c>UtcNow</c> or <c>TickCount64</c> name, through <c>Clock</c> or directly.
+    /// Comments and string contents are not code.
+    /// </summary>
+    public static bool ReadsTime(string source) =>
+        CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<SimpleNameSyntax>()
+            .Any(name => name.Identifier.ValueText is "UtcNow" or "TickCount64");
+
+    /// <summary>
     /// The direct reads of <c>DateTime.UtcNow</c> and <c>Environment.TickCount64</c> in the source, by line. The source is
     /// bound against the framework, so aliases (<c>using UtcClock = System.DateTime;</c>, <c>using Sys = global::System;</c>),
     /// <c>using static</c> and any spelling of the type are all resolved; comments and string contents are ignored.

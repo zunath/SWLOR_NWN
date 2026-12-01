@@ -57,6 +57,24 @@ public class BeastStableQuestTests
     }
 
     [Test]
+    public void StableSlotQuestIds_ListTheTwoTrialsTheQuestDefinitionBuilds()
+    {
+        BeastStableQuestIds.StableSlotQuestIds.Should().Equal(TrialOne, TrialTwo);
+        BeastStableQuestIds.StableTrialOneQuestId.Should().Be(TrialOne);
+        BeastStableQuestIds.StableTrialTwoQuestId.Should().Be(TrialTwo);
+
+        new BeastStableQuestDefinition().BuildQuests().Keys.Should().BeEquivalentTo(BeastStableQuestIds.StableSlotQuestIds);
+    }
+
+    [Test]
+    public void IsStableSlotQuest_ReadsTheList()
+    {
+        BeastStableCapacity.IsStableSlotQuest(TrialOne).Should().BeTrue();
+        BeastStableCapacity.IsStableSlotQuest(TrialTwo).Should().BeTrue();
+        BeastStableCapacity.IsStableSlotQuest("wardrobe_expansion_1").Should().BeFalse();
+    }
+
+    [Test]
     public void CompletedTrials_CountOnlyFinishedStablemasterQuests()
     {
         var player = new Player("stable-capacity-test");

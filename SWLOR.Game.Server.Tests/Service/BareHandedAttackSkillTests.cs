@@ -50,14 +50,14 @@ public class BareHandedAttackSkillTests : SkillFacadeFixture
         var source = NativeCombatSource.Read("GetDamageRoll.cs");
         var landedBranch = source[source.IndexOf("if (isLandedAttack)", System.StringComparison.Ordinal)..];
         var hitEffects = NativeCombatSource.Read("DamageRollHitEffects.cs");
-        var landed = hitEffects[hitEffects.IndexOf("internal static void ApplyLandedHitEffects(", System.StringComparison.Ordinal)..];
+        var landed = hitEffects[hitEffects.IndexOf("void ApplyLandedHitEffects(", System.StringComparison.Ordinal)..];
 
         source.Should().Contain("weapon = GetFallbackAttackWeapon(attacker);",
             "a null weapon after the fallback means no arms item or natural weapon is equipped");
-        landedBranch.Should().Contain("DamageRollHitEffects.ApplyLandedHitEffects(attacker, defender, weapon, pAttackData,");
+        landedBranch.Should().Contain("ApplyLandedHitEffects(attacker, defender, weapon, pAttackData,");
         landed.Should().Contain("if (weapon == null && pAttackData.m_bRangedAttack == 0 && creatureTarget)");
         landed.Should().Contain(
-            "CombatPoint.RecordWeaponAttackPoint(attackerId, defenderId, OBJECT_INVALID, SkillType.Unarmed);");
+            "RecordWeaponAttackPoint(attackerId, defenderId, OBJECT_INVALID, SkillType.Unarmed);");
     }
 
     private static DirectoryInfo FindRepositoryRoot()

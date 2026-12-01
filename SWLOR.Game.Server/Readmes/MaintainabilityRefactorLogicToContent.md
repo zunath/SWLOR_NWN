@@ -435,10 +435,12 @@ lower.
 
 - **`PlayerEquipmentStorage` to `Domain.Items`** (P5-2j, 125 lines, native item code, no services). Logic callers: Combat (2), Social (1);
   Items is the equipment domain and below both.
-- **`StoredObjectData` (with its nested `Node` and `Field`) to `Domain.Foundation`** (P5-2j, 472 lines). It names one content type,
-  `ObsoleteItemMigration`, for `IsObsoleteResRef` and `TryGetConversionResRef`. Those two members and their two static tables
-  (`ObsoleteItemResRefs`, `ObsoleteItemConversions`) move to a new static `Domain/Foundation/ObsoleteItemResRefs.cs`; the migration's own
-  calls change receiver. `StaticState.txt` re-keys `StoredObjectData | 7` and moves `ObsoleteItemMigration | 2` to the new class.
+- **The obsolete resref lookups to `Domain/Foundation/ObsoleteItemResRefs.cs`** (P5-2j). `IsObsoleteResRef`, `TryGetConversionResRef` and
+  their two static tables leave `ObsoleteItemMigration` for a new static class (the tables frozen, so `StaticState.txt` loses the
+  `ObsoleteItemMigration | 2` line); the migration and `StoredObjectData` call it there.
+- **`StoredObjectData` stays in `Feature/MigrationDefinition`** until P5-12 splits it ("P5-2j as built"): it is a `partial` class of ten
+  files, six of which call content, so a whole-type move would add content names instead of removing them. `SavedItem.cs` and
+  `SavedCharacter.cs` keep their `StoredObjectData`, `Node` and `Field` lines until then.
 - **`SavedEquipmentStatEffects` (from `SavedCharacter`) and `SavedCharacterGameRules` (from `SavedCharacterDataStore`)** (P5-12): both
   reach Items, Combat and Character services and cannot move down. P5-12 turns the saved-character file objects into data with their
   behaviour in a Foundation service; that service takes Foundation-owned ports (`ISavedEquipmentStatEffects`, `ISavedCharacterCacheWarmup`)
@@ -530,7 +532,7 @@ Abilities, Creatures, Crafting, World, Companions, Quests, Space, Economy, Socia
 | `LightsaberAudio`, `PistolAnimationRemap`, `PistolAnimationService` | Combat | Combat | Abilities (`IExplicitThrowAnimation` for Foundation) |
 | `PlayerTemporaryEffects` (+ `ICraftStyleRestore`) | Character | Character | Combat |
 | `PlayerEquipmentStorage`, armor catalog types, `IEquippedItemAppearance` | Items | Platform | Items |
-| `StoredObjectData`, `ObsoleteItemResRefs`, `IExplicitThrowAnimation` | Foundation | Platform | Foundation |
+| `ObsoleteItemResRefs`, `IExplicitThrowAnimation` | Foundation | Platform | Foundation |
 | Armor appearance behaviour, `ItemAppearanceRefreshService` | Companions | Companions | Companions |
 | `IAppearanceFits` | Character | - | Combat |
 | Crafting payloads, `ProspectingResourceProps` | Crafting | UI | Crafting |
@@ -627,7 +629,7 @@ capability at once, so the consumer rows only edit their own files. Lines are `L
 | P5-2g | `TemporaryHitPointEffects` to Character with `ITemporaryHitPointRecording` | 10 | the type move (53 files name it), `ICombatRecordDamageService.cs` | c, d (shared Combat files); P5-16b's move of `CombatRecorderEffectHooks.cs` |
 | P5-2h | `ActionInterruption`, `LeadershipCommandScaling`, `ReviveRules` with `ReviveHistoryService`, `CombatAreaPulses`, `FieldEngineerMarkers` | 6 | 4 type moves (5 types), 2 member moves, `DomainMap.json` | c, f (shared files) |
 | P5-2i | `DMActions`, `LightsaberAudio`, `PlayerTemporaryEffects` with `ICraftStyleRestore` (8 handlers) | 4 | 3 type moves, `ICraftStyleEffectsService.cs`, `ScriptHandlerOrder.txt`, `HandlerRenames.txt` | f, h (`DeathService.cs`, `StealthService.cs`) |
-| P5-2j | `PlayerEquipmentStorage` to Items; `StoredObjectData` and `ObsoleteItemResRefs` to Foundation | 4 (1 shrinks) | 2 type moves, 1 member move | P5-2a |
+| P5-2j | `PlayerEquipmentStorage` to Items; `ObsoleteItemResRefs` to Foundation (`StoredObjectData` stays for P5-12) | 3 | 1 type move, 1 member move | P5-2a |
 | P5-2k | Armor appearance: data to Items, behaviour to Companions, `RobeModelRenderer.Apply`, `IEquippedItemAppearance` and `ItemAppearanceRefreshService` | 8 (1 shrinks) | 9 type moves, 3 holders, `TintMapApplyService.cs` | j (`PowerGloveEquipmentService.cs`, `TwinPistolEquipmentService.cs`); P5-10i3 |
 | P5-2l | `IAppearanceFits` and `AppearanceFits`; `IPerformanceAnimationService.ApplyHornFit` | 3 | 4 holders, 1 content file | k |
 | P5-2m | Payload and event moves, `CapstoneQuestIds`, `BeastStableQuestIds`, `ICapstoneProofCatalog`, the two menu constants, `ProspectingResourceProps` | 12 | 7 type moves, 11 logic files, 4 content files | P5-2a |
@@ -661,7 +663,7 @@ items allow.
   A member move moves its lookups with it (h: `LeadershipCommandScaling`, `FieldEngineerMarkers`; e: the content
   `MeleeRepeatedTargetDamageStatusEffect` line shrinks by its `StatusEffect` and `StatusEffectApplication` uses, which become the
   service's own fields; o: `TwinPistolEquipmentErrors`). The content ports add none (they forward to static code that already counts).
-- **`StaticState.txt`**: j re-keys `StoredObjectData | 7` and moves `ObsoleteItemMigration | 2` to `ObsoleteItemResRefs`; k re-keys
+- **`StaticState.txt`**: j removes `ObsoleteItemMigration | 2` (the moved tables are frozen); k re-keys
   `ArmorAppearanceCatalog | 2` and `ArmorPartAppearance | 1`; m re-keys `BeastStableQuestDefinition` if the list is a listed field.
 - **`UpwardEdges.txt`**: no line is added (D12). A moved file's lines are re-keyed with its path; g, i, k and o are the PRs where a
   moved type would have pointed up without its port, and each PR's regeneration shows no new direction.
@@ -700,9 +702,9 @@ items allow.
 - **P5-9 (`ItemService`).** No P5-2 move is named in `ItemService.cs`. `IEquippedItemAppearance` is a new Items file; `WardrobeService`
   is not P5-9's.
 - **P5-6 (`SpaceService`).** `ExamineItemViewModel.ShowExamineWindow` calls `Space`; P5-2n does not edit that body.
-- **P5-12.** P5-2 moves 14 content classes with code into `Domain` (`TemporaryHitPointEffects`, `ActionInterruption`, `ReviveRules`,
+- **P5-12.** P5-2 moves 13 content classes with code into `Domain` (`TemporaryHitPointEffects`, `ActionInterruption`, `ReviveRules`,
   `CombatAreaPulses`, `DMActions`, `LightsaberAudio`, `PlayerTemporaryEffects`, `PistolAnimationRemap`, `PlayerEquipmentStorage`,
-  `StoredObjectData`, the four armor appearance classes), five armor catalog data types and seven payload and event types, and adds six
+  the four armor appearance classes), five armor catalog data types and seven payload and event types, and adds six
   static classes (`LeadershipCommandScaling`, `TwinPistolEquipmentErrors`, `FieldEngineerMarkers`, `ObsoleteItemResRefs`,
   `ContainmentNetRules`, `ProspectingResourceProps`). Those that use the lookup join P5-12's static helpers; P5-14 C2 and C8 shrink by
   the same. P5-12 starts after P5-2's moves merge or works on other files until then.
@@ -724,7 +726,7 @@ site are ported by hand with a Port log row. New master code that writes `typeof
 
 - **Whole-type moves** (`DomainOrderTypeMoves.json`): `TemporaryHitPointEffects`, `ActionInterruption`, `ReviveRules`,
   `ReviveHistoryService`, `IReviveHistoryService`, `CombatAreaPulses`, `DMActions`, `LightsaberAudio`, `PlayerTemporaryEffects`,
-  `PistolAnimationRemap`, `PlayerEquipmentStorage`, `StoredObjectData`, the five armor catalog types, the four armor appearance classes,
+  `PistolAnimationRemap`, `PlayerEquipmentStorage`, the five armor catalog types, the four armor appearance classes,
   the seven payload and event types. Git follows each rename on merge.
 - **Member moves** (ported by hand): `LeadershipAbilityEffects` (3 members), `DeviceAbilityEffects.CreateTemporaryFieldEngineerMarker`
   and its private helpers, `ContainmentNetStatusEffect` (3), `MeleeRepeatedTargetDamageStatusEffect.Refresh`, `RobeModelRenderer.Apply`,

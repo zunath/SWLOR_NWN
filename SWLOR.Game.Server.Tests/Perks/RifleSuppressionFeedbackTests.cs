@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Feature.AbilityDefinition.Rifle;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Perks;
@@ -34,12 +35,12 @@ public sealed class RifleSuppressionFeedbackTests
         new SuppressionStatusEffect().Should().BeAssignableTo<IRemoveWhenSourceExits>();
         new SustainedFireStatusEffect(3, 5, 9).Stacks.Should().Be(3);
         new SustainedFireStatusEffect(3, 5, 9).DamageBonus.Should().Be(9);
-        ContainmentNetStatusEffect.MaximumDamagePenaltyPercent.Should().Be(10);
-        ContainmentNetStatusEffect.ShouldRemainActive(3, 3, -10).Should().BeTrue();
-        ContainmentNetStatusEffect.ShouldRemainActive(2, 3, -10).Should().BeFalse();
-        ContainmentNetStatusEffect.GetCappedDamageAdjustment(-10, 10).Should().Be(-10);
-        ContainmentNetStatusEffect.GetCappedDamageAdjustment(-10, 0).Should().Be(0);
-        ContainmentNetStatusEffect.GetCappedDamageAdjustment(-5, 5).Should().Be(-5);
+        ContainmentNetRules.MaximumDamagePenaltyPercent.Should().Be(10);
+        ContainmentNetRules.ShouldRemainActive(3, 3, -10).Should().BeTrue();
+        ContainmentNetRules.ShouldRemainActive(2, 3, -10).Should().BeFalse();
+        ContainmentNetRules.GetCappedDamageAdjustment(-10, 10).Should().Be(-10);
+        ContainmentNetRules.GetCappedDamageAdjustment(-10, 0).Should().Be(0);
+        ContainmentNetRules.GetCappedDamageAdjustment(-5, 5).Should().Be(-5);
     }
 
     [Test]
@@ -54,15 +55,15 @@ public sealed class RifleSuppressionFeedbackTests
 
         combat.Should().Contain("Sustained Fire {state.Stacks}/{maxStacks}");
         combat.Should().Contain("Pinning Fire: Suppression applied.");
-        combat.Should().Contain("new OverwatchStatusEffect()");
-        combat.Should().Contain("new ContainmentNetStatusEffect(desired.Value)");
-        combat.Should().Contain("new SustainedFireStatusEffect(state.Stacks, maxStacks, stackBonus)");
+        combat.Should().Contain("CreateStatusEffect(StatusEffectKey.Overwatch)");
+        combat.Should().Contain("CreateContainmentNet(desired.Value)");
+        combat.Should().Contain("CreateSustainedFire(state.Stacks, maxStacks, stackBonus)");
         combat.Should().NotContain("GetSuppressionDamageDealtToOtherTargetsAdjustment");
         combat.Should().Contain("SuppressionStackDamageDealtRequiredStacks");
         combat.Should().Contain("SuppressionStackDamageDealtPercentAdjustment");
         combat.Should().Contain("public static bool ApplySuppressionStack(");
         combat.Should().Contain("if (applied && GetIsPC(attacker))");
-        combat.Should().Contain("ContainmentNetStatusEffect.ShouldRemainActive(");
+        combat.Should().Contain("ContainmentNetRules.ShouldRemainActive(");
         combat.Should().Contain("existingPending.Expiration >= expiration");
         combat.Should().Contain("effectIds.UnionWith(existingPending.SuppressionEffectIds)");
         combat.Should().Contain("private static void RefreshOverwatchMarker(uint attacker, DateTime now)");

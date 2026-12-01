@@ -124,7 +124,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 maxBonus <= 0)
             {
                 _meleeRepeatedTargetDamageStates.Remove(attacker);
-                MeleeRepeatedTargetDamageStatusEffect.Refresh(attacker, 0, statusEffectIcon);
+                RefreshMeleeRepeatedTargetDamage(attacker, 0, statusEffectIcon);
                 return damage;
             }
 
@@ -138,7 +138,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var stackRaised = state.RegisterHit(defender, maxStacks);
             var stackBonus = Math.Min(maxBonus, state.Stacks * bonusPerHit);
 
-            MeleeRepeatedTargetDamageStatusEffect.Refresh(attacker, state.Stacks, statusEffectIcon);
+            RefreshMeleeRepeatedTargetDamage(attacker, state.Stacks, statusEffectIcon);
 
             // Announce the stack only while it builds; hits at the cap stay silent.
             if (stackRaised && GetIsPC(attacker))
@@ -150,6 +150,28 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
 
             return damage + stackBonus;
+        }
+
+        private const float VisualDurationSeconds = 10f;
+
+        private void RefreshMeleeRepeatedTargetDamage(uint attacker, int stacks, EffectIconType icon)
+        {
+            if (!GetIsObjectValid(attacker))
+                return;
+
+            _statusEffect.RemoveStatusEffect(
+                attacker,
+                _statusEffect.GetStatusEffectType(StatusEffectKey.MeleeRepeatedTargetDamage),
+                false);
+
+            if (stacks <= 0 || icon == EffectIconType.Invalid)
+                return;
+
+            _statusEffectApplication.ApplyStatusEffect(
+                attacker,
+                attacker,
+                _statusEffectApplication.CreateMeleeRepeatedTargetDamage(stacks, icon),
+                VisualDurationSeconds);
         }
 
         /// <summary>
@@ -198,11 +220,11 @@ namespace SWLOR.Game.Server.Domain.Combat
             // floating text is deliberately emitted here, after the stack has been capped,
             // so it always reports the actual bonus that the next hit receives.
             var stackBonus = Math.Min(maxBonus, state.Stacks * bonusPerHit);
-            _statusEffect.RemoveStatusEffect(attacker, typeof(SustainedFireStatusEffect), false);
+            _statusEffect.RemoveStatusEffect(attacker, _statusEffect.GetStatusEffectType(StatusEffectKey.SustainedFire), false);
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 attacker,
-                new SustainedFireStatusEffect(state.Stacks, maxStacks, stackBonus),
+                _statusEffectApplication.CreateSustainedFire(state.Stacks, maxStacks, stackBonus),
                 durationSeconds > 0 ? durationSeconds : 0f);
             if (GetIsPC(attacker))
             {
@@ -218,7 +240,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         public void ClearRangedRepeatedTargetDamageTracker(uint creature)
         {
             _rangedRepeatedTargetDamageStates.Remove(creature);
-            _statusEffect.RemoveStatusEffect(creature, typeof(SustainedFireStatusEffect), false);
+            _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.SustainedFire), false);
         }
 
         public void ApplySameTargetPressureDamageEffects(uint attacker, uint defender, SkillType skillType)
@@ -341,7 +363,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 attacker,
-                typeof(SpottersRhythmStatusEffect),
+                _statusEffect.GetStatusEffectType(StatusEffectKey.SpottersRhythm),
                 readyDurationSeconds);
 
             if (GetIsPC(attacker))
@@ -382,7 +404,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             DateTime now)
         {
             return state.ReadyUntil > now &&
-                   _statusEffect.HasStatusEffect(attacker, typeof(SpottersRhythmStatusEffect), attacker);
+                   _statusEffect.HasStatusEffect(attacker, _statusEffect.GetStatusEffectType(StatusEffectKey.SpottersRhythm), attacker);
         }
 
         private void ClearSameTargetPressureState(uint attacker)
@@ -390,7 +412,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _sameTargetPressureStates.Remove(attacker);
             _statusEffect.RemoveStatusEffect(
                 attacker,
-                typeof(SpottersRhythmStatusEffect),
+                _statusEffect.GetStatusEffectType(StatusEffectKey.SpottersRhythm),
                 attacker,
                 false);
         }

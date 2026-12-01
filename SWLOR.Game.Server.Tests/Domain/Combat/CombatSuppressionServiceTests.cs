@@ -72,6 +72,7 @@ public class CombatSuppressionServiceTests
         var stat = ScriptedProxy.Create<IStatService>(out var statCalls);
         statCalls.On(nameof(IStatService.GetStatAdjustment), args => _stats.GetValueOrDefault(((uint)args[0]!, (StatType)args[1]!)));
         var statusEffect = ScriptedProxy.Create<IStatusEffectService>(out var statusCalls);
+        statusCalls.ScriptKeys();
         statusCalls
             .On(nameof(IStatusEffectService.GetCreatureStatusEffects), args => Effects((uint)args[0]!))
             .On(nameof(IStatusEffectService.RemoveStatusEffect), args =>
@@ -86,6 +87,7 @@ public class CombatSuppressionServiceTests
                 return null;
             });
         var statusApplication = ScriptedProxy.Create<IStatusEffectApplicationService>(out var statusApplicationCalls);
+        statusApplicationCalls.ScriptFactory();
         statusApplicationCalls.On(nameof(IStatusEffectApplicationService.ApplyStatusEffect), args =>
             {
                 var effect = (StatusEffectBase)args[2]!;

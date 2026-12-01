@@ -68,6 +68,8 @@ public class CombatServiceTests
             return _idleChannel;
         });
         var stat = Logged<IStatService>("Stat", out var statCalls);
+        var statusEffect = Logged<IStatusEffectService>("StatusEffect", out var statusEffectCalls, nameof(IStatusEffectService.RemoveStatusEffect));
+        statusEffectCalls.ScriptKeys();
         statCalls.On(nameof(IStatService.GetStatAdjustment), args =>
         {
             _log.Add($"Stat.GetStatAdjustment {args[0]} {args[1]}");
@@ -102,7 +104,7 @@ public class CombatServiceTests
             Logged<ICombatDefeatedEnemyEffectsService>("DefeatedEnemyEffects", out _, nameof(ICombatDefeatedEnemyEffectsService.ApplyDefeatedEnemyEffects),
                 nameof(ICombatDefeatedEnemyEffectsService.ApplyRecentDamagerDefeatedEnemyEffects)),
             stat,
-            Logged<IStatusEffectService>("StatusEffect", out _, nameof(IStatusEffectService.RemoveStatusEffect)),
+            statusEffect,
             temporary);
     }
 

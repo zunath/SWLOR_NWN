@@ -17,9 +17,9 @@ namespace SWLOR.Game.Server.Domain.Companions
     {
         private readonly IActivityService _activity;
         private readonly IItemService _item;
-        private readonly Lazy<IDroidService> _droid;
+        private readonly IDroidService _droid;
 
-        public DroidEquipmentDiagnosticsService(IActivityService activity, IItemService item, Lazy<IDroidService> droid)
+        public DroidEquipmentDiagnosticsService(IActivityService activity, IItemService item, IDroidService droid)
         {
             _activity = activity;
             _item = item;
@@ -36,7 +36,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         public void OnEquipped()
         {
             var droid = OBJECT_SELF;
-            if (!_droid.Value.IsDroid(droid))
+            if (!_droid.IsDroid(droid))
                 return;
 
             var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
@@ -51,7 +51,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             var droid = OBJECT_SELF;
             try
             {
-                if (!_droid.Value.IsDroid(droid))
+                if (!_droid.IsDroid(droid))
                     return;
 
                 var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
@@ -72,7 +72,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 ? pending.Slot
                 : InventorySlot.Invalid;
             // An item still in a slot was not unequipped.
-            if (_droid.Value.IsDroid(droid) && _item.GetItemSlot(droid, item) == InventorySlot.Invalid)
+            if (_droid.IsDroid(droid) && _item.GetItemSlot(droid, item) == InventorySlot.Invalid)
                 Record("unequipped", droid, item, slot);
         }
 
@@ -82,7 +82,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             var droid = OBJECT_SELF;
             try
             {
-                if (!_droid.Value.IsDroid(droid) || _droid.Value.IsSpawning(droid))
+                if (!_droid.IsDroid(droid) || _droid.IsSpawning(droid))
                     return;
 
                 var hands = DescribeHands(droid);
@@ -119,7 +119,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         {
             try
             {
-                if (!_droid.Value.IsDroid(droid) || _droid.Value.IsSpawning(droid))
+                if (!_droid.IsDroid(droid) || _droid.IsSpawning(droid))
                     return;
 
                 Write(change, droid, item, slot, string.Empty);

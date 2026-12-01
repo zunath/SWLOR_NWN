@@ -4,14 +4,16 @@ using System.Threading.Tasks;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.EngineTests.Framework;
+using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
+using SWLOR.NWN.API.NWScript.Enum.Creature;
 using SWLOR.NWN.API.NWScript.Enum.Item.Property;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     /// <summary>
-    /// What the droid event and despawn parts keep and rebuild across hot reloads (MaintainabilityRefactorCharacterCompanionsSplit.md, "What a hot
+    /// What the droid event, despawn, spawn and restore parts keep and rebuild across hot reloads (MaintainabilityRefactorCharacterCompanionsSplit.md, "What a hot
     /// reload must recheck"). The scenario spans generations of the build, so it keeps its state on the module and runs in phases, one per
     /// generation like <see cref="HotReloadPlayersEngineTests"/>: the first run summons a droid for a kept owner; every run, in the build it ran in,
     /// checks that
@@ -20,7 +22,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// <see cref="DroidDespawnService"/> handler for each of the four it listens to, each bound to this build's instance;</item>
     /// <item>the droid summoned before the reload is still the owner's droid, and the code of this build acts on it: after the first reload the
     /// droid is killed and the death handler of this build clears the summon, then a new droid is summoned; after the second reload that droid is
-    /// dismissed and the despawn code of this build removes it and keeps the saved record.</item>
+    /// dismissed and the despawn code of this build removes it and keeps the saved record;</item>
+    /// <item>a droid summoned in this build is spawned by this build's <see cref="DroidSpawnService"/> and restored by its
+    /// <see cref="DroidRestoreService"/>: both are types of the same build as the event part whose handlers are checked, and the droid comes back
+    /// with the equipped ring and the carried item saved on its controller.</item>
     /// </list>
     /// Reload is off in the normal engine sweep, so there the scenario skips; it runs with <c>scripts/run-hot-reload-check.sh
     /// --engine-filter HotReloadPlayers --reloads 2</c>.
@@ -31,6 +36,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private const int ReloadsToVerify = 2;
         private const string SavedName = "HotReloadDroidRecord";
         private const string DroidObjectVariable = "ACTIVE_DROID";
+        private const string EquippedName = "Reload Equipped Ring";
+        private const string CarriedName = "Reload Carried Ring";
 
         // One per loaded build: a run whose token differs from the module's is the first run of a new generation.
         private static readonly string GenerationToken = Guid.NewGuid().ToString("N");
@@ -48,16 +55,21 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ScriptName.OnModuleExit, ScriptName.OnSpaceEnter, ScriptName.OnAssociateRemoveBefore, ScriptName.OnDroidDeath
         };
 
-        public HotReloadDroidEngineTests(IDroidService droids, IDroidEventService droidEvents, IDroidDespawnService droidDespawns)
+        public HotReloadDroidEngineTests(IDroidService droids, IDroidEventService droidEvents, IDroidDespawnService droidDespawns,
+            IDroidSpawnService droidSpawns, IDroidRestoreService droidRestores)
         {
             Droids = droids;
             DroidEvents = droidEvents;
             DroidDespawns = droidDespawns;
+            DroidSpawns = droidSpawns;
+            DroidRestores = droidRestores;
         }
 
         private IDroidService Droids { get; }
         private IDroidEventService DroidEvents { get; }
         private IDroidDespawnService DroidDespawns { get; }
+        private IDroidSpawnService DroidSpawns { get; }
+        private IDroidRestoreService DroidRestores { get; }
 
         [EngineTest("A droid summoned before a hot reload still dies and despawns through the parts of the new build", Category = "HotReloadPlayers", TimeoutSeconds = 240f)]
         public async Task DroidSurvivesReloads(EngineTestContext ctx)
@@ -85,6 +97,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(GetIsObjectValid(owner), "the kept owner still exists");
                 ctx.Assert(GetIsObjectValid(controller), "the kept controller still exists");
                 AssertHandlers(ctx);
+                AssertParts(ctx);
                 ctx.Assert(GetIsObjectValid(droid) && Droids.IsDroid(droid), "the droid summoned before the reload still exists");
                 ctx.AssertEqual(droid, Droids.GetDroid(owner), "the droid summoned before the reload is still the owner's droid");
                 ctx.AssertEqual(controller, Droids.GetControllerItem(droid), "the droid still reads its controller");
@@ -127,9 +140,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             try
             {
                 controller = await CreateController(ctx, owner);
-                var record = Droids.LoadConstructedDroid(controller);
-                record.Name = SavedName;
-                Droids.SaveConstructedDroid(controller, record);
+                await SeedSavedItems(ctx, owner, controller);
                 droid = await SpawnAsync(ctx, owner, controller);
                 AssertHandlers(ctx);
             }
@@ -163,6 +174,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 AssertOneHandler(ctx, script, nameof(DroidEventService), DroidEvents);
             foreach (var script in DespawnScripts)
                 AssertOneHandler(ctx, script, nameof(DroidDespawnService), DroidDespawns);
+        }
+
+        /// <summary>The spawn and restore parts are types of this build, the one whose event handlers are registered and bound.</summary>
+        private void AssertParts(EngineTestContext ctx)
+        {
+            ctx.Assert(DroidSpawns.GetType().Assembly == DroidEvents.GetType().Assembly, "the spawn part is a type of this build");
+            ctx.Assert(DroidRestores.GetType().Assembly == DroidEvents.GetType().Assembly, "the restore part is a type of this build");
         }
 
         private static void AssertOneHandler(EngineTestContext ctx, string script, string service, object instance)
@@ -202,13 +220,61 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var droid = OBJECT_INVALID;
             await ctx.ExecuteInCreatureContextAsync(owner, () =>
             {
-                Droids.SpawnDroid(owner, controller);
+                DroidSpawns.SpawnDroid(owner, controller);
                 droid = Droids.GetDroid(owner);
                 ctx.Assert(GetIsObjectValid(droid), "the droid spawned");
                 ctx.Track(droid);
+                ctx.AssertEqual(EquippedName, GetName(GetItemInSlot(InventorySlot.RightRing, droid)), "the restore part equipped the saved ring");
+                ctx.AssertEqual(1, CountItems(droid, CarriedName), "the restore part gave the droid its saved carried item");
+                ctx.AssertEqual(0, CountItems(droid, EquippedName), "the equipped ring is not also carried");
+                ctx.AssertEqual(SavedName, Droids.LoadConstructedDroid(controller).Name, "the restore part kept the saved record");
             });
             await ctx.DelaySecondsAsync(0.5f);
             return droid;
+        }
+
+        private static int CountItems(uint droid, string name)
+        {
+            var count = 0;
+            for (var item = GetFirstItemInInventory(droid); GetIsObjectValid(item); item = GetNextItemInInventory(droid))
+                if (GetName(item) == name)
+                    count++;
+            return count;
+        }
+
+        /// <summary>Saves the distinctive record name, an equipped ring and a carried ring on the controller, so every summon has something to restore.</summary>
+        private async Task SeedSavedItems(EngineTestContext ctx, uint owner, uint controller)
+        {
+            var saved = Droids.LoadConstructedDroid(controller);
+            saved.Name = SavedName;
+            await ctx.ExecuteInCreatureContextAsync(owner, () =>
+            {
+                var equipped = CreateItemOnObject("advent_ring", owner);
+                ctx.Assert(GetIsObjectValid(equipped), "the equipped ring fixture exists");
+                PrepareRing(equipped);
+                SetName(equipped, EquippedName);
+                saved.EquippedItems[InventorySlot.RightRing] = ObjectPlugin.Serialize(equipped);
+                DestroyObject(equipped);
+                var carried = CreateItemOnObject("advent_ring", owner);
+                ctx.Assert(GetIsObjectValid(carried), "the carried ring fixture exists");
+                PrepareRing(carried);
+                SetName(carried, CarriedName);
+                saved.Inventory["reload-carried"] = ObjectPlugin.Serialize(carried);
+                DestroyObject(carried);
+                Droids.SaveConstructedDroid(controller, saved);
+            });
+            await ctx.WaitFrameAsync();
+        }
+
+        /// <summary>Clears the ring's properties and limits it to droids, so a droid can wear it.</summary>
+        private static void PrepareRing(uint ring)
+        {
+            var properties = new List<SWLOR.NWN.API.Engine.ItemProperty>();
+            for (var property = GetFirstItemProperty(ring); GetIsItemPropertyValid(property); property = GetNextItemProperty(ring))
+                properties.Add(property);
+            foreach (var property in properties)
+                RemoveItemProperty(ring, property);
+            AddItemProperty(DurationType.Permanent, ItemPropertyLimitUseByRace(RacialType.Droid), ring);
         }
 
         private static async Task<uint> CreateController(EngineTestContext ctx, uint owner)

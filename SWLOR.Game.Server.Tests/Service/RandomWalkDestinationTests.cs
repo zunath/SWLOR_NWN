@@ -118,6 +118,33 @@ public class RandomWalkDestinationTests
     }
 
     [Test]
+    public void TryPick_PrefersAWalkPointItCanWalkToInAStraightLine()
+    {
+        // A rock east of the creature: walk points past it are reached only by walking around it.
+        var from = new Vector3(60f, 60f, 5f);
+        bool Straight(Vector3 start, Vector3 end) => end.X <= start.X;
+
+        for (var first = 0; first < 60; first++)
+        {
+            var calls = 0;
+            RandomWalkDestination.TryPick(Step, from, count => calls++ == 0 ? first % count : 0, Farmland(),
+                out var destination, canWalkStraight: Straight).Should().BeTrue();
+            destination.X.Should().BeLessThanOrEqualTo(from.X, "a walk around the rock ran along the map edge past it");
+        }
+    }
+
+    [Test]
+    public void TryPick_WithNoStraightWalkLeft_WalksAroundTheObstacle()
+    {
+        var from = new Vector3(60f, 60f, 5f);
+
+        RandomWalkDestination.TryPick(Step, from, _ => 0, Farmland(), out var destination,
+            canWalkStraight: (_, _) => false).Should().BeTrue("a creature boxed in by obstacles still wanders");
+        Vector2.Distance(new Vector2(destination.X, destination.Y), new Vector2(from.X, from.Y))
+            .Should().BeInRange(RandomWalkDestination.MinimumDistance, RandomWalkDestination.SearchRadius);
+    }
+
+    [Test]
     public void TryPick_TriesEachCellOnce()
     {
         var tried = new List<(int, int)>();

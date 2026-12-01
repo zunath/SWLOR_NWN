@@ -349,21 +349,53 @@ namespace SWLOR.Game.Server.Service
             var creature = OBJECT_SELF;
             var area = GetArea(creature);
             var position = GetPosition(creature);
-            var allowedZones = GetNoSpawnZonesAt(area, position);
+            var homeLocation = GetLocalLocation(creature, "HOME_LOCATION");
+            Vector3? home = GetAreaFromLocation(homeLocation) == area ? GetPositionFromLocation(homeLocation) : null;
+
+            // A creature may wander inside the No Spawn Zones it spawned in (a camp spawned from a waypoint), judged
+            // from its home rather than where it stands: a creature whose path strays into an edge zone would
+            // otherwise be free to walk anywhere in it, up to the edge line.
+            var allowedZones = GetNoSpawnZonesAt(area, home ?? position);
 
             // A creature that returns home walks only within its leash: the AI does not interrupt a move to send it home.
-            Vector3? home = null;
-            if (AI.GetAIFlag(creature).HasFlag(AIFlag.ReturnHome))
-            {
-                var homeLocation = GetLocalLocation(creature, "HOME_LOCATION");
-                if (GetAreaFromLocation(homeLocation) == area)
-                    home = GetPositionFromLocation(homeLocation);
-            }
+            var leashCenter = AI.GetAIFlag(creature).HasFlag(AIFlag.ReturnHome) ? home : null;
 
+            var grid = CreateWalkGrid(area);
             if (RandomWalkDestination.TryPick(AreaBakeStep, position, Random.Next,
                     (int x, int y, out Vector3 point) => TryGetWalkPoint(area, x, y, allowedZones, out point), out var destination,
-                    home, AI.ReturnHomeRadius))
+                    leashCenter, AI.ReturnHomeRadius, (from, to) => CanWalkStraight(area, grid, from, to)))
                 ActionMoveToLocation(Location(area, destination, Random.Next(360)));
+        }
+
+        /// <summary>
+        /// Creates a grid that samples an area's tile walkmesh on demand, for <see cref="CanWalkStraight"/>.
+        /// </summary>
+        /// <param name="area">The area.</param>
+        /// <returns>The grid; it keeps its samples, so reuse it for lines near each other.</returns>
+        public static WalkableGrid CreateWalkGrid(uint area) => new(
+            GetAreaSize(Dimension.Width, area) * 10f,
+            GetAreaSize(Dimension.Height, area) * 10f,
+            (x, y) => SampleGround(area, x, y));
+
+        /// <summary>
+        /// Returns true when a creature can walk the straight line between two points: the tile walkmesh carries it
+        /// (see <see cref="WalkableGrid"/>) and it crosses no placeable walkmesh.
+        /// </summary>
+        /// <param name="area">The area.</param>
+        /// <param name="grid">A grid from <see cref="CreateWalkGrid"/> for the same area.</param>
+        /// <param name="from">The start of the line.</param>
+        /// <param name="to">The end of the line.</param>
+        /// <returns>True when nothing blocks the line.</returns>
+        public static bool CanWalkStraight(uint area, WalkableGrid grid, Vector3 from, Vector3 to)
+        {
+            const float BelowGround = 1.0f;
+            const float AboveGround = 2.0f;
+            if (!grid.IsLineWalkable(from.X, from.Y, to.X, to.Y))
+                return false;
+
+            var nativeArea = NWNXLib.g_pAppManager.m_pServerExoApp.GetAreaByGameObjectID(area);
+            return nativeArea.NoNonWalkPolys(from.X, from.Y, to.X, to.Y,
+                Math.Min(from.Z, to.Z) - BelowGround, Math.Max(from.Z, to.Z) + AboveGround, 0.0f) != 0;
         }
 
         /// <summary>
@@ -396,7 +428,7 @@ namespace SWLOR.Game.Server.Service
         /// <param name="area">The area.</param>
         /// <param name="cellX">The cell's column (meters divided by the bake step).</param>
         /// <param name="cellY">The cell's row.</param>
-        /// <param name="allowedZones">The No Spawn Zones the walker stands in, from <see cref="GetNoSpawnZonesAt"/>.</param>
+        /// <param name="allowedZones">The No Spawn Zones the walker spawned in, from <see cref="GetNoSpawnZonesAt"/>.</param>
         /// <param name="point">The walk point, on the ground.</param>
         /// <returns>False when the cell is no walk point for this walker.</returns>
         public static bool TryGetWalkPoint(uint area, int cellX, int cellY, ulong allowedZones, out Vector3 point)

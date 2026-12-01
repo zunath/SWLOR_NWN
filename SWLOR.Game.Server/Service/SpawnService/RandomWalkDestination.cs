@@ -32,7 +32,9 @@ namespace SWLOR.Game.Server.Service.SpawnService
 
         /// <summary>
         /// Picks a random walk point between <see cref="MinimumDistance"/> and <see cref="SearchRadius"/> from the
-        /// creature's position, trying cells in random order until one is a walk point.
+        /// creature's position, trying cells in random order until one is a walk point the creature can walk to in a
+        /// straight line. A walk point behind an obstacle is taken only when no straight walk is left: the engine
+        /// routes such a walk around the obstacle, and around a rock on a map edge that path runs along the edge line.
         /// </summary>
         /// <param name="latticeStep">Distance, in meters, between neighbouring lattice cells.</param>
         /// <param name="from">The creature's position.</param>
@@ -42,9 +44,12 @@ namespace SWLOR.Game.Server.Service.SpawnService
         /// <param name="leashCenter">For a creature that returns home, its home; walk points farther from it than
         /// <paramref name="leashRadius"/> are skipped, so a walk never ends outside the leash.</param>
         /// <param name="leashRadius">The home leash radius, in meters.</param>
+        /// <param name="canWalkStraight">Returns true when nothing blocks the straight line between two points; when
+        /// omitted, every walk point counts as a straight walk.</param>
         /// <returns>False when no walk point lies in range; the creature then stays put.</returns>
         public static bool TryPick(float latticeStep, Vector3 from, Func<int, int> nextIndex,
-            TryGetWalkPoint tryGetWalkPoint, out Vector3 destination, Vector3? leashCenter = null, float leashRadius = 0f)
+            TryGetWalkPoint tryGetWalkPoint, out Vector3 destination, Vector3? leashCenter = null, float leashRadius = 0f,
+            Func<Vector3, Vector3, bool> canWalkStraight = null)
         {
             var cells = new List<(int X, int Y)>();
             var reach = (int)MathF.Ceiling(SearchRadius / latticeStep);
@@ -63,20 +68,25 @@ namespace SWLOR.Game.Server.Service.SpawnService
                 }
             }
 
+            Vector3? roundabout = null;
             while (cells.Count > 0)
             {
                 var index = nextIndex(cells.Count);
                 var (x, y) = cells[index];
                 if (tryGetWalkPoint(x, y, out destination) &&
                     (leashCenter == null || Vector3.Distance(destination, leashCenter.Value) <= leashRadius))
-                    return true;
+                {
+                    if (canWalkStraight == null || canWalkStraight(from, destination))
+                        return true;
+                    roundabout ??= destination;
+                }
 
                 cells[index] = cells[^1];
                 cells.RemoveAt(cells.Count - 1);
             }
 
-            destination = default;
-            return false;
+            destination = roundabout ?? default;
+            return roundabout.HasValue;
         }
     }
 }

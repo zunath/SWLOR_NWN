@@ -101,7 +101,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 foreach (var (position, label, leashed) in list)
                 {
                     checkedStarts++;
-                    // Walkers may wander inside the No Spawn Zones they start in (camps spawned from waypoints).
+                    // Walkers may wander inside the No Spawn Zones they spawn in (camps spawned from waypoints).
                     var zones = label == "random point" ? 0UL : Walkmesh.GetNoSpawnZonesAt(area, position);
                     // A walker that returns home has its spawn position as home and skips walk points outside its leash,
                     // as Walkmesh.ActionRandomWalkInBounds does.

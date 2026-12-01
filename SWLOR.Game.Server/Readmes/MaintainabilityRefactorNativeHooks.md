@@ -649,4 +649,58 @@ owner is already answering for P5-2j; P5-16b follows that answer.
 
 ## Progress
 
-P5-16b0: this guide (2026-11-30).
+P5-16b0: this guide (2026-11-30). P5-16b1: the test groundwork and proof (2026-11-30, "P5-16b1 as built" below). Next: P5-16b2 can start, and P5-16b3, P5-16b4 and P5-16b5 follow it.
+
+### P5-16b1 as built (2026-11-30)
+
+Tests only; no production file changed. Every later P5-16b PR runs the reader files below unchanged: none edits a needle, a reader test or `CombatParts.HookParts`. What a PR may still touch is
+`NativeCombatSource.Homes` (the table of files and the parts that hold their code), and only when it creates a part that no entry names yet (`CombatSwingAnimationService` and
+`CombatRecordDamageEffectHooksService` are not in it because no test reads that code). **No in-game surface:** the PR changes no production code, so no CombatSim run, engine test, hot reload check or
+client run applies (the map's "Tests" section skips them for b1); the handoff says so.
+
+- **Reader** (`Tests/Support/NativeCombatReader.cs`, instance, given a repository folder and a table of homes, so its tests run on a small folder; `Tests/Support/NativeCombatSource.cs`, the static
+  entry with the real table `Homes`, 19 keys). A home is a file that holds the code of a file the hooks started in: the file itself, then the parts the map's "Homes" names, in reading order; a home
+  that does not exist is skipped. `AttackRoll()`, `DamageRoll()`, `AttackAction()` (the sink, the hook file, then the five attack action parts in the order the sink ran its members), `Read(file)`,
+  `PathOf(file)`, `AttackRollPaths()`, `DamageRollPaths()`, `HomesOf(file)` and the new `Member(name)`, `Members(names)`, `HomeOf(name)`, `NodesOf<T>(files)` and `CalledName(call)`. `Member` finds a
+  method, constructor, property or field in any home, a sink included, and prefers the declaration that holds code over a sink member that only forwards. `Normalise` drops, from the text the readers
+  return, the receivers the moves change: a `GameServices` property (`GameServices.X.`, or `X.` under `using static`; the property names come from the type by reflection, so a property a PR adds is
+  covered), a moved static class's name (20 names, `NativeResolveAttackRoll` and `NativeGetDamageRoll` the sink aliases included), and an injected field of the same file (`private readonly I... _x`).
+  The movement part's two properties read as the static fields they were (`_movement.CreatureAttackDelays` -> `_creatureAttackDelays`, the named rewrite of b7). Nothing else is rewritten.
+- **Needles** (the old test names and the meaning of every assertion are kept; a needle lost a receiver, never a member name or the code it checks): `CombatDamageTests` 34 receiver-free and 4 declarations,
+  `GeneratedWeaponPerkBehaviorTests` 15, `WeaponDeflectionTests` 7, `LightsaberPerkBehaviorTests` 4, `CrossSkillPerkInteractionSafetyTests` 3, `CombatAttackDelayTests` 2 and 2 declarations,
+  `AIModelTests` 2 and 1 declaration, `BareHandedAttackSkillTests` 2 and 1, `ForceLightGuardianTests` 2 and 2, `DestroyedOwnerCleanupTests` 7 (six expected calls of the three lifecycle handlers, which
+  read through `Normalise`, a call listed twice counted twice, and the paired ranged cycle needle), `ForceConversionStanceTests` 4 Roslyn matches (`CalledName`, the member name, in place of
+  `Expression.ToString() == "GetDamageRoll.X"`) and the sink needle; `EnmityTests`, `LeadershipCombatUpgradeTests`, `RifleSuppressionFeedbackTests` and `PlayerMessageAuditTests` had none to change.
+  71 receiver-free needles, 10 declaration needles without modifiers (`private static` and `internal static` are what a move changes, so a declaration needle names the type and the member), and every read
+  of a hook file by path went through the reader: `CombatDamageTests` (the hit-chance and creature roll reads are `Member("GetHitChanceModifier")` and `Member("ResolveCreatureTargetRoll")`),
+  `GeneratedWeaponPerkBehaviorTests` (3 sink reads), `CombatAttackDelayTests`, `EnmityTests`, `AIModelTests` (`AttackAction()`, and the text between `ResolvePendingAttack` and the end of the sink is
+  `Members("ResolvePendingAttack", "ResolveSwing")`), `BareHandedAttackSkillTests`, `ForceConversionStanceTests` (the trees come from `NodesOf`), `DestroyedOwnerCleanupTests` and
+  `PlayerMessageAuditTests` (`AttackRollPaths()`). The file-list tests ask the reader for homes: `CraftFileSequenceReaderTests` (the third owner is the sink or the hook it forwards to),
+  `ClockSeamSourceGuardTests` (the three hook entries leave the fixed list; each of the two families, the presentation and the attack action, must have one home in the manifest) and
+  `CrossSkillPerkInteractionSafetyTests` (besides the ability source, the files that dispatch reflection are homes of the damage roll).
+- **`CombatParts.HookParts`** (`SWLOR.Game.Server.EngineTests/Framework/CombatParts.cs`): the 26 part names of "Homes" (the 25 Combat parts and `CombatRecordDamageEffectHooksService`), sorted, listed before the
+  files exist as the recorder layers are in `OtherServices`. `IsPartTypeName` is false for each, so `CombatSource`, `CombatMembers` (its `Owners`) and the `CombatSource.Load` of a repository that has the
+  files read what they read today. No other framework file changed, and no `[NWNEventHandler]` was added to the engine tests.
+- **New tests** (`Tests/Service/NativeCombatSourceTests.cs`, 52 cases): a member is found in the hook file, in the sink, in a part with the other homes gone, a sink forwarder (expression body and one-statement
+  block) gives way to the handler that holds the code and stands alone when it is the only declaration, a field and a property are members, a missing member and an unlisted file are errors, a missing home is
+  skipped, the homes read once in order; the receivers: 6 `GameServices` property forms (qualified, bare, generic, `AI`, `DB`), 8 moved static classes (the alias, `WeaponAttackCycle`,
+  `RangedWeaponAttackContext` ...), an injected field of the same file, the two movement properties, 10 texts that stay as they are (`CombatRules.`, `UsePerkFeat.`, `attacker.Stat.`, `StatType.`, a static
+  dictionary field, a file name), and a needle matching before and after a move (`WeaponAttackCycle.GetAttackWeapon(` and `_attackWeapon.GetAttackWeapon(`); the table: every file has a home that exists,
+  every part it names is in `HookParts`; `HookParts` has 26 names, none is a part of Combat, a repository with 26 hook part files and one real part reads only the real part, the parts of Combat stay parts.
+- **Departures from the map.** (1) The reader is two types, an instance class and a static entry, so that its own tests do not need production files in other homes. (2) Declaration needles lose their
+  modifiers (10), which the map does not say: `static` is dropped and `private` raised by the moves, and a needle edit later would break "no later PR edits a needle". (3) The three lifecycle handlers of
+  `DestroyedOwnerCleanupTests` are not hook code but name the receivers b6 and b12 change, so their text and their expected calls go through `Normalise`. (4) `ClockSeamSourceGuardTests` is weaker for the three hook
+  entries at the base (one home per family instead of each entry), because b7 and b12 change which parts read the clock; the manifest test and `ClockSeamFiles.txt` are not edited. (5) Not done:
+  `ForceConversionStanceTests` compiles the production text of the three conversion methods into a harness that declares `Stat` and `UsePerkFeat` as static classes; at the head of b10 those
+  members call `_stat.` on an instance part, so b10 edits the harness (the Roslyn matches and the reads are done here).
+- **Runs** (`SWLOR.Game.Server.Tests --no-build`, base `c6fa6558bc` plus this PR, hak submodule not checked out): the reader files, `CombatDamage` 277 (4 failed), `GeneratedWeaponPerkBehavior` 37 (3),
+  `ForceConversionStance` 26, `CrossSkillPerkInteractionSafety` 11, `CombatAttackDelay` 70, `LightsaberPerkBehavior` 19, `AIModel` 79 (1), `BareHandedAttackSkill` 7, `PlayerMessageAudit` 54,
+  `WeaponDeflection` 12, `Enmity` 196, `LeadershipCombatUpgrade` 12 (1), `ForceLightGuardian` 10 (1), `RifleSuppressionFeedback` 3, `DestroyedOwnerCleanup` 4, `CraftFileSequenceReader` 7,
+  `ClockSeamSourceGuard` 6, `NativeCombatSource` 52; the always filters `NativeSink` 50, `NativeHook` 26, `CombatSource` 104, `ConvertedService` 836, `LazyDependencyCycle` 4, `ScriptHandlerOrder` 7,
+  `BootHandlerClassification` 3, `PlayerSessionClassification` 4, `ReloadCarryHistory` 3, `ReloadStateCarrier` 49, `ReloadAdoption` 4, `ReloadDigest` 10 (every filter matched tests). The ten failures of the
+  reader filters are the same ten tests (they read `SWLOR_Haks/sw_2da`, which the sparse worktree lacks: nine, and `ReportedLeadershipFailPerks_UseDynamicRadiusAndTemporaryHitPoints`, whose
+  `FindRepositoryRoot` walks up to the main checkout when `sw_2da` is missing and reads its older `BreakMoraleAbilityDefinition.cs`); none reads a hook file. The CI job fetches `sw_2da`, `sw_tlk` and
+  `sw_ability`, and none of the ten is in the exclusion list of `scripts/ci/run-unit-tests.sh`, which lists only tests of the other hak folders. `CombatSource` and `CombatMembers` return the same text at the base
+  and at the head: `CombatSource.Read()` 734,420 bytes, `CombatSource.Paths()` 43 files, the 43 owners of `CombatMembers.Owners()` and their 1,160 members, byte for byte (a throwaway test, kept outside the
+  repository, run in a worktree of the base and in this one). `SWLOR.Architecture.Tests`: 298 passed, no baseline changed (the reader names `GameServices` by its type name, not as an identifier, so
+  `StaticLookups.txt` stays). `SWLOR.Game.Server.CharacterizationTests`: 148 passed, no expectation changed. The whole of `SWLOR.Game.Server.Tests`, unfiltered, once at the end: 20,886 tests, 20,628 passed, 3 skipped, 255 failed (the same 255 in an earlier run of the same code before two late edits of the reader). Every failure is the missing hak submodule of the sparse worktree: 235 name a path under `SWLOR_Haks` (`sw_2da` and `sw_item`, `sw_weapon`, `sw_da`, `sw_pt_robe` and the other hak folders the models, walkmeshes, icons, sounds and shaders tests read), 7 more are hak model, walkmesh and placeable checks, and 13 are tests whose `FindRepositoryRoot` needs `sw_2da` and so walks up to the main checkout and reads its older source files (`ArmorDualWield`, `FirstAid`, `ForceDark`, `Mimicry`, `SereneFocus`, `AssaultGadget`, `MedicalInjectorRig`, `AreaShots` and the leadership test above); none reads a hook file or a file this PR changed. The exclusion list of `scripts/ci/run-unit-tests.sh` holds only the tests of the folders CI does not fetch (models, textures, shaders, tilesets, walkmeshes, icons, sounds); the `sw_2da` ones run in CI.

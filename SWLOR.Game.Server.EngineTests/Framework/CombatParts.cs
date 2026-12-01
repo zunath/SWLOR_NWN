@@ -31,8 +31,47 @@ namespace SWLOR.Game.Server.EngineTests.Framework
         public const string RulesTypeName = "CombatRules";
 
         /// <summary>
+        /// The 26 services the native hooks split (<c>Readmes/MaintainabilityRefactorNativeHooks.md</c>, "Homes") moves the hook logic of
+        /// <c>Native/</c> and <c>NativeSinks/</c> into. They are named <c>Combat...Service</c> but hold hook code, not the code of the
+        /// combat services, so they are not parts of <c>Combat</c>: <see cref="IsPartTypeName"/> is false for each, and the combined
+        /// <c>Combat</c> source and the members the tests reflect on stay what they were. The names are listed before the files exist,
+        /// as the recorder layers are in <see cref="OtherServices"/>.
+        /// </summary>
+        public static readonly IReadOnlySet<string> HookParts = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "CombatAttackAccuracyService",
+            "CombatAttackActionService",
+            "CombatAttackCriticalRateService",
+            "CombatAttackCriticalService",
+            "CombatAttackDefenseService",
+            "CombatAttackFeedbackService",
+            "CombatAttackMovementService",
+            "CombatAttackReadyService",
+            "CombatAttackRollService",
+            "CombatAttackRoundService",
+            "CombatAttackSettlementService",
+            "CombatAttackSwingService",
+            "CombatAttackWeaponService",
+            "CombatCreatureAttackRollService",
+            "CombatCreatureWeaponDamageService",
+            "CombatForceConversionStanceService",
+            "CombatOffHandCycleService",
+            "CombatPairedRangedPresentationService",
+            "CombatPairedRangedShotService",
+            // A part of CombatRecordDamage, which holds the recorder's damage hooks.
+            "CombatRecordDamageEffectHooksService",
+            "CombatSwingAnimationService",
+            "CombatWeaponDamageMitigationService",
+            "CombatWeaponDamageRollService",
+            "CombatWeaponDamageStatsService",
+            "CombatWeaponDamageTargetService",
+            "CombatWeaponHitEffectsService"
+        };
+
+        /// <summary>
         /// Whether a type or file name (without extension) is a part of <c>Combat</c> in <c>Domain/Combat</c>: a
-        /// <c>Combat*Service</c> class or <c>CombatRules</c>, but not an interface and not one of <see cref="OtherServices"/>.
+        /// <c>Combat*Service</c> class or <c>CombatRules</c>, but not an interface and not one of <see cref="OtherServices"/> or
+        /// <see cref="HookParts"/>.
         /// </summary>
         public static bool IsPartTypeName(string name)
         {
@@ -43,7 +82,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
                 !name.EndsWith("Service", StringComparison.Ordinal))
                 return false;
 
-            return !OtherServices.Contains(name);
+            return !OtherServices.Contains(name) && !HookParts.Contains(name);
         }
     }
 }

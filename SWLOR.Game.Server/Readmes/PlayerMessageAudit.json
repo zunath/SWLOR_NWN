@@ -77,6 +77,48 @@
     "Call": "SendMessageToPC(player, ColorToken.Green($\"You learned the technique: {detail.Name}!\"))"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 76,
+    "Member": "GrantRPXPViaDMCommand",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(dm, \"The vanilla DM Take XP command is disabled. This command should not be used in SWLOR.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 87,
+    "Member": "GrantRPXPViaDMCommand",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(target, $\"A DM has awarded you with {amount} roleplay XP.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 88,
+    "Member": "GrantRPXPViaDMCommand",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(dm, $\"You award {GetName(target)} with {amount} roleplay XP.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 93,
+    "Member": "GrantRPXPViaDMCommand",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(dm, \"Only players may be targeted with this command.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 101,
+    "Member": "DisableGiveLevel",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(dm, \"The vanilla DM Give/Take Level command is disabled. Use /giverpxp <amount> instead to give RP XP.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 109,
+    "Member": "DisableTeleportAll",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(dm, \"The Teleport All command is permanently disabled and cannot be used.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Administration/DMPresenceService.cs",
     "Line": 152,
     "Member": "JumpToFirstLanding",
@@ -3953,48 +3995,6 @@
     "Member": "MainPageInit",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This location has not been registered yet.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 76,
-    "Member": "GrantRPXPViaDMCommand",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(dm, \"The vanilla DM Take XP command is disabled. This command should not be used in SWLOR.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 87,
-    "Member": "GrantRPXPViaDMCommand",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(target, $\"A DM has awarded you with {amount} roleplay XP.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 88,
-    "Member": "GrantRPXPViaDMCommand",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(dm, $\"You award {GetName(target)} with {amount} roleplay XP.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 93,
-    "Member": "GrantRPXPViaDMCommand",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(dm, \"Only players may be targeted with this command.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 101,
-    "Member": "DisableGiveLevel",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(dm, \"The vanilla DM Give/Take Level command is disabled. Use /giverpxp <amount> instead to give RP XP.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 109,
-    "Member": "DisableTeleportAll",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(dm, \"The Teleport All command is permanently disabled and cannot be used.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/EchaniTempleMonks.cs",

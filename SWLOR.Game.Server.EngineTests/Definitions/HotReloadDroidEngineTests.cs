@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.EngineTests.Framework;
@@ -24,7 +23,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// droid is killed and the death handler of this build clears the summon, then a new droid is summoned; after the second reload that droid is
     /// dismissed and the despawn code of this build removes it and keeps the saved record;</item>
     /// <item>a droid summoned in this build is spawned by this build's <see cref="DroidSpawnService"/> and restored by its
-    /// <see cref="DroidRestoreService"/>: the facade resolves to the instances this scenario was built with, and the droid comes back with the
+    /// <see cref="DroidRestoreService"/>: both are types of the same build as the event part whose handlers are checked, and the droid comes back with the
     /// equipped ring and the carried item saved on its controller.</item>
     /// </list>
     /// Reload is off in the normal engine sweep, so there the scenario skips; it runs with <c>scripts/run-hot-reload-check.sh
@@ -166,11 +165,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 AssertOneHandler(ctx, script, nameof(DroidDespawnService), DroidDespawns);
         }
 
-        /// <summary>The facade resolves to the spawn and restore parts this build's scenario was constructed with.</summary>
+        /// <summary>The spawn and restore parts are types of this build, the one whose event handlers are registered and bound.</summary>
         private void AssertParts(EngineTestContext ctx)
         {
-            ctx.Assert(ReferenceEquals(GameServices.DroidSpawn, DroidSpawns), "the spawn facade resolves to this build's spawn part");
-            ctx.Assert(ReferenceEquals(GameServices.DroidRestore, DroidRestores), "the restore facade resolves to this build's restore part");
+            ctx.Assert(DroidSpawns.GetType().Assembly == DroidEvents.GetType().Assembly, "the spawn part is a type of this build");
+            ctx.Assert(DroidRestores.GetType().Assembly == DroidEvents.GetType().Assembly, "the restore part is a type of this build");
         }
 
         private static void AssertOneHandler(EngineTestContext ctx, string script, string service, object instance)

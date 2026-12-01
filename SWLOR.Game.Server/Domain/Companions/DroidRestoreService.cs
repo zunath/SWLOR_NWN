@@ -18,7 +18,7 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// Restoring a summoned droid from its controller: the saved equipment and carried items, the saved appearance, portrait and sound
     /// set, and the closing steps (the spawn script, the generated off-hand rebuild, the equipment snapshot and the delayed heal).
     /// <see cref="IDroidSpawnService"/> calls the three steps in order with the one constructed droid it loaded; the controller data
-    /// and the inventory helpers stay on <see cref="DroidService"/>.
+    /// stays on <see cref="DroidService"/> and the inventory helpers are on <see cref="DroidInventoryService"/>.
     /// </summary>
     public class DroidRestoreService : IDroidRestoreService
     {
@@ -28,6 +28,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IDroidEquipmentDiagnosticsService _diagnostics;
         private readonly ICombatRecorderService _combatRecorder;
         private readonly IDroidService _droid;
+        private readonly IDroidInventoryService _inventory;
 
         public DroidRestoreService(
             IRaceService race,
@@ -35,7 +36,8 @@ namespace SWLOR.Game.Server.Domain.Companions
             ITwinPistolEquipmentService twinPistolEquipment,
             IDroidEquipmentDiagnosticsService diagnostics,
             ICombatRecorderService combatRecorder,
-            IDroidService droid)
+            IDroidService droid,
+            IDroidInventoryService inventory)
         {
             _race = race;
             _powerGloveEquipment = powerGloveEquipment;
@@ -43,6 +45,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             _diagnostics = diagnostics;
             _combatRecorder = combatRecorder;
             _droid = droid;
+            _inventory = inventory;
         }
 
         /// <summary>
@@ -83,7 +86,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                     continue;
 
                 if (id.StartsWith(DroidService.PendingItemReturnPrefix, StringComparison.Ordinal) ||
-                    !string.IsNullOrWhiteSpace(_droid.CanGiveItemToDroid(deserialized)))
+                    !string.IsNullOrWhiteSpace(_inventory.CanGiveItemToDroid(deserialized)))
                 {
                     constructedDroid.Inventory.Remove(id);
                     if (ItemPlugin.MoveTo(deserialized, player, true) &&
@@ -243,7 +246,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             DeleteLocalBool(droid, DroidService.DroidIsSpawning);
             _diagnostics.RememberHands(droid);
-            _droid.SaveItemSnapshot(droid);
+            _inventory.SaveItemSnapshot(droid);
             AssignCommand(GetModule(), () =>
             {
                 DelayCommand(4f, () =>
@@ -260,7 +263,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             if (!GetIsObjectValid(item))
                 item = ObjectPlugin.Deserialize(serialized);
 
-            id ??= GetIsObjectValid(item) ? _droid.GetDroidItemId(item) : Guid.NewGuid().ToString();
+            id ??= GetIsObjectValid(item) ? _inventory.GetDroidItemId(item) : Guid.NewGuid().ToString();
             var retryKey = _droid.GetPendingItemRestoreKey(slot, id);
             if (GetIsObjectValid(item))
                 SetLocalString(item, DroidService.DroidItemId, id);

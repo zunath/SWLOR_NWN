@@ -622,7 +622,7 @@ item_drop_bef
   action      SWLOR.Game.Server.Feature.TrashCan.PreventItemDrops
 
 item_eqp_bef
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.OnEquipItem
+  action      SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnEquipItem
   action      SWLOR.Game.Server.Domain.Foundation.NamedAnimationService.OnEquipmentChanging
   action      SWLOR.Game.Server.Feature.EquipmentRestrictions.ApplyEquipTriggers
   action      SWLOR.Game.Server.Feature.EquipmentStats.ApplyStats
@@ -632,7 +632,7 @@ item_eqp_bef
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveFit.OnEquipBefore
 
 item_eqpval_aft
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.OnEquipmentChanged
+  action      SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnEquipmentChanged
   action      SWLOR.Game.Server.Domain.Companions.DroidEquipmentDiagnosticsService.OnEquipped
   action      SWLOR.Game.Server.Feature.EquipmentStats.RefreshCombatReadinessAfterEquipmentChange
   action      SWLOR.Game.Server.Feature.EquipmentStats.RefreshMaxHPAfterEquipmentChange
@@ -655,7 +655,7 @@ item_on_hit
   action      SWLOR.Game.Server.Feature.UsePerkFeat.ProcessQueuedWeaponAbility
 
 item_uneqp_aft
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.OnEquipmentChanged
+  action      SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnEquipmentChanged
   action      SWLOR.Game.Server.Domain.Companions.DroidEquipmentDiagnosticsService.OnUnequipped
   action      SWLOR.Game.Server.Feature.EquipmentStats.RefreshCombatReadinessAfterEquipmentChange
   action      SWLOR.Game.Server.Feature.EquipmentStats.RefreshMaxHPAfterEquipmentChange
@@ -672,7 +672,7 @@ item_uneqp_aft
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponHandFit.OnItemUnequipAfter
 
 item_uneqp_bef
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.OnUnequipItem
+  action      SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnUnequipItem
   action      SWLOR.Game.Server.Domain.Foundation.NamedAnimationService.OnEquipmentChanging
   action      SWLOR.Game.Server.Feature.EquipmentRestrictions.ApplyUnequipTriggers
   action      SWLOR.Game.Server.Feature.EquipmentStats.RemoveStats
@@ -703,7 +703,7 @@ mappin_rem_bef
 
 mod_acquire
   action      SWLOR.Game.Server.Domain.Companions.BeastEventService.OnAcquireItem
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.OnAcquireItem
+  action      SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnAcquireItem
   action      SWLOR.Game.Server.Domain.Social.ExtraHotbarsStatusService.RefreshOnAcquire
   action      SWLOR.Game.Server.Domain.Items.ItemService.EnsureAcquiredItemActivation
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnAcquire
@@ -907,7 +907,7 @@ mod_rest
   action      SWLOR.Game.Server.Feature.PlayerRest.HandleRest
 
 mod_unacquire
-  action      SWLOR.Game.Server.Domain.Companions.DroidService.OnLostItem
+  action      SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnLostItem
   action      SWLOR.Game.Server.Domain.Social.ExtraHotbarsStatusService.RefreshOnUnacquire
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnLostItem
   action      SWLOR.Game.Server.Feature.TwinPistolEquipmentValidation.OnUnacquire

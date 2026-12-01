@@ -41,7 +41,7 @@ public static class LootStatRevisionMigration
         if (GetIsPC(owner) && !GetIsDM(owner) && !GetIsDMPossessed(owner))
             MigrateObject(item);
         else if (Droid.IsDroid(owner) && MigrateObject(item))
-            Droid.SaveItemSnapshot(owner);
+            DroidInventory.SaveItemSnapshot(owner);
     }
 
     /// <summary>
@@ -113,7 +113,7 @@ public static class LootStatRevisionMigration
         if (changed && objectType == ObjectType.Creature)
         {
             RestorePools(obj, pools);
-            if (Droid.IsDroid(obj)) Droid.SaveItemSnapshot(obj);
+            if (Droid.IsDroid(obj)) DroidInventory.SaveItemSnapshot(obj);
         }
         return changed;
     }

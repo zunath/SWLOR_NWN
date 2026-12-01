@@ -163,7 +163,7 @@ Largest 15 of 65 (all in `LogicToContent.txt`):
 
 - 22 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 5 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,141.
+- Members both ways: 3,143.
 
 Largest 15 of 22 (all in `DomainCycles.txt`):
 

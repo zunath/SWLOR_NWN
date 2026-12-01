@@ -308,6 +308,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IDroidDespawnService, DroidDespawnService>();
             services.AddSingleton<IDroidSpawnService, DroidSpawnService>();
             services.AddSingleton<IDroidRestoreService, DroidRestoreService>();
+            services.AddSingleton<IDroidInventoryService, DroidInventoryService>();
             services.AddSingleton<IDroidEquipmentDiagnosticsService, DroidEquipmentDiagnosticsService>();
             services.AddSingleton<IIncubationFieldNoteService, IncubationFieldNoteService>();
             services.AddSingleton<ITintMapDroidOverrideService, TintMapDroidOverrideService>();

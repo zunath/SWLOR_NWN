@@ -106,6 +106,7 @@ public abstract class CombatAbilityBonusTestBase
             .On(nameof(IStatService.GetStatAdjustment), args => _stats.GetValueOrDefault(((uint)args[0]!, (StatType)args[1]!)))
             .On(nameof(IStatService.GetNPCStats), _ => new NPCStats { Level = 40 });
         var statusEffect = ScriptedProxy.Create<IStatusEffectService>(out _statusCalls);
+        _statusCalls.ScriptKeys();
         _statusCalls
             .On(nameof(IStatusEffectService.RemoveStatusEffect), _ => null)
             .On(nameof(IStatusEffectService.HasStatusEffect), args =>

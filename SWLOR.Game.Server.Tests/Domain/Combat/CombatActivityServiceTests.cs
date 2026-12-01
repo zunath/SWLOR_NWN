@@ -105,6 +105,7 @@ public class CombatActivityServiceTests
         var stat = ScriptedProxy.Create<IStatService>(out var statCalls);
         statCalls.On(nameof(IStatService.GetStatAdjustment), args => _stats.GetValueOrDefault(((uint)args[0]!, (StatType)args[1]!)));
         var statusEffect = ScriptedProxy.Create<IStatusEffectService>(out var statusCalls);
+        statusCalls.ScriptKeys();
         statusCalls
             .On(nameof(IStatusEffectService.RemoveStatusEffect), args =>
             {
@@ -114,6 +115,7 @@ public class CombatActivityServiceTests
             })
             .On(nameof(IStatusEffectService.HasStatusEffect), args => _activeStatuses.Contains(((uint)args[0]!, (Type)args[1]!)));
         var statusApplication = ScriptedProxy.Create<IStatusEffectApplicationService>(out var statusApplicationCalls);
+        statusApplicationCalls.ScriptFactory();
         statusApplicationCalls.On(nameof(IStatusEffectApplicationService.ApplyStatusEffect), args =>
             {
                 var type = args[2]!.GetType();

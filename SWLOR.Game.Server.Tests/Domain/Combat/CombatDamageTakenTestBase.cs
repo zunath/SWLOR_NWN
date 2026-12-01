@@ -290,6 +290,7 @@ public abstract class CombatDamageTakenTestBase
                 return (CombatDamageType)args[1]! == CombatDamageType.Force ? 40 : 60;
             });
         var statusEffect = ScriptedProxy.Create<IStatusEffectService>(out var statusCalls);
+        statusCalls.ScriptKeys();
         statusCalls
             .On(nameof(IStatusEffectService.GetStatusEffectSourceWithStat), args => _statusSources.GetValueOrDefault((StatType)args[1]!, NWScript.OBJECT_INVALID))
             .On(nameof(IStatusEffectService.RemoveStatusEffectsWithStat), args => Log($"RemoveWithStat {args[0]} {args[1]} {args[2]}"))
@@ -297,6 +298,7 @@ public abstract class CombatDamageTakenTestBase
         var statusCombat = ScriptedProxy.Create<IStatusEffectCombatEventService>(out var statusCombatCalls);
         statusCombatCalls.On(nameof(IStatusEffectCombatEventService.OnGuardedHit), args => Log($"OnGuarded {args[0]} {args[1]} {args[2]}"));
         var statusApplication = ScriptedProxy.Create<IStatusEffectApplicationService>(out var statusApplicationCalls);
+        statusApplicationCalls.ScriptFactory();
         statusApplicationCalls.On(nameof(IStatusEffectApplicationService.ApplyStatusEffect), args =>
             {
                 var detail = args[2] switch

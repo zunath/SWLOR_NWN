@@ -295,7 +295,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAbilityStatusAppliedService.cs",
-    "Line": 326,
+    "Line": 327,
     "Member": "ApplyStatusAppliedTargetStaminaDrain",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\n                ColorToken.Combat($\"-{staminaDrained} STM\"),\n                target,\n                false)"
@@ -756,39 +756,39 @@
     "Call": "SpeakString(personality.DeathPhrase())"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Companions/DroidRestoreService.cs",
+    "Line": 101,
+    "Member": "RestoreInventory",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, \"Make room in your inventory and summon your droid again to recover its returned items.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Companions/DroidRestoreService.cs",
+    "Line": 275,
+    "Member": "RestoreDroidItem",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(GetMaster(droid), \"Some droid items could not be restored. They remain saved and will be retried on the next summon.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 208,
+    "Line": 182,
     "Member": "AcquireDroidItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(master, giveItemMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 222,
+    "Line": 196,
     "Member": "AcquireDroidItem",
     "Delivery": "Retained",
     "Call": "SpeakString(\"I'm sorry master. I cannot carry any more items.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 560,
+    "File": "SWLOR.Game.Server/Domain/Companions/DroidSpawnService.cs",
+    "Line": 136,
     "Member": "SpawnDroid",
     "Delivery": "Retained",
     "Call": "SpeakString(personality.GreetingPhrase())"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 612,
-    "Member": "SpawnDroid",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, \"Make room in your inventory and summon your droid again to recover its returned items.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 772,
-    "Member": "RestoreDroidItem",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(GetMaster(droid), \"Some droid items could not be restored. They remain saved and will be retried on the next summon.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs",

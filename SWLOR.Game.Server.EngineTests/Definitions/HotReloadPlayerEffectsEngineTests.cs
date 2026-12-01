@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Administration;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
+using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -14,9 +15,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// <summary>
     /// The handlers of <see cref="DMActions"/>, <see cref="LightsaberAudio"/> and <see cref="PlayerTemporaryEffects"/> across hot reloads
     /// (MaintainabilityRefactorHotReload.md). The scenario spans generations of the build, so it keeps its state on the module and runs
-    /// in phases, one per generation like <see cref="HotReloadPlayersEngineTests"/>: the first run leaves a creature with
-    /// a lightsaber in hand and its hum silenced, as stealth leaves it (a creature, not a headless player: the engine refuses a lightsaber
-    /// to a player without the skill); every later run, in the build it ran in, checks that
+    /// in phases, one per generation like <see cref="HotReloadPlayersEngineTests"/>: the first run leaves a headless player online with
+    /// a lightsaber in hand and its hum silenced, as stealth leaves it; every later run, in the build it ran in, checks that
     /// <list type="bullet">
     /// <item>each of the eight handlers has exactly one registration for its event, and that one is this build's moved class (the type of
     /// this build's assembly, not the build before's), so a reload neither drops nor doubles a handler;</item>
@@ -80,14 +80,15 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static async Task PrepareAsync(EngineTestContext ctx)
         {
             var module = GetModule();
-            var body = ctx.SpawnCreature("nw_bandit001");
-            SetAILevel(body, AILevel.VeryLow);
+            var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
+            var body = fixture.Creature;
+            fixture.Update(record => record.Skills[SkillType.Lightsaber].Rank = 50);
             await ctx.WaitFrameAsync();
-            var saber = await ctx.EquipItemAsync(body, "valcl4", InventorySlot.RightHand);
-            ctx.AssertEqual(BaseItem.Lightsaber, GetBaseItemType(saber), "the wearer holds a lightsaber");
+            var saber = await ctx.EquipItemAsync(body, "saber_train_1", InventorySlot.RightHand);
+            ctx.AssertEqual(BaseItem.Lightsaber, GetBaseItemType(saber), "the player holds a lightsaber");
 
-            // The equip handler gives a held saber its hum for a player only, and the stealth call silences every hum, so the hum
-            // is brought to one and then silenced as stealth does.
+            // The equip handler gives a held saber its hum, and the stealth call silences every hum, so the hum is brought to one
+            // and then silenced as stealth does.
             LightsaberAudio.RestoreAfterHidden(body);
             ctx.AssertEqual(1, CountHum(body), "one saber has one hum");
             LightsaberAudio.SilenceWhileHidden(body);
@@ -95,8 +96,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.AssertEqual(0, CountHum(body), "stealth silences the hum");
 
             ctx.Untrack(body);
+            fixture.KeepAcrossReloads();
             SetLocalInt(module, EngineTest.KeepArenaVariable, 1);
             SetLocalObject(module, Prefix + "BODY", body);
+            SetLocalInt(module, Prefix + "CLIENT", (int)fixture.ClientId);
+            SetLocalInt(module, Prefix + "WAS_PLAYER", fixture.WasPlayer);
             SetLocalString(module, Prefix + "TOKEN", GenerationToken);
             SetLocalInt(module, Prefix + "VERIFIED", 0);
             SetLocalInt(module, Prefix + "PREPARED", 1);
@@ -119,7 +123,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static string VerifyHum(EngineTestContext ctx)
         {
             var body = GetLocalObject(GetModule(), Prefix + "BODY");
-            ctx.Assert(GetIsObjectValid(body), "the kept saber wearer still exists");
+            ctx.Assert(GetIsObjectValid(body) && GetIsPC(body), "the kept player is still online");
             ctx.AssertEqual(0, CountHum(body), "the hum silenced before the reload is still silenced after it");
 
             LightsaberAudio.RestoreAfterHidden(body);
@@ -143,14 +147,18 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             return count;
         }
 
-        /// <summary>The last phase: lets the runner destroy the wearer and the arena again.</summary>
+        /// <summary>The last phase: takes the player offline and lets the runner destroy the arena again.</summary>
         private static void Release(EngineTestContext ctx)
         {
             var module = GetModule();
             var body = GetLocalObject(module, Prefix + "BODY");
+            using (PlayerAbilityFixture.Reattach(body, (uint)GetLocalInt(module, Prefix + "CLIENT"), GetLocalInt(module, Prefix + "WAS_PLAYER")))
+            {
+            }
+
             ctx.Track(body);
             DeleteLocalObject(module, Prefix + "BODY");
-            foreach (var name in new[] { "VERIFIED", "PREPARED" })
+            foreach (var name in new[] { "CLIENT", "WAS_PLAYER", "VERIFIED", "PREPARED" })
                 DeleteLocalInt(module, Prefix + name);
             DeleteLocalString(module, Prefix + "TOKEN");
             DeleteLocalInt(module, EngineTest.KeepArenaVariable);

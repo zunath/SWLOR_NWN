@@ -8,7 +8,7 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.NWScript.Enum.VisualEffect;
 using static SWLOR.Game.Server.Composition.GameServices;
 
-namespace SWLOR.Game.Server.Feature
+namespace SWLOR.Game.Server.Domain.Combat
 {
     public static class LightsaberAudio
     {

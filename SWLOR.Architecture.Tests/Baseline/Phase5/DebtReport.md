@@ -7,12 +7,12 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,081 | 12,803 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,081 | 12,804 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,144 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 9 | 135 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 49 | 65 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 45 | 61 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 21 | 77 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 120 | 219 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 92 | 194 members | none: every reference follows the domain order |
@@ -20,8 +20,8 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,081 files, 12,803 uses: 821 using directives and 11,982 uses in code (7,255 in a static context).
-- SWLOR.Game.Server: 630 file(s), 5,337 use(s) (Feature/ 521, Domain/ 90, Native/ 16, Composition/ 1, Core/ 1, NativeSinks/ 1).
+- 1,081 files, 12,804 uses: 821 using directives and 11,983 uses in code (7,256 in a static context).
+- SWLOR.Game.Server: 630 file(s), 5,338 use(s) (Feature/ 518, Domain/ 93, Native/ 16, Composition/ 1, Core/ 1, NativeSinks/ 1).
 - SWLOR.Game.Server.EngineTests: 233 file(s), 5,243 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,065 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -33,8 +33,8 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,051 (1,505 in a static context).
-- Content (Feature/) types that use it: 519. Static classes: 61. Instance classes that use it from a static member: 197 (154 only from static members).
+- Content (Feature/) uses in code: 4,042 (1,496 in a static context).
+- Content (Feature/) types that use it: 516. Static classes: 60. Instance classes that use it from a static member: 195 (152 only from static members).
 
 Largest 15 of 1,081 (all in `StaticLookups.txt`):
 
@@ -135,11 +135,11 @@ Largest 15 of 19 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 45 logic files name content: 49 file-to-content-unit lines, 65 named content types, 27 unit edges.
-- Unit edges from Domain/ into another domain's content: 19. From Platform/Native and Platform/NativeSinks: 6. From other Platform areas: 0.
+- 42 logic files name content: 45 file-to-content-unit lines, 61 named content types, 23 unit edges.
+- Unit edges from Domain/ into another domain's content: 15. From Platform/Native and Platform/NativeSinks: 6. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 4.
 
-Largest 15 of 49 (all in `LogicToContent.txt`):
+Largest 15 of 45 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
@@ -163,7 +163,7 @@ Largest 15 of 49 (all in `LogicToContent.txt`):
 
 - 21 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,165.
+- Members both ways: 3,177.
 
 Largest 15 of 21 (all in `DomainCycles.txt`):
 
@@ -172,16 +172,16 @@ Largest 15 of 21 (all in `DomainCycles.txt`):
 | `Gameplay content <-> UI content` | 10 | Gameplay content -> UI content: 2 edge(s), 2 member(s); UI content -> Gameplay content: 8 edge(s), 10 member(s) |
 | `Foundation <-> Platform` | 9 | Foundation -> Platform: 6 edge(s), 95 member(s); Platform -> Foundation: 3 edge(s), 36 member(s) |
 | `Abilities <-> Platform` | 6 | Abilities -> Platform: 5 edge(s), 79 member(s); Platform -> Abilities: 1 edge(s), 2 member(s) |
-| `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 146 member(s); Platform -> Character: 2 edge(s), 32 member(s) |
-| `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 268 member(s); Platform -> Combat: 1 edge(s), 47 member(s) |
+| `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 153 member(s); Platform -> Character: 2 edge(s), 32 member(s) |
+| `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 271 member(s); Platform -> Combat: 1 edge(s), 47 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Items <-> Platform` | 4 | Items -> Platform: 3 edge(s), 46 member(s); Platform -> Items: 1 edge(s), 6 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 283 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
-| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1137 member(s) |
-| `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 177 member(s) |
+| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1138 member(s) |
+| `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 178 member(s) |
 | `Character <-> Items` | 2 | Character -> Items: 1 edge(s), 1 member(s); Items -> Character: 1 edge(s), 30 member(s) |
 | `Character <-> Quests` | 2 | Character -> Quests: 1 edge(s), 2 member(s); Quests -> Character: 1 edge(s), 31 member(s) |
 

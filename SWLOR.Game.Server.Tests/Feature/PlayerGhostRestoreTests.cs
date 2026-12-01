@@ -3,6 +3,7 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Tests.Support;
@@ -35,7 +36,7 @@ public class PlayerGhostRestoreTests
     public void LeavingSpaceMode_RestoresTheLoginGhost()
     {
         var source = File.ReadAllText(Path.Combine(
-            FindRepositoryRoot(), "SWLOR.Game.Server", "Feature", "PlayerTemporaryEffects.cs"));
+            FindRepositoryRoot(), "SWLOR.Game.Server", "Domain", "Character", "PlayerTemporaryEffects.cs"));
 
         source.Should().MatchRegex(@"\[NWNEventHandler\(ScriptName\.OnSpaceExit\)\]\s+public static void RestoreGhostOnSpaceExit\(\)",
             "entering space mode strips every effect, including the login ghost");

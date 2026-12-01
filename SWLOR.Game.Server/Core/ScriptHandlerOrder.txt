@@ -446,13 +446,13 @@ dm_disappear_aft
   action      SWLOR.Game.Server.Feature.DMToolbarWindow.RefreshAppearButton
 
 dm_givelvl_bef
-  action      SWLOR.Game.Server.Feature.DMActions.DisableGiveLevel
+  action      SWLOR.Game.Server.Domain.Administration.DMActions.DisableGiveLevel
 
 dm_givexp_bef
-  action      SWLOR.Game.Server.Feature.DMActions.GrantRPXPViaDMCommand
+  action      SWLOR.Game.Server.Domain.Administration.DMActions.GrantRPXPViaDMCommand
 
 dm_jumpall_bef
-  action      SWLOR.Game.Server.Feature.DMActions.DisableTeleportAll
+  action      SWLOR.Game.Server.Domain.Administration.DMActions.DisableTeleportAll
 
 dm_limbo_bef
   action      SWLOR.Game.Server.Domain.Combat.EnmityChangeService.CreatureLimbo
@@ -481,7 +481,7 @@ dm_possfull_bef
 
 dm_spwnobj_aft
   action      SWLOR.Game.Server.Domain.Creatures.SpawnObjectService.DMSpawnCreature
-  action      SWLOR.Game.Server.Feature.DMActions.OnDMSpawnObject
+  action      SWLOR.Game.Server.Domain.Administration.DMActions.OnDMSpawnObject
 
 dna_extract_used
   action      SWLOR.Game.Server.Domain.Companions.BeastIncubationService.UseExtractDNAObject
@@ -793,7 +793,7 @@ mod_enter
   action      SWLOR.Game.Server.Feature.PersistentMapPin.LoadMapPins
   action      SWLOR.Game.Server.Feature.PlayerInitialization.InitializePlayer
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.LoadPlayerStatusWindow
-  action      SWLOR.Game.Server.Feature.PlayerTemporaryEffects.ApplyTemporaryEffects
+  action      SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.ApplyTemporaryEffects
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnEnter
   action      SWLOR.Game.Server.Feature.ResearchInterruptions.SettleOnLogin
   action      SWLOR.Game.Server.Feature.SavedAnimationMappings.OnClientEnter
@@ -814,7 +814,7 @@ mod_equip
   action      SWLOR.Game.Server.Domain.Combat.WeaponDelayService.ApplyWeaponDelayFallback
   action      SWLOR.Game.Server.Feature.ArmorDisplay.EquipHelmet
   action      SWLOR.Game.Server.Feature.KatarAnimationRemap.OnEquip
-  action      SWLOR.Game.Server.Feature.LightsaberAudio.EquipLightsaber
+  action      SWLOR.Game.Server.Domain.Combat.LightsaberAudio.EquipLightsaber
   action      SWLOR.Game.Server.Feature.StandardItemConfigurations.AddOnHitProperty
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.OnEquip
   action      SWLOR.Game.Server.Domain.Companions.TintMapService.OnModuleEquip
@@ -923,7 +923,7 @@ mod_unequip
   action      SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.OnUnequip
   action      SWLOR.Game.Server.Domain.Social.PerformanceService.EndOnInstrumentUnequipped
   action      SWLOR.Game.Server.Feature.KatarAnimationRemap.OnUnequip
-  action      SWLOR.Game.Server.Feature.LightsaberAudio.UnequipLightsaber
+  action      SWLOR.Game.Server.Domain.Combat.LightsaberAudio.UnequipLightsaber
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.OnUnequip
   action      SWLOR.Game.Server.Domain.Companions.TintMapService.OnModuleUnequip
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.HornFit.OnModuleUnequip
@@ -1134,7 +1134,7 @@ space_enter
 
 space_exit
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.RefreshStatusDisplayOnSpaceTransition
-  action      SWLOR.Game.Server.Feature.PlayerTemporaryEffects.RestoreGhostOnSpaceExit
+  action      SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.RestoreGhostOnSpaceExit
 
 spawn_despawn
   action      SWLOR.Game.Server.Feature.ItemDefinition.HarvesterItemDefinition.CleanupResourcePropPlaceables

@@ -465,6 +465,7 @@ SWLOR.Game.Server/Domain/Abilities/AbilityRequirementItem.cs | 4
 SWLOR.Game.Server/Domain/Abilities/AbilityRequirementStamina.cs | 18
 SWLOR.Game.Server/Domain/Abilities/AnimationPreviewCatalog.cs | 6
 SWLOR.Game.Server/Domain/Abilities/CombatAreaPulses.cs | 2
+SWLOR.Game.Server/Domain/Administration/DMActions.cs | 4
 SWLOR.Game.Server/Domain/Character/AbilityDetail.cs | 1
 SWLOR.Game.Server/Domain/Character/CreatureStatusEffect.cs | 4
 SWLOR.Game.Server/Domain/Character/EquipmentStatTotals.cs | 4
@@ -476,6 +477,7 @@ SWLOR.Game.Server/Domain/Character/PerkRequirementMustHavePerk.cs | 6
 SWLOR.Game.Server/Domain/Character/PerkRequirementQuest.cs | 4
 SWLOR.Game.Server/Domain/Character/PerkRequirementSkill.cs | 3
 SWLOR.Game.Server/Domain/Character/PerkRequirementUnlock.cs | 2
+SWLOR.Game.Server/Domain/Character/PlayerTemporaryEffects.cs | 6
 SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs | 2
 SWLOR.Game.Server/Domain/Character/StatusEffectBase.cs | 11
 SWLOR.Game.Server/Domain/Character/StatusEffectSelectors.cs | 2
@@ -484,6 +486,7 @@ SWLOR.Game.Server/Domain/Combat/AbilityEffectScaling.cs | 10
 SWLOR.Game.Server/Domain/Combat/AbilityTargeting.cs | 3
 SWLOR.Game.Server/Domain/Combat/CombatRecordAbilityCostScope.cs | 2
 SWLOR.Game.Server/Domain/Combat/LeadershipCommandScaling.cs | 4
+SWLOR.Game.Server/Domain/Combat/LightsaberAudio.cs | 3
 SWLOR.Game.Server/Domain/Combat/ReviveRules.cs | 13
 SWLOR.Game.Server/Domain/Combat/WeaponAttackTiming.cs | 13
 SWLOR.Game.Server/Domain/Combat/WeaponDamage.cs | 10
@@ -763,7 +766,6 @@ SWLOR.Game.Server/Feature/ChatCommandDefinition/TestBlueprintChatCommand.cs | 7
 SWLOR.Game.Server/Feature/CivilianPatrol.cs | 6
 SWLOR.Game.Server/Feature/CraftingInterruptions.cs | 6
 SWLOR.Game.Server/Feature/CreatureDeathAnimation.cs | 3
-SWLOR.Game.Server/Feature/DMActions.cs | 4
 SWLOR.Game.Server/Feature/DMAuthorization.cs | 2
 SWLOR.Game.Server/Feature/DMToolbarWindow.cs | 18
 SWLOR.Game.Server/Feature/EchaniTempleMonks.cs | 6
@@ -893,7 +895,6 @@ SWLOR.Game.Server/Feature/ItemDefinition/VenomCoatingItemDefinition.cs | 5
 SWLOR.Game.Server/Feature/ItemDefinition/WayfinderSensorItemDefinition.cs | 2
 SWLOR.Game.Server/Feature/Jukebox.cs | 3
 SWLOR.Game.Server/Feature/KatarAnimationRemap.cs | 8
-SWLOR.Game.Server/Feature/LightsaberAudio.cs | 3
 SWLOR.Game.Server/Feature/MigrationDefinition/CharacterMigration/SavedCharacterGameRules.cs | 5
 SWLOR.Game.Server/Feature/MigrationDefinition/CharacterMigration/SavedEquipmentStatEffects.cs | 21
 SWLOR.Game.Server/Feature/MigrationDefinition/EquipmentTypeMigration.cs | 11
@@ -922,7 +923,6 @@ SWLOR.Game.Server/Feature/PlayerAccountRecord.cs | 3
 SWLOR.Game.Server/Feature/PlayerInitialization.cs | 19
 SWLOR.Game.Server/Feature/PlayerRest.cs | 4
 SWLOR.Game.Server/Feature/PlayerStatusWindow.cs | 25
-SWLOR.Game.Server/Feature/PlayerTemporaryEffects.cs | 5
 SWLOR.Game.Server/Feature/PowerGlovePairLifecycle.cs | 49
 SWLOR.Game.Server/Feature/ProceduralTreasure.cs | 2
 SWLOR.Game.Server/Feature/PropertyLayoutDefinition/BankLayoutDefinition.cs | 6

@@ -265,9 +265,10 @@ public unsafe class NativeSinkBehaviorTests
             sink.SetSlidingWindow(layer, 3, &third, (nint)engine).Should().Be(1);
             third.Should().Be(2u, "the freed slot waits behind every slot that was never used");
             _calls.Should().Be(3);
+            // Slot 0 was freed and held back for the pick, then released; slots 1 and 2 are the two live connections.
             for (var slot = 0; slot < PlayerSlotAssignment.SlotCount; slot++)
                 (*(int*)(layer + WindowArrayOffset + slot * WindowSize + WindowInUseOffset))
-                    .Should().NotBe(HeldBack, "a slot held back for the pick is released again");
+                    .Should().Be(slot is 1 or 2 ? 1 : 0, $"slot {slot} after the third connection (a held-back flag is {HeldBack})");
         }
         finally
         {
@@ -324,8 +325,11 @@ public unsafe class NativeSinkBehaviorTests
         var constructors = type.Members.OfType<ConstructorDeclarationSyntax>().ToArray();
         if (receiver == "_hook")
         {
-            fields.Should().ContainSingle().Which.Modifiers.Select(modifier => modifier.ValueText)
-                .Should().BeEquivalentTo("private", "readonly");
+            var field = fields.Should().ContainSingle().Subject;
+            field.Modifiers.Select(modifier => modifier.ValueText).Should().BeEquivalentTo("private", "readonly");
+            var variable = field.Declaration.Variables.Should().ContainSingle().Subject;
+            variable.Identifier.ValueText.Should().Be("_hook");
+            variable.Initializer.Should().BeNull("the hook class comes in through the constructor, never from a field initializer");
             var constructor = constructors.Should().ContainSingle().Subject;
             constructor.Body!.Statements.Should().ContainSingle().Which.ToString().Should().Be("_hook = hook;");
         }

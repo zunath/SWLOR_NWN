@@ -34,7 +34,7 @@ internal static class BindingCheck
         foreach (var token in rootBefore.DescendantTokens(descendIntoTrivia: true))
         {
             if (!token.IsKind(SyntaxKind.IdentifierToken) || token.Parent is not SimpleNameSyntax name ||
-                (names != null && !names.Contains(token.ValueText)) || SyntaxQueries.InNamespaceName(name))
+                (names != null && !names.Contains(token.ValueText)) || SyntaxQueries.InNamespaceName(name) || IsContextualTypeKeyword(name, token))
                 continue;
 
             var position = TextEdit.MapPosition(token.SpanStart, edits);
@@ -64,6 +64,14 @@ internal static class BindingCheck
 
         return changes;
     }
+
+    /// <summary>
+    /// True for <c>var</c> and the other contextual type keywords written as a type (<c>dynamic</c>, <c>nint</c>, <c>nuint</c>): they
+    /// bind to the type they stand for, which follows what the rest of the statement means, and qualifying them (<c>System.var</c>)
+    /// would not compile. An escaped <c>@var</c> is a real name.
+    /// </summary>
+    private static bool IsContextualTypeKeyword(SimpleNameSyntax name, SyntaxToken token) =>
+        name is IdentifierNameSyntax && token.Text is "var" or "dynamic" or "nint" or "nuint";
 
     /// <summary>
     /// The text to write before a leading name so it binds to <paramref name="meant"/> again (<c>System.</c>,

@@ -1,6 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using SWLOR.Game.Contracts;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Domain.Abilities;
+using SWLOR.Game.Server.Domain.Companions;
+using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Social;
+using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.NativeSinks;
 
 namespace SWLOR.Game.Server.Composition
@@ -17,6 +22,7 @@ namespace SWLOR.Game.Server.Composition
     {
         internal static void Register(IServiceCollection services)
         {
+            RegisterHooks(services);
             services.AddSingleton<IChatPortraitSpeakersSink, ChatPortraitSpeakersSink>();
             services.AddSingleton<IClientJsonUtf8GuardSink, ClientJsonUtf8GuardSink>();
             services.AddSingleton<ICombatRecorderEffectHooksSink, CombatRecorderEffectHooksSink>();
@@ -54,6 +60,20 @@ namespace SWLOR.Game.Server.Composition
                 provider.GetRequiredService<IStaleDriveAfterJumpSink>(),
                 provider.GetRequiredService<IVitalityHitPointsSink>(),
                 provider.GetRequiredService<IWeaponAttackAnimationSink>()));
+        }
+
+        /// <summary>
+        /// The hook classes of the domains that own the behavior (<c>Domain/&lt;Domain&gt;/*Hook.cs</c>), each built with the
+        /// services it reads and taken by its sink through the interface. Like a sink, a hook's constructor only keeps what it
+        /// was given.
+        /// </summary>
+        private static void RegisterHooks(IServiceCollection services)
+        {
+            services.AddSingleton<IChatPortraitSpeakersHook, ChatPortraitSpeakersHook>();
+            services.AddSingleton<IClientJsonUtf8GuardHook, ClientJsonUtf8GuardHook>();
+            services.AddSingleton<IPlayerCreationHook, PlayerCreationHook>();
+            services.AddSingleton<IProgFxCoatEffectHook, ProgFxCoatEffectHook>();
+            services.AddSingleton<IQuickbarFeatLoadingHook, QuickbarFeatLoadingHook>();
         }
     }
 }

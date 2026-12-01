@@ -47,6 +47,41 @@
       "pattern": "SWLOR.Game.Server/Domain/Items/PlayerEquipmentStorage.cs",
       "area": "Engine-only code",
       "reason": "Native inventory repository code (CNWSItem and CItemRepository calls) that only a running server reaches; the in-engine tests TwinPistolEquipment, PowerGlovePair and PlayerItemMigration cover it. It moved here from Feature in P5-2j."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Social/ChatPortraitSpeakersHook.cs",
+      "area": "Engine-only code",
+      "reason": "The hook on every chat line the engine sends (CNWSMessage sends through native function pointers); the ChatPortraitTell in-engine tests cover it. It moved here from NativeSinks in P5-16b4."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/UI/ClientJsonUtf8GuardHook.cs",
+      "area": "Engine-only code",
+      "reason": "The hooks that read the client's NUI JSON from CNWMessage and nlohmann::json memory; the ClientJsonUtf8 in-engine tests cover it. It moved here from NativeSinks in P5-16b4."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Companions/NeckAppearanceSerializationHook.cs",
+      "area": "Engine-only code",
+      "reason": "The hook that projects armor model parts into the appearance the engine serializes (CNWSItem part arrays); the NeckAppearance, PowerGloveAppearance and TwinPistolAppearance in-engine tests cover it. It moved here from NativeSinks in P5-16b4."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Companions/ProgFxCoatEffectHook.cs",
+      "area": "Engine-only code",
+      "reason": "The hooks on CNWSEffectListHandler visual effect and petrify functions; the TintMap in-engine tests cover it. It moved here from NativeSinks in P5-16b4."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Foundation/PlayerCreationHook.cs",
+      "area": "Engine-only code",
+      "reason": "The hook on the engine's validation of a new server character (CNWSPlayer and CNWSCreature calls); the PlayerInitialization in-engine tests cover it. It moved here from NativeSinks in P5-16b4."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Crafting/Minigame/PlayerFileCheckpointHook.cs",
+      "area": "Engine-only code",
+      "reason": "The hooks on the character file save, load and stats read (CResGFF reads and writes); the PlayerFileCheckpoint and PlayerFileMigration in-engine tests cover it. It moved here from NativeSinks in P5-16b4."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Abilities/QuickbarFeatLoadingHook.cs",
+      "area": "Engine-only code",
+      "reason": "The hook on the engine's quickbar loading (CNWSCreature quickbar read); the QuickCast and AutomaticTargetingOwnership in-engine tests cover it. It moved here from NativeSinks in P5-16b4."
     }
   ],
   "excludes": [

@@ -2,7 +2,11 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Abilities;
+using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Social;
 using SWLOR.Game.Server.NativeSinks;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Native;
 
@@ -107,7 +111,7 @@ public unsafe class NativeSinkBehaviorTests
     {
         delegate* unmanaged<void*, uint, uint, void*, int> engine = &EngineChatLine;
 
-        new ChatPortraitSpeakersSink().Send(null, 1, 2, null, (nint)engine).Should().Be(5);
+        new ChatPortraitSpeakersSink(new ChatPortraitSpeakersHook(ScriptedService.Failing<IChatPortraitTellsService>())).Send(null, 1, 2, null, (nint)engine).Should().Be(5);
         _calls.Should().Be(1);
     }
 
@@ -116,7 +120,7 @@ public unsafe class NativeSinkBehaviorTests
     {
         delegate* unmanaged<void*, void*, void*, uint, uint> engine = &EngineValidates;
 
-        new PlayerCreationSink().Validate(null, null, null, 0, (nint)engine).Should().Be(1234u);
+        new PlayerCreationSink(new PlayerCreationHook(ScriptedService.Failing<IDBService>())).Validate(null, null, null, 0, (nint)engine).Should().Be(1234u);
         _calls.Should().Be(1);
     }
 
@@ -177,7 +181,7 @@ public unsafe class NativeSinkBehaviorTests
     {
         delegate* unmanaged<void*, void*, void*, void> engine = &EngineQuickButtons;
 
-        new QuickbarFeatLoadingSink().LoadQuickButtons(null, null, null, (nint)engine);
+        new QuickbarFeatLoadingSink(new QuickbarFeatLoadingHook(ScriptedService.Failing<IQuickCastService>())).LoadQuickButtons(null, null, null, (nint)engine);
         _calls.Should().Be(1);
     }
 

@@ -124,6 +124,7 @@ SWLOR.Game.Server.Native.LegacyItemProperties | 1
 SWLOR.Game.Server.Native.OnAIActionAttackObject | 2
 SWLOR.Game.Server.Native.PairedRangedAttackCycle | 1
 SWLOR.Game.Server.Native.PairedRangedPresentation | 5
+SWLOR.Game.Server.Native.PlayerFileCheckpoint | 3
 SWLOR.Game.Server.Native.PlayerSlotAssignment | 1
 SWLOR.Game.Server.Native.RangedWeaponAttackContext | 3
 SWLOR.Game.Server.Native.SavedPlayerClassLayout | 4
@@ -131,4 +132,3 @@ SWLOR.Game.Server.Native.SavedPlayerInventory | 1
 SWLOR.Game.Server.Native.WeaponAttackAnimation | 1
 SWLOR.Game.Server.Native.WeaponAttackCycle | 1
 SWLOR.Game.Server.NativeSinks.LegacyItemPropertiesSink | 6
-SWLOR.Game.Server.NativeSinks.PlayerFileCheckpointSink | 3

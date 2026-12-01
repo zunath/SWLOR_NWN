@@ -1,29 +1,21 @@
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Core;
-using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
+using SWLOR.Game.Server.Domain.Social;
 
 namespace SWLOR.Game.Server.NativeSinks;
 
 /// <summary>
-/// Watches each chat line the engine sends to one client, so <see cref="ChatPortraitTells"/> knows which speaker's
-/// portrait that client's chat log holds for each connection slot. Every player chat channel the engine fans out,
-/// including NWNX Chat sends and SpeakString, reaches one of the nine hooks per recipient
-/// (<see cref="Native.ChatPortraitSpeakers"/>), and all of them end here.
+/// Forwards each chat line the engine sends to one client to <see cref="IChatPortraitSpeakersHook"/>, which records the
+/// speaker for portrait tells. The nine hooks of <see cref="Native.ChatPortraitSpeakers"/> all end here.
 /// </summary>
 public sealed unsafe class ChatPortraitSpeakersSink : IChatPortraitSpeakersSink
 {
-    public int Send(void* message, uint recipient, uint speaker, void* text, nint original)
-    {
-        try
-        {
-            ChatPortraitTells.RecordChatLine(recipient, speaker);
-        }
-        catch (Exception exception)
-        {
-            Log.WriteError(exception, "Could not record a chat portrait speaker");
-        }
+    private readonly IChatPortraitSpeakersHook _hook;
 
-        return ((delegate* unmanaged<void*, uint, uint, void*, int>)original)(message, recipient, speaker, text);
+    public ChatPortraitSpeakersSink(IChatPortraitSpeakersHook hook)
+    {
+        _hook = hook;
     }
+
+    public int Send(void* message, uint recipient, uint speaker, void* text, nint original)
+        => _hook.Send(message, recipient, speaker, text, original);
 }

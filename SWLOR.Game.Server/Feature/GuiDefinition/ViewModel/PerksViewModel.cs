@@ -1397,7 +1397,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 {
                     // The rank changed while the prompt was open (e.g. skill decay), so the promised amount is stale.
                     FloatingTextStringOnCreature("This perk's rank changed. Check the new refund value and try again.", Player, false);
-                    SelectPerkAt(SelectedPerkIndex);
+                    LoadDetails();
+                    LoadPerks();
+                    SelectPerkAt(_filteredPerks.IndexOf(selectedPerk));
                 }
                 else if (Currency.GetCurrency(Player, CurrencyType.PerkRefundToken) <= 0)
                 {

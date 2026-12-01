@@ -70,9 +70,9 @@ Settled under the refactor's standing rules (the owner delegated maintainability
   hook move onto the part's instance and keep their events and positions (`HandlerRenames.txt` lines).
 - **D12. Engine-only hook code keeps its own coverage measurement** (owner ruling, 2026-11-30, made for P5-2j). P5-2j gives
   `tools/Refactor/check_coverage.py` an `areaFiles` list in `CoverageFloors.json` (a path pattern, the area it counts in, and the reason) and the
-  area `Engine-only code` (its first entry is the native `PlayerEquipmentStorage`). Every file this map moves into a `Domain/` folder is added to
-  that area; in P5-16b2 its floor is re-set by hand to its measurement then (the area's files with the combined `Native` and `NativeSinks` code).
-  The `Domain/` floors do not change, so they keep measuring unit-testable logic, and the overall figure does not move (lines move within
+  area `Engine-only code` (its first entry is the native `PlayerEquipmentStorage`, floor 0). Each PR that moves hook code into a `Domain/` folder
+  adds an `areaFiles` entry per moved file and re-sets the area's floor by hand to its measurement in that PR (rounded down), with the reason in
+  the PR. P5-16b2 moves no file, so it changes no coverage entry. The `Domain/` floors do not change, so they keep measuring unit-testable logic, and the overall figure does not move (lines move within
   `SWLOR.Game.Server`). The `Native` and `NativeSinks` floors are re-set by hand as their code leaves, with the reason in the PR (the floors
   file's documented by-hand edit).
 - **D13. Top-down inside the combat code.** A piece moves only after every `Native/` caller of it has moved, so no `Native/` code ever calls a
@@ -459,7 +459,7 @@ member lines moved. Sink work is the `SinkWork.txt` total once the PRs before it
 |---|---|---:|---|---|---:|
 | P5-16b0 | This guide; the Phase 5 row and the README link it | 0 | `Readmes` | - | 2,194 |
 | P5-16b1 | Test groundwork: `NativeCombatSource` by member, the needles receiver-free, `CombatParts.HookParts`. No production code | 0 | tests only | b0 | 2,194 |
-| P5-16b2 | Sinks built by the container (D2): `Composition/NativeSinkRegistrations.cs`, the `BindNativeSinks` step, `HostedBoot` carries the binding, `NativeSinkFactory.cs` deleted; the hook files' `areaFiles` entries in the `Engine-only code` area (D12); `CoreSystems.md` "Binding" | 0 | `ServerBootstrapper.cs`, `IGenerationBoot.cs`, `HostedBoot.cs`, `GameGeneration.cs`, `ServiceRegistrations.cs`, `CoverageFloors.json` | b0 | 2,194 |
+| P5-16b2 | Sinks built by the container (D2): `Composition/NativeSinkRegistrations.cs`, the `BindNativeSinks` step, `HostedBoot` carries the binding, `NativeSinkFactory.cs` deleted; `CoreSystems.md` "Binding" | 0 | `ServerBootstrapper.cs`, `IGenerationBoot.cs`, `HostedBoot.cs`, `GameGeneration.cs`, `ServiceRegistrations.cs` | b0 | 2,194 |
 | P5-16b3 | `Native` hooks: Vitality, stale drive, slots (instance classes); legacy item properties, player list, saved inventory (static) | 563 | 6 sinks, 3 new `Native` files, 3 `Native` files | b2 | 1,631 |
 | P5-16b4 | Hooks of other domains: Social, UI, Companions (2), Foundation, Crafting, Abilities | 508 | 7 sinks, 11 new files, `Native/PlayerFileCheckpoint.cs` | b2 | 1,123 |
 | P5-16b5 | `CombatRecordDamageEffectHooksService`, `CombatRecordHitPointReads` | 186 | the sink, `Native/CombatRecorderEffectHooks.cs`, `CombatRecordDamageService.cs` | b2 | 979 |

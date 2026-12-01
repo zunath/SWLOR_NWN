@@ -554,21 +554,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
-    "Line": 110,
+    "Line": 109,
     "Member": "OnPlayerDeath",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have been subdued.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
-    "Line": 111,
+    "Line": 110,
     "Member": "OnPlayerDeath",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                    player,\n                    receiver => $\"{_playerName.GetDisplayName(receiver, player)} has been subdued by {_playerName.GetDisplayName(receiver, hostile)}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PoisonsService.cs",
-    "Line": 88,
+    "Line": 89,
     "Member": "ConsumePoisonCoating",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(attacker, $\"The venom coating on {GetName(weapon)} has worn off.\")"
@@ -617,28 +617,28 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/StealthService.cs",
-    "Line": 107,
+    "Line": 106,
     "Member": "GateStealthEntry",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, ColorToken.Red(\"You have not learned to move unseen. The Stealth perk is required.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/StealthService.cs",
-    "Line": 114,
+    "Line": 113,
     "Member": "GateStealthEntry",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, ColorToken.Red(\"You cannot enter stealth while in combat.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/StealthService.cs",
-    "Line": 275,
+    "Line": 274,
     "Member": "BreakStealthOnDamageDealt",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(attacker, \"Your attack gives away your position.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/StealthService.cs",
-    "Line": 760,
+    "Line": 759,
     "Member": "ExitDetectedPlayerStealth",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, ColorToken.Red(\"You have been detected and are forced out of stealth.\"))"
@@ -2612,63 +2612,63 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/TrapsService.cs",
-    "Line": 149,
+    "Line": 148,
     "Member": "TryPlaceTrap",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(owner, \"The trap could not be placed.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/TrapsService.cs",
-    "Line": 190,
+    "Line": 189,
     "Member": "TryPlaceKitTrap",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(owner, \"The trap could not be placed. Your kit has not been consumed.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/TrapsService.cs",
-    "Line": 222,
+    "Line": 221,
     "Member": "TryPrepareTrapPlacement",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(owner, ColorToken.Red(\"Another trap is placed too close to that spot.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/TrapsService.cs",
-    "Line": 245,
+    "Line": 244,
     "Member": "RegisterTrap",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(record.Owner, \"Your oldest trap deactivates as you place a new one.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/TrapsService.cs",
-    "Line": 415,
+    "Line": 414,
     "Member": "RevealTo",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Combat(\"You spot a concealed trap nearby.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/TrapsService.cs",
-    "Line": 440,
+    "Line": 439,
     "Member": "DisarmTrap",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"You dismantle your own trap. The kit is not recovered.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/TrapsService.cs",
-    "Line": 446,
+    "Line": 445,
     "Member": "DisarmTrap",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, ColorToken.Red(\"You lack the Trapcraft expertise to disarm this trap.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/TrapsService.cs",
-    "Line": 455,
+    "Line": 454,
     "Member": "DisarmTrap",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"You disarm the trap.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/TrapsService.cs",
-    "Line": 459,
+    "Line": 458,
     "Member": "DisarmTrap",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, ColorToken.Red(\"You set the trap off while trying to disarm it.\"))"

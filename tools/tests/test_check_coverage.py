@@ -88,6 +88,38 @@ class CheckCoverageTests(unittest.TestCase):
         self.assertEqual(excluded, 2)
         self.assertEqual(areas["Feature"], [1, 1])
 
+    def test_area_files_count_a_file_in_their_area_and_in_the_overall_figure(self):
+        engine = "C:/repo/SWLOR.Game.Server/Domain/Economy/BankNative.cs"
+        path = self.write_run("a", [(DOMAIN, [(1, 1), (2, 1)]), (engine, [(1, 0), (2, 0), (3, 1)])])
+        area_files = [{"pattern": "SWLOR.Game.Server/Domain/Economy/BankNative.cs", "area": "Engine-only code", "reason": "native"}]
+        areas, overall, excluded = check_coverage.measure(check_coverage.read_lines([path]), [], area_files)
+        self.assertEqual(areas["Domain/Economy"], [2, 2], "the engine-only file leaves its folder's area")
+        self.assertEqual(areas["Engine-only code"], [1, 3])
+        self.assertEqual(overall, [3, 5], "the overall figure does not move")
+        self.assertEqual(excluded, 0)
+
+    def test_an_exclude_wins_over_an_area_file(self):
+        path = self.write_run("a", [(FEATURE, [(1, 1)]), (DESIGNER, [(1, 0)])])
+        excludes = [{"pattern": "**/*.Designer.cs", "reason": "generated"}]
+        area_files = [{"pattern": "**/Door.Designer.cs", "area": "Engine-only code", "reason": "native"}]
+        areas, _, excluded = check_coverage.measure(check_coverage.read_lines([path]), excludes, area_files)
+        self.assertNotIn("Engine-only code", areas)
+        self.assertEqual(excluded, 1)
+
+    def test_the_floors_file_area_files_are_used_and_kept_by_update(self):
+        engine = "C:/repo/SWLOR.Game.Server/Domain/Economy/BankNative.cs"
+        run = self.write_run("a", [(DOMAIN, [(1, 1)]), (engine, [(1, 0), (2, 1)])])
+        area_files = [{"pattern": "**/BankNative.cs", "area": "Engine-only code", "reason": "native"}]
+        self.floors.write_text(json.dumps({"overall": 0, "tolerance": 0.0, "areas": {"Domain/Economy": 100, "Engine-only code": 60},
+                                           "areaFiles": area_files, "excludes": []}), encoding="utf-8")
+        code, _, err = self.run_tool(run)
+        self.assertEqual(code, 1)
+        self.assertIn("Engine-only code: 50.00% is below its floor of 60%", err)
+        code, _, _ = self.run_tool(run, "--update")
+        saved = json.loads(self.floors.read_text(encoding="utf-8"))
+        self.assertEqual(saved["areaFiles"], area_files)
+        self.assertEqual(saved["areas"]["Domain/Economy"], 100)
+
     def test_exact_floor_passes_and_reports_nothing_to_raise(self):
         self.write_floors(62, {"Service": 50, "Service/folders": 100, "Domain/Economy": 50, "Feature": 100, "SWLOR.CombatSim": 50})
         code, out, _ = self.run_tool(self.sample())

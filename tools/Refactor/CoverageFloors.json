@@ -1,5 +1,5 @@
 {
-  "comment": "Line-coverage floors for tools/Refactor/check_coverage.py (Readmes/EngineTesting.md, Coverage floors). Floors are whole percents; --update only raises them. excludes: source files that are not game logic, on top of the coverlet.runsettings exclusions.",
+  "comment": "Line-coverage floors for tools/Refactor/check_coverage.py (Readmes/EngineTesting.md, Coverage floors). Floors are whole percents; --update only raises them. areaFiles: files counted in a named area instead of their folder's (engine-only code moved into a Domain folder). excludes: source files that are not game logic, on top of the coverlet.runsettings exclusions.",
   "overall": 73,
   "tolerance": 0.0,
   "areas": {
@@ -22,6 +22,7 @@
     "Domain/Space": 20,
     "Domain/UI": 81,
     "Domain/World": 95,
+    "Engine-only code": 0,
     "Entity": 92,
     "Enumeration": 100,
     "Extension": 25,
@@ -41,6 +42,13 @@
     "SWLOR.RecipeParameters": 93,
     "SWLOR.TypeMoves": 84
   },
+  "areaFiles": [
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Items/PlayerEquipmentStorage.cs",
+      "area": "Engine-only code",
+      "reason": "Native inventory repository code (CNWSItem and CItemRepository calls) that only a running server reaches; the in-engine tests TwinPistolEquipment, PowerGlovePair and PlayerItemMigration cover it. It moved here from Feature in P5-2j."
+    }
+  ],
   "excludes": [
     {
       "pattern": "SWLOR.Game.Server/Properties/Annotations.cs",
@@ -65,10 +73,6 @@
     {
       "pattern": "**/Generated/**",
       "reason": "Generated folders, such as the NWScript/NWNX bindings in SWLOR.NWN.API/Generated (mirrors coverlet.runsettings)."
-    },
-    {
-      "pattern": "SWLOR.Game.Server/Domain/Items/PlayerEquipmentStorage.cs",
-      "reason": "Native inventory repository code (CNWSItem and CItemRepository calls) that only a running server reaches; the in-engine tests TwinPistolEquipment, PowerGlovePair and PlayerItemMigration cover it. It moved here from Feature in P5-2j and would take Domain/Items below its floor."
     },
     {
       "pattern": "SWLOR.Game.Server/Feature/BeastDefinition/**",

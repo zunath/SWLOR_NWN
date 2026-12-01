@@ -80,7 +80,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static async Task PrepareAsync(EngineTestContext ctx)
         {
             var module = GetModule();
-            var body = ctx.SpawnCreature("civilian");
+            var body = ctx.SpawnCreature("nw_bandit001");
+            SetAILevel(body, AILevel.VeryLow);
             await ctx.WaitFrameAsync();
             var saber = await ctx.EquipItemAsync(body, "valcl4", InventorySlot.RightHand);
             ctx.AssertEqual(BaseItem.Lightsaber, GetBaseItemType(saber), "the wearer holds a lightsaber");

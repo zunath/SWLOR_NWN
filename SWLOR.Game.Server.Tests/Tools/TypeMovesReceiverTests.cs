@@ -83,6 +83,26 @@ public class TypeMovesReceiverTests
         log.ToString().Should().NotContain(".var ");
     }
 
+    [Test]
+    public void A_declared_type_named_var_is_compared_like_any_name()
+    {
+        // A type named var in Service wins over the keyword; inside Domain.Combat a second type named var of that namespace would
+        // win over the one imported from Service, so the moved file's var must be written qualified to keep meaning the first.
+        Write("SWLOR.Game.Server/Service/var.cs", "namespace SWLOR.Game.Server.Service\n{\n    public class var\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/Combat/var.cs", "namespace SWLOR.Game.Server.Domain.Combat\n{\n    public class var\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/AbilityDefinition/Rules.cs",
+            "using SWLOR.Game.Server.Service;\n\nnamespace SWLOR.Game.Server.Feature.AbilityDefinition\n{\n"
+            + "    public static class Rules\n    {\n        public static object Make()\n        {\n"
+            + "            var item = new var();\n            return item;\n        }\n    }\n}\n");
+        var log = new StringWriter();
+
+        Run(RunMode.Apply, log).Should().Be(TypeMoveRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Domain/Combat/Rules.cs").Should()
+            .Contain("SWLOR.Game.Server.Service.var item = new SWLOR.Game.Server.Service.var();");
+        Run(RunMode.Check).Should().Be(TypeMoveRunner.Ok, "the check is clean after an apply");
+    }
+
     private int Run(RunMode mode, TextWriter? log = null) =>
         TypeMoveRunner.Run(new RunOptions(mode, _root, Full("tools/Refactor/DomainOrderTypeMoves.json")), log ?? TextWriter.Null);
 

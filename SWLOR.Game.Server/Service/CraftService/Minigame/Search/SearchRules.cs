@@ -25,9 +25,9 @@ public static class SearchRules
     public const int MaximumDigFindChance = 95;
 
     // The pace of the board. An action takes the player this many seconds, reading the previews included; the CraftSim study and the
-    // XP multipliers below assume it. The lifecycle enforces it as the least time between two actions (the first is free), so fast
-    // clicking cannot finish a board in seconds and be paid the multiplier for it.
-    public const double ActionSeconds = 6.0;
+    // XP multipliers below assume it. The player is never held back: the lifecycle pays the board's XP at the share of this pace the
+    // visit has kept (PaceShare), so fast clicking cannot finish a board in seconds and be paid the multiplier for it.
+    public const double ActionSeconds = 3.0;
 
     // Quick Search. It takes as long as today's search: the old code played one two-second get-low animation for the whole visit, before
     // its one or two attempts, so a second attempt added no time.
@@ -35,14 +35,15 @@ public static class SearchRules
 
     // The multiplier on the XP of a Search or Dig Deeper attempt (see CraftMinigameXp), by the site's level: the least that keeps the
     // CraftSim XP-rate check passing at the site level. A Quick Search visit takes two seconds of animation however many attempts it
-    // makes; the board takes six seconds an action, but it has more attempts for the time, so the XP per attempt nearly matches.
-    // These are starting values until client timing replaces the seconds per action; 1.0 at every level pays the Quick Search XP per
-    // attempt. Level 0 sites (no perk, no tier) use the level 1 value.
-    public const double XpMultiplierLevel1 = 1.05;
-    public const double XpMultiplierLevel2 = 1.05;
-    public const double XpMultiplierLevel3 = 1.10;
-    public const double XpMultiplierLevel4 = 1.12;
-    public const double XpMultiplierLevel5 = 1.12;
+    // makes; the board takes ActionSeconds an action and has more attempts for the time, so at three seconds an action each attempt pays
+    // less than a Quick Search attempt (owner decision, December 2026: a 3 s pace with these multipliers replaced 6 s at 1.05-1.12, so a
+    // scavenger who clicks at a natural speed is paid in full). 1.0 at every level pays the Quick Search XP per attempt. Level 0 sites
+    // (no perk, no tier) use the level 1 value.
+    public const double XpMultiplierLevel1 = 0.70;
+    public const double XpMultiplierLevel2 = 0.75;
+    public const double XpMultiplierLevel3 = 0.80;
+    public const double XpMultiplierLevel4 = 0.85;
+    public const double XpMultiplierLevel5 = 0.85;
 
     /// <summary>
     /// The Gathering XP of one action: what the site pays against the scavenger's rank (a success pays all of
@@ -51,6 +52,23 @@ public static class SearchRules
     /// </summary>
     public static int AttemptXp(int deltaXp, int siteLevel, bool success) =>
         CraftMinigameXp.ScaleBaseXp(success ? deltaXp : deltaXp / 4, XpMultiplierForLevel(siteLevel));
+
+    /// <summary>
+    /// The share, from 0 to 1, of a board's XP that a visit of <paramref name="actionsTaken"/> actions lasting
+    /// <paramref name="elapsedSeconds"/> since the window opened has earned: all of it at or slower than <see cref="ActionSeconds"/> an
+    /// action, and in proportion to the time below that. No actions or no time earns none, so nothing divides by zero.
+    /// </summary>
+    public static double PaceShare(double elapsedSeconds, int actionsTaken) =>
+        actionsTaken <= 0 || elapsedSeconds <= 0
+            ? 0
+            : Math.Min(1.0, elapsedSeconds / (actionsTaken * ActionSeconds));
+
+    /// <summary>
+    /// The XP a board owes in all once its pace is applied: the whole <paramref name="xpEarned"/> at the modelled pace, and the share of it
+    /// the pace has kept below that, rounded down.
+    /// </summary>
+    public static int PacedXp(int xpEarned, double elapsedSeconds, int actionsTaken) =>
+        xpEarned <= 0 ? 0 : (int)Math.Floor(xpEarned * PaceShare(elapsedSeconds, actionsTaken) + 1e-9);
 
     /// <summary>The multiplier on the XP of an attempt at a site of the level. A level of 0 or less takes level 1's.</summary>
     public static double XpMultiplierForLevel(int siteLevel) => siteLevel switch

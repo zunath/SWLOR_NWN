@@ -9,8 +9,8 @@
 - The board: the Search engine, 12000 boards per case, each with its own dice from seed 1. A 3x3 board; the Gathering rank sets the searches (`CraftRankMilestones.SearchesForRank`, replacing Hard Look), the promising spots (`PromisingSpotsForRank`, replacing Perception) and the chance a Search finds on promising ground (`PromisingChanceForRank`): from rank 0: 6 searches, 2 promising spots, 29% on promising ground; from rank 10: 6 searches, 2 promising spots, 32% on promising ground; from rank 20: 6 searches, 2 promising spots, 36% on promising ground; from rank 30: 6 searches, 2 promising spots, 39% on promising ground; from rank 40: 6 searches, 2 promising spots, 43% on promising ground. Searches find 8% on ordinary ground. A Dig Deeper risks 30% of ruining the spot, 20 points more for each dig before it, and finds 20% of the time when it does not, rolling the loot table with its rare entries weighted x3. A Sift shows the four spots next to a spot. Every action costs one search.
 - Players: **Careless** searches the spots in reading order and never sifts or digs. **Skilled** plays from what the window shows (it does not read the hidden layout): every spot is a chain of actions, the best split of the searches among the chains is a small knapsack, and it Sifts when the ground a Sift would show raises that value by more than the search it costs. It is a floor on skilled play, not an optimal player. **Oracle** is told the whole layout for free; no real player can reach it.
 - Yield is the loot-table rolls a site gives (a find is one roll). Limits: Quick Search equals today's expected rolls exactly; careless at least 0.85x of it; skilled 1.03x to 1.08x with no perks; oracle at most 1.40x; each within 0.02 for sampling error. With the whole Treasure Seeker line the skilled player stays within the plan's +15% (1.15x), the line being sized to stay inside the cap with its value in the rare finds (+1 points on every Search, 85% of the dig risk, rare entries weigh 2 more in a dig, rare entries weigh 1 more in an ordinary find, rare entries weigh 4 more in the first dig find of a board).
-- Time: 30.0 s to reach and open each site in both loops (the progression model's estimate, unmeasured); today's search takes 2.0 s once the site is open (one get-low animation before its one or two attempts, so a second attempt adds no time) and a board action 6.0 s (`SearchRules.ActionSeconds`, which the game enforces as the least time between two actions, the first free). Both are estimates until the client run measures them.
-- XP: every action pays Gathering XP. A Search or Dig Deeper attempt pays what the site pays against the Gathering rank (`Skill.GetDeltaXP(10 x site level - rank)`), a quarter on failure, as scavenging always did, times the multiplier by site level the game applies (`CraftMinigameXp`): level 1 1.05x, level 2 1.05x, level 3 1.1x, level 4 1.12x, level 5 1.12x. A Sift finds nothing, so it pays the quarter an attempt that finds nothing pays.
+- Time: 30.0 s to reach and open each site in both loops (the progression model's estimate, unmeasured); today's search takes 2.0 s once the site is open (one get-low animation before its one or two attempts, so a second attempt adds no time) and a board action 3.0 s (`SearchRules.ActionSeconds`). The game never holds the scavenger back: it pays the board's XP at the share of that pace the visit kept, counted from the moment the window opened (`SearchRules.PaceShare`), so a faster board earns its XP in proportion. Both are estimates until the client run measures them.
+- XP: every action pays Gathering XP. A Search or Dig Deeper attempt pays what the site pays against the Gathering rank (`Skill.GetDeltaXP(10 x site level - rank)`), a quarter on failure, as scavenging always did, times the multiplier by site level the game applies (`CraftMinigameXp`): level 1 0.7x, level 2 0.75x, level 3 0.8x, level 4 0.85x, level 5 0.85x. A Sift finds nothing, so it pays the quarter an attempt that finds nothing pays.
 - XP cohort (gate 6): site levels 1 to 5, the Gathering rank 10 times the level, no tool. The gate judges the lower XP per hour of the careless and the skilled player.
 - Named starting values of the board (`SearchRules`), all tunable:
   - `OrdinaryChance` = 8
@@ -21,13 +21,13 @@
   - `DigRiskMaximum` = 90
   - `DigFindChance` = 20
   - `MaximumDigFindChance` = 95
-  - `ActionSeconds` = 6
+  - `ActionSeconds` = 3
   - `QuickSearchSeconds` = 2
-  - `XpMultiplierLevel1` = 1.05
-  - `XpMultiplierLevel2` = 1.05
-  - `XpMultiplierLevel3` = 1.1
-  - `XpMultiplierLevel4` = 1.12
-  - `XpMultiplierLevel5` = 1.12
+  - `XpMultiplierLevel1` = 0.7
+  - `XpMultiplierLevel2` = 0.75
+  - `XpMultiplierLevel3` = 0.8
+  - `XpMultiplierLevel4` = 0.85
+  - `XpMultiplierLevel5` = 0.85
 
 ## Verdicts
 
@@ -35,8 +35,9 @@
 | --- | --- | --- |
 | Economy parity | Passed | Quick Search equals today's expected rolls at every rank; a careless board finds at least 0.85x, the skilled player 1.03x to 1.08x, the oracle at most 1.40x, and the whole Treasure Seeker line stays inside the cap. |
 | Length | Passed | Every board lasts 3-8 actions (gathering node), for every player, at every rank. |
-| XP rate | Passed | Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.01x in Site level 4 / rank 40, Hard Look level 5). |
+| XP rate | Passed | Scavenging: XP per hour is at least 1.00x the legacy rate in every case (lowest 1.02x in Site level 1 / rank 10, Hard Look level 2). |
 | Quick Search XP rate | Passed | Quick Search pays today's XP in today's time at every site level, so its XP per hour is today's and not above it. |
+| Pace | Passed | No pace earns more XP per hour than 3 s an action: a faster board is paid its share of the XP, and a slower one earns its full XP over more time. |
 | Evidence: XP rate by player | NotApplicable | Not a gate. The XP per hour of each simulated scavenger against today's; the gate judges the lower of the two. |
 | Evidence: rare supply | NotApplicable | Not a gate. How the board changes the rare items real scavenge sites give: Dig Deeper's finds roll the table with its rare entries weighted x3, and they replace searches that would mostly have rolled the common items. The plan caps the rolls, not what they roll; the owner decides whether the rare supply needs a cap of its own. |
 | Evidence: Treasure Seeker magnitudes | NotApplicable | Not a gate. What each proposed Treasure Seeker purchase adds to the skilled player's finds; the draft quotes it. The cap above holds for the whole line. |
@@ -127,15 +128,15 @@
 
 ## XP rate
 
-### Scavenging: XP per hour against the legacy loop (2.0 s per action legacy, 6.0 s per action new; unmeasured estimates)
+### Scavenging: XP per hour against the legacy loop (2.0 s per action legacy, 3.0 s per action new; unmeasured estimates)
 
 | Group | Variant | Legacy XP per site | Legacy actions per site | Legacy XP per hour | New XP per site | New actions per site | New XP per hour | Ratio | XP multiplier needed | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Site level 1 | rank 10, Hard Look level 2 | 576 | 1.0 | 64800 | 1322 | 6.0 | 72104 | 1.11 | - | Passed |
-| Site level 2 | rank 20, Hard Look level 3 | 620 | 1.0 | 69778 | 1349 | 6.0 | 73588 | 1.05 | - | Passed |
-| Site level 3 | rank 30, Hard Look level 4 | 664 | 1.0 | 74756 | 1434 | 6.0 | 78196 | 1.05 | - | Passed |
-| Site level 4 | rank 40, Hard Look level 5 | 709 | 1.0 | 79734 | 1480 | 6.0 | 80729 | 1.01 | - | Passed |
-| Site level 5 | rank 50, Hard Look level 5 | 709 | 1.0 | 79734 | 1485 | 6.0 | 80984 | 1.02 | - | Passed |
+| Site level 1 | rank 10, Hard Look level 2 | 576 | 1.0 | 64800 | 880 | 6.0 | 65965 | 1.02 | - | Passed |
+| Site level 2 | rank 20, Hard Look level 3 | 620 | 1.0 | 69778 | 964 | 6.0 | 72330 | 1.04 | - | Passed |
+| Site level 3 | rank 30, Hard Look level 4 | 664 | 1.0 | 74756 | 1043 | 6.0 | 78196 | 1.05 | - | Passed |
+| Site level 4 | rank 40, Hard Look level 5 | 709 | 1.0 | 79734 | 1126 | 6.0 | 84433 | 1.06 | - | Passed |
+| Site level 5 | rank 50, Hard Look level 5 | 709 | 1.0 | 79734 | 1129 | 6.0 | 84698 | 1.06 | - | Passed |
 
 ## Quick Search XP rate
 
@@ -149,17 +150,34 @@
 | 4 | 40 | 708.8 | 708.8 | 1.50 | 1.50 | 79734 | 79734 | 1.000 | Equal |
 | 5 | 50 | 708.8 | 708.8 | 1.50 | 1.50 | 79734 | 79734 | 1.000 | Equal |
 
+## Pace
+
+### Gathering XP per hour of a board at each pace, the game's pace share applied, with the time to reach the next site
+
+| Site level | Player | 1 s an action | 2 s an action | 3 s an action | 4 s an action | 4 s an action | Best / modelled |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Careless | 29318 | 50259 | 65965 | 58636 | 55549 | 1.000x |
+| 1 | Skilled | 30646 | 52536 | 68953 | 61292 | 58066 | 1.000x |
+| 2 | Careless | 32146 | 55108 | 72330 | 64293 | 60909 | 1.000x |
+| 2 | Skilled | 33829 | 57992 | 76114 | 67657 | 64096 | 1.000x |
+| 3 | Careless | 34754 | 59578 | 78196 | 69508 | 65850 | 1.000x |
+| 3 | Skilled | 37081 | 63567 | 83432 | 74162 | 70259 | 1.000x |
+| 4 | Careless | 37526 | 64330 | 84433 | 75052 | 71102 | 1.000x |
+| 4 | Skilled | 40181 | 68881 | 90407 | 80361 | 76132 | 1.000x |
+| 5 | Careless | 37644 | 64532 | 84698 | 75287 | 71325 | 1.000x |
+| 5 | Skilled | 40078 | 68705 | 90175 | 80156 | 75937 | 1.000x |
+
 ## Evidence: XP rate by player
 
 ### Gathering XP per hour of a board against today's search, by player
 
 | Site level | Gathering rank | Today's XP per hour | Careless XP per board | Careless XP per hour | Careless / today | Skilled XP per board | Skilled XP per hour | Skilled / today | Actions per board |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 10 | 64800 | 1322 | 72104 | 1.11x | 1382 | 75361 | 1.16x | 6.0 |
-| 2 | 20 | 69778 | 1349 | 73588 | 1.05x | 1420 | 77444 | 1.11x | 6.0 |
-| 3 | 30 | 74756 | 1434 | 78196 | 1.05x | 1530 | 83432 | 1.12x | 6.0 |
-| 4 | 40 | 79734 | 1480 | 80729 | 1.01x | 1585 | 86461 | 1.08x | 6.0 |
-| 5 | 50 | 79734 | 1485 | 80984 | 1.02x | 1581 | 86239 | 1.08x | 6.0 |
+| 1 | 10 | 64800 | 880 | 65965 | 1.02x | 919 | 68953 | 1.06x | 6.0 |
+| 2 | 20 | 69778 | 964 | 72330 | 1.04x | 1015 | 76114 | 1.09x | 6.0 |
+| 3 | 30 | 74756 | 1043 | 78196 | 1.05x | 1112 | 83432 | 1.12x | 6.0 |
+| 4 | 40 | 79734 | 1126 | 84433 | 1.06x | 1205 | 90407 | 1.13x | 6.0 |
+| 5 | 50 | 79734 | 1129 | 84698 | 1.06x | 1202 | 90175 | 1.13x | 6.0 |
 
 ## Evidence: rare supply
 
@@ -233,6 +251,6 @@
 
 - The skilled player is a one-step value-of-information player, not an optimal one, and real players are less skilled; the careless player marks the other end. The oracle bounds what any play could find. The study does not measure how real players play.
 - Yield counts loot-table rolls, not their value: a find from Dig Deeper is one roll like any other. Sites' extra loot tables (`LOOT_TABLE_n`), which roll once for every search that finds, and Creditfinder are not modelled. The rare-supply tables show what the rolls land on for real tables.
-- Gate 6 weighs the time a board adds (6.0 s an action, and 30.0 s to reach a site, both unmeasured) against the XP of its attempts, so the result is a starting value: it grows or shrinks with the real seconds. The game keeps the pace from below (each action after the first waits the action time), so a fast player earns about the modelled rate and no more; a slower one earns less.
+- Gate 6 weighs the time a board adds (3.0 s an action, and 30.0 s to reach a site, both unmeasured) against the XP of its attempts, so the result is a starting value: it grows or shrinks with the real seconds. The game holds the XP to the pace instead of the player (`SearchRules.PaceShare`), so a fast player earns less than the modelled rate per hour and a slower one less again; the Pace gate plays both.
 - Respawn, node density and contention are not modelled, so the study compares one site against one site, not sites per hour.
 - Perks other than the Treasure Seeker effects the Search board reads are not modelled. The client was not run.

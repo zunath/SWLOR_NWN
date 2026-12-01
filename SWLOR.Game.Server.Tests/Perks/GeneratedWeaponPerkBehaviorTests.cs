@@ -184,7 +184,7 @@ public class GeneratedWeaponPerkBehaviorTests
         combat.Should().Contain("High Noon +{adjustment}% critical damage");
         combat.Should().Contain("Next ranged ability +{currentTotal}% Critical Rate");
         combat.Should().Contain("Attack +{criticalRate}% Critical Rate");
-        combat.Should().Contain("new CriticalRateStackTrackerStatusEffect(");
+        combat.Should().Contain("_statusEffectApplication.CreateCriticalRateStackTracker(");
         combat.Should().Contain("new AttackCycleTrackerStatusEffect(");
         combat.Should().NotContain("new DeadeyeReloadStatusEffect(");
         combat.Should().NotContain("new LuckyChamberStatusEffect(");
@@ -220,7 +220,7 @@ public class GeneratedWeaponPerkBehaviorTests
             "DamageDealtAdjustmentStatusEffect.cs"));
         configuredDamageDealtStatus.Should().NotContain("Duelist",
             "the reusable damage-dealt status must not inherit any perk identity or metadata");
-        combat.Should().Contain("new LimitedHasteStatusEffect(");
+        combat.Should().Contain("_statusEffectApplication.CreateLimitedHaste(");
         combat.Should().NotContain("new ReloadTempoStatusEffect(");
         combat.Should().NotContain("new SnapRollStatusEffect(");
 
@@ -1178,7 +1178,7 @@ public class GeneratedWeaponPerkBehaviorTests
         var combatSource = CombatSource.Read();
         combatSource.Should().Contain("ApplyAutoAttackHamstringEffect(attacker, defender, skillType, CombatDamageType.Physical)");
         combatSource.Should().Contain("StatType.AutoAttackHamstringSkillType");
-        combatSource.Should().Contain("typeof(HamstringStatusEffect)");
+        combatSource.Should().Contain("_statusEffectApplication.GetStatusEffectType(StatusEffectKey.Hamstring)");
     }
 
     [Test]
@@ -1580,7 +1580,7 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("StatType.WardAbilityDefensePercentAdjustment");
         combatSource.Should().Contain("StatType.WardTargetPhysicalDefensePercentAdjustment");
         combatSource.Should().Contain("ApplyForceDamageTakenEffects(defender)");
-        combatSource.Should().Contain("new ForceWardingStatusEffect(forceDefense)");
+        combatSource.Should().Contain("_statusEffectApplication.CreateForceWarding(forceDefense)");
         combatSource.Should().Contain("StatType.GuardedHitPulseDMG");
         combatSource.Should().NotContain("GuardRetaliationDMGBonusSkillType");
         combatSource.Should().Contain("AbilityMatchesPerkCategoryStat(");
@@ -1747,7 +1747,7 @@ public class GeneratedWeaponPerkBehaviorTests
         infectionSource.Should().Contain("public int Stacks");
         infectionSource.Should().Contain("DamagePerStack * Math.Max(1, Stacks)");
         infectionSource.Should().Contain("EffectDamage(damageAmount, CombatDamageType.Poison.GetNWScriptDamageType())");
-        combatSource.Should().Contain("typeof(HemorrhageStatusEffect)");
+        combatSource.Should().Contain("StatusEffectKey.Hemorrhage");
         File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "StatusEffectDefinition", "LacerationStatusEffect.cs")).Should().BeFalse();
         File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "StatusEffectDefinition", "RupturedStatusEffect.cs")).Should().BeFalse();
         suppressionSource.Should().Contain("StatusEffectStackType.UnlimitedStacking");

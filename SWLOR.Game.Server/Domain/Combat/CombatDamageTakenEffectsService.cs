@@ -188,7 +188,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 defender,
                 defender,
-                new UnbreakableStatusEffect(defensePercent),
+                _statusEffectApplication.CreateUnbreakable(defensePercent),
                 duration);
         }
 
@@ -304,7 +304,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 guardRecipient,
                 guardRecipient,
-                new GuardianReflexesStatusEffect(guardChance),
+                _statusEffectApplication.CreateGuardianReflexes(guardChance),
                 duration);
 
             if (GetIsPC(guardRecipient))
@@ -399,7 +399,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (_statusEffectApplication.ApplyStatusEffect(
                     creature,
                     creature,
-                    new RangedDeflectionStatusEffect(deflection, statusEffectIcon),
+                    _statusEffectApplication.CreateRangedDeflection(deflection, statusEffectIcon),
                     duration))
             {
                 var source = _stat.GetStatTypeDeflectionSource(StatType.AbilityUsedRangedDeflection);

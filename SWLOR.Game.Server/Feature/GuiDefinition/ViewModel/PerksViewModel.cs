@@ -162,6 +162,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 if (value == -1)
                 {
                     IsPerkSelected = false;
+                    RefundText = BuildRefundText(0);
                 }
 
                 _selectedPerkIndex = value;
@@ -225,6 +226,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         }
 
         public string BuyText
+        {
+            get => Get<string>();
+            set => Set(value);
+        }
+
+        public string RefundText
         {
             get => Get<string>();
             set => Set(value);
@@ -327,6 +334,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             SearchText = string.Empty;
             SelectedSortOrderId = (int)PerkSortOrder.SkillLevelAscending;
             BuyText = "Buy Upgrade";
+            RefundText = BuildRefundText(0);
             SelectedPage = 1;
             IsPerkSelected = false;
             IsBuyEnabled = false;
@@ -656,6 +664,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 .Sum(x => x.Value.Price);
         }
 
+        private static string BuildRefundText(int refundAmount)
+        {
+            return refundAmount > 0
+                ? $"Refund ({refundAmount} SP)"
+                : "Refund";
+        }
+
         private static int GetRequiredSkillLevelSortOrder(PerkDetail detail, int rank)
         {
             rank = GetDisplayPerkRank(detail, rank);
@@ -967,6 +982,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             IsBuyEnabled = nextUpgrade != null &&
                            unallocatedSP >= nextUpgrade.Price &&
                            meetsRequirements;
+            RefundText = BuildRefundText(GetRefundAmount(detail, rank));
 
             SelectedDetails = selectedDetails;
             IsPerkSelected = true;
@@ -1351,6 +1367,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     BuyText = nextUpgrade != null
                         ? $"Buy Upgrade ({nextUpgrade.Price} SP)"
                         : "Buy Upgrade";
+                    RefundText = BuildRefundText(GetRefundAmount(detail, newRank));
                 });
         };
 
@@ -1371,8 +1388,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 var selectedPerk = _filteredPerks[SelectedPerkIndex];
                 var perkDetail = Perk.GetPerkDetails(selectedPerk);
                 var target = IsInMyPerksMode ? Player : GetAssociate(AssociateType.Henchman, Player);
+                var confirmBeast = IsInMyPerksMode ? null : DB.Get<Beast>(dbPlayer.ActiveBeastId);
+                var confirmRefundAmount = GetRefundAmount(
+                    perkDetail,
+                    GetCurrentPerkRank(dbPlayer, confirmBeast, selectedPerk));
 
-                if (Currency.GetCurrency(Player, CurrencyType.PerkRefundToken) <= 0)
+                if (selectedPerk != modalPerk || confirmRefundAmount != modalRefundAmount)
+                {
+                    // The rank changed while the prompt was open (e.g. skill decay), so the promised amount is stale.
+                    FloatingTextStringOnCreature("This perk's rank changed. Check the new refund value and try again.", Player, false);
+                    SelectPerkAt(SelectedPerkIndex);
+                }
+                else if (Currency.GetCurrency(Player, CurrencyType.PerkRefundToken) <= 0)
                 {
                     FloatingTextStringOnCreature($"You do not have any refund tokens.", Player, false);
                 }

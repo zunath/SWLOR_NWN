@@ -247,6 +247,27 @@ public class PerksWindowTests
         viewModel.Should().Contain("Refund Value: {GetRefundAmount(detail, rank)} SP");
         viewModel.Should().Contain("{reclaimer} will reclaim {modalRefundAmount} SP.");
         viewModel.Should().Contain("var refundAmount = GetRefundAmount(perkDetail, perkLevel);");
+        viewModel.Should().Contain("RefundText = BuildRefundText(GetRefundAmount(detail, rank));");
+        viewModel.Should().Contain("if (selectedPerk != modalPerk || confirmRefundAmount != modalRefundAmount)");
+
+        var definition = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot().FullName,
+            "SWLOR.Game.Server",
+            "Feature",
+            "GuiDefinition",
+            "PerksDefinition.cs"));
+        definition.Should().Contain(".BindText(model => model.RefundText)");
+    }
+
+    [TestCase(0, "Refund")]
+    [TestCase(9, "Refund (9 SP)")]
+    public void RefundButtonText_ShowsTheAmount(int refundAmount, string expected)
+    {
+        var text = (string)typeof(PerksViewModel)
+            .GetMethod("BuildRefundText", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, new object[] { refundAmount })!;
+
+        text.Should().Be(expected);
     }
 
     [TestCase(3, 2, 2)] // Legacy Force Leap rank.

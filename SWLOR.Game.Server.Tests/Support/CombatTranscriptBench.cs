@@ -305,6 +305,11 @@ public sealed class CombatTranscriptBench : IDisposable
             leaf.Describe = (label, member, args) => CombatForgetSteps.Describe(label, member, args, leaf.Format);
         leaf.Format = Format;
         _leaves[contract] = leaf;
+        // The key lookup and the typed creators answer from the real table and factory and stay out of the transcript, so it shows the calls it showed before they existed.
+        if (contract == typeof(IStatusEffectApplicationService))
+            leaf.ScriptFactory();
+        else if (contract == typeof(IStatusEffectService) || contract == typeof(IStatusEffectCatalogService))
+            leaf.ScriptKeys();
         return leaf;
     }
 

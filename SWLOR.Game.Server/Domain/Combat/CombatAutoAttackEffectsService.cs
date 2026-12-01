@@ -179,7 +179,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 defender,
-                typeof(HamstringStatusEffect),
+                _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Hamstring),
                 duration,
                 damageType);
         }
@@ -231,7 +231,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (statusEffectType == null)
                 return;
 
-            if (statusEffectType == typeof(InfectionStatusEffect))
+            if (statusEffectType == _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Infection))
             {
                 ApplyInfectionStack(attacker, defender, maximumStacks, durationSeconds);
             }
@@ -243,13 +243,13 @@ namespace SWLOR.Game.Server.Domain.Combat
             int maximumStacks,
             int durationSeconds)
         {
-            var existing = _statusEffect.GetStatusEffect(defender, typeof(InfectionStatusEffect), attacker) as InfectionStatusEffect;
+            var existing = _statusEffect.GetStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Infection), attacker) as IInfectionStatusEffect;
             if (existing == null)
             {
                 _statusEffectApplication.ApplyStatusEffect(
                     attacker,
                     defender,
-                    new InfectionStatusEffect(1),
+                    _statusEffectApplication.CreateInfection(1),
                     durationSeconds,
                     CombatDamageType.Poison);
                 return;
@@ -258,7 +258,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             existing.AddStack(maximumStacks);
             _statusEffectDuration.RefreshStatusEffectDuration(
                 defender,
-                typeof(InfectionStatusEffect),
+                _statusEffect.GetStatusEffectType(StatusEffectKey.Infection),
                 attacker,
                 durationSeconds,
                 sourceDamageType: CombatDamageType.Poison);
@@ -269,7 +269,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var fpRestore = _stat.GetStatAdjustment(attacker, StatType.AutoAttackSunderedTargetFPRestore);
             if (fpRestore <= 0 ||
                 !GetIsObjectValid(defender) ||
-                !_statusEffect.HasStatusEffect(defender, typeof(SunderStatusEffect)))
+                !_statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Sunder)))
             {
                 return;
             }

@@ -95,7 +95,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 defender,
                 defender,
-                new ForceWardingStatusEffect(forceDefense),
+                _statusEffectApplication.CreateForceWarding(forceDefense),
                 durationSeconds,
                 CombatDamageType.Force);
         }

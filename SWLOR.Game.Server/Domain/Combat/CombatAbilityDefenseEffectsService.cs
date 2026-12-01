@@ -5,7 +5,6 @@ using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.NWN.API.NWScript.Enum;
 using static SWLOR.Game.Server.Domain.Combat.CombatRules;
 
@@ -195,7 +194,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 activator,
                 activator,
-                new GuardingStepStatusEffect(evasion, defense, forceDefense),
+                _statusEffectApplication.CreateGuardingStep(evasion, defense, forceDefense),
                 duration);
         }
 
@@ -230,7 +229,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _statusEffectApplication.ApplyStatusEffect(
                     activator,
                     friendly,
-                    new SentinelGuardStatusEffect(attackDeflection, selfEnmity, deflectionStatType),
+                    _statusEffectApplication.CreateSentinelGuard(attackDeflection, selfEnmity, deflectionStatType),
                     duration);
             }
         }
@@ -282,7 +281,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 activator,
                 activator,
-                new EvasiveFootworkStatusEffect(evasionPercent),
+                _statusEffectApplication.CreateEvasiveFootwork(evasionPercent),
                 duration);
         }
 
@@ -316,7 +315,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (_statusEffectApplication.ApplyStatusEffect(
                     activator,
                     activator,
-                    new RangedDeflectionStatusEffect(deflection, statusEffectIcon),
+                    _statusEffectApplication.CreateRangedDeflection(deflection, statusEffectIcon),
                     duration))
             {
                 var source = _stat.GetStatTypeDeflectionSource(StatType.AbilityUsedRangedDeflection);

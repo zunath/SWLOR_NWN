@@ -185,8 +185,8 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
 
             _lastAttackActivity[creature] = Clock.UtcNow;
-            _statusEffect.RemoveStatusEffect(creature, typeof(OpeningAttackReadyStatusEffect), false);
-            _statusEffect.RemoveStatusEffect(creature, typeof(IdleSkillAbilityReadyStatusEffect), false);
+            _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.OpeningAttackReady), false);
+            _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.IdleSkillAbilityReady), false);
             TrackCombatActivity(creature);
             ScheduleIdleReadinessRefresh(creature);
         }
@@ -201,8 +201,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             // Keep cast attempts separate from landed combat activity. Opening-hit riders such as
             // Venatic Recovery must still observe the previous landed-combat timestamp.
             _lastHostileAbilityAttemptActivity[creature] = now;
-            _statusEffect.RemoveStatusEffect(creature, typeof(OpeningAttackReadyStatusEffect), false);
-            _statusEffect.RemoveStatusEffect(creature, typeof(IdleSkillAbilityReadyStatusEffect), false);
+            _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.OpeningAttackReady), false);
+            _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.IdleSkillAbilityReady), false);
             if (countAsCompletedOffensiveActivity)
             {
                 _lastCombatAbilityUse[creature] = now;
@@ -673,9 +673,9 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             var openingSeconds = _stat.GetStatAdjustment(creature, StatType.OpeningAutoAttackIdleSeconds);
             if (openingSeconds > 0 && elapsed >= openingSeconds &&
-                !_statusEffect.HasStatusEffect(creature, typeof(OpeningAttackReadyStatusEffect)))
+                !_statusEffect.HasStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.OpeningAttackReady)))
             {
-                _statusEffectApplication.ApplyStatusEffect(creature, creature, new OpeningAttackReadyStatusEffect(), -1);
+                _statusEffectApplication.ApplyStatusEffect(creature, creature, _statusEffectApplication.CreateStatusEffect(StatusEffectKey.OpeningAttackReady), -1);
                 if (GetIsPC(creature))
                     FloatingTextStringOnCreature(ColorToken.Combat("Opening Attack Ready"), creature, false);
             }
@@ -687,9 +687,9 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return idleSkill != SkillType.Invalid && idleSeconds > 0 && elapsed >= idleSeconds;
             });
             if (hasReadyIdleSkillChannel &&
-                !_statusEffect.HasStatusEffect(creature, typeof(IdleSkillAbilityReadyStatusEffect)))
+                !_statusEffect.HasStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.IdleSkillAbilityReady)))
             {
-                _statusEffectApplication.ApplyStatusEffect(creature, creature, new IdleSkillAbilityReadyStatusEffect(), -1);
+                _statusEffectApplication.ApplyStatusEffect(creature, creature, _statusEffectApplication.CreateStatusEffect(StatusEffectKey.IdleSkillAbilityReady), -1);
                 if (GetIsPC(creature))
                     FloatingTextStringOnCreature(ColorToken.Combat("Idle Skill Ability Ready"), creature, false);
             }

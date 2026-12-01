@@ -357,7 +357,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         AddItemProperty(DurationType.Permanent, ItemPropertyCustom(ItemPropertyType.DroidStat,
                             GetItemPropertySubType(property), GetItemPropertyCostTableValue(property)), controller);
                 Droid.SaveConstructedDroid(controller, new ConstructedDroid());
-                Droid.SpawnDroid(owner.Creature, controller);
+                DroidSpawn.SpawnDroid(owner.Creature, controller);
                 droid = Droid.GetDroid(owner.Creature);
                 ctx.Track(droid);
             });

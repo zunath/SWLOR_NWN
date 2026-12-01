@@ -24,47 +24,17 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// <summary>
     /// Player droids: the logic and state that used to be static in <c>Service.Droid</c>, moved here unchanged. The event
     /// handlers run on the container's instance; static callers reach it through <c>GameServices.Droid</c>. The droid event
-    /// handlers are on <see cref="DroidEventService"/> and the despawn and death code is on <see cref="DroidDespawnService"/>.
+    /// handlers are on <see cref="DroidEventService"/>, the despawn and death code is on <see cref="DroidDespawnService"/>, and
+    /// summoning is on <see cref="DroidSpawnService"/> and <see cref="DroidRestoreService"/>.
     /// </summary>
     public class DroidService : IDroidService
     {
-        private readonly IAIService _ai;
-        private readonly ICombatRecorderService _combatRecorder;
-        private readonly IDroidEquipmentDiagnosticsService _diagnostics;
         private readonly DroidControllerReader _reader = new();
-        private readonly IGuiService _gui;
         private readonly IItemService _item;
-        private readonly IPerkGrantedFeatService _perkGrantedFeat;
-        private readonly IPowerGloveEquipmentService _powerGloveEquipment;
-        private readonly IRaceService _race;
-        private readonly IResistanceService _resistance;
-        private readonly ICreatureStatService _stat;
-        private readonly ITwinPistolEquipmentService _twinPistolEquipment;
 
-        public DroidService(
-            IAIService ai,
-            ICombatRecorderService combatRecorder,
-            IDroidEquipmentDiagnosticsService diagnostics,
-            IGuiService gui,
-            IItemService item,
-            IPerkGrantedFeatService perkGrantedFeat,
-            IPowerGloveEquipmentService powerGloveEquipment,
-            IRaceService race,
-            IResistanceService resistance,
-            ICreatureStatService stat,
-            ITwinPistolEquipmentService twinPistolEquipment)
+        public DroidService(IItemService item)
         {
-            _ai = ai;
-            _combatRecorder = combatRecorder;
-            _diagnostics = diagnostics;
-            _gui = gui;
             _item = item;
-            _perkGrantedFeat = perkGrantedFeat;
-            _powerGloveEquipment = powerGloveEquipment;
-            _race = race;
-            _resistance = resistance;
-            _stat = stat;
-            _twinPistolEquipment = twinPistolEquipment;
         }
 
         private readonly Dictionary<DroidPersonalityType, IDroidPersonality> _droidPersonalities = new();
@@ -74,11 +44,11 @@ namespace SWLOR.Game.Server.Domain.Companions
         public const string DroidObjectVariable = "ACTIVE_DROID";
         public const string DroidControlItemVariable = DroidControllerReader.DroidControlItemVariable;
         private const string ConstructedDroidVariable = DroidControllerReader.ConstructedDroidVariable;
-        private const string DroidIsSpawning = "DROID_IS_SPAWNING";
-        private const string DroidItemId = "DROID_ITEM_ID";
+        public const string DroidIsSpawning = "DROID_IS_SPAWNING";
+        public const string DroidItemId = "DROID_ITEM_ID";
         // Keep undeliverable returns in the existing inventory payloads so item migrations still visit them.
-        private const string PendingItemReturnPrefix = "DROID_RETURN_ITEM:";
-        private const string PendingItemRestorePrefix = "DROID_RESTORE_ITEM:";
+        public const string PendingItemReturnPrefix = "DROID_RETURN_ITEM:";
+        public const string PendingItemRestorePrefix = "DROID_RESTORE_ITEM:";
         public const float RecastDelaySeconds = 1800f;
 
         public string GetInstructionDiscValidationError(uint user, uint item)
@@ -166,7 +136,11 @@ namespace SWLOR.Game.Server.Domain.Companions
             return _reader.GetControllerItem(droid);
         }
 
-        private string CanGiveItemToDroid(uint item)
+        /// <summary>
+        /// Why an item cannot be given to a droid, or an empty string when it can.
+        /// </summary>
+        /// <param name="item">The item to check.</param>
+        public string CanGiveItemToDroid(uint item)
         {
             if (GetHasInventory(item))
             {
@@ -471,315 +445,13 @@ namespace SWLOR.Game.Server.Domain.Companions
             return droid;
         }
 
-        /// <summary>
-        /// Spawns a droid NPC based on details found on the controller item.
-        /// </summary>
-        /// <param name="player">The player spawning the droid.</param>
-        /// <param name="controller">The controller item</param>
-        public void SpawnDroid(uint player, uint controller)
-        {
-            // Close AI programming if open.
-            if (_gui.IsWindowOpen(player, GuiWindowType.DroidAI))
-            {
-                _gui.CloseWindow(player, GuiWindowType.DroidAI, player);
-            }
-
-            var details = LoadDroidItemPropertyDetails(controller);
-
-            var droid = CreateObject(ObjectType.Creature, DroidResref, GetLocation(player), true);
-            SetLocalBool(droid, DroidIsSpawning, true);
-            var personality = _droidPersonalities[details.PersonalityType];
-
-            var skin = GetItemInSlot(InventorySlot.CreatureArmor, droid);
-
-            SetName(droid, string.IsNullOrWhiteSpace(details.CustomName)
-                ? "Droid"
-                : details.CustomName);
-
-            // Raw stats
-            CreaturePlugin.SetRawAbilityScore(droid, AbilityType.Might, details.MGT);
-            CreaturePlugin.SetRawAbilityScore(droid, AbilityType.Perception, details.PER);
-            CreaturePlugin.SetRawAbilityScore(droid, AbilityType.Vitality, details.VIT);
-            CreaturePlugin.SetRawAbilityScore(droid, AbilityType.Willpower, details.WIL);
-            CreaturePlugin.SetRawAbilityScore(droid, AbilityType.Agility, details.AGI);
-            CreaturePlugin.SetRawAbilityScore(droid, AbilityType.Social, details.SOC);
-            // Controller HP is the base contribution. Preserve the native Vitality
-            // bonus in the final skin budget used by spawning and equipment changes.
-            var maxHP = details.HP + GetAbilityModifier(AbilityType.Vitality, droid) * GetHitDice(droid);
-            _stat.SetNPCMaxHitPoints(droid, maxHP, true);
-            CreaturePlugin.SetBaseAC(droid, 10);
-            CreaturePlugin.SetBaseAttackBonus(droid, 1);
-
-            // Skin item properties
-            var levelIP = ItemPropertyCustom(ItemPropertyType.NPCLevel, -1, details.Level);
-            var hpIP = ItemPropertyCustom(ItemPropertyType.NPCHP, -1, maxHP);
-            var stmIP = ItemPropertyCustom(ItemPropertyType.Stamina, -1, details.STM);
-
-            BiowareXP2.IPSafeAddItemProperty(skin, levelIP, 0.0f, AddItemPropertyPolicy.ReplaceExisting, true, true);
-            BiowareXP2.IPSafeAddItemProperty(skin, hpIP, 0.0f, AddItemPropertyPolicy.ReplaceExisting, true, true);
-            BiowareXP2.IPSafeAddItemProperty(skin, stmIP, 0.0f, AddItemPropertyPolicy.ReplaceExisting, true, true);
-
-            foreach (var (resistance, value) in details.Resistances)
-            {
-                var resistanceIP = ItemPropertyCustom(
-                    ItemPropertyType.Resistance,
-                    (int)resistance,
-                    _resistance.EncodeItemPropertyCostTableValue(value));
-                BiowareXP2.IPSafeAddItemProperty(skin, resistanceIP, 0.0f, AddItemPropertyPolicy.ReplaceExisting, true, false);
-            }
-
-            // Skin skills
-            foreach (var (skill, level) in details.Skills)
-            {
-                var skillIP = ItemPropertyCustom(ItemPropertyType.NPCSkill, (int)skill, level);
-                BiowareXP2.IPSafeAddItemProperty(skin, skillIP, 0.0f, AddItemPropertyPolicy.ReplaceExisting,  true, false);
-            }
-
-            // Perks
-            foreach (var (perk, level) in details.Perks)
-            {
-                _perkGrantedFeat.SyncGrantedFeats(droid, perk, level, false);
-            }
-
-            _ai.SetAIProfile(droid, AIProfileType.DroidCompanion);
-
-            // Scripts
-            SetEventScript(droid, EventScript.Creature_OnBlockedByDoor, ScriptName.OnDroidBlocked);
-            SetEventScript(droid, EventScript.Creature_OnEndCombatRound, ScriptName.OnDroidRoundEnd);
-            SetEventScript(droid, EventScript.Creature_OnDialogue, ScriptName.OnDroidConversation);
-            SetEventScript(droid, EventScript.Creature_OnDamaged, ScriptName.OnDroidDamaged);
-            SetEventScript(droid, EventScript.Creature_OnDeath, ScriptName.OnDroidDeath);
-            SetEventScript(droid, EventScript.Creature_OnDisturbed, ScriptName.OnDroidDisturbed);
-            SetEventScript(droid, EventScript.Creature_OnHeartbeat, ScriptName.OnDroidHeartbeat);
-            SetEventScript(droid, EventScript.Creature_OnMeleeAttacked, ScriptName.OnDroidAttacked);
-            SetEventScript(droid, EventScript.Creature_OnRested, ScriptName.OnDroidRest);
-            SetEventScript(droid, EventScript.Creature_OnSpawnIn, ScriptName.OnDroidSpawn);
-            SetEventScript(droid, EventScript.Creature_OnSpellCastAt, ScriptName.OnDroidSpellCast);
-            SetEventScript(droid, EventScript.Creature_OnUserDefined, ScriptName.OnDroidUserDefined);
-
-            AssignCommand(droid, () => SpeakString(personality.GreetingPhrase()));
-
-            AddHenchman(player, droid);
-            SetLocalObject(player, DroidObjectVariable, droid);
-            SetLocalObject(player, DroidControlItemVariable, controller);
-            SetLocalObject(droid, DroidControlItemVariable, controller);
-
-            // Inventory / Equipment
-            var constructedDroid = LoadConstructedDroid(controller);
-            var savedInventory = constructedDroid.Inventory.ToArray();
-
-            foreach (var (slot, serialized) in constructedDroid.EquippedItems)
-            {
-                RestoreDroidItem(droid, constructedDroid, serialized, slot);
-            }
-
-            // Retry equipment before carried items so equipped gear does not consume repository space.
-            foreach (var (key, serialized) in savedInventory
-                         .Where(pair => pair.Key.StartsWith(PendingItemRestorePrefix, StringComparison.Ordinal))
-                         .OrderBy(pair => pair.Key.StartsWith(PendingItemRestorePrefix + (int)InventorySlot.Invalid + ":", StringComparison.Ordinal)))
-            {
-                var identity = key.Substring(PendingItemRestorePrefix.Length).Split(':', 2);
-                if (identity.Length != 2 || !int.TryParse(identity[0], out var slot) ||
-                    slot < (int)InventorySlot.Invalid || slot > (int)InventorySlot.Bolts)
-                    continue;
-
-                constructedDroid.Inventory.Remove(key);
-                RestoreDroidItem(droid, constructedDroid, serialized, (InventorySlot)slot, identity[1]);
-            }
-
-            foreach (var (id, serialized) in savedInventory.Where(pair => !pair.Key.StartsWith(PendingItemRestorePrefix, StringComparison.Ordinal)))
-            {
-                var deserialized = ObjectPlugin.Deserialize(serialized);
-                if(!GetIsObjectValid(deserialized))
-                    continue;
-
-                if (id.StartsWith(PendingItemReturnPrefix, StringComparison.Ordinal) ||
-                    !string.IsNullOrWhiteSpace(CanGiveItemToDroid(deserialized)))
-                {
-                    constructedDroid.Inventory.Remove(id);
-                    if (ItemPlugin.MoveTo(deserialized, player, true) &&
-                        (!GetIsObjectValid(deserialized) || GetItemPossessor(deserialized) == player))
-                    {
-                        SetDroppableFlag(deserialized, true);
-                    }
-                    else
-                    {
-                        var returnId = id.StartsWith(PendingItemReturnPrefix, StringComparison.Ordinal)
-                            ? id
-                            : PendingItemReturnPrefix + Guid.NewGuid();
-                        constructedDroid.Inventory[returnId] = serialized;
-                        DestroyObject(deserialized);
-                        SendMessageToPC(player, "Make room in your inventory and summon your droid again to recover its returned items.");
-                    }
-                    continue;
-                }
-
-                // The controller's key is authoritative for older serialized items.
-                RestoreDroidItem(droid, constructedDroid, serialized, InventorySlot.Invalid, id, deserialized);
-            }
-            SaveConstructedDroid(controller, constructedDroid);
-
-            // Appearance
-            var defaultDroid = _race.GetDefaultAppearance(RacialType.Droid, Gender.Male);
-
-            SetCreatureBodyPart(CreaturePart.Head,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.Head)
-                    ? constructedDroid.AppearanceParts[CreaturePart.Head]
-                    : defaultDroid.HeadId,
-                droid);
-
-            SetCreatureBodyPart(CreaturePart.Neck,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.Neck)
-                    ? constructedDroid.AppearanceParts[CreaturePart.Neck]
-                    : defaultDroid.NeckId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.Torso,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.Torso)
-                    ? constructedDroid.AppearanceParts[CreaturePart.Torso]
-                    : defaultDroid.TorsoId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.Pelvis,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.Pelvis)
-                    ? constructedDroid.AppearanceParts[CreaturePart.Pelvis]
-                    : defaultDroid.PelvisId,
-                droid);
-
-            SetCreatureBodyPart(CreaturePart.RightBicep,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.RightBicep)
-                    ? constructedDroid.AppearanceParts[CreaturePart.RightBicep]
-                    : defaultDroid.RightBicepId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.RightForearm,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.RightForearm)
-                    ? constructedDroid.AppearanceParts[CreaturePart.RightForearm]
-                    : defaultDroid.RightForearmId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.RightHand,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.RightHand)
-                    ? constructedDroid.AppearanceParts[CreaturePart.RightHand]
-                    : defaultDroid.RightHandId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.RightThigh,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.RightThigh)
-                    ? constructedDroid.AppearanceParts[CreaturePart.RightThigh]
-                    : defaultDroid.RightThighId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.RightShin,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.RightShin)
-                    ? constructedDroid.AppearanceParts[CreaturePart.RightShin]
-                    : defaultDroid.RightShinId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.RightFoot,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.RightFoot)
-                    ? constructedDroid.AppearanceParts[CreaturePart.RightFoot]
-                    : defaultDroid.RightFootId,
-                droid);
-
-            SetCreatureBodyPart(CreaturePart.LeftBicep,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.LeftBicep)
-                    ? constructedDroid.AppearanceParts[CreaturePart.LeftBicep]
-                    : defaultDroid.LeftBicepId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.LeftForearm,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.LeftForearm)
-                    ? constructedDroid.AppearanceParts[CreaturePart.LeftForearm]
-                    : defaultDroid.LeftForearmId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.LeftHand,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.LeftHand)
-                    ? constructedDroid.AppearanceParts[CreaturePart.LeftHand]
-                    : defaultDroid.LeftHandId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.LeftThigh,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.LeftThigh)
-                    ? constructedDroid.AppearanceParts[CreaturePart.LeftThigh]
-                    : defaultDroid.LeftThighId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.LeftShin,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.LeftShin)
-                    ? constructedDroid.AppearanceParts[CreaturePart.LeftShin]
-                    : defaultDroid.LeftShinId,
-                droid);
-            SetCreatureBodyPart(CreaturePart.LeftFoot,
-                constructedDroid.AppearanceParts.ContainsKey(CreaturePart.LeftFoot)
-                    ? constructedDroid.AppearanceParts[CreaturePart.LeftFoot]
-                    : defaultDroid.LeftFootId,
-                droid);
-
-            TintMapOverrideLocals.RestoreDroidOverrides(droid, constructedDroid.TintOverrides);
-
-            if (constructedDroid.PortraitId == -1)
-            {
-                constructedDroid.PortraitId = GetPortraitId(droid);
-                SaveConstructedDroid(controller, constructedDroid);
-            }
-            else
-            {
-                SetPortraitId(droid, constructedDroid.PortraitId);
-            }
-
-            if (constructedDroid.SoundSetId == -1)
-            {
-                constructedDroid.SoundSetId = GetSoundset(droid);
-                SaveConstructedDroid(controller, constructedDroid);
-            }
-            else
-            {
-                SetSoundset(droid, constructedDroid.SoundSetId);
-            }
-
-            // Ensure the spawn script gets called as it normally gets skipped
-            // because it doesn't exist at the time of the droid being created.
-            ExecuteScript(GetEventScript(droid, EventScript.Creature_OnSpawnIn), droid);
-
-            // Generated off hands are never saved; rebuild them from the restored Power Glove or Twin Pistols item.
-            _powerGloveEquipment.EnsurePair(droid);
-            _twinPistolEquipment.EnsurePair(droid);
-
-            DeleteLocalBool(droid, DroidIsSpawning);
-            _diagnostics.RememberHands(droid);
-            SaveItemSnapshot(droid);
-            AssignCommand(GetModule(), () =>
-            {
-                DelayCommand(4f, () =>
-                {
-                    using var recorderAttribution = _combatRecorder.BeginSetupAttribution(droid);
-                    ApplyEffectToObject(DurationType.Instant, EffectHeal(GetMaxHitPoints(droid)), droid);
-                });
-            });
-        }
-
         public string GetPendingItemRestoreKey(InventorySlot slot, string id) => PendingItemRestorePrefix + (int)slot + ":" + id;
 
-        private void RestoreDroidItem(uint droid, ConstructedDroid constructedDroid, string serialized,
-            InventorySlot slot, string id = null, uint item = OBJECT_INVALID)
-        {
-            if (!GetIsObjectValid(item))
-                item = ObjectPlugin.Deserialize(serialized);
-
-            id ??= GetIsObjectValid(item) ? GetDroidItemId(item) : Guid.NewGuid().ToString();
-            var retryKey = GetPendingItemRestoreKey(slot, id);
-            if (GetIsObjectValid(item))
-                SetLocalString(item, DroidItemId, id);
-
-            if (!GetIsObjectValid(item) || !ObjectPlugin.AcquireItem(droid, item) ||
-                (GetIsObjectValid(item) && GetItemPossessor(item, true) != droid))
-            {
-                constructedDroid.Inventory.Remove(id);
-                constructedDroid.Inventory[retryKey] = GetIsObjectValid(item) ? ObjectPlugin.Serialize(item) : serialized;
-                if (GetIsObjectValid(item))
-                    DestroyObject(item);
-                SendMessageToPC(GetMaster(droid), "Some droid items could not be restored. They remain saved and will be retried on the next summon.");
-                return;
-            }
-
-            constructedDroid.Inventory.Remove(retryKey);
-            SetDroppableFlag(item, false);
-            if (slot != InventorySlot.Invalid && GetIsObjectValid(item) && !GetIsObjectValid(GetItemInSlot(slot, droid)))
-                CreaturePlugin.RunEquip(droid, item, slot);
-        }
-
-        private string GetDroidItemId(uint item)
+        /// <summary>
+        /// The id a droid item is saved under on the controller; assigns one when the item has none.
+        /// </summary>
+        /// <param name="item">The item.</param>
+        public string GetDroidItemId(uint item)
         {
             if (string.IsNullOrWhiteSpace(GetLocalString(item, DroidItemId)))
             {

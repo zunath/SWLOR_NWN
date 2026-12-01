@@ -42,6 +42,8 @@ public static class MimicryBeastDroidSource
             "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
             "SWLOR.Game.Server/Domain/Companions/DroidEventService.cs",
             "SWLOR.Game.Server/Domain/Companions/DroidDespawnService.cs",
+            "SWLOR.Game.Server/Domain/Companions/DroidSpawnService.cs",
+            "SWLOR.Game.Server/Domain/Companions/DroidRestoreService.cs",
         },
     };
 
@@ -50,7 +52,7 @@ public static class MimicryBeastDroidSource
     {
         [Mimicry] = new HashSet<string>(StringComparer.Ordinal) { "IMimicryService", "IMimicryLoadoutService", "IMimicryWitnessService" },
         [Beast] = new HashSet<string>(StringComparer.Ordinal) { "IBeastMasteryService", "IBeastSpawnService", "IBeastEventService", "IBeastIncubationService" },
-        [Droid] = new HashSet<string>(StringComparer.Ordinal) { "IDroidService", "IDroidEventService", "IDroidDespawnService" },
+        [Droid] = new HashSet<string>(StringComparer.Ordinal) { "IDroidService", "IDroidEventService", "IDroidDespawnService", "IDroidSpawnService", "IDroidRestoreService" },
     };
 
     private static readonly Dictionary<string, PartSourceFiles> Sources = Files.ToDictionary(

@@ -112,7 +112,6 @@ SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData | 7
 SWLOR.Game.Server.Feature.PistolBaseItemCompatibility | 1
 SWLOR.Game.Server.Feature.PlayerStatusWindow | 1
 SWLOR.Game.Server.Feature.PropertyLayoutDefinition.BankLayoutDefinition | 1
-SWLOR.Game.Server.Feature.QuestDefinition.BeastStableQuestDefinition | 1
 SWLOR.Game.Server.Feature.QuestDefinition.CapstoneProofDefinitions | 1
 SWLOR.Game.Server.Feature.StandardItemConfigurations | 1
 SWLOR.Game.Server.Feature.StatusEffectDefinition.EmbattledStatusEffect | 1

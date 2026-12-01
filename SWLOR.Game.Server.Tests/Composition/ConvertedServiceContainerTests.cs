@@ -167,6 +167,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "ICombatLeash", "ICompanionTargetQuery" })
             // The status effect split: the resistance reads the status effects own, which Combat answers.
             .Concat(new[] { "IStatusResistance" })
+            // The status effect keys: the key table and the typed creators the content implements, which the status services read.
+            .Concat(new[] { "IStatusEffectKeyTable", "IStatusEffectFactory" })
             // The recorder split: the state and queue of a recording, a store with no services.
             .Concat(new[] { "ICombatRecordSession" })
             // The player name split: the display name read Foundation owns, which the name service answers, and the stale portrait tell refusal Character owns, which the chat portrait service answers.
@@ -179,6 +181,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IHologramQuery" })
             // The combat split: the state owner list the cleanup walks, the same instances as the twelve services behind it.
             .Concat(new[] { "ICombatCreatureStateOwner" })
+            // The logic-to-content split: the capstone proofs Quests reads, which the quest content answers.
+            .Concat(new[] { "ICapstoneProofCatalog" })
             .ToArray();
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);

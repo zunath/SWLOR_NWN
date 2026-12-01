@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Domain.Creatures;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Quests;
@@ -15,21 +16,14 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
     {
         private readonly QuestBuilder _builder = new();
 
-        internal const string StableTrialOneQuestId = "stablemaster_trial_1";
-        internal const string StableTrialTwoQuestId = "stablemaster_trial_2";
+        internal const string StableTrialOneQuestId = BeastStableQuestIds.StableTrialOneQuestId;
+        internal const string StableTrialTwoQuestId = BeastStableQuestIds.StableTrialTwoQuestId;
 
         /// <summary>DNA extracted from a beast of level 40 or higher.</summary>
         internal const string DnaLevel40Objective = "stablemaster_dna_40";
 
         /// <summary>DNA extracted from a beast of level 45 or higher.</summary>
         internal const string DnaLevel45Objective = "stablemaster_dna_45";
-
-        /// <summary>Every quest whose completion adds one stable slot.</summary>
-        internal static IReadOnlyList<string> StableSlotQuestIds { get; } = new[]
-        {
-            StableTrialOneQuestId,
-            StableTrialTwoQuestId,
-        };
 
         public Dictionary<string, QuestDetail> BuildQuests()
         {

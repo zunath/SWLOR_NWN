@@ -96,6 +96,7 @@ public sealed class RifleSuppressionFeedbackTests
         combat.Should().Contain("existing[0].DamageAdjustmentPercent == desired.Value");
         combat.Should().Contain("continue;");
         combat.Should().NotContain("new ContainmentNetStatusEffect(adjustment)");
+        combat.Should().NotContain("CreateContainmentNet(adjustment)");
         combat.Should().Contain("int evasionPenaltyAdjustment = 0");
         combat.Should().Contain("_stat.GetStatAdjustment(", "the parts read stats through the injected stat service");
         combat.Should().NotContain("OfType<KillBoxStatusEffect>()");

@@ -108,6 +108,8 @@ public static class ForgeStyles
         _ => StatusEffectKey.Invalid
     };
 
+    private static Type StatusEffectTypeOf(ForgeStyle style) => StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style));
+
     public static bool IsOwned(uint player, ForgeStyle style) =>
         style != ForgeStyle.None && Perk.GetPerkLevel(player, PerkOf(style)) > 0;
 
@@ -116,7 +118,7 @@ public static class ForgeStyles
 
     /// <summary>The active style, or <see cref="ForgeStyle.None"/>.</summary>
     public static ForgeStyle Active(uint player) =>
-        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)), player));
+        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffectTypeOf(style), player));
 
     /// <summary>
     /// Makes <paramref name="style"/> the only active style and records it as the crafter's selection. A style the player does not own,
@@ -129,8 +131,8 @@ public static class ForgeStyles
 
         Remove(player, All.Where(other => other != style));
 
-        if (style != ForgeStyle.None && !StatusEffect.HasEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)), player))
-            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)), player, player);
+        if (style != ForgeStyle.None && !StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
+            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffectTypeOf(style), player, player);
 
         CraftStyleEffects.Record(player, Skill, PerkOf(style));
     }
@@ -149,8 +151,8 @@ public static class ForgeStyles
     {
         foreach (var style in styles.ToList())
         {
-            if (StatusEffect.HasEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)), player))
-                StatusEffect.RemoveStatusEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)), player);
+            if (StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
+                StatusEffect.RemoveStatusEffect(StatusEffectTypeOf(style), player);
         }
     }
 }

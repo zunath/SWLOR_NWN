@@ -28,6 +28,7 @@ SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature.Us
 SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Domain/Combat/CombatDamageTakenService.cs -> Feature/AbilityDefinition | 1
+SWLOR.Game.Server/Domain/Combat/CombatRecordHitPointReads.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Combat/CombatRecorderService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/MeleeTechniqueService.cs -> Feature.UsePerkFeat | 1
@@ -58,7 +59,6 @@ SWLOR.Game.Server/Native/AttackRollDefense.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/AttackRollFeedback.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/AttackRollSettlement.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/AttackRollSettlement.cs -> Feature/StatusEffectDefinition | 1
-SWLOR.Game.Server/Native/CombatRecorderEffectHooks.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Native/GetDamageRoll.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/LegacyItemProperties.cs -> Feature/MigrationDefinition | 1
 SWLOR.Game.Server/Native/PairedRangedAttackCycle.cs -> Feature.UsePerkFeat | 1

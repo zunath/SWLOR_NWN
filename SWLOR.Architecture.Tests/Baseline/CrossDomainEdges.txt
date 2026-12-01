@@ -413,9 +413,8 @@ Feature/ItemDefinition -> Feature/GuiDefinition | 2
 Domain/Items -> Domain/World | 1
 Feature/ItemDefinition -> Domain/World | 3
 
-# Platform -> Abilities (2 edges)
+# Platform -> Abilities (1 edge)
 Platform/Native -> Domain/Abilities | 2
-Platform/Native -> Feature/AbilityDefinition | 1
 
 # Platform -> Character (3 edges)
 Platform/Native -> Domain/Character | 31

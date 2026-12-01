@@ -73,12 +73,13 @@ internal static class SavedCharacterFile
     private static readonly Type NodeType = Document.GetNestedType("Node", BindingFlags.NonPublic)!;
 
     /// <summary>A character with no class, items or quickbar, holding the given migration checkpoint (0 for none).</summary>
-    public static byte[] Create(int fileVersion, string id = "unit-test-character")
+    public static byte[] Create(int fileVersion, string id = "unit-test-character", int race = 0)
     {
         var root = Activator.CreateInstance(NodeType, true)!;
         var fields = (System.Collections.IList)NodeType.GetField("Fields")!.GetValue(root)!;
         fields.Add(Text("UUID", id));
         fields.Add(Field(0, "IsDM", BitConverter.GetBytes(0)));
+        fields.Add(Field(0, "Race", BitConverter.GetBytes(race)));
         fields.Add(Field(15, "ClassList"));
         fields.Add(Field(15, "Equip_ItemList"));
         fields.Add(Field(15, "ItemList"));

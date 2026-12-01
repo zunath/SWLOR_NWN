@@ -362,6 +362,9 @@ namespace SWLOR.Game.Server.Feature
                 case RacialType.Ewok:
                     languages.Add(SkillType.Ewokese);
                     break;
+                case RacialType.Echani:
+                    languages.Add(SkillType.Echani);
+                    break;
             }
 
             foreach (var language in languages)

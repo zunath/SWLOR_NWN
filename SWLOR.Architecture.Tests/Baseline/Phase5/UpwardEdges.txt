@@ -86,7 +86,6 @@ SWLOR.Game.Server/Native/AttackRollSettlement.cs: Platform -> Character | 1
 SWLOR.Game.Server/Native/AttackRollSettlement.cs: Platform -> Combat | 1
 SWLOR.Game.Server/Native/AttackRollSettlement.cs: Platform -> Foundation | 1
 SWLOR.Game.Server/Native/AttackSwing.cs: Platform -> Foundation | 1
-SWLOR.Game.Server/Native/CombatRecorderEffectHooks.cs: Platform -> Combat | 1
 SWLOR.Game.Server/Native/DamageRollCreature.cs: Platform -> Combat | 1
 SWLOR.Game.Server/Native/DamageRollCreature.cs: Platform -> Foundation | 1
 SWLOR.Game.Server/Native/DamageRollHitEffects.cs: Platform -> Combat | 3

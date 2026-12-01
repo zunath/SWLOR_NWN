@@ -47,6 +47,16 @@
       "pattern": "SWLOR.Game.Server/Domain/Items/PlayerEquipmentStorage.cs",
       "area": "Engine-only code",
       "reason": "Native inventory repository code (CNWSItem and CItemRepository calls) that only a running server reaches; the in-engine tests TwinPistolEquipment, PowerGlovePair and PlayerItemMigration cover it. It moved here from Feature in P5-2j."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatRecordDamageEffectHooksService.cs",
+      "area": "Engine-only code",
+      "reason": "The damage and heal hook bodies of the combat recorder (CNWSObject and CGameEffect reads around the engine function) that only a running server reaches; the in-engine test CombatRecorderEngineTests covers them. They moved here from NativeSinks in P5-16b5."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatRecordHitPointReads.cs",
+      "area": "Engine-only code",
+      "reason": "Hit point and temporary hit point pool reads from the native effect list (NWNXUtils and CNWSObject calls) that only a running server reaches; the in-engine tests CombatRecorderEngineTests and TemporaryHitPointCapEngineTests cover them. They moved here from Native in P5-16b5."
     }
   ],
   "excludes": [

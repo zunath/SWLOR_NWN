@@ -15,7 +15,6 @@
 
 SWLOR.Game.Server.NativeSinks.ChatPortraitSpeakersSink | 13
 SWLOR.Game.Server.NativeSinks.ClientJsonUtf8GuardSink | 225
-SWLOR.Game.Server.NativeSinks.CombatRecorderEffectHooksSink | 144
 SWLOR.Game.Server.NativeSinks.LegacyItemPropertiesSink | 146
 SWLOR.Game.Server.NativeSinks.NeckAppearanceSerializationSink | 44
 SWLOR.Game.Server.NativeSinks.OnAIActionAttackObjectSink | 879

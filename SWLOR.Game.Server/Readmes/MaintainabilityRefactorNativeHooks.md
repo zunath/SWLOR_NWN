@@ -385,7 +385,7 @@ Every difference the token comparison may report, by PR. Anything else is a defe
 - **New tests.** b1: the reader's own tests (a member is found in each of its possible homes; each rewrite is shown). b2: the set is built from
   the container, a new set per container, bound after the container and before any handler is registered, unbound on dispose. b13: the guard and
   its fixture (a working member fails it). Each part with a pure static member keeps its existing tests.
-- **Coverage.** Under D12 the moved files count in `Native hooks`; each PR runs `check_coverage.py` and records the `Native hooks`, `Native` and
+- **Coverage.** Under D12 the moved files count in `Engine-only code`; each PR runs `check_coverage.py` and records the `Engine-only code`, `Native` and
   `NativeSinks` figures. No `Domain/` floor changes.
 
 **Per PR** (build once with `-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly`, then `dotnet test <project> --no-build --filter`):

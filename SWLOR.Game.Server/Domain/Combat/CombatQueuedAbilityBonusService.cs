@@ -56,7 +56,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return 0;
 
             _combatActivity.TrackCombatActivity(attacker);
-            _statusEffect.RemoveStatusEffect(attacker, typeof(OpeningAttackReadyStatusEffect), false);
+            _statusEffect.RemoveStatusEffect(attacker, _statusEffect.GetStatusEffectType(StatusEffectKey.OpeningAttackReady), false);
 
             var damageBonus = _stat.GetStatAdjustment(attacker, StatType.OpeningAutoAttackDamageBonus);
             if (damageBonus != 0)

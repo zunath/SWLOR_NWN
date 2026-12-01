@@ -143,7 +143,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var applied = _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 defender,
-                new SuppressionStatusEffect(adjustedEvasionPenaltyPercent),
+                _statusEffectApplication.CreateSuppression(adjustedEvasionPenaltyPercent),
                 durationSeconds,
                 damageType);
 
@@ -158,9 +158,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (!GetIsObjectValid(target))
                 return 0;
 
+            var suppression = _statusEffect.GetStatusEffectType(StatusEffectKey.Suppression);
             return _statusEffect.GetCreatureStatusEffects(target)
                 .GetAllEffects()
-                .OfType<SuppressionStatusEffect>()
+                .Where(suppression.IsInstanceOfType)
                 .Count(effect => !GetIsObjectValid(source) || effect.Source == source);
         }
 
@@ -179,14 +180,17 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             try
             {
+                var containmentNet = _statusEffect.GetStatusEffectType(StatusEffectKey.ContainmentNet);
+                var suppression = _statusEffect.GetStatusEffectType(StatusEffectKey.Suppression);
                 var allEffects = _statusEffect.GetCreatureStatusEffects(target)
                     .GetAllEffects()
                     .ToList();
                 var existingEffects = allEffects
-                    .OfType<ContainmentNetStatusEffect>()
+                    .Where(containmentNet.IsInstanceOfType)
+                    .Cast<IContainmentNetStatusEffect>()
                     .ToList();
                 var suppressionEffects = allEffects
-                    .OfType<SuppressionStatusEffect>()
+                    .Where(suppression.IsInstanceOfType)
                     .ToList();
                 var sources = suppressionEffects
                     .Select(effect => effect.Source)
@@ -196,19 +200,19 @@ namespace SWLOR.Game.Server.Domain.Combat
                     .OrderBy(source => source)
                     .ToList();
 
-                var remainingPenaltyPercent = ContainmentNetStatusEffect.MaximumDamagePenaltyPercent;
+                var remainingPenaltyPercent = ContainmentNetRules.MaximumDamagePenaltyPercent;
                 var desiredAdjustments = new Dictionary<uint, int>();
                 foreach (var source in sources)
                 {
                     var requiredStacks = _stat.GetStatAdjustment(source, StatType.SuppressionStackDamageDealtRequiredStacks);
                     var adjustment = _stat.GetStatAdjustment(source, StatType.SuppressionStackDamageDealtPercentAdjustment);
-                    if (!ContainmentNetStatusEffect.ShouldRemainActive(
+                    if (!ContainmentNetRules.ShouldRemainActive(
                             suppressionEffects.Count(effect => effect.Source == source),
                             requiredStacks,
                             adjustment))
                         continue;
 
-                    var desiredAdjustment = ContainmentNetStatusEffect.GetCappedDamageAdjustment(
+                    var desiredAdjustment = ContainmentNetRules.GetCappedDamageAdjustment(
                         adjustment,
                         remainingPenaltyPercent);
                     desiredAdjustments[source] = desiredAdjustment;
@@ -219,7 +223,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var hadInvalidSource = existingEffects.Any(effect => !GetIsObjectValid(effect.Source));
                 if (hadInvalidSource)
                 {
-                    _statusEffect.RemoveStatusEffect(target, typeof(ContainmentNetStatusEffect), false);
+                    _statusEffect.RemoveStatusEffect(target, containmentNet, false);
                     existingEffects.Clear();
                 }
 
@@ -234,7 +238,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     {
                         _statusEffect.RemoveStatusEffect(
                             target,
-                            typeof(ContainmentNetStatusEffect),
+                            containmentNet,
                             existing.Key,
                             false);
                     }
@@ -252,7 +256,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     _statusEffectApplication.ApplyStatusEffect(
                         desired.Key,
                         target,
-                        new ContainmentNetStatusEffect(desired.Value),
+                        _statusEffectApplication.CreateContainmentNet(desired.Value),
                         -1f);
                 }
             }
@@ -339,9 +343,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             uint defender,
             HashSet<string> suppressionEffectIds)
         {
+            var suppression = _statusEffect.GetStatusEffectType(StatusEffectKey.Suppression);
             return _statusEffect.GetCreatureStatusEffects(defender)
                 .GetAllEffects()
-                .OfType<SuppressionStatusEffect>()
+                .Where(suppression.IsInstanceOfType)
                 .Any(effect => effect.Source == attacker && suppressionEffectIds.Contains(effect.Id));
         }
 
@@ -363,7 +368,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 }
 
                 if (GetIsObjectValid(attacker))
-                    _statusEffect.RemoveStatusEffect(attacker, typeof(OverwatchStatusEffect), false);
+                    _statusEffect.RemoveStatusEffect(attacker, _statusEffect.GetStatusEffectType(StatusEffectKey.Overwatch), false);
                 return;
             }
 
@@ -385,7 +390,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     latestExpiration = pending.Expiration;
             }
 
-            _statusEffect.RemoveStatusEffect(attacker, typeof(OverwatchStatusEffect), false);
+            _statusEffect.RemoveStatusEffect(attacker, _statusEffect.GetStatusEffectType(StatusEffectKey.Overwatch), false);
             if (latestExpiration == DateTime.MinValue)
                 return;
 
@@ -395,15 +400,16 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 attacker,
-                new OverwatchStatusEffect(),
+                _statusEffectApplication.CreateStatusEffect(StatusEffectKey.Overwatch),
                 durationSeconds);
         }
 
         public void TrackSuppressionAbilityUse(uint activator, DateTime usedAt)
         {
+            var suppression = _statusEffect.GetStatusEffectType(StatusEffectKey.Suppression);
             var suppressionGroups = _statusEffect.GetCreatureStatusEffects(activator)
                 .GetAllEffects()
-                .OfType<SuppressionStatusEffect>()
+                .Where(suppression.IsInstanceOfType)
                 .Where(effect => GetIsObjectValid(effect.Source))
                 .GroupBy(effect => effect.Source);
 

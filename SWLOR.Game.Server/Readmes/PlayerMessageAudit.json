@@ -491,21 +491,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatRepeatedTargetService.cs",
-    "Line": 209,
+    "Line": 231,
     "Member": "ApplyRangedRepeatedTargetDamageModifier",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\n                    ColorToken.Combat($\"Sustained Fire {state.Stacks}/{maxStacks} (+{stackBonus} DMG)\"),\n                    attacker,\n                    false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatRepeatedTargetService.cs",
-    "Line": 317,
+    "Line": 339,
     "Member": "ConsumeSameTargetPressureWeaponAbilityDamageBonus",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat($\"Spotter's Rhythm (+{bonus} DMG)\"), attacker, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatRepeatedTargetService.cs",
-    "Line": 349,
+    "Line": 371,
     "Member": "ReadySameTargetPressure",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(\"Spotter's Rhythm\"), attacker, false)"
@@ -526,14 +526,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatSuppressionService.cs",
-    "Line": 306,
+    "Line": 310,
     "Member": "ConsumeSuppressionRangedAttackAccuracyAdjustment",
     "Delivery": "Testing only",
     "Call": "_playerFeedback.SendDiagnosticToPlayer(attacker, ColorToken.Combat($\"Overwatch: +{adjustment}% Accuracy.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatSuppressionService.cs",
-    "Line": 307,
+    "Line": 311,
     "Member": "ConsumeSuppressionRangedAttackAccuracyAdjustment",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(\"Overwatch\"), attacker, false)"

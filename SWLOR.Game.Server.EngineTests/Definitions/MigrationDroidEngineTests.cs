@@ -77,7 +77,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         SerializedCPU = ObjectPlugin.Serialize(cpu)
                     });
                     expected = Droid.LoadDroidItemPropertyDetails(controller);
-                    Droid.SpawnDroid(owner, controller);
+                    DroidSpawn.SpawnDroid(owner, controller);
                     droid = Droid.GetDroid(owner);
                     ctx.Track(droid);
                 });
@@ -116,7 +116,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                             GetItemPropertySubType(property), GetItemPropertyCostTableValue(property)), controller);
                 AddItemProperty(DurationType.Permanent, ItemPropertyCustom(ItemPropertyType.DroidStat, (int)DroidStatSubType.VIT, 14), controller);
                 Droid.SaveConstructedDroid(controller, new ConstructedDroid());
-                Droid.SpawnDroid(owner, controller);
+                DroidSpawn.SpawnDroid(owner, controller);
                 droid = Droid.GetDroid(owner);
                 ctx.Track(droid);
             });

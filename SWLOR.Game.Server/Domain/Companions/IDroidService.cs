@@ -4,9 +4,9 @@ using SWLOR.NWN.API.NWScript.Enum;
 namespace SWLOR.Game.Server.Domain.Companions
 {
     /// <summary>
-    /// Player droids: spawning and despawning from the controller item, the saved equipment and inventory snapshot,
-    /// the controller-backed droid data, and the droid's event handlers. Static callers reach the container's instance
-    /// through <c>GameServices.Droid</c>; the event handlers are on <see cref="DroidService"/>, <see cref="DroidEventService"/> and <see cref="DroidDespawnService"/>.
+    /// Player droids: the saved equipment and inventory snapshot and the controller-backed droid data. Static callers reach the
+    /// container's instance through <c>GameServices.Droid</c>; summoning is on <see cref="DroidSpawnService"/> and <see cref="DroidRestoreService"/>,
+    /// the event handlers are on <see cref="DroidEventService"/> and the despawn and death code is on <see cref="DroidDespawnService"/>.
     /// </summary>
     public interface IDroidService
     {
@@ -97,13 +97,6 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// <returns>The droid object or OBJECT_INVALID.</returns>
         uint GetDroid(uint player);
 
-        /// <summary>
-        /// Spawns a droid NPC based on details found on the controller item.
-        /// </summary>
-        /// <param name="player">The player spawning the droid.</param>
-        /// <param name="controller">The controller item</param>
-        void SpawnDroid(uint player, uint controller);
-
         /// <summary>The controller inventory key a droid item waits under until it can be restored into a slot.</summary>
         string GetPendingItemRestoreKey(InventorySlot slot, string id);
 
@@ -155,5 +148,17 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// <param name="droid">The droid holding the items.</param>
         /// <param name="player">The owner.</param>
         void ReturnRejectedItems(uint droid, uint player);
+
+        /// <summary>
+        /// Why an item cannot be given to a droid, or an empty string when it can.
+        /// </summary>
+        /// <param name="item">The item to check.</param>
+        string CanGiveItemToDroid(uint item);
+
+        /// <summary>
+        /// The id a droid item is saved under on the controller; assigns one when the item has none.
+        /// </summary>
+        /// <param name="item">The item.</param>
+        string GetDroidItemId(uint item);
     }
 }

@@ -6,6 +6,7 @@ using NUnit.Framework;
 using SWLOR.Game.Contracts;
 using SWLOR.Game.NativeHooks;
 using SWLOR.Game.Server.Composition;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.NativeSinks;
 
 namespace SWLOR.Game.Server.Tests.Native;
@@ -181,6 +182,40 @@ public class NativeSinkBindingTests
             fromContainer.Should().BeOfType(pair.Sink, pair.HookFile);
             typeof(NativeSinkSet).GetProperty(pair.HookFile)!.GetValue(set).Should().BeSameAs(fromContainer,
                 $"{pair.HookFile} of the set is the container's sink, not a second one");
+        }
+    }
+
+    /// <summary>The sinks that keep state, and the hook class of <c>Native/</c> each takes through its constructor.</summary>
+    private static readonly (Type Sink, Type Hook)[] HookClasses =
+    [
+        (typeof(VitalityHitPointsSink), typeof(VitalityHitPointsHook)),
+        (typeof(StaleDriveAfterJumpSink), typeof(StaleDriveAfterJumpHook)),
+        (typeof(PlayerSlotAssignmentSink), typeof(PlayerSlotAssignmentHook)),
+    ];
+
+    [Test]
+    public void The_sinks_that_keep_state_take_a_hook_class_the_container_builds_once_per_build()
+    {
+        var services = new ServiceCollection();
+        CompositionRoot.RegisterServerServices(services);
+        using var first = ContainerHost.Create(services);
+        using var second = ContainerHost.Create(services);
+
+        foreach (var (sink, hook) in HookClasses)
+        {
+            hook.IsPublic.Should().BeTrue(hook.Name);
+            hook.IsSealed.Should().BeTrue(hook.Name);
+            hook.Namespace.Should().Be(HookNamespace);
+            sink.GetConstructors().Should().ContainSingle().Which.GetParameters()
+                .Select(parameter => parameter.ParameterType).Should().Equal(hook);
+            var registration = services.Where(descriptor => descriptor.ServiceType == hook).Should().ContainSingle(hook.Name).Subject;
+            registration.ImplementationType.Should().Be(hook, "the hook class is registered as itself, not behind an interface");
+
+            var held = sink.GetField("_hook", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var contract = typeof(NativeSinkSet).GetProperties().Single(property => property.PropertyType.IsAssignableFrom(sink)).PropertyType;
+            var firstSink = first.GetRequiredService(contract);
+            held.GetValue(firstSink).Should().BeSameAs(first.GetRequiredService(hook), $"{sink.Name} holds its container's {hook.Name}");
+            first.GetRequiredService(hook).Should().NotBeSameAs(second.GetRequiredService(hook), "each build has state of its own");
         }
     }
 

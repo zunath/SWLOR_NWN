@@ -1,8 +1,11 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using FluentAssertions;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Combat;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.NativeSinks;
 
 namespace SWLOR.Game.Server.Tests.Native;
@@ -103,6 +106,41 @@ public unsafe class NativeSinkBehaviorTests
         return 1;
     }
 
+    // The engine layout the slot hook reads (PlayerSlotAssignment keeps these internal): the window array, its size, and the fields of one window.
+    private const int WindowArrayOffset = 0x68;
+    private const int WindowSize = 0x960;
+    private const int WindowNetLayerOffset = 0x08;
+    private const int WindowInUseOffset = 0x10;
+    private const int HeldBack = 2;
+
+    private static byte* _slotNetLayer;
+
+    /// <summary>The engine's lowest-free scan: takes the first window whose flag is 0 and gives its index as the player ID.</summary>
+    [UnmanagedCallersOnly]
+    private static int EngineSlidingWindow(void* netLayer, uint connectionId, uint* windowId)
+    {
+        _calls++;
+        for (var slot = 0; slot < PlayerSlotAssignment.SlotCount; slot++)
+        {
+            var flag = (int*)(_slotNetLayer + WindowArrayOffset + slot * WindowSize + WindowInUseOffset);
+            if (*flag != 0)
+                continue;
+
+            *flag = 1;
+            *windowId = (uint)slot;
+            return 1;
+        }
+
+        return 0;
+    }
+
+    [UnmanagedCallersOnly]
+    private static int EnginePlayerList(void* message, uint recipient, void* newPlayer)
+    {
+        _calls++;
+        return 1;
+    }
+
     [Test]
     public void Chat_line_runs_the_engine_function_even_when_the_tracker_fails()
     {
@@ -152,7 +190,7 @@ public unsafe class NativeSinkBehaviorTests
     {
         delegate* unmanaged<void*, void*, uint> jump = &EngineJump;
         delegate* unmanaged<void*, ushort, void*, int, int, int, int, int> drive = &EngineDrive;
-        var sink = new StaleDriveAfterJumpSink();
+        var sink = new StaleDriveAfterJumpSink(new StaleDriveAfterJumpHook());
 
         sink.JumpToPoint(null, null, (nint)jump).Should().Be(3u);
         sink.AddDriveAction(null, 0, null, 0, 0, 0, 0, (nint)drive).Should().Be(11);
@@ -165,7 +203,7 @@ public unsafe class NativeSinkBehaviorTests
         delegate* unmanaged<void*, int, short> maximum = &EngineMaximumHitPoints;
         delegate* unmanaged<void*, byte, sbyte> modifier = &EngineModifier;
         delegate* unmanaged<void*, byte, int, void> setBase = &EngineBaseScore;
-        var sink = new VitalityHitPointsSink();
+        var sink = new VitalityHitPointsSink(new VitalityHitPointsHook());
 
         sink.GetMaximum(null, 1, (nint)maximum).Should().Be(321);
         sink.CalculateModifier(null, 10, (nint)modifier).Should().Be(-2);
@@ -202,6 +240,107 @@ public unsafe class NativeSinkBehaviorTests
 
         new LegacyItemPropertiesSink().LoadItem(null, null, null, 0, 0, (nint)engine).Should().Be(0);
         _calls.Should().Be(0);
+    }
+
+    [Test]
+    public void A_new_connection_takes_the_slot_that_has_been_free_the_longest()
+    {
+        var size = WindowArrayOffset + PlayerSlotAssignment.SlotCount * WindowSize;
+        var layer = (byte*)NativeMemory.AllocZeroed((nuint)size);
+        _slotNetLayer = layer;
+        try
+        {
+            for (var slot = 0; slot < PlayerSlotAssignment.SlotCount; slot++)
+                *(void**)(layer + WindowArrayOffset + slot * WindowSize + WindowNetLayerOffset) = layer;
+            delegate* unmanaged<void*, uint, uint*, int> engine = &EngineSlidingWindow;
+            var sink = new PlayerSlotAssignmentSink(new PlayerSlotAssignmentHook());
+            uint first, second, third;
+
+            sink.SetSlidingWindow(layer, 1, &first, (nint)engine).Should().Be(1);
+            sink.SetSlidingWindow(layer, 2, &second, (nint)engine).Should().Be(1);
+            first.Should().Be(0u);
+            second.Should().Be(1u);
+
+            // The first connection leaves; the engine alone would give its slot to the next login.
+            *(int*)(layer + WindowArrayOffset + WindowInUseOffset) = 0;
+            sink.SetSlidingWindow(layer, 3, &third, (nint)engine).Should().Be(1);
+            third.Should().Be(2u, "the freed slot waits behind every slot that was never used");
+            _calls.Should().Be(3);
+            // Slot 0 was freed and held back for the pick, then released; slots 1 and 2 are the two live connections.
+            for (var slot = 0; slot < PlayerSlotAssignment.SlotCount; slot++)
+                (*(int*)(layer + WindowArrayOffset + slot * WindowSize + WindowInUseOffset))
+                    .Should().Be(slot is 1 or 2 ? 1 : 0, $"slot {slot} after the third connection (a held-back flag is {HeldBack})");
+        }
+        finally
+        {
+            _slotNetLayer = null;
+            NativeMemory.Free(layer);
+        }
+    }
+
+    [Test]
+    public void A_player_list_addition_that_cannot_list_the_players_is_not_broadcast()
+    {
+        delegate* unmanaged<void*, uint, void*, int> engine = &EnginePlayerList;
+
+        new PlayerListNamePrivacySink().SendPlayerListAdd(null, 0xFFFFFFFF, null, (nint)engine)
+            .Should().Be(0, "a failed observer list never falls back to one broadcast with another observer's private name");
+        _calls.Should().Be(0);
+    }
+
+    /// <summary>Each sink of the six hooks that moved into <c>Native/</c>, and the receiver its forwards go through.</summary>
+    private static IEnumerable<TestCaseData> ForwardingSinks() =>
+    [
+        new TestCaseData("VitalityHitPointsSink", "_hook").SetArgDisplayNames("VitalityHitPointsSink"),
+        new TestCaseData("StaleDriveAfterJumpSink", "_hook").SetArgDisplayNames("StaleDriveAfterJumpSink"),
+        new TestCaseData("PlayerSlotAssignmentSink", "_hook").SetArgDisplayNames("PlayerSlotAssignmentSink"),
+        new TestCaseData("LegacyItemPropertiesSink", "LegacyItemProperties").SetArgDisplayNames("LegacyItemPropertiesSink"),
+        new TestCaseData("PlayerListNamePrivacySink", "PlayerListNamePrivacy").SetArgDisplayNames("PlayerListNamePrivacySink"),
+        new TestCaseData("SavedPlayerInventorySink", "SavedPlayerInventory").SetArgDisplayNames("SavedPlayerInventorySink"),
+    ];
+
+    [TestCaseSource(nameof(ForwardingSinks))]
+    public void A_sink_only_forwards_each_hooked_function_to_its_handler(string sinkName, string receiver)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln")))
+            directory = directory.Parent;
+        directory.Should().NotBeNull("the repository holds SWLOR.Game.Server.sln");
+        var root = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(
+            directory!.FullName, "SWLOR.Game.Server", "NativeSinks", sinkName + ".cs"))).GetRoot();
+        var type = root.DescendantNodes().OfType<ClassDeclarationSyntax>().Single();
+
+        var methods = type.Members.OfType<MethodDeclarationSyntax>().ToArray();
+        methods.Should().NotBeEmpty();
+        foreach (var method in methods)
+        {
+            method.Body.Should().BeNull($"{method.Identifier.ValueText} forwards in one expression");
+            var call = method.ExpressionBody!.Expression.Should().BeOfType<InvocationExpressionSyntax>(method.Identifier.ValueText).Subject;
+            call.Expression.ToString().Should().Be($"{receiver}.{method.Identifier.ValueText}");
+            call.ArgumentList.Arguments.Select(argument => argument.ToString())
+                .Should().Equal(method.ParameterList.Parameters.Select(parameter => parameter.Identifier.ValueText),
+                    $"{method.Identifier.ValueText} passes its own parameters as written");
+        }
+
+        var fields = type.Members.OfType<FieldDeclarationSyntax>().ToArray();
+        var constructors = type.Members.OfType<ConstructorDeclarationSyntax>().ToArray();
+        if (receiver == "_hook")
+        {
+            var field = fields.Should().ContainSingle().Subject;
+            field.Modifiers.Select(modifier => modifier.ValueText).Should().BeEquivalentTo("private", "readonly");
+            var variable = field.Declaration.Variables.Should().ContainSingle().Subject;
+            variable.Identifier.ValueText.Should().Be("_hook");
+            variable.Initializer.Should().BeNull("the hook class comes in through the constructor, never from a field initializer");
+            var constructor = constructors.Should().ContainSingle().Subject;
+            constructor.Body!.Statements.Should().ContainSingle().Which.ToString().Should().Be("_hook = hook;");
+        }
+        else
+        {
+            fields.Should().BeEmpty("a sink that forwards to a static handler holds nothing");
+            constructors.Should().BeEmpty();
+        }
+
+        type.Members.Count.Should().Be(methods.Length + fields.Length + constructors.Length, "a sink has no other member");
     }
 
     [Test]

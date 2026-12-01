@@ -2,7 +2,6 @@ using NWN.Native.API;
 using SWLOR.Game.Contracts;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
-using SWLOR.Game.Server.NativeSinks;
 
 namespace SWLOR.Game.Server.Native
 {
@@ -30,7 +29,7 @@ namespace SWLOR.Game.Server.Native
         // SetSlidingWindow passes over a window whose flag is neither 0 (free) nor 1 (in use).
         internal const int HeldBack = 2;
 
-        /// <summary>Set once the hook has turned itself off (written by <see cref="PlayerSlotAssignmentSink"/>).</summary>
+        /// <summary>Set once the hook has turned itself off (written by <see cref="PlayerSlotAssignmentHook"/>).</summary>
         internal static bool HookDisabled;
 
         /// <summary>True once the hook is in place and has not turned itself off.</summary>

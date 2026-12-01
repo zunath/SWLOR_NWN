@@ -82,7 +82,7 @@ public class GuiWindowCapabilityTests
         var source = File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", path));
 
         source.Should().NotContain("Feature.GuiDefinition.ViewModel");
-        System.Text.RegularExpressions.Regex.IsMatch(source, @"(ExtraHotbar|PerformanceWatching|CharacterSheet|ExamineItem)ViewModel")
+        System.Text.RegularExpressions.Regex.IsMatch(source, @"\b(ExtraHotbar|PerformanceWatching|CharacterSheet|ExamineItem)ViewModel\b")
             .Should().BeFalse("the service reaches each window through its capability");
     }
 

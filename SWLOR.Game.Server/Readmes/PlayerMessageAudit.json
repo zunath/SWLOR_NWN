@@ -742,53 +742,53 @@
     "Call": "SendMessageToPC(player, \"Unable to locate beast in DB. Notify an admin.\")"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Companions/DroidDespawnService.cs",
+    "Line": 72,
+    "Member": "DespawnDroid",
+    "Delivery": "Retained",
+    "Call": "SpeakString(personality.DismissedPhrase())"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Companions/DroidDespawnService.cs",
+    "Line": 117,
+    "Member": "DroidOnDeath",
+    "Delivery": "Retained",
+    "Call": "SpeakString(personality.DeathPhrase())"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 235,
+    "Line": 208,
     "Member": "AcquireDroidItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(master, giveItemMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 249,
+    "Line": 222,
     "Member": "AcquireDroidItem",
     "Delivery": "Retained",
     "Call": "SpeakString(\"I'm sorry master. I cannot carry any more items.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 587,
+    "Line": 560,
     "Member": "SpawnDroid",
     "Delivery": "Retained",
     "Call": "SpeakString(personality.GreetingPhrase())"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 639,
+    "Line": 612,
     "Member": "SpawnDroid",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Make room in your inventory and summon your droid again to recover its returned items.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 799,
+    "Line": 772,
     "Member": "RestoreDroidItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(GetMaster(droid), \"Some droid items could not be restored. They remain saved and will be retried on the next summon.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 831,
-    "Member": "DespawnDroid",
-    "Delivery": "Retained",
-    "Call": "SpeakString(personality.DismissedPhrase())"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 1114,
-    "Member": "DroidOnDeath",
-    "Delivery": "Retained",
-    "Call": "SpeakString(personality.DeathPhrase())"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs",

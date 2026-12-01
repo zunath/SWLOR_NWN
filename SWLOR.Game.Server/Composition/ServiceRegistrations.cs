@@ -302,6 +302,8 @@ namespace SWLOR.Game.Server.Composition
             // The same instance, seen through the corpse reads the loot owns.
             services.AddSingleton<IBeastCorpseInfo>(provider => provider.GetRequiredService<IBeastMasteryService>());
             services.AddSingleton<IDroidService, DroidService>();
+            services.AddSingleton<IDroidEventService, DroidEventService>();
+            services.AddSingleton<IDroidDespawnService, DroidDespawnService>();
             services.AddSingleton<IDroidEquipmentDiagnosticsService, DroidEquipmentDiagnosticsService>();
             services.AddSingleton<IIncubationFieldNoteService, IncubationFieldNoteService>();
             services.AddSingleton<ITintMapDroidOverrideService, TintMapDroidOverrideService>();

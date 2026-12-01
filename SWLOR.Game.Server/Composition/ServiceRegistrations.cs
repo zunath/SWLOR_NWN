@@ -115,7 +115,6 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IMimicryLoadoutService, MimicryLoadoutService>();
             services.AddSingleton<IMimicryWitnessService, MimicryWitnessService>();
             services.AddSingleton<IQuickCastService, QuickCastService>();
-            services.AddSingleton<IReviveHistoryService, ReviveHistoryService>();
             services.AddSingleton<ITwinPistolAbilityService, TwinPistolAbilityService>();
 
             // Administration
@@ -278,6 +277,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IResourceRestoredEffectsService, ResourceRestoredEffectsService>();
             // The same instance, seen through the listener the pools in Character own.
             services.AddSingleton<IResourceRestoredListener>(provider => provider.GetRequiredService<IResourceRestoredEffectsService>());
+            services.AddSingleton<IReviveHistoryService, ReviveHistoryService>();
             services.AddSingleton<IStealthService, StealthService>();
             // The same instance, seen through the stealth reads Espionage owns.
             services.AddSingleton<IEspionageStealthQuery>(provider => provider.GetRequiredService<IStealthService>());

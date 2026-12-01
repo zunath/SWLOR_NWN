@@ -216,6 +216,9 @@ namespace SWLOR.Game.Server.Composition
         /// </summary>
         public static IResourceRestoredEffectsService ResourceRestoredEffects => FacadeAccessor.Resolve<IResourceRestoredEffectsService>();
 
+        /// <summary>When players and beasts died and when a player was last revived mid-fight (the facade <c>Service.ReviveHistory</c> until it was removed).</summary>
+        public static IReviveHistoryService ReviveHistory => FacadeAccessor.Resolve<IReviveHistoryService>();
+
         /// <summary>Stealth entry, detection and granted stealth (the facade <c>Service.Stealth</c> until it was removed).</summary>
         public static IStealthService Stealth => FacadeAccessor.Resolve<IStealthService>();
 

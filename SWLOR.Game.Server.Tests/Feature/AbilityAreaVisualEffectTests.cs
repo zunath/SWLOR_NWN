@@ -27,8 +27,8 @@ public class AbilityAreaVisualEffectTests
         var source = File.ReadAllText(Path.Combine(
             root.FullName,
             "SWLOR.Game.Server",
-            "Feature",
-            "AbilityDefinition",
+            "Domain",
+            "Abilities",
             "CombatAreaPulses.cs"));
 
         source.Should().Contain("bool alwaysApplyAreaVisualEffect = true");

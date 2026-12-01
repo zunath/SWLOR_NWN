@@ -70,6 +70,32 @@ internal static class SyntaxQueries
     };
 
     /// <summary>
+    /// Where the leftmost name of a member's receiver starts (<c>Combat</c> in <c>Combat.HasRecent(...)</c> and in
+    /// <c>Combat.Totals.Sum</c>), or null when the member has no receiver or the receiver does not start with a plain name
+    /// (a call, an indexer, <c>this</c>).
+    /// </summary>
+    public static int? ReceiverStart(SimpleNameSyntax member)
+    {
+        var receiver = Qualifier(member);
+        while (true)
+        {
+            switch (receiver)
+            {
+                case IdentifierNameSyntax identifier:
+                    return identifier.SpanStart;
+                case MemberAccessExpressionSyntax access:
+                    receiver = access.Expression;
+                    break;
+                case QualifiedNameSyntax qualified:
+                    receiver = qualified.Left;
+                    break;
+                default:
+                    return null;
+            }
+        }
+    }
+
+    /// <summary>
     /// The identifiers of a dotted qualifier, left to right (<c>SWLOR</c>, <c>Game</c>, <c>Server</c>, <c>Service</c> for
     /// <c>global::SWLOR.Game.Server.Service</c>), or null when it is not a plain dotted name (an expression, an extern alias).
     /// </summary>

@@ -86,9 +86,6 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Quick cast targeting preferences on native ability buttons (the facade <c>Service.QuickCast</c> until it was removed).</summary>
         public static IQuickCastService QuickCast => FacadeAccessor.Resolve<IQuickCastService>();
 
-        /// <summary>When players and beasts died and when a player was last revived mid-fight (the facade <c>Service.ReviveHistory</c> until it was removed).</summary>
-        public static IReviveHistoryService ReviveHistory => FacadeAccessor.Resolve<IReviveHistoryService>();
-
         /// <summary>Twin pistol weapon abilities (the facade <c>Service.TwinPistolAbility</c> until it was removed; moved from Combat).</summary>
         public static ITwinPistolAbilityService TwinPistolAbility => FacadeAccessor.Resolve<ITwinPistolAbilityService>();
     }

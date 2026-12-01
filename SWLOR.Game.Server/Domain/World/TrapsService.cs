@@ -9,7 +9,6 @@ using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript;
@@ -137,7 +136,7 @@ namespace SWLOR.Game.Server.Domain.World
                 SuccessfulImpactVisualEffect = _ability.GetSuccessfulImpactVisualEffect(owner),
                 PlacedBy = _combatRecorder.CaptureScope()
             };
-            record.Marker = DeviceAbilityEffects.CreateTemporaryFieldEngineerMarker(
+            record.Marker = FieldEngineerMarkers.CreateTemporaryFieldEngineerMarker(
                 location,
                 markerVisualEffect,
                 1.5f,

@@ -100,8 +100,8 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _stat.GetStatAdjustment(activator, StatType.HostileAbilityPartyBuffMaximumDamagePercent));
             var accuracyPercent = AbilityEffectScaling.ScaleValueBySourceSocial(activator, baseAccuracy,
                 _stat.GetStatAdjustment(activator, StatType.HostileAbilityPartyBuffMaximumAccuracyPercent));
-            var radius = LeadershipAbilityEffects.GetLeadershipCommandRadius(activator);
-            var duration = LeadershipAbilityEffects.ApplyLeadershipCommandDurationBonus(activator, baseDuration);
+            var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
+            var duration = LeadershipCommandScaling.ApplyLeadershipCommandDurationBonus(activator, baseDuration);
 
             foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, activator, true, radius))
             {

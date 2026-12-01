@@ -112,11 +112,13 @@ public class DevicesFieldEngineerTests
         effects.Should().Contain("FieldEngineerAreaRevealHidden");
         effects.Should().Contain("FieldEngineerAreaEvasionPenaltyPercent");
         effects.Should().Contain("ScheduleNextFieldEngineerPulse");
-        effects.Should().Contain("FieldEngineerPulseMarkerResref = \"_mdrn_pl_emitter\"");
+        var markers = File.ReadAllText((root / "SWLOR.Game.Server" / "Domain" / "Abilities" / "FieldEngineerMarkers.cs").FullName);
+        markers.Should().Contain("FieldEngineerPulseMarkerResref = \"_mdrn_pl_emitter\"");
+        effects.Should().Contain("FieldEngineerMarkers.FieldEngineerPulseMarkerResref");
         effects.Should().Contain("CreateObject(");
         effects.Should().Contain("ObjectType.Placeable");
         effects.Should().Contain("DestroyObject(emitter.MarkerObject)");
-        effects.Should().Contain("CreateTemporaryFieldEngineerMarker");
+        markers.Should().Contain("CreateTemporaryFieldEngineerMarker");
         effects.Should().Contain("appliesBeaconPulseBonuses");
         effects.Should().Contain("CreatePersistentSphereIndicator");
         effects.Should().Contain("Telegraph.CancelTelegraph(emitter.AreaIndicatorId)");

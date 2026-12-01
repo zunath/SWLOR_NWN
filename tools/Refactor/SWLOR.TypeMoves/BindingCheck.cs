@@ -34,7 +34,7 @@ internal static class BindingCheck
         foreach (var token in rootBefore.DescendantTokens(descendIntoTrivia: true))
         {
             if (!token.IsKind(SyntaxKind.IdentifierToken) || token.Parent is not SimpleNameSyntax name ||
-                (names != null && !names.Contains(token.ValueText)) || SyntaxQueries.InNamespaceName(name))
+                (names != null && !names.Contains(token.ValueText)) || SyntaxQueries.InNamespaceName(name) || IsContextualTypeKeyword(before, name, token))
                 continue;
 
             var position = TextEdit.MapPosition(token.SpanStart, edits);
@@ -63,6 +63,21 @@ internal static class BindingCheck
         }
 
         return changes;
+    }
+
+    /// <summary>
+    /// True for <c>var</c> and the other contextual type keywords written as a type (<c>dynamic</c>, <c>nint</c>, <c>nuint</c>) when the
+    /// compiler reads them as the keyword: they bind to the type they stand for, which follows what the rest of the statement means,
+    /// and qualifying them (<c>System.var</c>) would not compile. A declared type with that name wins over the keyword and binds to
+    /// a named type of that very name, so it is compared like any name; an escaped <c>@var</c> is a real name too.
+    /// </summary>
+    private static bool IsContextualTypeKeyword(SemanticModel model, SimpleNameSyntax name, SyntaxToken token)
+    {
+        if (name is not IdentifierNameSyntax || token.Text is not ("var" or "dynamic" or "nint" or "nuint"))
+            return false;
+
+        var symbol = model.GetSymbolInfo(name).Symbol;
+        return !(symbol is INamedTypeSymbol type && type.Name == token.Text);
     }
 
     /// <summary>

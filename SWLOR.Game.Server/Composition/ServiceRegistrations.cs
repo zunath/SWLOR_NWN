@@ -91,6 +91,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAbilityAuraService, AbilityAuraService>();
             // The same instance, seen through the interface Combat owns for a creature revived in place.
             services.AddSingleton<ICreatureRevivedListener>(provider => provider.GetRequiredService<IAbilityAuraService>());
+            // The same instance, seen through the port Combat owns for a weapon hit's Leadership combat point.
+            services.AddSingleton<ILeadershipWeaponHitRecording>(provider => provider.GetRequiredService<IAbilityAuraService>());
             services.AddSingleton<IAbilityCatalogService, AbilityCatalogService>();
             // The same instance, seen through the interface Character owns for the domains below Abilities.
             services.AddSingleton<IAbilityCatalog>(provider => provider.GetRequiredService<IAbilityCatalogService>());
@@ -224,6 +226,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatDefeatedEnemyEffectsService, CombatDefeatedEnemyEffectsService>();
             services.AddSingleton<ICombatHitEffectsService, CombatHitEffectsService>();
             services.AddSingleton<ICombatImpactGeometryService, CombatImpactGeometryService>();
+            services.AddSingleton<ICombatOffHandCycleService, CombatOffHandCycleService>();
+            services.AddSingleton<ICombatPairedRangedShotService, CombatPairedRangedShotService>();
             services.AddSingleton<ICombatPointService, CombatPointService>();
             services.AddSingleton<ICombatQueriesService, CombatQueriesService>();
             services.AddSingleton<ICombatRatingService, CombatRatingService>();

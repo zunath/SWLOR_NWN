@@ -13,7 +13,6 @@
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
 Abilities <-> Combat | 2
-Abilities <-> Platform | 6
 Abilities content <-> Character content | 3
 Abilities content <-> Gameplay content | 3
 Character <-> Combat | 2

@@ -28,8 +28,8 @@ public static class TwinPistolCompanionArrivalEngineTests
     private static uint _actor = OBJECT_INVALID;
     private static uint _target = OBJECT_INVALID;
     private static int _damageEvents;
-    private static readonly MethodInfo ResolveCompanion = typeof(PairedRangedAttackCycle)
-        .GetMethod("ResolveCompanion", BindingFlags.NonPublic | BindingFlags.Static);
+    private static readonly MethodInfo ResolveCompanion = typeof(CombatPairedRangedShotService)
+        .GetMethod("ResolveCompanion", BindingFlags.Public | BindingFlags.Instance);
 
     [NWNEventHandler(ScriptName.OnCreatureDamagedAfter)]
     public static void ObserveDamage()
@@ -422,7 +422,7 @@ public static class TwinPistolCompanionArrivalEngineTests
         ctx.SeedRandom(1);
         // Use the existing native companion resolver without an unrelated main projectile.
         // The preflight sampler is registered in this same script before any asynchronous yield.
-        ResolveCompanion.Invoke(null, new object[] { native, defender, WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol) });
+        ResolveCompanion.Invoke(GameServices.CombatPairedRangedShot, new object[] { native, defender, WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol) });
         return PairedRangedPresentation.FlightSeconds(distance);
     }
 
@@ -504,7 +504,7 @@ public static class TwinPistolCompanionArrivalEngineTests
         {
             AssignCommand(actor, () => ClearAllActions());
             UsePerkFeat.ClearQueuedAbility(actor);
-            PairedRangedAttackCycle.Cancel(actor);
+            CombatOffHandCycle.Cancel(actor);
             PairedRangedTraits.ClearActor(actor);
             OrdinaryAttackTraits.ClearActor(actor);
             AbilityAura.RemoveAura(actor, typeof(DeflectingAuraStatusEffect));

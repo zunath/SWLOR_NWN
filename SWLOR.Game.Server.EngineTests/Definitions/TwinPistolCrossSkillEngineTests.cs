@@ -86,7 +86,7 @@ public static class TwinPistolCrossSkillEngineTests
                 await ctx.WaitUntilAsync(() => !UsePerkFeat.HasQueuedWeaponAbility(actor) &&
                     AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor) != null, 8f, "the native item-hit callback to resolve the queued replacement");
                 await ctx.ExecuteInCreatureContextAsync(actor, () => ClearAllActions());
-                PairedRangedAttackCycle.Cancel(actor);
+                CombatOffHandCycle.Cancel(actor);
                 await ctx.DelaySecondsAsync(.3f);
                 var summary = AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor);
                 ctx.AssertEqual(1, _itemHitCallbacks, "One launched native projectile dispatches its queued item-hit callback once");

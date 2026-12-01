@@ -4,6 +4,7 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Abilities;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -103,7 +104,7 @@ public class TwinPistolPresentationTests
     [TestCase(4833, 1.24277f)]
     public void CompanionKeepsItsPlaceInTheStretchedSwingClip(int swingMilliseconds, float expectedSeconds)
     {
-        PairedRangedAttackCycle.CompanionDelaySeconds(swingMilliseconds).Should().BeApproximately(expectedSeconds, .0001f);
+        CombatOffHandCycleService.CompanionDelaySeconds(swingMilliseconds).Should().BeApproximately(expectedSeconds, .0001f);
     }
 
     [TestCase(true, 11u, true)]

@@ -91,7 +91,7 @@ public static class TwinPistolHostileDelayEngineTests
             if (writer != null && CombatRecorder.IsRecording) CombatRecorder.Stop("Twin stance hostile delay regression", out _);
             UsePerkFeat.InterruptAbilityActivation(actor);
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
-            PairedRangedAttackCycle.Cancel(actor);
+            CombatOffHandCycle.Cancel(actor);
             HostileAbilityDelay.EndForTesting(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
             GameServices.CombatAbilityHit.SetAbilityHitResolutionOverride(null);
@@ -212,7 +212,7 @@ public static class TwinPistolHostileDelayEngineTests
                     return landed;
                 }, "the winning replay to complete one actual impact", 8f);
             AssignCommand(actor, () => ClearAllActions());
-            PairedRangedAttackCycle.Cancel(actor);
+            CombatOffHandCycle.Cancel(actor);
             if (winner == FeatType.Headshot1)
                 ctx.AssertEqual(replayWeaponDamage,
                     AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor).TriggeringWeaponDamage ?? -1,
@@ -238,7 +238,7 @@ public static class TwinPistolHostileDelayEngineTests
             TwinPistolAbility.Cancel(actor);
             UsePerkFeat.InterruptAbilityActivation(actor);
             UsePerkFeat.ClearQueuedAbility(actor);
-            PairedRangedAttackCycle.Cancel(actor);
+            CombatOffHandCycle.Cancel(actor);
             PairedRangedTraits.ClearActor(actor);
             HostileAbilityDelay.EndForTesting(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);

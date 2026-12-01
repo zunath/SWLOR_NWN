@@ -629,7 +629,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     AssignCommand(actor, () => ActionAttack(target));
                     await ctx.WaitUntilAsync(() => native.m_pcCombatRound.m_nCurrentAttack != initial, 6f, "the independently mitigated main roll");
                     // The companion fires at its place in the stretched swing clip, then travels.
-                    await ctx.WaitUntilAsync(() => !PairedRangedAttackCycle.HasPendingCompanion(actor), 4f, "the companion roll");
+                    await ctx.WaitUntilAsync(() => !CombatOffHandCycle.HasPendingCompanion(actor), 4f, "the companion roll");
                     await ctx.DelaySecondsAsync(PairedRangedPresentation.FlightSeconds(GetDistanceBetween(actor, target)) + .2f);
                     ctx.AssertEqual(penetration ? 1 : 0, Hits.Count(x => x.Weapon == main),
                         "The real launcher preserves its native Piercing flag and main-hand penetration");
@@ -820,7 +820,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static void Stop(uint actor)
         {
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
-            PairedRangedAttackCycle.Cancel(actor);
+            CombatOffHandCycle.Cancel(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
             _observed = OBJECT_INVALID;
             Hits.Clear();

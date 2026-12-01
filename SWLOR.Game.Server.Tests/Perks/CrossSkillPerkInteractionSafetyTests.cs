@@ -652,7 +652,7 @@ public class CrossSkillPerkInteractionSafetyTests : SkillFacadeFixture
         skillEvasion.Should().Contain("StatType.AbilityUsedEvasionPercentAdjustmentSkillType");
         skillEvasion.Should().Contain("StatType.SecondaryAbilityUsedEvasionPercentAdjustmentSkillType");
         var skillEvasionChannel = ExtractMethod(combat, "private static void ApplyAbilityUsedSkillEvasionChannel(");
-        skillEvasionChannel.Should().Contain("new EvasiveFootworkStatusEffect(evasionPercent)",
+        skillEvasionChannel.Should().Contain("_statusEffectApplication.CreateEvasiveFootwork(evasionPercent)",
             "Lateral and Mobile Footwork need a visible timed status while retaining their shared stat-driven trigger");
         skillEvasionChannel.Should().Contain("_statusEffectApplication.ApplyStatusEffect(");
 

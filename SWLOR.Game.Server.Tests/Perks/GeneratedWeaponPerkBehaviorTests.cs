@@ -209,7 +209,7 @@ public class GeneratedWeaponPerkBehaviorTests
         resolveAttackRoll.Should().Contain("GameServices.CombatQueuedAbilityBonus.StoreQueuedWeaponAbilityCriticalRateBonus(");
         var ability = AbilitySource.Read();
         ability.Should().Contain("ConsumeQueuedWeaponAbilityBonuses(activator, abilitySkillType)");
-        combat.Should().Contain("new DamageDealtAdjustmentStatusEffect(");
+        combat.Should().Contain("_statusEffectApplication.CreateDamageDealtAdjustment(");
         combat.Should().NotContain("new DuelistsDistanceStatusEffect(",
             "shared combat must not couple generic near-target stats to one perk-specific status class");
         var configuredDamageDealtStatus = File.ReadAllText(Path.Combine(
@@ -766,7 +766,7 @@ public class GeneratedWeaponPerkBehaviorTests
         lastWord.Should().Contain("TemporaryAvoidedAttackAbilityUsedRangedDeflectionRefreshDurationSeconds = 30");
 
         var combat = CombatSource.Read();
-        combat.Should().Contain("new RangedDeflectionStatusEffect(deflection, statusEffectIcon)");
+        combat.Should().Contain("_statusEffectApplication.CreateRangedDeflection(deflection, statusEffectIcon)");
         combat.Should().NotContain("new SnapRollStatusEffect(");
         combat.Should().NotContain("ApplyAvoidedAttackAbilityUsedEvasionRefresh");
 
@@ -1529,7 +1529,7 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("ApplyCriticalBleedingStatusDurationExtension(attacker, defender)");
         combatSource.Should().Contain("StatType.HighFPAndStaminaAbilityDamagePercentAdjustmentThresholdPercent");
         combatSource.Should().Contain("StatType.HighFPAndStaminaAbilityDamagePercentAdjustment");
-        combatSource.Should().Contain("new HostileAbilityForceAttackStatusEffect(total)");
+        combatSource.Should().Contain("_statusEffectApplication.CreateHostileAbilityForceAttack(total)");
         combatSource.Should().Contain("new EnergizedFormsHasteStatusEffect(haste)");
         // The riders of any FP or Stamina restore left the resources part for their own service with the stat split.
         var restoredEffectsSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Combat", "ResourceRestoredEffectsService.cs"));

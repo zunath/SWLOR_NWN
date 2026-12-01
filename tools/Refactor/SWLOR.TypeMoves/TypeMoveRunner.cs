@@ -404,6 +404,7 @@ internal static class TypeMoveRunner
 
             var fixedPaths = new SortedSet<string>(StringComparer.Ordinal);
             var failures = new SortedSet<string>(StringComparer.Ordinal);
+            var leading = found.Where(item => item.Change.Leading).Select(item => (item.Path, item.Change.Position)).ToHashSet();
             foreach (var group in found.GroupBy(item => (item.Path, item.Change.Position)).OrderBy(group => group.Key.Path, StringComparer.Ordinal).ThenBy(group => group.Key.Position))
             {
                 var (path, project, change) = group.First();
@@ -429,6 +430,15 @@ internal static class TypeMoveRunner
                     if (tries == 0)
                         qualified++;
                     log.WriteLine($"Qualified {Relative(root, path)} line {line}: {full}.{change.Name} (it meant {change.Before}; the shorter qualifier would mean {change.After}).");
+                    fixedPaths.Add(path);
+                    continue;
+                }
+
+                // A member whose receiver is being qualified in this round keeps its meaning through the qualified receiver; the next
+                // round checks it again against the rebuilt tree.
+                if (!change.Leading && token.Parent is SimpleNameSyntax member && SyntaxQueries.ReceiverStart(member) is { } receiver &&
+                    leading.Contains((path, receiver)) && tries < 2)
+                {
                     fixedPaths.Add(path);
                     continue;
                 }

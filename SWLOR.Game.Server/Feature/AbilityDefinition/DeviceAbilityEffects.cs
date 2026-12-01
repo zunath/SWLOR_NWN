@@ -18,9 +18,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
     {
         private const float FieldEngineerPulseIntervalSeconds = 3f;
         private const float FieldEngineerVisualRefreshPaddingSeconds = 0.2f;
-        private const float FieldEngineerVisualMinimumDurationSeconds = 0.1f;
-        private const string FieldEngineerPulseMarkerResref = "_mdrn_pl_emitter";
-        private const string FieldEngineerPulseMarkerTag = "field_engineer_pulse_marker";
         private const string BeaconShotSound = "cb_sh_blstrfire1";
 
         private static FieldEngineerPulseEmitter CreateFieldEngineerPulseEmitter(
@@ -399,46 +396,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 beamVisualEffect));
         }
 
-        public static uint CreateTemporaryFieldEngineerMarker(
-            Location location,
-            VisualEffect markerVisualEffect,
-            float markerVisualEffectScale,
-            float durationSeconds,
-            string markerResref = FieldEngineerPulseMarkerResref)
-        {
-            if (markerVisualEffect == VisualEffect.None ||
-                durationSeconds <= 0f ||
-                !GetIsObjectValid(GetAreaFromLocation(location)))
-            {
-                return OBJECT_INVALID;
-            }
-
-            var marker = CreateObject(
-                ObjectType.Placeable,
-                markerResref,
-                location,
-                false,
-                FieldEngineerPulseMarkerTag);
-            if (!GetIsObjectValid(marker))
-            {
-                Log.Write(LogGroup.Error,
-                    $"Failed to create field marker placeable '{markerResref}' at the requested location.");
-                return OBJECT_INVALID;
-            }
-
-            SetPlotFlag(marker, true);
-            ApplyEffectToObject(
-                DurationType.Permanent,
-                EffectVisualEffect(
-                    markerVisualEffect,
-                    false,
-                    Math.Max(FieldEngineerVisualMinimumDurationSeconds, markerVisualEffectScale)),
-                marker);
-            DestroyObject(marker, durationSeconds);
-
-            return marker;
-        }
-
         public static bool ExtendActiveFieldEngineerPulses(uint activator, float seconds)
         {
             if (seconds <= 0f ||
@@ -756,10 +713,10 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 return;
 
             var refreshDuration = Math.Min(
-                                      Math.Max(emitter.RemainingSeconds, FieldEngineerVisualMinimumDurationSeconds),
+                                      Math.Max(emitter.RemainingSeconds, FieldEngineerMarkers.FieldEngineerVisualMinimumDurationSeconds),
                                       FieldEngineerPulseIntervalSeconds) +
                                   FieldEngineerVisualRefreshPaddingSeconds;
-            var markerVisualEffectScale = Math.Max(FieldEngineerVisualMinimumDurationSeconds, emitter.MarkerVisualEffectScale);
+            var markerVisualEffectScale = Math.Max(FieldEngineerMarkers.FieldEngineerVisualMinimumDurationSeconds, emitter.MarkerVisualEffectScale);
             ApplyEffectAtLocation(
                 DurationType.Temporary,
                 EffectVisualEffect(emitter.MarkerVisualEffect, false, markerVisualEffectScale),
@@ -778,10 +735,10 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
 
             var marker = CreateObject(
                 ObjectType.Placeable,
-                FieldEngineerPulseMarkerResref,
+                FieldEngineerMarkers.FieldEngineerPulseMarkerResref,
                 emitter.Location,
                 false,
-                FieldEngineerPulseMarkerTag);
+                FieldEngineerMarkers.FieldEngineerPulseMarkerTag);
             if (!GetIsObjectValid(marker))
                 return;
 
@@ -796,7 +753,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 EffectVisualEffect(
                     emitter.MarkerVisualEffect,
                     false,
-                    Math.Max(FieldEngineerVisualMinimumDurationSeconds, emitter.MarkerVisualEffectScale)),
+                    Math.Max(FieldEngineerMarkers.FieldEngineerVisualMinimumDurationSeconds, emitter.MarkerVisualEffectScale)),
                 marker);
         }
 
@@ -832,7 +789,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
             var markers = new List<uint>();
             for (var index = 0; ; index++)
             {
-                var marker = GetObjectByTag(FieldEngineerPulseMarkerTag, index);
+                var marker = GetObjectByTag(FieldEngineerMarkers.FieldEngineerPulseMarkerTag, index);
                 if (!GetIsObjectValid(marker))
                     break;
                 markers.Add(marker);

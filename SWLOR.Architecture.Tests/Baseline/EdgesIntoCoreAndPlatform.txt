@@ -9,7 +9,7 @@ Domain/Abilities -> Platform/Enumeration | 1
 Feature/AbilityDefinition -> Domain/Foundation | 103
 Feature/AbilityDefinition -> Platform/Entity | 6
 
-# Abilities -> Platform (8 edges)
+# Abilities -> Platform (7 edges)
 Domain/Abilities -> Platform/Composition | 15
 Domain/Abilities -> Platform/Core | 56
 Domain/Abilities -> Platform/Extension | 1
@@ -17,7 +17,6 @@ Domain/Abilities -> Platform/Native | 3
 Domain/Abilities -> Platform/Root | 1
 Feature/AbilityDefinition -> Platform/Composition | 356
 Feature/AbilityDefinition -> Platform/Core | 31
-Feature/AbilityDefinition -> Platform/Native | 1
 
 # Administration -> Foundation (2 edges)
 Domain/Administration -> Domain/Foundation | 88
@@ -73,10 +72,11 @@ Domain/Crafting -> Domain/Foundation | 399
 Domain/Crafting -> Platform/Entity | 99
 Feature/RecipeDefinition -> Domain/Foundation | 89
 
-# Crafting -> Platform (4 edges)
+# Crafting -> Platform (5 edges)
 Domain/Crafting -> Platform/Composition | 67
 Domain/Crafting -> Platform/Core | 28
 Domain/Crafting -> Platform/Extension | 2
+Domain/Crafting -> Platform/Native | 3
 Feature/RecipeDefinition -> Platform/Composition | 3
 
 # Creatures -> Foundation (2 edges)
@@ -377,9 +377,10 @@ Feature/GuiDefinition -> Domain/Foundation | 801
 Feature/GuiDefinition -> Platform/Entity | 386
 Feature/GuiDefinition -> Platform/Enumeration | 11
 
-# UI -> Platform (9 edges)
+# UI -> Platform (10 edges)
 Domain/UI -> Platform/Composition | 5
 Domain/UI -> Platform/Core | 132
+Domain/UI -> Platform/Native | 6
 Domain/UI -> Platform/Properties | 1
 Domain/UI -> Platform/Root | 1
 Feature/AppearanceEditing -> Platform/Core | 3

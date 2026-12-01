@@ -10,18 +10,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
 {
     public static class LeadershipAbilityEffects
     {
-        private const float BaseCommandRadius = 5f;
-
-        public static float GetLeadershipCommandRadius(uint activator)
-        {
-            return ApplyLeadershipCommandRadiusBonus(activator, BaseCommandRadius);
-        }
-
-        public static float ApplyLeadershipCommandRadiusBonus(uint activator, float baseRadius)
-        {
-            return baseRadius + Stat.GetStatAdjustment(activator, StatType.LeadershipCommandRadiusBonusMeters);
-        }
-
         public static bool ToggleVanguardCommandAura(uint activator, StatType auraLevelStatType, params Type[] statusEffectTypes)
         {
             return ToggleLeadershipAura(activator, auraLevelStatType, statusEffectTypes);
@@ -32,20 +20,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
             return ToggleLeadershipAura(activator, auraLevelStatType, statusEffectTypes);
         }
 
-        public static float ApplyLeadershipCommandDurationBonus(uint activator, float durationSeconds)
-        {
-            var baseBonus = Stat.GetStatAdjustment(activator, StatType.LeadershipCommandDurationBonusBaseSeconds);
-            var maximumBonus = Stat.GetStatAdjustment(activator, StatType.LeadershipCommandDurationBonusMaximumSeconds);
-            if (maximumBonus <= 0)
-                return durationSeconds;
-
-            var bonusSeconds = maximumBonus > baseBonus
-                ? AbilityEffectScaling.ScaleValueBySourceSocial(activator, baseBonus, maximumBonus)
-                : baseBonus;
-
-            return durationSeconds + bonusSeconds;
-        }
-
         public static float ApplyFieldStewardDurationBonus(uint activator, float durationSeconds)
         {
             return durationSeconds + Stat.GetStatAdjustment(activator, StatType.FieldStewardDurationBonusSeconds);
@@ -53,7 +27,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
 
         public static float ApplyFieldStewardCommandDurationBonus(uint activator, float durationSeconds)
         {
-            durationSeconds = ApplyLeadershipCommandDurationBonus(activator, durationSeconds);
+            durationSeconds = LeadershipCommandScaling.ApplyLeadershipCommandDurationBonus(activator, durationSeconds);
             return ApplyFieldStewardDurationBonus(activator, durationSeconds);
         }
 
@@ -85,7 +59,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
             if (rank <= 0)
                 return bolstered;
 
-            var radius = GetLeadershipCommandRadius(activator);
+            var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
             var shield = rank >= 2
                 ? AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(54, 3f), new HealAmount(68, 3.75f))
                 : AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(18, 2f), new HealAmount(23, 2.5f));

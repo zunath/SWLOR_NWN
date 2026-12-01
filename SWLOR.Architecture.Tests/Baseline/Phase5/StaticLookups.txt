@@ -464,6 +464,7 @@ SWLOR.Game.Server/Domain/Abilities/AbilityRequirementFP.cs | 9
 SWLOR.Game.Server/Domain/Abilities/AbilityRequirementItem.cs | 4
 SWLOR.Game.Server/Domain/Abilities/AbilityRequirementStamina.cs | 18
 SWLOR.Game.Server/Domain/Abilities/AnimationPreviewCatalog.cs | 6
+SWLOR.Game.Server/Domain/Abilities/CombatAreaPulses.cs | 2
 SWLOR.Game.Server/Domain/Character/AbilityDetail.cs | 1
 SWLOR.Game.Server/Domain/Character/CreatureStatusEffect.cs | 4
 SWLOR.Game.Server/Domain/Character/EquipmentStatTotals.cs | 4
@@ -481,6 +482,8 @@ SWLOR.Game.Server/Domain/Character/StatusEffectSelectors.cs | 2
 SWLOR.Game.Server/Domain/Combat/AbilityEffectScaling.cs | 10
 SWLOR.Game.Server/Domain/Combat/AbilityTargeting.cs | 3
 SWLOR.Game.Server/Domain/Combat/CombatRecordAbilityCostScope.cs | 2
+SWLOR.Game.Server/Domain/Combat/LeadershipCommandScaling.cs | 4
+SWLOR.Game.Server/Domain/Combat/ReviveRules.cs | 13
 SWLOR.Game.Server/Domain/Combat/WeaponAttackTiming.cs | 13
 SWLOR.Game.Server/Domain/Combat/WeaponDamage.cs | 10
 SWLOR.Game.Server/Domain/Combat/WeaponImpactProfile.cs | 4
@@ -591,7 +594,6 @@ SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/UnbreakableBeastAbilityD
 SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/UntouchableInstinctAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/WardingHowlAbilityDefinition.cs | 4
 SWLOR.Game.Server/Feature/AbilityDefinition/CombatAnalyzer/OverclockedAnalyzerAbilityDefinition.cs | 3
-SWLOR.Game.Server/Feature/AbilityDefinition/CombatAreaPulses.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/DeviceAbilityEffects.cs | 46
 SWLOR.Game.Server/Feature/AbilityDefinition/Devices/AdhesiveGrenadeAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/Devices/ArcProjectorAbilityDefinition.cs | 2
@@ -682,7 +684,7 @@ SWLOR.Game.Server/Feature/AbilityDefinition/Leadership/RallyingStandardAbilityDe
 SWLOR.Game.Server/Feature/AbilityDefinition/Leadership/RousingShoutAbilityDefinition.cs | 7
 SWLOR.Game.Server/Feature/AbilityDefinition/Leadership/SteadyFormationAbilityDefinition.cs | 3
 SWLOR.Game.Server/Feature/AbilityDefinition/Leadership/WatchfulPresenceAbilityDefinition.cs | 3
-SWLOR.Game.Server/Feature/AbilityDefinition/LeadershipAbilityEffects.cs | 14
+SWLOR.Game.Server/Feature/AbilityDefinition/LeadershipAbilityEffects.cs | 11
 SWLOR.Game.Server/Feature/AbilityDefinition/Mimicry/DisorientingScreechTechniqueAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/Mimicry/FinalMandateTechniqueAbilityDefinition.cs | 3
 SWLOR.Game.Server/Feature/AbilityDefinition/Mimicry/FinishingDriveTechniqueAbilityDefinition.cs | 5
@@ -713,7 +715,6 @@ SWLOR.Game.Server/Feature/AbilityDefinition/NPC/ToxicSpitAbilityDefinition.cs | 
 SWLOR.Game.Server/Feature/AbilityDefinition/NPC/UnnervingRoarAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/Performance/DanceAbilityDefinition.cs | 1
 SWLOR.Game.Server/Feature/AbilityDefinition/Performance/PlayInstrumentAbilityDefinition.cs | 1
-SWLOR.Game.Server/Feature/AbilityDefinition/ReviveRules.cs | 13
 SWLOR.Game.Server/Feature/AbilityDefinition/Spear/SpearActiveAbilityDefinitionBase.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/TemporaryHitPointEffects.cs | 15
 SWLOR.Game.Server/Feature/AbilityDefinition/TwinPistol/TwinPistolAbilityDefinitionBase.cs | 5
@@ -1086,12 +1087,7 @@ SWLOR.Game.Server/Native/PairedRangedPresentation.cs | 5
 SWLOR.Game.Server/Native/ResolveAttackRoll.cs | 15
 SWLOR.Game.Server/Native/ResolvedCombatDamage.cs | 3
 SWLOR.Game.Server/Native/WeaponAttackCycle.cs | 11
-SWLOR.Game.Server/NativeSinks/ChatPortraitSpeakersSink.cs | 2
-SWLOR.Game.Server/NativeSinks/ClientJsonUtf8GuardSink.cs | 2
 SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs | 29
-SWLOR.Game.Server/NativeSinks/PlayerCreationSink.cs | 3
-SWLOR.Game.Server/NativeSinks/ProgFxCoatEffectHooksSink.cs | 3
-SWLOR.Game.Server/NativeSinks/QuickbarFeatLoadingSink.cs | 2
 SWLOR.Toolset.Tests/FishingAnimationTests.cs | 2
 SWLOR.Toolset/Editors/Creatures/CreatureEditorViewModel.cs | 1
 SWLOR.Toolset/Workspace/BlueprintPreviewRenderer.cs | 1

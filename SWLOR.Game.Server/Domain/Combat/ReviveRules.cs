@@ -4,7 +4,7 @@ using SWLOR.NWN.API.NWScript.Enum.Creature;
 using static SWLOR.Game.Server.Composition.GameServices;
 using SWLOR.Game.Server.Composition;
 
-namespace SWLOR.Game.Server.Feature.AbilityDefinition
+namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// Combat rules shared by Resuscitation and Revive Beast. Revives fail during PvP fights, and in PvE
@@ -126,7 +126,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
 
         private static bool HasPartyTakenRecentDamageNear(uint caster, uint body)
         {
-            foreach (var member in Party.GetAllPartyMembers(caster))
+            foreach (var member in PartyRoster.GetAllPartyMembers(caster))
             {
                 if (!GetIsObjectValid(member) ||
                     GetArea(member) != GetArea(body) ||
@@ -152,7 +152,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
             if (GetIsInCombat(caster) || IsLivingEnemyNear(caster) || IsLivingEnemyNear(body))
                 return true;
 
-            foreach (var member in Party.GetAllPartyMembersWithinRange(caster, MidFightRangeMeters))
+            foreach (var member in PartyRoster.GetAllPartyMembersWithinRange(caster, MidFightRangeMeters))
             {
                 if (GetIsInCombat(member))
                     return true;

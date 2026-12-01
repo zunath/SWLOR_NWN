@@ -21,7 +21,7 @@ public class AbilityAttackResumeTests
         directory.Should().NotBeNull();
         var capture = ReadMethod(directory!, "GetResumeAttackTarget", "Feature", "UsePerkFeat.cs");
         var queuedAttackTarget = ReadMethod(directory!, "GetQueuedAttackTarget",
-            "Feature", "AbilityDefinition", "ActionInterruption.cs");
+            "Domain", "Combat", "ActionInterruption.cs");
         var harness = $$"""
             using static World;
             public static class World

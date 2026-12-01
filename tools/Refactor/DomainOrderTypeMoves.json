@@ -220,6 +220,11 @@
     { "type": "HostedEventsChangedRefreshEvent", "from": "SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent", "to": "SWLOR.Game.Server.Domain.Social" },
     { "type": "PlayerListRefreshEvent", "from": "SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent", "to": "SWLOR.Game.Server.Domain.Social" },
     { "type": "PlayerEquipmentStorage", "from": "SWLOR.Game.Server.Feature.MigrationDefinition", "to": "SWLOR.Game.Server.Domain.Items" },
+    { "type": "ActionInterruption", "from": "SWLOR.Game.Server.Feature.AbilityDefinition", "to": "SWLOR.Game.Server.Domain.Combat" },
+    { "type": "ReviveRules", "from": "SWLOR.Game.Server.Feature.AbilityDefinition", "to": "SWLOR.Game.Server.Domain.Combat" },
+    { "type": "ReviveHistoryService", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Combat" },
+    { "type": "IReviveHistoryService", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Combat" },
+    { "type": "CombatAreaPulses", "from": "SWLOR.Game.Server.Feature.AbilityDefinition", "to": "SWLOR.Game.Server.Domain.Abilities" },
   ],
   "textExcludes": [
     "SWLOR.Game.Server/Readmes/Maintainability*",

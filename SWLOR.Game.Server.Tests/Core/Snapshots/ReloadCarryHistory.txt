@@ -40,6 +40,8 @@ SWLOR.Game.Server.Domain.Combat.EnmityService._proximityEnmityAmounts
 SWLOR.Game.Server.Domain.Combat.OrdinaryAttackTraitsService._states
 SWLOR.Game.Server.Domain.Combat.PowerGloveEquipmentService._pairs
 SWLOR.Game.Server.Domain.Combat.PvpCombatService._states
+SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._deathAt
+SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._lastMidFightReviveAt
 SWLOR.Game.Server.Domain.Combat.StealthService._lastTimedExitGeneration
 SWLOR.Game.Server.Domain.Combat.TemporaryStatModifierService._modifiers
 SWLOR.Game.Server.Domain.Combat.TwinPistolEquipmentService._pairs

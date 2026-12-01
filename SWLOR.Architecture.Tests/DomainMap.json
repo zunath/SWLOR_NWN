@@ -37,14 +37,14 @@
         "WeaponAttackEligibility", "WeaponDelay", "OrdinaryAttackTraits",
         "PairedRangedTraits", "MeleeTechnique", "TwinPistolEquipment",
         "TwinPistolMastery", "PowerGloveEquipment", "Stealth", "Death", "DeathRespawn", "Poisons", "BattleGrid",
-        "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects"
+        "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory"
       ],
       "featureFolders": []
     },
     "Abilities": {
       "services": [
         "Ability", "AbilityCooldownVisual", "AbilityTargetingCache", "FieldEngineerPulseEmitters", "ForceControlCooldowns",
-        "QuickCast", "ReviveHistory", "Mimicry", "MimicryLoadout", "MimicryWitness", "TwinPistolAbility"
+        "QuickCast", "Mimicry", "MimicryLoadout", "MimicryWitness", "TwinPistolAbility"
       ],
       "featureFolders": [
         "AbilityDefinition"

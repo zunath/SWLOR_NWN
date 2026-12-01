@@ -86,8 +86,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
 
         private static void PressTheAttack1ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var radius = LeadershipAbilityEffects.GetLeadershipCommandRadius(activator);
-            var duration = LeadershipAbilityEffects.ApplyLeadershipCommandDurationBonus(activator, 30f);
+            var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
+            var duration = LeadershipCommandScaling.ApplyLeadershipCommandDurationBonus(activator, 30f);
             var affected = new List<uint>();
 
             foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, target, true, radius))
@@ -103,8 +103,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
 
         private static void PressTheAttack2ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var radius = LeadershipAbilityEffects.GetLeadershipCommandRadius(activator);
-            var duration = LeadershipAbilityEffects.ApplyLeadershipCommandDurationBonus(activator, 30f);
+            var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
+            var duration = LeadershipCommandScaling.ApplyLeadershipCommandDurationBonus(activator, 30f);
             var affected = new List<uint>();
 
             foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, target, true, radius))
@@ -120,8 +120,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
 
         private static void PressTheAttack3ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var radius = LeadershipAbilityEffects.GetLeadershipCommandRadius(activator);
-            var duration = LeadershipAbilityEffects.ApplyLeadershipCommandDurationBonus(activator, 30f);
+            var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
+            var duration = LeadershipCommandScaling.ApplyLeadershipCommandDurationBonus(activator, 30f);
             var affected = new List<uint>();
 
             foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, target, true, radius))

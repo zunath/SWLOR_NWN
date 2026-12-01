@@ -5,6 +5,7 @@ using SWLOR.Game.Server.Domain.Administration;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.EngineTests.Framework;
+using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
@@ -81,7 +82,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
             var body = fixture.Creature;
             await ctx.WaitFrameAsync();
-            var saber = await ctx.EquipItemAsync(body, "valcl4", InventorySlot.RightHand);
+            // The headless player has no class or skills, so the item is put in hand the way the engine does for any equip.
+            var saber = OBJECT_INVALID;
+            await ctx.ExecuteInCreatureContextAsync(body, () => saber = CreateItemOnObject("valcl4", body));
+            await ctx.WaitFrameAsync();
+            ctx.Assert(GetIsObjectValid(saber), "the lightsaber is created");
+            await ctx.ExecuteInCreatureContextAsync(body, () => CreaturePlugin.RunEquip(body, saber, InventorySlot.RightHand));
+            await ctx.WaitFrameAsync();
+            ctx.AssertEqual(saber, GetItemInSlot(InventorySlot.RightHand, body), "the lightsaber is in the right hand");
             ctx.AssertEqual(BaseItem.Lightsaber, GetBaseItemType(saber), "the player holds a lightsaber");
 
             // The equip handler gives a held saber its hum (the headless player may not raise the equip event), and the stealth

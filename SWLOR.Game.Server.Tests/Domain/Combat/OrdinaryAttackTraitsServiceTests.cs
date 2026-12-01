@@ -214,7 +214,7 @@ public class OrdinaryAttackTraitsServiceTests
     private sealed class TestTraits : OrdinaryAttackTraitsService
     {
         public TestTraits()
-            : base(FacadeForwarder.For<IStatService>(), FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<IStatusEffectDurationService>())
+            : base(FacadeForwarder.For<IStatService>(), StatusEffectStandIns.Keys(), StatusEffectStandIns.Factory(), FacadeForwarder.For<IStatusEffectDurationService>())
         {
         }
 
@@ -241,7 +241,7 @@ public class OrdinaryAttackTraitsServiceTests
             _ => 0
         };
 
-        protected override OrdinaryAttackHasteStatusEffect GetHasteEffect(uint actor) => _current!;
+        protected override IOrdinaryAttackHasteStatusEffect GetHasteEffect(uint actor) => _current!;
 
         protected override void RemoveHasteEffect(uint actor)
         {

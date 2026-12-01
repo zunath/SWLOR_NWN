@@ -227,7 +227,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
             }
 
-            var statusEffectType = GetSourceStatusStackEffectType(appliedCategory);
+            var statusEffectType = _statusEffectApplication.GetStatusEffectType(GetSourceStatusStackEffectType(appliedCategory));
             if (statusEffectType == null)
                 return;
 

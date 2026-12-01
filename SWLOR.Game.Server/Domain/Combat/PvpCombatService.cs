@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.NWN.API.NWNX;
@@ -27,14 +26,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private IDisposable _updateSchedule;
 
         // Indexed by healing-reduction step; the countdown before the first step is shown separately.
-        private readonly Type[] _healingStepStatusEffects =
-        {
-            typeof(PvpHealingReduction1StatusEffect),
-            typeof(PvpHealingReduction2StatusEffect),
-            typeof(PvpHealingReduction3StatusEffect),
-            typeof(PvpHealingReduction4StatusEffect),
-            typeof(PvpHealingReduction5StatusEffect)
-        };
+        private readonly Type[] _healingStepStatusEffects;
 
         private readonly Type[] _allStatusEffects;
         private readonly IStatusEffectService _statusEffect;
@@ -46,7 +38,15 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffect = statusEffect;
             _statusEffectApplication = statusEffectApplication;
             _combatRecorder = combatRecorder;
-            _allStatusEffects = new[] { typeof(PvpCombatStatusEffect) }.Concat(_healingStepStatusEffects).ToArray();
+            _healingStepStatusEffects = new[]
+            {
+                _statusEffect.GetStatusEffectType(StatusEffectKey.PvpHealingReduction1),
+                _statusEffect.GetStatusEffectType(StatusEffectKey.PvpHealingReduction2),
+                _statusEffect.GetStatusEffectType(StatusEffectKey.PvpHealingReduction3),
+                _statusEffect.GetStatusEffectType(StatusEffectKey.PvpHealingReduction4),
+                _statusEffect.GetStatusEffectType(StatusEffectKey.PvpHealingReduction5)
+            };
+            _allStatusEffects = new[] { _statusEffect.GetStatusEffectType(StatusEffectKey.PvpCombat) }.Concat(_healingStepStatusEffects).ToArray();
         }
 
         public bool IsPlayer(uint creature) => PlayerControlRules.IsPlayer(creature);
@@ -275,7 +275,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         private Type GetStepStatusEffect(int healingStep)
         {
-            return healingStep < 0 ? typeof(PvpCombatStatusEffect) : _healingStepStatusEffects[healingStep];
+            return healingStep < 0 ? _statusEffect.GetStatusEffectType(StatusEffectKey.PvpCombat) : _healingStepStatusEffects[healingStep];
         }
 
         // Each icon's timer counts down to the next step; the last step lasts until the fight ends.

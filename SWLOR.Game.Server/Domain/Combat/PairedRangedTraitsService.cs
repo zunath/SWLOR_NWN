@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
@@ -400,26 +399,27 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
             var now = Clock.UtcNow;
             var configuration = GetConfiguration(actor);
-            Refresh(actor, new CadenceStatusEffect(state.Cadence), Remaining(state.CadenceExpires, now), state.Cadence > 0);
-            Refresh(actor, new ConvergingFireStatusEffect(), Remaining(state.RepeatedTargetExpires, now),
+            Refresh(actor, _statusEffectApplication.CreateCadence(state.Cadence), Remaining(state.CadenceExpires, now), state.Cadence > 0);
+            Refresh(actor, _statusEffectApplication.CreateStatusEffect(StatusEffectKey.ConvergingFire), Remaining(state.RepeatedTargetExpires, now),
                 state.HasRepeatedTargetBonus(now, configuration));
-            Refresh(actor, new ChangingAnglesStatusEffect(), Remaining(state.CadenceAccuracyExpires, now),
+            Refresh(actor, _statusEffectApplication.CreateStatusEffect(StatusEffectKey.ChangingAngles), Remaining(state.CadenceAccuracyExpires, now),
                 state.CadenceAccuracyExpires > now);
-            Refresh(actor, new CoolUnderFireStatusEffect(), Remaining(state.DamageCostExpires, now),
+            Refresh(actor, _statusEffectApplication.CreateStatusEffect(StatusEffectKey.CoolUnderFire), Remaining(state.DamageCostExpires, now),
                 state.DamageCostExpires > now);
-            Refresh(actor, new TwinSunsStatusEffect(state.BonusAttempts), Remaining(state.BonusExpires, now),
+            Refresh(actor, _statusEffectApplication.CreateTwinSuns(state.BonusAttempts), Remaining(state.BonusExpires, now),
                 state.BonusAttempts > 0);
         }
 
         private float Remaining(DateTime expires, DateTime now) => (float)Math.Max(0d, (expires - now).TotalSeconds);
 
-        private void Refresh<T>(uint actor, T desired, float seconds, bool active) where T : StatusEffectBase
+        private void Refresh(uint actor, IStatusEffect desired, float seconds, bool active)
         {
-            var existing = GetStatusEffect<T>(actor);
+            var type = desired.GetType();
+            var existing = GetStatusEffect(actor, type);
             if (!active || seconds <= 0f)
             {
                 if (existing != null)
-                    RemoveStatusEffect<T>(actor);
+                    RemoveStatusEffect(actor, type);
                 return;
             }
             if (existing != null && existing.Name == desired.Name && existing.Icon == desired.Icon)
@@ -427,11 +427,11 @@ namespace SWLOR.Game.Server.Domain.Combat
                 if (Math.Abs(existing.GetRemainingDurationSeconds(Clock.UtcNow) - seconds) > .01f)
                 {
                     existing.SetDurationSeconds(seconds);
-                    RefreshStatusEffectDuration(actor, typeof(T), seconds);
+                    RefreshStatusEffectDuration(actor, type, seconds);
                 }
                 return;
             }
-            RemoveStatusEffect<T>(actor);
+            RemoveStatusEffect(actor, type);
             ApplyStatusEffect(actor, desired, seconds);
         }
 
@@ -461,12 +461,12 @@ namespace SWLOR.Game.Server.Domain.Combat
         protected virtual bool HasDualWield(uint actor) => EquipmentPredicates.HasDualWield(actor);
 
         /// <summary>The unconverted <c>StatusEffect</c> service.</summary>
-        protected virtual T GetStatusEffect<T>(uint actor) where T : class, IStatusEffect =>
-            _statusEffect.GetStatusEffect<T>(actor);
+        protected virtual IStatusEffect GetStatusEffect(uint actor, Type statusEffectType) =>
+            _statusEffect.FindStatusEffect(actor, statusEffectType);
 
         /// <summary>The unconverted <c>StatusEffect</c> service.</summary>
-        protected virtual void RemoveStatusEffect<T>(uint actor) where T : IStatusEffect =>
-            _statusEffect.RemoveStatusEffect<T>(actor);
+        protected virtual void RemoveStatusEffect(uint actor, Type statusEffectType) =>
+            _statusEffect.RemoveStatusEffect(statusEffectType, actor);
 
         /// <summary>The unconverted <c>StatusEffect</c> service.</summary>
         protected virtual void RefreshStatusEffectDuration(uint actor, Type statusEffectType, float seconds) =>

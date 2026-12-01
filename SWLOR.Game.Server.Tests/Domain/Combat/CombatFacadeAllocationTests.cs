@@ -1272,7 +1272,9 @@ public class CombatFacadeAllocationTests
     {
         // Bytes per call in this setup, each the same as the base assembly's in the same setup with tiered compilation on and
         // off: an activation of a hostile ability records a new hostile ability sequence state (32 bytes), and tracking the use
-        // records the suppression use and schedules the idle readiness refresh in the activity part, as before the move.
+        // records the suppression use and schedules the idle readiness refresh in the activity part, as before the move. Every row
+        // that tracks a suppression use is 168 bytes above the base assembly's, because the suppression part now tests each effect
+        // against the class its key names (a predicate filter over the effects in place of a type filter).
         var scopes = new List<IDisposable>();
         try
         {
@@ -1280,11 +1282,11 @@ public class CombatFacadeAllocationTests
             var reads = new (string Name, long Bytes, Action Part, Action Forwarder)[]
             {
                 ("ApplyAbilityActivatedEffects(weapon)", 32, () => part.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.DoubleShot1, abilities.Weapon, abilities.Single), () => GameServices.CombatAbilityActivation.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.DoubleShot1, abilities.Weapon, abilities.Single)),
-                ("ApplyAbilityActivatedEffects(hostile)", 728, () => part.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.DoubleShot1, abilities.Hostile, abilities.Single), () => GameServices.CombatAbilityActivation.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.DoubleShot1, abilities.Hostile, abilities.Single)),
-                ("ApplyAbilityActivatedEffects(hostile, no summary skill)", 728, () => part.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.DoubleShot1, abilities.Hostile, abilities.Empty), () => GameServices.CombatAbilityActivation.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.DoubleShot1, abilities.Hostile, abilities.Empty)),
-                ("ApplyAbilityActivatedEffects(area)", 816, () => part.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.ForcePush1, abilities.Area, abilities.AreaSummary), () => GameServices.CombatAbilityActivation.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.ForcePush1, abilities.Area, abilities.AreaSummary)),
-                ("ApplyAbilityActivatedEffects(support)", 368, () => part.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.MedKit1, abilities.Support, abilities.Empty), () => GameServices.CombatAbilityActivation.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.MedKit1, abilities.Support, abilities.Empty)),
-                ("TrackQueuedWeaponAbilityUse", 696, () => part.TrackQueuedWeaponAbilityUse(Attacker, abilities.Weapon), () => GameServices.CombatAbilityActivation.TrackQueuedWeaponAbilityUse(Attacker, abilities.Weapon)),
+                ("ApplyAbilityActivatedEffects(hostile)", 896, () => part.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.DoubleShot1, abilities.Hostile, abilities.Single), () => GameServices.CombatAbilityActivation.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.DoubleShot1, abilities.Hostile, abilities.Single)),
+                ("ApplyAbilityActivatedEffects(hostile, no summary skill)", 896, () => part.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.DoubleShot1, abilities.Hostile, abilities.Empty), () => GameServices.CombatAbilityActivation.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.DoubleShot1, abilities.Hostile, abilities.Empty)),
+                ("ApplyAbilityActivatedEffects(area)", 984, () => part.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.ForcePush1, abilities.Area, abilities.AreaSummary), () => GameServices.CombatAbilityActivation.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.ForcePush1, abilities.Area, abilities.AreaSummary)),
+                ("ApplyAbilityActivatedEffects(support)", 536, () => part.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.MedKit1, abilities.Support, abilities.Empty), () => GameServices.CombatAbilityActivation.ApplyAbilityActivatedEffects(Attacker, Defender, FeatType.MedKit1, abilities.Support, abilities.Empty)),
+                ("TrackQueuedWeaponAbilityUse", 864, () => part.TrackQueuedWeaponAbilityUse(Attacker, abilities.Weapon), () => GameServices.CombatAbilityActivation.TrackQueuedWeaponAbilityUse(Attacker, abilities.Weapon)),
             };
 
             foreach (var (name, bytes, own, forwarder) in reads)

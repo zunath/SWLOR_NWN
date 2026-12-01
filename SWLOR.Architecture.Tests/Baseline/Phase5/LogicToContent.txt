@@ -17,7 +17,6 @@ SWLOR.Game.Server/Domain/Abilities/AbilityActivationStateService.cs -> Feature.U
 SWLOR.Game.Server/Domain/Abilities/AbilityService.cs -> Feature.PistolAnimationRemap | 1
 SWLOR.Game.Server/Domain/Abilities/QuickCastService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Abilities/TwinPistolAbilityService.cs -> Feature.UsePerkFeat | 1
-SWLOR.Game.Server/Domain/Administration/DMBlueprintCatalogService.cs -> Feature.DMActions | 1
 SWLOR.Game.Server/Domain/Character/CreatureStatService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs -> Feature/AppearanceDefinition | 1
 SWLOR.Game.Server/Domain/Character/StatusEffectService.cs -> Feature/AbilityDefinition | 1
@@ -37,13 +36,11 @@ SWLOR.Game.Server/Domain/Combat/CombatResourcesService.cs -> Feature/StatusEffec
 SWLOR.Game.Server/Domain/Combat/CombatRules.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Domain/Combat/CombatService.cs -> Feature/StatusEffectDefinition | 3
 SWLOR.Game.Server/Domain/Combat/CombatSuppressionService.cs -> Feature/StatusEffectDefinition | 3
-SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature.PlayerTemporaryEffects | 1
 SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/MeleeTechniqueService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/MeleeTechniqueService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs -> Feature/AppearanceDefinition | 2
 SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs -> Feature/MigrationDefinition | 1
-SWLOR.Game.Server/Domain/Combat/StealthService.cs -> Feature.LightsaberAudio | 1
 SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Feature/AppearanceDefinition | 1
 SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Feature/MigrationDefinition | 1
 SWLOR.Game.Server/Domain/Combat/TwinPistolMasteryService.cs -> Feature/QuestDefinition | 1
@@ -56,7 +53,6 @@ SWLOR.Game.Server/Domain/Companions/TintMapApplyService.cs -> Feature/Appearance
 SWLOR.Game.Server/Domain/Companions/TintMapModelResolver.cs -> Feature/AppearanceDefinition | 1
 SWLOR.Game.Server/Domain/Companions/TintMapService.cs -> Feature/AppearanceDefinition | 4
 SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs -> Feature/GuiDefinition | 2
-SWLOR.Game.Server/Domain/Crafting/Minigame/NwnCraftSessionWorld.cs -> Feature.PlayerTemporaryEffects | 1
 SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs -> Feature/GuiDefinition | 1
 SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs -> Feature/ItemDefinition | 1
 SWLOR.Game.Server/Domain/Crafting/NwnScavengeWorld.cs -> Feature/GuiDefinition | 1

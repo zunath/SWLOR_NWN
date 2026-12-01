@@ -26,11 +26,10 @@ Feature/AbilityDefinition -> Domain/Companions | 11
 # Abilities -> Creatures (1 edge)
 Feature/AbilityDefinition -> Domain/Creatures | 36
 
-# Abilities -> Gameplay (5 edges)
+# Abilities -> Gameplay (4 edges)
 Domain/Abilities -> Feature.PistolAnimationRemap | 1
 Domain/Abilities -> Feature.TwinPistolEquipmentValidation | 1
 Domain/Abilities -> Feature.UsePerkFeat | 5
-Feature/AbilityDefinition -> Feature.PlayerTemporaryEffects | 2
 Feature/AbilityDefinition -> Feature.UsePerkFeat | 3
 
 # Abilities -> Items (2 edges)
@@ -51,9 +50,6 @@ Feature/AbilityDefinition -> Domain/World | 2
 
 # Administration -> Character (1 edge)
 Domain/Administration -> Domain/Character | 17
-
-# Administration -> Gameplay (1 edge)
-Domain/Administration -> Feature.DMActions | 1
 
 # Administration -> Items (1 edge)
 Domain/Administration -> Domain/Items | 5
@@ -112,9 +108,7 @@ Domain/Combat -> Domain/Character | 1186
 Domain/Combat -> Feature/AppearanceDefinition | 3
 Domain/Combat -> Feature/StatusEffectDefinition | 115
 
-# Combat -> Gameplay (3 edges)
-Domain/Combat -> Feature.LightsaberAudio | 2
-Domain/Combat -> Feature.PlayerTemporaryEffects | 1
+# Combat -> Gameplay (1 edge)
 Domain/Combat -> Feature.UsePerkFeat | 3
 
 # Combat -> Items (1 edge)
@@ -158,9 +152,6 @@ Domain/Crafting -> Domain/Combat | 3
 
 # Crafting -> Creatures (1 edge)
 Domain/Crafting -> Domain/Creatures | 4
-
-# Crafting -> Gameplay (1 edge)
-Domain/Crafting -> Feature.PlayerTemporaryEffects | 1
 
 # Crafting -> Items (3 edges)
 Domain/Crafting -> Domain/Items | 33
@@ -274,7 +265,7 @@ Feature.DMToolbarWindow -> Domain/Administration | 6
 Feature.RoleplayXP -> Domain/Administration | 1
 Feature.ServerTasks -> Domain/Administration | 1
 
-# Gameplay -> Character (27 edges)
+# Gameplay -> Character (26 edges)
 Domain/Gameplay -> Domain/Character | 1
 Feature.AchievementProgression -> Domain/Character | 6
 Feature.Auditing -> Domain/Character | 3
@@ -292,7 +283,6 @@ Feature.PlaceableScripts -> Domain/Character | 3
 Feature.PlayerInitialization -> Domain/Character | 5
 Feature.PlayerRest -> Domain/Character | 1
 Feature.PlayerRest -> Feature/StatusEffectDefinition | 1
-Feature.PlayerTemporaryEffects -> Domain/Character | 1
 Feature.RoleplayXP -> Domain/Character | 6
 Feature.ScavengePoint -> Domain/Character | 1
 Feature.TlkOverrides -> Domain/Character | 2
@@ -321,15 +311,13 @@ Feature.UnarmedTechniqueProfile -> Domain/Combat | 1
 Feature.UsePerkFeat -> Domain/Combat | 21
 Feature/EquipmentStatActions -> Domain/Combat | 1
 
-# Gameplay -> Companions (4 edges)
+# Gameplay -> Companions (3 edges)
 Feature.ArmorDisplay -> Domain/Companions | 3
 Feature.EquipmentRestrictions -> Domain/Companions | 1
-Feature.PlayerTemporaryEffects -> Domain/Companions | 1
 Feature.TwinPistolEquipmentValidation -> Domain/Companions | 2
 
-# Gameplay -> Crafting (5 edges)
+# Gameplay -> Crafting (4 edges)
 Feature.CraftingInterruptions -> Domain/Crafting | 4
-Feature.PlayerTemporaryEffects -> Domain/Crafting | 1
 Feature.ResearchInterruptions -> Domain/Crafting | 2
 Feature.ScavengePoint -> Domain/Crafting | 3
 Feature.SlicingTerminal -> Domain/Crafting | 1
@@ -509,11 +497,10 @@ Feature/ChatCommandDefinition -> Domain/Crafting | 4
 # Social -> Creatures (1 edge)
 Feature/ChatCommandDefinition -> Domain/Creatures | 1
 
-# Social -> Gameplay (5 edges)
+# Social -> Gameplay (4 edges)
 Domain/Social -> Feature.UsePerkFeat | 1
 Feature/ChatCommandDefinition -> Domain/Gameplay | 1
 Feature/ChatCommandDefinition -> Feature.ArmorDisplay | 1
-Feature/ChatCommandDefinition -> Feature.PlayerTemporaryEffects | 1
 Feature/ChatCommandDefinition -> Feature.ServerTasks | 1
 
 # Social -> Items (2 edges)

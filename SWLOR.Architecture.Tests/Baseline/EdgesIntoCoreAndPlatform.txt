@@ -22,7 +22,8 @@ Feature/AbilityDefinition -> Platform/Core | 31
 Domain/Administration -> Domain/Foundation | 88
 Domain/Administration -> Platform/Entity | 21
 
-# Administration -> Platform (1 edge)
+# Administration -> Platform (2 edges)
+Domain/Administration -> Platform/Composition | 1
 Domain/Administration -> Platform/Core | 10
 
 # Character -> Foundation (8 edges)
@@ -114,7 +115,7 @@ Feature/SnippetDefinition -> Platform/Composition | 20
 Feature/SnippetDefinition -> Platform/Core | 26
 Platform/Entity -> Platform/Core | 1
 
-# Gameplay -> Foundation (59 edges)
+# Gameplay -> Foundation (54 edges)
 Feature.AchievementProgression -> Domain/Foundation | 7
 Feature.AchievementProgression -> Platform/Entity | 6
 Feature.AreaConfiguration -> Domain/Foundation | 1
@@ -127,8 +128,6 @@ Feature.BuffTimer -> Domain/Foundation | 2
 Feature.CZ220FlightsTerminal -> Domain/Foundation | 1
 Feature.CivilianPatrol -> Domain/Foundation | 2
 Feature.CreatureDeathAnimation -> Domain/Foundation | 1
-Feature.DMActions -> Domain/Foundation | 1
-Feature.DMActions -> Platform/Entity | 1
 Feature.DMAuthorization -> Domain/Foundation | 1
 Feature.DMAuthorization -> Platform/Enumeration | 1
 Feature.DMToolbarWindow -> Domain/Foundation | 2
@@ -138,7 +137,6 @@ Feature.EquipmentStats -> Domain/Foundation | 2
 Feature.EventRegistration -> Domain/Foundation | 1
 Feature.EventRegistration -> Platform/Entity | 1
 Feature.ExplorationTrigger -> Domain/Foundation | 1
-Feature.LightsaberAudio -> Domain/Foundation | 2
 Feature.MiniMaps -> Domain/Foundation | 2
 Feature.NaturalRegeneration -> Domain/Foundation | 2
 Feature.NaturalRegeneration -> Platform/Entity | 2
@@ -159,8 +157,6 @@ Feature.PlayerInitialization -> Feature/MigrationDefinition | 1
 Feature.PlayerInitialization -> Platform/Entity | 10
 Feature.PlayerStatusWindow -> Domain/Foundation | 17
 Feature.PlayerStatusWindow -> Platform/Entity | 1
-Feature.PlayerTemporaryEffects -> Domain/Foundation | 2
-Feature.PlayerTemporaryEffects -> Platform/Entity | 2
 Feature.RoleplayXP -> Domain/Foundation | 3
 Feature.RoleplayXP -> Platform/Entity | 6
 Feature.ServerTasks -> Domain/Foundation | 4
@@ -175,7 +171,7 @@ Feature.UsePerkFeat -> Domain/Foundation | 12
 Feature/EquipmentStatActions -> Domain/Foundation | 20
 Feature/EquipmentStatActions -> Platform/Entity | 20
 
-# Gameplay -> Platform (128 edges)
+# Gameplay -> Platform (122 edges)
 Domain/Gameplay -> Platform/Composition | 1
 Domain/Gameplay -> Platform/Root | 4
 Feature.AchievementProgression -> Platform/Composition | 7
@@ -199,8 +195,6 @@ Feature.CraftingInterruptions -> Platform/Composition | 4
 Feature.CraftingInterruptions -> Platform/Core | 4
 Feature.CreatureDeathAnimation -> Platform/Composition | 1
 Feature.CreatureDeathAnimation -> Platform/Core | 1
-Feature.DMActions -> Platform/Composition | 1
-Feature.DMActions -> Platform/Core | 4
 Feature.DMAuthorization -> Platform/Composition | 1
 Feature.DMAuthorization -> Platform/Core | 2
 Feature.DMToolbarWindow -> Platform/Composition | 6
@@ -231,8 +225,6 @@ Feature.Jukebox -> Platform/Core | 1
 Feature.KatarAnimationRemap -> Platform/Composition | 5
 Feature.KatarAnimationRemap -> Platform/Core | 4
 Feature.KatarAnimationRemap -> Platform/Native | 1
-Feature.LightsaberAudio -> Platform/Composition | 2
-Feature.LightsaberAudio -> Platform/Core | 3
 Feature.MiniMaps -> Platform/Composition | 1
 Feature.MiniMaps -> Platform/Core | 3
 Feature.NaturalRegeneration -> Platform/Composition | 2
@@ -260,8 +252,6 @@ Feature.PlayerRest -> Platform/Composition | 1
 Feature.PlayerRest -> Platform/Core | 3
 Feature.PlayerStatusWindow -> Platform/Composition | 15
 Feature.PlayerStatusWindow -> Platform/Core | 13
-Feature.PlayerTemporaryEffects -> Platform/Composition | 4
-Feature.PlayerTemporaryEffects -> Platform/Core | 3
 Feature.PowerGlovePairLifecycle -> Platform/Composition | 15
 Feature.PowerGlovePairLifecycle -> Platform/Core | 14
 Feature.ProceduralTreasure -> Platform/Composition | 1

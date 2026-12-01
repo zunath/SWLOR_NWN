@@ -4,7 +4,6 @@ using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.World;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
-using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Social;
 using SWLOR.Game.Server.Domain.Combat;
@@ -278,7 +277,7 @@ namespace SWLOR.Game.Server.Domain.Social
 
         public void ShowWatching(uint watcher, PerformanceWatchView view)
         {
-            if (GetWindowViewModel(watcher, GuiWindowType.PerformanceWatching) is PerformanceWatchingViewModel model)
+            if (GetWindowViewModel(watcher, GuiWindowType.PerformanceWatching) is IPerformanceWatchingWindow model)
                 model.ShowView(view);
         }
 

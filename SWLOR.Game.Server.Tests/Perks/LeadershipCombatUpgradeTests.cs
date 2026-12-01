@@ -204,7 +204,7 @@ public class LeadershipCombatUpgradeTests
             "ownership belongs to the game object and must not leak through process-global tracking");
 
         var combat = CombatSource.Read();
-        combat.Should().Contain("new HostileAbilityPartyBuffStatusEffect(");
+        combat.Should().Contain("CreateHostileAbilityPartyBuff(");
         combat.Should().Contain("AbilityTargeting.GetFriendlyTargets(activator, activator, true, radius)");
         combat.Should().Contain("StatType.LeadershipPhysicalDamageTakenPercentAdjustment");
         combat.Should().Contain("StatType.LeadershipForceDamageTakenPercentAdjustment");

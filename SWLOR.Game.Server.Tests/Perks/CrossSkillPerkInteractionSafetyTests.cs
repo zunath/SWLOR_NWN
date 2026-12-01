@@ -67,7 +67,7 @@ public class CrossSkillPerkInteractionSafetyTests : SkillFacadeFixture
         combat.Should().Contain("_idleSkillAbilityStatChannels");
         combat.Should().Contain("StatType.AlternateIdleSkillAbilitySkillType");
         combat.Should().Contain("foreach (var channel in _idleSkillAbilityStatChannels)");
-        combat.Should().Contain("typeof(IdleSkillAbilityReadyStatusEffect)");
+        combat.Should().Contain("StatusEffectKey.IdleSkillAbilityReady");
         combat.Should().Contain("ColorToken.Combat(\"Idle Skill Ability Ready\")");
         // The login handler is a call of its per-player step (a hot reload runs the step for players who stay online).
         ExtractMethod(combat, "public static void RestoreIdleReadinessOnPlayerEnter()").Should().Contain("RestoreIdleReadiness(GetEnteringObject())");
@@ -147,7 +147,7 @@ public class CrossSkillPerkInteractionSafetyTests : SkillFacadeFixture
 
         var nativeDamage = NativeCombatSource.DamageRoll();
         var nextAttackBonusIndex = nativeDamage.IndexOf(
-            "GameServices.CombatAbilityBonus.ConsumeStatusAppliedNextAttackDamageBonus(attacker.m_idSelf)",
+            "ConsumeStatusAppliedNextAttackDamageBonus(attacker.m_idSelf)",
             StringComparison.Ordinal);
         var formulaIndex = nativeDamage.IndexOf("CalculateDamageWithCriticalMitigation", StringComparison.Ordinal);
         nextAttackBonusIndex.Should().BeGreaterThanOrEqualTo(0);
@@ -243,9 +243,14 @@ public class CrossSkillPerkInteractionSafetyTests : SkillFacadeFixture
             .Distinct()
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
-        reflectionDispatchFiles.Should().Equal(
-            "AbilityService",
-            "SWLOR.Game.Server/Native/GetDamageRoll.cs");
+        // Besides the ability source, only the damage roll dispatches reflection: in its hook file, or in the parts the hook split moved it to.
+        var damageRollFiles = NativeCombatSource.DamageRollFiles
+            .SelectMany(file => NativeCombatSource.HomesOf(file))
+            .Select(home => "SWLOR.Game.Server/" + home)
+            .ToHashSet(StringComparer.Ordinal);
+        reflectionDispatchFiles.Should().Contain("AbilityService");
+        reflectionDispatchFiles.Where(path => path != "AbilityService").Should().NotBeEmpty()
+            .And.OnlyContain(path => damageRollFiles.Contains(path));
     }
 
     [Test]
@@ -481,9 +486,9 @@ public class CrossSkillPerkInteractionSafetyTests : SkillFacadeFixture
         healing.Should().Contain("state.HealingApplied");
         healing.Should().Contain("CalculateCappedDamageDerivedHealingAmount");
 
-        var weaponScope = nativeDamage.IndexOf("using var damageDerivedHealing = GameServices.CombatResources.BeginDamageDerivedHealing", StringComparison.Ordinal);
+        var weaponScope = nativeDamage.IndexOf("using var damageDerivedHealing = BeginDamageDerivedHealing", StringComparison.Ordinal);
         weaponScope.Should().BeGreaterThanOrEqualTo(0);
-        weaponScope.Should().BeLessThan(nativeDamage.IndexOf("GameServices.CombatCriticalHitEffects.ApplyCriticalHitEffects", weaponScope, StringComparison.Ordinal));
+        weaponScope.Should().BeLessThan(nativeDamage.IndexOf("ApplyCriticalHitEffects", weaponScope, StringComparison.Ordinal));
         weaponScope.Should().BeLessThan(nativeDamage.IndexOf("PublishDamageDealtEvent", weaponScope, StringComparison.Ordinal));
 
         // The hostile impact opens the scope before it hands the damage to the delivery part, which converts Dark Force and

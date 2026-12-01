@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using SWLOR.Game.Server.Core.Beamdog;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
-using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.UI.Component;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -16,7 +15,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         IGuiRefreshable<ExtraHotbarRefreshEvent>,
         IGuiRefreshable<ExtraHotbarStatusRefreshEvent>,
         IGuiRefreshable<ExtraHotbarCooldownRefreshEvent>,
-        IGuiRefreshable<PlayerStatusRefreshEvent>
+        IGuiRefreshable<PlayerStatusRefreshEvent>,
+        IExtraHotbarWindow
     {
         public const string SlotsElement = "extra_hotbar_slots";
         public const int StackedRowLength = 6;

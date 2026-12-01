@@ -107,7 +107,12 @@ public sealed class TestGuiService : GuiService
     private readonly Type[] _definitions;
 
     public TestGuiService(IDBService db, IDMPresenceService dmPresence, params Type[] definitions)
-        : base(db, dmPresence, TestContent.WithoutServices)
+        : this(db, dmPresence, new SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemWindowOpener(), definitions)
+    {
+    }
+
+    public TestGuiService(IDBService db, IDMPresenceService dmPresence, IExamineItemWindowOpener examineOpener, params Type[] definitions)
+        : base(db, dmPresence, TestContent.WithoutServices, examineOpener)
     {
         _definitions = definitions;
     }

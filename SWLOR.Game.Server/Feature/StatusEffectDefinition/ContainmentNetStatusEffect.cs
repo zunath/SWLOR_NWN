@@ -9,10 +9,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
     /// <summary>Visible marker for a target whose Suppression is reducing outgoing damage.</summary>
     [StatConfiguredIcon]
-    public sealed class ContainmentNetStatusEffect : StatusEffectBase, IStatusEffectRemovedHandler, IRemoveWhenSourceExits
+    public sealed class ContainmentNetStatusEffect : StatusEffectBase, IStatusEffectRemovedHandler, IRemoveWhenSourceExits, IContainmentNetStatusEffect
     {
-        public const int MaximumDamagePenaltyPercent = ContainmentNetRules.MaximumDamagePenaltyPercent;
-
         public override string Name => "Containment Net";
         public override EffectIconType Icon => EffectIconType.SuppressionStatusEffect;
         public override StatusEffectCategory Categories => StatusEffectCategory.Debuff;
@@ -54,20 +52,9 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             }
         }
 
-        // Forwards to the rules the suppression logic reads; the consumers that still name this class move off it with their own change.
-        public static bool ShouldRemainActive(int stackCount, int requiredStacks, int damageAdjustment)
-        {
-            return ContainmentNetRules.ShouldRemainActive(stackCount, requiredStacks, damageAdjustment);
-        }
-
         public void AfterRemoved(uint creature)
         {
             GameServices.CombatSuppression.ReconcileContainmentNetStatuses(creature);
-        }
-
-        public static int GetCappedDamageAdjustment(int adjustment, int remainingPenaltyPercent)
-        {
-            return ContainmentNetRules.GetCappedDamageAdjustment(adjustment, remainingPenaltyPercent);
         }
 
         public override IStatusEffect Clone() => new ContainmentNetStatusEffect(DamageAdjustmentPercent);

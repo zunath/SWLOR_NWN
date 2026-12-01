@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition
 {
@@ -143,8 +144,8 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
             {
                 var resref = item.Fields.SingleOrDefault(x => x.Name == "TemplateResRef" && x.Type == 11);
                 var name = resref == null ? "" : Encoding.ASCII.GetString(resref.Data.AsSpan(1));
-                if (skipRetired && (ObsoleteItemMigration.IsObsoleteResRef(name) ||
-                    ObsoleteItemMigration.TryGetConversionResRef(name, out _) ||
+                if (skipRetired && (ObsoleteItemResRefs.IsObsoleteResRef(name) ||
+                    ObsoleteItemResRefs.TryGetConversionResRef(name, out _) ||
                     isReplacedItem?.Invoke(name) == true)) continue;
                 yield return item;
                 foreach (var nested in InventoryItems(item, skipRetired, isReplacedItem)) yield return nested;
@@ -261,8 +262,8 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
                     if (item.Type == 2048 || item.Type == 4096) continue;
                     var resref = item.Fields.SingleOrDefault(x => x.Name == "TemplateResRef" && x.Type == 11);
                     var name = resref == null ? "" : Encoding.ASCII.GetString(resref.Data.AsSpan(1));
-                    if (ObsoleteItemMigration.IsObsoleteResRef(name) ||
-                        ObsoleteItemMigration.TryGetConversionResRef(name, out _) ||
+                    if (ObsoleteItemResRefs.IsObsoleteResRef(name) ||
+                        ObsoleteItemResRefs.TryGetConversionResRef(name, out _) ||
                         isReplacedItem?.Invoke(name) == true) continue;
 
                     var id = _savedEquipment.Count + 1;

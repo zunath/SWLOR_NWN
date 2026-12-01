@@ -7,7 +7,6 @@ using Nwn.Hosting.Contracts.Generations;
 using SWLOR.Game.Contracts;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.NativeSinks;
 
 namespace SWLOR.Game.Server.Composition
 {
@@ -93,10 +92,10 @@ namespace SWLOR.Game.Server.Composition
         }
 
         /// <summary>
-        /// On the engine thread: binds this build's sinks to the host's native hooks, then boots the server with what the
-        /// host hands it (its closure handler, its Redis connection, its hook control, the build's directory), which
-        /// registers the loggers, sets the script execution provider, builds the container and registers the script
-        /// handlers, then exposes the script dispatcher and the main loop and binds the signal handler. The hooks stay
+        /// On the engine thread: boots the server with what the host hands it (its closure handler, its Redis connection, its
+        /// hook control and sink binding, the build's directory), which registers the loggers, sets the script execution
+        /// provider, builds the container, binds the container's sinks to the host's native hooks and registers the script
+        /// handlers (<see cref="IGenerationBoot.Activate"/> hands the bound set back), then exposes the script dispatcher and the main loop and binds the signal handler. The hooks stay
         /// uninstalled until the game's boot handlers enable them, at the same moments as on the native entry.
         /// When the host says the module has already loaded (<see cref="IHostLifecycle.ModuleLoaded"/>, a reload), the
         /// server also takes the module-load signal the engine will not send again and runs the reload bootstrap (the rerun
@@ -124,12 +123,9 @@ namespace SWLOR.Game.Server.Composition
             _generation = activation.Generation;
             _reloadEnabled = lifecycle is { ReloadEnabled: true };
 
-            _sinks = NativeSinkFactory.Create();
             _sinkBinding = sinkBinding;
-            sinkBinding.Bind(_sinks);
-
             _bootStarted = true;
-            _boot.Activate(new HostedBoot(closures, redisConnection, hookControl, _sourceDirectory));
+            _sinks = _boot.Activate(new HostedBoot(closures, redisConnection, hookControl, sinkBinding, _sourceDirectory));
             var scripts = new HostedScriptDispatcher();
             IReadOnlyList<ReloadStepResult> rebuilt = null;
             IReadOnlyList<ReloadStepResult> restored = null;

@@ -1,9 +1,11 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using SWLOR.Game.Contracts;
 using SWLOR.Game.NativeHooks;
+using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.NativeSinks;
 
 namespace SWLOR.Game.Server.Tests.Native;
@@ -138,8 +140,8 @@ public class NativeSinkBindingTests
     [Test]
     public void The_game_binds_a_new_set_of_its_sinks_one_per_hook_file()
     {
-        var first = NativeSinkFactory.Create();
-        var second = NativeSinkFactory.Create();
+        var first = BuildSet();
+        var second = BuildSet();
         var properties = typeof(NativeSinkSet).GetProperties();
 
         properties.Should().HaveCount(Pairs.Length);
@@ -150,6 +152,35 @@ public class NativeSinkBindingTests
             property!.PropertyType.Should().Be(pair.Interface);
             property.GetValue(first).Should().BeOfType(pair.Sink);
             property.GetValue(first).Should().NotBeSameAs(property.GetValue(second), "each build has sinks of its own");
+        }
+    }
+
+    /// <summary>The set a container of the server's registrations builds; each call builds a container of its own.</summary>
+    internal static NativeSinkSet BuildSet()
+    {
+        var services = new ServiceCollection();
+        CompositionRoot.RegisterServerServices(services);
+        using var provider = ContainerHost.Create(services);
+        return provider.GetRequiredService<NativeSinkSet>();
+    }
+
+    [Test]
+    public void The_set_is_built_from_the_sinks_the_container_registers_by_their_contract_interfaces()
+    {
+        var services = new ServiceCollection();
+        CompositionRoot.RegisterServerServices(services);
+        using var provider = ContainerHost.Create(services);
+
+        var set = provider.GetRequiredService<NativeSinkSet>();
+
+        set.Should().BeSameAs(provider.GetRequiredService<NativeSinkSet>(), "the set is a singleton of its container");
+        foreach (var pair in Pairs)
+        {
+            services.Count(descriptor => descriptor.ServiceType == pair.Interface).Should().Be(1, pair.HookFile);
+            var fromContainer = provider.GetRequiredService(pair.Interface);
+            fromContainer.Should().BeOfType(pair.Sink, pair.HookFile);
+            typeof(NativeSinkSet).GetProperty(pair.HookFile)!.GetValue(set).Should().BeSameAs(fromContainer,
+                $"{pair.HookFile} of the set is the container's sink, not a second one");
         }
     }
 

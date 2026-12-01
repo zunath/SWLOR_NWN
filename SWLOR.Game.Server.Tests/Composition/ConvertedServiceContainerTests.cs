@@ -183,6 +183,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "ICombatCreatureStateOwner" })
             // The logic-to-content split: the capstone proofs Quests reads, which the quest content answers.
             .Concat(new[] { "ICapstoneProofCatalog" })
+            // The examine window port the GUI service calls, which the examine window content answers.
+            .Concat(new[] { "IExamineItemWindowOpener" })
             .ToArray();
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);

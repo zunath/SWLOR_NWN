@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Administration;
@@ -802,6 +803,27 @@ public class GuiServiceTests
         ClearEngineCalls();
         _service.ReplaceNWNGuis();
         _engine.Engine.CountOf("NuiCreate").Should().Be(0);
+    }
+
+    [Test]
+    public void The_native_examine_panel_goes_to_the_examine_window_opener_with_the_viewer_and_the_item()
+    {
+        var opener = new RecordingExamineOpener();
+        _service = new TestGuiService(_db, _presence, opener, typeof(FakeEmotesDefinition));
+        Login();
+        OpenPanel(GuiPanel.ExamineItem, Npc);
+
+        _service.ReplaceNWNGuis();
+
+        opener.Calls.Should().Equal((Player, Npc));
+        _engine.Engine.CountOf("NuiCreate").Should().Be(0, "the opener owns the window, not the GUI service");
+    }
+
+    private sealed class RecordingExamineOpener : IExamineItemWindowOpener
+    {
+        public List<(uint Viewer, uint Item)> Calls { get; } = new();
+
+        public void ShowExamineWindow(uint viewer, uint item) => Calls.Add((viewer, item));
     }
 
     [Test]

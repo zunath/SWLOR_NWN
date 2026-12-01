@@ -57,6 +57,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.IWeaponAppearanceCatalog, SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponAppearanceCatalog>();
             // The capstone proofs the Quests proof service registers when it is built.
             services.AddSingleton<SWLOR.Game.Server.Domain.Quests.ICapstoneProofCatalog, SWLOR.Game.Server.Feature.QuestDefinition.CapstoneProofCatalog>();
+            services.AddSingleton<SWLOR.Game.Server.Domain.UI.IExamineItemWindowOpener, SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemWindowOpener>();
 
             // Core
             // The Redis connection DBService takes; a host that keeps it across hot reloads registers its own.

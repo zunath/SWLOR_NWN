@@ -1397,9 +1397,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 {
                     // The rank changed while the prompt was open (e.g. skill decay), so the promised amount is stale.
                     FloatingTextStringOnCreature("This perk's rank changed. Check the new refund value and try again.", Player, false);
-                    LoadDetails();
-                    LoadPerks();
-                    SelectPerkAt(_filteredPerks.IndexOf(selectedPerk));
+                    ReloadAndSelectPerk(selectedPerk);
                 }
                 else if (Currency.GetCurrency(Player, CurrencyType.PerkRefundToken) <= 0)
                 {
@@ -1487,8 +1485,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     SelectedPerkIndex = -1;
                     LoadPerks();
                 }
-            });
+            }, () => ReloadAndSelectPerk(modalPerk));
         };
+
+        // Refreshes the list and details from saved data (the rank may have changed while a prompt was open)
+        // and keeps the given perk selected when it is still listed.
+        private void ReloadAndSelectPerk(PerkType perkType)
+        {
+            LoadDetails();
+            LoadPerks();
+            SelectPerkAt(_filteredPerks.IndexOf(perkType));
+        }
 
         public Action OnClickPreviousPage() => () =>
         {

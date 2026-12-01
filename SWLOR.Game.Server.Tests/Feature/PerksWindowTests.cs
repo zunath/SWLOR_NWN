@@ -249,6 +249,7 @@ public class PerksWindowTests
         viewModel.Should().Contain("var refundAmount = GetRefundAmount(perkDetail, perkLevel);");
         viewModel.Should().Contain("RefundText = BuildRefundText(GetRefundAmount(detail, rank));");
         viewModel.Should().Contain("if (selectedPerk != modalPerk || confirmRefundAmount != modalRefundAmount)");
+        viewModel.Should().Contain("}, () => ReloadAndSelectPerk(modalPerk));");
 
         var definition = File.ReadAllText(Path.Combine(
             FindRepositoryRoot().FullName,

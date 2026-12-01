@@ -4,7 +4,6 @@ using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Companions;
-using SWLOR.Game.Server.Feature.QuestDefinition;
 using SWLOR.Game.Server.Domain.Quests;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -40,13 +39,14 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// Registers the capstone proofs the quest definitions name. That only fills dictionaries from static data (no
         /// engine, database or service call), as the static constructor of the old class did on first use.
         /// </summary>
-        public CapstoneProofService(ICompanionLookup companions, IAbilityCatalog catalog, IStatusEffectService statusEffect)
+        public CapstoneProofService(ICompanionLookup companions, IAbilityCatalog catalog, IStatusEffectService statusEffect,
+            ICapstoneProofCatalog proofs)
         {
             _companions = companions;
             _catalog = catalog;
             _statusEffect = statusEffect;
 
-            foreach (var proof in CapstoneProofDefinitions.All)
+            foreach (var proof in proofs.All)
                 Register(proof);
         }
 

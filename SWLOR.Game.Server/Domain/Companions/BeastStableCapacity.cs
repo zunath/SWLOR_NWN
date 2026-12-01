@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using SWLOR.Game.Server.Feature.QuestDefinition;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using Player = SWLOR.Game.Server.Entity.Player;
@@ -28,7 +27,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         {
             return BaseCapacity +
                    Math.Max(0, stablingPerkLevel) +
-                   Math.Clamp(completedStableQuests, 0, BeastStableQuestDefinition.StableSlotQuestIds.Count);
+                   Math.Clamp(completedStableQuests, 0, BeastStableQuestIds.StableSlotQuestIds.Count);
         }
 
         /// <summary>How many parts of the stablemaster quest line this player has completed.</summary>
@@ -37,12 +36,12 @@ namespace SWLOR.Game.Server.Domain.Companions
             if (dbPlayer?.Quests == null)
                 return 0;
 
-            return BeastStableQuestDefinition.StableSlotQuestIds.Count(questId =>
+            return BeastStableQuestIds.StableSlotQuestIds.Count(questId =>
                 dbPlayer.Quests.TryGetValue(questId, out var quest) && quest.TimesCompleted > 0);
         }
 
         /// <summary>Whether this quest's completion changes stable capacity.</summary>
         public static bool IsStableSlotQuest(string questId) =>
-            BeastStableQuestDefinition.StableSlotQuestIds.Contains(questId);
+            BeastStableQuestIds.StableSlotQuestIds.Contains(questId);
     }
 }

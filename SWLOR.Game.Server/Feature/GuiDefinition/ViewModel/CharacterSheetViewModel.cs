@@ -3,7 +3,6 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
-using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.UI;
@@ -36,7 +35,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         IGuiRefreshable<PerkAcquiredRefreshEvent>,
         IGuiRefreshable<PerkRefundedRefreshEvent>,
         IGuiRefreshable<TechniqueChangedRefreshEvent>,
-        ICharacterSheetHost
+        ICharacterSheetHost,
+        ICharacterSheetTarget
     {
         private const int AttributesTabId = 0;
         private const int StatsTabId = 1;

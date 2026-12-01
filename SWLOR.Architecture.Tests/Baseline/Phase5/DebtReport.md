@@ -8,13 +8,13 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
 | 1. Static service lookup | `StaticLookups.txt` | 1,086 | 12,820 uses | none: GameServices and FacadeAccessor deleted |
-| 2. Large types | `LargeTypes.txt` | 5 | 9,338 lines | none over 1,000 lines |
-| 3. Long methods | `LongMethods.txt` | 7 | 2,187 lines | none over 150 lines (400 for layout) |
-| 4. Services per type | `ServicesPerType.txt` | 10 | 149 services | none over 10 services |
-| 5. Deferred resolution | `DeferredResolution.txt` | 20 | 25 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 96 | 130 types | none |
-| 7. Domain cycles | `DomainCycles.txt` | 22 | 82 edges | none |
-| 8. Static entry points and static state | `StaticState.txt` | 123 | 222 members | each kept with an approved reason, or removed |
+| 2. Large types | `LargeTypes.txt` | 4 | 8,144 lines | none over 1,000 lines |
+| 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
+| 4. Services per type | `ServicesPerType.txt` | 9 | 135 services | none over 10 services |
+| 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 78 | 110 types | none |
+| 7. Domain cycles | `DomainCycles.txt` | 22 | 81 edges | none |
+| 8. Static entry points and static state | `StaticState.txt` | 121 | 219 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 106 | 209 members | none: every reference follows the domain order |
 | 10. Sink work | `SinkWork.txt` | 16 | 2,194 lines | none: a sink only forwards |
 
@@ -58,11 +58,11 @@ Largest 15 of 1,086 (all in `StaticLookups.txt`):
 
 ## 2. Large types
 
-- 5 types over 1,000 lines, 9,338 lines in all.
+- 4 types over 1,000 lines, 8,144 lines in all.
 - Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
-Largest 5 of 5 (all in `LargeTypes.txt`):
+Largest 4 of 4 (all in `LargeTypes.txt`):
 
 | Entry | Lines | Detail |
 |---|---:|---|
@@ -70,37 +70,34 @@ Largest 5 of 5 (all in `LargeTypes.txt`):
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel` | 2,081 | ShipManagementViewModel.cs |
 | `SWLOR.Game.Server.Feature.UsePerkFeat` | 1,687 | UsePerkFeat.cs |
 | `SWLOR.Game.Server.Domain.Items.ItemService` | 1,605 | ItemService.cs |
-| `SWLOR.Game.Server.Domain.Companions.DroidService` | 1,194 | DroidService.cs |
 
 ## 3. Long methods
 
-- 6 methods over 150 lines and 1 GUI layout methods over 400.
+- 5 methods over 150 lines and 1 GUI layout methods over 400.
 - Exempt and over the limit: 84 (content data 78, data catalog member 6).
 
-Largest 7 of 7 (all in `LongMethods.txt`):
+Largest 6 of 6 (all in `LongMethods.txt`):
 
 | Entry | Lines | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel.LoadShip` | 532 | ShipManagementViewModel.cs |
 | `SWLOR.Game.Server.Feature.UsePerkFeat.ActivateAbility` | 432 | UsePerkFeat.cs |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ShipManagementDefinition.BuildWindow` | 414 | layout, ShipManagementDefinition.cs |
-| `SWLOR.Game.Server.Domain.Companions.DroidService.SpawnDroid` | 272 | DroidService.cs |
 | `SWLOR.Game.Server.Feature.DialogDefinition.StarportDockDialog.MainPageInit` | 193 | StarportDockDialog.cs |
 | `SWLOR.Game.Server.Domain.Items.ItemService.UseItem` | 189 | ItemService.cs |
 | `SWLOR.Game.Server.Domain.Space.SpaceService.ActivateShipModule` | 155 | SpaceService.cs |
 
 ## 4. Services per type
 
-- 10 types use more than 10 services: 5 through the constructor only, 5 through the lookup only, 0 through both.
+- 9 types use more than 10 services: 4 through the constructor only, 5 through the lookup only, 0 through both.
 - Exempt and over the limit: 0 (none).
 
-Largest 10 of 10 (all in `ServicesPerType.txt`):
+Largest 9 of 9 (all in `ServicesPerType.txt`):
 
 | Entry | Services | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.Feature.UsePerkFeat` | 35 | constructor 0, lookup 35 |
 | `SWLOR.Game.Server.Domain.Space.SpaceService` | 19 | constructor 19, lookup 0 |
-| `SWLOR.Game.Server.Domain.Companions.DroidService` | 14 | constructor 14, lookup 0 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityDamageInputService` | 13 | constructor 13, lookup 0 |
 | `SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade.HeavyVibrobladeActiveAbilityDefinitionBase` | 12 | constructor 0, lookup 12 |
 | `SWLOR.Game.Server.Native.DamageRollCreature` | 12 | constructor 0, lookup 12 |
@@ -111,12 +108,12 @@ Largest 10 of 10 (all in `ServicesPerType.txt`):
 
 ## 5. Deferred resolution
 
-- 25 deferred constructor parameters in 15 files (Lazy 25, Func 0), taken by 15 types, deferring 17 distinct services.
-- By direction in the domain order: up 1, down 14, inside one domain 10.
+- 24 deferred constructor parameters in 14 files (Lazy 24, Func 0), taken by 14 types, deferring 16 distinct services.
+- By direction in the domain order: up 1, down 14, inside one domain 9.
 - Up: Items -> Combat 1.
 - IServiceProvider outside Composition/: 0 uses.
 
-Largest 15 of 20 (all in `DeferredResolution.txt`):
+Largest 15 of 19 (all in `DeferredResolution.txt`):
 
 | Entry | Parameters | Detail |
 |---|---:|---|
@@ -133,16 +130,16 @@ Largest 15 of 20 (all in `DeferredResolution.txt`):
 | `SWLOR.Game.Server/Domain/Combat/CombatRecorderService.cs -> Combat (inside)` | 1 | Combat -> Combat: Lazy 1 (ICombatQueriesService) |
 | `SWLOR.Game.Server/Domain/Combat/ResistanceService.cs -> Character (down)` | 1 | Combat -> Character: Lazy 1 (IStatService) |
 | `SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Character (down)` | 1 | Combat -> Character: Lazy 1 (ISkillService) |
-| `SWLOR.Game.Server/Domain/Companions/DroidEquipmentDiagnosticsService.cs -> Companions (inside)` | 1 | Companions -> Companions: Lazy 1 (IDroidService) |
 | `SWLOR.Game.Server/Domain/Items/ItemService.cs -> Character (down)` | 1 | Items -> Character: Lazy 1 (ISkillService) |
+| `SWLOR.Game.Server/Domain/Items/ItemService.cs -> Combat (up)` | 1 | Items -> Combat: Lazy 1 (ITwinPistolEquipmentService) |
 
 ## 6. Logic referencing content
 
-- 80 logic files name content: 96 file-to-content-unit lines, 130 named content types, 48 unit edges.
-- Unit edges from Domain/ into another domain's content: 36. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
-- Domain/ files that name their own domain's content: 7.
+- 65 logic files name content: 78 file-to-content-unit lines, 110 named content types, 36 unit edges.
+- Unit edges from Domain/ into another domain's content: 26. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
+- Domain/ files that name their own domain's content: 5.
 
-Largest 15 of 96 (all in `LogicToContent.txt`):
+Largest 15 of 78 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
@@ -159,14 +156,14 @@ Largest 15 of 96 (all in `LogicToContent.txt`):
 | `SWLOR.Game.Server/Domain/Companions/NeckModelRenderer.cs -> Feature/AppearanceDefinition` | 2 | Companions -> Character: EquippedItemAppearance, NeckAppearance |
 | `SWLOR.Game.Server/Domain/Companions/PartSkinModelRenderer.cs -> Feature/AppearanceDefinition` | 2 | Companions -> Character: EquippedItemAppearance, NeckAppearance |
 | `SWLOR.Game.Server/Domain/Companions/ShoulderModelRenderer.cs -> Feature/AppearanceDefinition` | 2 | Companions -> Character: EquippedItemAppearance, NeckAppearance |
-| `SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs -> Feature/GuiDefinition` | 2 | Crafting -> UI: RecipesPayload, ResearchPayload |
 | `SWLOR.Game.Server/Domain/Crafting/Minigame/Circuit/CircuitStyles.cs -> Feature/StatusEffectDefinition` | 2 | Crafting -> Character: OverclockStatusEffect, SafeModeStatusEffect |
+| `SWLOR.Game.Server/Domain/Crafting/Minigame/Forge/ForgeStyles.cs -> Feature/StatusEffectDefinition` | 2 | Crafting -> Character: ColdWorkingStatusEffect, HotForgingStatusEffect |
 
 ## 7. Domain cycles
 
 - 22 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 5 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,131.
+- Members both ways: 3,138.
 
 Largest 15 of 22 (all in `DomainCycles.txt`):
 
@@ -177,25 +174,25 @@ Largest 15 of 22 (all in `DomainCycles.txt`):
 | `Abilities <-> Platform` | 6 | Abilities -> Platform: 5 edge(s), 77 member(s); Platform -> Abilities: 1 edge(s), 2 member(s) |
 | `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 138 member(s); Platform -> Character: 2 edge(s), 32 member(s) |
 | `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 252 member(s); Platform -> Combat: 1 edge(s), 48 member(s) |
-| `Foundation content <-> Gameplay content` | 5 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 3 edge(s), 3 member(s) |
 | `Abilities content <-> Gameplay content` | 4 | Abilities content -> Gameplay content: 2 edge(s), 5 member(s); Gameplay content -> Abilities content: 2 edge(s), 2 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
+| `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Items <-> Platform` | 4 | Items -> Platform: 3 edge(s), 46 member(s); Platform -> Items: 1 edge(s), 6 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 10 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 281 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
-| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1125 member(s) |
-| `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 173 member(s) |
+| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1127 member(s) |
+| `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 177 member(s) |
 | `Character <-> Items` | 2 | Character -> Items: 1 edge(s), 1 member(s); Items -> Character: 1 edge(s), 30 member(s) |
 
 ## 8. Static entry points and static state
 
-- To classify: 123 types, 221 static fields, 1 static members that resolve from the container.
+- To classify: 121 types, 218 static fields, 1 static members that resolve from the container.
 - Logic (outside Feature/): 34 types, 66 fields; written after initialization (runtime state): 30 fields in 16 types.
-- Content (Feature/): 89 types, 155 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
+- Content (Feature/): 87 types, 152 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 
-Largest 15 of 123 (all in `StaticState.txt`):
+Largest 15 of 121 (all in `StaticState.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|

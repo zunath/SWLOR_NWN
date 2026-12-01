@@ -143,9 +143,6 @@ Domain/Companions -> Domain/Gameplay | 1
 # Companions -> Items (1 edge)
 Domain/Companions -> Domain/Items | 18
 
-# Companions -> Quests (1 edge)
-Domain/Companions -> Feature/QuestDefinition | 3
-
 # Companions -> UI (1 edge)
 Domain/Companions -> Domain/UI | 21
 
@@ -166,14 +163,12 @@ Domain/Crafting -> Domain/Creatures | 4
 # Crafting -> Gameplay (1 edge)
 Domain/Crafting -> Feature.PlayerTemporaryEffects | 1
 
-# Crafting -> Items (3 edges)
+# Crafting -> Items (2 edges)
 Domain/Crafting -> Domain/Items | 33
-Domain/Crafting -> Feature/ItemDefinition | 1
 Feature/RecipeDefinition -> Feature/ItemDefinition | 2
 
-# Crafting -> UI (2 edges)
+# Crafting -> UI (1 edge)
 Domain/Crafting -> Domain/UI | 19
-Domain/Crafting -> Feature/GuiDefinition | 4
 
 # Creatures -> Abilities (1 edge)
 Domain/Creatures -> Domain/Abilities | 9
@@ -533,9 +528,8 @@ Feature/ChatCommandDefinition -> Domain/Quests | 4
 Domain/Social -> Domain/Space | 9
 Feature/ChatCommandDefinition -> Domain/Space | 3
 
-# Social -> UI (4 edges)
+# Social -> UI (3 edges)
 Domain/Social -> Domain/UI | 49
-Domain/Social -> Feature/GuiDefinition | 7
 Feature/ChatCommandDefinition -> Domain/UI | 34
 Feature/ChatCommandDefinition -> Feature/GuiDefinition | 2
 
@@ -651,6 +645,5 @@ Domain/World -> Domain/Items | 5
 Domain/World -> Domain/Space | 1
 Feature/PropertyLayoutDefinition -> Domain/Space | 1
 
-# World -> UI (2 edges)
+# World -> UI (1 edge)
 Domain/World -> Domain/UI | 18
-Domain/World -> Feature/GuiDefinition | 1

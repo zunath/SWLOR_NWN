@@ -4,7 +4,6 @@ using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.Testing;
 using static SWLOR.Game.Server.Composition.GameServices;

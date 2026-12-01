@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Tests.Support;
@@ -10,10 +11,15 @@ namespace SWLOR.Game.Server.Tests.Feature;
 /// </summary>
 public class DestroyedOwnerCleanupTests
 {
-    [TestCase("Feature/OrdinaryAttackCombatLifecycle.cs", "OrdinaryAttackTraits.ForgetDestroyed(OBJECT_SELF)")]
-    [TestCase("Feature/UsePerkFeat.cs", "AbilityActivationState.RemoveQueuedWeaponTraits(creature);", "AbilityActivationState.RemoveQueuedWeaponAttack(creature);")]
-    [TestCase("Feature/TwinPistolCombatLifecycle.cs", "TwinPistolAbility.ForgetDestroyed(actor);",
-        "PairedRangedAttackCycle.ForgetDestroyed(actor);", "PairedRangedPresentation.Release(actor);")]
+    // Each expected call is a pattern matched on its own, receiver included. Where the native hooks split renames a receiver, the
+    // pattern names the old and the new one: the off-hand cycle part takes the paired ranged cycle's calls and the presentation part
+    // the presentation's.
+    [TestCase("Feature/OrdinaryAttackCombatLifecycle.cs", @"OrdinaryAttackTraits\.ForgetDestroyed\(OBJECT_SELF\)")]
+    [TestCase("Feature/UsePerkFeat.cs", @"AbilityActivationState\.RemoveQueuedWeaponTraits\(creature\);",
+        @"AbilityActivationState\.RemoveQueuedWeaponAttack\(creature\);")]
+    [TestCase("Feature/TwinPistolCombatLifecycle.cs", @"PairedRangedTraits\.ForgetDestroyed\(actor\);", @"TwinPistolAbility\.ForgetDestroyed\(actor\);",
+        @"(?:PairedRangedAttackCycle|CombatOffHandCycle)\.ForgetDestroyed\(actor\);",
+        @"(?:PairedRangedPresentation|CombatPairedRangedPresentation)\.Release\(actor\);")]
     public void OwnerKeyedStateIsDroppedWhenTheOwnerIsDestroyed(string file, params string[] expected)
     {
         var source = File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", file))
@@ -23,7 +29,7 @@ public class DestroyedOwnerCleanupTests
         var end = source.IndexOf("\n    }", start + 1, StringComparison.Ordinal);
         var handler = source.Substring(start, (end < 0 ? source.Length : end) - start);
         foreach (var call in expected)
-            handler.Should().Contain(call);
+            Regex.IsMatch(handler, @"(?<!\w)" + call).Should().BeTrue($"the handler must call {call}");
     }
 
     [Test]
@@ -32,8 +38,8 @@ public class DestroyedOwnerCleanupTests
         var root = FindRepositoryRoot().FullName;
         File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Domain", "Combat", "OrdinaryAttackTraitsService.cs"))
             .Should().Contain("public void ForgetDestroyed(uint actor) => _states.Remove(actor);");
-        File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Native", "PairedRangedAttackCycle.cs"))
-            .Should().Contain("if (PendingHands.Remove(actor)) StatusEffectCombatEvent.ForgetDestroyedNativeAttackSwing(actor);");
+        NativeCombatSource.Read("PairedRangedAttackCycle.cs")
+            .Should().Contain("if (PendingHands.Remove(actor)) ForgetDestroyedNativeAttackSwing(actor);");
         var statusEffect = StatusEffectSource.Read()
             .Replace("\r\n", "\n");
         var start = statusEffect.IndexOf("public void ForgetDestroyedNativeAttackSwing(", StringComparison.Ordinal);

@@ -261,6 +261,11 @@ public class NativeCombatSourceTests
     [TestCase("var c = 'x'; /* Stat.GetFoo(a) */")]
     [TestCase("/// <see cref=\"GameServices.Stat.GetFoo\"/>\nvoid Run() { }")]
     [TestCase("var s = \"\"\"\n    Stat.GetFoo(a)\n    \"\"\";")]
+    [TestCase("var s = \"\"\"Stat.GetFoo(a)\"\"\";")]
+    [TestCase("var s = \"Stat.GetFoo(a)\"u8;")]
+    [TestCase("var s = \"\"\"AttackRollAccuracy.GetFoo(a)\"\"\"u8;")]
+    [TestCase("var s = \"\"\"\n    AttackRollAccuracy.GetFoo(a)\n    \"\"\"u8;")]
+    [TestCase("var s = @\"Stat.GetFoo(a)\";")]
     public void NothingElseIsRewritten(string text) =>
         NativeCombatReader.Normalise(text).Should().Be(text);
 

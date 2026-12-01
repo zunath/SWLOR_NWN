@@ -110,11 +110,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             foreach (var (script, owner, method) in MovedHandlers)
             {
+                // Matched by name, not by type, so a registration left by the build before (a type of the same name in the old
+                // assembly) is counted too and fails the single-registration check.
                 var matching = ServerManager.Scripts.GetActionScripts(script)
-                    .Where(handler => handler.Action.Method.DeclaringType == owner && handler.Action.Method.Name == method)
+                    .Where(handler => handler.Action.Method.DeclaringType?.FullName == owner.FullName
+                                      && handler.Action.Method.Name == method)
                     .ToList();
                 ctx.AssertEqual(1, matching.Count, $"{owner.Name}.{method} has exactly one registration for {script}");
-                ctx.AssertEqual(owner.Assembly, matching[0].Action.Method.DeclaringType!.Assembly,
+                ctx.AssertEqual(owner, matching[0].Action.Method.DeclaringType,
                     $"{owner.Name}.{method} is this build's class, not the build before's");
             }
         }

@@ -3,14 +3,14 @@ using SWLOR.Game.Contracts;
 using SWLOR.Game.NativeHooks;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
-using SWLOR.Game.Server.NativeSinks;
 
 namespace SWLOR.Game.Server.Native
 {
     /// <summary>
-    /// Enables the hook that lets <see cref="SavedPlayerInventorySink"/> keep saved item stacks intact while a player file
-    /// is being loaded. The count of player files the thread is loading lives beside the trampolines
-    /// (<see cref="PlayerFileLoadDepth"/>), since the engine thread outlives every game build.
+    /// Enables the hook that keeps saved item stacks intact while a player file is being loaded, and decides each stack
+    /// comparison (<c>NativeSinks.SavedPlayerInventorySink</c> only forwards to <see cref="CompareItem"/>). The count of
+    /// player files the thread is loading lives beside the trampolines (<see cref="PlayerFileLoadDepth"/>), since the
+    /// engine thread outlives every game build.
     /// </summary>
     internal static unsafe class SavedPlayerInventory
     {
@@ -47,6 +47,15 @@ namespace SWLOR.Game.Server.Native
             var found = 0;
             fixed (byte* label = IsPCLabel)
                 return new LoadScope(file.ReadFieldBYTE(root, label, &found, 0) == 1 && found != 0);
+        }
+
+        internal static int CompareItem(void* item, void* other, nint original)
+        {
+            // Native loading can combine differently priced blueprints before migrations
+            // see them. Keep each saved stack; ordinary gameplay merging stays unchanged.
+            if (SavedPlayerInventory.LoadDepth > 0)
+                return 0;
+            return ((delegate* unmanaged<void*, void*, int>)original)(item, other);
         }
     }
 }

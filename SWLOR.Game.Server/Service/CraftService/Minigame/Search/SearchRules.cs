@@ -35,10 +35,8 @@ public static class SearchRules
 
     // The multiplier on the XP of a Search or Dig Deeper attempt (see CraftMinigameXp), by the site's level: the least that keeps the
     // CraftSim XP-rate check passing at the site level. A Quick Search visit takes two seconds of animation however many attempts it
-    // makes; the board takes ActionSeconds an action and has more attempts for the time, so at three seconds an action each attempt pays
-    // less than a Quick Search attempt (owner decision, December 2026: a 3 s pace with these multipliers replaced 6 s at 1.05-1.12, so a
-    // scavenger who clicks at a natural speed is paid in full). 1.0 at every level pays the Quick Search XP per attempt. Level 0 sites
-    // (no perk, no tier) use the level 1 value.
+    // makes; the board takes ActionSeconds an action and has more attempts for the time, so each attempt pays less than a Quick Search
+    // attempt. 1.0 at every level pays the Quick Search XP per attempt. Level 0 sites (no perk, no tier) use the level 1 value.
     public const double XpMultiplierLevel1 = 0.70;
     public const double XpMultiplierLevel2 = 0.75;
     public const double XpMultiplierLevel3 = 0.80;

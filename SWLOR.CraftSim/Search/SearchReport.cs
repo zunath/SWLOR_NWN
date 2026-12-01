@@ -115,7 +115,7 @@ namespace SWLOR.CraftSim.Search
         {
             var paces = PaceSeconds(options.SecondsPerAction);
             var headers = new List<string> { "Site level", "Player" };
-            headers.AddRange(paces.Select(seconds => $"{Number(seconds, 0)} s an action"));
+            headers.AddRange(paces.Select(seconds => $"{seconds.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} s an action"));
             headers.Add("Best / modelled");
             var table = new EvidenceTable(headers.ToArray());
             var failures = new List<string>();
@@ -142,7 +142,7 @@ namespace SWLOR.CraftSim.Search
             var gateTable = table.ToGateTable("Gathering XP per hour of a board at each pace, the game's pace share applied, with the time to reach the next site");
             return failures.Count == 0
                 ? new GateResult(PaceXpGate, GateVerdict.Passed,
-                    $"No pace earns more XP per hour than {Number(options.SecondsPerAction, 0)} s an action: a faster board is paid its share of the XP, and a slower one earns its full XP over more time.",
+                    $"No pace earns more XP per hour than {options.SecondsPerAction.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} s an action: a faster board is paid its share of the XP, and a slower one earns its full XP over more time.",
                     new[] { gateTable })
                 : new GateResult(PaceXpGate, GateVerdict.Failed, $"A pace beats the modelled XP per hour: {string.Join("; ", failures)}.", new[] { gateTable });
         }

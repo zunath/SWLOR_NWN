@@ -1,6 +1,6 @@
 # Crafting revamp: the Search board and Quick Search against today's scavenging
 
-- Command: `SWLOR.CraftSim search --runs 12000 --seed 1`
+- Command: `SWLOR.CraftSim search --runs 12000 --seed 1 --out design/testing/crafting-revamp/scavenging-search-parity.md`
 - Seed 1; 12000 runs per case.
 
 ## Inputs
@@ -154,7 +154,7 @@
 
 ### Gathering XP per hour of a board at each pace, the game's pace share applied, with the time to reach the next site
 
-| Site level | Player | 1 s an action | 2 s an action | 3 s an action | 4 s an action | 4 s an action | Best / modelled |
+| Site level | Player | 1 s an action | 2 s an action | 3 s an action | 4 s an action | 4.5 s an action | Best / modelled |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Careless | 29318 | 50259 | 65965 | 58636 | 55549 | 1.000x |
 | 1 | Skilled | 30646 | 52536 | 68953 | 61292 | 58066 | 1.000x |

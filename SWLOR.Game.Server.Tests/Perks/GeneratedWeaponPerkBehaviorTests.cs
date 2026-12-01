@@ -1533,8 +1533,10 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("new EnergizedFormsHasteStatusEffect(haste)");
         // The riders of any FP or Stamina restore left the resources part for their own service with the stat split.
         var restoredEffectsSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Combat", "ResourceRestoredEffectsService.cs"));
-        restoredEffectsSource.Should().Contain("new ForceLensForceAttackStatusEffect(forceAttack)");
-        restoredEffectsSource.Should().Contain("new ForceLensAttackStatusEffect(attack)");
+        restoredEffectsSource.Should().Contain("_statusEffect.CreateForceLensForceAttack(forceAttack)");
+        restoredEffectsSource.Should().NotContain("new ForceLensForceAttackStatusEffect(");
+        restoredEffectsSource.Should().Contain("_statusEffect.CreateForceLensAttack(attack)");
+        restoredEffectsSource.Should().NotContain("new ForceLensAttackStatusEffect(");
         combatSource.Should().NotContain("SaberstaffConduitForceLens",
             "shared resource restoration must remain stat-driven rather than checking a specific perk identity");
         restoredEffectsSource.Should().NotContain("SaberstaffConduitForceLens",

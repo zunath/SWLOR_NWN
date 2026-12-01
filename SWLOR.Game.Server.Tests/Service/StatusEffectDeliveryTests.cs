@@ -155,6 +155,7 @@ public class StatusEffectDeliveryTests
             arg.Expression.ToString() == "source == creature"));
         DeathSource.Read()
             .Should().Contain("ApplyStatusEffect(player, player, _statusEffect.GetStatusEffectType(StatusEffectKey.Knockdown), 60f);");
+        DeathSource.Read().Should().NotContain("typeof(KnockdownStatusEffect)");
     }
 
     [Test]

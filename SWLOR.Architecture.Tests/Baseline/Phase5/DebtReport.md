@@ -7,8 +7,8 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,081 | 12,804 uses | none: GameServices and FacadeAccessor deleted |
-| 2. Large types | `LargeTypes.txt` | 4 | 8,144 lines | none over 1,000 lines |
+| 1. Static service lookup | `StaticLookups.txt` | 1,085 | 12,842 uses | none: GameServices and FacadeAccessor deleted |
+| 2. Large types | `LargeTypes.txt` | 4 | 8,146 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 9 | 135 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
@@ -20,10 +20,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,081 files, 12,804 uses: 821 using directives and 11,983 uses in code (7,256 in a static context).
-- SWLOR.Game.Server: 630 file(s), 5,338 use(s) (Feature/ 519, Domain/ 92, Native/ 16, Composition/ 1, Core/ 1, NativeSinks/ 1).
-- SWLOR.Game.Server.EngineTests: 233 file(s), 5,243 use(s).
-- SWLOR.Game.Server.Tests: 189 file(s), 2,065 use(s).
+- 1,085 files, 12,842 uses: 821 using directives and 12,021 uses in code (7,286 in a static context).
+- SWLOR.Game.Server: 630 file(s), 5,340 use(s) (Feature/ 519, Domain/ 92, Native/ 16, Composition/ 1, Core/ 1, NativeSinks/ 1).
+- SWLOR.Game.Server.EngineTests: 237 file(s), 5,272 use(s).
+- SWLOR.Game.Server.Tests: 189 file(s), 2,072 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
 - SWLOR.Game.Server.IntegrationTests: 4 file(s), 20 use(s).
@@ -33,10 +33,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,056 (1,510 in a static context).
+- Content (Feature/) uses in code: 4,058 (1,510 in a static context).
 - Content (Feature/) types that use it: 517. Static classes: 61. Instance classes that use it from a static member: 195 (152 only from static members).
 
-Largest 15 of 1,081 (all in `StaticLookups.txt`):
+Largest 15 of 1,085 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -58,7 +58,7 @@ Largest 15 of 1,081 (all in `StaticLookups.txt`):
 
 ## 2. Large types
 
-- 4 types over 1,000 lines, 8,144 lines in all.
+- 4 types over 1,000 lines, 8,146 lines in all.
 - Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
@@ -68,7 +68,7 @@ Largest 4 of 4 (all in `LargeTypes.txt`):
 |---|---:|---|
 | `SWLOR.Game.Server.Domain.Space.SpaceService` | 2,771 | SpaceService.cs |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel` | 2,081 | ShipManagementViewModel.cs |
-| `SWLOR.Game.Server.Feature.UsePerkFeat` | 1,687 | UsePerkFeat.cs |
+| `SWLOR.Game.Server.Feature.UsePerkFeat` | 1,689 | UsePerkFeat.cs |
 | `SWLOR.Game.Server.Domain.Items.ItemService` | 1,605 | ItemService.cs |
 
 ## 3. Long methods
@@ -163,14 +163,14 @@ Largest 15 of 55 (all in `LogicToContent.txt`):
 
 - 22 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 5 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,174.
+- Members both ways: 3,176.
 
 Largest 15 of 22 (all in `DomainCycles.txt`):
 
 | Entry | Edges | Detail |
 |---|---:|---|
 | `Gameplay content <-> UI content` | 10 | Gameplay content -> UI content: 2 edge(s), 2 member(s); UI content -> Gameplay content: 8 edge(s), 10 member(s) |
-| `Foundation <-> Platform` | 9 | Foundation -> Platform: 6 edge(s), 95 member(s); Platform -> Foundation: 3 edge(s), 36 member(s) |
+| `Foundation <-> Platform` | 9 | Foundation -> Platform: 6 edge(s), 97 member(s); Platform -> Foundation: 3 edge(s), 36 member(s) |
 | `Abilities <-> Platform` | 6 | Abilities -> Platform: 5 edge(s), 79 member(s); Platform -> Abilities: 1 edge(s), 2 member(s) |
 | `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 145 member(s); Platform -> Character: 2 edge(s), 32 member(s) |
 | `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 271 member(s); Platform -> Combat: 1 edge(s), 47 member(s) |

@@ -78,6 +78,8 @@ def collect():
         "FishType.cs", "FishingRodType.cs", "FishingBaitType.cs",
         "SlicingCacheSmitheryRecipes.cs", "SlicingCacheCookingRecipes.cs", "TraceFuseRecipes.cs",
         "SlicingTerminalFurnitureRecipes.cs", "ConcentratedVenomRecipes.cs",
+        # Slicing supply pools and legacy lockbox rewards, granted through CreateItemOnObject(reward.Resref, ...).
+        "SlicingReward.cs",
     )
     for f in glob.glob(os.path.join(ROOT, "SWLOR.Game.Server", "**", "*.cs"), recursive=True):
         # Relative to ROOT so running from inside a worktree does not skip every file.

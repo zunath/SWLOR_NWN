@@ -27,6 +27,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
         private readonly IEnmityChangeService _enmityChange;
         private readonly IEnmityAttackService _enmityAttack;
         private readonly IPerkService _perk;
+        private readonly IWalkmeshService _walkmesh;
 
         public AIActionService(
             IAbilityActivationService activation,
@@ -36,7 +37,8 @@ namespace SWLOR.Game.Server.Domain.Creatures
             ICompanionTargetAuthorityService companionTargetAuthority,
             IEnmityChangeService enmityChange,
             IEnmityAttackService enmityAttack,
-            IPerkService perk)
+            IPerkService perk,
+            IWalkmeshService walkmesh)
         {
             _activation = activation;
             _ai = ai;
@@ -46,6 +48,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             _enmityChange = enmityChange;
             _enmityAttack = enmityAttack;
             _perk = perk;
+            _walkmesh = walkmesh;
         }
 
         public AIActionEvaluation SelectAction(AIContext context)
@@ -276,7 +279,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
                         AssignCommand(context.Self, () =>
                         {
                             ClearAllActions();
-                            ActionRandomWalk();
+                            _walkmesh.ActionRandomWalkInBounds(_ai.GetAIFlag(context.Self).HasFlag(AIFlag.ReturnHome));
                         });
                         break;
                     case AIActionType.Wait:

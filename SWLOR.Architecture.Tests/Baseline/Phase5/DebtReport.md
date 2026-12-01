@@ -12,7 +12,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 3. Long methods | `LongMethods.txt` | 7 | 2,187 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 10 | 149 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 20 | 25 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 109 | 183 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 103 | 144 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 82 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 123 | 222 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 106 | 209 members | none: every reference follows the domain order |
@@ -138,29 +138,29 @@ Largest 15 of 20 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 93 logic files name content: 109 file-to-content-unit lines, 183 named content types, 48 unit edges.
+- 87 logic files name content: 103 file-to-content-unit lines, 144 named content types, 48 unit edges.
 - Unit edges from Domain/ into another domain's content: 36. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 7.
 
-Largest 15 of 109 (all in `LogicToContent.txt`):
+Largest 15 of 103 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server/Domain/Combat/CombatDealtEffectsService.cs -> Feature/StatusEffectDefinition` | 10 | Combat -> Character: BleedStatusEffect, ForceErosionStatusEffect, FreezingStatusEffect, HamstringStatusEffect, HemorrhageStatusEffect, PoisonStatusEffect, PredatorsMark1StatusEffect, ShockStatusEffect, SunderStatusEffect, ToxicRushStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/CombatDamageModifiersService.cs -> Feature/StatusEffectDefinition` | 9 | Combat -> Character: BlindStatusEffect, DazedStatusEffect, DisorientedStatusEffect, HamstringStatusEffect, KnockdownStatusEffect, PoisonStatusEffect, SunderStatusEffect, TranquilizedStatusEffect, WeakenedStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/CombatCriticalHitEffectsService.cs -> Feature/StatusEffectDefinition` | 7 | Combat -> Character: BleedStatusEffect, CriticalRateStackTrackerStatusEffect, ExposedStatusEffect, HemorrhageStatusEffect, LimitedHasteStatusEffect, MarkingTossStatusEffect, PoisonStatusEffect |
 | `SWLOR.Game.Server/Domain/Combat/PvpCombatService.cs -> Feature/StatusEffectDefinition` | 6 | Combat -> Character: PvpCombatStatusEffect, PvpHealingReduction1StatusEffect, PvpHealingReduction2StatusEffect, PvpHealingReduction3StatusEffect, PvpHealingReduction4StatusEffect, PvpHealingReduction5StatusEffect |
 | `SWLOR.Game.Server/Domain/Combat/PairedRangedTraitsService.cs -> Feature/StatusEffectDefinition` | 5 | Combat -> Character: CadenceStatusEffect, ChangingAnglesStatusEffect, ConvergingFireStatusEffect, CoolUnderFireStatusEffect, TwinSunsStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature/StatusEffectDefinition` | 4 | Combat -> Character: EmbattledStatusEffect, GuardianReflexesStatusEffect, RangedDeflectionStatusEffect, UnbreakableStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/CombatDefeatedEnemyEffectsService.cs -> Feature/StatusEffectDefinition` | 4 | Combat -> Character: BleedStatusEffect, CruelMomentumStatusEffect, PoisonStatusEffect, SoulAscensionStatusEffect |
 | `SWLOR.Game.Server/Domain/Companions/TintMapService.cs -> Feature/AppearanceDefinition` | 4 | Companions -> Character: ArmorPartAppearance, EquippedItemAppearance, NeckAppearance, RobeAppearance |
 | `SWLOR.Game.Server/Domain/Foundation/SavedCharacter.cs -> Feature/MigrationDefinition` | 4 | same domain: SavedEquipmentStatEffects, StoredObjectData, Field, Node |
-| `SWLOR.Game.Server/Domain/Combat/CombatAutoAttackEffectsService.cs -> Feature/StatusEffectDefinition` | 3 | Combat -> Character: HamstringStatusEffect, InfectionStatusEffect, SunderStatusEffect |
 | `SWLOR.Game.Server/Domain/Combat/CombatRepeatedTargetService.cs -> Feature/StatusEffectDefinition` | 3 | Combat -> Character: MeleeRepeatedTargetDamageStatusEffect, SpottersRhythmStatusEffect, SustainedFireStatusEffect |
 | `SWLOR.Game.Server/Domain/Combat/CombatService.cs -> Feature/StatusEffectDefinition` | 3 | Combat -> Character: CriticalRateStackTrackerStatusEffect, IdleSkillAbilityReadyStatusEffect, OpeningAttackReadyStatusEffect |
 | `SWLOR.Game.Server/Domain/Combat/CombatSuppressionService.cs -> Feature/StatusEffectDefinition` | 3 | Combat -> Character: ContainmentNetStatusEffect, OverwatchStatusEffect, SuppressionStatusEffect |
 | `SWLOR.Game.Server/Domain/Companions/TintMapApplyService.cs -> Feature/AppearanceDefinition` | 3 | Companions -> Character: HornFit, PowerGloveFit, WeaponHandFit |
 | `SWLOR.Game.Server/Domain/Foundation/SavedItem.cs -> Feature/MigrationDefinition` | 3 | same domain: StoredObjectData, Field, Node |
+| `SWLOR.Game.Server/Domain/Combat/CombatRateModifiersService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: AttackCycleTrackerStatusEffect, ExposedStatusEffect |
+| `SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: KnockdownStatusEffect, SubdualPenaltyStatusEffect |
+| `SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs -> Feature/AppearanceDefinition` | 2 | Combat -> Character: EquippedItemAppearance, PowerGloveFit |
+| `SWLOR.Game.Server/Domain/Combat/ResourceRestoredEffectsService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: ForceLensAttackStatusEffect, ForceLensForceAttackStatusEffect |
+| `SWLOR.Game.Server/Domain/Combat/StealthService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: RestStatusEffect, StealthStatusEffect |
+| `SWLOR.Game.Server/Domain/Companions/NeckModelRenderer.cs -> Feature/AppearanceDefinition` | 2 | Companions -> Character: EquippedItemAppearance, NeckAppearance |
 
 ## 7. Domain cycles
 

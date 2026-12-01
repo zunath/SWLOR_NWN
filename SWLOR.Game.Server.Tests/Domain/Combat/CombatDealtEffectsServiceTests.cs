@@ -236,12 +236,26 @@ public class CombatDealtEffectsServiceTests : CombatHitEffectsTestBase
             .GetValue(_dealt)!;
         var rows = ((System.Collections.IEnumerable)table).Cast<object>().Select(row => row.ToString()).ToArray();
         rows.Should().Equal(
-            $"({StatType.DamageDealtBleedChance}, {typeof(BleedStatusEffect)}, {CombatDamageType.Physical}, 12, {StatType.Invalid})",
-            $"({StatType.DamageDealtFreezingChance}, {typeof(FreezingStatusEffect)}, {CombatDamageType.Ice}, 6, {StatType.Invalid})",
-            $"({StatType.DamageDealtShockChance}, {typeof(ShockStatusEffect)}, {CombatDamageType.Electrical}, 10, {StatType.Invalid})",
-            $"({StatType.DamageDealtSunderChance}, {typeof(SunderStatusEffect)}, {CombatDamageType.Physical}, 14, {StatType.Invalid})",
-            $"({StatType.DamageDealtHemorrhageChance}, {typeof(HemorrhageStatusEffect)}, {CombatDamageType.Physical}, 12, {StatType.Invalid})",
-            $"({StatType.DamageDealtPoisonChance}, {typeof(PoisonStatusEffect)}, {CombatDamageType.Poison}, 12, {StatType.DamageDealtPoisonDurationSeconds})");
+            $"({StatType.DamageDealtBleedChance}, {StatusEffectKey.Bleed}, {CombatDamageType.Physical}, 12, {StatType.Invalid})",
+            $"({StatType.DamageDealtFreezingChance}, {StatusEffectKey.Freezing}, {CombatDamageType.Ice}, 6, {StatType.Invalid})",
+            $"({StatType.DamageDealtShockChance}, {StatusEffectKey.Shock}, {CombatDamageType.Electrical}, 10, {StatType.Invalid})",
+            $"({StatType.DamageDealtSunderChance}, {StatusEffectKey.Sunder}, {CombatDamageType.Physical}, 14, {StatType.Invalid})",
+            $"({StatType.DamageDealtHemorrhageChance}, {StatusEffectKey.Hemorrhage}, {CombatDamageType.Physical}, 12, {StatType.Invalid})",
+            $"({StatType.DamageDealtPoisonChance}, {StatusEffectKey.Poison}, {CombatDamageType.Poison}, 12, {StatType.DamageDealtPoisonDurationSeconds})");
+    }
+
+    [Test]
+    public void TheMimicryProcTableKeysResolveToTheEffectClassesTheyNamed()
+    {
+        var table = typeof(CombatDealtEffectsService).GetField("MimicryTraitProcs", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(_dealt)!;
+        var keys = ((System.Collections.IEnumerable)table).Cast<object>()
+            .Select(row => (StatusEffectKey)row.GetType().GetField("Item2")!.GetValue(row)!)
+            .Select(StatusEffectKeyAnswers.Resolve)
+            .ToArray();
+        keys.Should().Equal(
+            typeof(BleedStatusEffect), typeof(FreezingStatusEffect), typeof(ShockStatusEffect),
+            typeof(SunderStatusEffect), typeof(HemorrhageStatusEffect), typeof(PoisonStatusEffect));
     }
 
     [Test]

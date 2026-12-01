@@ -125,7 +125,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (marker <= 0)
                 return;
 
-            _statusEffectApplication.ApplyStatusEffect(creature, creature, typeof(SoulAscensionStatusEffect), 30f);
+            _statusEffectApplication.ApplyStatusEffect(creature, creature, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.SoulAscension), 30f);
         }
 
         public void ApplyRecentDamagerDefeatedEnemyEffects(uint defeated)
@@ -163,7 +163,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
 
             _resources.RestoreFPFromStat(creature, StatType.CruelMomentum, 2);
-            _statusEffectApplication.ApplyStatusEffect(creature, creature, typeof(CruelMomentumStatusEffect), 30f);
+            _statusEffectApplication.ApplyStatusEffect(creature, creature, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.CruelMomentum), 30f);
         }
 
         private void ApplyDefeatedEnemyNearbyAllyDefense(
@@ -189,9 +189,10 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         private void ApplyPoisonedDefeatedEnemySpread(uint defeated, uint fallbackSource)
         {
+            var poison = _statusEffect.GetStatusEffectType(StatusEffectKey.Poison);
             var poisonEffects = _statusEffect.GetCreatureStatusEffects(defeated)
                 .GetAllEffects()
-                .Where(effect => effect is PoisonStatusEffect)
+                .Where(poison.IsInstanceOfType)
                 .ToList();
             if (poisonEffects.Count <= 0)
                 return;
@@ -210,7 +211,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 if (!GetIsObjectValid(target))
                     continue;
 
-                _statusEffectApplication.ApplyStatusEffect(source, target, typeof(PoisonStatusEffect), duration, CombatDamageType.Physical);
+                _statusEffectApplication.ApplyStatusEffect(source, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Poison), duration, CombatDamageType.Physical);
                 return;
             }
         }
@@ -235,7 +236,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                          3,
                          defeated))
             {
-                _statusEffectApplication.ApplyStatusEffect(creature, nearby, typeof(BleedStatusEffect), duration, CombatDamageType.Physical);
+                _statusEffectApplication.ApplyStatusEffect(creature, nearby, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Bleed), duration, CombatDamageType.Physical);
             }
         }
 
@@ -248,7 +249,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             foreach (var nearby in AbilityTargeting.GetHostileTargetsNearLocation(activator, GetLocation(target), radius, 0, target))
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, nearby, typeof(PoisonStatusEffect), duration, CombatDamageType.Poison);
+                _statusEffectApplication.ApplyStatusEffect(activator, nearby, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Poison), duration, CombatDamageType.Poison);
             }
         }
     }

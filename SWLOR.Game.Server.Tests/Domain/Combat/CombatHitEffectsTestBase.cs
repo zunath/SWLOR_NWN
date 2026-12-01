@@ -195,6 +195,7 @@ public abstract class CombatHitEffectsTestBase
             .On(nameof(IStatService.RestoreStamina), args => Count($"RestoreStamina {args[0]} {args[1]}", args[1]))
             .On(nameof(IStatService.RestoreFP), args => Count($"RestoreFP {args[0]} {args[1]}", args[1]));
         var statusEffect = ScriptedProxy.Create<IStatusEffectService>(out var statusCalls);
+        statusCalls.ScriptKeys();
         statusCalls
             .On(nameof(IStatusEffectService.HasStatusEffect), args => args.Length == 3 && args[2] is uint source
                 ? _sourceStatuses.Contains(((uint)args[0]!, (Type)args[1]!, source))
@@ -205,7 +206,20 @@ public abstract class CombatHitEffectsTestBase
                 ? _toxicRush
                 : _effects.GetValueOrDefault(((uint)args[0]!, (Type)args[1]!, (uint)args[2]!)))
             .On(nameof(IStatusEffectService.GetCreatureStatusEffects), args =>
-                _creatureEffects.TryGetValue((uint)args[0]!, out var effects) ? effects : new CreatureStatusEffect { StatGroup = new StatGroup() });
+                _creatureEffects.TryGetValue((uint)args[0]!, out var effects) ? effects : new CreatureStatusEffect { StatGroup = new StatGroup() })
+            .On(nameof(IStatusEffectService.TryGetCreatureStatusEffects), args =>
+            {
+                if (_toxicRush == null)
+                {
+                    args[1] = null;
+                    return false;
+                }
+
+                var held = new CreatureStatusEffect { StatGroup = new StatGroup() };
+                held.Add(_toxicRush);
+                args[1] = held;
+                return true;
+            });
         var statusDuration = ScriptedProxy.Create<IStatusEffectDurationService>(out var statusDurationCalls);
         statusDurationCalls
             .On(nameof(IStatusEffectDurationService.ExtendStatusEffectDuration), args =>
@@ -221,6 +235,7 @@ public abstract class CombatHitEffectsTestBase
         var statusCombat = ScriptedProxy.Create<IStatusEffectCombatEventService>(out var statusCombatCalls);
         statusCombatCalls.On(nameof(IStatusEffectCombatEventService.NotifyDamageStatusEffects), args => Log($"Notify {string.Join(" ", args)}"));
         var statusApplication = ScriptedProxy.Create<IStatusEffectApplicationService>(out var statusApplicationCalls);
+        statusApplicationCalls.ScriptFactory();
         statusApplicationCalls.On(nameof(IStatusEffectApplicationService.ApplyStatusEffect), args =>
             {
                 var type = args[2] as Type ?? args[2]!.GetType();

@@ -595,7 +595,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 attacker,
                 StatType.DamageTakenFromStatusSourcePartyPercentAdjustment);
 
-            if (_statusEffect.HasStatusEffect(defender, typeof(SunderStatusEffect)))
+            if (_statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Sunder)))
                 adjustment += _stat.GetStatAdjustment(attacker, StatType.DamageToSunderedTargetPercentAdjustment);
 
             if (_statusEffect.HasStatusEffectCategory(defender, StatusEffectCategory.Bleeding))
@@ -623,14 +623,14 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             if (isAbilityDamage &&
                 skillType == SkillType.Katar &&
-                _statusEffect.HasStatusEffect(defender, typeof(PoisonStatusEffect), typeof(DisorientedStatusEffect)))
+                _statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Poison), _statusEffect.GetStatusEffectType(StatusEffectKey.Disoriented)))
             {
                 adjustment += _stat.GetStatAdjustment(attacker, StatType.DamageToPoisonedOrDisorientedTargetPercentAdjustment);
             }
 
             if (canApplyRandomFlatBonuses &&
                 skillType == SkillType.Katar &&
-                _statusEffect.HasStatusEffect(defender, typeof(PoisonStatusEffect)))
+                _statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Poison)))
             {
                 var flatBonusChance = _stat.GetStatAdjustment(attacker, StatType.DamageToPoisonedTargetFlatBonusChance);
                 var poisonBonus = _stat.GetStatAdjustment(attacker, StatType.DamageToPoisonedTargetFlatBonus);
@@ -640,7 +640,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 }
             }
 
-            if (_statusEffect.HasStatusEffect(defender, typeof(WeakenedStatusEffect), typeof(HamstringStatusEffect)))
+            if (_statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Weakened), _statusEffect.GetStatusEffectType(StatusEffectKey.Hamstring)))
                 adjustment += _stat.GetStatAdjustment(attacker, StatType.DamageToWeakenedOrHamstringTargetPercentAdjustment);
 
             if (_statusEffect.HasStatusEffectCategory(defender, StatusEffectCategory.Control))
@@ -654,7 +654,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
 
             if (skillType == SkillType.Rifle &&
-                _statusEffect.HasStatusEffect(defender, typeof(DisorientedStatusEffect), typeof(DazedStatusEffect), typeof(TranquilizedStatusEffect)))
+                _statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Disoriented), _statusEffect.GetStatusEffectType(StatusEffectKey.Dazed), _statusEffect.GetStatusEffectType(StatusEffectKey.Tranquilized)))
             {
                 adjustment += _stat.GetStatAdjustment(attacker, StatType.DamageToDisorientedDazedTargetPercentAdjustment);
             }
@@ -684,9 +684,9 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (skillType == SkillType.Pistol &&
                 _statusEffect.HasStatusEffect(
                     defender,
-                    typeof(DisorientedStatusEffect),
-                    typeof(KnockdownStatusEffect),
-                    typeof(TranquilizedStatusEffect)))
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.Disoriented),
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.Knockdown),
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.Tranquilized)))
             {
                 flatBonus += _stat.GetStatAdjustment(
                     attacker,
@@ -695,7 +695,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             if (isAbilityDamage &&
                 skillType == SkillType.Staff &&
-                _statusEffect.HasStatusEffect(defender, typeof(KnockdownStatusEffect), typeof(BlindStatusEffect)))
+                _statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Knockdown), _statusEffect.GetStatusEffectType(StatusEffectKey.Blind)))
             {
                 adjustment += _stat.GetStatAdjustment(attacker, StatType.AbilityDamageToKnockdownOrBlindTargetPercentAdjustment);
             }

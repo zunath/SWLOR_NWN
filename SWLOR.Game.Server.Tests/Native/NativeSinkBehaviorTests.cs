@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Abilities;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Social;
 using SWLOR.Game.Server.Native;
@@ -344,5 +345,39 @@ public unsafe class NativeSinkBehaviorTests
         }
 
         type.Members.Count.Should().Be(methods.Length + fields.Length + constructors.Length, "a sink has no other member");
+    }
+
+    [Test]
+    public void The_sink_only_forwards_each_hook_with_every_argument_as_it_was_given()
+    {
+        var hooks = new ForwardedHooks();
+        var sink = new CombatRecorderEffectHooksSink(hooks);
+        var handler = (void*)1;
+        var target = (void*)2;
+        var effect = (void*)3;
+
+        sink.ApplyDamage(handler, target, effect, 4, 5).Should().Be(101);
+        sink.ApplyHeal(handler, target, effect, 6, 7).Should().Be(102);
+
+        hooks.Forwarded.Should().Equal(
+            "damage 1 2 3 4 5",
+            "heal 1 2 3 6 7");
+    }
+
+    private sealed class ForwardedHooks : ICombatRecordDamageEffectHooksService
+    {
+        public List<string> Forwarded { get; } = new();
+
+        public int ApplyDamage(void* effectListHandler, void* pObject, void* pEffect, int bLoadingGame, nint original)
+        {
+            Forwarded.Add($"damage {(nint)effectListHandler} {(nint)pObject} {(nint)pEffect} {bLoadingGame} {original}");
+            return 101;
+        }
+
+        public int ApplyHeal(void* effectListHandler, void* pObject, void* pEffect, int bLoadingGame, nint original)
+        {
+            Forwarded.Add($"heal {(nint)effectListHandler} {(nint)pObject} {(nint)pEffect} {bLoadingGame} {original}");
+            return 102;
+        }
     }
 }

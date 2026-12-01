@@ -61,8 +61,7 @@ Domain/Administration -> Domain/Items | 5
 # Administration -> UI (1 edge)
 Domain/Administration -> Domain/UI | 8
 
-# Character -> Abilities (5 edges)
-Domain/Character -> Feature/AbilityDefinition | 2
+# Character -> Abilities (4 edges)
 Feature/PerkDefinition -> Domain/Abilities | 3
 Feature/PerkDefinition -> Feature/AbilityDefinition | 2
 Feature/StatusEffectDefinition -> Domain/Abilities | 15
@@ -100,9 +99,8 @@ Feature/StatusEffectDefinition -> Domain/Social | 4
 # Character -> UI (1 edge)
 Feature/AppearanceDefinition -> Domain/UI | 39
 
-# Combat -> Abilities (2 edges)
+# Combat -> Abilities (1 edge)
 Domain/Combat -> Domain/Abilities | 12
-Domain/Combat -> Feature/AbilityDefinition | 12
 
 # Combat -> Administration (1 edge)
 Domain/Combat -> Domain/Administration | 7
@@ -256,8 +254,7 @@ Feature/SnippetDefinition -> Feature/GuiDefinition | 2
 # Foundation -> World (1 edge)
 Feature/DialogDefinition -> Domain/World | 53
 
-# Gameplay -> Abilities (4 edges)
-Feature.NaturalRegeneration -> Feature/AbilityDefinition | 1
+# Gameplay -> Abilities (3 edges)
 Feature.TlkOverrides -> Domain/Abilities | 2
 Feature.TwinPistolCombatLifecycle -> Domain/Abilities | 5
 Feature.UsePerkFeat -> Domain/Abilities | 22
@@ -384,9 +381,6 @@ Feature.SlicingTerminal -> Feature/GuiDefinition | 1
 Feature.EventRegistration -> Domain/World | 1
 Feature.PersistentLocation -> Domain/World | 1
 Feature.RoleplayXP -> Domain/World | 1
-
-# Items -> Abilities (1 edge)
-Feature/ItemDefinition -> Feature/AbilityDefinition | 3
 
 # Items -> Character (4 edges)
 Domain/Items -> Domain/Character | 28

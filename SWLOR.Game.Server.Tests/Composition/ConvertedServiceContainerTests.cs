@@ -120,6 +120,7 @@ public class ConvertedServiceContainerTests
             .Append("ICharacterRecording CharacterRecording")
             .Append("ICombatRecordingState CombatRecordingState")
             .Append("ICompanionLookup CompanionQuery")
+            .Append("IHeadScaleAppearance HeadScaleAppearance")
             // The ability impact state store Combat owns: a store, not a service, reached by the content that reads an impact.
             .Append("IAbilityImpactState AbilityImpactState")
             // The recording session Combat owns: the state and queue of a recording, not a service, reached by the native damage and heal hooks.
@@ -145,7 +146,7 @@ public class ConvertedServiceContainerTests
     public void Every_domain_service_in_the_container_is_listed_as_converted()
     {
         // The interfaces a lower domain owns and a higher service implements: the same instance as the service behind them.
-        var notServices = new[] { "ICompanionLookup", "ICombatRecording", "ICharacterRecording", "IGuiRefreshPublisher" }
+        var notServices = new[] { "ICompanionLookup", "IHeadScaleAppearance", "ICombatRecording", "ICharacterRecording", "IGuiRefreshPublisher" }
             // The ability split: the catalog as Character reads it, and the impact state store with its Character read.
             .Concat(new[] { "IAbilityCatalog", "IAbilityImpactState", "IActiveAbilityImpact" })
             // The ability split: the party roster as Combat reads it, and the aura part as the death service's revive listener.

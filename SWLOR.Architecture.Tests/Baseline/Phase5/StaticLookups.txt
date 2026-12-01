@@ -477,7 +477,7 @@ SWLOR.Game.Server/Domain/Character/PerkRequirementMustHavePerk.cs | 6
 SWLOR.Game.Server/Domain/Character/PerkRequirementQuest.cs | 4
 SWLOR.Game.Server/Domain/Character/PerkRequirementSkill.cs | 3
 SWLOR.Game.Server/Domain/Character/PerkRequirementUnlock.cs | 2
-SWLOR.Game.Server/Domain/Character/PlayerTemporaryEffects.cs | 5
+SWLOR.Game.Server/Domain/Character/PlayerTemporaryEffects.cs | 6
 SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs | 2
 SWLOR.Game.Server/Domain/Character/StatusEffectBase.cs | 11
 SWLOR.Game.Server/Domain/Character/StatusEffectSelectors.cs | 2

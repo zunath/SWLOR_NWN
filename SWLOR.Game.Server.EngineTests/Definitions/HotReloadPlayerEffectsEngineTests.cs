@@ -26,7 +26,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// </summary>
     public sealed class HotReloadPlayerEffectsEngineTests
     {
-        private const string Prefix = "SWLOR_HRP_";
+        private const string Prefix = "SWLOR_HRE_";
         private const string HumTag = "LIGHTSABER_HUM";
         private const int ReloadsToVerify = 2;
 

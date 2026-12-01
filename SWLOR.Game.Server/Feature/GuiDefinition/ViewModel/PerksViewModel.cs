@@ -649,6 +649,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             return Math.Clamp(savedRank, 0, detail.PerkLevels.Count);
         }
 
+        private static int GetRefundAmount(PerkDetail detail, int rank)
+        {
+            return detail.PerkLevels
+                .Where(x => x.Key <= rank)
+                .Sum(x => x.Value.Price);
+        }
+
         private static int GetRequiredSkillLevelSortOrder(PerkDetail detail, int rank)
         {
             rank = GetDisplayPerkRank(detail, rank);
@@ -696,7 +703,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             selectedDetails += "\n";
 
-            selectedDetails += $"Rank {rank} / {detail.PerkLevels.Count}\n\n";
+            selectedDetails += $"Rank {rank} / {detail.PerkLevels.Count}\n";
+            if (rank > 0)
+            {
+                selectedDetails += $"Refund Value: {GetRefundAmount(detail, rank)} SP\n";
+            }
+
+            selectedDetails += "\n";
 
             if (detail.Description != null)
             {
@@ -1343,7 +1356,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnClickRefund() => () =>
         {
-            ShowModal($"You may only refund one perk per 1 hour (real world time). This will also consume a refund token. Are you sure you want to refund this perk?", () =>
+            var modalPlayer = DB.Get<Player>(GetObjectUUID(Player));
+            var modalBeast = IsInMyPerksMode ? null : DB.Get<Beast>(modalPlayer.ActiveBeastId);
+            var modalPerk = _filteredPerks[SelectedPerkIndex];
+            var modalRefundAmount = GetRefundAmount(
+                Perk.GetPerkDetails(modalPerk),
+                GetCurrentPerkRank(modalPlayer, modalBeast, modalPerk));
+            var reclaimer = IsInMyPerksMode ? "You" : "Your beast";
+
+            ShowModal($"You may only refund one perk per 1 hour (real world time). This will also consume a refund token. {reclaimer} will reclaim {modalRefundAmount} SP. Are you sure you want to refund this perk?", () =>
             {
                 var playerId = GetObjectUUID(Player);
                 var dbPlayer = DB.Get<Player>(playerId);
@@ -1378,9 +1399,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     if (IsInMyPerksMode)
                     {
                         var perkLevel = dbPlayer.Perks[selectedPerk];
-                        var refundAmount = perkDetail.PerkLevels
-                            .Where(x => x.Key <= perkLevel)
-                            .Sum(x => x.Value.Price);
+                        var refundAmount = GetRefundAmount(perkDetail, perkLevel);
 
                         dbPlayer.UnallocatedSP += refundAmount;
                         dbPlayer.Perks.Remove(selectedPerk);
@@ -1395,9 +1414,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                             return;
 
                         var perkLevel = dbBeast.Perks[selectedPerk];
-                        var refundAmount = perkDetail.PerkLevels
-                            .Where(x => x.Key <= perkLevel)
-                            .Sum(x => x.Value.Price);
+                        var refundAmount = GetRefundAmount(perkDetail, perkLevel);
 
                         dbBeast.UnallocatedSP += refundAmount;
                         dbBeast.Perks.Remove(selectedPerk);

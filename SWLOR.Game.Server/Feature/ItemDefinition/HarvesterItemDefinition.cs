@@ -38,17 +38,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
         public static void CleanupResourcePropPlaceables()
         {
             var resource = OBJECT_SELF;
-            DestroyProp(resource);
-        }
-
-        internal static void DestroyProp(uint resource)
-        {
-            var prop = GetLocalObject(resource, "RESOURCE_PROP_OBJ");
-            if (GetIsObjectValid(prop))
-            {
-                SetPlotFlag(prop, false);
-                ApplyEffectToObject(DurationType.Instant, EffectDeath(), prop);
-            }
+            ProspectingResourceProps.DestroyProp(resource);
         }
 
         private void Harvester(string tag, int requiredLevel)

@@ -29,13 +29,20 @@ public class GameGenerationTests
             Calls.Add("validate");
         }
 
-        public void Activate(HostedBoot boot)
+        public NativeSinkSet Activate(HostedBoot boot)
         {
             Calls.Add("activate");
             Boot = boot;
             if (ActivationFailure != null)
                 throw ActivationFailure;
+
+            // What the server's BindNativeSinks step does: bind the container's set through the host's binding.
+            boot.SinkBinding.Bind(Sinks);
+            return Sinks;
         }
+
+        /// <summary>The set the server's container builds; one container serves every test, as each test has a binding of its own.</summary>
+        public NativeSinkSet Sinks { get; } = SharedSinks.Value;
 
         public void ResumeAfterModuleLoad() => Calls.Add("resume");
 
@@ -113,6 +120,8 @@ public class GameGenerationTests
 
         public void Retire() => Calls.Add("retire");
     }
+
+    private static readonly Lazy<NativeSinkSet> SharedSinks = new(SWLOR.Game.Server.Tests.Native.NativeSinkBindingTests.BuildSet);
 
     private sealed class Lifecycle : IHostLifecycle
     {
@@ -449,7 +458,8 @@ public class GameGenerationTests
         await generation.ActivateAsync(Activation(services), CancellationToken.None);
 
         hooks.Calls.Should().Equal(new[] { "bind" }, "the game's boot handlers enable the hooks later, at their own moments");
-        hooks.Bound.Should().NotBeNull();
+        hooks.Bound.Should().NotBeNull().And.BeSameAs(boot.Sinks, "the set the boot bound is the one the generation holds");
+        boot.Boot.SinkBinding.Should().BeSameAs(hooks, "the boot binds through the host's binding");
         hooks.Bound.VitalityHitPoints.Should().BeOfType<SWLOR.Game.Server.NativeSinks.VitalityHitPointsSink>();
         hooks.Bound.WeaponAttackAnimation.Should().BeOfType<SWLOR.Game.Server.NativeSinks.WeaponAttackAnimationSink>();
     }
@@ -500,7 +510,7 @@ public class GameGenerationTests
         await generation.DisposeAsync();
 
         boot.Calls.Should().Equal("activate", "retire");
-        hooks.Calls.Should().Equal("bind", "unbind");
+        hooks.Calls.Should().BeEmpty("a boot that failed before binding left nothing to unbind; one that failed after it unbinds in the bootstrapper");
         hooks.Bound.Should().BeNull();
         callbacks.Calls.Should().BeEmpty();
         generation.Scripts.Should().BeNull();

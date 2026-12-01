@@ -37,7 +37,15 @@ public static class MimicryBeastDroidSource
             "SWLOR.Game.Server/Domain/Companions/BeastEventService.cs",
             "SWLOR.Game.Server/Domain/Companions/BeastIncubationService.cs",
         },
-        [Droid] = new[] { "SWLOR.Game.Server/Domain/Companions/DroidService.cs" },
+        [Droid] = new[]
+        {
+            "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
+            "SWLOR.Game.Server/Domain/Companions/DroidEventService.cs",
+            "SWLOR.Game.Server/Domain/Companions/DroidDespawnService.cs",
+            "SWLOR.Game.Server/Domain/Companions/DroidSpawnService.cs",
+            "SWLOR.Game.Server/Domain/Companions/DroidRestoreService.cs",
+            "SWLOR.Game.Server/Domain/Companions/DroidInventoryService.cs",
+        },
     };
 
     /// <summary>The interfaces of each service and of its parts, whose fields lose their receiver in the text (see <see cref="PartSourceFiles"/>).</summary>
@@ -45,7 +53,7 @@ public static class MimicryBeastDroidSource
     {
         [Mimicry] = new HashSet<string>(StringComparer.Ordinal) { "IMimicryService", "IMimicryLoadoutService", "IMimicryWitnessService" },
         [Beast] = new HashSet<string>(StringComparer.Ordinal) { "IBeastMasteryService", "IBeastSpawnService", "IBeastEventService", "IBeastIncubationService" },
-        [Droid] = new HashSet<string>(StringComparer.Ordinal) { "IDroidService" },
+        [Droid] = new HashSet<string>(StringComparer.Ordinal) { "IDroidService", "IDroidEventService", "IDroidDespawnService", "IDroidSpawnService", "IDroidRestoreService", "IDroidInventoryService" },
     };
 
     private static readonly Dictionary<string, PartSourceFiles> Sources = Files.ToDictionary(

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SWLOR.Game.Contracts;
 using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Core
@@ -16,9 +17,9 @@ namespace SWLOR.Game.Server.Core
         }
 
         /// <inheritdoc cref="ServerBootstrapper.BootstrapHosted"/>
-        public void Activate(HostedBoot boot)
+        public NativeSinkSet Activate(HostedBoot boot)
         {
-            ServerManager.Bootstrapper.BootstrapHosted(boot);
+            return ServerManager.Bootstrapper.BootstrapHosted(boot);
         }
 
         /// <summary>The server's handling of the module-load signal, as <see cref="HostedSignalHandler"/> runs it for generation 1.</summary>

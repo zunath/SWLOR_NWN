@@ -309,8 +309,8 @@ public class CombatRulesTests
         Rule<Func<CombatDamageType, StatType>>("GetDamageReflectionStat")(CombatDamageType.Force).Should().Be(StatType.ForceDamageReflectionPercentAdjustment);
         Rule<Func<CombatDamageType, StatType>>("GetDamageReflectionStat")(CombatDamageType.Physical).Should().Be(StatType.PhysicalDamageReflectionPercentAdjustment);
         Rule<Func<CombatDamageType, StatType>>("GetDamageReflectionStat")(CombatDamageType.Fire).Should().Be(StatType.ElementalDamageReflectionPercentAdjustment);
-        Rule<Func<StatusEffectCategory, Type>>("GetSourceStatusStackEffectType")(StatusEffectCategory.Infection).Should().Be(typeof(InfectionStatusEffect));
-        Rule<Func<StatusEffectCategory, Type>>("GetSourceStatusStackEffectType")(StatusEffectCategory.Debuff).Should().BeNull();
+        Rule<Func<StatusEffectCategory, StatusEffectKey>>("GetSourceStatusStackEffectType")(StatusEffectCategory.Infection).Should().Be(StatusEffectKey.Infection);
+        Rule<Func<StatusEffectCategory, StatusEffectKey>>("GetSourceStatusStackEffectType")(StatusEffectCategory.Debuff).Should().Be(StatusEffectKey.Invalid);
     }
 
     [Test]

@@ -182,6 +182,13 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IHologramQuery" })
             // The combat split: the state owner list the cleanup walks, the same instances as the twelve services behind it.
             .Concat(new[] { "ICombatCreatureStateOwner" })
+            // The logic-to-content split: the capstone proofs Quests reads, which the quest content answers.
+            .Concat(new[] { "ICapstoneProofCatalog" })
+            // The examine window port the GUI service calls, which the examine window content answers.
+            .Concat(new[] { "IExamineItemWindowOpener" })
+            // The native hooks: the bodies of the native sinks that the domain owning the behavior holds, which the sink takes by
+            // its constructor (NativeSinkRegistrations); they are no services of the game, so no GameServices property.
+            .Concat(new[] { "IChatPortraitSpeakersHook", "IClientJsonUtf8GuardHook", "IPlayerCreationHook", "IProgFxCoatEffectHook", "IQuickbarFeatLoadingHook" })
             .ToArray();
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);

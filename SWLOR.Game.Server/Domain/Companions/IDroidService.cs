@@ -4,9 +4,10 @@ using SWLOR.NWN.API.NWScript.Enum;
 namespace SWLOR.Game.Server.Domain.Companions
 {
     /// <summary>
-    /// Player droids: spawning and despawning from the controller item, the saved equipment and inventory snapshot,
-    /// the controller-backed droid data, and the droid's event handlers. Static callers reach the container's instance
-    /// through <c>GameServices.Droid</c>; the event handlers are on <see cref="DroidService"/>.
+    /// Player droids: the controller-backed droid data (the constructed droid, the item details and the personality table). Static callers
+    /// reach the container's instance through <c>GameServices.Droid</c>; summoning is on <see cref="DroidSpawnService"/> and <see cref="DroidRestoreService"/>,
+    /// the event handlers are on <see cref="DroidEventService"/>, the despawn and death code is on <see cref="DroidDespawnService"/> and the
+    /// item sync and the saved item snapshot are on <see cref="DroidInventoryService"/>.
     /// </summary>
     public interface IDroidService
     {
@@ -44,46 +45,11 @@ namespace SWLOR.Game.Server.Domain.Companions
         uint GetControllerItem(uint droid);
 
         /// <summary>
-        /// When a player uses a droid assembly terminal, displays the UI.
-        /// </summary>
-        void UseDroidAssemblyTerminal();
-
-        /// <summary>
-        /// When a player leaves the server, any droids they have actives are despawned.
-        /// </summary>
-        void OnPlayerExit();
-
-        /// <summary>
-        /// When a droid acquires an item, it is stored into a persistent variable on the controller item.
-        /// </summary>
-        void OnAcquireItem();
-
-        /// <summary>
-        /// When a droid loses an item, it is removed from the persistent variable on the controller item.
-        /// </summary>
-        void OnLostItem();
-
-        /// <summary>
-        /// Hides a droid's native helmet model before equipping it.
-        /// </summary>
-        void OnEquipItem();
-
-        /// <summary>
         /// Updates the controller-backed snapshot for an item currently equipped by a droid.
         /// </summary>
         /// <param name="droid">The droid wearing the item.</param>
         /// <param name="item">The equipped item to serialize.</param>
         void UpdateEquippedItemSnapshot(uint droid, uint item);
-
-        /// <summary>
-        /// Restores a droid helmet's native model before unequipping it.
-        /// </summary>
-        void OnUnequipItem();
-
-        /// <summary>
-        /// Saves completed equipment changes, including changes without a matching unequip event.
-        /// </summary>
-        void OnEquipmentChanged();
 
         /// <summary>
         /// Loads item property details from a droid's controller item.
@@ -107,31 +73,8 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// <returns>The droid object or OBJECT_INVALID.</returns>
         uint GetDroid(uint player);
 
-        /// <summary>
-        /// Spawns a droid NPC based on details found on the controller item.
-        /// </summary>
-        /// <param name="player">The player spawning the droid.</param>
-        /// <param name="controller">The controller item</param>
-        void SpawnDroid(uint player, uint controller);
-
         /// <summary>The controller inventory key a droid item waits under until it can be restored into a slot.</summary>
         string GetPendingItemRestoreKey(InventorySlot slot, string id);
-
-        /// <summary>
-        /// When the appearance of a droid is changed, update the data on the local variable.
-        /// </summary>
-        void EditDroidAppearance();
-
-        /// <summary>
-        /// When a player enters space or forcefully removes a droid from the party, the droid gets despawned.
-        /// </summary>
-        void RemoveAssociate();
-
-        /// <summary>
-        /// Saves the droid's equipped and carried items onto its controller, keeping pending restore and return entries.
-        /// </summary>
-        /// <param name="droid">The droid whose items are saved.</param>
-        void SaveItemSnapshot(uint droid);
 
         /// <summary>
         /// Loads constructed droid information stored as a local variable on the controller item.
@@ -150,28 +93,10 @@ namespace SWLOR.Game.Server.Domain.Companions
 
         void SaveInstructions(uint controller, ConstructedDroid constructedDroid);
 
-        void DroidOnBlocked();
-
-        void DroidOnEndCombatRound();
-
-        void DroidOnConversation();
-
-        void DroidOnDamaged();
-
-        void DroidOnDeath();
-
-        void DroidOnDisturbed();
-
-        void DroidOnHeartbeat();
-
-        void DroidOnPhysicalAttacked();
-
-        void DroidOnRested();
-
-        void DroidOnSpawn();
-
-        void DroidOnSpellCastAt();
-
-        void DroidOnUserDefined();
+        /// <summary>
+        /// The personality that speaks a droid's phrases, from the table built at module load.
+        /// </summary>
+        /// <param name="type">The personality type saved on the droid.</param>
+        IDroidPersonality GetPersonality(DroidPersonalityType type);
     }
 }

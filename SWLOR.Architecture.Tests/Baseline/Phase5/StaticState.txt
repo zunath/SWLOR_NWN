@@ -100,7 +100,6 @@ SWLOR.Game.Server.Feature.MigrationDefinition.HeadgearSlotMigration | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.ItemAppearanceCatalogMigration | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.ItemIconMigration | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.LootStatRevisionCatalog | 1
-SWLOR.Game.Server.Feature.MigrationDefinition.ObsoleteItemMigration | 2
 SWLOR.Game.Server.Feature.MigrationDefinition.PelvisAppearanceMigration | 2
 SWLOR.Game.Server.Feature.MigrationDefinition.RareLootStatRevisionCatalog | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration | 4
@@ -112,7 +111,6 @@ SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData | 7
 SWLOR.Game.Server.Feature.PistolBaseItemCompatibility | 1
 SWLOR.Game.Server.Feature.PlayerStatusWindow | 1
 SWLOR.Game.Server.Feature.PropertyLayoutDefinition.BankLayoutDefinition | 1
-SWLOR.Game.Server.Feature.QuestDefinition.BeastStableQuestDefinition | 1
 SWLOR.Game.Server.Feature.QuestDefinition.CapstoneProofDefinitions | 1
 SWLOR.Game.Server.Feature.StandardItemConfigurations | 1
 SWLOR.Game.Server.Feature.StatusEffectDefinition.EmbattledStatusEffect | 1
@@ -122,15 +120,14 @@ SWLOR.Game.Server.Feature.StatusEffectDefinition.IronGuardCoverStatusEffect | 1
 SWLOR.Game.Server.Feature.StatusEffectDefinition.WardBondStatusEffect | 1
 SWLOR.Game.Server.Feature.StoreManagement | 1
 SWLOR.Game.Server.Native.ClientJsonUtf8Guard | 2
-SWLOR.Game.Server.Native.LegacyItemProperties | 1
+SWLOR.Game.Server.Native.LegacyItemProperties | 7
 SWLOR.Game.Server.Native.OnAIActionAttackObject | 2
 SWLOR.Game.Server.Native.PairedRangedAttackCycle | 1
 SWLOR.Game.Server.Native.PairedRangedPresentation | 5
+SWLOR.Game.Server.Native.PlayerFileCheckpoint | 3
 SWLOR.Game.Server.Native.PlayerSlotAssignment | 1
 SWLOR.Game.Server.Native.RangedWeaponAttackContext | 3
 SWLOR.Game.Server.Native.SavedPlayerClassLayout | 4
 SWLOR.Game.Server.Native.SavedPlayerInventory | 1
 SWLOR.Game.Server.Native.WeaponAttackAnimation | 1
 SWLOR.Game.Server.Native.WeaponAttackCycle | 1
-SWLOR.Game.Server.NativeSinks.LegacyItemPropertiesSink | 6
-SWLOR.Game.Server.NativeSinks.PlayerFileCheckpointSink | 3

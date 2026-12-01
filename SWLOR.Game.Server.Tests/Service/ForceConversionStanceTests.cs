@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -21,20 +22,15 @@ public class ForceConversionStanceTests
         while (root != null && !File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server.sln")))
             root = root.Parent;
         root.Should().NotBeNull();
-        var syntax = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(root!.FullName,
-            "SWLOR.Game.Server", "Native", "GetDamageRoll.cs"))).GetRoot();
-        var method = syntax.DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Single(node => node.Identifier.ValueText == "ApplyForceConversionStance");
-        var prepare = syntax.DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Single(node => node.Identifier.ValueText == "PrepareForceConversionStanceAttack");
-        var settle = syntax.DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Single(node => node.Identifier.ValueText == "SettleForceConversionStanceAttack");
-        var fields = syntax.DescendantNodes().OfType<FieldDeclarationSyntax>()
+        // The members are found wherever the hook split keeps them (the damage roll's files and the parts that hold their code).
+        var methods = NativeCombatSource.NodesOf<MethodDeclarationSyntax>("GetDamageRoll.cs").ToArray();
+        var method = methods.Single(node => node.Identifier.ValueText == "ApplyForceConversionStance");
+        var prepare = methods.Single(node => node.Identifier.ValueText == "PrepareForceConversionStanceAttack");
+        var settle = methods.Single(node => node.Identifier.ValueText == "SettleForceConversionStanceAttack");
+        var fields = NativeCombatSource.NodesOf<FieldDeclarationSyntax>("GetDamageRoll.cs")
             .Where(node => node.Declaration.Variables.Any(variable =>
                 variable.Identifier.ValueText is "ForceConversionAttackIndex" or "ForceConversionAttackTarget"));
-        var profile = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(root.FullName,
-                "SWLOR.Game.Server", "Native", "WeaponDamageProfile.cs"))).GetRoot()
-            .DescendantNodes().OfType<StructDeclarationSyntax>()
+        var profile = NativeCombatSource.NodesOf<StructDeclarationSyntax>("WeaponDamageProfile.cs")
             .Single(node => node.Identifier.ValueText == "WeaponDamageProfile");
 
         // Execute the production conversion and damage profile with only native actors,
@@ -145,8 +141,7 @@ public class ForceConversionStanceTests
         _run = harness.GetMethod("Run")!;
         _nextAttack = harness.GetMethod("NextAttack")!;
 
-        var attackSource = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(root.FullName,
-            "SWLOR.Game.Server", "Native", "ResolveAttackRoll.cs"))).GetRoot();
+        var attackMethods = NativeCombatSource.NodesOf<MethodDeclarationSyntax>("ResolveAttackRoll.cs").ToArray();
         var trampolineSource = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(root.FullName,
             "SWLOR.Game.NativeHooks", "ResolveAttackRollTrampolines.cs"))).GetRoot();
         var hook = trampolineSource.DescendantNodes().OfType<MethodDeclarationSyntax>()
@@ -156,28 +151,24 @@ public class ForceConversionStanceTests
         var delegation = hook.DescendantNodes().OfType<InvocationExpressionSyntax>()
             .Should().ContainSingle(node => node.Expression.ToString() == "sink.ResolveAttackRoll").Which;
         delegation.ArgumentList.Arguments.Select(argument => argument.ToString()).Should().Equal("thisPtr", "pTarget");
-        File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "NativeSinks", "ResolveAttackRollSink.cs"))
-            .Should().Contain("NativeResolveAttackRoll.ResolveWeaponRoll(thisPtr, pTarget)");
-        var sharedRoll = attackSource.DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Single(node => node.Identifier.ValueText == "ResolveWeaponRoll");
+        NativeCombatSource.Read("ResolveAttackRollSink.cs")
+            .Should().Contain("ResolveWeaponRoll(thisPtr, pTarget)");
+        var sharedRoll = attackMethods.Single(node => node.Identifier.ValueText == "ResolveWeaponRoll");
         var preparation = sharedRoll.DescendantNodes().OfType<InvocationExpressionSyntax>()
-            .Single(node => node.Expression.ToString() == "GetDamageRoll.PrepareForceConversionStanceAttack");
+            .Single(node => NativeCombatSource.CalledName(node) == "PrepareForceConversionStanceAttack");
         preparation.SpanStart.Should().BeLessThan(sharedRoll.DescendantNodes().OfType<IfStatementSyntax>()
             .Single(node => node.Condition.ToString() == "targetObject.m_nObjectType != (int)ObjectType.Creature").SpanStart);
         // The upkeep is settled from the final attack result, after defensive effects such as concealment. The creature
         // roll hands its result to the settlement once it is final.
-        var creatureRoll = attackSource.DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Single(node => node.Identifier.ValueText == "ResolveCreatureTargetRoll");
+        var creatureRoll = attackMethods.Single(node => node.Identifier.ValueText == "ResolveCreatureTargetRoll");
         sharedRoll.DescendantNodes().OfType<InvocationExpressionSyntax>()
-            .Should().ContainSingle(node => node.Expression.ToString() == "ResolveCreatureTargetRoll");
+            .Should().ContainSingle(node => NativeCombatSource.CalledName(node) == "ResolveCreatureTargetRoll");
         creatureRoll.DescendantNodes().OfType<InvocationExpressionSyntax>()
-            .Should().ContainSingle(node => node.Expression.ToString() == "AttackRollSettlement.SettleAttackRoll");
-        var settlementSource = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(root.FullName,
-            "SWLOR.Game.Server", "Native", "AttackRollSettlement.cs"))).GetRoot();
-        var settleRoll = settlementSource.DescendantNodes().OfType<MethodDeclarationSyntax>()
+            .Should().ContainSingle(node => NativeCombatSource.CalledName(node) == "SettleAttackRoll");
+        var settleRoll = NativeCombatSource.NodesOf<MethodDeclarationSyntax>("AttackRollSettlement.cs")
             .Single(node => node.Identifier.ValueText == "SettleAttackRoll");
         var settlement = settleRoll.DescendantNodes().OfType<InvocationExpressionSyntax>()
-            .Single(node => node.Expression.ToString() == "GetDamageRoll.SettleForceConversionStanceAttack");
+            .Single(node => NativeCombatSource.CalledName(node) == "SettleForceConversionStanceAttack");
         settlement.ArgumentList.Arguments.Last().ToString()
             .Should().Be("IsSuccessfulAttackResult(pAttackData.m_nAttackResult)");
         settlement.SpanStart.Should().BeGreaterThan(settleRoll.DescendantNodes().OfType<InvocationExpressionSyntax>()

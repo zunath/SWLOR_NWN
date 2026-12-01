@@ -135,13 +135,21 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var recorded = revives[id];
             ctx.Assert(ReviveRules.IsWithinMidFightLockout(history.GetLastMidFightRevive(id), recorded.AddSeconds(30)),
                 "the revive recorded before the reload is inside the lockout half a minute after it was recorded");
-            var expected = ReviveRules.IsWithinMidFightLockout(recorded, DateTime.UtcNow) ? ReviveRules.MidFightLockoutMessage : string.Empty;
-            ctx.AssertEqual(expected, ReviveRules.ValidateResuscitation(caster, body),
-                "the lockout recorded before the reload still decides a mid-fight revive after it");
+            // The clock is read on both sides of the validation: when both readings are on the same side of expiry the answer is exact,
+            // and when the lockout lapsed between them either answer is right (the validation read the clock somewhere inside).
+            var lockedBefore = ReviveRules.IsWithinMidFightLockout(recorded, DateTime.UtcNow);
+            var actual = ReviveRules.ValidateResuscitation(caster, body);
+            var lockedAfter = ReviveRules.IsWithinMidFightLockout(recorded, DateTime.UtcNow);
+            var expected = lockedBefore ? ReviveRules.MidFightLockoutMessage : string.Empty;
+            if (lockedBefore == lockedAfter)
+                ctx.AssertEqual(expected, actual, "the lockout recorded before the reload still decides a mid-fight revive after it");
+            else
+                ctx.Assert(actual == ReviveRules.MidFightLockoutMessage || actual.Length == 0,
+                    "the lockout lapsed during the check, so either answer is the recorded lockout deciding");
             // Each generation records the next revive itself, so the build after it adopts a revive this build wrote.
             ReviveRules.RecordResuscitation(caster, body);
             SetLocalString(module, Prefix + "REVIVE", history.GetLastMidFightRevive(id)!.Value.Ticks.ToString(CultureInfo.InvariantCulture));
-            return expected.Length > 0;
+            return lockedBefore;
         }
 
         /// <summary>The last phase: takes the player offline and lets the runner destroy the arena again.</summary>

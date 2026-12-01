@@ -1,5 +1,7 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Contracts;
+using SWLOR.Game.NativeHooks;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 
@@ -20,6 +22,7 @@ public class ServerBootstrapperOrderTests
         "RegisterNativeHandlers",
         "InitializeSWLORSystems",
         "BuildServiceContainer",
+        "BindNativeSinks",
         "RegisterEventHandlers",
         "LoadEngineTestAssembly",
         "LoadScripts"
@@ -31,7 +34,7 @@ public class ServerBootstrapperOrderTests
         var bootstrapper = new ServerBootstrapper(new ContainerHost());
 
         bootstrapper.Steps.Select(step => step.Name).Should().Equal(StepOrder,
-            "the first four steps are the order the boot always had; the container is built right after them, before the handlers load");
+            "the first four steps are the order the boot always had; the container is built right after them, the sinks it built are bound next, and the handlers load last");
     }
 
     [Test]
@@ -41,7 +44,7 @@ public class ServerBootstrapperOrderTests
 
         bootstrapper.HostedSteps.Select(step => step.Name).Should().Equal(
             new[] { "InitializeHostedNWNCore" }.Concat(StepOrder.Skip(2)),
-            "the host has initialized NWN.Core and registered the native callbacks; everything after that is shared");
+            "the host has initialized NWN.Core and registered the native callbacks; everything after that is shared, the sink binding included");
         bootstrapper.HostedSteps.Skip(1).Should().Equal(bootstrapper.Steps.Skip(2),
             "both entries run the very same step objects, so a shared step cannot drift between them");
     }
@@ -135,6 +138,76 @@ public class ServerBootstrapperOrderTests
         builtBeforeContainerStep.Should().BeFalse();
         builtWhenHandlersLoaded.Should().BeTrue("handlers exist only after LoadScripts, and every handler may need a service from the container");
         container.IsBuilt.Should().BeTrue();
+    }
+
+    [Test]
+    public void The_sinks_are_bound_after_the_container_is_built_and_before_any_handler_is_registered()
+    {
+        var container = new ContainerHost();
+        var bootstrapper = new ServerBootstrapper(container);
+        var ran = new List<string>();
+        var builtWhenSinksBound = (bool?)null;
+        var handlerStepsRunBeforeBinding = false;
+
+        var steps = bootstrapper.Steps.Select(step => step.Name switch
+        {
+            "BuildServiceContainer" => new BootstrapStep(step.Name, () =>
+            {
+                step.Run();
+                ran.Add(step.Name);
+            }),
+            "BindNativeSinks" => new BootstrapStep(step.Name, () =>
+            {
+                builtWhenSinksBound = container.IsBuilt;
+                handlerStepsRunBeforeBinding = ran.Contains("RegisterEventHandlers") || ran.Contains("LoadScripts");
+                ran.Add(step.Name);
+            }),
+            _ => new BootstrapStep(step.Name, () => ran.Add(step.Name))
+        }).ToList();
+
+        ServerBootstrapper.Run(steps);
+
+        builtWhenSinksBound.Should().BeTrue("the sink set is built by the container, so there is nothing to bind before it");
+        handlerStepsRunBeforeBinding.Should().BeFalse("a handler can enable a hook, so the hook's sink is bound before any handler runs");
+        ran.IndexOf("BindNativeSinks").Should().Be(ran.IndexOf("BuildServiceContainer") + 1);
+    }
+
+    [Test]
+    public void Binding_the_sinks_without_a_container_is_refused()
+    {
+        var bootstrapper = new ServerBootstrapper(new ContainerHost());
+        var bind = bootstrapper.Steps.Single(step => step.Name == "BindNativeSinks");
+
+        var run = () => bind.Run();
+
+        run.Should().Throw<ContainerNotBuiltException>();
+    }
+
+    [Test]
+    [NonParallelizable]
+    public void The_native_entry_binds_the_containers_set_to_every_hook_through_the_processs_own_hook_table()
+    {
+        var container = new ContainerHost();
+        var bootstrapper = new ServerBootstrapper(container);
+        bootstrapper.Steps.Single(step => step.Name == "BuildServiceContainer").Run();
+        var set = container.Resolve<NativeSinkSet>();
+
+        try
+        {
+            bootstrapper.Steps.Single(step => step.Name == "BindNativeSinks").Run();
+
+            foreach (var property in typeof(NativeSinkSet).GetProperties())
+            {
+                var trampolines = typeof(NativeHookTable).Assembly.GetType($"SWLOR.Game.NativeHooks.{property.Name}Trampolines");
+                trampolines.Should().NotBeNull(property.Name);
+                var bound = trampolines!.GetProperty("Sink", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.GetValue(null);
+                bound.Should().BeSameAs(property.GetValue(set), $"the {property.Name} hook forwards to the container's sink");
+            }
+        }
+        finally
+        {
+            new NativeHookTable().Unbind(set);
+        }
     }
 
     [Test]

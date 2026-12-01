@@ -3,7 +3,6 @@ using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.Quests;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature.QuestDefinition;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Character;
 
@@ -17,6 +16,8 @@ namespace SWLOR.Game.Server.Domain.Combat;
 /// </summary>
 public class TwinPistolMasteryService : ITwinPistolMasteryService
 {
+    private const string TrialAreaResref = "pw_sc_canyonrng";
+
     private readonly Dictionary<uint, TwinPistolTrialProgress> _attempts = new();
 
     private readonly IDBService _db;
@@ -32,20 +33,20 @@ public class TwinPistolMasteryService : ITwinPistolMasteryService
 
     public void RecordOrdinaryHit(uint actor, uint target, bool companion)
     {
-        if (!CanAttempt(actor, TwinPistolCapstoneQuestDefinition.TwinSunsMasteryQuestId, true) ||
+        if (!CanAttempt(actor, CapstoneQuestIds.TwinSunsMasteryQuestId, true) ||
             !GetIsObjectValid(target) || GetIsPC(target) || !GetIsEnemy(target, actor) ||
             GetArea(target) != GetArea(actor))
             return;
         if (GetAttempt(actor).RecordOrdinaryHit(DateTime.UtcNow, target, companion))
-            AwardProof(actor, TwinPistolCapstoneQuestDefinition.TwinSunsMasteryQuestId, KeyItemType.TwinSunsCanyonFiringTrace);
+            AwardProof(actor, CapstoneQuestIds.TwinSunsMasteryQuestId, KeyItemType.TwinSunsCanyonFiringTrace);
     }
 
     public void RecordAbility(uint actor, bool anyHit, PerkType perk, int cadenceSpent)
     {
-        if (!CanAttempt(actor, TwinPistolCapstoneQuestDefinition.FinalSalvoMasteryQuestId, false))
+        if (!CanAttempt(actor, CapstoneQuestIds.FinalSalvoMasteryQuestId, false))
             return;
         if (GetAttempt(actor).RecordAbility(DateTime.UtcNow, anyHit, perk, cadenceSpent))
-            AwardProof(actor, TwinPistolCapstoneQuestDefinition.FinalSalvoMasteryQuestId, KeyItemType.FinalSalvoCanyonRouteTrace);
+            AwardProof(actor, CapstoneQuestIds.FinalSalvoMasteryQuestId, KeyItemType.FinalSalvoCanyonRouteTrace);
     }
 
     public void ClearTrialState(uint actor) => _attempts.Remove(actor);
@@ -60,7 +61,7 @@ public class TwinPistolMasteryService : ITwinPistolMasteryService
     {
         if (!GetIsPC(actor) || GetIsDM(actor) || GetIsDead(actor) ||
             requiresPistolPair && !HasTwinPistol(actor) ||
-            GetResRef(GetArea(actor)) != TwinPistolCapstoneQuestDefinition.TrialAreaResref)
+            GetResRef(GetArea(actor)) != TrialAreaResref)
             return false;
         var player = _db.Get<Player>(GetObjectUUID(actor));
         return player != null && player.Quests.TryGetValue(questId, out var quest) &&

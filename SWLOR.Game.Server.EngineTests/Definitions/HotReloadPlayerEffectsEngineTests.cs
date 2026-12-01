@@ -14,8 +14,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// <summary>
     /// The handlers of <see cref="DMActions"/>, <see cref="LightsaberAudio"/> and <see cref="PlayerTemporaryEffects"/> across hot reloads
     /// (MaintainabilityRefactorHotReload.md). The scenario spans generations of the build, so it keeps its state on the module and runs
-    /// in phases, one per generation like <see cref="HotReloadPlayersEngineTests"/>: the first run leaves a headless player online with
-    /// a lightsaber in hand and its hum silenced, as stealth leaves it; every later run, in the build it ran in, checks that
+    /// in phases, one per generation like <see cref="HotReloadPlayersEngineTests"/>: the first run leaves a creature with
+    /// a lightsaber in hand and its hum silenced, as stealth leaves it (a creature, not a headless player: the engine refuses a lightsaber
+    /// to a player without the skill); every later run, in the build it ran in, checks that
     /// <list type="bullet">
     /// <item>each of the eight handlers has exactly one registration for its event, and that one is this build's moved class (the type of
     /// this build's assembly, not the build before's), so a reload neither drops nor doubles a handler;</item>
@@ -79,21 +80,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static async Task PrepareAsync(EngineTestContext ctx)
         {
             var module = GetModule();
-            var fixture = await PlayerAbilityFixture.CreateAsync(ctx);
-            var body = fixture.Creature;
+            var body = ctx.SpawnCreature("civilian");
             await ctx.WaitFrameAsync();
-            // The headless player has no class or skills, so the item is put in hand the way the engine does for any equip.
-            var saber = OBJECT_INVALID;
-            await ctx.ExecuteInCreatureContextAsync(body, () => saber = CreateItemOnObject("valcl4", body));
-            await ctx.WaitFrameAsync();
-            ctx.Assert(GetIsObjectValid(saber), "the lightsaber is created");
-            await ctx.ExecuteInCreatureContextAsync(body, () => CreaturePlugin.RunEquip(body, saber, InventorySlot.RightHand));
-            await ctx.WaitFrameAsync();
-            ctx.AssertEqual(saber, GetItemInSlot(InventorySlot.RightHand, body), "the lightsaber is in the right hand");
-            ctx.AssertEqual(BaseItem.Lightsaber, GetBaseItemType(saber), "the player holds a lightsaber");
+            var saber = await ctx.EquipItemAsync(body, "valcl4", InventorySlot.RightHand);
+            ctx.AssertEqual(BaseItem.Lightsaber, GetBaseItemType(saber), "the wearer holds a lightsaber");
 
-            // The equip handler gives a held saber its hum (the headless player may not raise the equip event), and the stealth
-            // call silences every hum, so the hum is brought to one and then silenced as stealth does.
+            // The equip handler gives a held saber its hum for a player only, and the stealth call silences every hum, so the hum
+            // is brought to one and then silenced as stealth does.
             LightsaberAudio.RestoreAfterHidden(body);
             ctx.AssertEqual(1, CountHum(body), "one saber has one hum");
             LightsaberAudio.SilenceWhileHidden(body);
@@ -101,11 +94,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.AssertEqual(0, CountHum(body), "stealth silences the hum");
 
             ctx.Untrack(body);
-            fixture.KeepAcrossReloads();
             SetLocalInt(module, EngineTest.KeepArenaVariable, 1);
             SetLocalObject(module, Prefix + "BODY", body);
-            SetLocalInt(module, Prefix + "CLIENT", (int)fixture.ClientId);
-            SetLocalInt(module, Prefix + "WAS_PLAYER", fixture.WasPlayer);
             SetLocalString(module, Prefix + "TOKEN", GenerationToken);
             SetLocalInt(module, Prefix + "VERIFIED", 0);
             SetLocalInt(module, Prefix + "PREPARED", 1);
@@ -128,7 +118,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static string VerifyHum(EngineTestContext ctx)
         {
             var body = GetLocalObject(GetModule(), Prefix + "BODY");
-            ctx.Assert(GetIsObjectValid(body) && GetIsPC(body), "the kept player is still online");
+            ctx.Assert(GetIsObjectValid(body), "the kept saber wearer still exists");
             ctx.AssertEqual(0, CountHum(body), "the hum silenced before the reload is still silenced after it");
 
             LightsaberAudio.RestoreAfterHidden(body);
@@ -152,18 +142,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             return count;
         }
 
-        /// <summary>The last phase: takes the player offline and lets the runner destroy the arena again.</summary>
+        /// <summary>The last phase: lets the runner destroy the wearer and the arena again.</summary>
         private static void Release(EngineTestContext ctx)
         {
             var module = GetModule();
             var body = GetLocalObject(module, Prefix + "BODY");
-            using (PlayerAbilityFixture.Reattach(body, (uint)GetLocalInt(module, Prefix + "CLIENT"), GetLocalInt(module, Prefix + "WAS_PLAYER")))
-            {
-            }
-
             ctx.Track(body);
             DeleteLocalObject(module, Prefix + "BODY");
-            foreach (var name in new[] { "CLIENT", "WAS_PLAYER", "VERIFIED", "PREPARED" })
+            foreach (var name in new[] { "VERIFIED", "PREPARED" })
                 DeleteLocalInt(module, Prefix + name);
             DeleteLocalString(module, Prefix + "TOKEN");
             DeleteLocalInt(module, EngineTest.KeepArenaVariable);

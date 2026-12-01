@@ -14,9 +14,9 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 5. Deferred resolution | `DeferredResolution.txt` | 20 | 25 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 101 | 215 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 81 edges | none |
-| 8. Static entry points and static state | `StaticState.txt` | 121 | 219 members | each kept with an approved reason, or removed |
+| 8. Static entry points and static state | `StaticState.txt` | 120 | 219 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 106 | 209 members | none: every reference follows the domain order |
-| 10. Sink work | `SinkWork.txt` | 16 | 2,194 lines | none: a sink only forwards |
+| 10. Sink work | `SinkWork.txt` | 10 | 1,631 lines | none: a sink only forwards |
 
 ## 1. Static service lookup
 
@@ -189,22 +189,22 @@ Largest 15 of 22 (all in `DomainCycles.txt`):
 
 ## 8. Static entry points and static state
 
-- To classify: 121 types, 218 static fields, 1 static members that resolve from the container.
-- Logic (outside Feature/): 34 types, 66 fields; written after initialization (runtime state): 30 fields in 16 types.
+- To classify: 120 types, 218 static fields, 1 static members that resolve from the container.
+- Logic (outside Feature/): 33 types, 66 fields; written after initialization (runtime state): 30 fields in 16 types.
 - Content (Feature/): 87 types, 152 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 
-Largest 15 of 121 (all in `StaticState.txt`):
+Largest 15 of 120 (all in `StaticState.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile` | 8 | fields: CreaturePhysical, Devices, Force, Mimicry, Rifle, Staff, Throwing, Vibroblade |
 | `SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData` | 7 | fields: ArmorPaletteLabels, ArmorPartLabels, ItemHeader, RenamedTextFields, RevisedPropertyCostTables, RootIcons, SimpleModelRootIcons |
+| `SWLOR.Game.Server.Native.LegacyItemProperties` | 7 | fields: BaseItemLabel, CostTableLabel, CostValueLabel, DamageBonusAmountByRow*, PropertiesListLabel, PropertyNameLabel, SubtypeLabel |
 | `SWLOR.Game.Server.Core.Scheduler` | 6 | fields: DeltaTime*, Time*, _clearCount*, _comparer, _scheduledItems*, _stopwatch* |
 | `SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier` | 6 | fields: DefaultOOCTerms, EmoticonPunctuation, OOCLabels, OOCMarkers, WordPunctuation, WordSeparators |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.CharacterSheetViewModel` | 6 | fields: BottomToggles, CraftingTable, ResistancesTable, StatsTable, Tabs, TopToggles |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DebugNuiGalleryViewModel` | 6 | fields: ColorCycle, ImageCycle, RowAToggles, RowBToggles, RowCToggles, Tabs |
-| `SWLOR.Game.Server.NativeSinks.LegacyItemPropertiesSink` | 6 | fields: BaseItemLabel, CostTableLabel, CostValueLabel, PropertiesListLabel, PropertyNameLabel, SubtypeLabel |
 | `SWLOR.Game.Server.Core.ServerManager` | 5 | fields: Bootstrapper*, Executor*, MainLoop*, NativeInterop*, Scripts* |
 | `SWLOR.Game.Server.Native.PairedRangedPresentation` | 5 | fields: Anchors*, CompanionMuzzleOffset, LastPoses*, LaunchCounts*, MainMuzzleOffset |
 | `SWLOR.Game.Server.Feature.AppearanceDefinition.Preview.AppearancePartNames` | 4 | fields: LowerWidths, Names, SidedStems, UpperWidths |
@@ -243,26 +243,21 @@ Largest 15 of 106 (all in `UpwardEdges.txt`):
 
 ## 10. Sink work
 
-- 16 of 18 sink types do work: 2,194 lines in 120 members. 2 members only forward or hold what was injected.
-- Forwarding only: GetDamageRollSink, ResolveAttackRollSink.
+- 10 of 18 sink types do work: 1,631 lines in 70 members. 21 members only forward or hold what was injected.
+- Forwarding only: GetDamageRollSink, LegacyItemPropertiesSink, PlayerListNamePrivacySink, PlayerSlotAssignmentSink, ResolveAttackRollSink, SavedPlayerInventorySink, StaleDriveAfterJumpSink, VitalityHitPointsSink.
 
-Largest 15 of 16 (all in `SinkWork.txt`):
+Largest 10 of 10 (all in `SinkWork.txt`):
 
 | Entry | Lines | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.NativeSinks.OnAIActionAttackObjectSink` | 879 | ContinueAttackAction, AttackObject, IsActiveAttackTarget, ApproachAttackTarget, MoveTowardAttackTarget, QueueMoveToAttackTarget, ResolveReadyAttack, CalculateAttackSwing, ProcessUnpausedCombatRound, ProcessPendingAction, ResolvePendingAttack, ResolveSwing |
 | `SWLOR.Game.Server.NativeSinks.ClientJsonUtf8GuardSink` | 225 | ReadBufferOffset, ReadBufferSizeOffset, ReadBufferPositionOffset, UnreadableMarker, JsonObject, JsonArray, JsonString, JsonSize, JsonValueOffset, VectorEndOffset, StringLengthOffset, MapRootOffset, NodeLeftOffset, NodeRightOffset, NodeValueOffset, ReportDelay, NoPlayer, _pendingReports, _repairedText, _reportScheduled, _nuiSender, HandleNuiEvent, ReadJson, RepairPendingUbjson, MakePendingUbjsonUnreadable, TryGetPendingUbjson, ReplaceInvalidStringValues, ReplaceInvalidBytes, GetSender, Record, WriteReports |
-| `SWLOR.Game.Server.NativeSinks.VitalityHitPointsSink` | 190 | _playerStates, _creaturePointersByStats, _destroyingStats, GetMaximum, SetBase, ApplyEffect, RemoveEffect, RemoveEffectById, GetVitalityEffectStats, BeginRecalculation, EndRecalculation, GetPlayerState, ForgetCreature, ForgetStats, DestroyStats, CalculateModifier |
-| `SWLOR.Game.Server.NativeSinks.LegacyItemPropertiesSink` | 146 | AccuracyCostTable, DamageCostTable, MaximumAccuracy, LightsaberBaseItem, SaberstaffBaseItem, PropertiesListLabel, BaseItemLabel, PropertyNameLabel, CostTableLabel, CostValueLabel, SubtypeLabel, LoadItem, ConvertLegacyProperties, ReadBaseItem, TryReadWord, TryReadByte, RewriteProperty, IsLegacyAccuracyProperty, EnsureWritten |
 | `SWLOR.Game.Server.NativeSinks.CombatRecorderEffectHooksSink` | 144 | ApplyDamage, ApplyHeal, LogFailure |
 | `SWLOR.Game.Server.NativeSinks.PlayerFileCheckpointSink` | 124 | FieldLabel, CharacterIdFieldName, CharacterIdLabel, CraftSequenceLabel, Save, Load, ReadStats, ReadCharacterId, RestoreCheckpoint |
-| `SWLOR.Game.Server.NativeSinks.PlayerSlotAssignmentSink` | 109 | _rotation, _checkedNetLayer, SetSlidingWindow, HoldBackSlotsBefore, Release, Disable |
 | `SWLOR.Game.Server.NativeSinks.WeaponAttackAnimationSink` | 100 | ComputeUpdate, WriteUpdate, WriteObjectUpdate |
-| `SWLOR.Game.Server.NativeSinks.StaleDriveAfterJumpSink` | 75 | _states, JumpToPoint, AddDriveAction |
 | `SWLOR.Game.Server.NativeSinks.ProgFxCoatEffectHooksSink` | 57 | ApplyVisualEffect, RemoveVisualEffect, ApplyPetrify, RemovePetrify, QueueVisualEffect, QueueCreature, LogFailure |
 | `SWLOR.Game.Server.NativeSinks.NeckAppearanceSerializationSink` | 44 | Write |
 | `SWLOR.Game.Server.NativeSinks.PlayerCreationSink` | 35 | Validate, RecordValidatedCreation |
-| `SWLOR.Game.Server.NativeSinks.PlayerListNamePrivacySink` | 35 | AllGameMasters, AllPlayers, AllClients, SendPlayerListAdd, Dispatch |
 | `SWLOR.Game.Server.NativeSinks.ChatPortraitSpeakersSink` | 13 | Send |
 | `SWLOR.Game.Server.NativeSinks.QuickbarFeatLoadingSink` | 10 | LoadQuickButtons |
 

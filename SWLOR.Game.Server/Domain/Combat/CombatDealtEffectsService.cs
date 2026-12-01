@@ -79,7 +79,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
             }
 
-            if (_statusEffect.HasStatusEffect(defender, typeof(PredatorsMark1StatusEffect), attacker))
+            if (_statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.PredatorsMark1), attacker))
             {
                 ApplyPredatorsMarkFollowUp(attacker);
                 return;
@@ -96,7 +96,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 defender,
-                new PredatorsMark1StatusEffect(damageTakenFromBeastPercent),
+                _statusEffectApplication.CreatePredatorsMark1(damageTakenFromBeastPercent),
                 durationSeconds,
                 ResistanceType.Trauma);
         }
@@ -243,7 +243,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 defender,
-                new ForceErosionStatusEffect(fpLossPerTick, staminaLossPerTick),
+                _statusEffectApplication.CreateForceErosion(fpLossPerTick, staminaLossPerTick),
                 duration,
                 CombatDamageType.Physical);
         }
@@ -274,7 +274,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 defender,
-                typeof(HamstringStatusEffect),
+                _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Hamstring),
                 duration,
                 damageType);
         }
@@ -286,15 +286,15 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// for a fixed duration. Mirrors <see cref="ApplyDamageDealtHamstringEffect"/> but is not
         /// weapon-skill gated, since the analyzer replicates the trait regardless of armament.
         /// </summary>
-        private readonly ImmutableArray<(StatType Chance, Type Effect, CombatDamageType Damage, float Duration, StatType DurationOverride)> MimicryTraitProcs =
-            new (StatType Chance, Type Effect, CombatDamageType Damage, float Duration, StatType DurationOverride)[]
+        private readonly ImmutableArray<(StatType Chance, StatusEffectKey Effect, CombatDamageType Damage, float Duration, StatType DurationOverride)> MimicryTraitProcs =
+            new (StatType Chance, StatusEffectKey Effect, CombatDamageType Damage, float Duration, StatType DurationOverride)[]
         {
-            (StatType.DamageDealtBleedChance, typeof(BleedStatusEffect), CombatDamageType.Physical, 12f, StatType.Invalid),
-            (StatType.DamageDealtFreezingChance, typeof(FreezingStatusEffect), CombatDamageType.Ice, 6f, StatType.Invalid),
-            (StatType.DamageDealtShockChance, typeof(ShockStatusEffect), CombatDamageType.Electrical, 10f, StatType.Invalid),
-            (StatType.DamageDealtSunderChance, typeof(SunderStatusEffect), CombatDamageType.Physical, 14f, StatType.Invalid),
-            (StatType.DamageDealtHemorrhageChance, typeof(HemorrhageStatusEffect), CombatDamageType.Physical, 12f, StatType.Invalid),
-            (StatType.DamageDealtPoisonChance, typeof(PoisonStatusEffect), CombatDamageType.Poison, 12f, StatType.DamageDealtPoisonDurationSeconds),
+            (StatType.DamageDealtBleedChance, StatusEffectKey.Bleed, CombatDamageType.Physical, 12f, StatType.Invalid),
+            (StatType.DamageDealtFreezingChance, StatusEffectKey.Freezing, CombatDamageType.Ice, 6f, StatType.Invalid),
+            (StatType.DamageDealtShockChance, StatusEffectKey.Shock, CombatDamageType.Electrical, 10f, StatType.Invalid),
+            (StatType.DamageDealtSunderChance, StatusEffectKey.Sunder, CombatDamageType.Physical, 14f, StatType.Invalid),
+            (StatType.DamageDealtHemorrhageChance, StatusEffectKey.Hemorrhage, CombatDamageType.Physical, 12f, StatType.Invalid),
+            (StatType.DamageDealtPoisonChance, StatusEffectKey.Poison, CombatDamageType.Poison, 12f, StatType.DamageDealtPoisonDurationSeconds),
         }.ToImmutableArray();
 
         public void ApplyDamageDealtMimicryTraitProcs(uint attacker, uint defender)
@@ -316,7 +316,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _statusEffectApplication.ApplyStatusEffect(
                     attacker,
                     defender,
-                    proc.Effect,
+                    _statusEffectApplication.GetStatusEffectType(proc.Effect),
                     duration,
                     proc.Damage);
             }
@@ -424,7 +424,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (duration <= 0)
                 return;
 
-            _statusEffectApplication.ApplyStatusEffect(attacker, defender, typeof(BleedStatusEffect), duration, damageType);
+            _statusEffectApplication.ApplyStatusEffect(attacker, defender, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Bleed), duration, damageType);
         }
 
         public void ApplyFrenzySlashHasteRefresh(uint attacker)
@@ -450,7 +450,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             if (!GetIsObjectValid(attacker) ||
                 !GetIsObjectValid(defender) ||
-                !_statusEffect.HasStatusEffect(defender, typeof(PoisonStatusEffect)))
+                !_statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Poison)))
                 return;
 
             var haste = _stat.GetStatAdjustment(attacker, StatType.KatarToxicRushHastePercentPerStack);
@@ -460,12 +460,12 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (maxStacks <= 0 || duration <= 0 || (haste <= 0 && attack <= 0))
                 return;
 
-            var currentStacks = _statusEffect.GetStatusEffect<ToxicRushStatusEffect>(attacker)?.Stacks ?? 0;
+            var currentStacks = (_statusEffect.FindStatusEffect(attacker, _statusEffect.GetStatusEffectType(StatusEffectKey.ToxicRush)) as IToxicRushStatusEffect)?.Stacks ?? 0;
             var stacks = Math.Min(maxStacks, currentStacks + 1);
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 attacker,
-                new ToxicRushStatusEffect(stacks, haste, attack),
+                _statusEffectApplication.CreateToxicRush(stacks, haste, attack),
                 duration);
 
             if (stacks >= maxStacks)

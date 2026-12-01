@@ -2,7 +2,6 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using static SWLOR.Game.Server.Composition.GameServices;
@@ -27,7 +26,7 @@ public static class CircuitStyles
 
     /// <summary>The styles as <see cref="CraftingStyleSelection"/> knows them.</summary>
     public static IReadOnlyList<CraftingStyleDefinition> Definitions =>
-        All.Select(style => new CraftingStyleDefinition(Skill, PerkOf(style), StatusEffectOf(style))).ToList();
+        All.Select(style => new CraftingStyleDefinition(Skill, PerkOf(style), StatusEffectKeyOf(style))).ToList();
 
     private static readonly FrozenDictionary<CircuitStyle, FrozenDictionary<StatType, int>> StyleStats =
         new Dictionary<CircuitStyle, FrozenDictionary<StatType, int>>
@@ -71,12 +70,14 @@ public static class CircuitStyles
         _ => PerkType.Invalid
     };
 
-    public static Type StatusEffectOf(CircuitStyle style) => style switch
+    public static StatusEffectKey StatusEffectKeyOf(CircuitStyle style) => style switch
     {
-        CircuitStyle.Overclock => typeof(OverclockStatusEffect),
-        CircuitStyle.SafeMode => typeof(SafeModeStatusEffect),
-        _ => null
+        CircuitStyle.Overclock => StatusEffectKey.Overclock,
+        CircuitStyle.SafeMode => StatusEffectKey.SafeMode,
+        _ => StatusEffectKey.Invalid
     };
+
+    private static Type StatusEffectTypeOf(CircuitStyle style) => StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style));
 
     public static bool IsOwned(uint player, CircuitStyle style) =>
         style != CircuitStyle.None && Perk.GetPerkLevel(player, PerkOf(style)) > 0;
@@ -86,7 +87,7 @@ public static class CircuitStyles
 
     /// <summary>The active style, or <see cref="CircuitStyle.None"/>.</summary>
     public static CircuitStyle Active(uint player) =>
-        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffectOf(style), player));
+        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffectTypeOf(style), player));
 
     /// <summary>
     /// Makes <paramref name="style"/> the only active style and records it as the crafter's selection. A style the player does not own,
@@ -99,8 +100,8 @@ public static class CircuitStyles
 
         Remove(player, All.Where(other => other != style));
 
-        if (style != CircuitStyle.None && !StatusEffect.HasEffect(StatusEffectOf(style), player))
-            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffectOf(style), player, player);
+        if (style != CircuitStyle.None && !StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
+            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffectTypeOf(style), player, player);
 
         CraftStyleEffects.Record(player, Skill, PerkOf(style));
     }
@@ -119,8 +120,8 @@ public static class CircuitStyles
     {
         foreach (var style in styles.ToList())
         {
-            if (StatusEffect.HasEffect(StatusEffectOf(style), player))
-                StatusEffect.RemoveStatusEffect(StatusEffectOf(style), player);
+            if (StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
+                StatusEffect.RemoveStatusEffect(StatusEffectTypeOf(style), player);
         }
     }
 }

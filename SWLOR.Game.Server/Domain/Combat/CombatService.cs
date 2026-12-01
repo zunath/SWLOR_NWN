@@ -97,9 +97,9 @@ namespace SWLOR.Game.Server.Domain.Combat
             _combatActivity.ScheduleIdleReadinessRefresh(creature);
 
             if (_stat.GetStatAdjustment(creature, StatType.OpeningAutoAttackIdleSeconds) <= 0)
-                _statusEffect.RemoveStatusEffect(creature, typeof(OpeningAttackReadyStatusEffect), false);
+                _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.OpeningAttackReady), false);
             if (!_combatActivity.HasConfiguredIdleSkillAbilityChannel(creature))
-                _statusEffect.RemoveStatusEffect(creature, typeof(IdleSkillAbilityReadyStatusEffect), false);
+                _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.IdleSkillAbilityReady), false);
 
             if (_stat.GetStatAdjustment(creature, StatType.RangedRepeatedTargetDamageBonusPerHit) <= 0 ||
                 _stat.GetStatAdjustment(creature, StatType.RangedRepeatedTargetDamageBonusMax) <= 0 ||
@@ -132,7 +132,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     StatType.PersistentNextSkillAbilityCriticalRateSkillType);
                 _statusEffect.RemoveStatusEffect(
                     creature,
-                    typeof(CriticalRateStackTrackerStatusEffect),
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.CriticalRateStackTracker),
                     false);
             }
         }

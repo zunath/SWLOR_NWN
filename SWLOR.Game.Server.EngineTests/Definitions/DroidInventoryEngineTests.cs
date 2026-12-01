@@ -50,7 +50,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var droid = OBJECT_INVALID;
                 await ctx.ExecuteInCreatureContextAsync(owner, () =>
                 {
-                    Droid.SpawnDroid(owner, controller);
+                    DroidSpawn.SpawnDroid(owner, controller);
                     droid = Droid.GetDroid(owner);
                     ctx.Track(droid);
                     AssertRestoredItems(ctx, controller, droid, 0);
@@ -612,7 +612,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var droid = OBJECT_INVALID;
             await ctx.ExecuteInCreatureContextAsync(owner, () =>
             {
-                Droid.SpawnDroid(owner, controller);
+                DroidSpawn.SpawnDroid(owner, controller);
                 droid = Droid.GetDroid(owner);
                 ctx.Assert(GetIsObjectValid(droid), "The droid spawned");
                 ctx.Track(droid);

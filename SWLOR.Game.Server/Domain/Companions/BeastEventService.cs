@@ -283,7 +283,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// <summary>Puts the rest status effect on a beast. The original call into <c>StatusEffect</c>.</summary>
         protected virtual void ApplyRestStatusEffect(uint beast)
         {
-            _statusEffect.ApplyStatusEffect(beast, beast, typeof(RestStatusEffect), 0f);
+            _statusEffect.ApplyStatusEffect(beast, beast, _statusEffect.GetStatusEffectType(StatusEffectKey.Rest), 0f);
         }
 
         /// <summary>

@@ -106,7 +106,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 defender,
-                new ExposedStatusEffect(-exposedPercent),
+                _statusEffectApplication.CreateExposed(-exposedPercent),
                 exposedDuration,
                 CombatDamageType.Physical);
         }
@@ -165,13 +165,13 @@ namespace SWLOR.Game.Server.Domain.Combat
             var trackerIcon = GetEffectIconTypeFromStat(_stat.GetStatAdjustment(
                 attacker,
                 StatType.RangedAutoAttackCycleCriticalRateTrackerEffectIconType));
-            _statusEffect.RemoveStatusEffect(attacker, typeof(AttackCycleTrackerStatusEffect), false);
+            _statusEffect.RemoveStatusEffect(attacker, _statusEffect.GetStatusEffectType(StatusEffectKey.AttackCycleTracker), false);
             if (trackerIcon != EffectIconType.Invalid)
             {
                 _statusEffectApplication.ApplyStatusEffect(
                     attacker,
                     attacker,
-                    new AttackCycleTrackerStatusEffect(
+                    _statusEffectApplication.CreateAttackCycleTracker(
                         $"Attack cycle: {Math.Min(count, requiredCount)}/{requiredCount}",
                         trackerIcon),
                     count >= requiredCount ? 3f : 0f);
@@ -193,7 +193,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         public void ClearAutoAttackCycleCriticalRateTracker(uint creature)
         {
             _autoAttackCycleCriticalCounts.Remove(creature);
-            _statusEffect.RemoveStatusEffect(creature, typeof(AttackCycleTrackerStatusEffect), false);
+            _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.AttackCycleTracker), false);
         }
 
         public int GetTargetStatusCriticalRateAdjustment(uint attacker, uint defender)

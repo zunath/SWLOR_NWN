@@ -298,7 +298,7 @@ public class BeastEventServiceTests : BeastTestBase
         _db,
         RecordingServiceProxy.For<ICompanionControlService>("Control", calls),
         RecordingServiceProxy.For<ICreatureStatService>("CreatureStat", calls),
-        RecordingServiceProxy.For<IStatusEffectApplicationService>("StatusEffect", calls),
+        RecordingServiceProxy.For<IStatusEffectApplicationService>("StatusEffect", calls, (member, arguments) => member == nameof(IStatusEffectTypeLookup.GetStatusEffectType) ? StatusEffectKeyAnswers.Resolve((StatusEffectKey)arguments[0]!) : null),
         RecordingServiceProxy.For<IItemService>("Item", calls),
         RecordingServiceProxy.For<IGuiService>("Gui", calls),
         _service);
@@ -330,6 +330,7 @@ public class BeastEventServiceTests : BeastTestBase
             $"Control.ProcessHeartbeat({BeastObject})",
             $"Control.HandleConversation({BeastObject})",
             $"Control.RegisterDefensiveThreat({BeastObject}, {Damager})",
+            "StatusEffect.GetStatusEffectType(Rest)",
             $"StatusEffect.ApplyStatusEffect({BeastObject}, {BeastObject}, RestStatusEffect, 0, Invalid)",
             $"Control.Clear({BeastObject})");
     }

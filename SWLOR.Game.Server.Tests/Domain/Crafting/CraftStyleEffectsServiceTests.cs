@@ -20,7 +20,7 @@ public class CraftStyleEffectsServiceTests
     private sealed class TestStyles : CraftStyleEffectsService
     {
         public TestStyles(IDBService db)
-            : base(db, FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<IStatusEffectApplicationService>())
+            : base(db, StatusEffectStandIns.Keys(), FacadeForwarder.For<IStatusEffectApplicationService>())
         {
         }
 
@@ -113,19 +113,19 @@ public class CraftStyleEffectsServiceTests
         CraftingStyleSelection.Set(_player, _definition.Skill, _definition.Perk);
         _player.Perks[_definition.Perk] = 1;
         var others = CraftingStyleSelection.Definitions.Where(definition => definition != _definition).ToList();
-        _service.Active.Add(others[0].StatusEffectType);
+        _service.Active.Add(StatusEffectKeyAnswers.Resolve(others[0].StatusEffect));
 
         _service.Restore(Handle);
 
-        _service.Applied.Should().Equal(_definition.StatusEffectType);
-        _service.Removed.Should().Equal(others[0].StatusEffectType);
+        _service.Applied.Should().Equal(StatusEffectKeyAnswers.Resolve(_definition.StatusEffect));
+        _service.Removed.Should().Equal(StatusEffectKeyAnswers.Resolve(others[0].StatusEffect));
     }
 
     [Test]
     public void Restore_leaves_an_active_style_alone_and_drops_a_selection_whose_perk_was_lost()
     {
         CraftingStyleSelection.Set(_player, _definition.Skill, _definition.Perk);
-        _service.Active.Add(_definition.StatusEffectType);
+        _service.Active.Add(StatusEffectKeyAnswers.Resolve(_definition.StatusEffect));
         _player.Perks[_definition.Perk] = 1;
 
         _service.Restore(Handle);
@@ -135,7 +135,7 @@ public class CraftStyleEffectsServiceTests
 
         _player.Perks.Clear();
         _service.Restore(Handle);
-        _service.Removed.Should().Equal(_definition.StatusEffectType);
+        _service.Removed.Should().Equal(StatusEffectKeyAnswers.Resolve(_definition.StatusEffect));
         _player.SelectedCraftingStyles.Should().BeEmpty();
         _db.Saved.Should().ContainSingle("the dropped selection is saved");
     }

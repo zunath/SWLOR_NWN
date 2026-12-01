@@ -59,15 +59,15 @@ public class CraftStyleEffectsService : ICraftStyleEffectsService
 
         foreach (var definition in CraftingStyleSelection.Definitions)
         {
-            var isActive = HasEffect(definition.StatusEffectType, creature);
+            var isActive = HasEffect(_statusEffect.GetStatusEffectType(definition.StatusEffect), creature);
             if (active.Contains(definition))
             {
                 if (!isActive)
-                    ApplyPermanentEffect(definition.StatusEffectType, creature);
+                    ApplyPermanentEffect(_statusEffect.GetStatusEffectType(definition.StatusEffect), creature);
             }
             else if (isActive)
             {
-                RemoveEffect(creature, definition.StatusEffectType);
+                RemoveEffect(creature, _statusEffect.GetStatusEffectType(definition.StatusEffect));
             }
         }
     }

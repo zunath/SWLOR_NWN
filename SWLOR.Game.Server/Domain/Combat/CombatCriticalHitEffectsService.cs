@@ -102,13 +102,13 @@ namespace SWLOR.Game.Server.Domain.Combat
             ApplyCriticalHitSelfEffects(attacker);
 
             var poisonedTargetStaminaRestore = _stat.GetStatAdjustment(attacker, StatType.CriticalPoisonedTargetStaminaRestore);
-            if (poisonedTargetStaminaRestore > 0 && _statusEffect.HasStatusEffect(defender, typeof(PoisonStatusEffect)))
+            if (poisonedTargetStaminaRestore > 0 && _statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Poison)))
             {
                 _resources.RestoreAbilityHitStaminaFromStat(attacker, StatType.CriticalPoisonedTargetStaminaRestore, poisonedTargetStaminaRestore);
             }
 
             var markedTargetStaminaRestore = _stat.GetStatAdjustment(attacker, StatType.CriticalMarkedTargetStaminaRestore);
-            if (markedTargetStaminaRestore > 0 && _statusEffect.HasStatusEffect(defender, typeof(MarkingTossStatusEffect), attacker))
+            if (markedTargetStaminaRestore > 0 && _statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.MarkingToss), attacker))
             {
                 _resources.RestoreAbilityHitStaminaFromStat(attacker, StatType.CriticalMarkedTargetStaminaRestore, markedTargetStaminaRestore);
             }
@@ -174,7 +174,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _statusEffectApplication.ApplyStatusEffect(
                     attacker,
                     defender,
-                    new ExposedStatusEffect(targetDefensePercent),
+                    _statusEffectApplication.CreateExposed(targetDefensePercent),
                     targetDefenseDuration,
                     CombatDamageType.Physical);
             }
@@ -273,14 +273,14 @@ namespace SWLOR.Game.Server.Domain.Combat
                     StatType.NonCriticalAbilityNextSkillAbilityCriticalRateTrackerEffectIconType));
                 _statusEffect.RemoveStatusEffect(
                     activator,
-                    typeof(CriticalRateStackTrackerStatusEffect),
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.CriticalRateStackTracker),
                     false);
                 if (trackerIcon != EffectIconType.Invalid)
                 {
                     _statusEffectApplication.ApplyStatusEffect(
                         activator,
                         activator,
-                        new CriticalRateStackTrackerStatusEffect(
+                        _statusEffectApplication.CreateCriticalRateStackTracker(
                             $"Next ranged ability: +{currentTotal}% Critical Rate",
                             trackerIcon),
                         duration);
@@ -297,8 +297,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             var extensionSeconds = _stat.GetStatAdjustment(attacker, StatType.CriticalBleedingStatusDurationExtensionSeconds);
             if (extensionSeconds <= 0 ||
                 !GetIsObjectValid(defender) ||
-                !_statusEffect.HasStatusEffect(defender, typeof(BleedStatusEffect), attacker) &&
-                !_statusEffect.HasStatusEffect(defender, typeof(HemorrhageStatusEffect), attacker))
+                !_statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Bleed), attacker) &&
+                !_statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Hemorrhage), attacker))
             {
                 return;
             }
@@ -309,8 +309,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (!_resources.TryUseStatTrigger(attacker, StatType.CriticalBleedingStatusDurationExtensionSeconds, cooldownSeconds))
                 return;
 
-            _statusEffectDuration.ExtendStatusEffectDuration(defender, typeof(BleedStatusEffect), attacker, extensionSeconds);
-            _statusEffectDuration.ExtendStatusEffectDuration(defender, typeof(HemorrhageStatusEffect), attacker, extensionSeconds);
+            _statusEffectDuration.ExtendStatusEffectDuration(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Bleed), attacker, extensionSeconds);
+            _statusEffectDuration.ExtendStatusEffectDuration(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Hemorrhage), attacker, extensionSeconds);
         }
 
         private void ApplyCriticalHitSequenceEffects(uint attacker)
@@ -418,7 +418,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 attacker,
-                new LimitedHasteStatusEffect(
+                _statusEffectApplication.CreateLimitedHaste(
                     hastePercent,
                     attackCount,
                     SkillType.Invalid,
@@ -471,7 +471,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 attacker,
                 defender,
-                new ExposedStatusEffect(targetDefensePercent),
+                _statusEffectApplication.CreateExposed(targetDefensePercent),
                 targetDefenseDuration,
                 CombatDamageType.Physical);
         }

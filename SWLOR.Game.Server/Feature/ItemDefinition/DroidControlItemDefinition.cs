@@ -138,7 +138,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                     // Droid Activation
                     if (itemPropertyIndex == 0)
                     {
-                        Droid.SpawnDroid(user, item);
+                        DroidSpawn.SpawnDroid(user, item);
                         SetItemCursedFlag(item, true);
 
                     }

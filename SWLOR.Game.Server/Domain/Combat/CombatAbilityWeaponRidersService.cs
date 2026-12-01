@@ -76,7 +76,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     StatType.HeavyVibrobladeDefenseAbilityCrushingBlowTriggerSenaryPerkType) &&
                 _stat.GetStatAdjustment(activator, StatType.HeavyVibrobladeDefenseAbilityCrushingBlow) > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(CrushingBlowStatusEffect), 30f, CombatDamageType.Physical);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.CrushingBlow), 30f, CombatDamageType.Physical);
             }
         }
 
@@ -90,14 +90,14 @@ namespace SWLOR.Game.Server.Domain.Combat
                 !_queries.AbilityAppliedAnyStatus(
                     primaryStatusEffect,
                     additionalStatusEffects,
-                    typeof(NightmareField1StatusEffect),
-                    typeof(EclipseOfResolve1StatusEffect)))
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.NightmareField1),
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.EclipseOfResolve1)))
             {
                 return;
             }
 
-            _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(ExposedStatusEffect), 30f, CombatDamageType.Force);
-            _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(ForceErosionStatusEffect), 30f, CombatDamageType.Force);
+            _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Exposed), 30f, CombatDamageType.Force);
+            _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.ForceErosion), 30f, CombatDamageType.Force);
         }
 
         public void ApplyLightsaberOffenseImpactRiders(
@@ -117,7 +117,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var disorientedDuration = _stat.GetStatAdjustment(activator, StatType.LightsaberOffenseDisorientedDurationSeconds);
             if (disorientedDuration > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(DisorientedStatusEffect), disorientedDuration, ResistanceType.Mind);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Disoriented), disorientedDuration, ResistanceType.Mind);
             }
 
             if (ability.IsSingleTargetAbility)
@@ -125,7 +125,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var disruptionDuration = _stat.GetStatAdjustment(activator, StatType.LightsaberOffenseSingleTargetForceDisruptionDurationSeconds);
                 if (disruptionDuration > 0)
                 {
-                    _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(ForceDisruptionStatusEffect), disruptionDuration, CombatDamageType.Force);
+                    _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.ForceDisruption), disruptionDuration, CombatDamageType.Force);
                 }
             }
 
@@ -142,16 +142,17 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 activator,
                 target,
-                new SunderStatusEffect(DefensePenaltyPercent),
+                _statusEffectApplication.CreateSunder(DefensePenaltyPercent),
                 duration,
                 CombatDamageType.Physical);
         }
 
         private bool HasSunderPenaltyAtLeast(uint target, int defensePenaltyPercent)
         {
+            var sunder = _statusEffect.GetStatusEffectType(StatusEffectKey.Sunder);
             return _statusEffect.GetCreatureStatusEffects(target)
                 .GetAllEffects()
-                .OfType<SunderStatusEffect>()
+                .Where(sunder.IsInstanceOfType)
                 .Select(effect => Math.Abs(effect.StatGroup.Stats.GetValueOrDefault(StatType.PhysicalDefensePercentAdjustment)))
                 .DefaultIfEmpty(0)
                 .Max() >= defensePenaltyPercent;
@@ -202,14 +203,14 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 activator,
                 target,
-                new CoveringClawsStatusEffect(enmity),
+                _statusEffectApplication.CreateCoveringClaws(enmity),
                 duration,
                 CombatDamageType.Physical);
         }
 
         public void ApplyKatarVenomCurrentImpactRiders(uint activator, uint target)
         {
-            if (_statusEffect.HasStatusEffect(target, typeof(PoisonStatusEffect)))
+            if (_statusEffect.HasStatusEffect(target, _statusEffect.GetStatusEffectType(StatusEffectKey.Poison)))
             {
                 _defeatedEnemyEffects.SpreadPoisonFromTarget(activator, target);
             }
@@ -226,7 +227,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var disorientedDuration = _stat.GetStatAdjustment(activator, StatType.PistolSkirmisherDisorientedDurationSeconds);
             if (disorientedDuration > 0 && (ability.IsAreaAbility || ability.MaxRange <= 5f))
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(DisorientedStatusEffect), disorientedDuration, ResistanceType.Mind);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Disoriented), disorientedDuration, ResistanceType.Mind);
             }
         }
 
@@ -235,23 +236,23 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (_stat.GetStatAdjustment(activator, StatType.RiflePacificationNeutralizingShot) > 0)
             {
                 _statusEffect.RemoveFirstBeneficialCombatStatusEffect(target, false);
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(DisorientedStatusEffect), 30f, ResistanceType.Mind);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Disoriented), 30f, ResistanceType.Mind);
             }
 
             if (_stat.GetStatAdjustment(activator, StatType.RiflePacificationOverwatch) > 0)
             {
                 ActionInterruption.ClearActions(target);
-                _statusEffectApplication.ApplyStatusEffect(activator, target, new FoggyMindStatusEffect(2), 30f, ResistanceType.Mind);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.CreateFoggyMind(2), 30f, ResistanceType.Mind);
             }
 
             var pinningRank = _stat.GetStatAdjustment(activator, StatType.RiflePacificationPinningFireRank);
             if (pinningRank >= 2)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(KnockdownStatusEffect), 6f, ResistanceType.Trauma);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Knockdown), 6f, ResistanceType.Trauma);
             }
             else if (pinningRank == 1)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(DazedStatusEffect), 30f, ResistanceType.Mind);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Dazed), 30f, ResistanceType.Mind);
             }
         }
 
@@ -269,7 +270,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var duration = _stat.GetStatAdjustment(activator, StatType.SaberstaffConduitFlareForceDisruptionDurationSeconds);
             if (duration > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(ForceDisruptionStatusEffect), duration, CombatDamageType.Force);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.ForceDisruption), duration, CombatDamageType.Force);
             }
         }
 
@@ -287,7 +288,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var duration = _stat.GetStatAdjustment(activator, StatType.SaberstaffTempestForceGyreDurationSeconds);
             if (duration > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(ForceErosionStatusEffect), duration, CombatDamageType.Force);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.ForceErosion), duration, CombatDamageType.Force);
             }
         }
 
@@ -298,12 +299,12 @@ namespace SWLOR.Game.Server.Domain.Combat
         {
             if (_stat.GetStatAdjustment(activator, StatType.SpearDamageBreachStrike) > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(BreachStatusEffect), 30f, CombatDamageType.Physical);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Breach), 30f, CombatDamageType.Physical);
             }
 
             if (ability.IsAreaAbility && _stat.GetStatAdjustment(activator, StatType.SpearDamageCripplingDefense) > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(CrippledDefenseStatusEffect), 45f, CombatDamageType.Physical);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.CrippledDefense), 45f, CombatDamageType.Physical);
             }
         }
 
@@ -316,27 +317,27 @@ namespace SWLOR.Game.Server.Domain.Combat
             var appliesDisruption = _queries.AbilityAppliedAnyStatus(
                 primaryStatusEffect,
                 additionalStatusEffects,
-                typeof(ForceDisruptionStatusEffect));
+                _statusEffect.GetStatusEffectType(StatusEffectKey.ForceDisruption));
             var appliesSuppression = _queries.AbilityAppliedAnyStatus(
                 primaryStatusEffect,
                 additionalStatusEffects,
-                typeof(ForceSuppressionStatusEffect),
-                typeof(DisruptionFieldStatusEffect),
-                typeof(ForceDisruptionStatusEffect));
+                _statusEffect.GetStatusEffectType(StatusEffectKey.ForceSuppression),
+                _statusEffect.GetStatusEffectType(StatusEffectKey.DisruptionField),
+                _statusEffect.GetStatusEffectType(StatusEffectKey.ForceDisruption));
 
             if (_stat.GetStatAdjustment(activator, StatType.SpearDisablerForceNullification) > 0 && appliesDisruption)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, new ForceDisruptionStatusEffect(), 30f, CombatDamageType.Force);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.CreateStatusEffect(StatusEffectKey.ForceDisruption), 30f, CombatDamageType.Force);
             }
 
             if (_stat.GetStatAdjustment(activator, StatType.SpearDisablerForcebane) > 0 && appliesSuppression)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(ForcebaneStatusEffect), 45f, CombatDamageType.Force);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Forcebane), 45f, CombatDamageType.Force);
             }
 
             if (_stat.GetStatAdjustment(activator, StatType.SpearDisablerFractureStrike) > 0 && appliesDisruption)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(FracturedFocusStatusEffect), 30f, CombatDamageType.Force);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.FracturedFocus), 30f, CombatDamageType.Force);
             }
         }
 
@@ -347,12 +348,12 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             if (_stat.GetStatAdjustment(activator, StatType.SpearDisablerFractureStrike) > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(FracturedFocusStatusEffect), 30f, CombatDamageType.Force);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.FracturedFocus), 30f, CombatDamageType.Force);
             }
 
             if (_stat.GetStatAdjustment(activator, StatType.SpearDisablerForcebane) > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(ForcebaneStatusEffect), 45f, CombatDamageType.Force);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Forcebane), 45f, CombatDamageType.Force);
             }
         }
 
@@ -361,7 +362,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var duration = _stat.GetStatAdjustment(activator, StatType.StaffCrusherFinisherDazedDurationSeconds);
             if (duration > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(DazedStatusEffect), duration, ResistanceType.Mind);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Dazed), duration, ResistanceType.Mind);
             }
         }
 
@@ -376,7 +377,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
             }
 
-            _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(MarkingTossStatusEffect), 30f, CombatDamageType.Physical);
+            _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.MarkingToss), 30f, CombatDamageType.Physical);
         }
 
         public void ApplyTwinBladeDuelistImpactRiders(uint activator, uint target, AbilityDetail ability)
@@ -392,7 +393,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 StatType.TwinBladeDuelistReversalCut);
             if (duration > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(DazedStatusEffect), duration, ResistanceType.Mind);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Dazed), duration, ResistanceType.Mind);
             }
         }
 
@@ -407,7 +408,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
             }
 
-            _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(MarkedForDeathStatusEffect), 30f, CombatDamageType.Physical);
+            _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.MarkedForDeath), 30f, CombatDamageType.Physical);
         }
 
         public void ApplyVibroknifeSaboteurImpactRiders(
@@ -419,7 +420,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var toxicCoatingRank = _stat.GetStatAdjustment(activator, StatType.VibroknifeSaboteurToxicCoatingRank);
             if (toxicCoatingRank > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(ToxinStatusEffect), 30f, CombatDamageType.Poison);
+                _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Toxin), 30f, CombatDamageType.Poison);
             }
 
             var sapRank = _stat.GetStatAdjustment(activator, StatType.VibroknifeSaboteurSapVitalityRank);
@@ -449,7 +450,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (duration <= 0)
                 return;
 
-            _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(ExposedStatusEffect), duration, CombatDamageType.Physical);
+            _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Exposed), duration, CombatDamageType.Physical);
         }
     }
 }

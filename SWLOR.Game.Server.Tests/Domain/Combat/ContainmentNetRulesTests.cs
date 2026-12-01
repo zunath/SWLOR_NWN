@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 
@@ -7,7 +8,6 @@ namespace SWLOR.Game.Server.Tests.Domain.Combat;
 
 /// <summary>
 /// The Containment Net numbers the suppression logic reads, moved from the status effect class into <see cref="ContainmentNetRules"/>.
-/// The status effect keeps one-line forwards to them until the code that names the class moves off it.
 /// </summary>
 [TestFixture]
 public class ContainmentNetRulesTests
@@ -16,7 +16,6 @@ public class ContainmentNetRulesTests
     public void TheMaximumPenaltyIsTenPercentOnTheRulesAndTheEffect()
     {
         ContainmentNetRules.MaximumDamagePenaltyPercent.Should().Be(10);
-        ContainmentNetStatusEffect.MaximumDamagePenaltyPercent.Should().Be(ContainmentNetRules.MaximumDamagePenaltyPercent);
     }
 
     [TestCase(3, 3, -10, true)]
@@ -28,7 +27,6 @@ public class ContainmentNetRulesTests
     public void ShouldRemainActiveNeedsRequiredStacksAndAnAdjustment(int stacks, int required, int adjustment, bool expected)
     {
         ContainmentNetRules.ShouldRemainActive(stacks, required, adjustment).Should().Be(expected);
-        ContainmentNetStatusEffect.ShouldRemainActive(stacks, required, adjustment).Should().Be(expected);
     }
 
     [TestCase(-10, 10, -10)]
@@ -41,6 +39,15 @@ public class ContainmentNetRulesTests
     public void TheCappedAdjustmentNeverExceedsTheRemainingPenalty(int adjustment, int remaining, int expected)
     {
         ContainmentNetRules.GetCappedDamageAdjustment(adjustment, remaining).Should().Be(expected);
-        ContainmentNetStatusEffect.GetCappedDamageAdjustment(adjustment, remaining).Should().Be(expected);
+    }
+
+    [Test]
+    public void TheEffectShowsItsAdjustmentAndSourceThroughTheCapabilityInterface()
+    {
+        var effect = new ContainmentNetStatusEffect(-6);
+
+        effect.Should().BeAssignableTo<IContainmentNetStatusEffect>();
+        ((IContainmentNetStatusEffect)effect).DamageAdjustmentPercent.Should().Be(-6);
+        ((IContainmentNetStatusEffect)effect).StatGroup.Stats[StatType.DamageDealtPercentAdjustment].Should().Be(-6);
     }
 }

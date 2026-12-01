@@ -5,7 +5,6 @@ using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.NWN.API.NWScript.Enum;
 using static SWLOR.Game.Server.Domain.Combat.CombatRules;
 
@@ -60,7 +59,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             if (_stat.GetStatAdjustment(activator, StatType.HeavyVibrobladeOffenseHitPointSpendSoulSacrifice) > 0)
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, activator, typeof(SoulSacrificeStatusEffect), 30f);
+                _statusEffectApplication.ApplyStatusEffect(activator, activator, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.SoulSacrifice), 30f);
             }
 
             if (_stat.GetStatAdjustment(activator, StatType.HeavyVibrobladeOffenseSoulAscension) > 0)
@@ -134,13 +133,13 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (_stat.GetStatAdjustment(activator, StatType.ForcePrecognition) > 0 &&
                 _resources.TryUseStatTrigger(activator, StatType.ForcePrecognition, 12))
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, activator, typeof(DangerSenseStatusEffect), 30f);
+                _statusEffectApplication.ApplyStatusEffect(activator, activator, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.DangerSense), 30f);
             }
 
             if (_stat.GetStatAdjustment(activator, StatType.ForceConvergence) > 0 &&
                 _resources.TryUseStatTrigger(activator, StatType.ForceConvergence, 45))
             {
-                _statusEffectApplication.ApplyStatusEffect(activator, activator, typeof(ForceConvergenceStatusEffect), 30f);
+                _statusEffectApplication.ApplyStatusEffect(activator, activator, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.ForceConvergence), 30f);
             }
         }
 

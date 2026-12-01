@@ -3,7 +3,6 @@ using System.Collections.Immutable;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using static SWLOR.Game.Server.Composition.GameServices;
@@ -28,7 +27,7 @@ public static class ForgeStyles
 
     /// <summary>The styles as <see cref="CraftingStyleSelection"/> knows them.</summary>
     public static IReadOnlyList<CraftingStyleDefinition> Definitions =>
-        All.Select(style => new CraftingStyleDefinition(Skill, PerkOf(style), StatusEffectOf(style))).ToList();
+        All.Select(style => new CraftingStyleDefinition(Skill, PerkOf(style), StatusEffectKeyOf(style))).ToList();
 
     private static readonly FrozenDictionary<ForgeStyle, FrozenDictionary<StatType, int>> StyleStats =
         new Dictionary<ForgeStyle, FrozenDictionary<StatType, int>>
@@ -102,12 +101,14 @@ public static class ForgeStyles
         _ => PerkType.Invalid
     };
 
-    public static Type StatusEffectOf(ForgeStyle style) => style switch
+    public static StatusEffectKey StatusEffectKeyOf(ForgeStyle style) => style switch
     {
-        ForgeStyle.HotForging => typeof(HotForgingStatusEffect),
-        ForgeStyle.ColdWorking => typeof(ColdWorkingStatusEffect),
-        _ => null
+        ForgeStyle.HotForging => StatusEffectKey.HotForging,
+        ForgeStyle.ColdWorking => StatusEffectKey.ColdWorking,
+        _ => StatusEffectKey.Invalid
     };
+
+    private static Type StatusEffectTypeOf(ForgeStyle style) => StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style));
 
     public static bool IsOwned(uint player, ForgeStyle style) =>
         style != ForgeStyle.None && Perk.GetPerkLevel(player, PerkOf(style)) > 0;
@@ -117,7 +118,7 @@ public static class ForgeStyles
 
     /// <summary>The active style, or <see cref="ForgeStyle.None"/>.</summary>
     public static ForgeStyle Active(uint player) =>
-        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffectOf(style), player));
+        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffectTypeOf(style), player));
 
     /// <summary>
     /// Makes <paramref name="style"/> the only active style and records it as the crafter's selection. A style the player does not own,
@@ -130,8 +131,8 @@ public static class ForgeStyles
 
         Remove(player, All.Where(other => other != style));
 
-        if (style != ForgeStyle.None && !StatusEffect.HasEffect(StatusEffectOf(style), player))
-            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffectOf(style), player, player);
+        if (style != ForgeStyle.None && !StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
+            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffectTypeOf(style), player, player);
 
         CraftStyleEffects.Record(player, Skill, PerkOf(style));
     }
@@ -150,8 +151,8 @@ public static class ForgeStyles
     {
         foreach (var style in styles.ToList())
         {
-            if (StatusEffect.HasEffect(StatusEffectOf(style), player))
-                StatusEffect.RemoveStatusEffect(StatusEffectOf(style), player);
+            if (StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
+                StatusEffect.RemoveStatusEffect(StatusEffectTypeOf(style), player);
         }
     }
 }

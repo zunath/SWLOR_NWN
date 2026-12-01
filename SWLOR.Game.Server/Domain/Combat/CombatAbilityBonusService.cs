@@ -166,7 +166,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 creature,
                 StatType.PersistentNextSkillAbilityCriticalRateRangedOnly,
                 StatType.PersistentNextSkillAbilityCriticalRateSkillType);
-            _statusEffect.RemoveStatusEffect(creature, typeof(CriticalRateStackTrackerStatusEffect), false);
+            _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.CriticalRateStackTracker), false);
             return criticalRate;
         }
 
@@ -497,9 +497,9 @@ namespace SWLOR.Game.Server.Domain.Combat
                 GetIsObjectValid(defender) &&
                 _statusEffect.HasStatusEffect(
                     defender,
-                    typeof(ExposedStatusEffect),
-                    typeof(ExposeWeakPointStatusEffect),
-                    typeof(SunderStatusEffect)))
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.Exposed),
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.ExposeWeakPoint),
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.Sunder)))
             {
                 adjustment += _stat.GetStatAdjustment(creature, StatType.AbilityDefenseIgnoreExposedOrSunderedPercentAdjustment);
             }
@@ -507,8 +507,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (GetIsObjectValid(defender) &&
                 _statusEffect.HasStatusEffect(
                     defender,
-                    typeof(ForceDisruptionStatusEffect),
-                    typeof(FoggyMindStatusEffect)))
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.ForceDisruption),
+                    _statusEffect.GetStatusEffectType(StatusEffectKey.FoggyMind)))
             {
                 adjustment += _stat.GetStatAdjustment(
                     creature,

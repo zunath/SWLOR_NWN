@@ -1,7 +1,6 @@
-using SWLOR.Game.Server.Domain.World;
 using SWLOR.Game.Server.Domain.UI;
 
-namespace SWLOR.Game.Server.Feature.GuiDefinition.Payload
+namespace SWLOR.Game.Server.Domain.World
 {
     /// <summary>Opens the Line window on the fight a bite started.</summary>
     public class LinePayload : GuiPayloadBase

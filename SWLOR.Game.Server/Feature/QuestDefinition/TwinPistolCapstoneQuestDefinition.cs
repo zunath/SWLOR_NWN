@@ -11,7 +11,6 @@ namespace SWLOR.Game.Server.Feature.QuestDefinition
     {
         internal const string TwinSunsMasteryQuestId = CapstoneQuestIds.TwinSunsMasteryQuestId;
         internal const string FinalSalvoMasteryQuestId = CapstoneQuestIds.FinalSalvoMasteryQuestId;
-        internal const string TrialAreaResref = "pw_sc_canyonrng";
         private readonly QuestBuilder _builder = new();
 
         public Dictionary<string, QuestDetail> BuildQuests()

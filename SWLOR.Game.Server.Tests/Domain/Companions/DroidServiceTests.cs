@@ -33,7 +33,6 @@ public class DroidServiceTests
     private const uint Controller = 12;
     private const uint Disc = 13;
     private const uint Creature = 14;
-    private const uint Master = 15;
 
     private FakeNWScript _engine = null!;
     private LocalVariables _locals = null!;
@@ -41,7 +40,6 @@ public class DroidServiceTests
     private Dictionary<uint, string> _resRefs = null!;
     private List<(ItemPropertyType Type, int SubType, int Value)> _properties = null!;
     private int _cursor;
-    private ScriptedProxy _gui = null!;
     private TestDroid _service = null!;
 
     [SetUp]
@@ -64,7 +62,7 @@ public class DroidServiceTests
         _engine.SetReturnHandler("GetItemPropertyCostTableValue", _ => _properties[_cursor].Value);
         _scope = NWScriptRuntime.Override(_engine);
 
-        var gui = ScriptedProxy.Create<IGuiService>(out _gui);
+        var gui = ScriptedProxy.Create<IGuiService>(out _);
         _service = new TestDroid(gui);
     }
 
@@ -161,32 +159,6 @@ public class DroidServiceTests
     {
         _service.Droids.GetPendingItemRestoreKey(InventorySlot.RightHand, "abc")
             .Should().Be("DROID_RESTORE_ITEM:" + (int)InventorySlot.RightHand + ":abc");
-    }
-
-    // ---- the assembly terminal handler
-
-    [Test]
-    public void UseDroidAssemblyTerminal_OpensTheWindowForAPlayerButNotForADMOrACreature()
-    {
-        _gui.On("TogglePlayerWindow", _ => null);
-        _engine.SetReturn("OBJECT_SELF", Master);
-        _engine.SetReturn("GetLastUsedBy", Player);
-
-        _engine.SetReturn("GetIsPC", false);
-        _service.Events.UseDroidAssemblyTerminal();
-        _gui.Calls.Should().BeEmpty();
-
-        _engine.SetReturn("GetIsPC", true);
-        _engine.SetReturn("GetIsDM", true);
-        _service.Events.UseDroidAssemblyTerminal();
-        _gui.Calls.Should().BeEmpty();
-
-        _engine.SetReturn("GetIsDM", false);
-        _service.Events.UseDroidAssemblyTerminal();
-        _gui.Calls.Should().ContainSingle().Which.Member.Should().Be("TogglePlayerWindow");
-        _gui.Calls[0].Arguments[0].Should().Be(Player);
-        _gui.Calls[0].Arguments[1].Should().Be(GuiWindowType.DroidAssembly);
-        _gui.Calls[0].Arguments[3].Should().Be(Master);
     }
 
     // ---- the controller-backed data

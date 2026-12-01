@@ -4,7 +4,7 @@ using NWN.Native.API;
 using SWLOR.NWN.API.NWNX;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
 
-namespace SWLOR.Game.Server.Feature.MigrationDefinition
+namespace SWLOR.Game.Server.Domain.Items
 {
     /// <summary>Reserves owned inventory space before native unequipping can drop an item.</summary>
     internal static unsafe class PlayerEquipmentStorage

@@ -255,10 +255,28 @@ public class RealBuildReloadTests
             $"Generation {generation}'s content factory did not build the converted {menu.Name} and {payload.Name} with their services.");
     }
 
+    /// <summary>The hook class each stateful sink held in the previous generation, weakly, so the check never keeps a build alive.</summary>
+    private static readonly Dictionary<string, WeakReference> PreviousHooks = new();
+
     private static void RequireEverySinkBound(int generation)
     {
         foreach (var (name, sink) in BoundSinks())
+        {
             Require(sink != null, $"Generation {generation} did not bind its {name} sink.");
+
+            // A sink that keeps state forwards to a hook class of its own build (the Vitality, stale drive and slot sinks):
+            // the class comes from this generation's assembly, and no generation reuses the previous one's instance.
+            var hookField = sink!.GetType().GetField("_hook", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (hookField == null)
+                continue;
+
+            var hook = hookField.GetValue(sink);
+            Require(hook != null && hook.GetType().Assembly == sink.GetType().Assembly,
+                $"The {name} sink of generation {generation} holds a hook class of another build.");
+            if (PreviousHooks.TryGetValue(name, out var previous) && previous.Target is { } earlier)
+                Require(!ReferenceEquals(earlier, hook), $"Generation {generation} reuses the {name} hook of the generation before it.");
+            PreviousHooks[name] = new WeakReference(hook);
+        }
     }
 
     private static void RequireNoSinkBound()

@@ -13,8 +13,8 @@ namespace SWLOR.Game.Server.Domain.Companions
 {
     /// <summary>
     /// The droid event handlers: the eleven scripts a spawned droid runs, the droid assembly terminal and the appearance edit. The
-    /// stay-part <see cref="DroidService"/> keeps the controller data, the spawn and the inventory sync; the item acquire check, the
-    /// stored-item test and the saved item snapshot a disturbed droid needs are reached through <see cref="IDroidService"/>.
+    /// stay-part <see cref="DroidService"/> keeps the controller data, which is reached through <see cref="IDroidService"/>; the item
+    /// acquire check, the stored-item test and the saved item snapshot a disturbed droid needs are on <see cref="IDroidInventoryService"/>.
     /// </summary>
     public class DroidEventService : IDroidEventService
     {
@@ -23,19 +23,22 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IStatusEffectApplicationService _statusEffect;
         private readonly IGuiService _gui;
         private readonly IDroidService _droid;
+        private readonly IDroidInventoryService _inventory;
 
         public DroidEventService(
             ICompanionControlService companionControl,
             ICreatureStatService stat,
             IStatusEffectApplicationService statusEffect,
             IGuiService gui,
-            IDroidService droid)
+            IDroidService droid,
+            IDroidInventoryService inventory)
         {
             _companionControl = companionControl;
             _stat = stat;
             _statusEffect = statusEffect;
             _gui = gui;
             _droid = droid;
+            _inventory = inventory;
         }
 
         /// <summary>
@@ -118,13 +121,13 @@ namespace SWLOR.Game.Server.Domain.Companions
             var disturbType = GetInventoryDisturbType(droid);
             if (disturbType == DisturbType.Added)
             {
-                _droid.AcquireDroidItem(droid, item);
+                _inventory.AcquireDroidItem(droid, item);
             }
             else
             {
-                if (GetIsObjectValid(item) && _droid.IsStoredItem(item))
+                if (GetIsObjectValid(item) && _inventory.IsStoredItem(item))
                     SetDroppableFlag(item, true);
-                _droid.SaveItemSnapshot(droid);
+                _inventory.SaveItemSnapshot(droid);
             }
             // The stock henchman reaction can switch ranged weapons to melee.
             // Preserve theft retaliation through the companion's combat handlers.

@@ -50,6 +50,8 @@ namespace SWLOR.Game.Server.Composition
             // The native hooks the hook files enable at their boot moments: the process's own on the native entry; the host
             // registers the one it installs the hooks through.
             services.AddSingleton<IHookControl, NativeHookTable>();
+            // The native hook sinks and the set the boot binds to the hooks (BindNativeSinks), built with the container.
+            NativeSinkRegistrations.Register(services);
             // Content: the factory of made content, and the content singletons (written by tools/Refactor/SWLOR.ContentInjection).
             services.AddSingleton<IContentFactory, ContentFactory>();
             ContentRegistrations.Register(services);
@@ -306,6 +308,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IDroidDespawnService, DroidDespawnService>();
             services.AddSingleton<IDroidSpawnService, DroidSpawnService>();
             services.AddSingleton<IDroidRestoreService, DroidRestoreService>();
+            services.AddSingleton<IDroidInventoryService, DroidInventoryService>();
             services.AddSingleton<IDroidEquipmentDiagnosticsService, DroidEquipmentDiagnosticsService>();
             services.AddSingleton<IIncubationFieldNoteService, IncubationFieldNoteService>();
             services.AddSingleton<ITintMapDroidOverrideService, TintMapDroidOverrideService>();

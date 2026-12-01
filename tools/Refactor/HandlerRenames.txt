@@ -77,12 +77,12 @@ SWLOR.Game.Server.Service.Droid.DroidOnEndCombatRound SWLOR.Game.Server.Domain.C
 SWLOR.Game.Server.Service.Droid.DroidOnSpawn SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnSpawn
 SWLOR.Game.Server.Service.Droid.DroidOnSpellCastAt SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnSpellCastAt
 SWLOR.Game.Server.Service.Droid.DroidOnUserDefined SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnUserDefined
-SWLOR.Game.Server.Service.Droid.OnEquipItem SWLOR.Game.Server.Domain.Companions.DroidService.OnEquipItem
-SWLOR.Game.Server.Service.Droid.OnEquipmentChanged SWLOR.Game.Server.Domain.Companions.DroidService.OnEquipmentChanged
-SWLOR.Game.Server.Service.Droid.OnUnequipItem SWLOR.Game.Server.Domain.Companions.DroidService.OnUnequipItem
-SWLOR.Game.Server.Service.Droid.OnAcquireItem SWLOR.Game.Server.Domain.Companions.DroidService.OnAcquireItem
+SWLOR.Game.Server.Service.Droid.OnEquipItem SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnEquipItem
+SWLOR.Game.Server.Service.Droid.OnEquipmentChanged SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnEquipmentChanged
+SWLOR.Game.Server.Service.Droid.OnUnequipItem SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnUnequipItem
+SWLOR.Game.Server.Service.Droid.OnAcquireItem SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnAcquireItem
 SWLOR.Game.Server.Service.Droid.OnPlayerExit SWLOR.Game.Server.Domain.Companions.DroidDespawnService.OnPlayerExit
-SWLOR.Game.Server.Service.Droid.OnLostItem SWLOR.Game.Server.Domain.Companions.DroidService.OnLostItem
+SWLOR.Game.Server.Service.Droid.OnLostItem SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnLostItem
 SWLOR.Game.Server.Service.DroidEquipmentDiagnostics.CheckHands SWLOR.Game.Server.Domain.Companions.DroidEquipmentDiagnosticsService.CheckHands
 SWLOR.Game.Server.Service.DroidEquipmentDiagnostics.Forget SWLOR.Game.Server.Domain.Companions.DroidEquipmentDiagnosticsService.Forget
 SWLOR.Game.Server.Service.DroidEquipmentDiagnostics.OnEquipped SWLOR.Game.Server.Domain.Companions.DroidEquipmentDiagnosticsService.OnEquipped

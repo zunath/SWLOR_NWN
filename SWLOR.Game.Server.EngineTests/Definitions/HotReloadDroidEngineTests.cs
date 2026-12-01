@@ -13,7 +13,7 @@ using SWLOR.NWN.API.NWScript.Enum.Item.Property;
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     /// <summary>
-    /// What the droid event, despawn, spawn and restore parts keep and rebuild across hot reloads (MaintainabilityRefactorCharacterCompanionsSplit.md, "What a hot
+    /// What the droid event, despawn, spawn, restore and inventory parts keep and rebuild across hot reloads (MaintainabilityRefactorCharacterCompanionsSplit.md, "What a hot
     /// reload must recheck"). The scenario spans generations of the build, so it keeps its state on the module and runs in phases, one per
     /// generation like <see cref="HotReloadPlayersEngineTests"/>: the first run summons a droid for a kept owner; every run, in the build it ran in,
     /// checks that
@@ -25,7 +25,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// dismissed and the despawn code of this build removes it and keeps the saved record;</item>
     /// <item>a droid summoned in this build is spawned by this build's <see cref="DroidSpawnService"/> and restored by its
     /// <see cref="DroidRestoreService"/>: both are types of the same build as the event part whose handlers are checked, and the droid comes back
-    /// with the equipped ring and the carried item saved on its controller.</item>
+    /// with the equipped ring and the carried item saved on its controller;</item>
+    /// <item>exactly one <see cref="DroidInventoryService"/> handler is registered for each of the six inventory events (acquire, lose, equip,
+    /// unequip, and the two that save a finished equipment change), each bound to this build's instance; the droid summoned before the reload still
+    /// wears and carries its saved items, and an item given to it after the reload is stored, saved and made undroppable by this build's part,
+    /// then taken back, made droppable and removed from the saved record by the same part.</item>
     /// </list>
     /// Reload is off in the normal engine sweep, so there the scenario skips; it runs with <c>scripts/run-hot-reload-check.sh
     /// --engine-filter HotReloadPlayers --reloads 2</c>.
@@ -55,14 +59,21 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ScriptName.OnModuleExit, ScriptName.OnSpaceEnter, ScriptName.OnAssociateRemoveBefore, ScriptName.OnDroidDeath
         };
 
+        private static readonly string[] InventoryScripts =
+        {
+            ScriptName.OnModuleAcquire, ScriptName.OnModuleUnacquire, ScriptName.OnSWLORItemEquipValidBefore,
+            ScriptName.OnItemUnequipBefore, ScriptName.OnItemEquipValidateAfter, ScriptName.OnItemUnequipAfter
+        };
+
         public HotReloadDroidEngineTests(IDroidService droids, IDroidEventService droidEvents, IDroidDespawnService droidDespawns,
-            IDroidSpawnService droidSpawns, IDroidRestoreService droidRestores)
+            IDroidSpawnService droidSpawns, IDroidRestoreService droidRestores, IDroidInventoryService droidInventories)
         {
             Droids = droids;
             DroidEvents = droidEvents;
             DroidDespawns = droidDespawns;
             DroidSpawns = droidSpawns;
             DroidRestores = droidRestores;
+            DroidInventories = droidInventories;
         }
 
         private IDroidService Droids { get; }
@@ -70,6 +81,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private IDroidDespawnService DroidDespawns { get; }
         private IDroidSpawnService DroidSpawns { get; }
         private IDroidRestoreService DroidRestores { get; }
+        private IDroidInventoryService DroidInventories { get; }
 
         [EngineTest("A droid summoned before a hot reload still dies and despawns through the parts of the new build", Category = "HotReloadPlayers", TimeoutSeconds = 240f)]
         public async Task DroidSurvivesReloads(EngineTestContext ctx)
@@ -101,6 +113,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(GetIsObjectValid(droid) && Droids.IsDroid(droid), "the droid summoned before the reload still exists");
                 ctx.AssertEqual(droid, Droids.GetDroid(owner), "the droid summoned before the reload is still the owner's droid");
                 ctx.AssertEqual(controller, Droids.GetControllerItem(droid), "the droid still reads its controller");
+                await VerifyInventory(ctx, owner, controller, droid);
 
                 var verified = GetLocalInt(module, Prefix + "VERIFIED") + 1;
                 if (verified < ReloadsToVerify)
@@ -174,6 +187,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 AssertOneHandler(ctx, script, nameof(DroidEventService), DroidEvents);
             foreach (var script in DespawnScripts)
                 AssertOneHandler(ctx, script, nameof(DroidDespawnService), DroidDespawns);
+            foreach (var script in InventoryScripts)
+                AssertOneHandler(ctx, script, nameof(DroidInventoryService), DroidInventories);
         }
 
         /// <summary>The spawn and restore parts are types of this build, the one whose event handlers are registered and bound.</summary>
@@ -181,6 +196,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             ctx.Assert(DroidSpawns.GetType().Assembly == DroidEvents.GetType().Assembly, "the spawn part is a type of this build");
             ctx.Assert(DroidRestores.GetType().Assembly == DroidEvents.GetType().Assembly, "the restore part is a type of this build");
+            ctx.Assert(DroidInventories.GetType().Assembly == DroidEvents.GetType().Assembly, "the inventory part is a type of this build");
         }
 
         private static void AssertOneHandler(EngineTestContext ctx, string script, string service, object instance)
@@ -190,6 +206,32 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 .ToList();
             ctx.AssertEqual(1, own.Count, $"exactly one {service} handler is registered for {script}");
             ctx.Assert(ReferenceEquals(own[0].Action.Target, instance), $"the {script} handler of {service} is bound to this build's instance");
+        }
+
+        /// <summary>
+        /// The droid summoned before the reload still wears its saved ring and carries the other, and an item given to it now goes through the
+        /// handlers of this build: the acquire handler stores it (undroppable, saved on the controller) and the lose handler releases it again.
+        /// </summary>
+        private async Task VerifyInventory(EngineTestContext ctx, uint owner, uint controller, uint droid)
+        {
+            ctx.AssertEqual(EquippedName, GetName(GetItemInSlot(InventorySlot.RightRing, droid)), "the droid still wears its saved ring");
+            ctx.AssertEqual(1, CountItems(droid, CarriedName), "the droid still carries its saved item once");
+            var carriedBefore = Droids.LoadConstructedDroid(controller).Inventory.Count;
+            var gift = OBJECT_INVALID;
+            await ctx.ExecuteInCreatureContextAsync(owner, () =>
+            {
+                gift = CreateItemOnObject("sardine_ball", owner);
+                ctx.Assert(GetIsObjectValid(gift), "the gift fixture exists");
+                ctx.Assert(ItemPlugin.MoveTo(gift, droid), "the gift reaches the droid");
+            });
+            await ctx.WaitUntilAsync(() => !GetDroppableFlag(gift), 5f, "the inventory part of this build to store the gift");
+            ctx.AssertEqual(carriedBefore + 1, Droids.LoadConstructedDroid(controller).Inventory.Count, "the inventory part of this build saved the gift on the controller");
+            await ctx.ExecuteInCreatureContextAsync(droid, () => ctx.Assert(ItemPlugin.MoveTo(gift, owner), "the gift goes back to the owner"));
+            await ctx.WaitUntilAsync(() => GetDroppableFlag(gift), 5f, "the inventory part of this build to release the gift");
+            ctx.AssertEqual(carriedBefore, Droids.LoadConstructedDroid(controller).Inventory.Count, "the inventory part of this build removed the gift from the saved record");
+            ctx.AssertEqual(EquippedName, GetName(GetItemInSlot(InventorySlot.RightRing, droid)), "the saved equipment is unchanged by the gift");
+            DestroyObject(gift);
+            await ctx.WaitFrameAsync();
         }
 
         /// <summary>The death handler of this build clears the summon of a droid summoned before the reload, and the saved record stays.</summary>

@@ -1,9 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using NWNXLib = NWN.Native.API.NWNXLib;
 using Newtonsoft.Json;
 using SWLOR.Game.Server.Core;
-using SWLOR.Game.Server.Core.Bioware;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Creatures;
@@ -24,8 +22,9 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// <summary>
     /// Player droids: the logic and state that used to be static in <c>Service.Droid</c>, moved here unchanged. The event
     /// handlers run on the container's instance; static callers reach it through <c>GameServices.Droid</c>. The droid event
-    /// handlers are on <see cref="DroidEventService"/>, the despawn and death code is on <see cref="DroidDespawnService"/>, and
-    /// summoning is on <see cref="DroidSpawnService"/> and <see cref="DroidRestoreService"/>.
+    /// handlers are on <see cref="DroidEventService"/>, the despawn and death code is on <see cref="DroidDespawnService"/>,
+    /// summoning is on <see cref="DroidSpawnService"/> and <see cref="DroidRestoreService"/>, and the item sync and the saved item
+    /// snapshot are on <see cref="DroidInventoryService"/>.
     /// </summary>
     public class DroidService : IDroidService
     {
@@ -137,107 +136,6 @@ namespace SWLOR.Game.Server.Domain.Companions
         }
 
         /// <summary>
-        /// Why an item cannot be given to a droid, or an empty string when it can.
-        /// </summary>
-        /// <param name="item">The item to check.</param>
-        public string CanGiveItemToDroid(uint item)
-        {
-            if (GetHasInventory(item))
-            {
-                return "Containers cannot be stored.";
-            }
-
-            if (GetBaseItemType(item) == BaseItem.Gold)
-            {
-                return "Credits cannot be placed inside.";
-            }
-
-            return string.Empty;
-        }
-
-        /// <summary>
-        /// When a droid acquires an item, it is stored into a persistent variable on the controller item.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnModuleAcquire)]
-        public void OnAcquireItem()
-        {
-            var droid = GetModuleItemAcquiredBy();
-            AcquireDroidItem(droid, GetModuleItemAcquired());
-        }
-
-        public void AcquireDroidItem(uint droid, uint item)
-        {
-            if (!IsDroid(droid))
-                return;
-
-            if (GetLocalBool(droid, DroidIsSpawning) || !GetIsObjectValid(GetControllerItem(droid)) ||
-                !GetIsObjectValid(item) || GetItemPossessor(item) != droid || !IsStoredItem(item))
-                return;
-
-            var master = GetMaster(droid);
-
-            var giveItemMessage = CanGiveItemToDroid(item);
-            if (!string.IsNullOrWhiteSpace(giveItemMessage))
-            {
-                SendMessageToPC(master, giveItemMessage);
-                AssignCommand(droid, () => ClearAllActions());
-                _item.ReturnItem(master, item);
-                return;
-            }
-
-            var might = GetAbilityScore(droid, AbilityType.Might);
-            var weight = GetWeight(droid);
-            var maxWeight = Convert.ToInt32(Get2DAString("encumbrance", "Normal", might));
-
-            if (weight > maxWeight)
-            {
-                AssignCommand(droid, () =>
-                {
-                    SpeakString("I'm sorry master. I cannot carry any more items.");
-                });
-                _item.ReturnItem(master, item);
-                return;
-            }
-
-            SetDroppableFlag(item, false);
-            SaveItemSnapshot(droid);
-        }
-
-        /// <summary>
-        /// When a droid loses an item, it is removed from the persistent variable on the controller item.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnModuleUnacquire)]
-        public void OnLostItem()
-        {
-            var droid = GetModuleItemLostBy();
-            if (GetResRef(droid) != DroidResref)
-                return;
-
-            var item = GetModuleItemLost();
-            if (GetIsObjectValid(item) && IsStoredItem(item))
-                SetDroppableFlag(item, true);
-            SaveItemSnapshot(droid);
-        }
-
-        /// <summary>
-        /// Hides a droid's native helmet model before equipping it.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnSWLORItemEquipValidBefore)]
-        public void OnEquipItem()
-        {
-            var droid = OBJECT_SELF;
-            if (!IsDroid(droid))
-                return;
-
-            var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
-
-            if (GetBaseItemType(item) == BaseItem.Helmet)
-            {
-                HelmetModelRenderer.SetShownByOwner(item, false);
-            }
-        }
-
-        /// <summary>
         /// Updates the controller-backed snapshot for an item currently equipped by a droid.
         /// </summary>
         /// <param name="droid">The droid wearing the item.</param>
@@ -261,34 +159,6 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             constructedDroid.EquippedItems[slot] = ObjectPlugin.Serialize(item);
             SaveConstructedDroid(controller, constructedDroid);
-        }
-
-        /// <summary>
-        /// Restores a droid helmet's native model before unequipping it.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnItemUnequipBefore)]
-        public void OnUnequipItem()
-        {
-            var droid = OBJECT_SELF;
-            if (!IsDroid(droid))
-                return;
-
-            var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
-
-            if (GetBaseItemType(item) == BaseItem.Helmet)
-            {
-                HelmetModelRenderer.SetShownByOwner(item, true);
-            }
-        }
-
-        /// <summary>
-        /// Saves completed equipment changes, including changes without a matching unequip event.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnItemEquipValidateAfter)]
-        [NWNEventHandler(ScriptName.OnItemUnequipAfter)]
-        public void OnEquipmentChanged()
-        {
-            SaveItemSnapshot(OBJECT_SELF);
         }
 
         /// <summary>
@@ -446,155 +316,6 @@ namespace SWLOR.Game.Server.Domain.Companions
         }
 
         public string GetPendingItemRestoreKey(InventorySlot slot, string id) => PendingItemRestorePrefix + (int)slot + ":" + id;
-
-        /// <summary>
-        /// The id a droid item is saved under on the controller; assigns one when the item has none.
-        /// </summary>
-        /// <param name="item">The item.</param>
-        public string GetDroidItemId(uint item)
-        {
-            if (string.IsNullOrWhiteSpace(GetLocalString(item, DroidItemId)))
-            {
-                SetLocalString(item, DroidItemId, Guid.NewGuid().ToString());
-            }
-
-            return GetLocalString(item, DroidItemId);
-        }
-
-        private string GetDroidItemId(uint item, HashSet<string> itemIds)
-        {
-            var itemId = GetDroidItemId(item);
-            while (!itemIds.Add(itemId))
-            {
-                itemId = Guid.NewGuid().ToString();
-                SetLocalString(item, DroidItemId, itemId);
-            }
-            return itemId;
-        }
-
-        public bool IsStoredItem(uint item)
-        {
-            var itemType = GetBaseItemType(item);
-            return itemType != BaseItem.CreatureBludgeonWeapon &&
-                   // Generated off hands are rebuilt from the saved main-hand item on every summon.
-                   itemType != BaseItem.CompanionPowerGlove &&
-                   itemType != BaseItem.CompanionPistol &&
-                   itemType != BaseItem.CreaturePierceWeapon &&
-                   itemType != BaseItem.CreatureSlashPierceWeapon &&
-                   itemType != BaseItem.CreatureSlashWeapon &&
-                   itemType != BaseItem.CreatureItem;
-        }
-
-        public void ReturnRejectedItems(uint droid, uint player)
-        {
-            var controller = GetControllerItem(droid);
-            if (!GetIsObjectValid(controller))
-                return;
-
-            var rejectedItems = new List<uint>();
-            for (var item = GetFirstItemInInventory(droid); GetIsObjectValid(item); item = GetNextItemInInventory(droid))
-            {
-                if (GetItemPossessor(item, true) == droid && !string.IsNullOrWhiteSpace(CanGiveItemToDroid(item)))
-                    rejectedItems.Add(item);
-            }
-
-            foreach (var item in rejectedItems)
-            {
-                if (GetIsObjectValid(player) && ItemPlugin.MoveTo(item, player, true) &&
-                    (!GetIsObjectValid(item) || GetItemPossessor(item) == player))
-                {
-                    SetDroppableFlag(item, true);
-                    continue;
-                }
-
-                var constructedDroid = LoadConstructedDroid(controller);
-                constructedDroid.Inventory[PendingItemReturnPrefix + Guid.NewGuid()] = ObjectPlugin.Serialize(item);
-                SaveConstructedDroid(controller, constructedDroid);
-                DestroyObject(item);
-            }
-        }
-
-        private HashSet<uint> GetGeneratedAmmunition(uint droid)
-        {
-            var generatedItems = new HashSet<uint>();
-            var flags = ReadGeneratedAmmunitionFlags(droid);
-            if (flags == null)
-                return generatedItems;
-
-            foreach (var (slot, generated) in new[]
-                     {
-                         (InventorySlot.Arrows, flags.Value.Arrows),
-                         (InventorySlot.Bullets, flags.Value.Bullets),
-                         (InventorySlot.Bolts, flags.Value.Bolts)
-                     })
-            {
-                if (generated)
-                    generatedItems.Add(GetItemInSlot(slot, droid));
-            }
-            return generatedItems;
-        }
-
-        /// <summary>
-        /// The native creature's flags for generated (magical) ammunition, or null when the creature is not loaded.
-        /// Reads the native engine, so a test subclass answers it.
-        /// </summary>
-        protected virtual (bool Arrows, bool Bullets, bool Bolts)? ReadGeneratedAmmunitionFlags(uint droid)
-        {
-            var native = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(droid)?.AsNWSCreature();
-            if (native == null)
-                return null;
-
-            return (native.m_bMagicalArrowsEquipped != 0,
-                    native.m_bMagicalBulletsEquipped != 0,
-                    native.m_bMagicalBoltsEquipped != 0);
-        }
-
-        /// <summary>
-        /// Saves the droid's equipped and carried items onto its controller, keeping pending restore and return entries.
-        /// </summary>
-        /// <param name="droid">The droid whose items are saved.</param>
-        public void SaveItemSnapshot(uint droid)
-        {
-            if (!IsDroid(droid) || GetLocalBool(droid, DroidIsSpawning))
-                return;
-            var controller = GetControllerItem(droid);
-            if (!GetIsObjectValid(controller))
-                return;
-
-            var constructedDroid = LoadConstructedDroid(controller);
-            var equippedItems = new Dictionary<InventorySlot, string>();
-            var inventory = constructedDroid.Inventory
-                .Where(pair => pair.Key.StartsWith(PendingItemReturnPrefix, StringComparison.Ordinal) ||
-                               pair.Key.StartsWith(PendingItemRestorePrefix, StringComparison.Ordinal))
-                .ToDictionary(pair => pair.Key, pair => pair.Value);
-            var equippedObjects = new HashSet<uint>();
-            var itemIds = new HashSet<string>();
-            var generatedAmmunition = GetGeneratedAmmunition(droid);
-
-            for (var slot = InventorySlot.Head; slot <= InventorySlot.Bolts; slot++)
-            {
-                var item = GetItemInSlot(slot, droid);
-                if (!GetIsObjectValid(item) || generatedAmmunition.Contains(item) || !IsStoredItem(item) || !string.IsNullOrWhiteSpace(CanGiveItemToDroid(item)))
-                    continue;
-
-                GetDroidItemId(item, itemIds);
-                equippedItems[slot] = ObjectPlugin.Serialize(item);
-                equippedObjects.Add(item);
-            }
-
-            for (var item = GetFirstItemInInventory(droid); GetIsObjectValid(item); item = GetNextItemInInventory(droid))
-            {
-                if (GetItemPossessor(item, true) != droid || equippedObjects.Contains(item) || generatedAmmunition.Contains(item) || !IsStoredItem(item) || !string.IsNullOrWhiteSpace(CanGiveItemToDroid(item)))
-                    continue;
-
-                var itemId = GetDroidItemId(item, itemIds);
-                inventory[itemId] = ObjectPlugin.Serialize(item);
-            }
-
-            constructedDroid.EquippedItems = equippedItems;
-            constructedDroid.Inventory = inventory;
-            SaveConstructedDroid(controller, constructedDroid);
-        }
 
         /// <summary>
         /// Loads constructed droid information stored as a local variable on the controller item.

@@ -13,7 +13,7 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Incubators, mutations, eggs, DNA extraction and the incubator property cleanup, a part of beast mastery.</summary>
         public static IBeastIncubationService BeastIncubation => FacadeAccessor.Resolve<IBeastIncubationService>();
 
-        /// <summary>Player droids: the saved equipment snapshot and the controller data, with the spawn, restore, event and despawn parts below (the static class <c>Droid</c> until it was converted).</summary>
+        /// <summary>Player droids: the controller data, with the spawn, restore, inventory, event and despawn parts below (the static class <c>Droid</c> until it was converted).</summary>
         public static IDroidService Droid => FacadeAccessor.Resolve<IDroidService>();
 
         /// <summary>The droid event handlers, the droid assembly terminal and the appearance edit, a part of droids.</summary>
@@ -27,6 +27,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>Restoring a summoned droid's saved equipment, inventory and appearance, and the closing steps of a summon, a part of droids.</summary>
         public static IDroidRestoreService DroidRestore => FacadeAccessor.Resolve<IDroidRestoreService>();
+
+        /// <summary>A droid's items: acquiring and losing them, the helmet model on equip and unequip and the saved item snapshot, a part of droids.</summary>
+        public static IDroidInventoryService DroidInventory => FacadeAccessor.Resolve<IDroidInventoryService>();
 
         /// <summary>The droid equipment diagnostics log (the static class <c>DroidEquipmentDiagnostics</c> until it was removed).</summary>
         public static IDroidEquipmentDiagnosticsService DroidEquipmentDiagnostics => FacadeAccessor.Resolve<IDroidEquipmentDiagnosticsService>();

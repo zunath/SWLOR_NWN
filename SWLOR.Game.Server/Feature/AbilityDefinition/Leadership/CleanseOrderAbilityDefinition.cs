@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
                     Spell.CleanseOrder1,
                     5f,
                     AbilityTargetingFlags.HelpsAllies | AbilityTargetingFlags.OriginOnSelf,
-                    LeadershipAbilityEffects.ApplyLeadershipCommandRadiusBonus)
+                    LeadershipCommandScaling.ApplyLeadershipCommandRadiusBonus)
                 .IsCastedAbility()
                 .BreaksStealth()
                 .RequirementStamina(6);
@@ -68,7 +68,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
                     Spell.CleanseOrder2,
                     5f,
                     AbilityTargetingFlags.HelpsAllies | AbilityTargetingFlags.OriginOnSelf,
-                    LeadershipAbilityEffects.ApplyLeadershipCommandRadiusBonus)
+                    LeadershipCommandScaling.ApplyLeadershipCommandRadiusBonus)
                 .IsCastedAbility()
                 .BreaksStealth()
                 .RequirementStamina(9);
@@ -76,7 +76,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
 
         private static void CleanseOrder1ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var radius = LeadershipAbilityEffects.GetLeadershipCommandRadius(activator);
+            var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
             var duration = LeadershipAbilityEffects.ApplyFieldStewardCommandDurationBonus(activator, 30f);
             var affected = new List<uint>();
 
@@ -101,7 +101,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
 
         private static void CleanseOrder2ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var radius = LeadershipAbilityEffects.GetLeadershipCommandRadius(activator);
+            var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
             var duration = LeadershipAbilityEffects.ApplyFieldStewardCommandDurationBonus(activator, 30f);
             var affected = new List<uint>();
 

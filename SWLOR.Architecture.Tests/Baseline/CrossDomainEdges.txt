@@ -123,9 +123,6 @@ Domain/Combat -> Domain/Items | 31
 # Combat -> UI (1 edge)
 Domain/Combat -> Domain/UI | 1
 
-# Companions -> Abilities (1 edge)
-Domain/Companions -> Feature/AbilityDefinition | 1
-
 # Companions -> Character (3 edges)
 Domain/Companions -> Domain/Character | 185
 Domain/Companions -> Feature/AppearanceDefinition | 9
@@ -264,12 +261,11 @@ Feature/SnippetDefinition -> Feature/GuiDefinition | 2
 # Foundation -> World (1 edge)
 Feature/DialogDefinition -> Domain/World | 53
 
-# Gameplay -> Abilities (5 edges)
+# Gameplay -> Abilities (4 edges)
 Feature.NaturalRegeneration -> Feature/AbilityDefinition | 1
 Feature.TlkOverrides -> Domain/Abilities | 2
 Feature.TwinPistolCombatLifecycle -> Domain/Abilities | 5
 Feature.UsePerkFeat -> Domain/Abilities | 22
-Feature.UsePerkFeat -> Feature/AbilityDefinition | 1
 
 # Gameplay -> Administration (5 edges)
 Feature.ArmorDisplay -> Domain/Administration | 3
@@ -621,9 +617,8 @@ Feature/GuiDefinition -> Domain/Space | 20
 # UI -> World (1 edge)
 Feature/GuiDefinition -> Domain/World | 88
 
-# World -> Abilities (2 edges)
+# World -> Abilities (1 edge)
 Domain/World -> Domain/Abilities | 6
-Domain/World -> Feature/AbilityDefinition | 3
 
 # World -> Administration (1 edge)
 Domain/World -> Domain/Administration | 7

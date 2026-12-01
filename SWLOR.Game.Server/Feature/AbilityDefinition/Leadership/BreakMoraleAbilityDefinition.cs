@@ -46,7 +46,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
                     Spell.BreakMorale1,
                     5f,
                     AbilityTargetingFlags.HarmsEnemies,
-                    LeadershipAbilityEffects.ApplyLeadershipCommandRadiusBonus)
+                    LeadershipCommandScaling.ApplyLeadershipCommandRadiusBonus)
                 .IsCastedAbility()
                 .IsHostileAbility()
                 .BreaksStealth()
@@ -71,7 +71,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
                     Spell.BreakMorale2,
                     5f,
                     AbilityTargetingFlags.HarmsEnemies,
-                    LeadershipAbilityEffects.ApplyLeadershipCommandRadiusBonus)
+                    LeadershipCommandScaling.ApplyLeadershipCommandRadiusBonus)
                 .IsCastedAbility()
                 .IsHostileAbility()
                 .BreaksStealth()
@@ -95,7 +95,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
             int weakenedBasePenalty,
             int weakenedMaximumPenalty)
         {
-            var radius = LeadershipAbilityEffects.GetLeadershipCommandRadius(activator);
+            var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
             var location = GetLocation(activator);
             const float Duration = 30f;
             var affected = new List<uint>();

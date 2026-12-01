@@ -98,8 +98,8 @@ SWLOR.Game.Server.Domain.Abilities.ForceControlCooldownsService._forceMendCooldo
 SWLOR.Game.Server.Domain.Abilities.ForceControlCooldownsService._harmonicRestorationCooldowns
 SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._analysisObservers
 SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._witnesses
-SWLOR.Game.Server.Domain.Abilities.ReviveHistoryService._deathAt
-SWLOR.Game.Server.Domain.Abilities.ReviveHistoryService._lastMidFightReviveAt
+SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._deathAt
+SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._lastMidFightReviveAt
 SWLOR.Game.Server.Domain.Administration.DMPresenceService._windowTargets
 SWLOR.Game.Server.Domain.Character.PlayerIntroductionService._inbox
 SWLOR.Game.Server.Domain.Character.PlayerNameOverrideService.AfkPlayers

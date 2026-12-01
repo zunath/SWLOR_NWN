@@ -95,7 +95,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
         {
             var impactLocation = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
             var blastRadius = DeviceAbilityEffects.ApplyBlastRadiusBonus(activator, 5f);
-            DeviceAbilityEffects.CreateTemporaryFieldEngineerMarker(
+            FieldEngineerMarkers.CreateTemporaryFieldEngineerMarker(
                 impactLocation,
                 VisualEffect.Vfx_Dur_Aura_Pulse_Red_Orange,
                 2f,

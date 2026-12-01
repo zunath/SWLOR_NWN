@@ -1,6 +1,6 @@
 using System;
 
-namespace SWLOR.Game.Server.Domain.Abilities;
+namespace SWLOR.Game.Server.Domain.Combat;
 
 /// <summary>
 /// When players and beasts died and when a player was last revived mid-fight, read by the revive rules. The keys are

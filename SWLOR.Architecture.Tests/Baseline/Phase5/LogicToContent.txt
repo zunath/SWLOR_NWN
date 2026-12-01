@@ -16,7 +16,6 @@ SWLOR.Game.Server/Domain/Abilities/AbilityActivationService.cs -> Feature.TwinPi
 SWLOR.Game.Server/Domain/Abilities/AbilityActivationStateService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Abilities/AbilityService.cs -> Feature.PistolAnimationRemap | 1
 SWLOR.Game.Server/Domain/Abilities/QuickCastService.cs -> Feature.UsePerkFeat | 1
-SWLOR.Game.Server/Domain/Abilities/QuickCastService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Abilities/TwinPistolAbilityService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Administration/DMBlueprintCatalogService.cs -> Feature.DMActions | 1
 SWLOR.Game.Server/Domain/Character/CreatureStatService.cs -> Feature/AbilityDefinition | 1
@@ -24,9 +23,7 @@ SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs -> Feature/AppearanceDef
 SWLOR.Game.Server/Domain/Character/StatusEffectService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Combat/AbilityEffectScaling.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Combat/CombatAbilityCostEffectsService.cs -> Feature/AbilityDefinition | 1
-SWLOR.Game.Server/Domain/Combat/CombatAbilityStatusAppliedService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Combat/CombatAbilityWeaponActivationService.cs -> Feature/AbilityDefinition | 1
-SWLOR.Game.Server/Domain/Combat/CombatAbilityWeaponRidersService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Combat/CombatDamageReflectionService.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature/AbilityDefinition | 1
@@ -42,7 +39,6 @@ SWLOR.Game.Server/Domain/Combat/CombatService.cs -> Feature/StatusEffectDefiniti
 SWLOR.Game.Server/Domain/Combat/CombatSuppressionService.cs -> Feature/StatusEffectDefinition | 3
 SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature.PlayerTemporaryEffects | 1
 SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature.UsePerkFeat | 1
-SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Combat/MeleeTechniqueService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/MeleeTechniqueService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs -> Feature/AppearanceDefinition | 2
@@ -51,7 +47,6 @@ SWLOR.Game.Server/Domain/Combat/StealthService.cs -> Feature.LightsaberAudio | 1
 SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Feature/AppearanceDefinition | 1
 SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Feature/MigrationDefinition | 1
 SWLOR.Game.Server/Domain/Combat/TwinPistolMasteryService.cs -> Feature/QuestDefinition | 1
-SWLOR.Game.Server/Domain/Companions/BeastEventService.cs -> Feature/AbilityDefinition | 1
 SWLOR.Game.Server/Domain/Companions/BeastStableCapacity.cs -> Feature/QuestDefinition | 1
 SWLOR.Game.Server/Domain/Companions/DroidService.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Domain/Companions/NeckModelRenderer.cs -> Feature/AppearanceDefinition | 2
@@ -86,7 +81,6 @@ SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> Feature/GuiDefinition | 
 SWLOR.Game.Server/Domain/UI/GuiService.cs -> Feature/GuiDefinition | 2
 SWLOR.Game.Server/Domain/World/NwnFishingFightWorld.cs -> Feature/GuiDefinition | 1
 SWLOR.Game.Server/Domain/World/PropertyStructurePlacementService.cs -> Feature/DialogDefinition | 1
-SWLOR.Game.Server/Domain/World/TrapsService.cs -> Feature/AbilityDefinition | 2
 SWLOR.Game.Server/Native/AttackRollAccuracy.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/AttackRollCritical.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/AttackRollDefense.cs -> Feature.UsePerkFeat | 1

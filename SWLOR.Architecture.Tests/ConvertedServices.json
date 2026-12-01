@@ -121,7 +121,7 @@
     { "name": "Recast", "domain": "Combat" },
     { "name": "Resistance", "domain": "Combat" },
     { "name": "ResourceRestoredEffects", "domain": "Combat" },
-    { "name": "ReviveHistory", "domain": "Abilities" },
+    { "name": "ReviveHistory", "domain": "Combat" },
     { "name": "RoleplayXPDetection", "domain": "Character" },
     { "name": "Scavenge", "domain": "Crafting", "extras": [ { "class": "ScavengeSessions" } ] },
     { "name": "ServerTask", "domain": "Gameplay" },

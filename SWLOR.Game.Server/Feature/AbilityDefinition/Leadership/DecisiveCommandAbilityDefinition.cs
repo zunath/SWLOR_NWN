@@ -43,7 +43,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
                     Spell.DecisiveCommand1,
                     5f,
                     AbilityTargetingFlags.HelpsAllies | AbilityTargetingFlags.OriginOnSelf,
-                    LeadershipAbilityEffects.ApplyLeadershipCommandRadiusBonus)
+                    LeadershipCommandScaling.ApplyLeadershipCommandRadiusBonus)
                 .IsCastedAbility()
                 .BreaksStealth()
                 .RequirementStamina(CapstoneAbility.StaminaCost);
@@ -51,7 +51,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
 
         private static void DecisiveCommand1ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var radius = LeadershipAbilityEffects.GetLeadershipCommandRadius(activator);
+            var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
             var affected = new List<uint>();
 
             foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, target, true, radius))

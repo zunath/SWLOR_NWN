@@ -2,7 +2,7 @@ using System;
 using SWLOR.Game.Server.Native;
 using NWNXLib = NWN.Native.API.NWNXLib;
 
-namespace SWLOR.Game.Server.Feature.AbilityDefinition
+namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// Clears a struck creature's actions. A player who was attacking goes back to attacking the

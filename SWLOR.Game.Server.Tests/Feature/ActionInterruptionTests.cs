@@ -24,7 +24,7 @@ public class ActionInterruptionTests
             directory = directory.Parent;
         directory.Should().NotBeNull();
         var source = File.ReadAllText(Path.Combine(directory!.FullName,
-            "SWLOR.Game.Server", "Feature", "AbilityDefinition", "ActionInterruption.cs"));
+            "SWLOR.Game.Server", "Domain", "Combat", "ActionInterruption.cs"));
         var methods = string.Concat(CSharpSyntaxTree.ParseText(source).GetRoot()
             .DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Select(method => method.ToFullString()));

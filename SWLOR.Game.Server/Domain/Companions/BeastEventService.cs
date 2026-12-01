@@ -259,7 +259,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// </summary>
         protected virtual void RecordBeastDeath(uint master, string beastId, uint killer)
         {
-            Feature.AbilityDefinition.ReviveRules.RecordBeastDeath(master, beastId, killer);
+            Domain.Combat.ReviveRules.RecordBeastDeath(master, beastId, killer);
         }
 
         /// <summary>Restores the stamina and focus of the beasts. The original call into <c>Stat</c>.</summary>

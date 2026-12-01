@@ -24,9 +24,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private const float FloodCellMeters = 0.5f;
         private const float FloodMaxRise = 0.4f;
         // A few random spawn points sit where the walk rules hem them in although the ground goes on (a map corner, the
-        // edge of a camp's No Spawn Zone); a creature spawned there shuffles between a few points. Waypoint walkers,
-        // which builders place to roam, get no allowance.
-        private const float WalkLimitedAllowance = 0.001f;
+        // edge of a camp's No Spawn Zone, a narrow Deep Mountains ledge inside a leashed walker's 15 m home radius); a
+        // creature spawned there shuffles between a few points. The worst area, viscaradeepmount, has 9 of 7,865.
+        // Waypoint walkers, which builders place to roam, get no allowance.
+        private const float WalkLimitedAllowance = 0.002f;
 
         /// <summary>
         /// Random walks head for nearby walk points (<see cref="RandomWalkDestination"/>) instead of the engine's random
@@ -48,10 +49,15 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var walkerTables = tables.Where(t => t.Value.Spawns.Any(s => s.AIFlags.HasFlag(AIFlag.RandomWalk)))
                 .Select(t => t.Key).ToHashSet();
             ctx.Assert(walkerTables.Count > 20, $"spawn tables with random walkers were found ({walkerTables.Count})");
+            // Walkers that return home only walk to points inside their leash around where they spawned. A table that
+            // mixes leashed and free walkers is checked with the leash, the stricter of the two.
+            var leashedTables = tables.Where(t => t.Value.Spawns.Any(s =>
+                    s.AIFlags.HasFlag(AIFlag.RandomWalk) && s.AIFlags.HasFlag(AIFlag.ReturnHome)))
+                .Select(t => t.Key).ToHashSet();
 
-            // Starts per area: (position, label).
-            var starts = new Dictionary<string, List<(Vector3 Position, string Label)>>();
-            var randomAreas = new HashSet<string>();
+            // Starts per area: (position, label, leashed).
+            var starts = new Dictionary<string, List<(Vector3 Position, string Label, bool Leashed)>>();
+            var randomAreas = new Dictionary<string, bool>();
             foreach (var detail in details)
             {
                 T Get<T>(string name) => (T)detail.GetType().GetProperty(name)!.GetValue(detail)!;
@@ -60,23 +66,24 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     continue;
 
                 var resref = GetResRef(Get<uint>("Area"));
+                var leashed = leashedTables.Contains(tableId);
                 if (Get<bool>("UseRandomSpawnLocation"))
                 {
-                    randomAreas.Add(resref);
+                    randomAreas[resref] = randomAreas.GetValueOrDefault(resref) || leashed;
                     continue;
                 }
 
                 if (!starts.TryGetValue(resref, out var list))
-                    starts[resref] = list = new List<(Vector3, string)>();
-                list.Add((new Vector3(Get<float>("X"), Get<float>("Y"), Get<float>("Z")), $"waypoint {tableId}"));
+                    starts[resref] = list = new List<(Vector3, string, bool)>();
+                list.Add((new Vector3(Get<float>("X"), Get<float>("Y"), Get<float>("Z")), $"waypoint {tableId}", leashed));
             }
 
-            foreach (var resref in randomAreas)
+            foreach (var (resref, leashed) in randomAreas)
             {
                 if (!starts.TryGetValue(resref, out var list))
-                    starts[resref] = list = new List<(Vector3, string)>();
+                    starts[resref] = list = new List<(Vector3, string, bool)>();
                 if (baked.TryGetValue(resref, out var points))
-                    list.AddRange(points.Select(p => (p, "random point")));
+                    list.AddRange(points.Select(p => (p, "random point", leashed)));
             }
 
             var failures = new List<string>();
@@ -91,12 +98,16 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var area = areasByResref[resref];
                 var stuck = new List<(string Line, Vector3 Position)>();
                 var openGround = new Dictionary<(int, int), int>();
-                foreach (var (position, label) in list)
+                foreach (var (position, label, leashed) in list)
                 {
                     checkedStarts++;
                     // Walkers may wander inside the No Spawn Zones they start in (camps spawned from waypoints).
                     var zones = label == "random point" ? 0UL : Walkmesh.GetNoSpawnZonesAt(area, position);
-                    bool IsWalkPoint(int x, int y, out Vector3 point) => Walkmesh.TryGetWalkPoint(area, x, y, zones, out point);
+                    // A walker that returns home has its spawn position as home and skips walk points outside its leash,
+                    // as Walkmesh.ActionRandomWalkInBounds does.
+                    bool IsWalkPoint(int x, int y, out Vector3 point) =>
+                        Walkmesh.TryGetWalkPoint(area, x, y, zones, out point) &&
+                        (!leashed || Vector3.Distance(point, position) <= AI.ReturnHomeRadius);
 
                     // A walker wanders from the walk point it stands on, or first walks to one near it.
                     var first = position;
@@ -107,7 +118,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         continue;
                     }
 
-                    var size = WanderRange(IsWalkPoint, first, zones == 0 ? openGround : new Dictionary<(int, int), int>());
+                    // The shared cache holds free walkers on open ground only: a leash depends on each walker's home.
+                    var size = WanderRange(IsWalkPoint, first,
+                        zones == 0 && !leashed ? openGround : new Dictionary<(int, int), int>());
                     if (size < MinimumWanderPoints)
                         stuck.Add(($"{label} ({position.X:0},{position.Y:0}) wanders between {size} walk point(s)", position));
 
@@ -127,7 +140,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         regressions.Add(line);
                 }
 
-                ctx.Log($"{resref}: {list.Count - randomCount} waypoint starts, {randomCount} random-point starts, " +
+                ctx.Log($"{resref}: {list.Count - randomCount} waypoint starts, {randomCount} random-point starts " +
+                        $"({list.Count(l => l.Leashed)} leashed), " +
                         $"{stuck.Count} cannot wander, {regressions.Count} of them because of the walk rules");
                 var limitedWaypoints = regressions.Count(line => line.StartsWith("waypoint"));
                 if (limitedWaypoints > 0 || regressions.Count - limitedWaypoints > randomCount * WalkLimitedAllowance)

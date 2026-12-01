@@ -5,7 +5,7 @@ using System.Runtime.Loader;
 using SWLOR.Game.NativeHooks;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Extension;
-using SWLOR.Game.Server.NativeSinks;
+using SWLOR.Game.Contracts;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API;
 
@@ -18,6 +18,10 @@ namespace SWLOR.Game.Server.Core
 
         // Set only on the host entry (BootstrapHosted); null on the native entry, whose steps then run exactly as before.
         private HostedBoot _hostedBoot;
+
+        // The sinks BindNativeSinks bound to the native hooks, and the binding that bound them; null before that step.
+        private NativeSinkSet _boundSinks;
+        private INativeSinkBinding _sinkBinding;
 
         // The instances the engine-test assembly's instance handlers run on, built by LoadEngineTestAssembly with the content
         // factory; empty when engine tests are off.
@@ -75,10 +79,22 @@ namespace SWLOR.Game.Server.Core
         }
 
         /// <summary>Boots the game build the host loaded as a generation: <see cref="HostedSteps"/>, with what the host hands it.</summary>
-        public void BootstrapHosted(HostedBoot boot)
+        /// <returns>The sinks the boot bound to the host's native hooks, which the caller unbinds when it lets the build go.</returns>
+        public NativeSinkSet BootstrapHosted(HostedBoot boot)
         {
             _hostedBoot = boot ?? throw new ArgumentNullException(nameof(boot));
-            Run(HostedSteps);
+            try
+            {
+                Run(HostedSteps);
+            }
+            catch
+            {
+                // A boot that failed after the binding step leaves no hook forwarding to this build.
+                UnbindNativeSinks();
+                throw;
+            }
+
+            return _boundSinks;
         }
 
         /// <summary>
@@ -286,6 +302,7 @@ namespace SWLOR.Game.Server.Core
             {
                 new BootstrapStep(nameof(InitializeSWLORSystems), InitializeSWLORSystems),
                 new BootstrapStep(nameof(BuildServiceContainer), BuildServiceContainer),
+                new BootstrapStep(nameof(BindNativeSinks), BindNativeSinks),
                 new BootstrapStep(nameof(RegisterEventHandlers), RegisterEventHandlers),
                 new BootstrapStep(nameof(LoadEngineTestAssembly), LoadEngineTestAssembly),
                 new BootstrapStep(nameof(LoadScripts), LoadScripts)
@@ -312,14 +329,12 @@ namespace SWLOR.Game.Server.Core
         }
 
         /// <summary>
-        /// Registers the NWNX callbacks and binds this build's sinks to the native hooks, which stay uninstalled until
-        /// their handlers enable them as before. The host entry binds the sinks when it activates the generation instead
-        /// (<see cref="GameGeneration"/>); both entries run the same trampolines (<c>SWLOR.Game.NativeHooks</c>).
+        /// Registers the NWNX callbacks. The sinks are bound to the native hooks later, in <see cref="BindNativeSinks"/>,
+        /// once the container has built them.
         /// </summary>
         private void RegisterNativeHandlers()
         {
             ServerManager.NativeInterop.RegisterHandlers();
-            new NativeHookTable().Bind(NativeSinkFactory.Create());
         }
 
         private void InitializeSWLORSystems()
@@ -345,6 +360,31 @@ namespace SWLOR.Game.Server.Core
                 ? CompositionRoot.Build(_container)
                 : CompositionRoot.Build(_container, _hostedBoot.RedisConnection, _hostedBoot.HookControl);
             Console.WriteLine($"Service container built ({registrations} registrations).");
+        }
+
+        /// <summary>
+        /// Binds the container's <see cref="NativeSinkSet"/> to the native hooks, on both entries: the native entry through
+        /// the process's own hook table, the host entry through the <see cref="INativeSinkBinding"/> the host handed in
+        /// <see cref="HostedBoot"/>. It runs right after <see cref="BuildServiceContainer"/> and before
+        /// <see cref="RegisterEventHandlers"/>, so the sinks are bound before any handler can run and enable a hook; the
+        /// hooks stay uninstalled until those handlers enable them, as before. The set is unbound by the host entry's
+        /// <see cref="GameGeneration"/> when it lets the build go.
+        /// </summary>
+        private void BindNativeSinks()
+        {
+            var sinks = _container.Resolve<NativeSinkSet>();
+            var binding = _hostedBoot?.SinkBinding ?? new NativeHookTable();
+            binding.Bind(sinks);
+            _sinkBinding = binding;
+            _boundSinks = sinks;
+        }
+
+        private void UnbindNativeSinks()
+        {
+            if (_sinkBinding != null && _boundSinks != null)
+                _sinkBinding.Unbind(_boundSinks);
+            _sinkBinding = null;
+            _boundSinks = null;
         }
 
         private void RegisterEventHandlers()

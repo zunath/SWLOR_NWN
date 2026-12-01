@@ -98,8 +98,6 @@ SWLOR.Game.Server.Domain.Abilities.ForceControlCooldownsService._forceMendCooldo
 SWLOR.Game.Server.Domain.Abilities.ForceControlCooldownsService._harmonicRestorationCooldowns
 SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._analysisObservers
 SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._witnesses
-SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._deathAt
-SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._lastMidFightReviveAt
 SWLOR.Game.Server.Domain.Administration.DMPresenceService._windowTargets
 SWLOR.Game.Server.Domain.Character.PlayerIntroductionService._inbox
 SWLOR.Game.Server.Domain.Character.PlayerNameOverrideService.AfkPlayers
@@ -124,6 +122,8 @@ SWLOR.Game.Server.Domain.Combat.EnmityService._proximityEnmityAmounts
 SWLOR.Game.Server.Domain.Combat.OrdinaryAttackTraitsService._states
 SWLOR.Game.Server.Domain.Combat.PowerGloveEquipmentService._pairs
 SWLOR.Game.Server.Domain.Combat.PvpCombatService._states
+SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._deathAt
+SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._lastMidFightReviveAt
 SWLOR.Game.Server.Domain.Combat.StealthService._lastTimedExitGeneration
 SWLOR.Game.Server.Domain.Combat.TwinPistolEquipmentService._pairs
 SWLOR.Game.Server.Domain.Quests.QuestEncounterService._activeCreaturesByEncounterId

@@ -1,5 +1,4 @@
 using SWLOR.Game.Server.Domain.Abilities;
-using SWLOR.Game.Server.Domain.Combat;
 
 namespace SWLOR.Game.Server.Composition
 {

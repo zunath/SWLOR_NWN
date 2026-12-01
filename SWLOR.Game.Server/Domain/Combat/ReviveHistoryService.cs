@@ -6,7 +6,7 @@ namespace SWLOR.Game.Server.Domain.Combat;
 
 /// <summary>
 /// When players and beasts died and when a player was last revived mid-fight. The dictionaries that used to be static
-/// in <c>Domain.Combat.ReviveRules</c> are this instance's own; the rules that read them stay in that
+/// in <c>ReviveRules</c> are this instance's own; the rules that read them stay in that
 /// class, which passes the time in.
 /// </summary>
 public class ReviveHistoryService : IReviveHistoryService

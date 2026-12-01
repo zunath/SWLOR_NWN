@@ -195,7 +195,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         protected virtual void ClearQueuedAbility(uint player) => Feature.UsePerkFeat.ClearQueuedAbility(player);
 
         protected virtual void RecordPlayerDeath(uint deceased, uint killer) =>
-            Domain.Combat.ReviveRules.RecordPlayerDeath(deceased, killer);
+            ReviveRules.RecordPlayerDeath(deceased, killer);
 
         protected virtual void ClearStatusEffectsOnDeath(uint player) => _statusEffect.ClearStatusEffectsOnDeath(player);
 

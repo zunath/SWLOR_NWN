@@ -5,6 +5,7 @@ using SWLOR.Game.Server.Domain.Crafting.Minigame.Gathering;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Prospecting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Search;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -43,7 +44,7 @@ public class GatheringStyleTests
         GatheringStyles.StatsOf(style).ToDictionary(pair => pair.Key, pair => pair.Value);
 
     private static StatusEffectBase NewStatusEffect(GatheringStyle style) =>
-        (StatusEffectBase)Activator.CreateInstance(GatheringStyles.StatusEffectOf(style));
+        (StatusEffectBase)Activator.CreateInstance(StatusEffectKeyAnswers.Resolve(GatheringStyles.StatusEffectKeyOf(style)));
 
     // The styles and their stats.
 
@@ -166,16 +167,16 @@ public class GatheringStyleTests
         GatheringStyles.PerkOf(GatheringStyle.StripMining).Should().Be(PerkType.StripMiningStyle);
         GatheringStyles.PerkOf(GatheringStyle.CarefulHands).Should().Be(PerkType.CarefulHandsStyle);
         GatheringStyles.PerkOf(GatheringStyle.None).Should().Be(PerkType.Invalid);
-        GatheringStyles.StatusEffectOf(GatheringStyle.StripMining).Should().Be(typeof(StripMiningStatusEffect));
-        GatheringStyles.StatusEffectOf(GatheringStyle.CarefulHands).Should().Be(typeof(CarefulHandsStatusEffect));
-        GatheringStyles.StatusEffectOf(GatheringStyle.None).Should().BeNull();
+        GatheringStyles.StatusEffectKeyOf(GatheringStyle.StripMining).Should().Be(StatusEffectKey.StripMining);
+        GatheringStyles.StatusEffectKeyOf(GatheringStyle.CarefulHands).Should().Be(StatusEffectKey.CarefulHands);
+        GatheringStyles.StatusEffectKeyOf(GatheringStyle.None).Should().Be(StatusEffectKey.Invalid);
     }
 
     [Test]
     public void NoTwoStylesShareAPerkOrAStatusEffect()
     {
         GatheringStyles.All.Select(GatheringStyles.PerkOf).Should().OnlyHaveUniqueItems();
-        GatheringStyles.All.Select(GatheringStyles.StatusEffectOf).Should().OnlyHaveUniqueItems();
+        GatheringStyles.All.Select(GatheringStyles.StatusEffectKeyOf).Should().OnlyHaveUniqueItems();
     }
 
     [Test]

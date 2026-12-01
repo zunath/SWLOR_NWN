@@ -1,3 +1,4 @@
+#nullable enable
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
@@ -29,11 +30,15 @@ public class ResourceRestoredEffectsServiceTests
         _statReader = ScriptedProxy.Create<IStatService>(out _statCalls);
         _statCalls.On(nameof(IStatService.GetStatAdjustment), args => _stats.GetValueOrDefault(((uint)args[0]!, (StatType)args[1]!)));
         var statusEffect = ScriptedProxy.Create<IStatusEffectApplicationService>(out _statusCalls);
+        _statusCalls.ScriptFactory();
         _statusCalls.On(nameof(IStatusEffectApplicationService.ApplyStatusEffect), _ => true);
         _service = new ResourceRestoredEffectsService(statusEffect);
     }
 
     private void Stat(StatType stat, int value) => _stats[(Creature, stat)] = value;
+
+    private List<(string Member, object?[] Arguments)> Applied =>
+        _statusCalls.Calls.Where(call => call.Member == nameof(IStatusEffectApplicationService.ApplyStatusEffect)).ToList();
 
     [Test]
     public void TheRidersNeedAValueAndADuration()
@@ -46,7 +51,7 @@ public class ResourceRestoredEffectsServiceTests
         _service.ApplyFPRestoredEffects(Creature, _statReader);
         _service.ApplyStaminaRestoredEffects(Creature, _statReader);
 
-        _statusCalls.Calls.Should().BeEmpty("each rider lacks either its value or its duration");
+        Applied.Should().BeEmpty("each rider lacks either its value or its duration");
     }
 
     [Test]
@@ -57,7 +62,7 @@ public class ResourceRestoredEffectsServiceTests
 
         _service.ApplyFPRestoredEffects(Creature, _statReader);
 
-        var call = _statusCalls.Calls.Should().ContainSingle().Which;
+        var call = Applied.Should().ContainSingle().Which;
         call.Arguments[0].Should().Be(Creature);
         call.Arguments[1].Should().Be(Creature);
         call.Arguments[2].Should().BeOfType<ForceLensForceAttackStatusEffect>();
@@ -74,7 +79,7 @@ public class ResourceRestoredEffectsServiceTests
 
         _service.ApplyStaminaRestoredEffects(Creature, _statReader);
 
-        var call = _statusCalls.Calls.Should().ContainSingle().Which;
+        var call = Applied.Should().ContainSingle().Which;
         call.Arguments[0].Should().Be(Creature);
         call.Arguments[2].Should().BeOfType<ForceLensAttackStatusEffect>("a negative value is still a value");
         call.Arguments[3].Should().Be(3f);
@@ -91,6 +96,6 @@ public class ResourceRestoredEffectsServiceTests
 
         listener.ApplyFPRestoredEffects(Creature, _statReader);
 
-        _statusCalls.Calls.Should().ContainSingle();
+        Applied.Should().ContainSingle();
     }
 }

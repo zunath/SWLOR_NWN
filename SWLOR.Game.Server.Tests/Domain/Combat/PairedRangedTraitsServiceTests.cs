@@ -451,7 +451,7 @@ public class PairedRangedTraitsServiceTests
         public bool DualWield;
 
         public TestTraits(ITwinPistolMasteryService mastery, AbilityImpactStore store)
-            : base(mastery, store, FacadeForwarder.For<IStatService>(), FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<IStatusEffectDurationService>(), FacadeForwarder.For<ICombatQueriesService>(), FacadeForwarder.For<ICombatResourcesService>())
+            : base(mastery, store, FacadeForwarder.For<IStatService>(), FacadeForwarder.For<IStatusEffectService>(), StatusEffectStandIns.Factory(), FacadeForwarder.For<IStatusEffectDurationService>(), FacadeForwarder.For<ICombatQueriesService>(), FacadeForwarder.For<ICombatResourcesService>())
         {
             Store = store;
         }
@@ -481,12 +481,12 @@ public class PairedRangedTraitsServiceTests
 
         protected override bool HasDualWield(uint actor) => DualWield;
 
-        protected override T GetStatusEffect<T>(uint actor) => _effects.GetValueOrDefault(typeof(T)) as T;
+        protected override IStatusEffect GetStatusEffect(uint actor, Type statusEffectType) => _effects.GetValueOrDefault(statusEffectType)!;
 
-        protected override void RemoveStatusEffect<T>(uint actor)
+        protected override void RemoveStatusEffect(uint actor, Type statusEffectType)
         {
-            Removed.Add(typeof(T));
-            _effects.Remove(typeof(T));
+            Removed.Add(statusEffectType);
+            _effects.Remove(statusEffectType);
         }
 
         protected override void RefreshStatusEffectDuration(uint actor, Type statusEffectType, float seconds) =>

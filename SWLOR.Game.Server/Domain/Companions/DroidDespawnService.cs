@@ -13,8 +13,8 @@ namespace SWLOR.Game.Server.Domain.Companions
 {
     /// <summary>
     /// Despawning a droid: when its owner leaves the server, enters space or removes it from the party, and when it dies. The
-    /// stay-part <see cref="DroidService"/> keeps the controller data, the personality table, the returned-item pass and the saved
-    /// item snapshot, which are reached through <see cref="IDroidService"/>.
+    /// stay-part <see cref="DroidService"/> keeps the controller data and the personality table, which are reached through
+    /// <see cref="IDroidService"/>; the returned-item pass and the saved item snapshot are on <see cref="IDroidInventoryService"/>.
     /// </summary>
     public class DroidDespawnService : IDroidDespawnService
     {
@@ -22,17 +22,20 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IRecastService _recast;
         private readonly IGuiService _gui;
         private readonly IDroidService _droid;
+        private readonly IDroidInventoryService _inventory;
 
         public DroidDespawnService(
             ICompanionControlService companionControl,
             IRecastService recast,
             IGuiService gui,
-            IDroidService droid)
+            IDroidService droid,
+            IDroidInventoryService inventory)
         {
             _companionControl = companionControl;
             _recast = recast;
             _gui = gui;
             _droid = droid;
+            _inventory = inventory;
         }
 
         /// <summary>
@@ -73,8 +76,8 @@ namespace SWLOR.Game.Server.Domain.Companions
             });
 
             _companionControl.Clear(droid);
-            _droid.ReturnRejectedItems(droid, player);
-            _droid.SaveItemSnapshot(droid);
+            _inventory.ReturnRejectedItems(droid, player);
+            _inventory.SaveItemSnapshot(droid);
             DestroyObject(droid, 0.1f);
             ClearTemporaryData(player, droid);
 
@@ -105,8 +108,8 @@ namespace SWLOR.Game.Server.Domain.Companions
         {
             var droid = OBJECT_SELF;
             var player = GetMaster(droid);
-            _droid.ReturnRejectedItems(droid, player);
-            _droid.SaveItemSnapshot(droid);
+            _inventory.ReturnRejectedItems(droid, player);
+            _inventory.SaveItemSnapshot(droid);
             _companionControl.Clear(droid);
             ExecuteScript("x2_hen_death", droid);
 

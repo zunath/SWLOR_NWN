@@ -87,9 +87,9 @@ namespace SWLOR.Game.Server.Domain.Combat
                     var bonus = _stat.GetStatAdjustment(activator, StatType.KatarVenomCurrentSecondStrikeDamageBonus);
                     _triggeredDamage.ApplyTriggeredDamage(activator, target, bonus, damageType);
 
-                    if (_statusEffect.HasStatusEffect(target, typeof(PoisonStatusEffect)))
+                    if (_statusEffect.HasStatusEffect(target, _statusEffect.GetStatusEffectType(StatusEffectKey.Poison)))
                     {
-                        _statusEffectApplication.ApplyStatusEffect(activator, target, typeof(BleedStatusEffect), 30f, damageType);
+                        _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Bleed), 30f, damageType);
                     }
                     break;
                 case SkillType.Pistol when ability.IsSingleTargetAbility:
@@ -129,7 +129,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (ability == null ||
                 !ability.IsHostileAbility ||
                 !GetIsObjectValid(target) ||
-                !_statusEffect.HasStatusEffect(target, typeof(FoggyMindStatusEffect)))
+                !_statusEffect.HasStatusEffect(target, _statusEffect.GetStatusEffectType(StatusEffectKey.FoggyMind)))
             {
                 return;
             }
@@ -201,7 +201,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 activator,
                 target,
-                new FragmentationStatusEffect(damage, pulse),
+                _statusEffectApplication.CreateFragmentation(damage, pulse),
                 duration,
                 damageType);
         }
@@ -309,7 +309,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var applied = _statusEffectApplication.ApplyStatusEffect(
                 activator,
                 target,
-                new SaturationTossStatusEffect(damage, pulse),
+                _statusEffectApplication.CreateSaturationToss(damage, pulse),
                 duration,
                 CombatDamageType.Fire);
             if (!applied)
@@ -325,7 +325,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         private void ApplyBleedingTargetAbilityBleedRefresh(uint attacker, uint defender, SkillType skillType)
         {
-            if (!_statusEffect.HasStatusEffect(defender, typeof(BleedStatusEffect), attacker))
+            if (!_statusEffect.HasStatusEffect(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Bleed), attacker))
                 return;
 
             // Flurry Bleed and Ricochet Toss both declare the Throwing selector, so the
@@ -339,7 +339,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (extensionSeconds <= 0)
                 return;
 
-            _statusEffectDuration.ExtendStatusEffectDuration(defender, typeof(BleedStatusEffect), attacker, extensionSeconds);
+            _statusEffectDuration.ExtendStatusEffectDuration(defender, _statusEffect.GetStatusEffectType(StatusEffectKey.Bleed), attacker, extensionSeconds);
         }
 
         private void ApplyBleedingTargetAbilityBleedSpread(
@@ -370,7 +370,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                          maximumTargets,
                          defender))
             {
-                _statusEffectApplication.ApplyStatusEffect(attacker, nearby, typeof(BleedStatusEffect), duration, damageType);
+                _statusEffectApplication.ApplyStatusEffect(attacker, nearby, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Bleed), duration, damageType);
             }
         }
 
@@ -414,7 +414,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _statusEffectApplication.ApplyStatusEffect(
                     activator,
                     target,
-                    typeof(ExposedStatusEffect),
+                    _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Exposed),
                     exposedDuration,
                     CombatDamageType.Physical);
                 return;

@@ -51,6 +51,10 @@ public class CombatResourcesServiceTests
     private ScriptedProxy _recorderCalls = null!;
     private ScriptedProxy _queryCalls = null!;
 
+    // The creators the service calls are recorded too; these are the calls that apply an effect.
+    private IEnumerable<(string Member, object?[] Arguments)> StatusApplications =>
+        _statusCalls.Calls.Where(call => call.Member == nameof(IStatusEffectApplicationService.ApplyStatusEffect));
+
     [SetUp]
     public void SetUp()
     {
@@ -97,6 +101,7 @@ public class CombatResourcesServiceTests
             .On(nameof(IStatService.GetMaxStamina), _ => _maxStamina)
             .On(nameof(IStatService.GetCurrentStamina), _ => _currentStamina);
         var statusEffect = ScriptedProxy.Create<IStatusEffectApplicationService>(out _statusCalls);
+        _statusCalls.ScriptFactory();
         _statusCalls.On(nameof(IStatusEffectApplicationService.ApplyStatusEffect), _ => true);
         var recorder = ScriptedProxy.Create<ICombatRecorderService>(out _recorderCalls);
         _recorderCalls
@@ -410,7 +415,7 @@ public class CombatResourcesServiceTests
         _service.ApplyAbilityStaminaCostFPRestore(Creature, StaminaAbility(), 12);
 
         StatCalls(nameof(IStatService.RestoreFP)).Single().Arguments[1].Should().Be(6);
-        var status = _statusCalls.Calls.Single();
+        var status = StatusApplications.Single();
         status.Arguments[2].Should().BeOfType<EnergizedFormsHasteStatusEffect>();
         status.Arguments[3].Should().Be(6f);
 
@@ -550,8 +555,8 @@ public class CombatResourcesServiceTests
         _service.ApplyAbilityRestoredFPEffects(Creature);
         _service.ApplyAbilityRestoredBothResourcesEffects(Creature);
 
-        _statusCalls.Calls.Select(call => call.Arguments[2]!.GetType()).Should().Equal(typeof(EnergizedFormsHasteStatusEffect));
-        _statusCalls.Calls.Select(call => call.Arguments[3]).Should().Equal(4f);
+        StatusApplications.Select(call => call.Arguments[2]!.GetType()).Should().Equal(typeof(EnergizedFormsHasteStatusEffect));
+        StatusApplications.Select(call => call.Arguments[3]).Should().Equal(4f);
         _temporaryCalls.Should().Equal(
             $"Replace {Creature} {StatType.AttackDelayReductionPercent} 10 8 {StatType.AbilityRestoredBothResourcesHastePercentAdjustment}");
     }

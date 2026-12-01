@@ -79,6 +79,7 @@ public abstract class CombatModifierTestBase
         // One scripted status service for the fixture, so the melee chain's status (which goes through the StatusEffect
         // facade) and the part see the same statuses; its answers read this fixture's fields.
         _statusEffect = ScriptedProxy.Create<IStatusEffectService>(out var statusCalls);
+        statusCalls.ScriptKeys();
         statusCalls
             .On(nameof(IStatusEffectService.HasStatusEffect), args => args[1] switch
             {
@@ -96,6 +97,7 @@ public abstract class CombatModifierTestBase
                 return null;
             });
         _statusApplication = ScriptedProxy.Create<IStatusEffectApplicationService>(out var statusApplicationCalls);
+        statusApplicationCalls.ScriptFactory();
         statusApplicationCalls.On(nameof(IStatusEffectApplicationService.ApplyStatusEffect), args =>
             {
                 var type = args[2] as Type ?? args[2]!.GetType();

@@ -184,8 +184,8 @@ public class GeneratedWeaponPerkBehaviorTests
         combat.Should().Contain("High Noon +{adjustment}% critical damage");
         combat.Should().Contain("Next ranged ability +{currentTotal}% Critical Rate");
         combat.Should().Contain("Attack +{criticalRate}% Critical Rate");
-        combat.Should().Contain("new CriticalRateStackTrackerStatusEffect(");
-        combat.Should().Contain("new AttackCycleTrackerStatusEffect(");
+        combat.Should().Contain("_statusEffectApplication.CreateCriticalRateStackTracker(");
+        combat.Should().Contain("_statusEffectApplication.CreateAttackCycleTracker(");
         combat.Should().NotContain("new DeadeyeReloadStatusEffect(");
         combat.Should().NotContain("new LuckyChamberStatusEffect(");
         combat.Should().Contain("ConsumePersistentNextSkillAbilityCriticalRateBonus");
@@ -209,7 +209,7 @@ public class GeneratedWeaponPerkBehaviorTests
         resolveAttackRoll.Should().Contain("StoreQueuedWeaponAbilityCriticalRateBonus(");
         var ability = AbilitySource.Read();
         ability.Should().Contain("ConsumeQueuedWeaponAbilityBonuses(activator, abilitySkillType)");
-        combat.Should().Contain("new DamageDealtAdjustmentStatusEffect(");
+        combat.Should().Contain("_statusEffectApplication.CreateDamageDealtAdjustment(");
         combat.Should().NotContain("new DuelistsDistanceStatusEffect(",
             "shared combat must not couple generic near-target stats to one perk-specific status class");
         var configuredDamageDealtStatus = File.ReadAllText(Path.Combine(
@@ -220,7 +220,7 @@ public class GeneratedWeaponPerkBehaviorTests
             "DamageDealtAdjustmentStatusEffect.cs"));
         configuredDamageDealtStatus.Should().NotContain("Duelist",
             "the reusable damage-dealt status must not inherit any perk identity or metadata");
-        combat.Should().Contain("new LimitedHasteStatusEffect(");
+        combat.Should().Contain("_statusEffectApplication.CreateLimitedHaste(");
         combat.Should().NotContain("new ReloadTempoStatusEffect(");
         combat.Should().NotContain("new SnapRollStatusEffect(");
 
@@ -763,7 +763,7 @@ public class GeneratedWeaponPerkBehaviorTests
         lastWord.Should().Contain("TemporaryAvoidedAttackAbilityUsedRangedDeflectionRefreshDurationSeconds = 30");
 
         var combat = CombatSource.Read();
-        combat.Should().Contain("new RangedDeflectionStatusEffect(deflection, statusEffectIcon)");
+        combat.Should().Contain("_statusEffectApplication.CreateRangedDeflection(deflection, statusEffectIcon)");
         combat.Should().NotContain("new SnapRollStatusEffect(");
         combat.Should().NotContain("ApplyAvoidedAttackAbilityUsedEvasionRefresh");
 
@@ -1178,7 +1178,7 @@ public class GeneratedWeaponPerkBehaviorTests
         var combatSource = CombatSource.Read();
         combatSource.Should().Contain("ApplyAutoAttackHamstringEffect(attacker, defender, skillType, CombatDamageType.Physical)");
         combatSource.Should().Contain("StatType.AutoAttackHamstringSkillType");
-        combatSource.Should().Contain("typeof(HamstringStatusEffect)");
+        combatSource.Should().Contain("_statusEffectApplication.GetStatusEffectType(StatusEffectKey.Hamstring)");
     }
 
     [Test]
@@ -1526,12 +1526,14 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("ApplyCriticalBleedingStatusDurationExtension(attacker, defender)");
         combatSource.Should().Contain("StatType.HighFPAndStaminaAbilityDamagePercentAdjustmentThresholdPercent");
         combatSource.Should().Contain("StatType.HighFPAndStaminaAbilityDamagePercentAdjustment");
-        combatSource.Should().Contain("new HostileAbilityForceAttackStatusEffect(total)");
-        combatSource.Should().Contain("new EnergizedFormsHasteStatusEffect(haste)");
+        combatSource.Should().Contain("_statusEffectApplication.CreateHostileAbilityForceAttack(total)");
+        combatSource.Should().Contain("_statusEffect.CreateEnergizedFormsHaste(haste)");
         // The riders of any FP or Stamina restore left the resources part for their own service with the stat split.
         var restoredEffectsSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Combat", "ResourceRestoredEffectsService.cs"));
-        restoredEffectsSource.Should().Contain("new ForceLensForceAttackStatusEffect(forceAttack)");
-        restoredEffectsSource.Should().Contain("new ForceLensAttackStatusEffect(attack)");
+        restoredEffectsSource.Should().Contain("_statusEffect.CreateForceLensForceAttack(forceAttack)");
+        restoredEffectsSource.Should().NotContain("new ForceLensForceAttackStatusEffect(");
+        restoredEffectsSource.Should().Contain("_statusEffect.CreateForceLensAttack(attack)");
+        restoredEffectsSource.Should().NotContain("new ForceLensAttackStatusEffect(");
         combatSource.Should().NotContain("SaberstaffConduitForceLens",
             "shared resource restoration must remain stat-driven rather than checking a specific perk identity");
         restoredEffectsSource.Should().NotContain("SaberstaffConduitForceLens",
@@ -1548,7 +1550,7 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("ApplySameTargetPressureDamageEffects(attacker, defender, skillType)");
         combatSource.Should().Contain("GetSameTargetPressureWeaponAbilityDamageBonus");
         combatSource.Should().Contain("ConsumeSameTargetPressureWeaponAbilityDamageBonus");
-        combatSource.Should().Contain("typeof(SpottersRhythmStatusEffect)");
+        combatSource.Should().Contain("StatusEffectKey.SpottersRhythm");
         var consumePressureIndex = abilitySource.IndexOf("ConsumeSameTargetPressureWeaponAbilityDamageBonus", StringComparison.Ordinal);
         var applyDamageDealtIndex = abilitySource.IndexOf("ApplyDamageDealtEffects(", StringComparison.Ordinal);
         consumePressureIndex.Should().BeGreaterThanOrEqualTo(0);
@@ -1580,7 +1582,7 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("StatType.WardAbilityDefensePercentAdjustment");
         combatSource.Should().Contain("StatType.WardTargetPhysicalDefensePercentAdjustment");
         combatSource.Should().Contain("ApplyForceDamageTakenEffects(defender)");
-        combatSource.Should().Contain("new ForceWardingStatusEffect(forceDefense)");
+        combatSource.Should().Contain("_statusEffectApplication.CreateForceWarding(forceDefense)");
         combatSource.Should().Contain("StatType.GuardedHitPulseDMG");
         combatSource.Should().NotContain("GuardRetaliationDMGBonusSkillType");
         combatSource.Should().Contain("AbilityMatchesPerkCategoryStat(");
@@ -1731,7 +1733,7 @@ public class GeneratedWeaponPerkBehaviorTests
         statusEffectSource.Should().Contain("NotifyStatusApplied(source, creature, statusEffect.Categories)");
         usePerkFeatSource.Should().Contain("public static bool InterruptAbilityActivation(uint activator)");
         usePerkFeatSource.Should().Contain("activation.Ability.ChannelInterruptAction?.Invoke(activator)");
-        combatSource.Should().Contain("StatusEffectCategory.Infection => typeof(InfectionStatusEffect)");
+        combatSource.Should().Contain("StatusEffectCategory.Infection => StatusEffectKey.Infection");
         abilitySource.Should().Contain("beforeSuccessfulImpactRiders?.Invoke(target)");
         abilitySource.Should().Contain("ApplySuccessfulAbilityImpactRiders(");
         abilitySource.Should().Contain("beforeSuccessfulImpactRiders");
@@ -1747,7 +1749,7 @@ public class GeneratedWeaponPerkBehaviorTests
         infectionSource.Should().Contain("public int Stacks");
         infectionSource.Should().Contain("DamagePerStack * Math.Max(1, Stacks)");
         infectionSource.Should().Contain("EffectDamage(damageAmount, CombatDamageType.Poison.GetNWScriptDamageType())");
-        combatSource.Should().Contain("typeof(HemorrhageStatusEffect)");
+        combatSource.Should().Contain("StatusEffectKey.Hemorrhage");
         File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "StatusEffectDefinition", "LacerationStatusEffect.cs")).Should().BeFalse();
         File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "StatusEffectDefinition", "RupturedStatusEffect.cs")).Should().BeFalse();
         suppressionSource.Should().Contain("StatusEffectStackType.UnlimitedStacking");

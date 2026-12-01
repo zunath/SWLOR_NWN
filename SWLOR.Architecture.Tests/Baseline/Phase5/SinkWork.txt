@@ -14,11 +14,5 @@
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
 SWLOR.Game.Server.NativeSinks.CombatRecorderEffectHooksSink | 144
-SWLOR.Game.Server.NativeSinks.LegacyItemPropertiesSink | 146
 SWLOR.Game.Server.NativeSinks.OnAIActionAttackObjectSink | 879
-SWLOR.Game.Server.NativeSinks.PlayerListNamePrivacySink | 35
-SWLOR.Game.Server.NativeSinks.PlayerSlotAssignmentSink | 109
-SWLOR.Game.Server.NativeSinks.SavedPlayerInventorySink | 8
-SWLOR.Game.Server.NativeSinks.StaleDriveAfterJumpSink | 75
-SWLOR.Game.Server.NativeSinks.VitalityHitPointsSink | 190
 SWLOR.Game.Server.NativeSinks.WeaponAttackAnimationSink | 100

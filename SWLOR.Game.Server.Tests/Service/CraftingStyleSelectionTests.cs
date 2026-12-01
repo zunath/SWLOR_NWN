@@ -36,16 +36,16 @@ public class CraftingStyleSelectionTests
     public void TheCircuitStylesAreRegisteredWithTheirSkillPerkAndStatusEffect()
     {
         Definitions.Where(definition => definition.Skill == SkillType.Engineering).Should().Equal(
-            new CraftingStyleDefinition(SkillType.Engineering, PerkType.OverclockStyle, typeof(OverclockStatusEffect)),
-            new CraftingStyleDefinition(SkillType.Engineering, PerkType.SafeModeStyle, typeof(SafeModeStatusEffect)));
+            new CraftingStyleDefinition(SkillType.Engineering, PerkType.OverclockStyle, StatusEffectKey.Overclock),
+            new CraftingStyleDefinition(SkillType.Engineering, PerkType.SafeModeStyle, StatusEffectKey.SafeMode));
     }
 
     [Test]
     public void TheSmitheryStylesAreRegisteredWithTheirSkillPerkAndStatusEffect()
     {
         Definitions.Where(definition => definition.Skill == SkillType.Smithery).Should().Equal(
-            new CraftingStyleDefinition(SkillType.Smithery, PerkType.HotForgingStyle, typeof(HotForgingStatusEffect)),
-            new CraftingStyleDefinition(SkillType.Smithery, PerkType.ColdWorkingStyle, typeof(ColdWorkingStatusEffect)));
+            new CraftingStyleDefinition(SkillType.Smithery, PerkType.HotForgingStyle, StatusEffectKey.HotForging),
+            new CraftingStyleDefinition(SkillType.Smithery, PerkType.ColdWorkingStyle, StatusEffectKey.ColdWorking));
         ForgeStyles.Definitions.Should().HaveCount(2);
     }
 
@@ -59,9 +59,9 @@ public class CraftingStyleSelectionTests
         CraftingStyleSelection.Reconcile(player, Definitions, out var active).Should().BeFalse();
 
         active.Should().HaveCount(2, "one style of each skill");
-        active.Should().Contain(definition => definition.StatusEffectType == typeof(ColdWorkingStatusEffect));
-        active.Should().Contain(definition => definition.StatusEffectType == typeof(OverclockStatusEffect));
-        active.Should().NotContain(definition => definition.StatusEffectType == typeof(HotForgingStatusEffect));
+        active.Should().Contain(definition => definition.StatusEffect == StatusEffectKey.ColdWorking);
+        active.Should().Contain(definition => definition.StatusEffect == StatusEffectKey.Overclock);
+        active.Should().NotContain(definition => definition.StatusEffect == StatusEffectKey.HotForging);
     }
 
     [Test]
@@ -146,7 +146,7 @@ public class CraftingStyleSelectionTests
         CraftingStyleSelection.Reconcile(player, Definitions, out var active).Should().BeFalse();
 
         active.Should().ContainSingle("only the selected style comes back, never both")
-            .Which.StatusEffectType.Should().Be(typeof(SafeModeStatusEffect));
+            .Which.StatusEffect.Should().Be(StatusEffectKey.SafeMode);
         CraftingStyleSelection.Selected(player, SkillType.Engineering).Should().Be(PerkType.SafeModeStyle);
     }
 
@@ -314,8 +314,8 @@ public class CraftingStyleSelectionTests
     public void TheGatheringStylesAreRegisteredWithTheirSkillPerkAndStatusEffect()
     {
         Definitions.Where(definition => definition.Skill == SkillType.Gathering).Should().Equal(
-            new CraftingStyleDefinition(SkillType.Gathering, PerkType.StripMiningStyle, typeof(StripMiningStatusEffect)),
-            new CraftingStyleDefinition(SkillType.Gathering, PerkType.CarefulHandsStyle, typeof(CarefulHandsStatusEffect)));
+            new CraftingStyleDefinition(SkillType.Gathering, PerkType.StripMiningStyle, StatusEffectKey.StripMining),
+            new CraftingStyleDefinition(SkillType.Gathering, PerkType.CarefulHandsStyle, StatusEffectKey.CarefulHands));
         Definitions.Should().Contain(GatheringStyles.Definitions, "the Gathering helper's list is the registered one");
     }
 
@@ -323,12 +323,12 @@ public class CraftingStyleSelectionTests
     public void EveryRegisteredStyleHasItsOwnPerkAndItsOwnStatusEffect()
     {
         Definitions.Select(definition => definition.Perk).Should().OnlyHaveUniqueItems();
-        Definitions.Select(definition => definition.StatusEffectType).Should().OnlyHaveUniqueItems();
+        Definitions.Select(definition => definition.StatusEffect).Should().OnlyHaveUniqueItems();
     }
 
-    [TestCase(PerkType.StripMiningStyle, typeof(StripMiningStatusEffect))]
-    [TestCase(PerkType.CarefulHandsStyle, typeof(CarefulHandsStatusEffect))]
-    public void AnOwnedSelectedGatheringStyleIsRestoredAfterARelogOrADeath(PerkType selected, Type effect)
+    [TestCase(PerkType.StripMiningStyle, StatusEffectKey.StripMining)]
+    [TestCase(PerkType.CarefulHandsStyle, StatusEffectKey.CarefulHands)]
+    public void AnOwnedSelectedGatheringStyleIsRestoredAfterARelogOrADeath(PerkType selected, StatusEffectKey effect)
     {
         var player = Record(PerkType.StripMiningStyle, PerkType.CarefulHandsStyle);
         CraftingStyleSelection.Set(player, SkillType.Gathering, selected);
@@ -337,7 +337,7 @@ public class CraftingStyleSelectionTests
         var reloaded = JsonConvert.DeserializeObject<Player>(JsonConvert.SerializeObject(player))!;
 
         CraftingStyleSelection.Reconcile(reloaded, Definitions, out var active).Should().BeFalse();
-        active.Should().ContainSingle("only the selected style comes back, never both").Which.StatusEffectType.Should().Be(effect);
+        active.Should().ContainSingle("only the selected style comes back, never both").Which.StatusEffect.Should().Be(effect);
         CraftingStyleSelection.Selected(reloaded, SkillType.Gathering).Should().Be(selected);
     }
 

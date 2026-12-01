@@ -6,6 +6,7 @@ using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Social;
 using SWLOR.Game.Server.Domain.UI;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.NativeSinks;
 
 namespace SWLOR.Game.Server.Composition
@@ -13,8 +14,11 @@ namespace SWLOR.Game.Server.Composition
     /// <summary>
     /// The native hook sinks the container builds, one per hook file, and the <see cref="NativeSinkSet"/> built from them.
     /// Each sink is registered by its contract interface; the set is a singleton of the container, so every container
-    /// (the server's, the validation build, a reload candidate's) has a set of its own. A sink's constructor only creates
-    /// its own empty state and calls no engine function, so building the set at the container build is safe on any thread.
+    /// (the server's, the validation build, a reload candidate's) has a set of its own. The three sinks that keep state
+    /// take a hook class of <c>Native/</c> (<see cref="VitalityHitPointsHook"/>, <see cref="StaleDriveAfterJumpHook"/>,
+    /// <see cref="PlayerSlotAssignmentHook"/>), registered as itself and built once per container, which holds that state.
+    /// A sink's or a hook class's constructor only creates its own empty state and calls no engine function, so building
+    /// the set at the container build is safe on any thread.
     /// <see cref="ServerBootstrapper"/> binds the set in its <c>BindNativeSinks</c> step (<see cref="INativeSinkBinding"/>), on
     /// the native entry through the process's own hook table and on the host entry through the host's.
     /// </summary>
@@ -23,6 +27,9 @@ namespace SWLOR.Game.Server.Composition
         internal static void Register(IServiceCollection services)
         {
             RegisterHooks(services);
+            services.AddSingleton<PlayerSlotAssignmentHook>();
+            services.AddSingleton<StaleDriveAfterJumpHook>();
+            services.AddSingleton<VitalityHitPointsHook>();
             services.AddSingleton<IChatPortraitSpeakersSink, ChatPortraitSpeakersSink>();
             services.AddSingleton<IClientJsonUtf8GuardSink, ClientJsonUtf8GuardSink>();
             services.AddSingleton<ICombatRecorderEffectHooksSink, CombatRecorderEffectHooksSink>();

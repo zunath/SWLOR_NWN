@@ -449,9 +449,9 @@ public class GatheringPerkLineTests
         GatheringStyles.PerkOf(GatheringStyle.StripMining).Should().Be(PerkType.StripMiningStyle);
         GatheringStyles.PerkOf(GatheringStyle.CarefulHands).Should().Be(PerkType.CarefulHandsStyle);
         GatheringStyles.PerkOf(GatheringStyle.None).Should().Be(PerkType.Invalid);
-        GatheringStyles.StatusEffectOf(GatheringStyle.StripMining).Should().Be(typeof(StripMiningStatusEffect));
-        GatheringStyles.StatusEffectOf(GatheringStyle.CarefulHands).Should().Be(typeof(CarefulHandsStatusEffect));
-        GatheringStyles.StatusEffectOf(GatheringStyle.None).Should().BeNull();
+        GatheringStyles.StatusEffectKeyOf(GatheringStyle.StripMining).Should().Be(StatusEffectKey.StripMining);
+        GatheringStyles.StatusEffectKeyOf(GatheringStyle.CarefulHands).Should().Be(StatusEffectKey.CarefulHands);
+        GatheringStyles.StatusEffectKeyOf(GatheringStyle.None).Should().Be(StatusEffectKey.Invalid);
         GatheringStyles.StatsOf(GatheringStyle.None).Count.Should().Be(0);
     }
 

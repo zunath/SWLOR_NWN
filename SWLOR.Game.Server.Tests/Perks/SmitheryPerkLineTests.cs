@@ -318,7 +318,7 @@ public class SmitheryPerkLineTests
         ForgeStyles.PerkOf(ForgeStyle.HotForging).Should().Be(PerkType.HotForgingStyle);
         ForgeStyles.PerkOf(ForgeStyle.ColdWorking).Should().Be(PerkType.ColdWorkingStyle);
         ForgeStyles.PerkOf(ForgeStyle.None).Should().Be(PerkType.Invalid);
-        ForgeStyles.StatusEffectOf(ForgeStyle.None).Should().BeNull();
+        ForgeStyles.StatusEffectKeyOf(ForgeStyle.None).Should().Be(StatusEffectKey.Invalid);
         ForgeStyles.Skill.Should().Be(SkillType.Smithery);
         ForgeStyles.StatsOf(ForgeStyle.None).Should().BeEmpty();
     }

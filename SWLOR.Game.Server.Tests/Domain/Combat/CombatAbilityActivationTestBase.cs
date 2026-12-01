@@ -218,6 +218,7 @@ public abstract class CombatAbilityActivationTestBase
             .On(nameof(IStatService.GetMaxStamina), args => _maxStamina.GetValueOrDefault((uint)args[0]!))
             .On(nameof(IStatService.GetCurrentStamina), args => _stamina.GetValueOrDefault((uint)args[0]!));
         var statusEffect = ScriptedProxy.Create<IStatusEffectService>(out var statusCalls);
+        statusCalls.ScriptKeys();
         statusCalls
             .On(nameof(IStatusEffectService.GetStatusEffect), args =>
             {
@@ -225,6 +226,7 @@ public abstract class CombatAbilityActivationTestBase
                 return _currentForceAttack;
             });
         var statusApplication = ScriptedProxy.Create<IStatusEffectApplicationService>(out var statusApplicationCalls);
+        statusApplicationCalls.ScriptFactory();
         statusApplicationCalls.On(nameof(IStatusEffectApplicationService.ApplyStatusEffect), args =>
             {
                 _log.Add($"Apply {args[0]}>{args[1]} {Describe(args[2]!)} {args[3]}");

@@ -4,7 +4,6 @@ using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.NWN.API.NWScript.Enum;
 using static SWLOR.Game.Server.Domain.Combat.CombatRules;
 
@@ -100,7 +99,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
 
             var poolGeneration = TemporaryHitPointEffects.GetGrantGeneration(activator, TemporaryHitPointEffectKey.GuardiansResolve);
-            _statusEffectApplication.ApplyStatusEffect(activator, activator, new GuardiansResolveStatusEffect(shieldAmount, poolGeneration), duration);
+            _statusEffectApplication.ApplyStatusEffect(activator, activator, _statusEffectApplication.CreateGuardiansResolve(shieldAmount, poolGeneration), duration);
         }
 
         private void ApplyHeavyVibrobladeActivatedEffects(
@@ -174,7 +173,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication.ApplyStatusEffect(
                 activator,
                 activator,
-                new EvasiveCombatStatusEffect(-15, evasion, enmity),
+                _statusEffectApplication.CreateEvasiveCombat(-15, evasion, enmity),
                 8f);
         }
 
@@ -229,7 +228,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
             }
 
-            _statusEffectApplication.ApplyStatusEffect(activator, activator, new CenteringStatusEffect(accuracy), duration);
+            _statusEffectApplication.ApplyStatusEffect(activator, activator, _statusEffectApplication.CreateCentering(accuracy), duration);
 
             var enmityReduction = _stat.GetStatAdjustment(activator, StatType.LightsaberOffenseCenteringEnmityReductionPercent);
             if (enmityReduction > 0 && GetIsObjectValid(target))

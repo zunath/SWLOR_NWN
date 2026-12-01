@@ -5,7 +5,6 @@ using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.NWN.API.NWScript.Enum;
 using static SWLOR.Game.Server.Domain.Combat.CombatRules;
 
@@ -124,13 +123,13 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             var current = _statusEffect.GetStatusEffect(
                 activator,
-                typeof(HostileAbilityForceAttackStatusEffect)) as HostileAbilityForceAttackStatusEffect;
+                _statusEffect.GetStatusEffectType(StatusEffectKey.HostileAbilityForceAttack)) as IHostileAbilityForceAttackStatusEffect;
             var total = Math.Min(maximum, (current?.ForceAttack ?? 0) + forceAttack);
 
             _statusEffectApplication.ApplyStatusEffect(
                 activator,
                 activator,
-                new HostileAbilityForceAttackStatusEffect(total),
+                _statusEffectApplication.CreateHostileAbilityForceAttack(total),
                 duration);
         }
 
@@ -201,7 +200,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _statusEffectApplication.ApplyStatusEffect(
                     activator,
                     activator,
-                    new ButchersTempoStatusEffect(currentTotal),
+                    _statusEffectApplication.CreateButchersTempo(currentTotal),
                     duration);
             }
         }

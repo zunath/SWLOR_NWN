@@ -106,7 +106,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, activator, true, radius))
             {
                 _statusEffectApplication.ApplyStatusEffect(activator, friendly,
-                    new HostileAbilityPartyBuffStatusEffect(damagePercent, accuracyPercent, nameStrRef, icon), duration);
+                    _statusEffectApplication.CreateHostileAbilityPartyBuff(damagePercent, accuracyPercent, nameStrRef, icon), duration);
             }
         }
 
@@ -171,9 +171,10 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             // Challenge is the shared "more Enmity toward its source" status. Never replace a stronger one
             // the activator already put on this target, such as Guardian's Challenge.
+            var challengeEnmity = _statusEffect.GetStatusEffectType(StatusEffectKey.ChallengeEnmity);
             var existing = _statusEffect.GetCreatureStatusEffects(target)
                 .GetAllEffects()
-                .Where(effect => effect is ChallengeEnmityStatusEffect &&
+                .Where(effect => challengeEnmity.IsInstanceOfType(effect) &&
                                  effect.Source == activator &&
                                  !effect.IsFlaggedForRemoval)
                 .Select(effect => effect.StatGroup.Stats.GetValueOrDefault(StatType.EnmityToStatusSourcePercentAdjustment))
@@ -182,7 +183,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (existing > enmity)
                 return;
 
-            _statusEffectApplication.ApplyStatusEffect(activator, target, new ChallengeEnmityStatusEffect(enmity), duration);
+            _statusEffectApplication.ApplyStatusEffect(activator, target, _statusEffectApplication.CreateChallengeEnmity(enmity), duration);
         }
 
         private void ApplyStatusAppliedSelfEffects(uint activator)

@@ -295,7 +295,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAbilityStatusAppliedService.cs",
-    "Line": 326,
+    "Line": 327,
     "Member": "ApplyStatusAppliedTargetStaminaDrain",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\n                ColorToken.Combat($\"-{staminaDrained} STM\"),\n                target,\n                false)"

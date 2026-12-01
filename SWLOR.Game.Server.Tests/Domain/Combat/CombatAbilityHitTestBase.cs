@@ -152,6 +152,7 @@ public abstract class CombatAbilityHitTestBase
                 return _evasion;
             });
         var statusEffect = ScriptedProxy.Create<IStatusEffectService>(out var statusCalls);
+        statusCalls.ScriptKeys();
         statusCalls
             .On(nameof(IStatusEffectService.HasStatusEffect), args => args[1] is Type type && _statuses.Contains(((uint)args[0]!, type)))
             .On(nameof(IStatusEffectService.HasStatusEffectCategory), args =>

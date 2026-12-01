@@ -94,6 +94,16 @@ public class CapstoneProofServiceTests
     }
 
     [Test]
+    public void The_constructor_registers_the_proofs_its_catalog_returns()
+    {
+        var proof = new CapstoneProofDefinition("catalog_only_proof", "while a test runs", countsOwnedBeastDamage: true);
+
+        var service = new TestCapstoneProofService(new CompanionLookup(), new SingleProofCatalog(proof));
+
+        service.GetProofs().Should().ContainSingle().Which.Should().BeSameAs(proof);
+    }
+
+    [Test]
     public void The_constructor_makes_no_engine_call()
     {
         var fresh = _engine.Engine.Calls.Count;
@@ -583,11 +593,23 @@ public class CapstoneProofServiceTests
         }
     }
 
+    private sealed class SingleProofCatalog : ICapstoneProofCatalog
+    {
+        public SingleProofCatalog(CapstoneProofDefinition proof) => All = new[] { proof };
+
+        public IReadOnlyList<CapstoneProofDefinition> All { get; }
+    }
+
     /// <summary>Answers the ability table from a dictionary the test fills, and counts the questions.</summary>
     private sealed class TestCapstoneProofService : CapstoneProofService
     {
         public TestCapstoneProofService(ICompanionLookup companions)
-            : base(companions, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IStatusEffectService>())
+            : this(companions, new CapstoneProofCatalog())
+        {
+        }
+
+        public TestCapstoneProofService(ICompanionLookup companions, ICapstoneProofCatalog proofs)
+            : base(companions, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IStatusEffectService>(), proofs)
         {
         }
 

@@ -36,14 +36,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Abilities/MimicryLoadoutService.cs",
-    "Line": 192,
+    "Line": 191,
     "Member": "EquipTechnique",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(error))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Abilities/MimicryLoadoutService.cs",
-    "Line": 216,
+    "Line": 215,
     "Member": "UnequipTechnique",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You cannot manage techniques while in combat.\"))"
@@ -134,63 +134,63 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/SkillXPService.cs",
-    "Line": 61,
+    "Line": 60,
     "Member": "",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You earned {_skill.GetSkillDetails(skill).Name} skill experience. ({xp})\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/SkillXPService.cs",
-    "Line": 138,
+    "Line": 137,
     "Member": "GiveSkillXP",
     "Delivery": "Rate limited in Production",
     "Call": "_playerFeedback.SendWarningToPlayer(player, \"SKILL_CAP\", ColorToken.Red($\"You cannot gain {details.Name} XP. You are at the skill cap of {SkillCap} and all of your other skills are locked or at their limits. Unlock a skill or change a limit in the Skills menu to resume gaining {details.Name} XP.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/SkillXPService.cs",
-    "Line": 143,
+    "Line": 142,
     "Member": "GiveSkillXP",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You earned {details.Name} skill experience. ({xp})\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/SkillXPService.cs",
-    "Line": 243,
+    "Line": 242,
     "Member": "RepayXPDebt",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Your XP debt has been cleared.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/SkillXPService.cs",
-    "Line": 245,
+    "Line": 244,
     "Member": "RepayXPDebt",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"{debtRemoved} XP was removed from your debt. (Remaining: {dbPlayer.XPDebt})\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/SkillXPService.cs",
-    "Line": 265,
+    "Line": 264,
     "Member": "ClearXPAtRankCeiling",
     "Delivery": "Rate limited in Production",
     "Call": "_playerFeedback.SendWarningToPlayer(player, \"SKILL_LIMIT\", ColorToken.Red($\"{details.Name} is at your limit of {rankCeiling}. Raise it in the Skills window.\"), intervalSeconds: 0)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/SkillXPService.cs",
-    "Line": 299,
+    "Line": 298,
     "Member": "AwardRanks",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Your {details.Name} skill level increased to rank {pcSkill.Rank}!\", player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/SkillXPService.cs",
-    "Line": 334,
+    "Line": 333,
     "Member": "AwardRanks",
     "Delivery": "Rate limited in Production",
     "Call": "_playerFeedback.SendWarningToPlayer(player, \"SKILL_CAP\", ColorToken.Red($\"You have reached the skill cap of {SkillCap} and all of your other skills are locked or at their limits. Excess {details.Name} XP was lost.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/SkillXPService.cs",
-    "Line": 373,
+    "Line": 372,
     "Member": "ApplyAbilityPoint",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green(\"You acquired 1 ability point!\"))"
@@ -295,7 +295,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAbilityStatusAppliedService.cs",
-    "Line": 326,
+    "Line": 327,
     "Member": "ApplyStatusAppliedTargetStaminaDrain",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\n                ColorToken.Combat($\"-{staminaDrained} STM\"),\n                target,\n                false)"
@@ -715,14 +715,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/BeastMasteryService.cs",
-    "Line": 343,
+    "Line": 342,
     "Member": "AddXP",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"{dbBeast.Name} earned {xp} XP.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/BeastMasteryService.cs",
-    "Line": 364,
+    "Line": 363,
     "Member": "AddXP",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"{dbBeast.Name} reaches level {dbBeast.Level}!\")"
@@ -742,78 +742,78 @@
     "Call": "SendMessageToPC(player, \"Unable to locate beast in DB. Notify an admin.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 235,
-    "Member": "AcquireDroidItem",
+    "File": "SWLOR.Game.Server/Domain/Companions/DroidDespawnService.cs",
+    "Line": 72,
+    "Member": "DespawnDroid",
     "Delivery": "Retained",
-    "Call": "SendMessageToPC(master, giveItemMessage)"
+    "Call": "SpeakString(personality.DismissedPhrase())"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 249,
-    "Member": "AcquireDroidItem",
+    "File": "SWLOR.Game.Server/Domain/Companions/DroidDespawnService.cs",
+    "Line": 117,
+    "Member": "DroidOnDeath",
     "Delivery": "Retained",
-    "Call": "SpeakString(\"I'm sorry master. I cannot carry any more items.\")"
+    "Call": "SpeakString(personality.DeathPhrase())"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 587,
-    "Member": "SpawnDroid",
-    "Delivery": "Retained",
-    "Call": "SpeakString(personality.GreetingPhrase())"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 639,
-    "Member": "SpawnDroid",
+    "File": "SWLOR.Game.Server/Domain/Companions/DroidRestoreService.cs",
+    "Line": 101,
+    "Member": "RestoreInventory",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Make room in your inventory and summon your droid again to recover its returned items.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 799,
+    "File": "SWLOR.Game.Server/Domain/Companions/DroidRestoreService.cs",
+    "Line": 275,
     "Member": "RestoreDroidItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(GetMaster(droid), \"Some droid items could not be restored. They remain saved and will be retried on the next summon.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 831,
-    "Member": "DespawnDroid",
+    "Line": 182,
+    "Member": "AcquireDroidItem",
     "Delivery": "Retained",
-    "Call": "SpeakString(personality.DismissedPhrase())"
+    "Call": "SendMessageToPC(master, giveItemMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidService.cs",
-    "Line": 1114,
-    "Member": "DroidOnDeath",
+    "Line": 196,
+    "Member": "AcquireDroidItem",
     "Delivery": "Retained",
-    "Call": "SpeakString(personality.DeathPhrase())"
+    "Call": "SpeakString(\"I'm sorry master. I cannot carry any more items.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Companions/DroidSpawnService.cs",
+    "Line": 136,
+    "Member": "SpawnDroid",
+    "Delivery": "Retained",
+    "Call": "SpeakString(personality.GreetingPhrase())"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs",
-    "Line": 62,
+    "Line": 61,
     "Member": "UseResearchTerminal",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Fabrication rank {CraftRankMilestones.RequiredFabricationRankForResearchTier(1)} is required to use research terminals.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs",
-    "Line": 70,
+    "Line": 69,
     "Member": "UseResearchTerminal",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"This research terminal cannot be used.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs",
-    "Line": 93,
+    "Line": 92,
     "Member": "UseResearchTerminal",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Another player's research job is active. This job will complete in: {completionTime}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs",
-    "Line": 97,
+    "Line": 96,
     "Member": "UseResearchTerminal",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Another player's research job is active. This job has completed.\")"
@@ -848,70 +848,70 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs",
-    "Line": 149,
+    "Line": 147,
     "Member": "GiveHarvest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, HarvestHeldMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs",
-    "Line": 151,
+    "Line": 149,
     "Member": "GiveHarvest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, HarvestDroppedMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs",
-    "Line": 219,
+    "Line": 217,
     "Member": "DeliverAwaiting",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, HarvestCollectedMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs",
-    "Line": 253,
+    "Line": 251,
     "Member": "ReturnPendingHarvest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, HarvestReturnedMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs",
-    "Line": 255,
+    "Line": 253,
     "Member": "ReturnPendingHarvest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, HarvestCollectedMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs",
-    "Line": 257,
+    "Line": 255,
     "Member": "ReturnPendingHarvest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, HarvestHeldMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs",
-    "Line": 279,
+    "Line": 277,
     "Member": "Message",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, text)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/NwnScavengeWorld.cs",
-    "Line": 54,
+    "Line": 53,
     "Member": "Message",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, text)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/NwnScavengeWorld.cs",
-    "Line": 59,
+    "Line": 58,
     "Member": "SkillCheckMessage",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.SkillCheck(text), player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/NwnScavengeWorld.cs",
-    "Line": 162,
+    "Line": 161,
     "Member": "ReturnPendingFinds",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ReturnMessage(split, names))"
@@ -1177,21 +1177,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Items/KeyItemService.cs",
-    "Line": 142,
+    "Line": 141,
     "Member": "GiveKeyItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You acquire the '{keyItemDetail.Name}' key item.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Items/KeyItemService.cs",
-    "Line": 160,
+    "Line": 159,
     "Member": "RemoveKeyItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You lost the '{keyItemDetail.Name}' key item.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Items/KeyItemService.cs",
-    "Line": 209,
+    "Line": 208,
     "Member": "ObtainKeyItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You already have this key item.\")"
@@ -1317,56 +1317,56 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 161,
+    "Line": 160,
     "Member": "NotifyPendingDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green(DeliveriesWaitingMessage))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 535,
+    "Line": 534,
     "Member": "VoidActiveContractQuests",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red($\"The contract '{contract.Title}' has been {reason}. It has been removed from your journal.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 592,
+    "Line": 591,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have no pending contract deliveries.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 632,
+    "Line": 631,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Your contract claim could not be saved. Its recovery checkpoint has been retained; please try again later.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 638,
+    "Line": 637,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You claimed {totalCredits} credits and {totalItems} item(s) from your quest contract deliveries.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 640,
+    "Line": 639,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Your inventory is full. Make room, then claim your remaining deliveries.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 642,
+    "Line": 641,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Some of your deliveries could not be claimed. Please try again.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 830,
+    "Line": 829,
     "Member": "NotifyDeliveryRecipientIfOnline",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green(DeliveriesWaitingMessage))"
@@ -1380,70 +1380,70 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractReward.cs",
-    "Line": 39,
+    "Line": 38,
     "Member": "GiveReward",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"The contract '{contract.Title}' is no longer active. No reward could be paid.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractReward.cs",
-    "Line": 50,
+    "Line": 49,
     "Member": "GiveReward",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Your reward for '{contract.Title}' is ready. Any items or credits you could not receive remain claimable at any Contract Board.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 111,
+    "Line": 109,
     "Member": "CanAccept",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have already completed this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 119,
+    "Line": 117,
     "Member": "CanAccept",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have already accepted this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 130,
+    "Line": 128,
     "Member": "CanAccept",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You do not meet the prerequisites necessary to accept this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 250,
+    "Line": 248,
     "Member": "Abandon",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Quest '{Name}' has been abandoned!\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 317,
+    "Line": 315,
     "Member": "Accept",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Quest '\" + Name + \"' accepted. Refer to your journal for more information on this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 352,
+    "Line": 350,
     "Member": "Advance",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have not accepted this quest yet.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 403,
+    "Line": 401,
     "Member": "Advance",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Objective for quest '\" + Name + \"' complete! Check your journal for information on the next objective.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 550,
+    "Line": 548,
     "Member": "Complete",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Quest '\" + Name + \"' complete!\")"
@@ -1793,28 +1793,28 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/HostedEventsService.cs",
-    "Line": 299,
+    "Line": 298,
     "Member": "SendEveryoneBack",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green($\"The host sent you back from {hostedEvent.Name}.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/HostedEventsService.cs",
-    "Line": 358,
+    "Line": 357,
     "Member": "Join",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green($\"Traveling to {hostedEvent.Name}. Use /leaveevent or the Events window to go back.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/HostedEventsService.cs",
-    "Line": 574,
+    "Line": 573,
     "Member": "Announce",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(_dmPresence.GetControlledCreature(player), message)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/HostedEventsService.cs",
-    "Line": 581,
+    "Line": 580,
     "Member": "TellParticipantsEnded",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Cyan($\"{hostedEvent.Name} has ended. Use /leaveevent when you are ready to go back.\"))"
@@ -1898,21 +1898,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/PerformanceWindowsService.cs",
-    "Line": 73,
+    "Line": 72,
     "Member": "ShowFallbackStrip",
     "Delivery": "Retained",
     "Call": "PostString(performer, text, -text.Length / 2, FallbackStripRow, ScreenAnchor.Center,\n                beatSeconds + FallbackStripOverlapSeconds, GuiService.ColorWhite, GuiService.ColorWhite, _fallbackStrip.StartId, GuiService.TextName)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/PerformanceWindowsService.cs",
-    "Line": 79,
+    "Line": 78,
     "Member": "ClearFallbackStrip",
     "Delivery": "Retained",
     "Call": "PostString(performer, string.Empty, 0, FallbackStripRow, ScreenAnchor.Center, 0.1f,\n                GuiService.ColorWhite, GuiService.ColorWhite, _fallbackStrip.StartId, GuiService.TextName)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/PlayerListService.cs",
-    "Line": 247,
+    "Line": 246,
     "Member": "SendTell",
     "Delivery": "Retained",
     "Call": "ChatPlugin.SendMessage(channel, message, speaker, _dmPresence.GetControlledCreature(target))"
@@ -2346,14 +2346,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/NwnFishingFightWorld.cs",
-    "Line": 30,
+    "Line": 29,
     "Member": "ExhaustFishingPoint",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(fishingPoint, \"The fishing point has been exhausted.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/NwnFishingFightWorld.cs",
-    "Line": 40,
+    "Line": 39,
     "Member": "Message",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, text)"
@@ -2423,49 +2423,49 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/PropertyStructurePlacementService.cs",
-    "Line": 94,
+    "Line": 93,
     "Member": "PlaceStructure",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Cities cannot be founded here.\", player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/PropertyStructurePlacementService.cs",
-    "Line": 111,
+    "Line": 110,
     "Member": "PlaceStructure",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Structures may only be placed within player properties.\", player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/PropertyStructurePlacementService.cs",
-    "Line": 124,
+    "Line": 123,
     "Member": "PlaceStructure",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"You do not have permission to place structures within this property.\", player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/PropertyStructurePlacementService.cs",
-    "Line": 176,
+    "Line": 175,
     "Member": "PlaceStructure",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Unable to place structure in this property. Notify an admin.\", player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/PropertyStructurePlacementService.cs",
-    "Line": 184,
+    "Line": 183,
     "Member": "PlaceStructure",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"{fixtureName} limit reached for this property.\", player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/PropertyStructurePlacementService.cs",
-    "Line": 191,
+    "Line": 190,
     "Member": "PlaceStructure",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"This {fixtureName} cannot be placed within this type of property.\", player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/PropertyStructurePlacementService.cs",
-    "Line": 215,
+    "Line": 214,
     "Member": "PlaceStructure",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"{fixtureName} Limit: {structureCount+1} / {structureLimit}\")"
@@ -3207,392 +3207,392 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMCommunicationChatCommand.cs",
-    "Line": 67,
+    "Line": 66,
     "Member": "Broadcast",
     "Delivery": "Retained",
     "Call": "ChatPlugin.SendMessage(ChatChannel.DMShout, message, user, DMPresence.GetControlledCreature(onlinePlayer))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMCommunicationChatCommand.cs",
-    "Line": 96,
+    "Line": 95,
     "Member": "AreaShout",
     "Delivery": "Retained",
     "Call": "ChatPlugin.SendMessage(ChatChannel.DMShout, message, user, recipient)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMCommunicationChatCommand.cs",
-    "Line": 152,
+    "Line": 151,
     "Member": "CommsFilter",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, ColorToken.Red(\"Your Comms filter could not be saved.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMCommunicationChatCommand.cs",
-    "Line": 156,
+    "Line": 155,
     "Member": "CommsFilter",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, filter == DMCommsFilter.AllParties\n                        ? \"Comms filter: showing every party's Comms.\"\n                        : \"Comms filter: showing only your own party's Comms. You see none while you are not in a party.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMCommunicationChatCommand.cs",
-    "Line": 191,
+    "Line": 190,
     "Member": "SendDMShoutWebhookAsync",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, ColorToken.Red(\"ERROR: Unable to queue DM shout Discord webhook. Please notify an admin.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 63,
+    "Line": 62,
     "Member": "UnlockCapstoneQuests",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Only players may unlock capstone quest gates.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 76,
+    "Line": 75,
     "Member": "UnlockCapstoneQuests",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user,\n                        $\"Marked {questIds.Count} perk-gating quest(s) complete. Quest-gated perks can now be purchased and their abilities tested.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 125,
+    "Line": 124,
     "Member": "LearnAllTechniques",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Only players may learn Mimicry techniques.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 130,
+    "Line": 129,
     "Member": "LearnAllTechniques",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user,\n                        $\"Learned {learnedCount} new Mimicry technique(s). Open the Techniques window to equip them.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 177,
+    "Line": 176,
     "Member": "GiveRPXP",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, $\"A DM has awarded you with {amount} roleplay XP.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 185,
+    "Line": 184,
     "Member": "GiveRPXP",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"A DM has awarded your beast with {amount} XP.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 189,
+    "Line": 188,
     "Member": "GiveRPXP",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Only players or beasts may be targeted with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 206,
+    "Line": 205,
     "Member": "ResetPerkCooldown",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Only players may be targeted with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 216,
+    "Line": 215,
     "Member": "ResetPerkCooldown",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, $\"A DM has reset your perk refund cooldown.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 231,
+    "Line": 230,
     "Member": "ResetAbilityRecastTimers",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, \"Only players may be targeted with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 246,
+    "Line": 245,
     "Member": "ResetAbilityRecastTimers",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"You have reset all of {targetName}'s cooldowns.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 247,
+    "Line": 246,
     "Member": "ResetAbilityRecastTimers",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, \"A DM has reset all of your cooldowns.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 287,
+    "Line": 286,
     "Member": "AdjustFactionStanding",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Only players may be targeted with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 298,
+    "Line": 297,
     "Member": "AdjustFactionStanding",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"{factionDetail.Name}: {standingDetail.Standing}\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 314,
+    "Line": 313,
     "Member": "GetFactionStanding",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Only players may be targeted with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 325,
+    "Line": 324,
     "Member": "GetFactionStanding",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"{factionDetail.Name}: {standingDetail.Standing}\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 356,
+    "Line": 355,
     "Member": "SetXPBonus",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Only players may be targeted with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 367,
+    "Line": 366,
     "Member": "SetXPBonus",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"{GetName(target)}'s DM XP bonus set to {amount}%.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 368,
+    "Line": 367,
     "Member": "SetXPBonus",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, $\"Your DM XP bonus has been changed to {amount}%.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 383,
+    "Line": 382,
     "Member": "GetXPBonus",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Only players may be targeted with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 390,
+    "Line": 389,
     "Member": "GetXPBonus",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"{GetName(target)}'s DM XP bonus is {dbPlayer.DMXPBonus}%.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs",
-    "Line": 405,
+    "Line": 404,
     "Member": "GetPlayerId",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"{GetName(target)}'s player Id is {playerId}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMShipChatCommand.cs",
-    "Line": 68,
+    "Line": 67,
     "Member": "ShipStats",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"{targetName} stats: \\n\" +\n                                $\"Armor: {targetStatus.Hull} Max: {targetStatus.MaxHull} \\n\" +\n                                $\"Shields: {targetStatus.Shield} Max: {targetStatus.MaxShield} \\n\" +\n                                $\"Capacitor: {targetStatus.Capacitor} Max: {targetStatus.MaxCapacitor} \\n\" +\n                                $\"Shield Regen: {targetStatus.ShieldRechargeRate} \\n\" +\n                                $\"EM Damage Bonus: {targetStatus.EMDamage} \\n\" +\n                                $\"Thermal Damage Bonus: {targetStatus.ThermalDamage} \\n\" +\n                                $\"Explosive Damage Bonus: {targetStatus.ExplosiveDamage} \\n\" +\n                                $\"Accuracy: {targetStatus.Accuracy} \\n\" +\n                                $\"Evasion: {targetStatus.Evasion} \\n\" +\n                                $\"Thermal Defense: {targetStatus.ThermalDefense} \\n\" +\n                                $\"EM Defense: {targetStatus.EMDefense} \\n\" +\n                                $\"Explosive Defense: {targetStatus.ExplosiveDefense} \\n\" +\n                                $\"Skill Level: {level}\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs",
-    "Line": 83,
+    "Line": 82,
     "Member": "CopyTargetItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"You can only copy items with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs",
-    "Line": 88,
+    "Line": 87,
     "Member": "CopyTargetItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Item copied successfully.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs",
-    "Line": 154,
+    "Line": 153,
     "Member": "SpawnItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, ColorToken.Red(\"Item not found! Did you enter the correct ResRef?\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs",
-    "Line": 192,
+    "Line": 191,
     "Member": "SpawnBeastEgg",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, message)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs",
-    "Line": 202,
+    "Line": 201,
     "Member": "SpawnBeastEgg",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"Spawned '{GetName(egg)}' for beast type {beastType} ({beastDetail.Name}).\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 67,
+    "Line": 66,
     "Member": "GetLocalVariable",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Target is invalid. Targeting area instead.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 74,
+    "Line": 73,
     "Member": "GetLocalVariable",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, variableName + \" = \" + value)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 95,
+    "Line": 94,
     "Member": "GetLocalVariable",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Target is invalid. Targeting area instead.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 102,
+    "Line": 101,
     "Member": "GetLocalVariable",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, variableName + \" = \" + value)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 123,
+    "Line": 122,
     "Member": "GetLocalVariable",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Target is invalid. Targeting area instead.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 130,
+    "Line": 129,
     "Member": "GetLocalVariable",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, variableName + \" = \" + value)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 159,
+    "Line": 158,
     "Member": "SetLocalFloatCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Target is invalid. Targeting area instead.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 168,
+    "Line": 167,
     "Member": "SetLocalFloatCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Local float set: \" + variableName + \" = \" + value)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 197,
+    "Line": 196,
     "Member": "SetLocalIntCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Target is invalid. Targeting area instead.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 206,
+    "Line": 205,
     "Member": "SetLocalIntCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Local integer set: \" + variableName + \" = \" + value)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 230,
+    "Line": 229,
     "Member": "SetLocalStringCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Target is invalid. Targeting area instead.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs",
-    "Line": 246,
+    "Line": 245,
     "Member": "SetLocalStringCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Local string set: \" + variableName + \" = \" + value)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 89,
+    "Line": 88,
     "Member": "GetPlot",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, GetPlotFlag(target) ? \"Target is marked plot.\" : \"Target is NOT marked plot.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 156,
+    "Line": 155,
     "Member": "TeleportWaypoint",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Invalid waypoint tag. Did you enter the right tag?\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 197,
+    "Line": 196,
     "Member": "SetTeleportTag",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"This command can only be used on the Teleport Object placeable.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 203,
+    "Line": 202,
     "Member": "SetTeleportTag",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Tag set to: \" + args[0] + \".\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 227,
+    "Line": 226,
     "Member": "SetDestinationTag",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Target is invalid. Please target a Teleport Object placeable.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 232,
+    "Line": 231,
     "Member": "SetDestinationTag",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Destination tag set to \" + args[0] + \".\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 262,
+    "Line": 261,
     "Member": "SetPortrait",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Only creatures may be targeted with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 267,
+    "Line": 266,
     "Member": "SetPortrait",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Your portrait has been changed.\", target, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 301,
+    "Line": 300,
     "Member": "GetTag",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"Target's tag: {tag}\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 347,
+    "Line": 346,
     "Member": "SetScale",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"{targetName} scaled to {shownValue}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs",
-    "Line": 364,
+    "Line": 363,
     "Member": "GetScale",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"{targetName} has a scale of {shownScale}.\")"
@@ -3956,42 +3956,42 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 77,
+    "Line": 76,
     "Member": "GrantRPXPViaDMCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(dm, \"The vanilla DM Take XP command is disabled. This command should not be used in SWLOR.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 88,
+    "Line": 87,
     "Member": "GrantRPXPViaDMCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, $\"A DM has awarded you with {amount} roleplay XP.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 89,
+    "Line": 88,
     "Member": "GrantRPXPViaDMCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(dm, $\"You award {GetName(target)} with {amount} roleplay XP.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 94,
+    "Line": 93,
     "Member": "GrantRPXPViaDMCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(dm, \"Only players may be targeted with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 102,
+    "Line": 101,
     "Member": "DisableGiveLevel",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(dm, \"The vanilla DM Give/Take Level command is disabled. Use /giverpxp <amount> instead to give RP XP.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 110,
+    "Line": 109,
     "Member": "DisableTeleportAll",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(dm, \"The Teleport All command is permanently disabled and cannot be used.\")"
@@ -4138,56 +4138,56 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 51,
+    "Line": 50,
     "Member": "ConfirmBuyUpgrade",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Perks cannot be purchased in this area.\", host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 91,
+    "Line": 90,
     "Member": "ConfirmBuyUpgrade",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(host.Player, ColorToken.Red(canPurchase))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 121,
+    "Line": 120,
     "Member": "ConfirmBuyUpgrade",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Green($\"You purchase '{detail.Name}' rank {newRank}.\"), host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 173,
+    "Line": 172,
     "Member": "Refund",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"You do not have any refund tokens.\", host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 180,
+    "Line": 179,
     "Member": "Refund",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"You can refund another perk in {time}.\", host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 191,
+    "Line": 190,
     "Member": "Refund",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(canRefund, host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 206,
+    "Line": 205,
     "Member": "Refund",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Perk refunded! You reclaimed {refundAmount} SP.\", host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 225,
+    "Line": 224,
     "Member": "Refund",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Perk refunded! Your beast reclaimed {refundAmount} SP.\", host.Player, false)"
@@ -4439,98 +4439,98 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DisguiseViewModel.cs",
-    "Line": 382,
+    "Line": 381,
     "Member": "OnClickNew",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"You do not have any available disguise slots.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DisguiseViewModel.cs",
-    "Line": 429,
+    "Line": 428,
     "Member": "OnClickSave",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(result.ErrorMessage, Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DisguiseViewModel.cs",
-    "Line": 435,
+    "Line": 434,
     "Member": "OnClickSave",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, ColorToken.Green(\"Disguise saved.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DisguiseViewModel.cs",
-    "Line": 457,
+    "Line": 456,
     "Member": "OnClickActivateOrDeactivate",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, ColorToken.Green(\"Disguise deactivated.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DisguiseViewModel.cs",
-    "Line": 471,
+    "Line": 470,
     "Member": "OnClickActivateOrDeactivate",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(result.ErrorMessage, Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DisguiseViewModel.cs",
-    "Line": 475,
+    "Line": 474,
     "Member": "OnClickActivateOrDeactivate",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, ColorToken.Green(\"Disguise activated.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DisguiseViewModel.cs",
-    "Line": 492,
+    "Line": 491,
     "Member": "OnClickRetire",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, ColorToken.Green(\"Disguise retired.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DisguiseViewModel.cs",
-    "Line": 509,
+    "Line": 508,
     "Member": "OnClickUnretire",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Unable to restore that disguise.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DisguiseViewModel.cs",
-    "Line": 513,
+    "Line": 512,
     "Member": "OnClickUnretire",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, ColorToken.Green(\"Disguise restored.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DistributeRPXPViewModel.cs",
-    "Line": 95,
+    "Line": 94,
     "Member": "OnClickConfirm",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(GetRefusalReason(DB.Get<Player>(playerId)), Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DistributeRPXPViewModel.cs",
-    "Line": 105,
+    "Line": 104,
     "Member": "OnClickConfirm",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"XP cannot be distributed in this area.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DistributeRPXPViewModel.cs",
-    "Line": 111,
+    "Line": 110,
     "Member": "OnClickConfirm",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"XP cannot be distributed while dead.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DistributeRPXPViewModel.cs",
-    "Line": 148,
+    "Line": 147,
     "Member": "OnClickConfirm",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(GetRefusalReason(dbPlayer), Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DistributeRPXPViewModel.cs",
-    "Line": 186,
+    "Line": 185,
     "Member": "DistributeToBeast",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(GetRefusalReason(dbPlayer), Player, false)"
@@ -4558,28 +4558,28 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DMChooserViewModel.cs",
-    "Line": 384,
+    "Line": 383,
     "Member": "GetLiveSelection",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, \"That object no longer exists.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DMChooserViewModel.cs",
-    "Line": 447,
+    "Line": 446,
     "Member": "OnClickBringHere",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DMChooserViewModel.cs",
-    "Line": 470,
+    "Line": 469,
     "Member": "OnClickDestroy",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, \"That object no longer exists.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DMChooserViewModel.cs",
-    "Line": 474,
+    "Line": 473,
     "Member": "OnClickDestroy",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, \"A DM is possessing that creature.\")"
@@ -4782,14 +4782,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/GuildTasksViewModel.cs",
-    "Line": 306,
+    "Line": 305,
     "Member": "OnClickAcceptAllTasks",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, $\"Accepted {acceptedCount} Rank {_selectedRankFilter} guild tasks.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/GuildTasksViewModel.cs",
-    "Line": 338,
+    "Line": 337,
     "Member": "OnClickGiveReport",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, ColorToken.Red(\"One or more tasks are incomplete. Refer to your journal for more information.\"))"
@@ -4838,14 +4838,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/IncubatorViewModel.cs",
-    "Line": 157,
+    "Line": 156,
     "Member": "Initialize",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(HeldElsewhereMessage, Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/IncubatorViewModel.cs",
-    "Line": 301,
+    "Line": 300,
     "Member": "OnWindowClosed",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, ItemService.ItemsHeldMessage)"
@@ -4873,14 +4873,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LanguageTokenViewModel.cs",
-    "Line": 75,
+    "Line": 74,
     "Member": "OnClickLanguage",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"You cannot master that language right now.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LanguageTokenViewModel.cs",
-    "Line": 81,
+    "Line": 80,
     "Member": "OnClickLanguage",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"You have mastered {name}.\", Player, false)"
@@ -5090,21 +5090,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MusicPickerViewModel.cs",
-    "Line": 272,
+    "Line": 271,
     "Member": "OnPlaySong",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Now playing: {entry.Name}\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MusicPickerViewModel.cs",
-    "Line": 282,
+    "Line": 281,
     "Member": "OnSetBattleTheme",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Battle theme: {entry.Name}\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MusicPickerViewModel.cs",
-    "Line": 334,
+    "Line": 333,
     "Member": "CloseIfSourceIsGone",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, ColorToken.Red(message))"
@@ -5139,63 +5139,63 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/PlayerListViewModel.cs",
-    "Line": 378,
+    "Line": 377,
     "Member": "OnClickSendTell",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, ColorToken.Red(error))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/PlayerListViewModel.cs",
-    "Line": 423,
+    "Line": 422,
     "Member": "OnClickToggleHostile",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, isHostile\n                ? $\"You marked {GetReference(selected)} as hostile.\"\n                : $\"You no longer mark {GetReference(selected)} as hostile.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/PlayerListViewModel.cs",
-    "Line": 445,
+    "Line": 444,
     "Member": "OnClickJumpHere",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, ColorToken.Red(error))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/PlayerListViewModel.cs",
-    "Line": 471,
+    "Line": 470,
     "Member": "OnClickBoot",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, ColorToken.Red(\"That player is no longer online.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/PlayerListViewModel.cs",
-    "Line": 478,
+    "Line": 477,
     "Member": "OnClickBoot",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, ColorToken.Red(state.DisabledReason))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/PlayerListViewModel.cs",
-    "Line": 511,
+    "Line": 510,
     "Member": "OnClickMakeLeader",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, ColorToken.Red(\"Party leadership could not be transferred.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/PlayerListViewModel.cs",
-    "Line": 521,
+    "Line": 520,
     "Member": "OnClickLeaveParty",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, ColorToken.Red(state.DisabledReason))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/PlayerListViewModel.cs",
-    "Line": 538,
+    "Line": 537,
     "Member": "CheckViewerAction",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, ColorToken.Red(state.DisabledReason))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/PlayerListViewModel.cs",
-    "Line": 550,
+    "Line": 549,
     "Member": "CheckAction",
     "Delivery": "Retained",
     "Call": "DMPresence.SendMessage(Player, ColorToken.Red(state.DisabledReason))"
@@ -5216,70 +5216,70 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/QuestContractEditorViewModel.cs",
-    "Line": 558,
+    "Line": 557,
     "Member": "OnClickPublish",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Your quest contract has been published.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/QuestsViewModel.cs",
-    "Line": 196,
+    "Line": 195,
     "Member": "OnClickAbandonQuest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, \"You are busy.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RecipesViewModel.cs",
-    "Line": 549,
+    "Line": 548,
     "Member": "OnClickCraftOrResearch",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, \"Finish or cancel your quick craft first.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RecipesViewModel.cs",
-    "Line": 576,
+    "Line": 575,
     "Member": "OnClickCraftOrResearch",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, $\"Cannot research that recipe type.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RecipesViewModel.cs",
-    "Line": 654,
+    "Line": 653,
     "Member": "ValidateBlueprint",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"The blueprint must be in your inventory.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RecipesViewModel.cs",
-    "Line": 661,
+    "Line": 660,
     "Member": "ValidateBlueprint",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Only blueprints may be selected.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RecipesViewModel.cs",
-    "Line": 667,
+    "Line": 666,
     "Member": "ValidateBlueprint",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"No licensed runs remaining on this blueprint.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RecipesViewModel.cs",
-    "Line": 677,
+    "Line": 676,
     "Member": "ValidateBlueprint",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Blueprint cannot be crafted with this device.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RecipesViewModel.cs",
-    "Line": 690,
+    "Line": 689,
     "Member": "ValidateBlueprint",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Fabrication rank {CraftRankMilestones.RequiredFabricationRankForResearchTier(requiredTier)} is required to research this recipe.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RecipesViewModel.cs",
-    "Line": 696,
+    "Line": 695,
     "Member": "ValidateBlueprint",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Blueprint cannot be researched any more.\", Player, false)"
@@ -5664,21 +5664,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/SkillsViewModel.cs",
-    "Line": 334,
+    "Line": 333,
     "Member": "OnClickDistributeRPXP",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"XP cannot be distributed in this area.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/SkillsViewModel.cs",
-    "Line": 340,
+    "Line": 339,
     "Member": "OnClickDistributeRPXP",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"XP cannot be distributed while dead.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/TrainingStoreViewModel.cs",
-    "Line": 133,
+    "Line": 132,
     "Member": "BuyItem",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Not enough XP to make that purchase!\", Player, false)"
@@ -5755,7 +5755,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/ItemDefinition/HarvesterItemDefinition.cs",
-    "Line": 98,
+    "Line": 88,
     "Member": "Harvester",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"You lose your target.\")"
@@ -5811,14 +5811,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/ItemDefinition/TomeItemDefinition.cs",
-    "Line": 58,
+    "Line": 57,
     "Member": "PerkRefundTome",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"You gain a perk refund token. (Total: {Currency.GetCurrency(user, CurrencyType.PerkRefundToken)})\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ItemDefinition/TomeItemDefinition.cs",
-    "Line": 85,
+    "Line": 84,
     "Member": "StatRefundTome",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"You gain a stat refund token. (Total: {Currency.GetCurrency(user, CurrencyType.StatRefundToken)})\")"
@@ -6525,14 +6525,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/TwinPistolEquipmentValidation.cs",
-    "Line": 90,
+    "Line": 91,
     "Member": "Revalidate",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(observer, ColorToken.Red(!string.IsNullOrEmpty(mainError) ? mainError : companionError))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/TwinPistolEquipmentValidation.cs",
-    "Line": 139,
+    "Line": 140,
     "Member": "ReturnEquippedItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Droid.IsDroid(creature) ? GetMaster(creature) : creature, ColorToken.Red(GetUnusableEquipmentError(creature)))"

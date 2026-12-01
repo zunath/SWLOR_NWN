@@ -199,14 +199,14 @@ public class GeneratedWeaponPerkBehaviorTests
         cycleTracker.Should().Contain("Attack cycle tracker requires a configured status icon.");
         var resolveAttackRoll = NativeCombatSource.AttackRoll();
         var luckyChamberPreparation = resolveAttackRoll.IndexOf(
-            "GameServices.CombatRateModifiers.PrepareAutoAttackCycleCriticalRate(attacker.m_idSelf, weaponSkillType)",
+            "PrepareAutoAttackCycleCriticalRate(attacker.m_idSelf, weaponSkillType)",
             StringComparison.Ordinal);
         var hitBranch = resolveAttackRoll.IndexOf("if (isHit)", StringComparison.Ordinal);
         luckyChamberPreparation.Should().BeGreaterThan(-1);
         luckyChamberPreparation.Should().BeLessThan(hitBranch,
             "Lucky Chamber must advance before hit, miss, or deflection resolution");
         resolveAttackRoll.Should().Contain("autoAttackCycleCriticalRate);");
-        resolveAttackRoll.Should().Contain("GameServices.CombatQueuedAbilityBonus.StoreQueuedWeaponAbilityCriticalRateBonus(");
+        resolveAttackRoll.Should().Contain("StoreQueuedWeaponAbilityCriticalRateBonus(");
         var ability = AbilitySource.Read();
         ability.Should().Contain("ConsumeQueuedWeaponAbilityBonuses(activator, abilitySkillType)");
         combat.Should().Contain("_statusEffectApplication.CreateDamageDealtAdjustment(");
@@ -391,8 +391,7 @@ public class GeneratedWeaponPerkBehaviorTests
     {
         var root = FindRepositoryRoot();
         var combatSource = CombatSource.Read();
-        var attackSource = File.ReadAllText(Path.Combine(
-            root.FullName, "SWLOR.Game.Server", "NativeSinks", "OnAIActionAttackObjectSink.cs"));
+        var attackSource = NativeCombatSource.AttackAction();
 
         // Ordnance Stance: auto-attacks and single-target abilities share the single-target stage.
         combatSource.Should().Contain(
@@ -408,9 +407,9 @@ public class GeneratedWeaponPerkBehaviorTests
         Regex.IsMatch(attackSource,
                 @"GetTargetAttackDelayReduction\(\s*pCreature.m_idSelf,\s*oidAttackTarget,\s*attackSkillType\)")
             .Should().BeTrue();
-        attackSource.Should().Contain("GameServices.CombatAttackTiming.CalculateAttackDelay(pCreature.m_idSelf, targetAttackDelayReduction)");
+        attackSource.Should().Contain("CalculateAttackDelay(pCreature.m_idSelf, targetAttackDelayReduction)");
         attackSource.Should().Contain(
-            "GameServices.CombatAttackTiming.CalculateAttackDelay(pCreature.m_idSelf, limitedAttackDelayReductionPercent + targetAttackDelayReduction)");
+            "CalculateAttackDelay(pCreature.m_idSelf, limitedAttackDelayReductionPercent + targetAttackDelayReduction)");
         var helper = combatSource.Substring(
             combatSource.IndexOf("public static int GetTargetAttackDelayReduction(", StringComparison.Ordinal));
         helper = helper.Substring(0, helper.IndexOf("private static int ", StringComparison.Ordinal));
@@ -427,7 +426,7 @@ public class GeneratedWeaponPerkBehaviorTests
 
         combatSource.Should().Contain("public static int GetRangedAbilityLongRangeHitChanceAdjustment(");
         combatSource.Should().Contain("RangedAbilityLongRangeHitChancePercentAdjustment");
-        nativeSource.Should().Contain("GameServices.CombatSuppression.GetRangedAbilityLongRangeHitChanceAdjustment(");
+        nativeSource.Should().Contain("GetRangedAbilityLongRangeHitChanceAdjustment(");
         nativeSource.Should().Contain("queuedWeaponAbilityLongRangeHitChanceAdjustment");
         nativeSource.Should().NotContain("Headshot");
     }
@@ -589,9 +588,9 @@ public class GeneratedWeaponPerkBehaviorTests
     {
         var root = FindRepositoryRoot();
         var nativeSource = NativeCombatSource.AttackRoll();
-        nativeSource.Should().Contain("StatusEffectCombatEvent.NotifyAttackAttemptStatusEffects(");
+        nativeSource.Should().Contain("NotifyAttackAttemptStatusEffects(");
         nativeSource.Should().Contain("UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack)");
-        nativeSource.Should().Contain("WeaponAttackCycle.GetAttackWeapon(attacker, pCombatRound.GetWeaponAttackType())");
+        nativeSource.Should().Contain("GetAttackWeapon(attacker, pCombatRound.GetWeaponAttackType())");
         var placeableBranchIndex = nativeSource.IndexOf(
             "if (targetObject.m_nObjectType != (int)ObjectType.Creature)",
             StringComparison.Ordinal);
@@ -600,7 +599,7 @@ public class GeneratedWeaponPerkBehaviorTests
             placeableBranchIndex,
             StringComparison.Ordinal);
         var placeableNotificationIndex = nativeSource.IndexOf(
-            "StatusEffectCombatEvent.NotifyAttackAttemptStatusEffects(",
+            "NotifyAttackAttemptStatusEffects(",
             placeableBranchIndex,
             StringComparison.Ordinal);
         var placeableBranch = nativeSource[placeableBranchIndex..placeableReturnIndex];
@@ -642,14 +641,13 @@ public class GeneratedWeaponPerkBehaviorTests
         deadMansHandSource.Should().Contain("StatType.WeaponAttackNoDelay");
         deadMansHandSource.Should().Contain("ILimitedAttackNoDelayStatusEffect");
 
-        var attackHookSource = File.ReadAllText(Path.Combine(
-            root.FullName, "SWLOR.Game.Server", "NativeSinks", "OnAIActionAttackObjectSink.cs"));
+        var attackHookSource = NativeCombatSource.AttackAction();
         var combatRoundGuardIndex = attackHookSource.IndexOf("if (pCombatRound == null)", StringComparison.Ordinal);
         var weaponLookupIndex = attackHookSource.IndexOf("pCombatRound.GetWeaponAttackType()", StringComparison.Ordinal);
         combatRoundGuardIndex.Should().BeGreaterThanOrEqualTo(0);
         combatRoundGuardIndex.Should().BeLessThan(weaponLookupIndex,
             "the unmanaged hook must reject a missing combat round before dereferencing it");
-        attackHookSource.Should().Contain("GameServices.CombatAttackTiming.CalculateAttackDelay(pCreature.m_idSelf, limitedAttackDelayReductionPercent + targetAttackDelayReduction)",
+        attackHookSource.Should().Contain("CalculateAttackDelay(pCreature.m_idSelf, limitedAttackDelayReductionPercent + targetAttackDelayReduction)",
             "Limited Haste must be applied only after the swing's actual weapon skill matches");
 
         var combatSource = CombatSource.Read();
@@ -672,18 +670,17 @@ public class GeneratedWeaponPerkBehaviorTests
     public void LimitedHasteGrantedDuringNativeSwing_IsDeferredUntilPrecomputedRollsFinish()
     {
         var root = FindRepositoryRoot();
-        var nativeAttackSource = File.ReadAllText(Path.Combine(
-            root.FullName, "SWLOR.Game.Server", "NativeSinks", "OnAIActionAttackObjectSink.cs"));
+        var nativeAttackSource = NativeCombatSource.AttackAction();
         var statusEffectSource = StatusEffectSource.Read();
 
         var beginSwing = nativeAttackSource.IndexOf(
-            "StatusEffectCombatEvent.BeginNativeAttackSwing(pCreature.m_idSelf);",
+            "BeginNativeAttackSwing(pCreature.m_idSelf);",
             StringComparison.Ordinal);
         var resolveAttack = nativeAttackSource.IndexOf(
             "pCreature.ResolveAttack(oidTarget, nAttacks, nTimeAnimation);",
             StringComparison.Ordinal);
         var endSwing = nativeAttackSource.IndexOf(
-            "StatusEffectCombatEvent.EndNativeAttackSwing(pCreature.m_idSelf);",
+            "EndNativeAttackSwing(pCreature.m_idSelf);",
             StringComparison.Ordinal);
 
         beginSwing.Should().BeGreaterThanOrEqualTo(0);
@@ -1596,8 +1593,8 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().NotContain("StaffSentinelGuardCategoryId");
         combatSource.Should().Contain("StatType.AbilityUsedRangedDeflection");
         usePerkFeatSource.Should().Contain("GameServices.CombatAbilityBonus.ApplyAbilityRecastDelayModifiers(");
-        nativeAttackSource.Should().Contain("GameServices.CombatAbilityHitAdjustment.GetHitChanceAgainstSunderedTargetAdjustment(");
-        nativeAttackSource.Should().Contain("GameServices.CombatAbilityHitAdjustment.GetCriticalRateAgainstSunderedTargetAdjustment(");
+        nativeAttackSource.Should().Contain("GetHitChanceAgainstSunderedTargetAdjustment(");
+        nativeAttackSource.Should().Contain("GetCriticalRateAgainstSunderedTargetAdjustment(");
         statusEffectSource.Should().Contain("OutgoingControlDurationPercentAdjustment");
         generatorSource.Should().Contain("EXPLICIT_RECAST_SHORT_NAMES");
         generatorSource.Should().Contain("Missing explicit recast short name");
@@ -1681,7 +1678,7 @@ public class GeneratedWeaponPerkBehaviorTests
         reportCombatEntrySource.Should().Contain("ReportFirstStrikeCombatEntry(creature, now);");
         combatSource.Should().Contain("TrackHostileDefensiveCombatEntryActivity(defender, attacker);");
         combatSource.Should().Contain("TrackHostileDefensiveCombatEntryActivity(creature, attacker);");
-        nativeAttackSource.Should().Contain("GameServices.CombatDamageTakenEffects.TrackAvoidedAttack(defender.m_idSelf, attacker.m_idSelf);");
+        nativeAttackSource.Should().Contain("TrackAvoidedAttack(defender.m_idSelf, attacker.m_idSelf);");
         nativeAttackSource.Should().Contain("var wasSuccessfulBeforeDefensiveEffects = IsSuccessfulAttackResult(");
         nativeAttackSource.Should().Contain("wasSuccessfulBeforeDefensiveEffects &&");
         var defensiveEffectsIndex = nativeAttackSource.IndexOf(
@@ -1689,7 +1686,7 @@ public class GeneratedWeaponPerkBehaviorTests
             StringComparison.Ordinal);
         defensiveEffectsIndex.Should().BeGreaterThan(-1);
         nativeAttackSource.IndexOf(
-                "GameServices.CombatDamageTakenEffects.TrackAvoidedAttack(defender.m_idSelf, attacker.m_idSelf);",
+                "TrackAvoidedAttack(defender.m_idSelf, attacker.m_idSelf);",
                 defensiveEffectsIndex,
                 StringComparison.Ordinal)
             .Should().BeGreaterThan(defensiveEffectsIndex,

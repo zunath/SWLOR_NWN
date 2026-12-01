@@ -3,7 +3,8 @@
 
 Reads the Cobertura files the unit test run writes (scripts/ci/run-unit-tests.sh puts one per project in
 <out>/coverage/), counts every source line once however many test projects hit it, drops the files listed in the
-"excludes" section of the floors file, and compares the overall figure and each area with tools/Refactor/CoverageFloors.json.
+"excludes" section of the floors file, counts the files listed in its "areaFiles" section in the area each names, and
+compares the overall figure and each area with tools/Refactor/CoverageFloors.json.
 
     python tools/Refactor/check_coverage.py <cobertura file or directory> [...]      check (exit 1 on a drop)
     python tools/Refactor/check_coverage.py <...> --update                            raise floors to the measurement
@@ -13,7 +14,9 @@ Areas (Readmes/EngineTesting.md, "Coverage floors"):
   SWLOR.Game.Server files    Domain/<Domain>, Service (the static helpers at the folder root, empty since P2-Z3),
                              Service/folders (the old <Name>Service support folders, empty since P2-Z2), and every other top-level
                              folder by name;
-                             files in the project root count as "(project root)".
+                             files in the project root count as "(project root)";
+                             a file an "areaFiles" pattern matches counts in that entry's area instead (still in the
+                             overall figure): engine-only code that moved into a Domain folder keeps its own measure.
   other SWLOR.* assemblies   one area each, named after the project folder (for example SWLOR.CombatSim).
 The overall figure is SWLOR.Game.Server only: that is the code the refactor and the 70% target are about.
 
@@ -126,9 +129,12 @@ def area_of(path):
     return top, True
 
 
-def measure(lines, excludes):
-    """Returns (areas {name: [covered, valid]}, overall [covered, valid], excluded line count)."""
+def measure(lines, excludes, area_files=()):
+    """Returns (areas {name: [covered, valid]}, overall [covered, valid], excluded line count).
+
+    area_files: [{"pattern", "area"}]; a file that matches one (and no exclude) counts in that area, first match wins."""
     patterns = [glob_to_regex(item["pattern"]) for item in excludes]
+    named = [(glob_to_regex(item["pattern"]), item["area"]) for item in area_files]
     areas = {}
     overall = [0, 0]
     excluded = 0
@@ -140,6 +146,9 @@ def measure(lines, excludes):
                 verdict = (None, False)
             else:
                 verdict = area_of(path)
+                area = next((name for pattern, name in named if pattern.match(path)), None)
+                if area is not None:
+                    verdict = (area, verdict[1])
             verdicts[path] = verdict
         area, in_overall = verdict
         if area is None:
@@ -164,7 +173,7 @@ def rounded_down(value):
 
 
 def load_floors(path):
-    data = {"overall": 0, "tolerance": 0.0, "areas": {}, "excludes": []}
+    data = {"overall": 0, "tolerance": 0.0, "areas": {}, "areaFiles": [], "excludes": []}
     if os.path.exists(path):
         with open(path, encoding="utf-8") as handle:
             data.update(json.load(handle))
@@ -177,6 +186,7 @@ def save_floors(path, data):
         "overall": data["overall"],
         "tolerance": data["tolerance"],
         "areas": dict(sorted(data["areas"].items(), key=lambda item: item[0].lower())),
+        "areaFiles": data["areaFiles"],
         "excludes": data["excludes"],
     }
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
@@ -255,7 +265,7 @@ def main(argv=None):
 
     floors = load_floors(args.floors)
     lines = read_lines(files)
-    areas, overall, excluded = measure(lines, floors["excludes"])
+    areas, overall, excluded = measure(lines, floors["excludes"], floors["areaFiles"])
     if overall[1] == 0:
         print(f"No {GAME_SERVER} lines in the coverage files (excluded lines: {excluded}).", file=sys.stderr)
         return 2

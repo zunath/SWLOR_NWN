@@ -11,7 +11,6 @@ using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature;
-using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Feature.MigrationDefinition;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -145,7 +144,7 @@ namespace SWLOR.Game.Server.Domain.Social
                 else if (!bars[index].IsVisible && isOpen)
                 {
                     // Closing saves the window's position, which must not include an unlocked bar's title bar.
-                    ((ExtraHotbarViewModel)_gui.GetPlayerWindow(player, windowType).ViewModel).ApplyLockedGeometry();
+                    ((IExtraHotbarWindow)_gui.GetPlayerWindow(player, windowType).ViewModel).ApplyLockedGeometry();
                     _gui.ClosePlayerWindow(player, windowType);
                 }
             }
@@ -174,7 +173,7 @@ namespace SWLOR.Game.Server.Domain.Social
             foreach (var windowType in _windowTypes)
             {
                 if (_gui.IsWindowOpen(player, windowType))
-                    ((ExtraHotbarViewModel)_gui.GetPlayerWindow(player, windowType).ViewModel).KeepClearOfLowerBars();
+                    ((IExtraHotbarWindow)_gui.GetPlayerWindow(player, windowType).ViewModel).KeepClearOfLowerBars();
             }
         }
 
@@ -184,14 +183,14 @@ namespace SWLOR.Game.Server.Domain.Social
         /// </summary>
         public void FollowScreen(uint player)
         {
-            var viewModels = new List<ExtraHotbarViewModel>();
+            var viewModels = new List<IExtraHotbarWindow>();
             foreach (var windowType in _windowTypes)
             {
                 if (_gui.IsWindowOpen(player, windowType))
-                    viewModels.Add((ExtraHotbarViewModel)_gui.GetPlayerWindow(player, windowType).ViewModel);
+                    viewModels.Add((IExtraHotbarWindow)_gui.GetPlayerWindow(player, windowType).ViewModel);
             }
 
-            var moved = new List<ExtraHotbarViewModel>();
+            var moved = new List<IExtraHotbarWindow>();
             foreach (var viewModel in viewModels)
             {
                 if (!viewModel.HasScreenChanged())
@@ -219,7 +218,7 @@ namespace SWLOR.Game.Server.Domain.Social
                 if (!_gui.IsWindowOpen(player, windowType))
                     continue;
 
-                var viewModel = (ExtraHotbarViewModel)_gui.GetPlayerWindow(player, windowType).ViewModel;
+                var viewModel = (IExtraHotbarWindow)_gui.GetPlayerWindow(player, windowType).ViewModel;
                 viewModel.ApplyLockedGeometry();
                 dbPlayer.WindowGeometries[windowType] = viewModel.Geometry;
             }

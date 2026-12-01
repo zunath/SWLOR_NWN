@@ -784,7 +784,10 @@ match the branch at any time (`-CheckOnly`), for example after a `SWLOR_Haks` po
 Cobertura files (a source line counts once, covered if any project hit it), drops the `excludes` listed in
 `tools/Refactor/CoverageFloors.json` (each with its reason) and compares the `SWLOR.Game.Server` figure and each area with the
 file's floors. Areas: each top-level folder, `Domain/<Domain>`, `Service` (the files directly in the folder: static helpers and data types) and `Service/folders` (the old `Service.<Name>Service` support folders, empty since P2-Z2 moved them into `Domain/<Domain>`, so it has no floor), and every other
-`SWLOR.*` assembly. A drop fails the run; `--no-coverage` or naming projects skips the check. Integration-tier coverage stays
+`SWLOR.*` assembly. A file an `areaFiles` entry matches (a pattern, the area, and the reason) counts in that area instead, and
+still in the overall figure: engine-only code (native engine calls that only a running server reaches, covered by engine tests)
+that moves into a `Domain/` folder counts in `Engine-only code`, so the `Domain/` floors keep measuring unit-testable logic
+(owner ruling, 2026-11-30). A drop fails the run; `--no-coverage` or naming projects skips the check. Integration-tier coverage stays
 out of the measure (it needs Docker and Redis and runs in its own job).
 
 - Coverage rose: the check says so; run `python tools/Refactor/check_coverage.py <dir>/coverage --update` and commit the JSON.

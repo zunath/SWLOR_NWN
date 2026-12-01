@@ -11,7 +11,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
     /// The audience tracker. It opens by itself for a watcher after their first counted minute and is updated only when the
     /// audience tick reports, or when the watcher clicks Follow. It never runs its own timer.
     /// </summary>
-    public class PerformanceWatchingViewModel : GuiViewModelBase<PerformanceWatchingViewModel, GuiPayloadBase>
+    public class PerformanceWatchingViewModel : GuiViewModelBase<PerformanceWatchingViewModel, GuiPayloadBase>,
+        IPerformanceWatchingWindow
     {
         public const string ContentElement = "performance_watching_content";
         public const string MainContentPartial = "PERFORMANCE_WATCHING_MAIN";

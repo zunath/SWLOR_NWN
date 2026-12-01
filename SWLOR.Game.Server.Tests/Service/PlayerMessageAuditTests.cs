@@ -230,8 +230,8 @@ public class PlayerMessageAuditTests
     [Test]
     public void NativeAttackFeedback_RemainsVisibleInProduction()
     {
-        var calls = NativeCombatSource.AttackRollFiles
-            .SelectMany(file => ReadCalls(NativeCombatSource.PathOf(file)))
+        var calls = NativeCombatSource.AttackRollPaths()
+            .SelectMany(ReadCalls)
             .Where(call => MethodName(call) == "SendFeedbackString").ToArray();
         calls.Should().HaveCount(5);
         foreach (var call in calls)

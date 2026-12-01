@@ -387,28 +387,28 @@ public class CombatDamageTests
         var root = FindRepositoryRoot();
         var attackSource = NativeCombatSource.AttackRoll();
         var statSource = StatSource.Read();
-        attackSource.Should().Contain("GameServices.CombatQueries.GetAbilitySkillType(attacker.m_idSelf, queuedAbility)");
-        attackSource.Should().Contain("CombatRating.GetAccuracyNative(attacker, weapon, abilitySkillType, accuracyAbility)");
-        attackSource.Should().Contain("GameServices.CombatQueries.GetQueuedAbilityAccuracyAbilityType(attacker.m_idSelf, abilitySkillType)");
+        attackSource.Should().Contain("GetAbilitySkillType(attacker.m_idSelf, queuedAbility)");
+        attackSource.Should().Contain("GetAccuracyNative(attacker, weapon, abilitySkillType, accuracyAbility)");
+        attackSource.Should().Contain("GetQueuedAbilityAccuracyAbilityType(attacker.m_idSelf, abilitySkillType)");
         GameServices.CombatQueries.GetQueuedAbilityAccuracyAbilityType(0, SkillType.Vibroblade).Should().Be(AbilityType.Perception);
         GameServices.CombatQueries.GetQueuedAbilityAccuracyAbilityType(0, SkillType.Rifle).Should().Be(AbilityType.Agility);
         GameServices.CombatQueries.GetQueuedAbilityAccuracyAbilityType(0, SkillType.Pistol).Should().Be(AbilityType.Agility);
         GameServices.CombatQueries.GetQueuedAbilityAccuracyAbilityType(0, SkillType.Force).Should().Be(AbilityType.Invalid);
         GameServices.CombatQueries.GetQueuedAbilityAccuracyAbilityType(0, SkillType.BeastMastery).Should().Be(AbilityType.Invalid);
         GameServices.CombatQueries.GetQueuedAbilityAccuracyAbilityType(0, SkillType.Invalid).Should().Be(AbilityType.Invalid);
-        attackSource.Should().Contain("CombatRating.GetEvasionNative(defender, abilitySkillType)");
-        attackSource.Should().Contain("GameServices.CombatRateModifiers.GetSideAttackHitChanceAdjustment(attacker.m_idSelf, defender.m_idSelf, abilitySkillType)");
+        attackSource.Should().Contain("GetEvasionNative(defender, abilitySkillType)");
+        attackSource.Should().Contain("GetSideAttackHitChanceAdjustment(attacker.m_idSelf, defender.m_idSelf, abilitySkillType)");
         System.Text.RegularExpressions.Regex.IsMatch(attackSource,
             @"ApplySideAttackEvasionIgnore\(\s*attacker.m_idSelf,\s*defender.m_idSelf,\s*abilitySkillType,").Should().BeTrue();
         System.Text.RegularExpressions.Regex.IsMatch(attackSource,
             @"GetRangedAbilityLongRangeHitChanceAdjustment\(\s*attacker.m_idSelf,\s*defender.m_idSelf,\s*abilitySkillType\)").Should().BeTrue();
         System.Text.RegularExpressions.Regex.IsMatch(attackSource,
-            @"queuedAbility == null \? 0 : GameServices\.CombatQueuedAbilityBonus\.GetQueuedWeaponAbilityActivationHitChanceAdjustment\(\s*attacker.m_idSelf,\s*abilitySkillType,\s*queuedAbility\)")
+            @"queuedAbility == null \? 0 : GetQueuedWeaponAbilityActivationHitChanceAdjustment\(\s*attacker.m_idSelf,\s*abilitySkillType,\s*queuedAbility\)")
             .Should().BeTrue("ability accuracy must not affect ordinary weapon attacks");
         System.Text.RegularExpressions.Regex.IsMatch(attackSource,
             @"StoreQueuedWeaponAbilityCriticalRateBonus\(\s*attacker.m_idSelf,\s*abilitySkillType,").Should().BeTrue();
-        attackSource.Should().Contain("GameServices.CombatRateModifiers.PrepareAutoAttackCycleCriticalRate(attacker.m_idSelf, weaponSkillType)");
-        attackSource.Should().Contain("GameServices.CombatDamageReflection.ApplyRangedDeflectionReflection(defender.m_idSelf, attacker.m_idSelf, weaponSkillType)");
+        attackSource.Should().Contain("PrepareAutoAttackCycleCriticalRate(attacker.m_idSelf, weaponSkillType)");
+        attackSource.Should().Contain("ApplyRangedDeflectionReflection(defender.m_idSelf, attacker.m_idSelf, weaponSkillType)");
         var accuracy = ExtractMethod(statSource, "public int GetAccuracyNative");
         accuracy.Should().Contain("skillOverride != SkillType.Invalid ? skillOverride :");
         accuracy.Should().Contain("GetWeaponSkill(creature.m_idSelf, weapon.m_idSelf)",
@@ -499,13 +499,13 @@ public class CombatDamageTests
         abilitySource.Should().Contain("ApplyCriticalDamageModifier(");
         abilitySource.Should().Contain("idleBonuses.CriticalDamagePercentAdjustment");
         abilitySource.Should().Contain("GetAbilityDamageFlatAdjustment(activator, perkType, skillType)");
-        damageRollSource.Should().Contain("GameServices.CombatQueuedAbilityBonus.ConsumeOpeningAutoAttackCriticalDamageAdjustment(attacker.m_idSelf)");
+        damageRollSource.Should().Contain("ConsumeOpeningAutoAttackCriticalDamageAdjustment(attacker.m_idSelf)");
         damageRollSource.Should().Contain("openingCriticalDamageAdjustment);");
-        damageRollSource.Should().Contain("GameServices.CombatQueries.GetRangedAttackDamageFlatAdjustment(attacker.m_idSelf, skillType)");
-        damageRollSource.Should().Contain("GameServices.CombatDamageModifiers.ApplyRangedAttackDefenseIgnore(attacker.m_idSelf, defense, skillType)");
+        damageRollSource.Should().Contain("GetRangedAttackDamageFlatAdjustment(attacker.m_idSelf, skillType)");
+        damageRollSource.Should().Contain("ApplyRangedAttackDefenseIgnore(attacker.m_idSelf, defense, skillType)");
         damageRollSource.Should().Contain("ApplyMightModifierDamageBonus(attacker, weapon, damageProfile)");
         damageRollSource.Should().Contain("StatType.WeaponMightModifierDamageMultiplier");
-        attackRollSource.Should().Contain("GameServices.CombatDamageModifiers.GetSkillCriticalRatePercentAdjustment(attacker.m_idSelf, skillType)");
+        attackRollSource.Should().Contain("GetSkillCriticalRatePercentAdjustment(attacker.m_idSelf, skillType)");
     }
 
     [Test]
@@ -587,12 +587,12 @@ public class CombatDamageTests
 
         combatSource.Should().Contain("public static int ConsumeSuppressionRangedAttackAccuracyAdjustment(");
         combatSource.Should().NotContain("GetSuppressionRangedAttackAccuracyAdjustment");
-        nativeSource.Should().Contain("GameServices.CombatSuppression.ConsumeSuppressionRangedAttackAccuracyAdjustment(");
-        nativeSource.Should().NotContain("GameServices.CombatSuppression.GetSuppressionRangedAttackAccuracyAdjustment(");
+        nativeSource.Should().Contain("ConsumeSuppressionRangedAttackAccuracyAdjustment(");
+        nativeSource.Should().NotContain("GetSuppressionRangedAttackAccuracyAdjustment(");
         // The hit-chance modifier the attack roll passes to the hit rate is built by AttackRollAccuracy.
-        var accuracySource = NativeCombatSource.Read("AttackRollAccuracy.cs");
+        var accuracySource = NativeCombatSource.Member("GetHitChanceModifier");
         var overwatchIndex = accuracySource.IndexOf(
-            "GameServices.CombatSuppression.ConsumeSuppressionRangedAttackAccuracyAdjustment(",
+            "ConsumeSuppressionRangedAttackAccuracyAdjustment(",
             StringComparison.Ordinal);
         var hitChanceIndex = accuracySource.IndexOf(
             "var hitChanceModifier =",
@@ -603,9 +603,9 @@ public class CombatDamageTests
         overwatchIndex.Should().BeGreaterThan(hitChanceIndex,
             "Overwatch's percentage bonus must enter the hit-chance modifier path");
         overwatchIndex.Should().BeLessThan(hitChanceReturnIndex);
-        var rollSource = NativeCombatSource.Read("ResolveAttackRoll.cs");
+        var rollSource = NativeCombatSource.Member("ResolveCreatureTargetRoll");
         var hitChanceCallIndex = rollSource.IndexOf(
-            "var hitChanceModifier = AttackRollAccuracy.GetHitChanceModifier(",
+            "var hitChanceModifier = GetHitChanceModifier(",
             StringComparison.Ordinal);
         var hitRateIndex = rollSource.IndexOf(
             "var hitRate = CombatRules.CalculateHitRate(",
@@ -614,7 +614,7 @@ public class CombatDamageTests
         hitChanceCallIndex.Should().BeLessThan(hitRateIndex);
         rollSource[hitRateIndex..].Should().Contain("hitChanceModifier,");
         nativeSource.Should().NotContain(
-            "accuracyModifiers += GameServices.CombatSuppression.ConsumeSuppressionRangedAttackAccuracyAdjustment(",
+            "accuracyModifiers += ConsumeSuppressionRangedAttackAccuracyAdjustment(",
             "native Overwatch accuracy is a percentage modifier, not raw attack accuracy");
     }
 
@@ -629,7 +629,7 @@ public class CombatDamageTests
         prepare.Should().Contain("GetLastCompletedOffensiveActivityAt(attacker)",
             "a completed hostile ability must restart Steady Aim and Dead Center's idle window");
         nativeSource.Should().MatchRegex(
-            @"attacker\.ResolveDefensiveEffects\(defender, isHit \? 1 : 0\);[\s\S]*?if \(!IsSuccessfulAttackResult\(pAttackData\.m_nAttackResult\)\)[\s\S]*?GameServices\.CombatQueuedAbilityBonus\.ClearOpeningAutoAttackModifiers\(attacker\.m_idSelf\);",
+            @"attacker\.ResolveDefensiveEffects\(defender, isHit \? 1 : 0\);[\s\S]*?if \(!IsSuccessfulAttackResult\(pAttackData\.m_nAttackResult\)\)[\s\S]*?ClearOpeningAutoAttackModifiers\(attacker\.m_idSelf\);",
             "concealment, miss, or deflection must consume opening riders before another swing can inherit them");
         new OpeningAttackReadyStatusEffect().Name.Should().Be("Opening Attack Ready");
         var refresh = ExtractMethod(combatSource, "private static void RefreshIdleReadiness(uint creature)");
@@ -734,18 +734,18 @@ public class CombatDamageTests
         preparedAutoAttackCleanupBody.Should().Contain("ConsumeNextSkillAutoAttackDamageBonus(attacker, skillType);");
         preparedAutoAttackCleanupBody.Should().Contain("StatType.NextAutoAttackDamageBonus");
         damageRollSource.Should().Contain("UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, skillType, attacker.m_pcCombatRound.m_nCurrentAttack)");
-        damageRollSource.Should().Contain("GameServices.CombatAutoAttackEffects.ConsumeSuppressedAutoAttackDamageBonuses(attacker.m_idSelf, skillType);");
+        damageRollSource.Should().Contain("ConsumeSuppressedAutoAttackDamageBonuses(attacker.m_idSelf, skillType);");
         var queuedAbilitySuppressionIndex = damageRollSource.IndexOf(
             "UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, skillType, attacker.m_pcCombatRound.m_nCurrentAttack)",
             StringComparison.Ordinal);
         var queuedAbilityCleanupIndex = damageRollSource.IndexOf(
-            "GameServices.CombatAutoAttackEffects.ConsumeSuppressedAutoAttackDamageBonuses(attacker.m_idSelf, skillType);",
+            "ConsumeSuppressedAutoAttackDamageBonuses(attacker.m_idSelf, skillType);",
             StringComparison.Ordinal);
         var calculateDamageIndex = damageRollSource.IndexOf(
             "var damage = CalculateTargetSpecificDamage",
             StringComparison.Ordinal);
         var guardedHitIndex = damageRollSource.IndexOf(
-            "GameServices.CombatGuardedHit.ApplyGuardedHitModifiers(",
+            "ApplyGuardedHitModifiers(",
             StringComparison.Ordinal);
 
         queuedAbilitySuppressionIndex.Should().BeGreaterThanOrEqualTo(0);
@@ -761,12 +761,12 @@ public class CombatDamageTests
         abilitySource.Should().MatchRegex(
             @"if \(shouldResolveHit &&\s*!TryResolveAbilityHit\(\s*activator,\s*target,\s*skillType,\s*perkType,\s*out hitRate");
         abilitySource.Should().MatchRegex(@"if \(shouldResolveHit\)\s*SendCombatImpactResultMessage");
-        attackRollSource.Should().Contain("private static string BuildAttackFeedbackMessage");
+        attackRollSource.Should().Contain("string BuildAttackFeedbackMessage");
         attackRollSource.Should().Contain("IsSuccessfulAttackResult(attackResultType)");
         attackRollSource.Should().Contain("UsePerkFeat.TryGetQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, out var queuedAbility, attacker.m_pcCombatRound.m_nCurrentAttack)");
-        attackRollSource.Should().Contain("GameServices.CombatFeedback.BuildAbilityCombatLogMessage(");
+        attackRollSource.Should().Contain("BuildAbilityCombatLogMessage(");
         attackRollSource.Should().Contain("queuedAbility.Name");
-        attackRollSource.Should().Contain("GameServices.CombatFeedback.BuildCombatLogMessageNative(");
+        attackRollSource.Should().Contain("BuildCombatLogMessageNative(");
         var queuedWeaponHitBranchIndex = attackRollSource.IndexOf(
             "if (UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack))",
             StringComparison.Ordinal);
@@ -784,8 +784,8 @@ public class CombatDamageTests
             nativeCriticalPreparationIndex - queuedWeaponHitBranchIndex);
         queuedWeaponHitBranchBody.Should().Contain("pAttackData.m_nAttackResult = AttackResultRegularHit;");
         queuedWeaponHitBranchBody.Should().Contain("else");
-        queuedWeaponHitBranchBody.Should().NotContain("GameServices.CombatQueuedAbilityBonus.PrepareQueuedWeaponAbilityOpeningAttack");
-        queuedWeaponHitBranchBody.Should().NotContain("GameServices.CombatQueuedAbilityBonus.PrepareOpeningAutoAttack");
+        queuedWeaponHitBranchBody.Should().NotContain("PrepareQueuedWeaponAbilityOpeningAttack");
+        queuedWeaponHitBranchBody.Should().NotContain("PrepareOpeningAutoAttack");
         queuedWeaponHitBranchBody.Should().NotContain("StatType.CurrentIncomingAttackMinimumDamage");
         abilitySource.Should().Contain("ConsumeQueuedWeaponAbilityBonuses(activator, abilitySkillType)");
         abilitySource.Should().Contain("queuedWeaponBonuses.DamageBonus");
@@ -804,18 +804,18 @@ public class CombatDamageTests
             "criticalDamage += _temporaryStatModifier.Consume(",
             "the same Dead Center rider must not stack through both opening-attack channels");
         // AttackRollAccuracy builds the hit-chance modifier that the attack roll passes to CalculateHitRate.
-        var accuracySource = NativeCombatSource.Read("AttackRollAccuracy.cs");
+        var accuracySource = NativeCombatSource.Member("GetHitChanceModifier");
         var queuedAccuracyIndex = accuracySource.IndexOf(
-            "GameServices.CombatQueuedAbilityBonus.GetQueuedWeaponAbilityActivationHitChanceAdjustment(",
+            "GetQueuedWeaponAbilityActivationHitChanceAdjustment(",
             StringComparison.Ordinal);
         var hitChanceIndex = accuracySource.IndexOf("var hitChanceModifier =", StringComparison.Ordinal);
         var hitChanceReturnIndex = accuracySource.IndexOf("return hitChanceModifier;", StringComparison.Ordinal);
         queuedAccuracyIndex.Should().BeGreaterThan(hitChanceIndex);
         queuedAccuracyIndex.Should().BeLessThan(hitChanceReturnIndex,
             "Patience Accuracy must affect the native roll that lands a queued Headshot");
-        var rollSource = NativeCombatSource.Read("ResolveAttackRoll.cs");
+        var rollSource = NativeCombatSource.Member("ResolveCreatureTargetRoll");
         var hitChanceCallIndex = rollSource.IndexOf(
-            "var hitChanceModifier = AttackRollAccuracy.GetHitChanceModifier(", StringComparison.Ordinal);
+            "var hitChanceModifier = GetHitChanceModifier(", StringComparison.Ordinal);
         hitChanceCallIndex.Should().BeGreaterThanOrEqualTo(0);
         hitChanceCallIndex.Should().BeLessThan(rollSource.IndexOf("CombatRules.CalculateHitRate(", StringComparison.Ordinal));
     }
@@ -1079,9 +1079,9 @@ public class CombatDamageTests
         hostileSource.Should().Contain("GetIsReactionTypeHostile(defender, attacker)");
         hostileSource.Should().Contain("GetIsEnemy(attacker, defender)");
         hostileSource.Should().Contain("GetIsEnemy(defender, attacker)");
-        damageRollSource.Should().Contain("private static bool IsLandedAttackOnDamageableTarget(");
+        damageRollSource.Should().Contain("bool IsLandedAttackOnDamageableTarget(");
         damageRollSource.Should().Contain("targetObject.m_bPlotObject == 1");
-        damageRollSource.Should().Contain("ResolveAttackRoll.IsSuccessfulAttackResult(attackData.m_nAttackResult)");
+        damageRollSource.Should().Contain("IsSuccessfulAttackResult(attackData.m_nAttackResult)");
         damageRollSource.Should().Contain("isLandedAttack);");
     }
 
@@ -1125,7 +1125,7 @@ public class CombatDamageTests
         combatSource.Should().Contain("public static void SendTemporaryHitPointDamageFeedback(uint attacker, uint defender, int damage)");
         combatSource.Should().Contain("GetEffectType(effect) == EffectTypeScript.TemporaryHitpoints");
         abilitySource.Should().Contain("SendTemporaryHitPointDamageFeedback(activator, target, damage);");
-        damageRollSource.Should().Contain("GameServices.CombatFeedback.SendTemporaryHitPointDamageFeedback(attackerId, defenderId, rolledDamage);");
+        damageRollSource.Should().Contain("SendTemporaryHitPointDamageFeedback(attackerId, defenderId, rolledDamage);");
     }
 
     [Test]
@@ -1147,9 +1147,9 @@ public class CombatDamageTests
         abilitySource.Should().Contain("if (damageRoll.WasCriticalDowngraded)");
         abilitySource.Should().Contain("SendIncomingCriticalHitDowngradeFeedback(activator, target);");
         damageRollSource.Should().Contain("if (damageRoll.WasCriticalDowngraded)");
-        damageRollSource.Should().Contain("GameServices.CombatFeedback.SendIncomingCriticalHitDowngradeFeedback(attacker.m_idSelf, target.m_idSelf);");
-        resolveAttackRollSource.Should().Contain("GameServices.CombatDamageModifiers.TryUseIncomingCriticalHitDowngrade(defender.m_idSelf, 1)");
-        resolveAttackRollSource.Should().NotContain("GameServices.CombatFeedback.SendIncomingCriticalHitDowngradeFeedback");
+        damageRollSource.Should().Contain("SendIncomingCriticalHitDowngradeFeedback(attacker.m_idSelf, target.m_idSelf);");
+        resolveAttackRollSource.Should().Contain("TryUseIncomingCriticalHitDowngrade(defender.m_idSelf, 1)");
+        resolveAttackRollSource.Should().NotContain("SendIncomingCriticalHitDowngradeFeedback");
 
         combatSource.Should().NotContain("PerkType.CriticalWard");
         abilitySource.Should().NotContain("PerkType.CriticalWard");
@@ -1280,7 +1280,7 @@ public class CombatDamageTests
         var damageRollSource = NativeCombatSource.DamageRoll();
 
         damageRollSource.Should().Contain("weapon = GetFallbackAttackWeapon(attacker);");
-        damageRollSource.Should().Contain("private static CNWSItem GetCreatureNaturalWeapon(CNWSCreature attacker)");
+        damageRollSource.Should().Contain("CNWSItem GetCreatureNaturalWeapon(CNWSCreature attacker)");
         damageRollSource.Should().Contain("EquipmentSlot.CreatureWeaponRight");
         damageRollSource.Should().Contain("EquipmentSlot.CreatureWeaponLeft");
         damageRollSource.Should().Contain("EquipmentSlot.CreatureWeaponBite");
@@ -1292,13 +1292,13 @@ public class CombatDamageTests
         var root = FindRepositoryRoot();
         var damageRollSource = NativeCombatSource.DamageRoll();
 
-        damageRollSource.Should().Contain("var weapon = WeaponAttackCycle.GetAttackWeapon(attacker, bOffHand != 0 ? 2 : 0);");
+        damageRollSource.Should().Contain("var weapon = GetAttackWeapon(attacker, bOffHand != 0 ? 2 : 0);");
         damageRollSource.Should().NotContain("var weapon = pCombatRound.GetCurrentAttackWeapon();");
-        damageRollSource.Should().Contain("var damageProfile = DamageRollWeapon.ExtractWeaponDamageProfile(weapon);");
+        damageRollSource.Should().Contain("var damageProfile = ExtractWeaponDamageProfile(weapon);");
         damageRollSource.Should().NotContain("ExtractAttackDamageProfile");
         damageRollSource.Should().NotContain("ExtractWeaponDamageProfile(rightHand, leftHand)");
 
-        var extractor = ExtractMethod(damageRollSource, "internal static WeaponDamageProfile ExtractWeaponDamageProfile(");
+        var extractor = ExtractMethod(damageRollSource, "WeaponDamageProfile ExtractWeaponDamageProfile(");
         extractor.Should().Contain("var hasDamageProperty = false;");
         extractor.Should().Contain("if (!hasDamageProperty)");
         extractor.Should().Contain("return new WeaponDamageProfile(CombatDamageType.Physical, DefaultPhysicalDamage, false);");

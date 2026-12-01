@@ -2,8 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
-using SWLOR.Game.Server.Feature.DialogDefinition;
-using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.UI;
@@ -190,7 +188,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             if (AllowRewardSelection)
             {
                 SetLocalString(player, "QST_REWARD_SELECTION_QUEST_ID", QuestId);
-                ConversationMenu.Start(player, player, nameof(QuestRewardSelectionDialog));
+                ConversationMenu.Start(player, player, QuestMenuNames.QuestRewardSelection);
             }
             else
             {

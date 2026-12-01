@@ -196,11 +196,11 @@ public class PerkRefundStatusEffectCleanupTests
 
         var combatSource = CombatSource.Read();
         combatSource.Should().Contain("_autoAttackCycleCriticalCounts.Remove(creature);");
-        combatSource.Should().Contain("typeof(AttackCycleTrackerStatusEffect)");
-        combatSource.Should().Contain("typeof(CriticalRateStackTrackerStatusEffect)");
+        combatSource.Should().Contain("StatusEffectKey.AttackCycleTracker");
+        combatSource.Should().Contain("StatusEffectKey.CriticalRateStackTracker");
         combatSource.Should().Contain("StatType.NonCriticalAbilityNextSkillAbilityCriticalRatePercentAdjustment) <= 0");
-        combatSource.Should().Contain("typeof(OpeningAttackReadyStatusEffect)");
-        combatSource.Should().Contain("typeof(IdleSkillAbilityReadyStatusEffect)");
+        combatSource.Should().Contain("StatusEffectKey.OpeningAttackReady");
+        combatSource.Should().Contain("StatusEffectKey.IdleSkillAbilityReady");
         combatSource.Should().NotContain("typeof(PatienceReadyStatusEffect)");
         combatSource.Should().NotContain("typeof(OpeningAutoAttackReadyStatusEffect)");
     }

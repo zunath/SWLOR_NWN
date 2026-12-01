@@ -7,12 +7,12 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,087 | 12,823 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,086 | 12,820 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,144 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 9 | 135 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 85 | 124 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 78 | 110 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 81 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 121 | 219 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 106 | 209 members | none: every reference follows the domain order |
@@ -20,8 +20,8 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,087 files, 12,823 uses: 827 using directives and 11,996 uses in code (7,256 in a static context).
-- SWLOR.Game.Server: 636 file(s), 5,357 use(s) (Feature/ 525, Domain/ 86, Native/ 16, NativeSinks/ 7, Composition/ 1, Core/ 1).
+- 1,086 files, 12,820 uses: 826 using directives and 11,994 uses in code (7,254 in a static context).
+- SWLOR.Game.Server: 635 file(s), 5,354 use(s) (Feature/ 524, Domain/ 86, Native/ 16, NativeSinks/ 7, Composition/ 1, Core/ 1).
 - SWLOR.Game.Server.EngineTests: 233 file(s), 5,243 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,065 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -33,10 +33,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,083 (1,537 in a static context).
-- Content (Feature/) types that use it: 523. Static classes: 64. Instance classes that use it from a static member: 198 (155 only from static members).
+- Content (Feature/) uses in code: 4,081 (1,535 in a static context).
+- Content (Feature/) types that use it: 522. Static classes: 64. Instance classes that use it from a static member: 197 (154 only from static members).
 
-Largest 15 of 1,087 (all in `StaticLookups.txt`):
+Largest 15 of 1,086 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -135,11 +135,11 @@ Largest 15 of 19 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 72 logic files name content: 85 file-to-content-unit lines, 124 named content types, 36 unit edges.
+- 65 logic files name content: 78 file-to-content-unit lines, 110 named content types, 36 unit edges.
 - Unit edges from Domain/ into another domain's content: 26. From Platform/Native and Platform/NativeSinks: 7. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 5.
 
-Largest 15 of 85 (all in `LogicToContent.txt`):
+Largest 15 of 78 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
@@ -147,23 +147,23 @@ Largest 15 of 85 (all in `LogicToContent.txt`):
 | `SWLOR.Game.Server/Domain/Combat/PairedRangedTraitsService.cs -> Feature/StatusEffectDefinition` | 5 | Combat -> Character: CadenceStatusEffect, ChangingAnglesStatusEffect, ConvergingFireStatusEffect, CoolUnderFireStatusEffect, TwinSunsStatusEffect |
 | `SWLOR.Game.Server/Domain/Companions/TintMapService.cs -> Feature/AppearanceDefinition` | 4 | Companions -> Character: ArmorPartAppearance, EquippedItemAppearance, NeckAppearance, RobeAppearance |
 | `SWLOR.Game.Server/Domain/Foundation/SavedCharacter.cs -> Feature/MigrationDefinition` | 4 | same domain: SavedEquipmentStatEffects, StoredObjectData, Field, Node |
-| `SWLOR.Game.Server/Domain/Combat/CombatRepeatedTargetService.cs -> Feature/StatusEffectDefinition` | 3 | Combat -> Character: MeleeRepeatedTargetDamageStatusEffect, SpottersRhythmStatusEffect, SustainedFireStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/CombatService.cs -> Feature/StatusEffectDefinition` | 3 | Combat -> Character: CriticalRateStackTrackerStatusEffect, IdleSkillAbilityReadyStatusEffect, OpeningAttackReadyStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/CombatSuppressionService.cs -> Feature/StatusEffectDefinition` | 3 | Combat -> Character: ContainmentNetStatusEffect, OverwatchStatusEffect, SuppressionStatusEffect |
 | `SWLOR.Game.Server/Domain/Companions/TintMapApplyService.cs -> Feature/AppearanceDefinition` | 3 | Companions -> Character: HornFit, PowerGloveFit, WeaponHandFit |
 | `SWLOR.Game.Server/Domain/Foundation/SavedItem.cs -> Feature/MigrationDefinition` | 3 | same domain: StoredObjectData, Field, Node |
-| `SWLOR.Game.Server/Domain/Combat/CombatRateModifiersService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: AttackCycleTrackerStatusEffect, ExposedStatusEffect |
 | `SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: KnockdownStatusEffect, SubdualPenaltyStatusEffect |
 | `SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs -> Feature/AppearanceDefinition` | 2 | Combat -> Character: EquippedItemAppearance, PowerGloveFit |
 | `SWLOR.Game.Server/Domain/Combat/ResourceRestoredEffectsService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: ForceLensAttackStatusEffect, ForceLensForceAttackStatusEffect |
 | `SWLOR.Game.Server/Domain/Combat/StealthService.cs -> Feature/StatusEffectDefinition` | 2 | Combat -> Character: RestStatusEffect, StealthStatusEffect |
 | `SWLOR.Game.Server/Domain/Companions/NeckModelRenderer.cs -> Feature/AppearanceDefinition` | 2 | Companions -> Character: EquippedItemAppearance, NeckAppearance |
+| `SWLOR.Game.Server/Domain/Companions/PartSkinModelRenderer.cs -> Feature/AppearanceDefinition` | 2 | Companions -> Character: EquippedItemAppearance, NeckAppearance |
+| `SWLOR.Game.Server/Domain/Companions/ShoulderModelRenderer.cs -> Feature/AppearanceDefinition` | 2 | Companions -> Character: EquippedItemAppearance, NeckAppearance |
+| `SWLOR.Game.Server/Domain/Crafting/Minigame/Circuit/CircuitStyles.cs -> Feature/StatusEffectDefinition` | 2 | Crafting -> Character: OverclockStatusEffect, SafeModeStatusEffect |
+| `SWLOR.Game.Server/Domain/Crafting/Minigame/Forge/ForgeStyles.cs -> Feature/StatusEffectDefinition` | 2 | Crafting -> Character: ColdWorkingStatusEffect, HotForgingStatusEffect |
 
 ## 7. Domain cycles
 
 - 22 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 5 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,136.
+- Members both ways: 3,138.
 
 Largest 15 of 22 (all in `DomainCycles.txt`):
 
@@ -181,7 +181,7 @@ Largest 15 of 22 (all in `DomainCycles.txt`):
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 10 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 281 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
-| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1125 member(s) |
+| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1127 member(s) |
 | `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 177 member(s) |
 | `Character <-> Items` | 2 | Character -> Items: 1 edge(s), 1 member(s); Items -> Character: 1 edge(s), 30 member(s) |
 

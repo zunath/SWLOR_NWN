@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,087 | 12,824 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,082 | 12,812 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,144 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 9 | 135 services | none over 10 services |
@@ -16,12 +16,12 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 7. Domain cycles | `DomainCycles.txt` | 22 | 80 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 120 | 219 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 105 | 208 members | none: every reference follows the domain order |
-| 10. Sink work | `SinkWork.txt` | 10 | 1,631 lines | none: a sink only forwards |
+| 10. Sink work | `SinkWork.txt` | 3 | 1,123 lines | none: a sink only forwards |
 
 ## 1. Static service lookup
 
-- 1,087 files, 12,824 uses: 827 using directives and 11,997 uses in code (7,257 in a static context).
-- SWLOR.Game.Server: 636 file(s), 5,358 use(s) (Feature/ 522, Domain/ 89, Native/ 16, NativeSinks/ 7, Composition/ 1, Core/ 1).
+- 1,082 files, 12,812 uses: 822 using directives and 11,990 uses in code (7,255 in a static context).
+- SWLOR.Game.Server: 631 file(s), 5,346 use(s) (Feature/ 522, Domain/ 89, Native/ 16, NativeSinks/ 2, Composition/ 1, Core/ 1).
 - SWLOR.Game.Server.EngineTests: 233 file(s), 5,243 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,065 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -36,7 +36,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - Content (Feature/) uses in code: 4,065 (1,519 in a static context).
 - Content (Feature/) types that use it: 520. Static classes: 62. Instance classes that use it from a static member: 197 (154 only from static members).
 
-Largest 15 of 1,087 (all in `StaticLookups.txt`):
+Largest 15 of 1,082 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -163,15 +163,15 @@ Largest 15 of 59 (all in `LogicToContent.txt`):
 
 - 22 pairs of domains depend on each other: 17 between logic (6 of them with Foundation or Platform), 5 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 5.
-- Members both ways: 3,160.
+- Members both ways: 3,162.
 
 Largest 15 of 22 (all in `DomainCycles.txt`):
 
 | Entry | Edges | Detail |
 |---|---:|---|
 | `Gameplay content <-> UI content` | 10 | Gameplay content -> UI content: 2 edge(s), 2 member(s); UI content -> Gameplay content: 8 edge(s), 10 member(s) |
-| `Foundation <-> Platform` | 9 | Foundation -> Platform: 6 edge(s), 94 member(s); Platform -> Foundation: 3 edge(s), 36 member(s) |
-| `Abilities <-> Platform` | 6 | Abilities -> Platform: 5 edge(s), 78 member(s); Platform -> Abilities: 1 edge(s), 2 member(s) |
+| `Foundation <-> Platform` | 9 | Foundation -> Platform: 6 edge(s), 95 member(s); Platform -> Foundation: 3 edge(s), 36 member(s) |
+| `Abilities <-> Platform` | 6 | Abilities -> Platform: 5 edge(s), 79 member(s); Platform -> Abilities: 1 edge(s), 2 member(s) |
 | `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 138 member(s); Platform -> Character: 2 edge(s), 32 member(s) |
 | `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 265 member(s); Platform -> Combat: 1 edge(s), 48 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
@@ -241,23 +241,16 @@ Largest 15 of 105 (all in `UpwardEdges.txt`):
 
 ## 10. Sink work
 
-- 10 of 18 sink types do work: 1,631 lines in 70 members. 21 members only forward or hold what was injected.
-- Forwarding only: GetDamageRollSink, LegacyItemPropertiesSink, PlayerListNamePrivacySink, PlayerSlotAssignmentSink, ResolveAttackRollSink, SavedPlayerInventorySink, StaleDriveAfterJumpSink, VitalityHitPointsSink.
+- 3 of 18 sink types do work: 1,123 lines in 18 members. 44 members only forward or hold what was injected.
+- Forwarding only: ChatPortraitSpeakersSink, ClientJsonUtf8GuardSink, GetDamageRollSink, LegacyItemPropertiesSink, NeckAppearanceSerializationSink, PlayerCreationSink, PlayerFileCheckpointSink, PlayerListNamePrivacySink, PlayerSlotAssignmentSink, ProgFxCoatEffectHooksSink, QuickbarFeatLoadingSink, ResolveAttackRollSink, SavedPlayerInventorySink, StaleDriveAfterJumpSink, VitalityHitPointsSink.
 
-Largest 10 of 10 (all in `SinkWork.txt`):
+Largest 3 of 3 (all in `SinkWork.txt`):
 
 | Entry | Lines | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.NativeSinks.OnAIActionAttackObjectSink` | 879 | ContinueAttackAction, AttackObject, IsActiveAttackTarget, ApproachAttackTarget, MoveTowardAttackTarget, QueueMoveToAttackTarget, ResolveReadyAttack, CalculateAttackSwing, ProcessUnpausedCombatRound, ProcessPendingAction, ResolvePendingAttack, ResolveSwing |
-| `SWLOR.Game.Server.NativeSinks.ClientJsonUtf8GuardSink` | 225 | ReadBufferOffset, ReadBufferSizeOffset, ReadBufferPositionOffset, UnreadableMarker, JsonObject, JsonArray, JsonString, JsonSize, JsonValueOffset, VectorEndOffset, StringLengthOffset, MapRootOffset, NodeLeftOffset, NodeRightOffset, NodeValueOffset, ReportDelay, NoPlayer, _pendingReports, _repairedText, _reportScheduled, _nuiSender, HandleNuiEvent, ReadJson, RepairPendingUbjson, MakePendingUbjsonUnreadable, TryGetPendingUbjson, ReplaceInvalidStringValues, ReplaceInvalidBytes, GetSender, Record, WriteReports |
 | `SWLOR.Game.Server.NativeSinks.CombatRecorderEffectHooksSink` | 144 | ApplyDamage, ApplyHeal, LogFailure |
-| `SWLOR.Game.Server.NativeSinks.PlayerFileCheckpointSink` | 124 | FieldLabel, CharacterIdFieldName, CharacterIdLabel, CraftSequenceLabel, Save, Load, ReadStats, ReadCharacterId, RestoreCheckpoint |
 | `SWLOR.Game.Server.NativeSinks.WeaponAttackAnimationSink` | 100 | ComputeUpdate, WriteUpdate, WriteObjectUpdate |
-| `SWLOR.Game.Server.NativeSinks.ProgFxCoatEffectHooksSink` | 57 | ApplyVisualEffect, RemoveVisualEffect, ApplyPetrify, RemovePetrify, QueueVisualEffect, QueueCreature, LogFailure |
-| `SWLOR.Game.Server.NativeSinks.NeckAppearanceSerializationSink` | 44 | Write |
-| `SWLOR.Game.Server.NativeSinks.PlayerCreationSink` | 35 | Validate, RecordValidatedCreation |
-| `SWLOR.Game.Server.NativeSinks.ChatPortraitSpeakersSink` | 13 | Send |
-| `SWLOR.Game.Server.NativeSinks.QuickbarFeatLoadingSink` | 10 | LoadQuickButtons |
 
 ## Exemptions
 

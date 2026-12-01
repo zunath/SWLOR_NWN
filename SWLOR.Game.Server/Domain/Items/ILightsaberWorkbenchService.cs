@@ -44,6 +44,14 @@ namespace SWLOR.Game.Server.Domain.Items
         int GetTopValue(SaberBladeColor color, BaseItem weaponType, bool isCurvedHilt);
 
         /// <summary>
+        /// Finds the player's chosen top among the tops a weapon configuration offers: the same
+        /// emitter by its unique preview resref, otherwise the same style and color by name (a
+        /// lightsaber shoto and a saberstaff shoto share a name but not a model). Returns -1 when
+        /// the configuration cannot take that emitter, such as a shoto or crossguard on a curved hilt.
+        /// </summary>
+        int FindTopIndex(IReadOnlyList<SaberBladeColor> tops, SaberBladeColor chosen);
+
+        /// <summary>
         /// Locates an unattuned Kyber Token item in the player's inventory,
         /// or OBJECT_INVALID if none is carried.
         /// </summary>

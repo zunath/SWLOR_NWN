@@ -4,6 +4,7 @@ using FluentAssertions;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Combat;
+using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.NWScript.Enum.Item.Property;
@@ -442,6 +443,131 @@ public class LightsaberWorkbenchTests
     /// <summary>Resource names are case-insensitive, and some HAK files use mixed case.</summary>
     private static bool HakFileExists(string directory, string fileName) =>
         Directory.EnumerateFiles(directory, fileName, new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive }).Any();
+
+    [TestCase("shoto - purple", 1)]
+    [TestCase("shoto - purple", -1)]
+    [TestCase("crossguard - purple", 1)]
+    [TestCase("crossguard - purple", -1)]
+    public void ChosenTop_SurvivesBrowsingPastHiltsThatCannotTakeIt(string topName, int direction)
+    {
+        var model = CreateWorkbench();
+        SelectTop(model, topName);
+        var hilts = LightsaberWorkbench.GetHilts(BaseItem.Lightsaber);
+        hilts.Should().Contain(hilt => hilt.IsCurved, "the lap must pass hilts that cannot take straight-only emitters");
+
+        var sawStandIn = false;
+        for (var step = 0; step < hilts.Count; step++)
+        {
+            Invoke(model, "ChangeBottom", direction);
+            var hilt = hilts.Single(x => x.Name == model.BottomName);
+            if (hilt.IsCurved)
+            {
+                sawStandIn = true;
+                model.TopName.Should().NotBe(topName);
+                model.StatusText.Should().Be($"{topName} does not fit this hilt.");
+            }
+            else
+            {
+                model.TopName.Should().Be(topName, $"{hilt.Name} takes the chosen top");
+                model.StatusText.Should().BeEmpty();
+            }
+        }
+
+        sawStandIn.Should().BeTrue();
+        model.BottomName.Should().Be(hilts[0].Name, "a full lap returns to the first hilt");
+        model.TopName.Should().Be(topName);
+    }
+
+    [Test]
+    public void ChosenTop_ReportedPurpleShotoOnHilt43_BuildsThePurpleShotoModel()
+    {
+        // The reported build: a purple shoto picked first, then the hilts browsed backward to Hilt 4.3.
+        var model = CreateWorkbench();
+        SelectTop(model, "shoto - purple");
+        while (model.BottomName != "Hilt 4.3")
+            Invoke(model, "ChangeBottom", -1);
+
+        var top = (SaberBladeColor)typeof(LightsaberWorkbenchViewModel)
+            .GetProperty("SelectedTop", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model)!;
+        LightsaberWorkbench.GetTopValue(top, BaseItem.Lightsaber, false).Should().Be(142);
+    }
+
+    [TestCase("shoto - purple", "shoto - purple", "ui_sst_072")]
+    [TestCase("crossguard - purple", "Orange", "ui_lsc_orange")]
+    public void ChosenTop_SurvivesSwitchingToSaberstaffAndBack(string topName, string saberstaffTop, string saberstaffPreview)
+    {
+        var model = CreateWorkbench();
+        SelectTop(model, topName);
+        var chosenPreview = model.TopPreview;
+
+        Invoke(model, "SwitchWeaponType", BaseItem.Saberstaff);
+        model.TopName.Should().Be(saberstaffTop);
+        model.TopPreview.Should().Be(saberstaffPreview);
+
+        Invoke(model, "SwitchWeaponType", BaseItem.Lightsaber);
+        model.TopName.Should().Be(topName);
+        model.TopPreview.Should().Be(chosenPreview);
+        model.StatusText.Should().BeEmpty();
+    }
+
+    [Test]
+    public void ChosenTop_PickingAnotherTopReplacesTheChoice()
+    {
+        var model = CreateWorkbench();
+        SelectTop(model, "shoto - purple");
+        var curvedIndex = LightsaberWorkbench.GetHilts(BaseItem.Lightsaber).ToList().FindIndex(hilt => hilt.IsCurved);
+        for (var step = 0; step < curvedIndex; step++)
+            Invoke(model, "ChangeBottom", 1);
+        model.StatusText.Should().NotBeEmpty();
+
+        Invoke(model, "ChangeTop", 1);
+        var picked = model.TopName;
+        model.StatusText.Should().BeEmpty("the player picked a top this hilt takes");
+
+        Invoke(model, "ChangeBottom", 1);
+        model.TopName.Should().Be(picked);
+    }
+
+    [TestCase(BaseItem.Lightsaber, false)]
+    [TestCase(BaseItem.Lightsaber, true)]
+    [TestCase(BaseItem.Saberstaff, false)]
+    public void FindTopIndex_NamesAreUniqueWithinAConfiguration(BaseItem weaponType, bool isCurvedHilt)
+    {
+        // The name fallback carries a shoto across weapon types; it must never be ambiguous.
+        var tops = LightsaberWorkbench.GetBladeColors(weaponType, isCurvedHilt);
+        tops.Select(top => top.Name).Should().OnlyHaveUniqueItems();
+        for (var i = 0; i < tops.Count; i++)
+            LightsaberWorkbench.FindTopIndex(tops, tops[i]).Should().Be(i);
+        LightsaberWorkbench.FindTopIndex(tops, null).Should().Be(-1);
+    }
+
+    private static LightsaberWorkbenchViewModel CreateWorkbench()
+    {
+        // Mirrors Initialize without the window binds a unit test has no client for.
+        var model = new LightsaberWorkbenchViewModel();
+        SetField(model, "_weaponType", BaseItem.Lightsaber);
+        SetField(model, "_topIndex", 0);
+        SetField(model, "_bottomIndex", 0);
+        model.StatusText = string.Empty;
+        Invoke(model, "RefreshWeaponType");
+        SetField(model, "_chosenTop", typeof(LightsaberWorkbenchViewModel)
+            .GetProperty("SelectedTop", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model));
+        return model;
+    }
+
+    private static void SelectTop(LightsaberWorkbenchViewModel model, string topName)
+    {
+        var count = LightsaberWorkbench.GetBladeColors(BaseItem.Lightsaber, false).Count;
+        for (var step = 0; step < count && model.TopName != topName; step++)
+            Invoke(model, "ChangeTop", 1);
+        model.TopName.Should().Be(topName);
+    }
+
+    private static void Invoke(LightsaberWorkbenchViewModel model, string method, params object[] args) =>
+        typeof(LightsaberWorkbenchViewModel).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(model, args);
+
+    private static void SetField(LightsaberWorkbenchViewModel model, string field, object value) =>
+        typeof(LightsaberWorkbenchViewModel).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(model, value);
 
     private static DirectoryInfo FindRepositoryRoot()
     {

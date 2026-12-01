@@ -98,7 +98,9 @@ namespace SWLOR.Game.Server.Domain.World
                 return false;
             }
 
-            TakeGoldFromCreature(price, player, true);
+            // The flights terminal calls this from its conversation window, where OBJECT_SELF is the module.
+            // TakeGoldFromCreature does nothing unless the caller is a creature, so the player takes their own fare.
+            AssignCommand(player, () => TakeGoldFromCreature(price, player, true));
 
             var ride = new ShuttleRide(playerId)
             {

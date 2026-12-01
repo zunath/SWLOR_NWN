@@ -139,6 +139,17 @@ public sealed class DisguiseWorld : IDisposable
 
     public void ClearLogs() => Logs.Clear();
 
+    /// <summary>Runs the actions assigned to an object with <c>AssignCommand</c> so far, as the engine runs them under that object.</summary>
+    public void RunAssigned(uint subject)
+    {
+        var actions = Engine.CallsTo("AssignCommand")
+            .Where(call => (uint)call.Arguments[0]! == subject)
+            .Select(call => (Action)call.Arguments[1]!)
+            .ToList();
+        foreach (var action in actions)
+            action();
+    }
+
     public void Dispose()
     {
         foreach (var scope in Enumerable.Reverse(_scopes))

@@ -1,6 +1,7 @@
 using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Administration;
 using SWLOR.Game.Server.Domain.Character;
@@ -183,7 +184,7 @@ public class EnmityRetargetNoticeTests
         public ListenerAI()
             : base(FacadeForwarder.For<IPartyRoster>(), FacadeForwarder.For<ICompanionLookup>(), FacadeForwarder.For<IDMPresenceService>(),
                 FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<ICreatureStatService>(),
-                FacadeForwarder.For<IStatusEffectService>())
+                FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<IWalkmeshService>())
         {
         }
 

@@ -56,7 +56,7 @@ public class ViscaraWildlifeSpawnZoneTests
             $"({x}, {y}) in {area} is reachable on foot and must keep receiving spawns");
     }
 
-    private static (float X, float Y)[][] LoadNoSpawnZones(string area)
+    internal static (float X, float Y)[][] LoadNoSpawnZones(string area)
     {
         using var git = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindRepositoryRoot(), "Module", "git", $"{area}.git.json")));
         return git.RootElement.GetProperty("TriggerList").GetProperty("value").EnumerateArray()
@@ -68,7 +68,7 @@ public class ViscaraWildlifeSpawnZoneTests
             .ToArray();
     }
 
-    private static bool IsInside(float x, float y, (float X, float Y)[] polygon)
+    internal static bool IsInside(float x, float y, (float X, float Y)[] polygon)
     {
         var inside = false;
         for (int i = 0, j = polygon.Length - 1; i < polygon.Length; j = i++)

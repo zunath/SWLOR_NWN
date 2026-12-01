@@ -11,9 +11,8 @@ using Vector3 = System.Numerics.Vector3;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
-    public static class VelesSewersSpawnReachabilityEngineTests
+    public static class SpawnReachabilityEngineTests
     {
-        private const string AreaResref = "veles_sewers";
         // Half-metre cells; a step may rise this much, so ramps pass and ledges do not.
         private const float CellMeters = 0.5f;
         private const float MaxRisePerCell = 0.4f;
@@ -21,17 +20,38 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private const int RowsPerFrame = 20;
 
         /// <summary>
-        /// Floods the Veles Sewers walkmesh from every arrival waypoint, stepping only where the engine's collision test
-        /// finds no tile wall or placeable walkmesh in the way, and checks every baked random spawn point lies in the
-        /// flooded floor. Outlaws spawned in sealed pockets (the small room behind the Defunct Machine, the Sewer
+        /// Outlaws spawned in sealed pockets of the Veles Sewers (the small room behind the Defunct Machine, the Sewer
         /// Processing room inside its force fields, the Holding Area tank) where players could see them but never
         /// reach them.
         /// </summary>
         [EngineTest("Veles Sewers random spawn points are reachable from the entrances", Category = "SpawnReachability", TimeoutSeconds = 300f)]
         public static async Task VelesSewersRandomSpawnPointsAreReachable(EngineTestContext ctx)
         {
-            var area = FindArea(AreaResref);
-            ctx.Assert(GetIsObjectValid(area), $"{AreaResref} is loaded");
+            await AssertRandomSpawnPointsAreReachable(ctx, "veles_sewers",
+                waypoint => GetResRef(waypoint) == "nw_waypoint001", 10);
+        }
+
+        /// <summary>
+        /// Thunes spawned on mountain tops and rock ledges of the Ruined Farmlands, where players could see them but
+        /// never reach them.
+        /// </summary>
+        [EngineTest("Ruined Farmlands random spawn points are reachable from the entrances", Category = "SpawnReachability", TimeoutSeconds = 300f)]
+        public static async Task RuinedFarmlandsRandomSpawnPointsAreReachable(EngineTestContext ctx)
+        {
+            await AssertRandomSpawnPointsAreReachable(ctx, "dan_destroyfarm",
+                waypoint => GetTag(waypoint) is "WP_dan_ruinfarmentrance" or "WP_dan_toforjungles", 2);
+        }
+
+        /// <summary>
+        /// Floods the area's walkmesh from its arrival waypoints, stepping only where the engine's collision test finds
+        /// no tile wall or placeable walkmesh in the way and the ground rises no more than a ramp, and checks every baked
+        /// random spawn point lies in the flooded ground.
+        /// </summary>
+        private static async Task AssertRandomSpawnPointsAreReachable(EngineTestContext ctx, string resref,
+            Func<uint, bool> isArrival, int expectedArrivals)
+        {
+            var area = FindArea(resref);
+            ctx.Assert(GetIsObjectValid(area), $"{resref} is loaded");
 
             var nativeArea = NWNXLib.g_pAppManager.m_pServerExoApp.GetAreaByGameObjectID(area);
             var width = (int)(GetAreaSize(Dimension.Width, area) * 10 / CellMeters);
@@ -58,10 +78,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var seeds = new List<Vector3>();
             for (var obj = GetFirstObjectInArea(area); GetIsObjectValid(obj); obj = GetNextObjectInArea(area))
             {
-                if (GetObjectType(obj) == ObjectType.Waypoint && GetResRef(obj) == "nw_waypoint001")
+                if (GetObjectType(obj) == ObjectType.Waypoint && isArrival(obj))
                     seeds.Add(GetPosition(obj));
             }
-            ctx.Assert(seeds.Count >= 10, $"{AreaResref} has its arrival waypoints ({seeds.Count})");
+            ctx.Assert(seeds.Count >= expectedArrivals, $"{resref} has its arrival waypoints ({seeds.Count})");
 
             var reached = new bool[width, height];
             var queue = new Queue<(int X, int Y)>();
@@ -99,8 +119,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     await ctx.WaitFrameAsync();
             }
 
-            var points = GetBakedPoints()[AreaResref];
-            ctx.Assert(points.Count > 1000, $"{AreaResref} keeps a large spawn pool ({points.Count} points)");
+            var points = GetBakedPoints()[resref];
+            ctx.Assert(points.Count > 1000, $"{resref} keeps a large spawn pool ({points.Count} points)");
             var unreachable = points
                 .Where(p =>
                 {
@@ -109,9 +129,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 })
                 .ToList();
             ctx.Log($"{points.Count} baked points, {unreachable.Count} unreachable: " +
-                    string.Join(", ", unreachable.Select(p => $"({p.X:0},{p.Y:0})")));
+                    string.Join(", ", unreachable.Select(p => $"({p.X:0},{p.Y:0},{p.Z:0.0})")));
             ctx.Assert(unreachable.Count == 0,
-                $"{AreaResref} has {unreachable.Count} random spawn points players cannot reach, e.g. " +
+                $"{resref} has {unreachable.Count} random spawn points players cannot reach, e.g. " +
                 string.Join(", ", unreachable.Take(10).Select(p => $"({p.X:0},{p.Y:0})")));
         }
 

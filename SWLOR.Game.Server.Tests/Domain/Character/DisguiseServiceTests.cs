@@ -597,6 +597,7 @@ public class DisguiseServiceTests
         var disguise = StoreDisguise("old", retired: true);
 
         Disguises.DeleteRetiredDisguise(Owner, "old", DisguisePaymentMethod.Credits).Should().Be(DeleteRetiredDisguiseResult.Success);
+        _world.RunAssigned(Owner);
 
         _world.Engine.CallsTo("TakeGoldFromCreature").Single().Arguments[0].Should().Be(100000);
         _world.DeletedReferences.Should().Equal("disguise:old");

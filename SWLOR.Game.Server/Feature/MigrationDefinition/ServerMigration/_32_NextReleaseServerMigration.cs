@@ -19,6 +19,8 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration;
 /// starlane arrival point, to the waypoint's new spot beside the Eshan dock, so launching from Eshan arrives at the
 /// dock. Docking and registering copy the waypoint's position into the ship, so ships saved before the move keep the
 /// old spot until changed here.</item>
+/// <item>Removes the stale NO_ECONOMY local from stored Perfect Leather, Fiberplast and Electronics, so they stack with
+/// new copies (<see cref="StaleEconomyFlagMigration"/>). Player migration 27 does the same for character files.</item>
 /// </list>
 /// </summary>
 public sealed class _32_NextReleaseServerMigration : IServerMigration
@@ -32,6 +34,7 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
     {
         MoveTunicListingsToArmor();
         MoveStarshipsToNewEshanOrbit();
+        StaleEconomyFlagMigration.MigrateStoredItems(Version);
     }
 
     public const string EshanOrbitAreaResref = "eshanorbit";

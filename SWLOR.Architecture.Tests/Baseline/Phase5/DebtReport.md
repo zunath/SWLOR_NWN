@@ -103,7 +103,6 @@ Largest 9 of 9 (all in `ServicesPerType.txt`):
 | `SWLOR.Game.Server.Native.DamageRollCreature` | 12 | constructor 0, lookup 12 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityDamageStageService` | 11 | constructor 11, lookup 0 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityImpactLifecycleService` | 11 | constructor 11, lookup 0 |
-| `SWLOR.Game.Server.Domain.Companions.DroidService` | 11 | constructor 11, lookup 0 |
 | `SWLOR.Game.Server.Native.AttackRollCritical` | 11 | constructor 0, lookup 11 |
 | `SWLOR.Game.Server.Native.ResolveAttackRoll` | 11 | constructor 0, lookup 11 |
 

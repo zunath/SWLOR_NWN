@@ -75,6 +75,7 @@
     { "name": "HoloCom", "domain": "World" },
     { "name": "HostedEvents", "domain": "Social" },
     { "name": "IncubationFieldNote", "domain": "Companions" },
+    { "name": "ItemAppearanceRefresh", "domain": "Companions" },
     { "name": "Item", "domain": "Items" },
     { "name": "ItemTrash", "domain": "Items" },
     { "name": "KeyItem", "domain": "Items" },

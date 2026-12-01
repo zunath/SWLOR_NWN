@@ -37,10 +37,12 @@ public class TwinPistolEquipmentService : ITwinPistolEquipmentService
     private readonly Lazy<ISkillService> _skill;
 
     private readonly ICompanionLookup _companions;
+    private readonly IEquippedItemAppearance _equippedItemAppearance;
 
-    public TwinPistolEquipmentService(IItemService item, Lazy<ISkillService> skill, ICompanionLookup companions)
+    public TwinPistolEquipmentService(IItemService item, Lazy<ISkillService> skill, ICompanionLookup companions, IEquippedItemAppearance equippedItemAppearance)
     {
         _companions = companions;
+        _equippedItemAppearance = equippedItemAppearance;
         _item = item;
         _skill = skill;
     }
@@ -384,7 +386,7 @@ public class TwinPistolEquipmentService : ITwinPistolEquipmentService
 
     /// <summary>The held-item appearance refresh for observers.</summary>
     protected virtual void RefreshEquippedItemAppearance(uint creature, uint item) =>
-        EquippedItemAppearance.Refresh(creature, item);
+        _equippedItemAppearance.Refresh(creature, item);
 
     /// <summary>The unconverted <c>Skill</c> service.</summary>
     protected virtual SkillType GetSkillTypeByBaseItem(BaseItem baseItem) => _skill.Value.GetSkillTypeByBaseItem(baseItem);

@@ -317,6 +317,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ITintMapDroidOverrideService, TintMapDroidOverrideService>();
             services.AddSingleton<IProgFxCoatService, ProgFxCoatService>();
             services.AddSingleton<ITintMapApplyService, TintMapApplyService>();
+            services.AddSingleton<IItemAppearanceRefreshService, ItemAppearanceRefreshService>();
             services.AddSingleton<ITintMapItemColorService, TintMapItemColorService>();
             services.AddSingleton<ITintMapCarryService, TintMapCarryService>();
             services.AddSingleton<ITintMapCatalogService, TintMapCatalogService>();

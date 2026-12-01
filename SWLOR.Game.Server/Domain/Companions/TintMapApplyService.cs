@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
+using static SWLOR.Game.Server.Composition.GameServices;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -72,7 +73,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             // A complete reset also removes legacy wildcard values left by older implementations
             // before the current material-scoped values are installed.
             var selections = TintMapModelResolver.GetCurrentSelections(creature);
-            var rendersRobeRgb = RobeModelRenderer.Apply(creature, selections);
+            var rendersRobeRgb = ApplyRobeModel(creature, selections);
             HelmetModelRenderer.Apply(creature, selections);
             NeckModelRenderer.Apply(creature);
             ShoulderModelRenderer.Apply(creature);
@@ -124,6 +125,43 @@ namespace SWLOR.Game.Server.Domain.Companions
             }
 
             _progFxCoat.Apply(creature, selections, resetShaderOverrides);
+        }
+
+        private static RobeModelCatalog Catalog => AppearanceRenderState.GetRobeCatalog();
+
+        private static bool ApplyRobeModel(uint creature, IReadOnlyList<TintMapMaterialSelection> selections)
+        {
+            var robe = selections.FirstOrDefault(selection => selection.ArmorPart == AppearanceArmor.Robe);
+            var current = (int)GetPhenoType(creature);
+            var desired = Catalog.ResolvePhenotype(current, robe?.ModelResref);
+            if (desired != current)
+            {
+                var server = NWNXLib.g_pAppManager.m_pServerExoApp;
+                var nativeCreature = server.GetCreatureByGameObjectID(creature);
+                if (nativeCreature?.m_pStats == null)
+                    return false;
+
+                // ExecuteCommandSetPhenoType writes these two bytes, but rejects IDs > 99.
+                // Our catalog validates reserved IDs against the actual byte-sized fields.
+                // Match that appearance-only write without rebuilding stats or equipment.
+                nativeCreature.m_pStats.m_nPhenoType = checked((byte)desired);
+                nativeCreature.m_cAppearance.m_nPhenoType = checked((byte)desired);
+                server.SetForceUpdate();
+
+                var cloak = GetItemInSlot(InventorySlot.Cloak, creature);
+                if (GetIsObjectValid(cloak))
+                {
+                    // The client must receive the new body before rebuilding its cloak.
+                    // A failed attachment otherwise survives a return to the base phenotype.
+                    DelayCommand(0.2f, () =>
+                    {
+                        if (GetIsObjectValid(creature) && (int)GetPhenoType(creature) == desired &&
+                            GetItemInSlot(InventorySlot.Cloak, creature) == cloak)
+                            EquippedItemAppearance.Refresh(creature, cloak, resetShaderOverrides: false);
+                    });
+                }
+            }
+            return desired != Catalog.GetBasePhenotype(desired);
         }
 
         private void ProjectNativeRobeColors(uint creature, IReadOnlyList<TintMapMaterialSelection> selections,

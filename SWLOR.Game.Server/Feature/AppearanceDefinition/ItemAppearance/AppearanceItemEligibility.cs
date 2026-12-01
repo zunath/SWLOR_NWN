@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Creature;
 using SWLOR.NWN.API.NWScript.Enum.Item;

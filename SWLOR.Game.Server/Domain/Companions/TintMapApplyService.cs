@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
-using static SWLOR.Game.Server.Composition.GameServices;
+using static SWLOR.Game.Server.Domain.Character.RobeModelRenderer;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -126,8 +126,6 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             _progFxCoat.Apply(creature, selections, resetShaderOverrides);
         }
-
-        private static RobeModelCatalog Catalog => AppearanceRenderState.GetRobeCatalog();
 
         private static bool ApplyRobeModel(uint creature, IReadOnlyList<TintMapMaterialSelection> selections)
         {

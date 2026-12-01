@@ -82,8 +82,9 @@ Feature/StatusEffectDefinition -> Domain/Crafting | 6
 # Character -> Gameplay (1 edge)
 Feature/PerkDefinition -> Feature.Grip | 1
 
-# Character -> Items (2 edges)
+# Character -> Items (3 edges)
 Domain/Character -> Domain/Items | 1
+Feature/AppearanceDefinition -> Domain/Items | 3
 Feature/PerkDefinition -> Domain/Items | 4
 
 # Character -> Quests (1 edge)
@@ -92,9 +93,6 @@ Domain/Character -> Domain/Quests | 2
 # Character -> Social (2 edges)
 Feature/AppearanceDefinition -> Domain/Social | 1
 Feature/StatusEffectDefinition -> Domain/Social | 4
-
-# Character -> UI (1 edge)
-Feature/AppearanceDefinition -> Domain/UI | 39
 
 # Combat -> Abilities (2 edges)
 Domain/Combat -> Domain/Abilities | 12
@@ -376,9 +374,8 @@ Feature.RoleplayXP -> Domain/World | 1
 # Items -> Abilities (1 edge)
 Feature/ItemDefinition -> Feature/AbilityDefinition | 3
 
-# Items -> Character (4 edges)
+# Items -> Character (3 edges)
 Domain/Items -> Domain/Character | 28
-Domain/Items -> Feature/AppearanceDefinition | 3
 Feature/ItemDefinition -> Domain/Character | 21
 Feature/ItemDefinition -> Feature/StatusEffectDefinition | 12
 

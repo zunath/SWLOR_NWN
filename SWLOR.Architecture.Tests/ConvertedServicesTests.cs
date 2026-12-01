@@ -86,6 +86,8 @@ public class ConvertedServicesTests
     /// <c>Service</c>; a line goes when its type no longer breaks a rule (the list is kept tight). <c>DMActions</c>,
     /// <c>LightsaberAudio</c> and <c>PlayerTemporaryEffects</c> are static classes that left the content namespace whole with their
     /// event handlers (each handler keeps its name, event and place in the manifest); they stay here until their code is converted.
+    /// <c>ArmorAppearanceCatalog</c> and <c>ArmorPartAppearance</c> are static classes that left the content namespace whole with their constant
+    /// tables (the catalog of armor parts a body shows, and the model name parts); they stay here until their code is converted.
     /// </summary>
     private static readonly string[] StaticHelpersMovedOutOfService =
     [
@@ -93,9 +95,11 @@ public class ConvertedServicesTests
         "SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects",
         "SWLOR.Game.Server.Domain.Combat.LightsaberAudio",
         "SWLOR.Game.Server.Domain.Combat.RecastTimestamp",
+        "SWLOR.Game.Server.Domain.Companions.ArmorPartAppearance",
         "SWLOR.Game.Server.Domain.Foundation.ColorToken",
         "SWLOR.Game.Server.Domain.Foundation.Random",
-        "SWLOR.Game.Server.Domain.Gameplay.ServerRestart"
+        "SWLOR.Game.Server.Domain.Gameplay.ServerRestart",
+        "SWLOR.Game.Server.Domain.Items.ArmorAppearanceCatalog"
     ];
 
     [Test]

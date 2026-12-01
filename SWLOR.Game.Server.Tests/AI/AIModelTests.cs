@@ -714,9 +714,8 @@ public class AIModelTests
     [Test]
     public void NativeAttackAction_CancelsLeashedCreaturesBeforePathingOrResolvingAttack()
     {
-        // The body is the sink's; the leash helper stays with the hook file.
-        var source = (ReadSource("SWLOR.Game.Server", "NativeSinks", "OnAIActionAttackObjectSink.cs") + "\n" +
-                      ReadSource("SWLOR.Game.Server", "Native", "OnAIActionAttackObject.cs")).Replace("\r\n", "\n");
+        // The body is the sink's (and, after the hook split, its parts'); the leash helper stays with the hook file.
+        var source = NativeCombatSource.AttackAction().Replace("\r\n", "\n");
         var activeTargetIndex = source.IndexOf("if (bTargetActive)", StringComparison.Ordinal);
         var activeTargetBody = source.Substring(
             activeTargetIndex,
@@ -729,15 +728,7 @@ public class AIModelTests
                 source.IndexOf("case CNWSCOMBATROUND_TYPE_PARRY:", pendingAttackIndex, StringComparison.Ordinal) -
                 pendingAttackIndex)
             .Should().Contain("ResolvePendingAttack(");
-        var pendingAttackMethodIndex = source.IndexOf("private static int ResolvePendingAttack(", StringComparison.Ordinal);
-        var pendingAttackBody = source.Substring(
-            pendingAttackMethodIndex,
-            source.IndexOf("private static void ResolveSwing(", pendingAttackMethodIndex, StringComparison.Ordinal) -
-            pendingAttackMethodIndex);
-        var swingIndex = source.IndexOf("private static void ResolveSwing(", StringComparison.Ordinal);
-        pendingAttackBody += source.Substring(
-            swingIndex,
-            source.IndexOf("namespace SWLOR.Game.Server.Native", swingIndex, StringComparison.Ordinal) - swingIndex);
+        var pendingAttackBody = NativeCombatSource.Members("ResolvePendingAttack", "ResolveSwing").Replace("\r\n", "\n");
         var combatRoundGuardIndex = source.IndexOf(
             "var pCombatRound = pCreature.m_pcCombatRound;",
             StringComparison.Ordinal);
@@ -746,14 +737,14 @@ public class AIModelTests
             activeTargetIndex,
             StringComparison.Ordinal);
         var equippedWeaponFallbackIndex = source.IndexOf(
-            "var attackSkillType = GameServices.CombatQueries.GetEquippedWeaponSkillType(pCreature.m_idSelf);",
+            "var attackSkillType = GetEquippedWeaponSkillType(pCreature.m_idSelf);",
             StringComparison.Ordinal);
         var currentSwingWeaponIndex = source.IndexOf(
             "var currentAttackWeapon = pCombatRound.GetCurrentAttackWeapon(",
             StringComparison.Ordinal);
 
-        source.Should().Contain("internal static bool TryCancelAttackForCombatLeash");
-        source.Should().Contain("AI.TryStartCombatLeashEvade(pCreature.m_idSelf, target)");
+        source.Should().Contain("bool TryCancelAttackForCombatLeash(");
+        source.Should().Contain("TryStartCombatLeashEvade(pCreature.m_idSelf, target)");
         source.Should().Contain("_creatureAttackDelays.Remove(pCreature.m_idSelf);");
         source.Should().Contain("pCreature.ChangeAttackTarget(pNode, OBJECT_INVALID);");
         activeTargetBody.Should().Contain("TryCancelAttackForCombatLeash(pCreature, pNode, oidAttackTarget)");

@@ -86,6 +86,13 @@ public class TwinPistolMasteryServiceTests
     }
 
     [Test]
+    public void TheTrialQuestIdsTheServiceNamesAreTheCapstoneQuestIds()
+    {
+        CapstoneQuestIds.TwinSunsMasteryQuestId.Should().Be(TwinSuns);
+        CapstoneQuestIds.FinalSalvoMasteryQuestId.Should().Be(FinalSalvo);
+    }
+
+    [Test]
     public void SixMainAndSixCompanionHitsOnOneTargetAwardTheTwinSunsProof()
     {
         for (var hit = 0; hit < 6; hit++) _mastery.RecordOrdinaryHit(Actor, Target, false);

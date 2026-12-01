@@ -174,7 +174,7 @@ Feature.UsePerkFeat -> Domain/Foundation | 12
 Feature/EquipmentStatActions -> Domain/Foundation | 20
 Feature/EquipmentStatActions -> Platform/Entity | 20
 
-# Gameplay -> Platform (126 edges)
+# Gameplay -> Platform (128 edges)
 Domain/Gameplay -> Platform/Composition | 1
 Domain/Gameplay -> Platform/Root | 4
 Feature.AchievementProgression -> Platform/Composition | 7
@@ -220,6 +220,8 @@ Feature.ExplorationTrigger -> Platform/Core | 1
 Feature.FeatConfiguration -> Platform/Core | 1
 Feature.FeedbackMessageConfiguration -> Platform/Core | 1
 Feature.GameWorldEntry -> Platform/Core | 1
+Feature.Grip -> Platform/Composition | 1
+Feature.Grip -> Platform/Core | 1
 Feature.HolonetTerminal -> Platform/Composition | 1
 Feature.HolonetTerminal -> Platform/Core | 1
 Feature.InstantItemUse -> Platform/Core | 1

@@ -7,8 +7,11 @@ namespace SWLOR.Game.Server.Domain.Character
     /// activation and the messages. The trackers, the removal, the durations and the native effect stay in
     /// <see cref="IStatusEffectService"/> until their parts move.
     /// </summary>
-    public interface IStatusEffectApplicationService
+    public interface IStatusEffectApplicationService : IStatusEffectTypeLookup, IStatusEffectFactory
     {
+        /// <summary>Builds the effect a key stands for with no values, unapplied; the same instance the generic apply builds.</summary>
+        IStatusEffect CreateStatusEffect(StatusEffectKey key);
+
         void ApplyPermanentStatusEffect<T>(uint source, uint creature)
             where T: IStatusEffect;
 

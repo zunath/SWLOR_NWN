@@ -1,9 +1,10 @@
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
-    public sealed class HostileAbilityForceAttackStatusEffect : StatusEffectBase
+    public sealed class HostileAbilityForceAttackStatusEffect : StatusEffectBase, IHostileAbilityForceAttackStatusEffect
     {
         private readonly int _forceAttack;
 

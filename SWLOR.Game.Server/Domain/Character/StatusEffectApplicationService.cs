@@ -25,6 +25,7 @@ namespace SWLOR.Game.Server.Domain.Character
         private readonly IStatusEffectDurationService _duration;
         private readonly IStatusEffectCombatEventService _combatEvents;
         private readonly IStatusEffectNativeService _native;
+        private readonly IStatusEffectFactory _factory;
 
         public StatusEffectApplicationService(
             IStatusEffectService statusEffect,
@@ -34,7 +35,8 @@ namespace SWLOR.Game.Server.Domain.Character
             IActiveAbilityImpact activeImpact,
             IStatusEffectDurationService duration,
             IStatusEffectCombatEventService combatEvents,
-            IStatusEffectNativeService native)
+            IStatusEffectNativeService native,
+            IStatusEffectFactory factory)
         {
             _statusEffect = statusEffect;
             _statusCatalog = statusCatalog;
@@ -44,7 +46,55 @@ namespace SWLOR.Game.Server.Domain.Character
             _duration = duration;
             _combatEvents = combatEvents;
             _native = native;
+            _factory = factory;
         }
+
+        /// <summary>The class a key stands for, through the catalog's key table.</summary>
+        public Type GetStatusEffectType(StatusEffectKey key) => _statusCatalog.GetStatusEffectType(key);
+
+        /// <summary>Builds the effect a key stands for with no values, as the generic apply builds it (no catalog cache is needed).</summary>
+        public IStatusEffect CreateStatusEffect(StatusEffectKey key) => (IStatusEffect)Activator.CreateInstance(GetStatusEffectType(key));
+
+        // The typed creators, forwarded to the factory the content provides.
+        public IStatusEffect CreateAttackCycleTracker(string name, EffectIconType icon) => _factory.CreateAttackCycleTracker(name, icon);
+        public IStatusEffect CreateButchersTempo(int attackPercent) => _factory.CreateButchersTempo(attackPercent);
+        public IStatusEffect CreateCadence(int charges) => _factory.CreateCadence(charges);
+        public IStatusEffect CreateCentering(int accuracyPercent) => _factory.CreateCentering(accuracyPercent);
+        public IStatusEffect CreateChallengeEnmity(int percent) => _factory.CreateChallengeEnmity(percent);
+        public IStatusEffect CreateContainmentNet(int damageAdjustmentPercent) => _factory.CreateContainmentNet(damageAdjustmentPercent);
+        public IStatusEffect CreateCoveringClaws(int enmityPercentAdjustment) => _factory.CreateCoveringClaws(enmityPercentAdjustment);
+        public IStatusEffect CreateCriticalRateStackTracker(string name, EffectIconType icon) => _factory.CreateCriticalRateStackTracker(name, icon);
+        public IStatusEffect CreateDamageDealtAdjustment(int damageDealtPercentAdjustment, int nameStrRef, EffectIconType icon, StatusEffectCleanseType cleanseTypes, ResistanceType resistanceType) => _factory.CreateDamageDealtAdjustment(damageDealtPercentAdjustment, nameStrRef, icon, cleanseTypes, resistanceType);
+        public IStatusEffect CreateEnergizedFormsHaste(int haste) => _factory.CreateEnergizedFormsHaste(haste);
+        public IStatusEffect CreateEvasiveCombat(int attackPercent, int evasionPercent, int enmityPercent) => _factory.CreateEvasiveCombat(attackPercent, evasionPercent, enmityPercent);
+        public IStatusEffect CreateEvasiveFootwork(int evasionPercent) => _factory.CreateEvasiveFootwork(evasionPercent);
+        public IStatusEffect CreateExposed(int defensePercent) => _factory.CreateExposed(defensePercent);
+        public IStatusEffect CreateFoggyMind(int activationDelaySeconds) => _factory.CreateFoggyMind(activationDelaySeconds);
+        public IStatusEffect CreateForceErosion(int fpLossPerTick, int staminaLossPerTick) => _factory.CreateForceErosion(fpLossPerTick, staminaLossPerTick);
+        public IStatusEffect CreateForceLensAttack(int attack) => _factory.CreateForceLensAttack(attack);
+        public IStatusEffect CreateForceLensForceAttack(int forceAttack) => _factory.CreateForceLensForceAttack(forceAttack);
+        public IStatusEffect CreateForceWarding(int forceDefense) => _factory.CreateForceWarding(forceDefense);
+        public IStatusEffect CreateFragmentation(int damage, float frequency) => _factory.CreateFragmentation(damage, frequency);
+        public IStatusEffect CreateGuardianReflexes(int guardChance) => _factory.CreateGuardianReflexes(guardChance);
+        public IStatusEffect CreateGuardiansResolve(int shieldAmount, int poolGeneration) => _factory.CreateGuardiansResolve(shieldAmount, poolGeneration);
+        public IStatusEffect CreateGuardingStep(int evasionPercentAdjustment, int physicalDefensePercentAdjustment, int forceDefensePercentAdjustment) => _factory.CreateGuardingStep(evasionPercentAdjustment, physicalDefensePercentAdjustment, forceDefensePercentAdjustment);
+        public IStatusEffect CreateHostileAbilityForceAttack(int forceAttack) => _factory.CreateHostileAbilityForceAttack(forceAttack);
+        public IStatusEffect CreateHostileAbilityPartyBuff(int damagePercent, int accuracyPercent, int nameStrRef, EffectIconType icon) => _factory.CreateHostileAbilityPartyBuff(damagePercent, accuracyPercent, nameStrRef, icon);
+        public IStatusEffect CreateInfection(int stacks) => _factory.CreateInfection(stacks);
+        public IStatusEffect CreateLimitedHaste(int hastePercent, int attackCount, SkillType skillType, EffectIconType icon, AbilityImpactSummary triggeringAbilityImpact) => _factory.CreateLimitedHaste(hastePercent, attackCount, skillType, icon, triggeringAbilityImpact);
+        public IStatusEffect CreateMeleeRepeatedTargetDamage(int stacks, EffectIconType icon) => _factory.CreateMeleeRepeatedTargetDamage(stacks, icon);
+        public IStatusEffect CreateOrdinaryAttackHaste(int stacks, int hastePerStack) => _factory.CreateOrdinaryAttackHaste(stacks, hastePerStack);
+        public IStatusEffect CreatePredatorsMark1(int damageTakenFromSourcePercent) => _factory.CreatePredatorsMark1(damageTakenFromSourcePercent);
+        public IStatusEffect CreateRangedDeflection(int deflection, EffectIconType icon) => _factory.CreateRangedDeflection(deflection, icon);
+        public IStatusEffect CreateSaturationToss(int damage, float frequency) => _factory.CreateSaturationToss(damage, frequency);
+        public IStatusEffect CreateSentinelGuard(int deflection, int selfEnmityPercentAdjustment, StatType deflectionStatType) => _factory.CreateSentinelGuard(deflection, selfEnmityPercentAdjustment, deflectionStatType);
+        public IStatusEffect CreateSunder(int defensePenaltyPercent) => _factory.CreateSunder(defensePenaltyPercent);
+        public IStatusEffect CreateSuppression(int evasionPenaltyPercent) => _factory.CreateSuppression(evasionPenaltyPercent);
+        public IStatusEffect CreateSustainedFire(int stacks, int maximumStacks, int damageBonus) => _factory.CreateSustainedFire(stacks, maximumStacks, damageBonus);
+        public IStatusEffect CreateToxicRush(int stacks, int hastePercentPerStack, int attackPercentPerStack) => _factory.CreateToxicRush(stacks, hastePercentPerStack, attackPercentPerStack);
+        public IStatusEffect CreateTwinSuns(int attempts) => _factory.CreateTwinSuns(attempts);
+        public IStatusEffect CreateUnbreakable(int physicalDefensePercent) => _factory.CreateUnbreakable(physicalDefensePercent);
+        public IStatusEffect CreateVenom(int damageBonusPercent, int baseDamagePerTick = 8) => _factory.CreateVenom(damageBonusPercent, baseDamagePerTick);
 
         public void ApplyPermanentStatusEffect<T>(uint source, uint creature)
             where T: IStatusEffect

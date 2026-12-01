@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Tests.Service.Search;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -28,10 +29,14 @@ public class CraftFileSequenceReaderTests
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToList();
 
-        owners.Should().BeEquivalentTo(
-            "NativeSinks/PlayerFileCheckpointSink.cs",
+        // The file checkpoint hook is the third owner, wherever it lives: its sink, or the hook the sink forwards to.
+        owners.Should().HaveCount(3);
+        owners.Should().Contain(new[]
+        {
             "Domain/Crafting/Minigame/LoadedCraftFileSequences.cs",
-            "Domain/Crafting/Minigame/NwnCraftSessionWorld.cs");
+            "Domain/Crafting/Minigame/NwnCraftSessionWorld.cs"
+        });
+        owners.Should().ContainSingle(path => NativeCombatSource.HomesOf("PlayerFileCheckpointSink.cs").Contains(path));
     }
 
     [TestCase("public int FileSequence(uint player)")]

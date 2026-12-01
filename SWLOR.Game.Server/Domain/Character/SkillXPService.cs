@@ -3,7 +3,6 @@ using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using Player = SWLOR.Game.Server.Entity.Player;
@@ -35,7 +34,7 @@ namespace SWLOR.Game.Server.Domain.Character
         private readonly IDBService _db;
         private readonly IGuiRefreshPublisher _gui;
         private readonly IPlayerFeedbackService _playerFeedback;
-        private readonly Lazy<IStatService> _stat;
+        private readonly IStatService _stat;
         private readonly ISkillService _skill;
         private readonly ISkillRankService _skillRank;
 
@@ -43,7 +42,7 @@ namespace SWLOR.Game.Server.Domain.Character
             IDBService db,
             IGuiRefreshPublisher gui,
             IPlayerFeedbackService playerFeedback,
-            Lazy<IStatService> stat,
+            IStatService stat,
             ISkillService skill,
             ISkillRankService skillRank)
         {
@@ -429,7 +428,7 @@ namespace SWLOR.Game.Server.Domain.Character
         /// <summary>The player's experience percent adjustment from status effects and gear (the unconverted <c>Stat</c>).</summary>
         protected virtual int GetExperiencePercentAdjustment(uint player)
         {
-            return _stat.Value.GetStatAdjustment(player, StatType.ExperiencePercentAdjustment);
+            return _stat.GetStatAdjustment(player, StatType.ExperiencePercentAdjustment);
         }
 
         /// <summary>Queues a callback for the next frame (the scheduler, which runs on the real clock).</summary>

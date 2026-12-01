@@ -212,6 +212,13 @@
     { "type": "IExtraHotbarsService", "from": "SWLOR.Game.Server.Domain.UI", "to": "SWLOR.Game.Server.Domain.Social" },
     { "type": "SpawnClearanceGrid", "from": "SWLOR.Game.Server.Domain.Creatures", "to": "SWLOR.Game.Server.Domain.Foundation" },
     { "type": "HostedEventStatus", "from": "SWLOR.Game.Server.Domain.Administration", "to": "SWLOR.Game.Server.Domain.Foundation" },
+    { "type": "RecipesPayload", "from": "SWLOR.Game.Server.Feature.GuiDefinition.Payload", "to": "SWLOR.Game.Server.Domain.Crafting" },
+    { "type": "ResearchPayload", "from": "SWLOR.Game.Server.Feature.GuiDefinition.Payload", "to": "SWLOR.Game.Server.Domain.Crafting" },
+    { "type": "ProspectingPayload", "from": "SWLOR.Game.Server.Feature.GuiDefinition.Payload", "to": "SWLOR.Game.Server.Domain.Crafting" },
+    { "type": "SearchPayload", "from": "SWLOR.Game.Server.Feature.GuiDefinition.Payload", "to": "SWLOR.Game.Server.Domain.Crafting" },
+    { "type": "LinePayload", "from": "SWLOR.Game.Server.Feature.GuiDefinition.Payload", "to": "SWLOR.Game.Server.Domain.World" },
+    { "type": "HostedEventsChangedRefreshEvent", "from": "SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent", "to": "SWLOR.Game.Server.Domain.Social" },
+    { "type": "PlayerListRefreshEvent", "from": "SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent", "to": "SWLOR.Game.Server.Domain.Social" },
     { "type": "PlayerEquipmentStorage", "from": "SWLOR.Game.Server.Feature.MigrationDefinition", "to": "SWLOR.Game.Server.Domain.Items" },
   ],
   "textExcludes": [

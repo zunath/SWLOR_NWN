@@ -6,7 +6,6 @@ using SWLOR.Game.Server.Core.Async;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
-using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Domain.Gameplay;
 using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Domain.UI;
@@ -126,7 +125,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                         return;
                     }
 
-                    var learnedCount = GameServices.Mimicry.GrantAllTechniques(user);
+                    var learnedCount = GameServices.MimicryWitness.GrantAllTechniques(user);
                     SendMessageToPC(user,
                         $"Learned {learnedCount} new Mimicry technique(s). Open the Techniques window to equip them.");
                 });

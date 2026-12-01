@@ -96,8 +96,8 @@ SWLOR.Game.Server.Domain.World.FishingService._fishingLocations
 SWLOR.Game.Server.Domain.Abilities.AbilityAuraService._playerAuras
 SWLOR.Game.Server.Domain.Abilities.ForceControlCooldownsService._forceMendCooldowns
 SWLOR.Game.Server.Domain.Abilities.ForceControlCooldownsService._harmonicRestorationCooldowns
-SWLOR.Game.Server.Domain.Abilities.MimicryService._analysisObservers
-SWLOR.Game.Server.Domain.Abilities.MimicryService._witnesses
+SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._analysisObservers
+SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._witnesses
 SWLOR.Game.Server.Domain.Abilities.ReviveHistoryService._deathAt
 SWLOR.Game.Server.Domain.Abilities.ReviveHistoryService._lastMidFightReviveAt
 SWLOR.Game.Server.Domain.Administration.DMPresenceService._windowTargets

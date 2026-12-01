@@ -321,6 +321,22 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Raises a language to its maximum rank when it is below it.
+        /// </summary>
+        /// <param name="dbPlayer">The player entity.</param>
+        /// <param name="language">The language to master.</param>
+        /// <returns>True when the language was raised and the record needs saving.</returns>
+        public static bool EnsureMastered(Player dbPlayer, SkillType language)
+        {
+            if (dbPlayer.Skills.TryGetValue(language, out var playerSkill) &&
+                playerSkill.Rank >= Skill.GetSkillDetails(language).MaxRank)
+                return false;
+
+            Master(dbPlayer, language);
+            return true;
+        }
+
+        /// <summary>
         /// Retrieves the languages a player has not yet mastered, in display order.
         /// </summary>
         /// <param name="dbPlayer">The player entity.</param>

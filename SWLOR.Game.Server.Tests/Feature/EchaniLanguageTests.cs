@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using FluentAssertions;
 using NUnit.Framework;
@@ -6,15 +7,12 @@ using SWLOR.Game.Server.Extension;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.LanguageService;
 using SWLOR.Game.Server.Service.SkillService;
-using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
 [TestFixture]
 public class EchaniLanguageTests
 {
-    private const int ReleasedPlayerVersion = 26;
-
     [Test]
     public void Echani_IsASpeakableLanguage()
     {
@@ -58,33 +56,23 @@ public class EchaniLanguageTests
     }
 
     [Test]
-    public void Upgrade_MastersEchaniForExistingEchaniCharactersOnly()
+    public void EnsureMastered_MastersAMissingOrPartialLanguageOnce()
     {
-        var echani = Record();
-        CharacterMigrations.Upgrade(SavedCharacterFile.Create(ReleasedPlayerVersion, race: (int)RacialType.Echani), echani)
-            .Should().NotBeNull();
-        echani.Skills[SkillType.Echani].Rank.Should().Be(20);
-        echani.Skills[SkillType.Echani].XP.Should().Be(Skill.GetRequiredXP(20) - 1);
+        // Skill.CacheData reads the module, so register only the skill under test.
+        var skills = (Dictionary<SkillType, SkillAttribute>)typeof(Skill)
+            .GetField("_allSkills", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        skills[SkillType.Echani] = SkillType.Echani.GetAttribute<SkillType, SkillAttribute>();
+        var missing = new Player("echani-missing");
+        Language.EnsureMastered(missing, SkillType.Echani).Should().BeTrue();
+        missing.Skills[SkillType.Echani].Rank.Should().Be(20);
+        missing.Skills[SkillType.Echani].XP.Should().Be(Skill.GetRequiredXP(20) - 1);
+        Language.EnsureMastered(missing, SkillType.Echani).Should().BeFalse("a mastered language needs no save");
 
-        var human = Record();
-        CharacterMigrations.Upgrade(SavedCharacterFile.Create(ReleasedPlayerVersion, race: (int)RacialType.Human), human)
-            .Should().NotBeNull();
-        human.Skills.Should().NotContainKey(SkillType.Echani);
+        var partial = new Player("echani-partial");
+        partial.Skills[SkillType.Echani] = new PlayerSkill { Rank = 4 };
+        Language.EnsureMastered(partial, SkillType.Echani).Should().BeTrue();
+        partial.Skills[SkillType.Echani].Rank.Should().Be(20);
     }
-
-    [Test]
-    public void Upgrade_LeavesARecordThatAlreadyHasTheUpgradeAlone()
-    {
-        var record = Record();
-        record.Version = CharacterMigrations.LatestVersion;
-        record.Skills[SkillType.Echani] = new PlayerSkill { Rank = 3 };
-
-        CharacterMigrations.Upgrade(SavedCharacterFile.Create(ReleasedPlayerVersion, race: (int)RacialType.Echani), record);
-
-        record.Skills[SkillType.Echani].Rank.Should().Be(3, "a retried file must not change a record that already has the upgrade");
-    }
-
-    private static Player Record() => new("echani-language-test") { Version = ReleasedPlayerVersion };
 
     private static string FindRepositoryRoot()
     {

@@ -3,7 +3,6 @@ using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Feature;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -466,10 +465,10 @@ namespace SWLOR.Game.Server.Domain.Creatures
         protected virtual void ClearBusy(uint target) => _activity.ClearBusy(target);
 
         protected virtual bool HasRestStatusEffect(uint creature) =>
-            _statusEffect.HasStatusEffect(creature, typeof(RestStatusEffect));
+            _statusEffect.HasStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.Rest));
 
         protected virtual void RemoveRestStatusEffect(uint creature) =>
-            _statusEffect.RemoveStatusEffect(creature, typeof(RestStatusEffect), false);
+            _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.Rest), false);
 
         protected virtual bool InterruptAbilityActivation(uint activator) =>
             UsePerkFeat.InterruptAbilityActivation(activator);

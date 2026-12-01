@@ -4,7 +4,6 @@ using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Feature;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWNX;
@@ -829,19 +828,19 @@ namespace SWLOR.Game.Server.Domain.Combat
             _stat.Value.GetStatAdjustment(observer, StatType.StealthDetectionBlocked);
 
         protected virtual void RemoveStealthStatus(uint creature) =>
-            _statusEffect.Value.RemoveStatusEffect<StealthStatusEffect>(creature);
+            _statusEffect.Value.RemoveStatusEffect(_statusEffect.Value.GetStatusEffectType(StatusEffectKey.Stealth), creature);
 
         protected virtual bool HasStealthStatus(uint creature) =>
-            _statusEffect.Value.HasStatusEffect<StealthStatusEffect>(creature);
+            _statusEffect.Value.HasStatusEffect(creature, _statusEffect.Value.GetStatusEffectType(StatusEffectKey.Stealth));
 
         protected virtual bool ApplyStealthStatus(uint creature) =>
-            _statusEffectApplication.Value.ApplyStatusEffect<StealthStatusEffect>(creature, creature, 0f);
+            _statusEffectApplication.Value.ApplyStatusEffect(creature, creature, _statusEffectApplication.Value.CreateStatusEffect(StatusEffectKey.Stealth), 0f);
 
         protected virtual bool HasRestStatus(uint creature) =>
-            _statusEffect.Value.HasStatusEffect<RestStatusEffect>(creature);
+            _statusEffect.Value.HasStatusEffect(creature, _statusEffect.Value.GetStatusEffectType(StatusEffectKey.Rest));
 
         protected virtual void RemoveRestStatus(uint creature) =>
-            _statusEffect.Value.RemoveStatusEffect<RestStatusEffect>(creature);
+            _statusEffect.Value.RemoveStatusEffect(_statusEffect.Value.GetStatusEffectType(StatusEffectKey.Rest), creature);
 
         protected virtual void SilenceLightsaberWhileHidden(uint creature) =>
             LightsaberAudio.SilenceWhileHidden(creature);

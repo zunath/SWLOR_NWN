@@ -10,7 +10,6 @@ using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript;
@@ -204,7 +203,7 @@ namespace SWLOR.Game.Server.Domain.World
                 record,
                 () => ApplyTrapImpact(record, snapshotDamage,
                 CombatDamageType.Physical,
-                typeof(BleedStatusEffect),
+                _statusEffect.GetStatusEffectType(StatusEffectKey.Bleed),
                 KitTrapStatusDurationSeconds,
                 VisualEffect.Vfx_Com_Blood_Spark_Medium));
 
@@ -523,7 +522,7 @@ namespace SWLOR.Game.Server.Domain.World
         // subclass answers this instead.
         protected virtual void ApplyBleed(uint owner, uint victim)
         {
-            _statusEffect.ApplyStatusEffect<BleedStatusEffect>(owner, victim, KitTrapStatusDurationSeconds);
+            _statusEffect.ApplyStatusEffect(owner, victim, _statusEffect.CreateStatusEffect(StatusEffectKey.Bleed), KitTrapStatusDurationSeconds);
         }
 
         private void Expire(TrapRecord record)

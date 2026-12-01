@@ -2,7 +2,6 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Prospecting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Search;
 using SWLOR.Game.Server.Domain.Character;
@@ -32,7 +31,7 @@ public static class GatheringStyles
 
     /// <summary>The styles as <see cref="CraftingStyleSelection"/> knows them.</summary>
     public static IReadOnlyList<CraftingStyleDefinition> Definitions =>
-        All.Select(style => new CraftingStyleDefinition(Skill, PerkOf(style), StatusEffectOf(style))).ToList();
+        All.Select(style => new CraftingStyleDefinition(Skill, PerkOf(style), StatusEffectKeyOf(style))).ToList();
 
     private static readonly FrozenDictionary<GatheringStyle, FrozenDictionary<StatType, int>> StyleStats =
         new Dictionary<GatheringStyle, FrozenDictionary<StatType, int>>
@@ -93,11 +92,11 @@ public static class GatheringStyles
         _ => PerkType.Invalid
     };
 
-    public static Type StatusEffectOf(GatheringStyle style) => style switch
+    public static StatusEffectKey StatusEffectKeyOf(GatheringStyle style) => style switch
     {
-        GatheringStyle.StripMining => typeof(StripMiningStatusEffect),
-        GatheringStyle.CarefulHands => typeof(CarefulHandsStatusEffect),
-        _ => null
+        GatheringStyle.StripMining => StatusEffectKey.StripMining,
+        GatheringStyle.CarefulHands => StatusEffectKey.CarefulHands,
+        _ => StatusEffectKey.Invalid
     };
 
     public static bool IsOwned(uint player, GatheringStyle style) =>
@@ -108,7 +107,7 @@ public static class GatheringStyles
 
     /// <summary>The active style, or <see cref="GatheringStyle.None"/>.</summary>
     public static GatheringStyle Active(uint player) =>
-        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffectOf(style), player));
+        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)), player));
 
     /// <summary>
     /// Makes <paramref name="style"/> the only active style and records it as the gatherer's selection. A style the player does not own,
@@ -121,8 +120,8 @@ public static class GatheringStyles
 
         Remove(player, All.Where(other => other != style));
 
-        if (style != GatheringStyle.None && !StatusEffect.HasEffect(StatusEffectOf(style), player))
-            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffectOf(style), player, player);
+        if (style != GatheringStyle.None && !StatusEffect.HasEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)), player))
+            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)), player, player);
 
         CraftStyleEffects.Record(player, Skill, PerkOf(style));
     }
@@ -141,8 +140,8 @@ public static class GatheringStyles
     {
         foreach (var style in styles.ToList())
         {
-            if (StatusEffect.HasEffect(StatusEffectOf(style), player))
-                StatusEffect.RemoveStatusEffect(StatusEffectOf(style), player);
+            if (StatusEffect.HasEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)), player))
+                StatusEffect.RemoveStatusEffect(StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style)), player);
         }
     }
 }

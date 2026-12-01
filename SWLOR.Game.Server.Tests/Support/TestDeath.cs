@@ -16,7 +16,7 @@ internal sealed partial class TestDeath : DeathService
         IMessagingService messaging,
         IPlayerNameService names,
         TestDeathRespawn respawn)
-        : base(db, animation, messaging, names, FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ICombatRecordDamageService>(),
+        : base(db, animation, messaging, names, StatusEffectStandIns.Keys(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ICombatRecordDamageService>(),
             Array.Empty<ICreatureRevivedListener>(), FacadeForwarder.For<ICombatDamageTakenService>(), respawn)
     {
         _respawn = respawn;

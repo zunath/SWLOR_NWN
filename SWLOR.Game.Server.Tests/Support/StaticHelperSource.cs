@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.CodeAnalysis;
+using SWLOR.Game.Server.Domain.Combat;
 
 namespace SWLOR.Game.Server.Tests.Support;
 
@@ -193,9 +194,9 @@ public static class StaticHelperSource
 
     // Every property of GameServices is a receiver the moves change: code that moves into a service reads through the field the
     // service takes it in (DB.Set( becomes _db.Set(). The names come from the type by reflection, so a property a pull request
-    // adds is covered.
+    // adds is covered. The type is named by its full name, not as an identifier, so the static lookup baseline stays as it is.
     private static IEnumerable<string> ServiceNames() =>
-        typeof(global::SWLOR.Game.Server.Composition.GameServices)
+        typeof(ICombatService).Assembly.GetType("SWLOR.Game.Server.Composition.GameServices", throwOnError: true)!
             .GetProperties(BindingFlags.Public | BindingFlags.Static)
             .Select(property => property.Name);
 

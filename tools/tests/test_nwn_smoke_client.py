@@ -482,10 +482,10 @@ class StepHelperTests(unittest.TestCase):
                   + smoke_steps.COOKPOT_POINTS + smoke_steps.SELAN_POINTS
                   + [smoke_client.NEUTRAL_POINT, smoke_client.SELF_POINT, smoke_client.MAIN_HAND_SLOT,
                      smoke_client.EMPTY_GRID_CELL, smoke_steps.PERKS_FIRST_ROW, smoke_steps.PERKS_BUY,
-                     smoke_steps.CRAFT_START,
-                     smoke_steps.CRAFT_BASIC_SYNTHESIS, smoke_steps.CONVERSATION_FIRST_REPLY]
+                     smoke_steps.RECIPE_CRAFT, smoke_steps.KITCHEN_HELP_CLOSE, smoke_steps.KITCHEN_START,
+                     smoke_steps.KITCHEN_HEAT_HIGH, smoke_steps.KITCHEN_SEAR, smoke_steps.CONVERSATION_FIRST_REPLY]
                   + [(x, smoke_client.HOTBAR_Y) for x in smoke_client.HOTBAR_SLOT_X]
-                  + list(smoke_steps.CRAFT_WINDOW_CORNER))
+                  + list(smoke_steps.KITCHEN_SCROLL_DRAG))
         for x, y in points:
             self.assertTrue(0 <= x < width and 0 <= y < height, (x, y))
 

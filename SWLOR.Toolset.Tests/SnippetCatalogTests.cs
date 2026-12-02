@@ -20,9 +20,9 @@ namespace SWLOR.Toolset.Tests
         [Test]
         public void TheRegistryHoldsEverySnippetTheGameDefines()
         {
-            Catalog.All.Should().HaveCount(33);
+            Catalog.All.Should().HaveCount(34);
             Catalog.Conditions.Should().HaveCount(15);
-            Catalog.Actions.Should().HaveCount(18);
+            Catalog.Actions.Should().HaveCount(19);
         }
 
         [Test]

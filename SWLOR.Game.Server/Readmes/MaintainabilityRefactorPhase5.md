@@ -289,6 +289,34 @@ Measured costs so far (status file): a conversion costs about 1-3 points of week
 Phase 5 needs roughly 120-400 points, which is two to four weeks of the weekly limit, and about five to eight weeks of
 calendar time with the serial chain and the 95% stop. P5-3 re-measures this.
 
+**P5-17f as built (smoke craft step, Toolset tests with full haks, hot reload prefixes).**
+
+- Smoke craft step. The cookpot no longer opens an item window with Start and Basic Synthesis buttons: the crafting revamp
+  (#2873) made every Agriculture recipe a Kitchen minigame (a window with a first-use how-to page, a Start Cooking page, then
+  a cooking page of action buttons). The recipe window's Craft Item button also moved from (456, 560) to (456, 465), so the
+  step failed at "the item window opens" on a base run (steps 1 to 5 passed, 6 failed, 7 to 9 skipped). The step now closes
+  the how-to page when it is up, drags the window's scrollbar to the bottom to reach Start Cooking, checks the components are
+  consumed, drags again, sets the heat to High and presses Sear until "Acquired Item: Mynock Meat Ball" shows (four Sears at
+  34 Doneness finish the 120). `CRAFT_START`, `CRAFT_BASIC_SYNTHESIS` and `CRAFT_WINDOW_CORNER` are gone; `KITCHEN_*`
+  constants replace them and `test_nwn_smoke_client.py` pins them on screen. No game code changed. Two head runs of the whole
+  scenario passed 9 of 9 steps each (1366 s and 1305 s) and agreed; both craft screenshots are kept.
+- Toolset tests. With a full haks checkout at the pin, `SWLOR.Toolset.Tests` ran 4,218 tests: 222 failed, 3,988 passed, 8
+  skipped (60 minutes). 193 failures are one real defect: `SnippetCatalog.Build` calls `Activator.CreateInstance` on every
+  snippet definition and `ConversationStateSnippetDefinition` now needs services, so every conversation test fails in its
+  static initializer (reported, not fixed). Fixed test-side: pins that module, hak or game data had moved past (Bank area
+  day/night cycle, hak list count, the ashwing appearance, conversation route counts, adren_harness property values,
+  waypoint placement counts, the first free TLK row, the snippet counts, the removed cloak_064 atlas, and the tint-mask
+  source hash, whose decoded pixels are unchanged). With a local probe in place of the defect (not committed) a full run
+  left 21 failures, all reported: the capstone mastery quest ids no longer resolve in the quest source scanner (the ids
+  moved to `CapstoneQuestIds`; this also trips the two opening-reachability tests), and content or data drift in the module
+  (28 files that do not round-trip, float literals, Esh region portraits and tiles, 31 areas and 80 dialogs missing from the
+  Module Contents arrangement, a stray `dancer_f_1` field, `asc_twinpistol` descriptions, the missing `pmz0_footr102` model
+  and a recipe without manifest provenance for `GuardingBondStance`). The full haks copy was deleted afterwards.
+- Hot reload engine prefixes. `HotReloadSpawns` and `HotReloadStatusEffectKeys` both used `SWLOR_HRS_`; the second now uses
+  `SWLOR_HRY_`, and `HotReloadEngineTestPrefixTests` fails when two engine test files declare the same `SWLOR_HR*_`
+  prefix. `scripts/run-hot-reload-check.sh --engine-filter HotReloadPlayers --reloads 2` passed at this head (14 of 14 engine
+  tests in each of three generations, every digest matched).
+
 ## Owner decisions (2026-11-14)
 
 The owner approved all seven as recommended:

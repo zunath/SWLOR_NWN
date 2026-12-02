@@ -67,8 +67,14 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The combat activity records, a part of combat.</summary>
         public static ICombatActivityService CombatActivity => FacadeAccessor.Resolve<ICombatActivityService>();
 
+        /// <summary>The attack action, a part of combat. Nothing outside the attack action reaches it; the property is the part list's convention until the hook parts take their dependencies through constructors.</summary>
+        public static ICombatAttackActionService CombatAttackAction => FacadeAccessor.Resolve<ICombatAttackActionService>();
+
         /// <summary>The movement of the attack action, a part of combat. Nothing outside the attack action reaches it; the property is the part list's convention until the hook parts take their dependencies through constructors.</summary>
         public static ICombatAttackMovementService CombatAttackMovement => FacadeAccessor.Resolve<ICombatAttackMovementService>();
+
+        /// <summary>The ready attack of the attack action, a part of combat. See <see cref="CombatAttackAction"/>.</summary>
+        public static ICombatAttackReadyService CombatAttackReady => FacadeAccessor.Resolve<ICombatAttackReadyService>();
 
         /// <summary>The combat round of the attack action, a part of combat. See <see cref="CombatAttackMovement"/>.</summary>
         public static ICombatAttackRoundService CombatAttackRound => FacadeAccessor.Resolve<ICombatAttackRoundService>();
@@ -155,6 +161,15 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The combat log of a native weapon attack, a part of combat.</summary>
         public static ICombatAttackFeedbackService CombatAttackFeedback => FacadeAccessor.Resolve<ICombatAttackFeedbackService>();
+
+        /// <summary>The Force conversion stance of a native weapon swing: the decision, the upkeep and the conversion of the damage, a part of combat.</summary>
+        public static ICombatForceConversionStanceService CombatForceConversionStance => FacadeAccessor.Resolve<ICombatForceConversionStanceService>();
+
+        /// <summary>The damage of a native weapon swing against its target, a part of combat.</summary>
+        public static ICombatWeaponDamageTargetService CombatWeaponDamageTarget => FacadeAccessor.Resolve<ICombatWeaponDamageTargetService>();
+
+        /// <summary>The native weapon damage roll the engine's damage roll function is replaced with, a part of combat. The damage roll sink and the paired ranged shot call it.</summary>
+        public static ICombatWeaponDamageRollService CombatWeaponDamageRoll => FacadeAccessor.Resolve<ICombatWeaponDamageRollService>();
 
         /// <summary>What a critical hit sets off, and the riders of a non-critical ability, a part of combat.</summary>
         public static ICombatCriticalHitEffectsService CombatCriticalHitEffects => FacadeAccessor.Resolve<ICombatCriticalHitEffectsService>();

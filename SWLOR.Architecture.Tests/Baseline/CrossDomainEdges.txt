@@ -103,7 +103,8 @@ Domain/Combat -> Domain/Administration | 7
 Domain/Combat -> Domain/Character | 1214
 Domain/Combat -> Feature/StatusEffectDefinition | 2
 
-# Combat -> Gameplay (1 edge)
+# Combat -> Gameplay (2 edges)
+Domain/Combat -> Feature.TwinPistolEquipmentValidation | 1
 Domain/Combat -> Feature.UsePerkFeat | 5
 
 # Combat -> Items (1 edge)
@@ -407,9 +408,6 @@ Platform/Root -> Domain/Character | 1
 
 # Platform -> Combat (1 edge)
 Platform/Native -> Domain/Combat | 39
-
-# Platform -> Gameplay (1 edge)
-Platform/Native -> Feature.UsePerkFeat | 9
 
 # Platform -> Items (1 edge)
 Platform/Native -> Domain/Items | 2

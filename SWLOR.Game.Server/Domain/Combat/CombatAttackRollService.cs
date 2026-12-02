@@ -25,6 +25,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IPairedRangedTraitsService _pairedRangedTraits;
         private readonly IStatusEffectCombatEventService _statusEffectCombatEvent;
         private readonly ICombatCreatureAttackRollService _creatureAttackRoll;
+        private readonly ICombatForceConversionStanceService _forceConversion;
 
         public CombatAttackRollService(
             IWeaponAttackEligibilityService weaponAttackEligibility,
@@ -33,7 +34,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IMeleeTechniqueService meleeTechnique,
             IPairedRangedTraitsService pairedRangedTraits,
             IStatusEffectCombatEventService statusEffectCombatEvent,
-            ICombatCreatureAttackRollService creatureAttackRoll)
+            ICombatCreatureAttackRollService creatureAttackRoll,
+            ICombatForceConversionStanceService forceConversion)
         {
             _weaponAttackEligibility = weaponAttackEligibility;
             _skill = skill;
@@ -42,6 +44,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _pairedRangedTraits = pairedRangedTraits;
             _statusEffectCombatEvent = statusEffectCombatEvent;
             _creatureAttackRoll = creatureAttackRoll;
+            _forceConversion = forceConversion;
         }
 
         public void ResolveWeaponRoll(void* thisPtr, void* pTarget)
@@ -105,7 +108,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var weaponSkillType = weapon == null
                     ? SkillType.Invalid
                     : _skill.GetWeaponSkill(attacker.m_idSelf, weapon.m_idSelf);
-                GetDamageRoll.PrepareForceConversionStanceAttack(attacker, targetObject, weaponSkillType);
+                _forceConversion.PrepareForceConversionStanceAttack(attacker, targetObject, weaponSkillType);
                 var abilitySkillType = UsePerkFeat.TryGetQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, out var queuedAbility, attacker.m_pcCombatRound.m_nCurrentAttack)
                     ? _queries.GetAbilitySkillType(attacker.m_idSelf, queuedAbility)
                     : weaponSkillType;

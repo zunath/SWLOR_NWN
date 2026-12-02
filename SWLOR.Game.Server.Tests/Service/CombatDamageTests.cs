@@ -100,7 +100,7 @@ public class CombatDamageTests
     public void NonCreatureOrdinaryDamage_AppliesCapturedBonusBeforeStanceMultiplier(
         int damage, int capturedBonus, int stanceAdjustment, int expected)
     {
-        GetDamageRoll.ApplyNonCreatureOrdinaryAttackDamage(damage, capturedBonus, stanceAdjustment)
+        CombatWeaponDamageTargetService.ApplyNonCreatureOrdinaryAttackDamage(damage, capturedBonus, stanceAdjustment)
             .Should().Be(expected);
     }
 

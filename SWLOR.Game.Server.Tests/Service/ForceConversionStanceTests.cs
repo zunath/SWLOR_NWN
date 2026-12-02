@@ -23,10 +23,16 @@ public class ForceConversionStanceTests
             root = root.Parent;
         root.Should().NotBeNull();
         // The members are found wherever the hook split keeps them (the damage roll's files and the parts that hold their code).
+        // The conversion members are instance members of the Force conversion stance part, which reads the stat service
+        // through its field; the harness compiles their text as static members of a class whose `_stat` is a double.
         var methods = NativeCombatSource.NodesOf<MethodDeclarationSyntax>("GetDamageRoll.cs").ToArray();
-        var method = methods.Single(node => node.Identifier.ValueText == "ApplyForceConversionStance");
-        var prepare = methods.Single(node => node.Identifier.ValueText == "PrepareForceConversionStanceAttack");
-        var settle = methods.Single(node => node.Identifier.ValueText == "SettleForceConversionStanceAttack");
+        MethodDeclarationSyntax AsStaticMember(string name) => methods.Single(node => node.Identifier.ValueText == name)
+            .WithModifiers(SyntaxFactory.TokenList(
+                SyntaxFactory.Token(SyntaxKind.InternalKeyword).WithTrailingTrivia(SyntaxFactory.Space),
+                SyntaxFactory.Token(SyntaxKind.StaticKeyword).WithTrailingTrivia(SyntaxFactory.Space)));
+        var method = AsStaticMember("ApplyForceConversionStance");
+        var prepare = AsStaticMember("PrepareForceConversionStanceAttack");
+        var settle = AsStaticMember("SettleForceConversionStanceAttack");
         var fields = NativeCombatSource.NodesOf<FieldDeclarationSyntax>("GetDamageRoll.cs")
             .Where(node => node.Declaration.Variables.Any(variable =>
                 variable.Identifier.ValueText is "ForceConversionAttackIndex" or "ForceConversionAttackTarget"));
@@ -52,14 +58,15 @@ public class ForceConversionStanceTests
                     public uint m_idSelf = 1;
                     public CombatRound m_pcCombatRound = new();
                 }
-                private static class Stat
+                private sealed class StatDouble
                 {
-                    public static int Conversion, FPCost, FP, Charges;
-                    public static int GetStatAdjustment(uint creature, StatType type) =>
+                    public int Conversion, FPCost, FP, Charges;
+                    public int GetStatAdjustment(uint creature, StatType type) =>
                         type == StatType.StanceHostileAutoAttackForceConversion ? Conversion : FPCost;
-                    public static int GetCurrentFP(uint creature) => FP;
-                    public static void ReduceFP(uint creature, int amount) { FP -= amount; Charges++; }
+                    public int GetCurrentFP(uint creature) => FP;
+                    public void ReduceFP(uint creature, int amount) { FP -= amount; Charges++; }
                 }
+                private static readonly StatDouble _stat = new();
                 private static class UsePerkFeat
                 {
                     public static bool Queued;
@@ -84,10 +91,10 @@ public class ForceConversionStanceTests
                 {
                     Ints.Clear();
                     Objects.Clear();
-                    Stat.Conversion = conversion;
-                    Stat.FP = fp;
-                    Stat.FPCost = fpCost;
-                    Stat.Charges = 0;
+                    _stat.Conversion = conversion;
+                    _stat.FP = fp;
+                    _stat.FPCost = fpCost;
+                    _stat.Charges = 0;
                     UsePerkFeat.Queued = queued;
                     var defender = new CNWSObject
                     {
@@ -107,7 +114,7 @@ public class ForceConversionStanceTests
                     for (var i = 0; i < queries; i++)
                         result = ApplyForceConversionStance(attacker, defender,
                             new WeaponDamageProfile(type, 24, hasItemDamage));
-                    return new object[] { result.DamageType, result.Damage, result.HasItemDamage, Stat.FP, Stat.Charges };
+                    return new object[] { result.DamageType, result.Damage, result.HasItemDamage, _stat.FP, _stat.Charges };
                 }
                 public static object[] NextAttack(bool queued, bool creature, bool sameIndex, int fp)
                 {
@@ -124,7 +131,7 @@ public class ForceConversionStanceTests
                     SettleForceConversionStanceAttack(attacker, defender, true);
                     var result = ApplyForceConversionStance(attacker, defender,
                         new WeaponDamageProfile(CombatDamageType.Ice, 24, true));
-                    return new object[] { result.DamageType, Stat.FP, Stat.Charges };
+                    return new object[] { result.DamageType, _stat.FP, _stat.Charges };
                 }
             }
             """;

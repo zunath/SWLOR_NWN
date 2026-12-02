@@ -123,6 +123,30 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>What an auto-attack adds (damage modifiers, restores, hamstring, status stacks), a part of combat.</summary>
         public static ICombatAutoAttackEffectsService CombatAutoAttackEffects => FacadeAccessor.Resolve<ICombatAutoAttackEffectsService>();
 
+        /// <summary>The native weapon attack roll the engine's roll function is replaced with, a part of combat. The attack roll sink and the paired ranged shot call it.</summary>
+        public static ICombatAttackRollService CombatAttackRoll => FacadeAccessor.Resolve<ICombatAttackRollService>();
+
+        /// <summary>The roll of a native weapon attack against a creature, a part of combat.</summary>
+        public static ICombatCreatureAttackRollService CombatCreatureAttackRoll => FacadeAccessor.Resolve<ICombatCreatureAttackRollService>();
+
+        /// <summary>The attacker's accuracy and accuracy modifiers of the native attack roll, a part of combat.</summary>
+        public static ICombatAttackAccuracyService CombatAttackAccuracy => FacadeAccessor.Resolve<ICombatAttackAccuracyService>();
+
+        /// <summary>The defender's evasion, hit chance adjustments and deflection of the native attack roll, a part of combat.</summary>
+        public static ICombatAttackDefenseService CombatAttackDefense => FacadeAccessor.Resolve<ICombatAttackDefenseService>();
+
+        /// <summary>The critical roll of a landed native weapon attack, a part of combat.</summary>
+        public static ICombatAttackCriticalService CombatAttackCritical => FacadeAccessor.Resolve<ICombatAttackCriticalService>();
+
+        /// <summary>The critical rate modifier and skill rank of a native weapon attack, a part of combat.</summary>
+        public static ICombatAttackCriticalRateService CombatAttackCriticalRate => FacadeAccessor.Resolve<ICombatAttackCriticalRateService>();
+
+        /// <summary>What the result of a native weapon attack settles, a part of combat.</summary>
+        public static ICombatAttackSettlementService CombatAttackSettlement => FacadeAccessor.Resolve<ICombatAttackSettlementService>();
+
+        /// <summary>The combat log of a native weapon attack, a part of combat.</summary>
+        public static ICombatAttackFeedbackService CombatAttackFeedback => FacadeAccessor.Resolve<ICombatAttackFeedbackService>();
+
         /// <summary>What a critical hit sets off, and the riders of a non-critical ability, a part of combat.</summary>
         public static ICombatCriticalHitEffectsService CombatCriticalHitEffects => FacadeAccessor.Resolve<ICombatCriticalHitEffectsService>();
 

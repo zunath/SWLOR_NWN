@@ -1,24 +1,24 @@
 using NWN.Native.API;
-using SWLOR.Game.Server.Feature;
+using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Abilities;
-using SWLOR.Game.Server.Domain.Combat;
-using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Items;
+using SWLOR.Game.Server.Feature;
+using SWLOR.Game.Server.Native;
 using AbilityType = SWLOR.NWN.API.NWScript.Enum.AbilityType;
 using AttackType = SWLOR.Game.Server.Enumeration.AttackType;
 using BaseItem = SWLOR.NWN.API.NWScript.Enum.Item.BaseItem;
-using static SWLOR.NWN.API.NWScript.NWScript;
-using SWLOR.Game.Server.Composition;
-using SWLOR.Game.Server.Core;
-using static SWLOR.Game.Server.Composition.GameServices;
 
-namespace SWLOR.Game.Server.Native
+namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
-    /// The attacker's side of the native attack roll: the attacker's accuracy, the circumstance, range and combat mode
-    /// modifiers, and the hit chance adjustments. <see cref="ResolveAttackRoll"/> rolls against them.
+    /// The attacker's side of the native attack roll, moved from <c>Native/AttackRollAccuracy</c> (everything but
+    /// <c>GetHitChanceModifier</c>, which is <see cref="ICombatAttackDefenseService"/>): the attacker's accuracy, and the
+    /// circumstance, range and combat mode modifiers. <see cref="ICombatCreatureAttackRollService"/> rolls against them. The
+    /// bodies are the originals with the services they reached through <c>GameServices</c> injected.
     /// </summary>
-    public static class AttackRollAccuracy
+    public class CombatAttackAccuracyService : ICombatAttackAccuracyService
     {
         // Combat mode constants
         private const int PowerAttackMode = 2;
@@ -42,33 +42,56 @@ namespace SWLOR.Game.Server.Native
         // NPC object ID constant
         private const uint NpcActionTargetId = 2130706432;
 
-        internal static int GetAttackerAccuracy(CNWSCreature attacker, CNWSCreature defender, CNWSObject targetObject,
+        private readonly ICombatQueriesService _queries;
+        private readonly ICombatRatingService _rating;
+        private readonly IStatService _stat;
+        private readonly IMeleeTechniqueService _meleeTechnique;
+        private readonly ICombatDamageModifiersService _damageModifiers;
+        private readonly IItemService _item;
+
+        public CombatAttackAccuracyService(
+            ICombatQueriesService queries,
+            ICombatRatingService rating,
+            IStatService stat,
+            IMeleeTechniqueService meleeTechnique,
+            ICombatDamageModifiersService damageModifiers,
+            IItemService item)
+        {
+            _queries = queries;
+            _rating = rating;
+            _stat = stat;
+            _meleeTechnique = meleeTechnique;
+            _damageModifiers = damageModifiers;
+            _item = item;
+        }
+
+        public int GetAttackerAccuracy(CNWSCreature attacker, CNWSCreature defender, CNWSObject targetObject,
             CNWSItem weapon, AbilityDetail queuedAbility, SkillType abilitySkillType, int techniqueAccuracy,
             RangedWeaponAttackContext.Roll shot)
         {
             var accuracyAbility = queuedAbility == null
                 ? AbilityType.Invalid
-                : GameServices.CombatQueries.GetQueuedAbilityAccuracyAbilityType(attacker.m_idSelf, abilitySkillType);
+                : _queries.GetQueuedAbilityAccuracyAbilityType(attacker.m_idSelf, abilitySkillType);
             var capturedOrdinaryAccuracy = queuedAbility == null
                 ? RangedWeaponAttackContext.GetProfile(attacker.m_idSelf)?.NativeAccuracy : null;
             var attackerAccuracy = capturedOrdinaryAccuracy ??
-                CombatRating.GetAccuracyNative(attacker, weapon, abilitySkillType, accuracyAbility);
+                _rating.GetAccuracyNative(attacker, weapon, abilitySkillType, accuracyAbility);
             if (queuedAbility == null)
-                attackerAccuracy += techniqueAccuracy - Stat.GetStatAdjustment(attacker.m_idSelf, StatType.OrdinaryWeaponAccuracyPenalty);
+                attackerAccuracy += techniqueAccuracy - _stat.GetStatAdjustment(attacker.m_idSelf, StatType.OrdinaryWeaponAccuracyPenalty);
             else
-                attackerAccuracy += MeleeTechnique.GetAbilityAccuracy(attacker.m_idSelf, targetObject.m_idSelf, queuedAbility);
+                attackerAccuracy += _meleeTechnique.GetAbilityAccuracy(attacker.m_idSelf, targetObject.m_idSelf, queuedAbility);
             if (shot.Ordinary)
                 attackerAccuracy += shot.Bonuses.AccuracyAdjustment;
             else
                 attackerAccuracy += UsePerkFeat.GetQueuedWeaponTraitAccuracy(attacker.m_idSelf);
-            attackerAccuracy = GameServices.CombatDamageModifiers.ApplyStatusSourceAccuracyModifiers(
+            attackerAccuracy = _damageModifiers.ApplyStatusSourceAccuracyModifiers(
                 attacker.m_idSelf,
                 defender.m_idSelf,
                 attackerAccuracy);
             return attackerAccuracy;
         }
 
-        internal static int GetAccuracyModifiers(uint attackType, CNWSCreature attacker, CNWSCreature defender,
+        public int GetAccuracyModifiers(uint attackType, CNWSCreature attacker, CNWSCreature defender,
             CNWSItem weapon)
         {
             // Modifiers - put in modifiers here based on the type of attack (and type of weapon etc.).
@@ -119,32 +142,7 @@ namespace SWLOR.Game.Server.Native
             return accuracyModifiers;
         }
 
-        internal static int GetHitChanceModifier(CNWSCreature attacker, CNWSCreature defender,
-            SkillType weaponSkillType, SkillType abilitySkillType, AbilityDetail queuedAbility)
-        {
-            var queuedWeaponAbilityLongRangeHitChanceAdjustment =
-                UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack)
-                    ? GameServices.CombatSuppression.GetRangedAbilityLongRangeHitChanceAdjustment(
-                        attacker.m_idSelf,
-                        defender.m_idSelf,
-                        abilitySkillType)
-                    : 0;
-            var hitChanceModifier =
-                GameServices.CombatRateModifiers.GetSideAttackHitChanceAdjustment(attacker.m_idSelf, defender.m_idSelf, abilitySkillType) +
-                queuedWeaponAbilityLongRangeHitChanceAdjustment +
-                GameServices.CombatAbilityHitAdjustment.GetHitChanceAgainstSunderedTargetAdjustment(attacker.m_idSelf, defender.m_idSelf) +
-                (queuedAbility == null ? 0 : GameServices.CombatQueuedAbilityBonus.GetQueuedWeaponAbilityActivationHitChanceAdjustment(
-                    attacker.m_idSelf,
-                    abilitySkillType,
-                    queuedAbility)) +
-                GameServices.CombatSuppression.ConsumeSuppressionRangedAttackAccuracyAdjustment(
-                    attacker.m_idSelf,
-                    defender.m_idSelf,
-                    weaponSkillType);
-            return hitChanceModifier;
-        }
-
-        private static int CalculateRangeModifiers(uint attackType, CNWSCreature attacker, CNWSCreature defender, CNWSItem weapon)
+        private int CalculateRangeModifiers(uint attackType, CNWSCreature attacker, CNWSCreature defender, CNWSItem weapon)
         {
             if (attackType != (uint)AttackType.Ranged)
                 return 0;
@@ -166,7 +164,7 @@ namespace SWLOR.Game.Server.Native
             // Long range (over 40.0)
             else if (range > LongRange)
             {
-                if (weapon != null && !Item.RifleBaseItemTypes.Contains((BaseItem)weapon.m_nBaseItem))
+                if (weapon != null && !_item.RifleBaseItemTypes.Contains((BaseItem)weapon.m_nBaseItem))
                     return LongRangePenalty;
                 else
                     return MediumRangePenalty;
@@ -174,13 +172,13 @@ namespace SWLOR.Game.Server.Native
             // Medium range (30.0 - 40.0)
             else if (range > MediumRange)
             {
-                if (weapon != null && !Item.RifleBaseItemTypes.Contains((BaseItem)weapon.m_nBaseItem))
+                if (weapon != null && !_item.RifleBaseItemTypes.Contains((BaseItem)weapon.m_nBaseItem))
                     return MediumRangePenalty;
                 else
                     return ShortRangePenalty;
             }
             // Short range (20.0 - 30.0)
-            else if (weapon != null && range > ShortRange && !Item.RifleBaseItemTypes.Contains((BaseItem)weapon.m_nBaseItem))
+            else if (weapon != null && range > ShortRange && !_item.RifleBaseItemTypes.Contains((BaseItem)weapon.m_nBaseItem))
             {
                 return ShortRangePenalty;
             }

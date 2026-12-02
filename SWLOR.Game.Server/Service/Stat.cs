@@ -3063,15 +3063,128 @@ namespace SWLOR.Game.Server.Service
         public static void LoadNPCStats(uint self)
         {
             var skin = GetItemInSlot(InventorySlot.CreatureArmor, self);
-            var maxHP = GetNPCSkinMaxHP(skin);
+            var repaired = RestoreLegacyNPCHPBudget(self, skin);
 
-            if (maxHP > 0)
+            // A copied or saved creature can spawn wearing HP gear, which no equip event counts.
+            if (repaired || GetNPCSkinHPBudget(skin) > 0 || GetEquippedHPBonus(self) > 0)
             {
-                SetNPCMaxHitPoints(self, maxHP, true);
+                RefreshNPCMaxHitPoints(self, true);
             }
 
             SetLocalInt(self, "FP", GetMaxFP(self));
             SetLocalInt(self, "STAMINA", GetMaxStamina(self));
+        }
+
+        /// <summary>
+        /// The maximum HP an NPC without an NPCHP skin budget had before any gear HP was counted. Locals survive
+        /// CopyObject and serialization, so copies and DM-saved creatures keep it.
+        /// </summary>
+        public const string NPCBaseMaxHitPointsVariable = "NPC_BASE_MAX_HP";
+
+        /// <summary>
+        /// Returns an NPC's maximum HP before gear: its skin's NPCHP budget, or for a creature whose HP comes from
+        /// its blueprint, the maximum it had before gear HP was first counted.
+        /// </summary>
+        /// <param name="creature">The NPC.</param>
+        public static int GetNPCBaseMaxHP(uint creature)
+        {
+            var budget = GetNPCSkinHPBudget(GetItemInSlot(InventorySlot.CreatureArmor, creature));
+            if (budget > 0)
+                return budget;
+
+            var baseHP = GetLocalInt(creature, NPCBaseMaxHitPointsVariable);
+            if (baseHP <= 0)
+            {
+                // Gear HP never changes the native maximum, so before it is first counted that maximum is the base.
+                baseHP = GetMaxHitPoints(creature);
+                SetLocalInt(creature, NPCBaseMaxHitPointsVariable, baseHP);
+            }
+
+            return baseHP;
+        }
+
+        /// <summary>
+        /// Returns true if a creature's maximum HP is an NPC's (base plus worn gear), not a player's record: any
+        /// creature that is neither a player nor a DM, including one a DM possesses (GetIsPC is true for it).
+        /// </summary>
+        /// <param name="creature">The creature to check.</param>
+        public static bool IsNPCHitPointHolder(uint creature)
+        {
+            return GetIsDMPossessed(creature) || (!GetIsPC(creature) && !GetIsDM(creature));
+        }
+
+        /// <summary>
+        /// Sets an NPC's maximum HP to its base plus the HP bonuses on the gear it wears. Rebuilding from the worn gear,
+        /// rather than adding and removing each change, keeps it right when a change is missed, such as one a DM
+        /// makes while possessing the creature.
+        /// </summary>
+        /// <param name="creature">The NPC.</param>
+        /// <param name="restoreToFull">If true, restore current HP to the new maximum.</param>
+        public static void RefreshNPCMaxHitPoints(uint creature, bool restoreToFull = false)
+        {
+            var maxHP = GetNPCBaseMaxHP(creature) + GetEquippedHPBonus(creature);
+            if (!restoreToFull && GetMaxHitPoints(creature) == Math.Clamp(maxHP, 1, MaximumNPCHitPoints))
+                return;
+
+            SetNPCMaxHitPoints(creature, maxHP, restoreToFull);
+        }
+
+        /// <summary>
+        /// Gear HP used to be written into the skin's NPCHP as a running total, which SetNPCMaxHitPoints also wrote into
+        /// the native base HP. DM-saved creatures still carry those totals, and spawning them applied the total as their
+        /// whole maximum, often below the Vitality floor. Only a droid's spawn writes NPCHP by script now, so on any other
+        /// creature a script-made NPCHP (subtype -1; blueprint ones are 0) is such a total. Replace it with the skin
+        /// blueprint's budget, or give a creature whose HP comes from its blueprint the blueprint's base HP back.
+        /// </summary>
+        /// <param name="creature">The NPC being spawned.</param>
+        /// <param name="skin">Its stat skin.</param>
+        /// <returns>True if a total was removed, so the maximum must be rebuilt.</returns>
+        private static bool RestoreLegacyNPCHPBudget(uint creature, uint skin)
+        {
+            if (!GetIsObjectValid(skin) || Droid.IsDroid(creature))
+                return false;
+
+            var removedTotal = false;
+            var blueprintBudgetKept = false;
+            for (var ip = GetFirstItemProperty(skin); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(skin))
+            {
+                if (GetItemPropertyType(ip) != ItemPropertyType.NPCHP)
+                    continue;
+
+                if (GetItemPropertySubType(ip) == 0)
+                {
+                    blueprintBudgetKept = true;
+                    continue;
+                }
+
+                RemoveItemProperty(skin, ip);
+                removedTotal = true;
+            }
+
+            if (!removedTotal)
+                return false;
+            if (blueprintBudgetKept)
+                return true;
+
+            // Budgets above 1000 cannot be written back as an item property (iprp_npchp), so keep it as the base.
+            var blueprintBudget = NPCHitPointBlueprints.GetSkinHPBudget(GetResRef(skin));
+            if (blueprintBudget > 0)
+            {
+                SetLocalInt(creature, NPCBaseMaxHitPointsVariable, blueprintBudget);
+                return true;
+            }
+
+            if (NPCHitPointBlueprints.TryGetBaseHitPoints(GetResRef(creature), GetResRef(skin), GetHitDice(creature), out var baseHitPoints))
+            {
+                DeleteLocalInt(creature, NPCBaseMaxHitPointsVariable);
+                ObjectPlugin.SetMaxHitPoints(creature, baseHitPoints);
+                return true;
+            }
+
+            // A DM changed its levels or skin, so the blueprint no longer gives its base. The native maximum the old code
+            // left already holds the worn gear's HP: take it off, or the rebuild would count that gear twice.
+            SetLocalInt(creature, NPCBaseMaxHitPointsVariable, Math.Max(1, GetMaxHitPoints(creature) - GetEquippedHPBonus(creature)));
+            return true;
         }
 
         /// <summary>
@@ -3085,7 +3198,7 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Returns the uncapped NPCHP budget stored on a stat skin, or 0 when it has none.
-        /// Gear bonuses are added to and removed from this total, so the cap must not be applied to it.
+        /// Gear bonuses are added to this total, so the cap must not be applied to it.
         /// </summary>
         /// <param name="skin">The stat skin item.</param>
         public static int GetNPCSkinHPBudget(uint skin)

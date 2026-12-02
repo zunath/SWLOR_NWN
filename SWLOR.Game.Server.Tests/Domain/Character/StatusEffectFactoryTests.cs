@@ -24,10 +24,10 @@ public class StatusEffectFactoryTests : StatusEffectServiceTestBase
     private static string CreatorName(MethodInfo method) => method.Name;
 
     [Test]
-    public void TheFactoryHasThirtyNineCreatorsAndNoCreateInspired()
+    public void TheFactoryHasFortyCreatorsIncludingCreateInspired()
     {
-        Creators().Should().HaveCount(39);
-        Creators().Select(CreatorName).Should().NotContain("CreateInspired");
+        Creators().Should().HaveCount(40);
+        Creators().Select(CreatorName).Should().Contain("CreateInspired");
         Creators().Select(CreatorName).Should().OnlyHaveUniqueItems();
     }
 
@@ -133,6 +133,8 @@ public class StatusEffectFactoryTests : StatusEffectServiceTestBase
             return StatType.PhysicalDefensePercentAdjustment;
         if (type == typeof(AbilityImpactSummary))
             return null;
+        if (type == typeof(InspiredEffectData))
+            return new InspiredEffectData { XPBonusPercent = 7, Might = 2, Requiem = true };
 
         throw new InvalidOperationException($"No sample for {type.Name}.");
     }

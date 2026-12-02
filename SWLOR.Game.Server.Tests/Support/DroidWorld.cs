@@ -121,6 +121,7 @@ public sealed class DroidWorld : IDisposable
         foreach (var name in new[] { "SetNPCMaxHitPoints", "RestoreNPCStats", "LoadNPCStats", "ApplyCreatureMovementRate" })
             StatCalls.On(name, _ => null);
         StatusEffectCalls.On("ApplyStatusEffect", _ => true);
+        StatusEffectCalls.ScriptKeys();
 
         Register(Module, "module");
         Register(Player, "pc");

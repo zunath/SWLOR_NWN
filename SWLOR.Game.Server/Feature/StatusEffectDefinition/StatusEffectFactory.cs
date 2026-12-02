@@ -60,6 +60,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         public IStatusEffect CreateInfection(int stacks) => new InfectionStatusEffect(stacks);
 
+        public IInspiredStatusEffect CreateInspired(InspiredEffectData data) => new InspiredStatusEffect(data);
+
         public IStatusEffect CreateLimitedHaste(int hastePercent, int attackCount, SkillType skillType, EffectIconType icon, AbilityImpactSummary triggeringAbilityImpact) => new LimitedHasteStatusEffect(hastePercent, attackCount, skillType, icon, triggeringAbilityImpact);
 
         public IStatusEffect CreateMeleeRepeatedTargetDamage(int stacks, EffectIconType icon) => new MeleeRepeatedTargetDamageStatusEffect(stacks, icon);

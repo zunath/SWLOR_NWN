@@ -81,6 +81,7 @@ namespace SWLOR.Game.Server.Domain.Character
         public IStatusEffect CreateHostileAbilityForceAttack(int forceAttack) => _factory.CreateHostileAbilityForceAttack(forceAttack);
         public IStatusEffect CreateHostileAbilityPartyBuff(int damagePercent, int accuracyPercent, int nameStrRef, EffectIconType icon) => _factory.CreateHostileAbilityPartyBuff(damagePercent, accuracyPercent, nameStrRef, icon);
         public IStatusEffect CreateInfection(int stacks) => _factory.CreateInfection(stacks);
+        public IInspiredStatusEffect CreateInspired(InspiredEffectData data) => _factory.CreateInspired(data);
         public IStatusEffect CreateLimitedHaste(int hastePercent, int attackCount, SkillType skillType, EffectIconType icon, AbilityImpactSummary triggeringAbilityImpact) => _factory.CreateLimitedHaste(hastePercent, attackCount, skillType, icon, triggeringAbilityImpact);
         public IStatusEffect CreateMeleeRepeatedTargetDamage(int stacks, EffectIconType icon) => _factory.CreateMeleeRepeatedTargetDamage(stacks, icon);
         public IStatusEffect CreateOrdinaryAttackHaste(int stacks, int hastePerStack) => _factory.CreateOrdinaryAttackHaste(stacks, hastePerStack);

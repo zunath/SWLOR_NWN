@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
     /// The audience tick keeps its remaining time frozen while the holder watches. Its Standing Ovation and Requiem
     /// riders are read through shared interfaces, so combat and death never name this class.
     /// </summary>
-    public sealed class InspiredStatusEffect : StatusEffectBase, IPreDamageStatusEffect, IDeathDebtWaiverStatusEffect
+    public sealed class InspiredStatusEffect : StatusEffectBase, IPreDamageStatusEffect, IDeathDebtWaiverStatusEffect, IInspiredStatusEffect
     {
         // The crafting skills Food also gives Control and Craftsmanship to.
         private static readonly SkillType[] _craftingSkills =
@@ -79,6 +79,11 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         public void CarryStateFrom(InspiredStatusEffect previous, bool bankedAgain)
         {
             _requiemUsed = !bankedAgain && previous._requiemUsed;
+        }
+
+        void IInspiredStatusEffect.CarryStateFrom(IInspiredStatusEffect existing, bool bankedAgain)
+        {
+            CarryStateFrom((InspiredStatusEffect)existing, bankedAgain);
         }
 
         /// <summary>The holder banked Inspired again, which gives them a fresh Requiem.</summary>

@@ -67,8 +67,14 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The combat activity records, a part of combat.</summary>
         public static ICombatActivityService CombatActivity => FacadeAccessor.Resolve<ICombatActivityService>();
 
+        /// <summary>The attack action, a part of combat. Nothing outside the attack action reaches it; the property is the part list's convention until the hook parts take their dependencies through constructors.</summary>
+        public static ICombatAttackActionService CombatAttackAction => FacadeAccessor.Resolve<ICombatAttackActionService>();
+
         /// <summary>The movement of the attack action, a part of combat. Nothing outside the attack action reaches it; the property is the part list's convention until the hook parts take their dependencies through constructors.</summary>
         public static ICombatAttackMovementService CombatAttackMovement => FacadeAccessor.Resolve<ICombatAttackMovementService>();
+
+        /// <summary>The ready attack of the attack action, a part of combat. See <see cref="CombatAttackAction"/>.</summary>
+        public static ICombatAttackReadyService CombatAttackReady => FacadeAccessor.Resolve<ICombatAttackReadyService>();
 
         /// <summary>The combat round of the attack action, a part of combat. See <see cref="CombatAttackMovement"/>.</summary>
         public static ICombatAttackRoundService CombatAttackRound => FacadeAccessor.Resolve<ICombatAttackRoundService>();

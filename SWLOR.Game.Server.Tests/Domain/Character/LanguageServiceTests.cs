@@ -302,7 +302,7 @@ public class LanguageServiceTests
         var first = _service.Languages;
 
         first.Should().BeSameAs(_service.Languages);
-        first.Should().HaveCount(20);
+        first.Should().HaveCount(21);
         first.Select(language => language.Skill).Should().OnlyHaveUniqueItems();
         first.Single(language => language.Skill == SkillType.MonCalamarian).ChatNames.Should().Equal("moncalamarian", "moncal");
         first.Single(language => language.Skill == SkillType.Mandoa).ProperName.Should().Be("Mando'a");
@@ -402,7 +402,7 @@ public class LanguageServiceTests
 
         Language.GetName(SkillType.Dosh).Should().Be("Dosh");
         Language.GetColor(SkillType.Basic).Should().Be((255, 255, 255));
-        Language.Languages.Should().HaveCount(20);
+        Language.Languages.Should().HaveCount(21);
         Language.SetActiveLanguage(Speaker, SkillType.Dosh);
         Language.GetActiveLanguage(Speaker).Should().Be(SkillType.Dosh);
         Language.LoadTranslators();

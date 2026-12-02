@@ -27,10 +27,10 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Lightsaber
                 25,
                 6,
                 typeof(KnockdownStatusEffect),
-                new[] { typeof(SunderStatusEffect) },
+                null,
                 10,
                 18,
-                3.0f,
+                2.0f,
                 true,
                 true,
                 false,
@@ -47,7 +47,10 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Lightsaber
                     MaximumAreaTargets = 5,
                     DamageType = CombatDamageType.Force,
                     ExtraDamageTargetStatusEffect = typeof(SunderStatusEffect),
-                    ExtraDamageIfTargetStatusEffect = 15
+                    ExtraDamageIfTargetStatusEffect = 40,
+                    // Sunder has its own duration so a hit never cuts a longer Sunder down to the Knockdown's 6 seconds.
+                    ConditionalTargetStatusEffect = typeof(SunderStatusEffect),
+                    ConditionalTargetStatusDurationSeconds = 30
                 });
 
             return builder.Build();

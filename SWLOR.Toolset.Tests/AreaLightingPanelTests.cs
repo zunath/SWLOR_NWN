@@ -135,12 +135,12 @@ namespace SWLOR.Toolset.Tests
         }
 
         [AvaloniaTest]
-        public async Task MakeStaticMarksSelectedDecorAndLeavesPlaceablesWithABehaviorDynamic()
+        public async Task MakeStaticMarksSelectedDecorAndLeavesUsablePlaceablesDynamic()
         {
-            var (decor, scripted) = AddPlaceables();
+            var (decor, scripted, usable) = AddPlaceables();
             var editor = await CreateEditorAsync();
             var markers = editor.AreaScene!.Instances.Where(marker => marker.Kind == InstanceMarkerKind.Placeable).ToList();
-            editor.SelectSceneSelection(new AreaSelectionPick(new[] { markers[decor], markers[scripted] },
+            editor.SelectSceneSelection(new AreaSelectionPick(new[] { markers[decor], markers[scripted], markers[usable] },
                 Array.Empty<(int, int)>(), ExtendSelection: false));
 
             editor.CanMakeSelectedPlaceablesStatic.Should().BeTrue();
@@ -149,14 +149,15 @@ namespace SWLOR.Toolset.Tests
             var placeables = (await SavedRootAsync(editor, "git")).Get("Placeable List").Elements!;
             placeables[decor].GetIntOrNull("Static").Should().Be(1);
             placeables[scripted].GetIntOrNull("Static").Should().Be(0, "a placeable with scripts has to stay usable");
-            editor.SceneStatus.Should().Contain("1 placeable made static").And.Contain("1 placeable with a behavior");
+            placeables[usable].GetIntOrNull("Static").Should().Be(0, "a Useable placeable keeps working without scripts");
+            editor.SceneStatus.Should().Contain("1 placeable made static").And.Contain("2 usable placeables left dynamic");
             editor.CanMakeSelectedPlaceablesStatic.Should().BeFalse("nothing selected is left to change");
 
             editor.UndoInstancesCommand.Execute(null);
             (await SavedRootAsync(editor, "git")).Get("Placeable List").Elements![decor].GetIntOrNull("Static").Should().Be(0);
         }
 
-        private (int Decor, int Scripted) AddPlaceables()
+        private (int Decor, int Scripted, int Usable) AddPlaceables()
         {
             var gitPath = Path.Combine(_moduleRoot, "git", $"{AreaResRef}.git.json");
             var git = JsonGffDocument.Load(gitPath);
@@ -175,6 +176,10 @@ namespace SWLOR.Toolset.Tests
                 ResourceType.Utp, blueprint, PlaceableResRef, 8f, 6f, 0f, 0f, 1f);
             scripted.SetString("OnUsed", GffFieldType.ResRef, "custom_use");
             placeables.InsertElement(decor + 1, scripted);
+            var usable = InstanceFieldMap.CreateInstance(
+                ResourceType.Utp, blueprint, PlaceableResRef, 12f, 6f, 0f, 0f, 1f);
+            usable.SetInt("Useable", GffFieldType.Byte, 1);
+            placeables.InsertElement(decor + 2, usable);
             File.WriteAllBytes(gitPath, git.ToBytes());
 
             var gicPath = Path.Combine(_moduleRoot, "gic", $"{AreaResRef}.gic.json");
@@ -182,8 +187,9 @@ namespace SWLOR.Toolset.Tests
             var gic = new GicDocument(gicJson);
             gic.InsertBlankComment("Placeable List", ResourceType.Utp, decor, expectedCount: decor + 1);
             gic.InsertBlankComment("Placeable List", ResourceType.Utp, decor + 1, expectedCount: decor + 2);
+            gic.InsertBlankComment("Placeable List", ResourceType.Utp, decor + 2, expectedCount: decor + 3);
             File.WriteAllBytes(gicPath, gicJson.ToBytes());
-            return (decor, decor + 1);
+            return (decor, decor + 1, decor + 2);
         }
 
         private async Task<JsonGffStruct> SavedRootAsync(AreaEditorViewModel editor, string folder)

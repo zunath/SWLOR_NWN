@@ -18,9 +18,9 @@ public partial class AreaEditorViewModel
     public bool CanMakeSelectedPlaceablesStatic => SelectedPlaceablesToMakeStatic().Count > 0;
 
     /// <summary>
-    /// Sets Static on every selected placeable that is plain decor. A placeable with a behavior
-    /// (a scavenge point, a door control, anything with scripts) has to stay dynamic to be used, so
-    /// it is left alone and the status line says how many were skipped.
+    /// Sets Static on every selected placeable that is plain decor. A placeable that is usable or
+    /// has a behavior (a scavenge point, a door control, anything with scripts) has to stay dynamic
+    /// to be used, so it is left alone and the status line says how many were skipped.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanMakeSelectedPlaceablesStatic))]
     private void MakeSelectedPlaceablesStatic()
@@ -29,6 +29,9 @@ public partial class AreaEditorViewModel
         if (targets.Count == 0 ||
             _gitSession.Document.Root.GetOrNull(PlaceableListField)?.Elements is not { } placeables)
             return;
+
+        // Counted before the edit: the scene the selection's markers belong to is rebuilt after it.
+        var skipped = SelectedPlaceableIndices().Count(index => !IsDecor(placeables[index]));
 
         var description = targets.Count == 1 ? "Make placeable static" : $"Make {targets.Count} placeables static";
         if (!RunGitEdit(description, () =>
@@ -39,10 +42,10 @@ public partial class AreaEditorViewModel
             return;
 
         RefreshInstanceSections();
-        var skipped = SelectedPlaceableIndices().Count(index => !IsDecor(placeables[index]));
         SceneStatus = skipped == 0
             ? $"{Plural(targets.Count, "placeable")} made static."
-            : $"{Plural(targets.Count, "placeable")} made static. {Plural(skipped, "placeable")} with a behavior left dynamic.";
+            : $"{Plural(targets.Count, "placeable")} made static. " +
+              $"{Plural(skipped, "usable placeable")} left dynamic.";
         MakeSelectedPlaceablesStaticCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanMakeSelectedPlaceablesStatic));
     }
@@ -81,8 +84,12 @@ public partial class AreaEditorViewModel
             .ToList();
     }
 
-    /// <summary>Plain decor: the only placeables whose Static flag the placeable editor offers.</summary>
+    /// <summary>
+    /// Plain decor: no behavior and not usable. Static placeables cannot be interacted with, so a
+    /// placeable a builder marked Useable keeps working even when it carries no scripts.
+    /// </summary>
     private static bool IsDecor(JsonGffStruct placeable) =>
+        placeable.GetIntOrNull("Useable") is not (> 0) &&
         PlaceableBehaviorDetector.Detect(placeable) == PlaceableBehaviorCatalog.None;
 
     private static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";

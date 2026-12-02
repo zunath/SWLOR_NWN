@@ -109,6 +109,9 @@ namespace SWLOR.Toolset.Editors
 
             _viewModel = next;
             UpdateSceneOverlay();
+            // The Lighting panel's override belongs to the view model, so a reattached view
+            // re-reads it rather than keeping the global switch alone.
+            ApplyDisplayOptions();
             if (_viewModel == null)
                 return;
 

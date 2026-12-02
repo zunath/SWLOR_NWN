@@ -6,6 +6,7 @@ using SWLOR.Game.Server.Feature.PerkDefinition;
 using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Perks;
@@ -108,7 +109,7 @@ public class GatheringPerkRegressionTests
         var onOpened = ExtractMethod(scavengePoint, "public static void OnOpened()");
         onOpened.Should().NotContain("Perception");
         onOpened.Should().NotContain("GetAbilityModifier");
-        ReadSource("Domain", "Crafting", "ScavengeLifecycle.cs").Should().Contain("CraftRankMilestones.HardLookLevelForRank(request.GatheringRank)");
+        ReadSource("Domain", "Crafting", "ScavengeLifecycle.cs").Should().Contain("HardLookLevelForRank(request.GatheringRank)");
         ReadSource("Domain", "Crafting", "ScavengeQuickSearch.cs").Should().Contain("hardLookLevel * 10 + ReferencePerceptionModifier * 5");
     }
 
@@ -118,9 +119,9 @@ public class GatheringPerkRegressionTests
         var scavengePoint = ReadSource("Feature", "ScavengePoint.cs");
         var onOpened = ExtractMethod(scavengePoint, "public static void OnOpened()");
 
-        onOpened.Should().Contain("CraftRankMilestones.GetScavengingTier(user)");
+        onOpened.Should().Contain("GetScavengingTier(user)");
         onOpened.Should().Contain("if (scavengingLevel < requiredLevel)");
-        onOpened.Should().Contain("CraftRankMilestones.RequiredRankForTier(requiredLevel)");
+        onOpened.Should().Contain("RequiredRankForTier(requiredLevel)");
         onOpened.Should().NotContain("PerkType.Scavenging");
         onOpened.Should().NotContain("PerkType.HardLook");
         onOpened.Should().Contain("Perk.GetPerkLevel(user, PerkType.TreasureHunter)");
@@ -131,7 +132,7 @@ public class GatheringPerkRegressionTests
         onOpened.IndexOf("NwnScavengeWorld.SearchedVariable", StringComparison.Ordinal)
             .Should().BeLessThan(onOpened.IndexOf("ScavengeSessions.Start(request)", StringComparison.Ordinal));
         NwnScavengeWorld.SearchedVariable.Should().Be("FULLY_HARVESTED");
-        ReadSource("Domain", "Crafting", "NwnScavengeWorld.cs").Should().Contain("SetLocalBool(site, SearchedVariable, true)");
+        StaticHelperSource.Read("NwnScavengeWorld.cs").Should().Contain("SetLocalBool(site, SearchedVariable, true)");
 
         // Treasure Hunter and Creditfinder keep their effects on a find: 10 weight per level on rare entries, 20% per level on gold.
         var loot = ReadSource("Domain", "Crafting", "ScavengeLoot.cs");
@@ -155,8 +156,8 @@ public class GatheringPerkRegressionTests
         buildItems.Should().Contain("Harvester(\"harvest_r_3\", 4);");
         buildItems.Should().Contain("Harvester(\"harvest_r_4\", 5);");
 
-        harvesterDefinition.Should().Contain("if (CraftRankMilestones.GetHarvesterTier(user) < requiredLevel)");
-        harvesterDefinition.Should().Contain("CraftRankMilestones.RequiredRankForTier(requiredLevel)");
+        StaticHelperSource.Normalise(harvesterDefinition).Should().Contain("if (GetHarvesterTier(user) < requiredLevel)");
+        harvesterDefinition.Should().Contain("RequiredRankForTier(requiredLevel)");
         harvesterDefinition.Should().NotContain("PerkType.Harvesting");
         harvesterDefinition.Should().Contain("var harvesterLevel = requiredLevel < 1 ? 1 : requiredLevel;");
         harvesterDefinition.Should().Contain("if (resourceLevel > harvesterLevel)");
@@ -191,9 +192,9 @@ public class GatheringPerkRegressionTests
             refinery.Should().Contain($"{{\"{resref}\", new OreDetail({requiredLevel},");
         }
 
-        addItem.Should().Contain("CraftRankMilestones.GetRefiningTier(Player)");
+        addItem.Should().Contain("GetRefiningTier(Player)");
         addItem.Should().Contain("if (refiningTier < _ores[resref].RequiredLevel)");
-        addItem.Should().Contain("CraftRankMilestones.RequiredRankForTier(_ores[resref].RequiredLevel)");
+        addItem.Should().Contain("RequiredRankForTier(_ores[resref].RequiredLevel)");
         addItem.Should().NotContain("PerkType.Refining");
     }
 
@@ -212,7 +213,7 @@ public class GatheringPerkRegressionTests
         var refinery = ReadSource("Feature", "GuiDefinition", "ViewModel", "RefineryViewModel.cs");
         var calculation = ExtractMethod(refinery, "private void CalculateCoresRequired()");
         refinery.Should().Contain("private const int BaseItemsRefinedPerCore = 3;");
-        calculation.Should().Contain("CraftRankMilestones.GetRefineryManagementLevel(Player)");
+        calculation.Should().Contain("GetRefineryManagementLevel(Player)");
         calculation.Should().NotContain("PerkType.RefineryManagement");
         calculation.Should().Contain("ItemsPerCore(refineryManagement, bulkRefining)");
         refinery.Should().Contain("BaseItemsRefinedPerCore + Math.Max(0, refineryManagementLevel) + Math.Max(0, bulkRefining)");

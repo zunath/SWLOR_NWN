@@ -9,6 +9,7 @@ using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Perks;
@@ -111,13 +112,13 @@ public class ForceDarkManipulatorTests
 
         var creepingTerror = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "Force" / "CreepingTerrorAbilityDefinition.cs").FullName);
         creepingTerror.Should().Contain("CreateCreepingTerrorField");
-        creepingTerror.Should().Contain("CombatAreaPulses.SchedulePulses");
+        creepingTerror.Should().Contain("SchedulePulses");
         creepingTerror.Should().Contain("AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(activator,",
             "periodic field pulses must not spend limited attack charges");
         creepingTerror.Should().Contain("HasCustomValidation(ValidateTargetingRange)");
-        creepingTerror.Should().Contain("AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation)");
+        creepingTerror.Should().Contain("ResolveImpactLocation(activator, target, targetLocation)");
         creepingTerror.Should().Contain("GetDistanceBetweenLocations(GetLocation(activator), location) <= FieldRange");
-        creepingTerror.Should().Contain("var scaledPulseDamage = AbilityEffectScaling.ScaleDirectEffect");
+        StaticHelperSource.Normalise(creepingTerror).Should().Contain("var scaledPulseDamage = ScaleDirectEffect");
         creepingTerror.Should().Contain("ApplyCreepingTerrorPulse(activator, location, scaledPulseDamage, radius)");
         creepingTerror.Should().Contain("AbilityAreaEffects.CreatePersistentSphereIndicator(");
         creepingTerror.Should().Contain("ApplyCreepingTerrorDamage");
@@ -168,7 +169,7 @@ public class ForceDarkManipulatorTests
         var immobilized = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "StatusEffectDefinition" / "ImmobilizedStatusEffect.cs").FullName);
         immobilized.Should().Contain("EnmityAttack.AttackHighestEnmityTarget(creature)");
 
-        var staminaRequirement = File.ReadAllText((root / "SWLOR.Game.Server" / "Domain" / "Abilities" / "AbilityRequirementStamina.cs").FullName);
+        var staminaRequirement = StaticHelperSource.Read("AbilityRequirementStamina.cs");
         staminaRequirement.Should().Contain("AbilityStaminaCostPercentAdjustment");
 
         var forceDamageOverTime = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "StatusEffectDefinition" / "ForceDamageOverTimeStatusEffectBase.cs").FullName);

@@ -266,21 +266,23 @@ public class RealBuildReloadTests
 
             // A sink that keeps state forwards to a hook class of its own build (the Vitality, stale drive and slot sinks):
             // the class comes from this generation's assembly, and no generation reuses the previous one's instance. The
-            // attack action sink holds the off-hand cycle part the same way (it keeps the pending hands of its build), and the
-            // attack roll and damage roll sinks hold the roll part of their build.
-            var hookField = sink!.GetType().GetField("_hook", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? sink.GetType().GetField("_offHandCycle", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? sink.GetType().GetField("_attackRoll", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? sink.GetType().GetField("_weaponDamageRoll", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (hookField == null)
-                continue;
+            // attack action sink holds the off-hand cycle part and the movement part (the two per-creature attack tables) the
+            // same way (they keep the pending hands and the attack delays of their build), and the attack roll and damage roll
+            // sinks hold the roll part of their build.
+            foreach (var fieldName in new[] { "_hook", "_offHandCycle", "_movement", "_attackRoll", "_weaponDamageRoll" })
+            {
+                var hookField = sink!.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
+                if (hookField == null)
+                    continue;
 
-            var hook = hookField.GetValue(sink);
-            Require(hook != null && hook.GetType().Assembly == sink.GetType().Assembly,
-                $"The {name} sink of generation {generation} holds a hook class of another build.");
-            if (PreviousHooks.TryGetValue(name, out var previous) && previous.Target is { } earlier)
-                Require(!ReferenceEquals(earlier, hook), $"Generation {generation} reuses the {name} hook of the generation before it.");
-            PreviousHooks[name] = new WeakReference(hook);
+                var hook = hookField.GetValue(sink);
+                Require(hook != null && hook.GetType().Assembly == sink.GetType().Assembly,
+                    $"The {name} sink of generation {generation} holds a hook class of another build.");
+                var key = fieldName == "_hook" ? name : name + fieldName;
+                if (PreviousHooks.TryGetValue(key, out var previous) && previous.Target is { } earlier)
+                    Require(!ReferenceEquals(earlier, hook), $"Generation {generation} reuses the {name} hook of the generation before it.");
+                PreviousHooks[key] = new WeakReference(hook);
+            }
         }
     }
 

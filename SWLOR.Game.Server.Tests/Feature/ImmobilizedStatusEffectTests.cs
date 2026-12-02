@@ -54,13 +54,8 @@ public class ImmobilizedStatusEffectTests
         var root = FindRepositoryRoot();
         var server = Path.Combine(root, "SWLOR.Game.Server");
         var holoCom = File.ReadAllText(Path.Combine(server, "Domain", "World", "HoloComService.cs"));
-        var craft = File.ReadAllText(Path.Combine(
-            server,
-            "Domain",
-            "Crafting",
-            "Minigame",
-            "NwnCraftSessionWorld.cs"));
-        var temporaryEffects = File.ReadAllText(Path.Combine(server, "Domain", "Character", "PlayerTemporaryEffects.cs"));
+        var craft = StaticHelperSource.Read("NwnCraftSessionWorld.cs");
+        var temporaryEffects = StaticHelperSource.Read("PlayerTemporaryEffects.cs");
 
         holoCom.Should().Contain(
             "PlayerActivityEffectTag.HoloComImmobilize);");
@@ -70,7 +65,7 @@ public class ImmobilizedStatusEffectTests
 
         craft.Should().Contain(
             "var effect = TagEffect(EffectCutsceneImmobilize(), PlayerActivityEffectTag.CraftingImmobilize);");
-        craft.Should().Contain("PlayerTemporaryEffects.ApplyCutsceneGhostToPlayer(player);",
+        craft.Should().Contain("ApplyCutsceneGhostToPlayer(player);",
             "other creatures must walk through a crafter instead of bumping them away from the station");
         craft.Should().NotContain("TagEffect(SupernaturalEffect(EffectCutsceneGhost())",
             "a tagged crafting ghost left by a disconnect would block the login ghost and then be stripped by login cleanup");

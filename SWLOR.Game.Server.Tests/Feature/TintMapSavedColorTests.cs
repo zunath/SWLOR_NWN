@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Companions;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
@@ -22,8 +23,7 @@ public class TintMapSavedColorTests
         while (root != null && !File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server.sln")))
             root = root.Parent;
         root.Should().NotBeNull();
-        var method = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(root.FullName,
-                "SWLOR.Game.Server", "Domain", "Companions", "TintMapColorResolver.cs")))
+        var method = CSharpSyntaxTree.ParseText(StaticHelperSource.ReadRaw("TintMapColorResolver.cs"))
             .GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Single(node => node.Identifier.ValueText == "GetSavedColor")
             .WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(SyntaxKind.PublicKeyword),

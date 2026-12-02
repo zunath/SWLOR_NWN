@@ -139,11 +139,7 @@ public class PistolAnimationRemapTests
         scripts.Should().Contain(ScriptName.OnBroadcastSafeProjectileBefore);
 
         var root = FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "PistolAnimationRemap.cs"));
+        var source = StaticHelperSource.Read("PistolAnimationRemap.cs");
         source.Should().Contain("AssignCommand(attacker, () => PlaySound(PistolShotSound));");
 
         var registrationSource = File.ReadAllText(Path.Combine(
@@ -284,9 +280,10 @@ public class PistolAnimationRemapTests
             .Select(attribute => attribute.Script)
             .Should().NotContain(ScriptName.OnModuleEnter, "a login handler of its own could run before the saved mappings are cleared");
 
-        var source = File.ReadAllText(Path.Combine(
-            FindRepositoryRoot().FullName, "SWLOR.Game.Server", "Feature", "SavedAnimationMappings.cs"));
-        source.IndexOf("PistolAnimationRemap.SynchronizeOnLogin(player);", StringComparison.Ordinal)
+        var source = StaticHelperSource.Normalise(File.ReadAllText(Path.Combine(
+            FindRepositoryRoot().FullName, "SWLOR.Game.Server", "Feature", "SavedAnimationMappings.cs")));
+        // The pistol's call, whatever its receiver (the Katar remap's call carries a receiver the moves do not change).
+        System.Text.RegularExpressions.Regex.Match(source, @"(?<![\w.])SynchronizeOnLogin\(player\);").Index
             .Should().BeGreaterThan(source.IndexOf("ReplaceObjectAnimation(player, source);", StringComparison.Ordinal));
     }
 
@@ -296,12 +293,7 @@ public class PistolAnimationRemapTests
     [Test]
     public void PersistentLifecycleBoundaries_ResetTransientThrowSuspension()
     {
-        var root = FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "PistolAnimationRemap.cs"));
+        var source = StaticHelperSource.Read("PistolAnimationRemap.cs");
 
         source.Should().Contain(
             "ResetTransientSuspensionAndSyncAnimationState(player);");
@@ -322,18 +314,13 @@ public class PistolAnimationRemapTests
     [Test]
     public void DelayedRestorationCallbacks_ValidateCapturedLifecycleGeneration()
     {
-        var root = FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "PistolAnimationRemap.cs"));
+        var source = StaticHelperSource.Read("PistolAnimationRemap.cs");
         var temporaryReplacementMethod = ExtractMethod(
             source,
-            "public static void PlayAnimationWithTemporaryReplacementPreservingExplicitThrow(");
+            "void PlayAnimationWithTemporaryReplacementPreservingExplicitThrow(");
         var remapRestorationMethod = ExtractMethod(
             source,
-            "private static void ScheduleRemapAfterExplicitThrow(");
+            "void ScheduleRemapAfterExplicitThrow(");
         const string generationCapture =
             "var callbackGeneration = GetLocalInt(creature, AnimationCallbackGenerationVariable);";
 

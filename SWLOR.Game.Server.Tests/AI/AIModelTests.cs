@@ -567,16 +567,16 @@ public class AIModelTests
     [Test]
     public void AITarget_SelfCenteredHostileAreasUseCasterAndNamedTargetPolicy()
     {
-        var source = ReadSource("SWLOR.Game.Server", "Domain", "Creatures", "AITarget.cs")
+        var source = StaticHelperSource.Read("AITarget.cs")
             .Replace("\r\n", "\n");
         var selectorBody = source.Substring(
-            source.IndexOf("private static AITargetSelector SelfCenteredHostileArea", StringComparison.Ordinal),
-            source.IndexOf("public static AITargetSelector AllyAttacker", StringComparison.Ordinal) -
-            source.IndexOf("private static AITargetSelector SelfCenteredHostileArea", StringComparison.Ordinal));
+            source.IndexOf("AITargetSelector SelfCenteredHostileArea", StringComparison.Ordinal),
+            source.IndexOf("AITargetSelector AllyAttacker", StringComparison.Ordinal) -
+            source.IndexOf("AITargetSelector SelfCenteredHostileArea", StringComparison.Ordinal));
         var inferDefaultBody = source.Substring(
-            source.IndexOf("public static AITargetSelector InferDefault", StringComparison.Ordinal));
+            source.IndexOf("AITargetSelector InferDefault", StringComparison.Ordinal));
 
-        source.Should().Contain("private const int DefaultAreaAbilityMinimumTargets = 1;");
+        source.Should().Contain("const int DefaultAreaAbilityMinimumTargets = 1;");
         source.Should().NotContain("HostileCluster(ability.MaxRange, 2)");
         selectorBody.Should().Contain("ability.Targeting.ResolveSizeX(context.Self, true)");
         selectorBody.Should().Contain("context.SetEvaluatedTarget(context.Self);");
@@ -732,8 +732,9 @@ public class AIModelTests
         var combatRoundGuardIndex = source.IndexOf(
             "var pCombatRound = pCreature.m_pcCombatRound;",
             StringComparison.Ordinal);
+        // The attack action calls the movement part to path; the part queues the move itself.
         var activeTargetPathingIndex = source.IndexOf(
-            "pCreature.AddActionToFront",
+            "MoveTowardAttackTarget(",
             activeTargetIndex,
             StringComparison.Ordinal);
         var equippedWeaponFallbackIndex = source.IndexOf(
@@ -750,7 +751,8 @@ public class AIModelTests
         activeTargetBody.Should().Contain("TryCancelAttackForCombatLeash(pCreature, pNode, oidAttackTarget)");
         activeTargetBody.IndexOf("TryCancelAttackForCombatLeash(pCreature, pNode, oidAttackTarget)", StringComparison.Ordinal)
             .Should()
-            .BeLessThan(activeTargetBody.IndexOf("pCreature.AddActionToFront", StringComparison.Ordinal));
+            .BeLessThan(activeTargetBody.IndexOf("MoveTowardAttackTarget(", StringComparison.Ordinal));
+        NativeCombatSource.Members("QueueMoveToAttackTarget").Should().Contain("pCreature.AddActionToFront");
         combatRoundGuardIndex.Should().BeGreaterThanOrEqualTo(0);
         activeTargetPathingIndex.Should().BeGreaterThanOrEqualTo(0);
         equippedWeaponFallbackIndex.Should().BeGreaterThanOrEqualTo(0);
@@ -1010,7 +1012,7 @@ public class AIModelTests
             .GetValue(_enmity)!;
     }
 
-    private static object CreateBlockedLineMovementPlan(
+    private object CreateBlockedLineMovementPlan(
         float attackerX,
         float attackerY,
         float attackerZ,
@@ -1023,12 +1025,12 @@ public class AIModelTests
         bool isOutsideAttackRange,
         bool hasRangedWeapon)
     {
-        var method = typeof(OnAIActionAttackObject).GetMethod(
+        var method = typeof(CombatAttackMovementService).GetMethod(
             "CreateBlockedLineMovementPlan",
-            BindingFlags.Static | BindingFlags.NonPublic);
+            BindingFlags.Instance | BindingFlags.NonPublic);
 
         method.Should().NotBeNull();
-        return method!.Invoke(null, new object[]
+        return method!.Invoke(_facades.Get<ICombatAttackMovementService>(), new object[]
         {
             attackerX,
             attackerY,
@@ -1051,14 +1053,14 @@ public class AIModelTests
         return (T)property!.GetValue(plan)!;
     }
 
-    private static void AlternateRangedRepositionDirection(uint attackerId)
+    private void AlternateRangedRepositionDirection(uint attackerId)
     {
-        var method = typeof(OnAIActionAttackObject).GetMethod(
+        var method = typeof(CombatAttackMovementService).GetMethod(
             "AlternateRangedRepositionDirection",
-            BindingFlags.Static | BindingFlags.NonPublic);
+            BindingFlags.Instance | BindingFlags.NonPublic);
 
         method.Should().NotBeNull();
-        method!.Invoke(null, new object[] { attackerId });
+        method!.Invoke(_facades.Get<ICombatAttackMovementService>(), new object[] { attackerId });
     }
 
     private static string ReadSource(params string[] pathParts)

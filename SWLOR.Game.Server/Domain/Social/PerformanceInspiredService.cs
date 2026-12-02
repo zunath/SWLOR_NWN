@@ -34,7 +34,7 @@ namespace SWLOR.Game.Server.Domain.Social
                 return false;
             }
 
-            var effect = new InspiredStatusEffect(data);
+            var effect = _statusEffectApplication.CreateInspired(data);
             if (existing != null)
                 effect.CarryStateFrom(existing, bankedAgain);
 
@@ -59,13 +59,13 @@ namespace SWLOR.Game.Server.Domain.Social
                 GetInspiredEffect(creature)?.ResetRequiem();
         }
 
-        protected virtual InspiredStatusEffect GetInspiredEffect(uint creature) =>
-            _statusEffect.GetStatusEffect<InspiredStatusEffect>(creature);
+        protected virtual IInspiredStatusEffect GetInspiredEffect(uint creature) =>
+            _statusEffect.FindStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.Inspired)) as IInspiredStatusEffect;
 
         protected virtual void RefreshDuration(uint creature, float seconds) =>
-            _statusEffectDuration.RefreshStatusEffectDuration(creature, typeof(InspiredStatusEffect), creature, seconds);
+            _statusEffectDuration.RefreshStatusEffectDuration(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.Inspired), creature, seconds);
 
-        protected virtual bool ApplyEffect(uint creature, InspiredStatusEffect effect, float seconds) =>
+        protected virtual bool ApplyEffect(uint creature, IInspiredStatusEffect effect, float seconds) =>
             _statusEffectApplication.ApplyStatusEffect(creature, creature, effect, seconds);
     }
 }

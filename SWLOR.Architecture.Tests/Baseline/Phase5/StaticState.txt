@@ -121,7 +121,6 @@ SWLOR.Game.Server.Feature.StatusEffectDefinition.WardBondStatusEffect | 1
 SWLOR.Game.Server.Feature.StoreManagement | 1
 SWLOR.Game.Server.Native.ClientJsonUtf8Guard | 2
 SWLOR.Game.Server.Native.LegacyItemProperties | 7
-SWLOR.Game.Server.Native.OnAIActionAttackObject | 2
 SWLOR.Game.Server.Native.PairedRangedPresentation | 5
 SWLOR.Game.Server.Native.PlayerFileCheckpoint | 3
 SWLOR.Game.Server.Native.PlayerSlotAssignment | 1

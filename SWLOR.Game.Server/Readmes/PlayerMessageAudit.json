@@ -253,35 +253,35 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 496,
+    "Line": 497,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(source, durationResistanceMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 521,
+    "Line": 522,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(creature, BuildApplicationMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 526,
+    "Line": 527,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, BuildApplicationMessage(creature))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 528,
+    "Line": 529,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(source, BuildApplicationMessage(source))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 539,
+    "Line": 540,
     "Member": "SendStatusEffectFailure",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(recipient, message)"
@@ -390,6 +390,48 @@
     "Member": "RefreshIdleReadiness",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(\"Idle Skill Ability Ready\"), creature, false)"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackCriticalService.cs",
+    "Line": 103,
+    "Member": "ResolveHitResult",
+    "Delivery": "Retained",
+    "Call": "attacker.SendFeedbackString(new CExoString($\"{defenderName} is immune to critical hits!\"))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs",
+    "Line": 109,
+    "Member": "CheckDeflection",
+    "Delivery": "Retained",
+    "Call": "attacker.SendFeedbackString(new CExoString(_feedback.BuildDeflectionFeedback(attacker.m_idSelf, attacker, defender, deflectionName)))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs",
+    "Line": 110,
+    "Member": "CheckDeflection",
+    "Delivery": "Retained",
+    "Call": "defender.SendFeedbackString(new CExoString(_feedback.BuildDeflectionFeedback(defender.m_idSelf, attacker, defender, deflectionName)))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackFeedbackService.cs",
+    "Line": 46,
+    "Member": "SendAttackFeedback",
+    "Delivery": "Retained",
+    "Call": "attacker.SendFeedbackString(new CExoString(attackerMessage))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackFeedbackService.cs",
+    "Line": 47,
+    "Member": "SendAttackFeedback",
+    "Delivery": "Retained",
+    "Call": "defender.SendFeedbackString(new CExoString(defenderMessage))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackMovementService.cs",
+    "Line": 89,
+    "Member": "MoveTowardAttackTarget",
+    "Delivery": "Retained",
+    "Call": "pCreature.SendFeedbackMessage(FEEDBACK_ACTION_CANT_REACH_TARGET)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackTimingService.cs",
@@ -617,21 +659,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 219,
+    "Line": 221,
     "Member": "EnsurePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"The Power Glove could not equip both hands. Free inventory or bag space and try again.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 253,
+    "Line": 255,
     "Member": "RemovePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory or bag space before removing the Power Glove.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 276,
+    "Line": 278,
     "Member": "RestorePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory or bag space before equipping the Power Glove.\"))"
@@ -6587,52 +6629,10 @@
     "Call": "PlayerFeedback.SendDiagnosticToPlayer(target, $\"Your weapon ability {abilityDetail.Name} is no longer queued.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Native/AttackRollCritical.cs",
-    "Line": 78,
-    "Member": "ResolveHitResult",
-    "Delivery": "Retained",
-    "Call": "attacker.SendFeedbackString(new CExoString($\"{defenderName} is immune to critical hits!\"))"
-  },
-  {
-    "File": "SWLOR.Game.Server/Native/AttackRollDefense.cs",
-    "Line": 55,
-    "Member": "CheckDeflection",
-    "Delivery": "Retained",
-    "Call": "attacker.SendFeedbackString(new CExoString(AttackRollFeedback.BuildDeflectionFeedback(attacker.m_idSelf, attacker, defender, deflectionName)))"
-  },
-  {
-    "File": "SWLOR.Game.Server/Native/AttackRollDefense.cs",
-    "Line": 56,
-    "Member": "CheckDeflection",
-    "Delivery": "Retained",
-    "Call": "defender.SendFeedbackString(new CExoString(AttackRollFeedback.BuildDeflectionFeedback(defender.m_idSelf, attacker, defender, deflectionName)))"
-  },
-  {
-    "File": "SWLOR.Game.Server/Native/AttackRollFeedback.cs",
-    "Line": 38,
-    "Member": "SendAttackFeedback",
-    "Delivery": "Retained",
-    "Call": "attacker.SendFeedbackString(new CExoString(attackerMessage))"
-  },
-  {
-    "File": "SWLOR.Game.Server/Native/AttackRollFeedback.cs",
-    "Line": 39,
-    "Member": "SendAttackFeedback",
-    "Delivery": "Retained",
-    "Call": "defender.SendFeedbackString(new CExoString(defenderMessage))"
-  },
-  {
     "File": "SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs",
-    "Line": 102,
+    "Line": 111,
     "Member": "AttackObject",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(pCreature.m_idSelf, ColorToken.Red(equipmentError))"
-  },
-  {
-    "File": "SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs",
-    "Line": 308,
-    "Member": "MoveTowardAttackTarget",
-    "Delivery": "Retained",
-    "Call": "pCreature.SendFeedbackMessage(FEEDBACK_ACTION_CANT_REACH_TARGET)"
   }
 ]

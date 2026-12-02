@@ -2,6 +2,7 @@ using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -43,12 +44,7 @@ public class TemporaryHitPointCapacityTests
     [Test]
     public void Grants_AreClampedBeforeEveryNativeEffect()
     {
-        var source = File.ReadAllText(Path.Combine(
-            FindRepositoryRoot().FullName,
-            "SWLOR.Game.Server",
-            "Domain",
-            "Character",
-            "TemporaryHitPointEffects.cs"));
+        var source = StaticHelperSource.Read("TemporaryHitPointEffects.cs");
 
         source.Split("EffectTemporaryHitpoints(").Length.Should().Be(2,
             "the native effect must be created in one place so every grant passes the clamp");
@@ -62,16 +58,5 @@ public class TemporaryHitPointCapacityTests
         source.Should().Contain("var appliedAmount = Math.Min(allowedAmount, GetCapacity(target));",
             "a deferred grant takes what the cap still allows, clamped to the engine's room when it lands");
         source.Should().Contain("ApplyPoolEffect(target, EffectTagPrefix + effectKey, appliedAmount, durationSeconds);");
-    }
-
-    private static DirectoryInfo FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory ?? throw new DirectoryNotFoundException("Could not locate repository root.");
     }
 }

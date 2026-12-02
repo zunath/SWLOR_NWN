@@ -121,8 +121,7 @@ public class FirstAidCombatUpgradeTests
         stimPack.TemplateResRef.Should().Be("stim_pack_50");
         stimPack.Tag.Should().Be("stim_pack");
 
-        var requirementSource = File.ReadAllText(
-            (root / "SWLOR.Game.Server" / "Domain" / "Abilities" / "AbilityRequirementItem.cs").FullName);
+        var requirementSource = StaticHelperSource.Read("AbilityRequirementItem.cs");
         // Supplies match by tag in every stack and bag, so the merchant stacks' tags must be the requirement names.
         requirementSource.Should().Contain("GetTag(item) == ItemResref");
         requirementSource.Should().Contain("total += GetItemStackSize(item)");
@@ -182,16 +181,16 @@ public class FirstAidCombatUpgradeTests
         var resuscitation = File.ReadAllText(
                 (root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "FirstAid" / "ResuscitationAbilityDefinition.cs").FullName)
             .Replace("\r\n", "\n");
-        resuscitation.Should().Contain(
+        StaticHelperSource.Normalise(resuscitation).Should().Contain(
             "DelayCommand(0.1f, () =>\n" +
             "            {\n" +
-            "                using var recorderScope = CombatRecorder.BeginAbilityFeatAttribution(activator, FeatType.Resuscitation2);\n" +
+            "                using var recorderScope = BeginAbilityFeatAttribution(activator, FeatType.Resuscitation2);\n" +
             "                // A revive restores a share of the target's own HP, so it stays a percent.\n" +
-            "                AbilityEffectScaling.ApplyActivatedScaledHeal(activator, target, HealAmount.Percent(20));",
+            "                ApplyActivatedScaledHeal(activator, target, HealAmount.Percent(20));",
             "the rank-II heal must run after EffectResurrection settles or the engine silently discards it");
 
         var pain = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "FirstAid" / "PainSuppressantAbilityDefinition.cs").FullName);
-        pain.Should().Contain("AbilityEffectScaling.ApplyTemporaryHP(activator, target, \"PAIN_SUPPRESSANT\", shield, durationSeconds)");
+        pain.Should().Contain("ApplyTemporaryHP(activator, target, \"PAIN_SUPPRESSANT\", shield, durationSeconds)");
         pain.Should().NotContain("HealPercent(activator, friendly");
 
         var koltoMist = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "FirstAid" / "KoltoMistAbilityDefinition.cs").FullName);
@@ -256,10 +255,10 @@ public class FirstAidCombatUpgradeTests
 
         var emergencySealantStatus = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "StatusEffectDefinition" / "EmergencySealant1StatusEffect.cs").FullName);
         emergencySealantStatus.Should().Contain("private static readonly HealAmount HealPerTick = new(5, 0.25f);");
-        emergencySealantStatus.Should().Contain("AbilityEffectScaling.ApplyScaledHeal(Source, creature, HealPerTick);");
+        emergencySealantStatus.Should().Contain("ApplyScaledHeal(Source, creature, HealPerTick);");
 
         var cocktail = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "FirstAid" / "EmergencyCocktailAbilityDefinition.cs").FullName);
-        cocktail.Should().Contain("AbilityEffectScaling.ApplyTemporaryHP(activator, friendly, \"EMERGENCY_COCKTAIL\", new HealAmount(54, 3f), duration)");
+        cocktail.Should().Contain("ApplyTemporaryHP(activator, friendly, \"EMERGENCY_COCKTAIL\", new HealAmount(54, 3f), duration)");
         cocktail.Should().Contain("CapstoneAbility.ActiveDurationSeconds");
         cocktail.Should().Contain("new[] { typeof(PoisonStatusEffect), typeof(ToxinStatusEffect) }");
     }
@@ -286,9 +285,14 @@ public class FirstAidCombatUpgradeTests
         CombatResources.CalculateOutgoingAbilityHealingAmount(101, 10).Should().Be(112);
         CombatResources.CalculateOutgoingAbilityHealingAmount(100, 0).Should().Be(100);
 
+        StaticHelperSource.Read("AbilityEffectScaling.cs")
+            .Should()
+            .Contain(
+                "ApplyOutgoingAbilityHealingAdjustment",
+                "AbilityEffectScaling.cs should apply Medical Injector Rig to eligible ability healing");
+
         var includedSources = new[]
         {
-            root / "SWLOR.Game.Server" / "Domain" / "Combat" / "AbilityEffectScaling.cs",
             root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "FirstAid" / "FirstAidTreatmentAdjustments.cs",
             root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "FirstAid" / "MedKitAbilityDefinition.cs",
             root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "Beastmaster" / "RewardAbilityDefinition.cs",
@@ -301,7 +305,7 @@ public class FirstAidCombatUpgradeTests
             File.ReadAllText(sourcePath.FullName)
                 .Should()
                 .Contain(
-                    "CombatResources.ApplyOutgoingAbilityHealingAdjustment",
+                    "ApplyOutgoingAbilityHealingAdjustment",
                     $"{Path.GetFileName(sourcePath.FullName)} should apply Medical Injector Rig to eligible ability healing");
         }
 
@@ -322,7 +326,7 @@ public class FirstAidCombatUpgradeTests
             File.ReadAllText(sourcePath.FullName)
                 .Should()
                 .NotContain(
-                    "CombatResources.ApplyOutgoingAbilityHealingAdjustment",
+                    "ApplyOutgoingAbilityHealingAdjustment",
                     $"{Path.GetFileName(sourcePath.FullName)} should not apply Medical Injector Rig to damage-derived or system healing");
         }
 

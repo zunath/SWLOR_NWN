@@ -54,20 +54,20 @@ public class DeadPlayerXPTests
     {
         var questSource = ReadServerSource("Domain", "Quests", "QuestService.cs");
         var questEncounterSource = ReadServerSource("Domain", "Quests", "QuestEncounterService.cs");
-        var questDetailSource = ReadServerSource("Domain", "Quests", "QuestDetail.cs");
+        var questDetailSource = StaticHelperSource.Read("QuestDetail.cs");
         var killProgression = ExtractMethod(questSource, "public void ProgressKillTargetObjectives()");
         var encounterKillCredit = ExtractMethod(questEncounterSource, "private void ProgressKillCredit(");
-        var canComplete = ExtractMethod(questDetailSource, "public bool CanComplete(uint player)");
-        var advance = ExtractMethod(questDetailSource, "public bool Advance(uint player, uint questSource)");
-        var complete = ExtractMethod(questDetailSource, "public void Complete(uint player, uint questSource, IQuestReward selectedReward)");
+        var canComplete = ExtractMethod(questDetailSource, "bool CanComplete(");
+        var advance = ExtractMethod(questDetailSource, "bool Advance(");
+        var complete = ExtractMethod(questDetailSource, "void Complete(");
 
         killProgression.Should().Contain("_encounters.ProgressKillCredit(creature, group, GetQuestsAssociatedWithNPCGroup(group));");
         AssertDeadPlayerGuardExitsBefore(encounterKillCredit, "player", "return;", "killTargetObjective.Advance(player, questId);");
         AssertDeadPlayerGuardExitsBefore(encounterKillCredit, "player", "return;", "questDetail.Advance(player, encounterCreature);");
         AssertDeadPlayerGuardExitsBefore(canComplete, "player", "return false;", "var playerId = GetObjectUUID(player);");
         AssertDeadPlayerGuardExitsBefore(advance, "player", "return false;", "var playerId = GetObjectUUID(player);");
-        AssertDeadPlayerGuardExitsBefore(complete, "player", "return;", "if (!CanComplete(player)) return;");
-        AssertDeadPlayerGuardExitsBefore(complete, "player", "return;", "reward.GiveReward(player);");
+        AssertDeadPlayerGuardExitsBefore(complete, "player", "return;", "if (!CanComplete(");
+        AssertDeadPlayerGuardExitsBefore(complete, "player", "return;", "GiveReward(");
     }
 
     private static string ReadServerSource(params string[] pathSegments)

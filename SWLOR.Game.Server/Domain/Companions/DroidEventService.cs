@@ -156,7 +156,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             AssignCommand(droid, () => ClearAllActions());
 
-            _statusEffect.ApplyStatusEffect(droid, droid, typeof(RestStatusEffect), 0f);
+            _statusEffect.ApplyStatusEffect(droid, droid, _statusEffect.GetStatusEffectType(StatusEffectKey.Rest), 0f);
         }
 
         [NWNEventHandler(ScriptName.OnDroidSpawn)]

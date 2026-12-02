@@ -35,13 +35,19 @@ BANK_DEPOSIT = (237, 494)
 BANK_FIRST_WITHDRAW = (395, 140)
 BANK_CLOSE = (456, 17)
 RECIPE_FIRST = (153, 202)
-RECIPE_CRAFT = (456, 560)
-CRAFT_WINDOW_CORNER = ((538, 287), (1100, 640))
-CRAFT_START = (317, 530)
-CRAFT_BASIC_SYNTHESIS = (706, 362)
+RECIPE_CRAFT = (456, 465)
+# The Kitchen window (the cookpot's minigame): its tall pages scroll, so the scrollbar thumb is dragged to the bottom to bring
+# Start Cooking (setup page) and the action buttons (cooking page) into view. Controls are absolute screen points once scrolled.
+KITCHEN_SCROLL_DRAG = ((659, 150), (659, 660))
+KITCHEN_HELP_CLOSE = (349, 647)
+KITCHEN_START = (341, 587)
+KITCHEN_HEAT_HIGH = (137, 103)
+KITCHEN_SEAR = (137, 199)
 # The recipe's detail line and the item window's title bar, where bright text shows once they are up.
 RECIPE_DETAIL_BOX = (316, 182, 540, 204)
 CRAFT_TITLE_BOX = (4, 8, 120, 26)
+# The Kitchen's how-to page, which opens by itself the first time a character uses the minigame.
+KITCHEN_HELP_TITLE_BOX = (260, 52, 440, 72)
 CONVERSATION_FIRST_REPLY = (316, 357)
 
 # The three areas of the start of the game, as the server's chat log names them.
@@ -361,8 +367,14 @@ def bank_window_open(client: GameClient) -> bool:
     return bright_pixels(client.snapshot(), (0, 484, 1280, 506)) >= 60
 
 
+def scroll_kitchen(client: GameClient) -> None:
+    """Drag the Kitchen window's scrollbar to the bottom of the page it is showing."""
+    client.drag(*KITCHEN_SCROLL_DRAG[0], *KITCHEN_SCROLL_DRAG[1])
+    time.sleep(2)
+
+
 def craft(run, step) -> None:
-    """Cook one Mynock Meat Ball at a cookpot."""
+    """Cook one Mynock Meat Ball at a cookpot in the Kitchen minigame."""
     client: GameClient = run.client
     reset_windows(client)
     step.check('teleport to the cookpots', teleport(client, 'MN_Cookpots'))
@@ -400,20 +412,27 @@ def craft(run, step) -> None:
     step.check('the item window opens', started)
     if not started:
         return
-    client.drag(*CRAFT_WINDOW_CORNER[0], *CRAFT_WINDOW_CORNER[1])
     time.sleep(2)
+    if bright_pixels(client.snapshot(), KITCHEN_HELP_TITLE_BOX) >= 60:
+        client.nui_click(*KITCHEN_HELP_CLOSE)
+        time.sleep(3)
+    scroll_kitchen(client)
     expect(step, 'the components are consumed',
-           click_expect(client, *CRAFT_START, r'Lost Item: Distilled Water', attempts=3, wait=10))
+           click_expect(client, *KITCHEN_START, r'Lost Item: Distilled Water', attempts=3, wait=10))
+    time.sleep(2)
+    scroll_kitchen(client)
     mark = client.mark()
+    # Adjust Heat to High turns the dish's Sear on: each Sear gives 34 Doneness of the 120 the dish needs, so four finish it.
+    # A dropped click is harmless: Adjust Heat is disabled once the heat is High, and a Sear only costs Freshness (86, 10 a Sear).
+    client.nui_click(*KITCHEN_HEAT_HIGH)
+    time.sleep(3)
     made = None
-    # The recipe needs three successful syntheses (+10 progress each at a 90% success rate, 23 needed)
-    # and a busy client drops many clicks, so allow a dozen.
-    for _ in range(12):
-        client.nui_click(*CRAFT_BASIC_SYNTHESIS)
-        made = client.wait_for(r'Acquired Item: Mynock Meat Ball', mark, 7, 1.5)
+    for _ in range(8):
+        client.nui_click(*KITCHEN_SEAR)
+        made = client.wait_for(r'Acquired Item: Mynock Meat Ball', mark, 6, 1.5)
         if made:
             break
-    expect(step, 'the item is crafted', made)
+    expect(step, 'the dish is cooked', made)
     expect(step, 'crafting skill experience is awarded', client.wait_for(r'You earned Agriculture skill experience', mark, 10))
     run.capture(step, 'crafted')
     reset_windows(client)

@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.Game.Server.Domain.Character;
 using FluentAssertions;
 using NUnit.Framework;
@@ -487,7 +488,7 @@ public class PowerGloveEquipmentServiceTests
         public uint DroidMaster;
 
         public TestGlove(IItemService item, ItemWorld world)
-            : base(item, ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService())
+            : base(item, ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService(), new AppearanceFits())
         {
             _itemWorld = world;
         }

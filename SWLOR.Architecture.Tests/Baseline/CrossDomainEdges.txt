@@ -411,9 +411,6 @@ Platform/Root -> Domain/Character | 1
 # Platform -> Combat (1 edge)
 Platform/Native -> Domain/Combat | 39
 
-# Platform -> Gameplay (1 edge)
-Platform/Native -> Feature.UsePerkFeat | 9
-
 # Platform -> Items (1 edge)
 Platform/Native -> Domain/Items | 2
 

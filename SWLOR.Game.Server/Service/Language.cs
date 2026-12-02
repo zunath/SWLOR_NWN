@@ -60,7 +60,7 @@ namespace SWLOR.Game.Server.Service
                 // Get the rank and max rank for the speaker, and garble their English text based on it.
                 var speakerSkillRank = dbSpeaker == null ?
                     languageSkill.MaxRank :
-                    dbSpeaker.Skills[language].Rank;
+                    (dbSpeaker.Skills.TryGetValue(language, out var speakerSkill) ? speakerSkill.Rank : 0);
 
                 if (speakerSkillRank != languageSkill.MaxRank)
                 {
@@ -90,7 +90,7 @@ namespace SWLOR.Game.Server.Service
             var dbListener = DB.Get<Player>(listenerId);
             var rank = dbListener == null ?
                 languageSkill.MaxRank :
-                dbListener.Skills[language].Rank;
+                (dbListener.Skills.TryGetValue(language, out var listenerSkill) ? listenerSkill.Rank : 0);
             var maxRank = languageSkill.MaxRank;
 
             var grantSenseXP = false;

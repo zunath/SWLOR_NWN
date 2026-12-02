@@ -60,6 +60,8 @@ namespace SWLOR.Game.Server.Composition
             // The capstone proofs the Quests proof service registers when it is built.
             services.AddSingleton<SWLOR.Game.Server.Domain.Quests.ICapstoneProofCatalog, SWLOR.Game.Server.Feature.QuestDefinition.CapstoneProofCatalog>();
             services.AddSingleton<SWLOR.Game.Server.Domain.UI.IExamineItemWindowOpener, SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemWindowOpener>();
+            // The power glove, horn and weapon hand fits the Character services seat after an equip, a colour refresh or a performance.
+            services.AddSingleton<SWLOR.Game.Server.Domain.Character.IAppearanceFits, SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.AppearanceFits>();
 
             // Core
             // The Redis connection DBService takes; a host that keeps it across hot reloads registers its own.
@@ -91,6 +93,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAbilityAuraService, AbilityAuraService>();
             // The same instance, seen through the interface Combat owns for a creature revived in place.
             services.AddSingleton<ICreatureRevivedListener>(provider => provider.GetRequiredService<IAbilityAuraService>());
+            // The same instance, seen through the port Combat owns for a weapon hit's Leadership combat point.
+            services.AddSingleton<ILeadershipWeaponHitRecording>(provider => provider.GetRequiredService<IAbilityAuraService>());
             services.AddSingleton<IAbilityCatalogService, AbilityCatalogService>();
             // The same instance, seen through the interface Character owns for the domains below Abilities.
             services.AddSingleton<IAbilityCatalog>(provider => provider.GetRequiredService<IAbilityCatalogService>());
@@ -224,6 +228,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatDefeatedEnemyEffectsService, CombatDefeatedEnemyEffectsService>();
             services.AddSingleton<ICombatHitEffectsService, CombatHitEffectsService>();
             services.AddSingleton<ICombatImpactGeometryService, CombatImpactGeometryService>();
+            services.AddSingleton<ICombatOffHandCycleService, CombatOffHandCycleService>();
+            services.AddSingleton<ICombatPairedRangedShotService, CombatPairedRangedShotService>();
             services.AddSingleton<ICombatPointService, CombatPointService>();
             services.AddSingleton<ICombatQueriesService, CombatQueriesService>();
             services.AddSingleton<ICombatRatingService, CombatRatingService>();

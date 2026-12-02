@@ -23,5 +23,8 @@ namespace SWLOR.Game.Server.Domain.Social
 
         /// <summary>Plays the accent clip of a cue the performer hit, when it has one.</summary>
         void PlayHitAnimation(PerformanceSession session, PerformanceCue cue);
+
+        /// <summary>Seats the horn the player holds in its hand.</summary>
+        void ApplyHornFit(uint player);
     }
 }

@@ -25,6 +25,13 @@ public sealed unsafe class OnAIActionAttackObjectSink : IOnAIActionAttackObjectS
     // Returned by a step of the attack action to go on to the next step; never returned to the engine.
     private const int ContinueAttackAction = 0;
 
+    private readonly ICombatOffHandCycleService _offHandCycle;
+
+    public OnAIActionAttackObjectSink(ICombatOffHandCycleService offHandCycle)
+    {
+        _offHandCycle = offHandCycle;
+    }
+
     public int AttackObject(void* creature, void* node)
     {
         return ServerManager.Executor.ExecuteInScriptContext(() =>
@@ -81,7 +88,7 @@ public sealed unsafe class OnAIActionAttackObjectSink : IOnAIActionAttackObjectS
                 _creatureAttackDelays.Remove(pCreature.m_idSelf);
                 _rangedRepositionDirections.Remove(pCreature.m_idSelf);
                 GameServices.CombatAttackTiming.ClearAttackSwingDebt(pCreature.m_idSelf);
-                WeaponAttackCycle.CancelPendingHand(pCreature.m_idSelf);
+                _offHandCycle.CancelPendingHand(pCreature.m_idSelf);
                 pCreature.ChangeAttackTarget(pNode, OBJECT_INVALID);
                 return ACTION_FAILED;
             }
@@ -89,7 +96,7 @@ public sealed unsafe class OnAIActionAttackObjectSink : IOnAIActionAttackObjectS
             var equipmentError = TwinPistolEquipmentValidation.GetUnusableEquipmentError(pCreature.m_idSelf);
             if (!string.IsNullOrEmpty(equipmentError))
             {
-                PairedRangedAttackCycle.Cancel(pCreature.m_idSelf);
+                _offHandCycle.Cancel(pCreature.m_idSelf);
                 GameServices.CombatAttackTiming.ClearAttackSwingDebt(pCreature.m_idSelf);
                 pCreature.ChangeAttackTarget(pNode, OBJECT_INVALID);
                 SendMessageToPC(pCreature.m_idSelf, ColorToken.Red(equipmentError));
@@ -438,7 +445,7 @@ public sealed unsafe class OnAIActionAttackObjectSink : IOnAIActionAttackObjectS
         return ACTION_COMPLETE;
     }
 
-    private static int ResolveReadyAttack(CNWSCreature pCreature, CNWSObjectActionNode pNode, uint oidAttackTarget,
+    private int ResolveReadyAttack(CNWSCreature pCreature, CNWSObjectActionNode pNode, uint oidAttackTarget,
         bool bTargetActive, SkillType attackSkillType, bool usesRangedWeapon)
     {
         _rangedRepositionDirections.Remove(pCreature.m_idSelf);
@@ -604,7 +611,7 @@ public sealed unsafe class OnAIActionAttackObjectSink : IOnAIActionAttackObjectS
             limitedDelayReductionRemainingAttacks, limitedNoDelayRemainingAttacks);
     }
 
-    private static int ProcessUnpausedCombatRound(CNWSCreature pCreature, CNWSObjectActionNode pNode,
+    private int ProcessUnpausedCombatRound(CNWSCreature pCreature, CNWSObjectActionNode pNode,
         uint oidAttackTarget, bool bTargetActive, in AttackSwing swing)
     {
         if (pCreature.m_pcCombatRound.GetActionPending() == 1)
@@ -652,7 +659,7 @@ public sealed unsafe class OnAIActionAttackObjectSink : IOnAIActionAttackObjectS
         return ACTION_IN_PROGRESS;
     }
 
-    private static int ProcessPendingAction(CNWSCreature pCreature, CNWSObjectActionNode pNode,
+    private int ProcessPendingAction(CNWSCreature pCreature, CNWSObjectActionNode pNode,
         CNWSCombatRoundAction pPendingAction, uint oidAttackTarget, ref bool bTargetActive, in AttackSwing swing)
     {
         var nActionType = pPendingAction.m_nActionType;
@@ -745,7 +752,7 @@ public sealed unsafe class OnAIActionAttackObjectSink : IOnAIActionAttackObjectS
         return ContinueAttackAction;
     }
 
-    private static int ResolvePendingAttack(CNWSCreature pCreature, CNWSObjectActionNode pNode,
+    private int ResolvePendingAttack(CNWSCreature pCreature, CNWSObjectActionNode pNode,
         CNWSCombatRoundAction pPendingAction, byte nActionType, uint oidTarget, uint oidAttackTarget,
         int nTimeAnimation, ref bool bTargetActive, in AttackSwing swing)
     {
@@ -825,7 +832,7 @@ public sealed unsafe class OnAIActionAttackObjectSink : IOnAIActionAttackObjectS
         return ContinueAttackAction;
     }
 
-    private static void ResolveSwing(CNWSCreature pCreature, uint oidTarget, int nTimeAnimation, in AttackSwing swing)
+    private void ResolveSwing(CNWSCreature pCreature, uint oidTarget, int nTimeAnimation, in AttackSwing swing)
     {
         var attackSkillType = swing.AttackSkillType;
         var mainSkill = swing.MainSkill;
@@ -871,7 +878,7 @@ public sealed unsafe class OnAIActionAttackObjectSink : IOnAIActionAttackObjectS
 
             if (isDualWieldCycle)
             {
-                nAttacks = WeaponAttackCycle.PrepareDualWieldAttacks(
+                nAttacks = CombatOffHandCycleService.PrepareDualWieldAttacks(
                     pCreature.m_pcCombatRound, nAttacks);
             }
             else if (!isTwinPistolCycle && nAttacks > 1)
@@ -889,12 +896,12 @@ public sealed unsafe class OnAIActionAttackObjectSink : IOnAIActionAttackObjectS
 
         if (isTwinPistolCycle)
         {
-            PairedRangedAttackCycle.Resolve(pCreature, oidTarget, nAttacks,
+            _offHandCycle.Resolve(pCreature, oidTarget, nAttacks,
                 CombatRules.CalculateAttackSwingDelay(effectiveAttackDelay));
         }
         else if (isDualWieldCycle && nAttacks >= 2)
         {
-            WeaponAttackCycle.ResolveDualWield(pCreature, oidTarget, nAttacks,
+            _offHandCycle.ResolveDualWield(pCreature, oidTarget, nAttacks,
                 CombatRules.CalculateAttackSwingDelay(effectiveAttackDelay));
         }
         else

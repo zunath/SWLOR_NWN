@@ -17,7 +17,7 @@ Feature/AbilityDefinition -> Domain/Character | 1063
 Feature/AbilityDefinition -> Feature/StatusEffectDefinition | 443
 
 # Abilities -> Combat (2 edges)
-Domain/Abilities -> Domain/Combat | 292
+Domain/Abilities -> Domain/Combat | 295
 Feature/AbilityDefinition -> Domain/Combat | 356
 
 # Abilities -> Companions (1 edge)
@@ -99,23 +99,21 @@ Domain/Combat -> Domain/Abilities | 12
 # Combat -> Administration (1 edge)
 Domain/Combat -> Domain/Administration | 7
 
-# Combat -> Character (3 edges)
-Domain/Combat -> Domain/Character | 1200
-Domain/Combat -> Feature/AppearanceDefinition | 1
+# Combat -> Character (2 edges)
+Domain/Combat -> Domain/Character | 1214
 Domain/Combat -> Feature/StatusEffectDefinition | 2
 
 # Combat -> Gameplay (1 edge)
-Domain/Combat -> Feature.UsePerkFeat | 3
+Domain/Combat -> Feature.UsePerkFeat | 5
 
 # Combat -> Items (1 edge)
-Domain/Combat -> Domain/Items | 37
+Domain/Combat -> Domain/Items | 45
 
 # Combat -> UI (1 edge)
 Domain/Combat -> Domain/UI | 1
 
-# Companions -> Character (2 edges)
-Domain/Companions -> Domain/Character | 193
-Domain/Companions -> Feature/AppearanceDefinition | 1
+# Companions -> Character (1 edge)
+Domain/Companions -> Domain/Character | 195
 
 # Companions -> Combat (1 edge)
 Domain/Companions -> Domain/Combat | 37
@@ -403,22 +401,19 @@ Feature/ItemDefinition -> Feature/GuiDefinition | 2
 Domain/Items -> Domain/World | 1
 Feature/ItemDefinition -> Domain/World | 3
 
-# Platform -> Abilities (1 edge)
-Platform/Native -> Domain/Abilities | 2
-
 # Platform -> Character (3 edges)
-Platform/Native -> Domain/Character | 31
+Platform/Native -> Domain/Character | 22
 Platform/Native -> Feature/StatusEffectDefinition | 1
 Platform/Root -> Domain/Character | 1
 
 # Platform -> Combat (1 edge)
-Platform/Native -> Domain/Combat | 56
+Platform/Native -> Domain/Combat | 39
 
 # Platform -> Gameplay (1 edge)
-Platform/Native -> Feature.UsePerkFeat | 11
+Platform/Native -> Feature.UsePerkFeat | 9
 
 # Platform -> Items (1 edge)
-Platform/Native -> Domain/Items | 6
+Platform/Native -> Domain/Items | 2
 
 # Quests -> Abilities (1 edge)
 Domain/Quests -> Domain/Abilities | 2
@@ -460,9 +455,8 @@ Feature/ChatCommandDefinition -> Domain/Abilities | 6
 Domain/Social -> Domain/Administration | 31
 Feature/ChatCommandDefinition -> Domain/Administration | 4
 
-# Social -> Character (4 edges)
-Domain/Social -> Domain/Character | 110
-Domain/Social -> Feature/AppearanceDefinition | 1
+# Social -> Character (3 edges)
+Domain/Social -> Domain/Character | 113
 Feature/ChatCommandDefinition -> Domain/Character | 14
 Feature/ChatCommandDefinition -> Feature/AppearanceDefinition | 1
 

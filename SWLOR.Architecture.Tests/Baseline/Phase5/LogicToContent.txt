@@ -20,10 +20,10 @@ SWLOR.Game.Server/Domain/Abilities/TwinPistolAbilityService.cs -> Feature.UsePer
 SWLOR.Game.Server/Domain/Combat/CombatDamageReflectionService.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature/StatusEffectDefinition | 1
+SWLOR.Game.Server/Domain/Combat/CombatOffHandCycleService.cs -> Feature.UsePerkFeat | 1
+SWLOR.Game.Server/Domain/Combat/CombatPairedRangedShotService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/MeleeTechniqueService.cs -> Feature.UsePerkFeat | 1
-SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs -> Feature/AppearanceDefinition | 1
-SWLOR.Game.Server/Domain/Companions/TintMapApplyService.cs -> Feature/AppearanceDefinition | 3
 SWLOR.Game.Server/Domain/Creatures/AIActionService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Creatures/CompanionControlService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Foundation/ConversationService.cs -> Feature/GuiDefinition | 2
@@ -32,7 +32,6 @@ SWLOR.Game.Server/Domain/Foundation/SavedCharacter.cs -> Feature/MigrationDefini
 SWLOR.Game.Server/Domain/Foundation/SavedCharacterDataStore.cs -> Feature/MigrationDefinition | 1
 SWLOR.Game.Server/Domain/Foundation/SavedItem.cs -> Feature/MigrationDefinition | 3
 SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs -> Feature.UsePerkFeat | 1
-SWLOR.Game.Server/Domain/Social/PerformanceService.cs -> Feature/AppearanceDefinition | 1
 SWLOR.Game.Server/Native/AttackRollAccuracy.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/AttackRollCritical.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/AttackRollDefense.cs -> Feature.UsePerkFeat | 1
@@ -41,9 +40,7 @@ SWLOR.Game.Server/Native/AttackRollSettlement.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/AttackRollSettlement.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Native/GetDamageRoll.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/LegacyItemProperties.cs -> Feature/MigrationDefinition | 1
-SWLOR.Game.Server/Native/PairedRangedAttackCycle.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/PairedRangedPresentation.cs -> Feature.PistolAnimationRemap | 1
 SWLOR.Game.Server/Native/ResolveAttackRoll.cs -> Feature.UsePerkFeat | 1
-SWLOR.Game.Server/Native/WeaponAttackCycle.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs -> Feature.TwinPistolEquipmentValidation | 1
 SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs -> Feature.UsePerkFeat | 1

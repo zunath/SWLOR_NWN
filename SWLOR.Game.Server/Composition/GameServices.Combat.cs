@@ -135,6 +135,12 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The shape of an ability impact and the hostile creatures inside it, a part of combat.</summary>
         public static ICombatImpactGeometryService CombatImpactGeometry => FacadeAccessor.Resolve<ICombatImpactGeometryService>();
 
+        /// <summary>The dual-wield and paired ranged swing cycles of the attack action, a part of combat. Content and engine tests call it statically; it goes when they take it through their constructors.</summary>
+        public static ICombatOffHandCycleService CombatOffHandCycle => FacadeAccessor.Resolve<ICombatOffHandCycleService>();
+
+        /// <summary>The companion pistol's shot of a paired ranged swing, a part of combat. The engine tests call it by reflection; it goes with the other hook part properties when they take it through their constructors.</summary>
+        public static ICombatPairedRangedShotService CombatPairedRangedShot => FacadeAccessor.Resolve<ICombatPairedRangedShotService>();
+
         /// <summary>The combat points players earn against NPCs (the facade <c>Service.CombatPoint</c> until it was removed).</summary>
         public static ICombatPointService CombatPoint => FacadeAccessor.Resolve<ICombatPointService>();
 

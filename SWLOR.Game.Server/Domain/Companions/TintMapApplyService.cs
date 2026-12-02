@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Combat;
-using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using static SWLOR.Game.Server.Domain.Character.RobeModelRenderer;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -28,12 +27,15 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IDroidService _droid;
         private readonly IProgFxCoatService _progFxCoat;
         private readonly ITwinPistolEquipmentService _twinPistolEquipment;
+        private readonly IAppearanceFits _fits;
 
-        public TintMapApplyService(IDroidService droid, IProgFxCoatService progFxCoat, ITwinPistolEquipmentService twinPistolEquipment)
+        public TintMapApplyService(IDroidService droid, IProgFxCoatService progFxCoat, ITwinPistolEquipmentService twinPistolEquipment,
+            IAppearanceFits fits)
         {
             _droid = droid;
             _progFxCoat = progFxCoat;
             _twinPistolEquipment = twinPistolEquipment;
+            _fits = fits;
         }
 
         public void QueueCoatRefresh(uint creature)
@@ -62,10 +64,10 @@ namespace SWLOR.Game.Server.Domain.Companions
             if (!GetIsObjectValid(creature))
                 return;
 
-            PowerGloveFit.Apply(creature);
-            HornFit.Apply(creature);
+            _fits.ApplyPowerGloveFit(creature);
+            _fits.ApplyHornFit(creature);
             _twinPistolEquipment.RefreshAppearance(creature);
-            WeaponHandFit.Apply(creature);
+            _fits.ApplyWeaponHandFit(creature);
 
             // Rebuild the complete tint state in one pass. Parameter-scoped wildcard resets are
             // not reliable for modular creatures: on the game client they can discard palette

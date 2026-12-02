@@ -62,7 +62,7 @@ namespace SWLOR.Game.Server.Feature
             RangedWeaponAttackContext.Clear(actor);
             PairedRangedTraits.ForgetDestroyed(actor);
             TwinPistolAbility.ForgetDestroyed(actor);
-            PairedRangedAttackCycle.ForgetDestroyed(actor);
+            CombatOffHandCycle.ForgetDestroyed(actor);
             // The presentation anchors are separate objects; destroy them with their owner.
             PairedRangedPresentation.Release(actor);
         }
@@ -90,7 +90,7 @@ namespace SWLOR.Game.Server.Feature
 
         private static void ClearCombat(uint actor, CombatRecordInterruptCause cause = CombatRecordInterruptCause.Other)
         {
-            PairedRangedAttackCycle.Cancel(actor);
+            CombatOffHandCycle.Cancel(actor);
             TwinPistolAbility.Cancel(actor, cause);
             RangedWeaponAttackContext.Clear(actor);
             PairedRangedTraits.ClearCombatState(actor);
@@ -100,7 +100,7 @@ namespace SWLOR.Game.Server.Feature
 
         private static void ClearEquipment(uint actor)
         {
-            PairedRangedAttackCycle.Cancel(actor);
+            CombatOffHandCycle.Cancel(actor);
             TwinPistolAbility.Cancel(actor);
             RangedWeaponAttackContext.Clear(actor);
             TwinPistolMastery.RecordTargetChange(actor, OBJECT_INVALID);

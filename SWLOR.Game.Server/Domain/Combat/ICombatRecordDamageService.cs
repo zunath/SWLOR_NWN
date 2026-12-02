@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// <see cref="ICombatRecorderService"/>. Static callers reach the container's instance through
     /// <c>GameServices.CombatRecordDamage</c>.
     /// </summary>
-    public interface ICombatRecordDamageService
+    public interface ICombatRecordDamageService : ITemporaryHitPointRecording
     {
         /// <summary>
         /// Called by the native damage hook after the engine applied a damage effect.
@@ -44,20 +44,6 @@ namespace SWLOR.Game.Server.Domain.Combat
             int hitPointsAfter,
             int maxHitPoints,
             int pvpReduced = 0);
-
-        /// <summary>
-        /// Called before a keyed temporary-HP pool is removed or replaced. During a hit on that
-        /// creature, what each pool had left is kept, so the hit's absorption is measured against
-        /// that remainder instead of treating the removed pool as fully absorbed.
-        /// </summary>
-        void RecordTemporaryHitPointPoolRemoving(uint creature);
-
-        /// <summary>
-        /// Records a pool cut back to fit the temporary HP cap, credited to whoever granted it.
-        /// </summary>
-        void RecordTemporaryHitPointsTrimmed(uint target, string effectKey, int trimmed, int remaining);
-
-        void RecordTemporaryHitPointsGranted(uint source, uint target, string effectKey, int amount, float durationSeconds);
 
         void RecordCreatureDeath();
 

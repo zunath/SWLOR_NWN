@@ -173,4 +173,4 @@ Domain/Crafting/Minigame/PlayerFileCheckpointHook.cs
 Entity/EntityBase.cs
 Feature/GuiDefinition/ViewModel/IncubatorViewModel.cs
 Feature/GuiDefinition/ViewModel/PerksViewModel.cs
-Feature/AbilityDefinition/TemporaryHitPointEffects.cs
+Domain/Character/TemporaryHitPointEffects.cs

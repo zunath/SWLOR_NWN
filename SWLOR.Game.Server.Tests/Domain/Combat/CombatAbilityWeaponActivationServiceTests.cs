@@ -66,9 +66,9 @@ public class CombatAbilityWeaponActivationServiceTests : CombatAbilityActivation
             $"Replace {Activator} {StatType.NextAutoAttackDamageBonus} 6 9 {StatType.NextAutoAttackDamageBonus}",
             $"Trigger {Activator} {StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent} 30",
             $"Attribute {Activator} {StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent}");
-        var shield = SWLOR.Game.Server.Feature.AbilityDefinition.TemporaryHitPointEffects.GetGrantedAmount(
+        var shield = SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffects.GetGrantedAmount(
             Activator, SWLOR.Game.Server.Domain.Combat.TemporaryHitPointEffectKey.GuardiansResolve);
-        var generation = SWLOR.Game.Server.Feature.AbilityDefinition.TemporaryHitPointEffects.GetGrantGeneration(
+        var generation = SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffects.GetGrantGeneration(
             Activator, SWLOR.Game.Server.Domain.Combat.TemporaryHitPointEffectKey.GuardiansResolve);
         shield.Should().Be(10, "10% of 100 HP fits under every cap");
         generation.Should().BeGreaterThan(0);

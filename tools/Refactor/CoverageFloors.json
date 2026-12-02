@@ -74,6 +74,16 @@
       "reason": "The attack action's swing (the delay calculation and CNWSCreature.ResolveAttack on a native combat round, through the dual-wield and paired ranged cycles); the CombatPipeline, SingleWeapon, DualWield, DoubleWeapon and TwinPistol in-engine tests cover it. It moved here from NativeSinks in P5-16b7."
     },
     {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackActionService.cs",
+      "area": "Engine-only code",
+      "reason": "The attack action (the creature's auto-attack decision, the target check on native game objects and the approach: CNWSCreature, CNWSObjectActionNode and range and line calls) that only a running server reaches; the CombatPipeline, MeleeTechnique, SingleWeapon, DualWield and TwinPistolEquipment in-engine tests cover it. It moved here from NativeSinks in P5-16b8."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackReadyService.cs",
+      "area": "Engine-only code",
+      "reason": "The ready attack (the swing skills, the attack delay gate and the start of the native combat round on CNWSCombatRound) that only a running server reaches; the CombatPipeline, MeleeTechnique, SingleWeapon, DualWield, DoubleWeapon, TwinPistol and BossMinimumHitChance in-engine tests cover it. It moved here from NativeSinks in P5-16b8."
+    },
+    {
       "pattern": "SWLOR.Game.Server/Domain/Social/ChatPortraitSpeakersHook.cs",
       "area": "Engine-only code",
       "reason": "The hook on every chat line the engine sends (CNWSMessage sends through native function pointers); the ChatPortraitTell in-engine tests cover it. It moved here from NativeSinks in P5-16b4."

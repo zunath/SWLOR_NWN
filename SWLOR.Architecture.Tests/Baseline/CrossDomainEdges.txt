@@ -104,7 +104,8 @@ Domain/Combat -> Domain/Character | 1212
 Domain/Combat -> Feature/AppearanceDefinition | 1
 Domain/Combat -> Feature/StatusEffectDefinition | 2
 
-# Combat -> Gameplay (1 edge)
+# Combat -> Gameplay (2 edges)
+Domain/Combat -> Feature.TwinPistolEquipmentValidation | 1
 Domain/Combat -> Feature.UsePerkFeat | 5
 
 # Combat -> Items (1 edge)

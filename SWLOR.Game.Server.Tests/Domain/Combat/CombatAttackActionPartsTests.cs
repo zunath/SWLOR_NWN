@@ -101,15 +101,48 @@ public class CombatAttackActionPartsTests
         first.GetRequiredService<ICombatAttackMovementService>().Should().NotBeSameAs(second.GetRequiredService<ICombatAttackMovementService>(),
             "each build has tables of its own");
 
+        first.GetRequiredService<ICombatAttackReadyService>().Should().BeOfType<CombatAttackReadyService>()
+            .And.BeSameAs(first.GetRequiredService<ICombatAttackReadyService>());
+        first.GetRequiredService<ICombatAttackActionService>().Should().BeOfType<CombatAttackActionService>()
+            .And.BeSameAs(first.GetRequiredService<ICombatAttackActionService>());
+
         var sink = first.GetRequiredService<IOnAIActionAttackObjectSink>();
-        Held(sink, "_movement").Should().BeSameAs(first.GetRequiredService<ICombatAttackMovementService>());
-        Held(sink, "_round").Should().BeSameAs(first.GetRequiredService<ICombatAttackRoundService>());
-        Held(sink, "_swing").Should().BeSameAs(first.GetRequiredService<ICombatAttackSwingService>());
+        Held(sink, "_action").Should().BeSameAs(first.GetRequiredService<ICombatAttackActionService>());
+        var action = first.GetRequiredService<ICombatAttackActionService>();
+        Held(action, "_movement").Should().BeSameAs(first.GetRequiredService<ICombatAttackMovementService>());
+        Held(action, "_ready").Should().BeSameAs(first.GetRequiredService<ICombatAttackReadyService>());
+        var ready = first.GetRequiredService<ICombatAttackReadyService>();
+        Held(ready, "_movement").Should().BeSameAs(first.GetRequiredService<ICombatAttackMovementService>());
+        Held(ready, "_round").Should().BeSameAs(first.GetRequiredService<ICombatAttackRoundService>());
+        Held(ready, "_swing").Should().BeSameAs(first.GetRequiredService<ICombatAttackSwingService>());
         Held(first.GetRequiredService<ICombatAttackRoundService>(), "_movement").Should().BeSameAs(first.GetRequiredService<ICombatAttackMovementService>());
         Held(first.GetRequiredService<ICombatAttackRoundService>(), "_swing").Should().BeSameAs(first.GetRequiredService<ICombatAttackSwingService>());
+        Held(first.GetRequiredService<ICombatAttackSwingService>(), "_offHandCycle").Should().BeSameAs(first.GetRequiredService<ICombatOffHandCycleService>());
+        Held(action, "_offHandCycle").Should().BeSameAs(first.GetRequiredService<ICombatOffHandCycleService>());
+        first.GetRequiredService<ICombatAttackActionService>().Should().NotBeSameAs(second.GetRequiredService<ICombatAttackActionService>());
+    }
+
+    [Test]
+    public void The_sink_forwards_the_engine_call_to_the_action_part_and_does_nothing_else()
+    {
+        var source = File.ReadAllText(Path.Combine(FindServerFolder(), "NativeSinks", "OnAIActionAttackObjectSink.cs"));
+        var method = CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Single();
+
+        method.Identifier.Text.Should().Be("AttackObject");
+        method.ExpressionBody!.Expression.ToString().Should().Be("_action.AttackObject(creature, node)");
+    }
+
+    [Test]
+    public void A_missing_target_object_is_not_an_active_attack_target()
+    {
+        var isActive = typeof(CombatAttackActionService).GetMethod("IsActiveAttackTarget", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        isActive.Invoke(null, new object?[] { null, null, 0x7F000001u }).Should().Be(false);
     }
 
     [TestCase("CombatAttackMovementService", "_leash = leash;", "_attackTiming = attackTiming;")]
+    [TestCase("CombatAttackActionService", "_pairedRangedTraits = pairedRangedTraits;", "_ordinaryAttackTraits = ordinaryAttackTraits;", "_queries = queries;", "_attackTiming = attackTiming;", "_weaponAttackEligibility = weaponAttackEligibility;", "_offHandCycle = offHandCycle;", "_movement = movement;", "_ready = ready;")]
+    [TestCase("CombatAttackReadyService", "_movement = movement;", "_twinPistolEquipment = twinPistolEquipment;", "_pairedRangedTraits = pairedRangedTraits;", "_ordinaryAttackTraits = ordinaryAttackTraits;", "_skill = skill;", "_swing = swing;", "_round = round;")]
     [TestCase("CombatAttackRoundService", "_movement = movement;", "_attackTiming = attackTiming;", "_swing = swing;")]
     [TestCase("CombatAttackSwingService", "_statusEffectCombatEvent = statusEffectCombatEvent;", "_attackTiming = attackTiming;", "_offHandCycle = offHandCycle;")]
     public void A_part_constructor_only_keeps_what_it_is_given(string part, params string[] statements)

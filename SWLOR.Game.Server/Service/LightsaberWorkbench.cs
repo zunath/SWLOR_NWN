@@ -240,6 +240,32 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Finds the player's chosen top among the tops a weapon configuration offers: the same
+        /// emitter by its unique preview resref, otherwise the same style and color by name (a
+        /// lightsaber shoto and a saberstaff shoto share a name but not a model). Returns -1 when
+        /// the configuration cannot take that emitter, such as a shoto or crossguard on a curved hilt.
+        /// </summary>
+        public static int FindTopIndex(IReadOnlyList<SaberBladeColor> tops, SaberBladeColor chosen)
+        {
+            if (chosen == null)
+                return -1;
+
+            for (var i = 0; i < tops.Count; i++)
+            {
+                if (tops[i].PreviewResref == chosen.PreviewResref)
+                    return i;
+            }
+
+            for (var i = 0; i < tops.Count; i++)
+            {
+                if (tops[i].Name == chosen.Name)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        /// <summary>
         /// Locates an unattuned Kyber Token item in the player's inventory,
         /// or OBJECT_INVALID if none is carried.
         /// </summary>
@@ -255,18 +281,33 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Checks the saved character record against the workbench's requirements. A missing record belongs to a
+        /// creature that is not a saved player, such as one a DM possesses.
+        /// </summary>
+        public static string ValidateRecord(Player dbPlayer)
+        {
+            if (dbPlayer == null)
+                return "Only players may use the workbench.";
+
+            if (dbPlayer.CharacterType != CharacterType.ForceSensitive)
+                return "Only force sensitive characters may use the workbench.";
+
+            return string.Empty;
+        }
+
+        /// <summary>
         /// Validates whether a player may use the lightsaber workbench.
         /// Returns an empty string when valid, otherwise the error to display.
         /// </summary>
         public static string ValidateAccess(uint player)
         {
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 return "Only players may use the workbench.";
 
             var playerId = GetObjectUUID(player);
-            var dbPlayer = DB.Get<Player>(playerId);
-            if (dbPlayer.CharacterType != CharacterType.ForceSensitive)
-                return "Only force sensitive characters may use the workbench.";
+            var recordError = ValidateRecord(DB.Get<Player>(playerId));
+            if (recordError != string.Empty)
+                return recordError;
 
             if (Currency.GetCurrency(player, CurrencyType.KyberToken) < 1)
             {

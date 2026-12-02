@@ -57,6 +57,40 @@ public class EconomyObtainabilityCoverageTests
             "Offenders:\n" + string.Join("\n", offenders.OrderBy(x => x)));
     }
 
+    /// <summary>
+    /// The reverse guard for stackable items: one players can obtain must not carry NO_ECONOMY. The flag hides
+    /// it from player-facing economy search, and because every new copy carries the blueprint's locals, copies
+    /// made before the flag was added never stack with copies made after it (Perfect Leather, Fiberplast and
+    /// Electronics from the slicing supply pools were flagged this way).
+    /// </summary>
+    [Test]
+    public void ObtainableStackableItems_AreNotFlaggedNoEconomy()
+    {
+        var root = FindRepositoryRoot().FullName;
+        var moduleUti = Path.Combine(root, "Module", "uti");
+        var baseItems = Test2daHelper.Read2da(new FileInfo(Path.Combine(root, "SWLOR_Haks", "sw_2da", "baseitems.2da")));
+
+        var offenders = new List<string>();
+        foreach (var resref in ReadObtainableResrefs(root))
+        {
+            var utiPath = Path.Combine(moduleUti, resref + ".uti.json");
+            if (!File.Exists(utiPath))
+                continue;
+
+            using var uti = JsonDocument.Parse(File.ReadAllText(utiPath));
+            var baseItem = GetInt(uti.RootElement, "BaseItem");
+            var stackable = baseItems.TryGetValue(baseItem, out var row) &&
+                            row.TryGetValue("Stacking", out var stacking) &&
+                            int.TryParse(stacking, out var limit) && limit > 1;
+            if (stackable && HasNoEconomyFlag(uti.RootElement))
+                offenders.Add($"{resref} '{GetName(uti.RootElement)}'");
+        }
+
+        offenders.Should().BeEmpty(
+            "an obtainable stackable item must not carry NO_ECONOMY. Offenders:\n" +
+            string.Join("\n", offenders.OrderBy(x => x)));
+    }
+
     private static bool IsRestrictedName(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return true;
@@ -154,6 +188,8 @@ public class EconomyObtainabilityCoverageTests
             "RevampComponentCatalog.cs", "RevampRewardCatalog.cs", "SpaceSlicingItems.cs",
             // The astromech form of an item is handed out wherever a quest rewards the item it copies.
             "AstromechItemTwins.Generated.cs",
+            // Slicing supply pools and legacy lockbox rewards, granted through CreateItemOnObject(reward.Resref, ...).
+            "SlicingReward.cs",
         };
         var serverDir = Path.Combine(root, "SWLOR.Game.Server");
         // Space revamp catalogs: each hull and module Tag is the output resref of a RevampStarshipRecipes recipe.

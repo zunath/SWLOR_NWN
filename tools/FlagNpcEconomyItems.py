@@ -83,6 +83,8 @@ def collect():
         "RevampComponentCatalog.cs", "RevampRewardCatalog.cs", "SpaceSlicingItems.cs",
         # The astromech form of an item is handed out wherever a quest rewards the item it copies.
         "AstromechItemTwins.Generated.cs",
+        # Slicing supply pools and legacy lockbox rewards, granted through CreateItemOnObject(reward.Resref, ...).
+        "SlicingReward.cs",
     )
     # Space revamp catalogs: each hull and module Tag is the output resref of a RevampStarshipRecipes recipe.
     revamp_catalogs = ("RevampModuleCatalog.cs", "RevampShipCatalog.cs")

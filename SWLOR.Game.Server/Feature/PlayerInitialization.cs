@@ -40,7 +40,11 @@ namespace SWLOR.Game.Server.Feature
             // Already been initialized. Don't do it again.
             if (!dbPlayer.CharacterInitializationPending && (dbPlayer.Version >= 1 || dbPlayer.Version == -1)) // Note: -1 signifies legacy characters. The Migration service handles upgrading legacy characters.
             {
-                if (ReconcileBodyFrame(dbPlayer, Race.GetBodyFrame(player)))
+                var changed = ReconcileBodyFrame(dbPlayer, Race.GetBodyFrame(player));
+                // Echani made before the Echani language existed learn it at their next login.
+                if (GetRacialType(player) == RacialType.Echani && Language.EnsureMastered(dbPlayer, SkillType.Echani))
+                    changed = true;
+                if (changed)
                     DB.Set(dbPlayer);
 
                 if (PlayerDescriptor.EnsureUnknownDisplayName(player))
@@ -380,6 +384,9 @@ namespace SWLOR.Game.Server.Feature
                     break;
                 case RacialType.Ewok:
                     languages.Add(SkillType.Ewokese);
+                    break;
+                case RacialType.Echani:
+                    languages.Add(SkillType.Echani);
                     break;
             }
 

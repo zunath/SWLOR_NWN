@@ -42,9 +42,6 @@ namespace SWLOR.Game.Server.Service.ScavengeService
         /// <summary>Checks the scavenger now and ends the visit if they moved, entered combat, died or closed the window.</summary>
         public static bool Revalidate(ScavengeSession session) => Lifecycle.Revalidate(session);
 
-        /// <summary>The seconds the scavenger must wait before their next action may resolve; 0 when it may now.</summary>
-        public static double SecondsUntilNextAction(ScavengeSession session) => Lifecycle.SecondsUntilNextAction(session);
-
         /// <summary>A scavenger who dies stops searching at once; the poll cannot be trusted to see it, because a subdued death revives them first.</summary>
         [NWNEventHandler(ScriptName.OnModuleDeath)]
         public static void AbandonOnDeath()

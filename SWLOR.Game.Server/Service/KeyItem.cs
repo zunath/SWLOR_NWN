@@ -155,7 +155,8 @@ namespace SWLOR.Game.Server.Service
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);
 
-            if (dbPlayer.KeyItems.ContainsKey(keyItem))
+            // DM avatars and DM-possessed creatures have no player record.
+            if (dbPlayer == null || dbPlayer.KeyItems.ContainsKey(keyItem))
                 return;
 
             dbPlayer.KeyItems[keyItem] = DateTime.UtcNow;
@@ -180,7 +181,7 @@ namespace SWLOR.Game.Server.Service
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);
 
-            if (!dbPlayer.KeyItems.ContainsKey(keyItem))
+            if (dbPlayer == null || !dbPlayer.KeyItems.ContainsKey(keyItem))
                 return;
 
             dbPlayer.KeyItems.Remove(keyItem);
@@ -192,7 +193,7 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Checks whether a player has a key item.
-        /// Returns false if player is non-PC or DM.
+        /// Returns false if player is non-PC or DM, or has no player record (such as a DM-possessed creature).
         /// </summary>
         /// <param name="player">The player to check.</param>
         /// <param name="keyItem">The type of key item to check for.</param>
@@ -202,9 +203,12 @@ namespace SWLOR.Game.Server.Service
             if (!GetIsPC(player) || GetIsDM(player)) return false;
 
             var playerId = GetObjectUUID(player);
-            var dbPlayer = DB.Get<Player>(playerId);
+            return RecordHasKeyItem(DB.Get<Player>(playerId), keyItem);
+        }
 
-            return dbPlayer.KeyItems.ContainsKey(keyItem);
+        public static bool RecordHasKeyItem(Player dbPlayer, KeyItemType keyItem)
+        {
+            return dbPlayer != null && dbPlayer.KeyItems.ContainsKey(keyItem);
         }
 
         /// <summary>
@@ -223,7 +227,16 @@ namespace SWLOR.Game.Server.Service
                 return true;
 
             var playerId = GetObjectUUID(player);
-            var dbPlayer = DB.Get<Player>(playerId);
+            return RecordHasAllKeyItems(DB.Get<Player>(playerId), keyItems);
+        }
+
+        public static bool RecordHasAllKeyItems(Player dbPlayer, List<KeyItemType> keyItems)
+        {
+            if (keyItems == null)
+                return true;
+
+            if (dbPlayer == null)
+                return keyItems.Count == 0;
 
             foreach (var ki in keyItems)
             {

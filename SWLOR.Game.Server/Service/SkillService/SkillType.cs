@@ -537,6 +537,16 @@ namespace SWLOR.Game.Server.Service.SkillService
             BodyFrameRestriction = BodyFrameRestriction.HumanoidOnly)]
         TwinPistol = 52,
 
+        [Skill(SkillCategoryType.Languages,
+            "Echani",
+            20,
+            true,
+            "Ability to speak the Echani language.",
+            false,
+            false,
+            false)]
+        Echani = 53,
+
         [Skill(SkillCategoryType.Utility,
             "Performance",
             50,

@@ -98,7 +98,7 @@ namespace SWLOR.Game.Server.Service
         private static readonly Dictionary<uint, float> _attackSwingDebtsWithoutLimitedReduction = new();
         private static readonly Dictionary<uint, RepeatedTargetDamageState> _repeatedTargetDamageStates = new();
         private static readonly Dictionary<uint, MeleeRepeatedTargetStack> _meleeRepeatedTargetDamageStates = new();
-        private static readonly Dictionary<uint, RepeatedTargetDamageState> _rangedRepeatedTargetDamageStates = new();
+        private static readonly Dictionary<uint, RangedRepeatedTargetStack> _rangedRepeatedTargetDamageStates = new();
         private static readonly HashSet<uint> _containmentNormalizationTargets = new();
         private static readonly Dictionary<uint, int> _meleeAutoAttackCycleCounts = new();
         private static readonly Dictionary<uint, SameTargetPressureState> _sameTargetPressureStates = new();
@@ -5060,21 +5060,16 @@ namespace SWLOR.Game.Server.Service
                 return damage;
 
             var now = DateTime.UtcNow;
-            if (!_rangedRepeatedTargetDamageStates.TryGetValue(attacker, out var state) ||
-                state.Target != defender ||
-                durationSeconds > 0 && (now - state.LastHit).TotalSeconds > durationSeconds)
+            if (!_rangedRepeatedTargetDamageStates.TryGetValue(attacker, out var state))
             {
-                state = new RepeatedTargetDamageState(defender);
+                state = new RangedRepeatedTargetStack(defender, now);
+                _rangedRepeatedTargetDamageStates[attacker] = state;
             }
 
             var maxStacks = Math.Max(1, (int)Math.Ceiling(maxBonus / (float)bonusPerHit));
-            state.Stacks = Math.Min(state.Stacks + 1, maxStacks);
-            state.LastHit = now;
-            _rangedRepeatedTargetDamageStates[attacker] = state;
+            var stackRaised = state.RegisterHit(defender, maxStacks, now, durationSeconds);
 
-            // Keep the stack visible and refresh its timer on every qualifying hit. The
-            // floating text is deliberately emitted here, after the stack has been capped,
-            // so it always reports the actual bonus that the next hit receives.
+            // Keep the stack visible and refresh its timer on every qualifying hit.
             var stackBonus = Math.Min(maxBonus, state.Stacks * bonusPerHit);
             StatusEffect.RemoveStatusEffect(attacker, typeof(SustainedFireStatusEffect), false);
             StatusEffect.ApplyStatusEffect(
@@ -5082,10 +5077,11 @@ namespace SWLOR.Game.Server.Service
                 attacker,
                 new SustainedFireStatusEffect(state.Stacks, maxStacks, stackBonus),
                 durationSeconds > 0 ? durationSeconds : 0f);
-            if (GetIsPC(attacker))
+            // Announce the stack only while it builds; hits at the cap stay silent.
+            if (stackRaised && GetIsPC(attacker))
             {
                 FloatingTextStringOnCreature(
-                    ColorToken.Combat($"Sustained Fire {state.Stacks}/{maxStacks} (+{stackBonus} DMG)"),
+                    ColorToken.Combat(RangedRepeatedTargetStack.GetStackText(state.Stacks, maxStacks, stackBonus)),
                     attacker,
                     false);
             }

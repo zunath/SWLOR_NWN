@@ -46,6 +46,52 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
         }
 
+        [EngineTest("Force Leap still lands when the target moves out of range mid-leap", Category = "ForceLeap", TimeoutSeconds = 30f)]
+        public static async Task LeapLandsWhenTargetLeavesRangeMidLeap(EngineTestContext ctx)
+        {
+            const float ForceLeap1RangeMeters = 15f;
+            var caster = ctx.SpawnCreature("nw_bandit001", -0.5f);
+            SetAILevel(caster, AILevel.VeryLow);
+            var target = ctx.SpawnCreature("nw_rat001", 9.5f);
+            SetAILevel(target, AILevel.VeryLow);
+            ctx.MakeHostile(target);
+            await ctx.WaitFrameAsync();
+            ctx.SetNPCResources(caster, 50, 50);
+
+            var used = false;
+            var denial = string.Empty;
+            Combat.SetAbilityHitResolutionOverride(true);
+            try
+            {
+                await ctx.ExecuteInCreatureContextAsync(caster, () =>
+                {
+                    used = UsePerkFeat.TryUseAbility(caster, target, FeatType.ForceLeap1, GetLocation(target));
+                    if (!used)
+                        denial = Ability.GetLastActivationDenialReason();
+                });
+                ctx.Assert(used, $"Force Leap I starts: {denial}");
+
+                // Move the target beyond Force Leap I's range before the 1s impact lands.
+                var escape = ctx.GetArenaLocation(20f);
+                AssignCommand(target, () => JumpToLocation(escape));
+                await ctx.WaitUntilAsync(() => GetDistanceBetween(caster, target) > ForceLeap1RangeMeters, 0.75f,
+                    "the target to move out of Force Leap range during the leap");
+                var escapedPosition = GetPosition(target);
+                ctx.Log($"Target moved to {GetDistanceBetween(caster, target):0.00}m during the leap.");
+
+                await ctx.WaitUntilAsync(() => !GetIsObjectValid(target) || GetIsDead(target), 5f,
+                    "Force Leap's damage to land on the target that left range");
+                await ctx.WaitUntilAsync(() => GetDistanceBetweenLocations(GetLocation(caster),
+                        Location(ctx.Arena, escapedPosition, 0f)) <= 2f, 3f,
+                    "the caster to land beside the target's new position");
+            }
+            finally
+            {
+                Combat.SetAbilityHitResolutionOverride(null);
+                TrackCorpsePlaceable(ctx, target);
+            }
+        }
+
         private static void TrackCorpsePlaceable(EngineTestContext ctx, uint body)
         {
             if (!GetIsObjectValid(body))

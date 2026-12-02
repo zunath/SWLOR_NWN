@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Service
     public static class AI
     {
         private const float AggroRadius = 8.5f;
-        private const float ReturnHomeRadius = 15f;
+        public const float ReturnHomeRadius = 15f;
         private const float CombatLeashRadius = 45f;
 
         /// <summary>
@@ -464,7 +464,7 @@ namespace SWLOR.Game.Server.Service
             else if(aiFlags.HasFlag(AIFlag.RandomWalk) &&
                 Random.D100(1) <= 40)
             {
-                AssignCommand(self, ActionRandomWalk);
+                AssignCommand(self, Walkmesh.ActionRandomWalkInBounds);
             }
         }
 

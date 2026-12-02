@@ -51,10 +51,11 @@ public class PlayerMessageAuditTests
         var root = FindRepositoryRoot();
         var files = new[] { "Domain/Space/SpaceService.cs",
             "Domain/Quests/FactionService.cs", "Domain/Economy/GuildService.cs", "Domain/Companions/BeastMasteryService.cs",
-            "Domain/Quests/QuestObjectives.cs", "Domain/Quests/KillTargetObjective.cs", "Feature/RoleplayXP.cs", "Domain/Abilities/MimicryService.cs",
+            "Domain/Quests/QuestObjectives.cs", "Feature/RoleplayXP.cs", "Domain/Abilities/MimicryService.cs",
             "Domain/World/FishingService.cs", "Domain/World/WeatherService.cs", "Feature/ScavengePoint.cs",
             "Feature/StatusEffectDefinition/GuardedStatusEffect.cs" }
             .Select(relative => Path.Combine(root, "SWLOR.Game.Server", relative)).ToList();
+        files.AddRange(StaticHelperSource.PathsOf("KillTargetObjective.cs"));
         files.AddRange(StatusEffectSource.Paths());
         files.AddRange(CharacterCompanionsSource.Skill.Paths());
         files.AddRange(MimicryBeastDroidSource.AllPaths().Where(path => !files.Select(Path.GetFullPath).Contains(path)));

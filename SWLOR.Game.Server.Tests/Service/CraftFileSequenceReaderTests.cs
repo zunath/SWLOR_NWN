@@ -31,11 +31,8 @@ public class CraftFileSequenceReaderTests
 
         // The file checkpoint hook is the third owner, wherever it lives: its sink, or the hook the sink forwards to.
         owners.Should().HaveCount(3);
-        owners.Should().Contain(new[]
-        {
-            "Domain/Crafting/Minigame/LoadedCraftFileSequences.cs",
-            "Domain/Crafting/Minigame/NwnCraftSessionWorld.cs"
-        });
+        owners.Should().Contain("Domain/Crafting/Minigame/LoadedCraftFileSequences.cs");
+        owners.Should().ContainSingle(path => StaticHelperSource.HomesOf("NwnCraftSessionWorld.cs").Contains(path));
         owners.Should().ContainSingle(path => NativeCombatSource.HomesOf("PlayerFileCheckpointSink.cs").Contains(path));
     }
 
@@ -46,7 +43,7 @@ public class CraftFileSequenceReaderTests
     [TestCase("private void ExportAndRecord(uint player)")]
     public void EveryCraftLocalAccessor_AppliesTheFilesSequenceFirst(string signature)
     {
-        var accessor = Method(Source("Domain", "Crafting", "Minigame", "NwnCraftSessionWorld.cs"), signature);
+        var accessor = Method(StaticHelperSource.Read("NwnCraftSessionWorld.cs"), StaticHelperSource.WithoutModifiers(signature));
 
         var apply = accessor.IndexOf("ApplyLoadedSequence(player);", StringComparison.Ordinal);
         apply.Should().BeGreaterThan(0, "the accessor applies the loaded file's sequence");
@@ -56,7 +53,7 @@ public class CraftFileSequenceReaderTests
     [TestCase("Domain/Crafting", "CraftService.cs", "public void ApplyLoadedCraftSequence()")]
     public void TheModuleEnterHandler_AppliesTheFilesSequence(string folder, string file, string signature)
     {
-        Method(Source(folder, file), signature).Should().Contain("SessionWorld.ApplyLoadedSequence(GetEnteringObject());");
+        Method(Source(folder, file), signature).Should().Contain("ApplyLoadedSequence(GetEnteringObject());");
     }
 
     private static string Source(params string[] relative) =>

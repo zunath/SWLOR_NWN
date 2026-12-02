@@ -403,15 +403,14 @@ public class CrossSkillPerkInteractionSafetyTests : SkillFacadeFixture
         CalculateCrossResourceRestore(20, 110).Should().Be(19,
             "Training, Stance, and Infinite Conduit together must remain below full cost restoration");
 
-        var root = FindRepositoryRoot();
-        var stamina = Read(root, "SWLOR.Game.Server", "Domain", "Abilities", "AbilityRequirementStamina.cs");
-        var force = Read(root, "SWLOR.Game.Server", "Domain", "Abilities", "AbilityRequirementFP.cs");
+        var stamina = StaticHelperSource.Read("AbilityRequirementStamina.cs");
+        var force = StaticHelperSource.Read("AbilityRequirementFP.cs");
         var combat = CombatSource.Read();
 
-        stamina.IndexOf("Stat.ReduceStamina(player, requiredSTM)", StringComparison.Ordinal)
-            .Should().BeLessThan(stamina.IndexOf("GameServices.CombatResources.ApplyAbilityStaminaCostFPRestore", StringComparison.Ordinal));
-        force.IndexOf("Stat.ReduceFP(player, requiredFP)", StringComparison.Ordinal)
-            .Should().BeLessThan(force.IndexOf("GameServices.CombatResources.ApplyAbilityFPCostStaminaRestore", StringComparison.Ordinal));
+        stamina.IndexOf("ReduceStamina(player, ", StringComparison.Ordinal)
+            .Should().BeLessThan(stamina.IndexOf("ApplyAbilityStaminaCostFPRestore", StringComparison.Ordinal));
+        force.IndexOf("ReduceFP(player, ", StringComparison.Ordinal)
+            .Should().BeLessThan(force.IndexOf("ApplyAbilityFPCostStaminaRestore", StringComparison.Ordinal));
 
         ExtractMethod(combat, "public static void ApplyAbilityStaminaCostFPRestore(")
             .Should().NotContain("ApplyAbilityFPCostStaminaRestore");

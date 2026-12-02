@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Service.Search;
 
@@ -33,8 +34,8 @@ public class ScavengePointSourceTests
     public void RecoveredCredits_CountAsDeliveredByTheGoldTheyAdd_SoTheyArePaidOnce()
     {
         var deliver = Method(
-            Source("Domain", "Crafting", "NwnScavengeWorld.cs"),
-            "private static int Deliver(uint player, string resref, int quantity, Dictionary<string, string> names)");
+            StaticHelperSource.Read("NwnScavengeWorld.cs"),
+            "int Deliver(uint player, string resref, int quantity, Dictionary<string, string> names)");
         var gold = deliver[..deliver.IndexOf("var before = CountInInventory(player, resref);", StringComparison.Ordinal)];
 
         gold.Should().Contain("if (resref == ScavengeLoot.GoldResref)",
@@ -49,7 +50,7 @@ public class ScavengePointSourceTests
         var source = Source("Feature", "ScavengePoint.cs");
         var onOpened = Method(source, "public static void OnOpened()");
         var onClosed = Method(source, "public static void OnClosed()");
-        var world = Source("Domain", "Crafting", "NwnScavengeWorld.cs");
+        var world = StaticHelperSource.Read("NwnScavengeWorld.cs");
 
         world.Should().Contain("SetLocalObject(site, OpeningVariable, player);");
         onOpened.Should().Contain("GetLocalObject(placeable, NwnScavengeWorld.OpeningVariable)");
@@ -64,7 +65,7 @@ public class ScavengePointSourceTests
     [Test]
     public void AHoldThatIsNeverReleasedLapses()
     {
-        var world = Source("Domain", "Crafting", "NwnScavengeWorld.cs");
+        var world = StaticHelperSource.Read("NwnScavengeWorld.cs");
 
         world.Should().Contain("DeleteLocalObject(site, OpeningVariable);");
         world.Should().Contain("(float)animationSeconds + OpeningHoldSeconds");
@@ -74,10 +75,10 @@ public class ScavengePointSourceTests
     [Test]
     public void AHoldDoesNotLapseWhileItsScavengerHasTheSiteOpen_AndEndsWhenTheyLeaveOrClose()
     {
-        var world = Source("Domain", "Crafting", "NwnScavengeWorld.cs");
+        var world = StaticHelperSource.Read("NwnScavengeWorld.cs");
         var onOpened = Method(Source("Feature", "ScavengePoint.cs"), "public static void OnOpened()");
         var onClosed = Method(Source("Feature", "ScavengePoint.cs"), "public static void OnClosed()");
-        var lapse = Method(world, "private static void ScheduleHoldLapse(");
+        var lapse = Method(world, "void ScheduleHoldLapse(");
 
         onOpened.Should().Contain("SetLocalBool(placeable, NwnScavengeWorld.HolderOpenedVariable, true);", "opening the site is recorded so the hold outlives the first minute");
         lapse.Should().Contain("GetLocalBool(site, HolderOpenedVariable)");
@@ -110,12 +111,12 @@ public class ScavengePointSourceTests
         var login = Method(Source("Feature", "CraftingInterruptions.cs"), "public static void SettleOnLogin()");
         var respawn = Method(source, "public static void ReturnPendingSearchFindsOnRespawn()");
 
-        login.Should().Contain("NwnScavengeWorld.Instance.ReturnPendingFinds(player, atLogin: true)");
+        login.Should().Contain("ReturnPendingFinds(player, atLogin: true)");
         login.IndexOf("CraftSessions.RecoverAtLogin(player)", StringComparison.Ordinal)
             .Should().BeLessThan(login.IndexOf("ReturnPendingFinds(player, atLogin: true)", StringComparison.Ordinal),
                 "the Search return exports the character, so the craft recovery must have put its items back first");
         source.Should().NotContain("[NWNEventHandler(ScriptName.OnModuleEnter)]", "one login handler orders both recoveries");
-        respawn.Should().Contain("NwnScavengeWorld.Instance.ReturnPendingFinds(player)");
+        respawn.Should().Contain("ReturnPendingFinds(player)");
         source.Should().Contain("[NWNEventHandler(ScriptName.OnModuleRespawn)]");
     }
 

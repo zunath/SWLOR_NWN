@@ -317,8 +317,8 @@ public class ForceSensitiveEspionageTests
             .Should().Contain("AbilityImpactVisual.ShowVisualEffectToPlayer(activator, target, VisualEffect.Vfx_Imp_Confusion_S);");
         new CloudedMindStatusEffect().SendsWornOffMessage.Should().BeFalse("its expiry would hint at a hidden caster");
         ReadSource("Domain", "World", "HoloComService.cs").Should().Contain("FloatingTextStringOnCreature(message, receiver, !IsConcealed(receiver));");
-        var saber = ReadSource("Domain", "Combat", "LightsaberAudio.cs");
-        saber.Should().Contain("if (Stealth.IsConcealed(player))\n            {\n                if (GetIsPC(player))\n                    PlayerPlugin.PlaySound(player, \"saberon\", player);");
+        var saber = StaticHelperSource.Read("LightsaberAudio.cs").Replace("\r\n", "\n");
+        saber.Should().Contain("if (IsConcealed(player))\n            {\n                if (GetIsPC(player))\n                    PlayerPlugin.PlaySound(player, \"saberon\", player);");
         saber.Should().Contain("PlayerPlugin.PlaySound(player, \"saberoff\", player);", "unequipping while hidden is heard only by the hidden player");
         saber.Should().Contain("if (!GetActionMode(player, ActionMode.Stealth))\n                ApplyHum(player);", "the hum is tied to stealth, whose exit restores it");
         saber.Should().Contain("if (!GetIsObjectValid(player) || GetActionMode(player, ActionMode.Stealth))", "leaving stealth restores the hum even while invisible");

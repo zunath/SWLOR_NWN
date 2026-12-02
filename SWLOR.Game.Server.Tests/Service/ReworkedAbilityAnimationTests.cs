@@ -97,8 +97,8 @@ public class ReworkedAbilityAnimationTests
         authoredBranch.Should().NotContain("PistolAnimationRemap");
         authoredBranch.Should().NotContain("throwr");
         impact.Should().Contain("trackedAbility.ImmediateNativeImpactAnimationDuration, immediate: true)");
-        var remap = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server/Feature/PistolAnimationRemap.cs"));
+        var remap = StaticHelperSource.Read("PistolAnimationRemap.cs");
         remap.Should().Contain("if (immediate) PlayAnimation(animation, speed, durationSeconds);");
-        remap.Should().Contain("if (immediate && releaseAuthoredPose) NamedAnimation.ReleaseForNativePlayback(creature);");
+        remap.Should().Contain("if (immediate && releaseAuthoredPose) ReleaseForNativePlayback(creature);");
     }
 }

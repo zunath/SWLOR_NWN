@@ -567,16 +567,16 @@ public class AIModelTests
     [Test]
     public void AITarget_SelfCenteredHostileAreasUseCasterAndNamedTargetPolicy()
     {
-        var source = ReadSource("SWLOR.Game.Server", "Domain", "Creatures", "AITarget.cs")
+        var source = StaticHelperSource.Read("AITarget.cs")
             .Replace("\r\n", "\n");
         var selectorBody = source.Substring(
-            source.IndexOf("private static AITargetSelector SelfCenteredHostileArea", StringComparison.Ordinal),
-            source.IndexOf("public static AITargetSelector AllyAttacker", StringComparison.Ordinal) -
-            source.IndexOf("private static AITargetSelector SelfCenteredHostileArea", StringComparison.Ordinal));
+            source.IndexOf("AITargetSelector SelfCenteredHostileArea", StringComparison.Ordinal),
+            source.IndexOf("AITargetSelector AllyAttacker", StringComparison.Ordinal) -
+            source.IndexOf("AITargetSelector SelfCenteredHostileArea", StringComparison.Ordinal));
         var inferDefaultBody = source.Substring(
-            source.IndexOf("public static AITargetSelector InferDefault", StringComparison.Ordinal));
+            source.IndexOf("AITargetSelector InferDefault", StringComparison.Ordinal));
 
-        source.Should().Contain("private const int DefaultAreaAbilityMinimumTargets = 1;");
+        source.Should().Contain("const int DefaultAreaAbilityMinimumTargets = 1;");
         source.Should().NotContain("HostileCluster(ability.MaxRange, 2)");
         selectorBody.Should().Contain("ability.Targeting.ResolveSizeX(context.Self, true)");
         selectorBody.Should().Contain("context.SetEvaluatedTarget(context.Self);");

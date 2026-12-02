@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.AI;
 
@@ -114,8 +115,7 @@ public class AllyTargetSelectionTests
 
     private static string ExtractMethods(string fileName, params string[] names)
     {
-        var source = ReadSource("Domain", "Creatures", fileName);
-        var methods = CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes()
+        var methods = CSharpSyntaxTree.ParseText(StaticHelperSource.ReadRaw(fileName)).GetRoot().DescendantNodes()
             .OfType<MethodDeclarationSyntax>().Where(method => names.Contains(method.Identifier.Text))
             .Select(method => method.WithoutTrivia().ToFullString()).ToArray();
         methods.Should().HaveCount(names.Length);

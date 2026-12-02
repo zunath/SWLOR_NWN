@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Domain.Creatures;
 using SWLOR.Game.Server.Domain.Quests;
 using SWLOR.Game.Server.Tests.Service;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Tests.Feature;
@@ -24,7 +25,7 @@ public class QuestLifecycleTests
         while (root != null && !File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server.sln"))) root = root.Parent;
         root.Should().NotBeNull();
         var service = Path.Combine(root!.FullName, "SWLOR.Game.Server", "Service");
-        var detail = File.ReadAllText(Path.Combine(root!.FullName, "SWLOR.Game.Server", "Domain", "Quests", "QuestDetail.cs"))
+        var detail = StaticHelperSource.ReadRaw("QuestDetail.cs")
             .Replace("namespace SWLOR.Game.Server.Domain.Quests", "namespace QuestLifecycleHarness");
         // The login logic is the quest service instance's method, borrowed as a static one (DMPossessionHarness.InstanceMethod);
         // its injected database is modelled by the harness's own DB below.

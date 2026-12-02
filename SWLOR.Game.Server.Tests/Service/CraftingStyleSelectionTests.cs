@@ -13,6 +13,7 @@ using SWLOR.Game.Server.Domain.Crafting.Minigame.Forge;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Gathering;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -215,10 +216,10 @@ public class CraftingStyleSelectionTests
     [Test]
     public void EveryReviveRestoresTheSelectedStyles_ThroughTheOneHookEveryReviveCalls()
     {
-        Squash(Method(Source("Domain", "Character", "PlayerTemporaryEffects.cs"), "RestoreGhostAfterRevive"))
+        Squash(Method(Parse(StaticHelperSource.Read("PlayerTemporaryEffects.cs")), "RestoreGhostAfterRevive"))
             .Should().Contain("RestoreGhostNow(creature)");
-        Squash(Method(Source("Domain", "Character", "PlayerTemporaryEffects.cs"), "RestoreGhostNow"))
-            .Should().Contain("CraftStyleEffects.Restore(creature)");
+        Squash(Method(Parse(StaticHelperSource.Read("PlayerTemporaryEffects.cs")), "RestoreGhostNow"))
+            .Should().Contain("Restore(creature)");
 
         var gameServer = Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server");
         var revives = Directory.EnumerateFiles(gameServer, "*.cs", SearchOption.AllDirectories)
@@ -242,19 +243,19 @@ public class CraftingStyleSelectionTests
     [Test]
     public void ChangingTheStyleInTheWindowRecordsIt_AndARefundedStyleIsForgotten()
     {
-        var styles = Source("Domain", "Crafting", "Minigame", "Circuit", "CircuitStyles.cs");
+        var styles = Parse(StaticHelperSource.Read("CircuitStyles.cs"));
 
-        Squash(Method(styles, "Select")).Should().Contain("CraftStyleEffects.Record(player,Skill,PerkOf(style))");
-        Squash(Method(styles, "RemoveUnowned")).Should().Contain("CraftStyleEffects.ClearIfSelected(player,Skill,PerkOf(style))");
+        Squash(Method(styles, "Select")).Should().Contain("Record(player,Skill,PerkOf(style))");
+        Squash(Method(styles, "RemoveUnowned")).Should().Contain("ClearIfSelected(player,Skill,PerkOf(style))");
     }
 
     [Test]
     public void ChangingTheSmitheryStyleInTheWindowRecordsIt_AndARefundedStyleIsForgotten()
     {
-        var styles = Source("Domain", "Crafting", "Minigame", "Forge", "ForgeStyles.cs");
+        var styles = Parse(StaticHelperSource.Read("ForgeStyles.cs"));
 
-        Squash(Method(styles, "Select")).Should().Contain("CraftStyleEffects.Record(player,Skill,PerkOf(style))");
-        Squash(Method(styles, "RemoveUnowned")).Should().Contain("CraftStyleEffects.ClearIfSelected(player,Skill,PerkOf(style))");
+        Squash(Method(styles, "Select")).Should().Contain("Record(player,Skill,PerkOf(style))");
+        Squash(Method(styles, "RemoveUnowned")).Should().Contain("ClearIfSelected(player,Skill,PerkOf(style))");
     }
 
     [Test]
@@ -264,13 +265,13 @@ public class CraftingStyleSelectionTests
 
         foreach (var perk in new[] { "OverclockStyle", "SafeModeStyle" })
         {
-            Squash(Method(engineering, perk)).Should().Contain(".TriggerRefund(CircuitStyles.RemoveUnowned)", perk);
+            SquashNormalised(Method(engineering, perk)).Should().Contain(".TriggerRefund(RemoveUnowned)", perk);
         }
 
         var smithery = Source("Feature", "PerkDefinition", "SmitheryPerkDefinition.cs");
         foreach (var perk in new[] { "HotForging", "ColdWorking" })
         {
-            Squash(Method(smithery, perk)).Should().Contain(".TriggerRefund(ForgeStyles.RemoveUnowned)", perk);
+            SquashNormalised(Method(smithery, perk)).Should().Contain(".TriggerRefund(RemoveUnowned)", perk);
         }
     }
 
@@ -303,8 +304,8 @@ public class CraftingStyleSelectionTests
         var window = Source("Feature", "GuiDefinition", "ViewModel", "ForgeViewModel.cs");
 
         Squash(Method(window, "Initialize")).Should().Contain("CraftStyleEffects.Restore(Player)");
-        Squash(Method(window, "Initialize")).Should().Contain("ForgeStyles.RemoveUnowned(Player)");
-        Squash(Method(window, "RefreshStyles")).Should().Contain("ForgeStyles.Owned(Player)");
+        SquashNormalised(Method(window, "Initialize")).Should().Contain("RemoveUnowned(Player)");
+        SquashNormalised(Method(window, "RefreshStyles")).Should().Contain("Owned(Player)");
     }
 
     // The Gathering styles share the Gathering skill, so one is selected at a time, and the two windows that offer them go through
@@ -409,10 +410,10 @@ public class CraftingStyleSelectionTests
     [Test]
     public void ChangingAGatheringStyleInTheWindowRecordsIt_AndARefundedStyleIsForgotten()
     {
-        var styles = Source("Domain", "Crafting", "Minigame", "Gathering", "GatheringStyles.cs");
+        var styles = Parse(StaticHelperSource.Read("GatheringStyles.cs"));
 
-        Squash(Method(styles, "Select")).Should().Contain("CraftStyleEffects.Record(player,Skill,PerkOf(style))");
-        Squash(Method(styles, "RemoveUnowned")).Should().Contain("CraftStyleEffects.ClearIfSelected(player,Skill,PerkOf(style))");
+        Squash(Method(styles, "Select")).Should().Contain("Record(player,Skill,PerkOf(style))");
+        Squash(Method(styles, "RemoveUnowned")).Should().Contain("ClearIfSelected(player,Skill,PerkOf(style))");
     }
 
     [Test]
@@ -422,7 +423,7 @@ public class CraftingStyleSelectionTests
 
         foreach (var perk in new[] { "StripMiningStyle", "CarefulHandsStyle" })
         {
-            Squash(Method(gathering, perk)).Should().Contain(".TriggerRefund(GatheringStyles.RemoveUnowned)", perk);
+            SquashNormalised(Method(gathering, perk)).Should().Contain(".TriggerRefund(RemoveUnowned)", perk);
         }
     }
 
@@ -432,15 +433,21 @@ public class CraftingStyleSelectionTests
     {
         var viewModel = Source("Feature", "GuiDefinition", "ViewModel", window);
 
-        var initialize = Squash(Method(viewModel, "Initialize"));
-        initialize.Should().Contain("CraftStyleEffects.Restore(Player)");
-        initialize.IndexOf("CraftStyleEffects.Restore(Player)", StringComparison.Ordinal)
-            .Should().BeLessThan(initialize.IndexOf("GatheringStyles.RemoveUnowned(Player)", StringComparison.Ordinal),
+        var initialize = SquashNormalised(Method(viewModel, "Initialize"));
+        initialize.Should().Contain("Restore(Player)");
+        initialize.IndexOf("Restore(Player)", StringComparison.Ordinal)
+            .Should().BeLessThan(initialize.IndexOf("RemoveUnowned(Player)", StringComparison.Ordinal),
                 "a style comes back before an unowned one is removed, as in the Circuit window");
-        Squash(Method(viewModel, "OnClickStyle")).Should().Contain("GatheringStyles.Select(Player,_styleRows[row])");
+        SquashNormalised(Method(viewModel, "OnClickStyle")).Should().Contain("Select(Player,_styleRows[row])");
     }
 
     private static string Squash(SyntaxNode node) => Regex.Replace(node.ToString(), @"\s+", string.Empty);
+
+    // The method as the file holds it with the receivers the moves change dropped, then squashed.
+    private static string SquashNormalised(SyntaxNode node) =>
+        Regex.Replace(StaticHelperSource.Normalise(node.ToString()), @"\s+", string.Empty);
+
+    private static SyntaxNode Parse(string text) => CSharpSyntaxTree.ParseText(text).GetRoot();
 
     private static SyntaxNode Source(params string[] path)
     {

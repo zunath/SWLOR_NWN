@@ -11,7 +11,7 @@ using Requirement = SWLOR.Game.Server.Domain.Foundation.AnimationEquipmentRequir
 
 namespace SWLOR.Game.Server.Tests.Service;
 
-public class AbilityAnimationEquipmentTests
+public class AbilityAnimationEquipmentTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
 {
     // Shipped baseitems rows: WeaponWield, WeaponSize, WeaponType, creature size.
     [TestCase(BaseItem.GreatSword, null, 4, 3, 3, Grip.TwoHanded)]

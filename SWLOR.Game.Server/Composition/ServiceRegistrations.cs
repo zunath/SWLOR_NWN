@@ -317,9 +317,10 @@ namespace SWLOR.Game.Server.Composition
         {
             // Companions
             // The companion questions Character, Items, Creatures and Combat ask; the lookup takes no service.
-            services.AddSingleton<ICompanionLookup, CompanionLookup>();
+            services.AddSingleton<CompanionLookup>();
+            services.AddSingleton<ICompanionLookup>(provider => provider.GetRequiredService<CompanionLookup>());
             // The same instance, which the droid instruction rules register with at boot (they read the perks that take the lookup).
-            services.AddSingleton<IDroidInstructionsRegistry>(provider => (CompanionLookup)provider.GetRequiredService<ICompanionLookup>());
+            services.AddSingleton<IDroidInstructionsRegistry>(provider => provider.GetRequiredService<CompanionLookup>());
             // The head scale Character's login effects ask for; the adapter takes no service.
             services.AddSingleton<IHeadScaleAppearance, HeadScaleAppearance>();
             services.AddSingleton<IBeastMasteryService, BeastMasteryService>();

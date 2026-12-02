@@ -10,7 +10,7 @@ using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
-public class AbilityImpactShapeTests
+public class AbilityImpactShapeTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
 {
     private const uint Activator = 0x7F000101;
 

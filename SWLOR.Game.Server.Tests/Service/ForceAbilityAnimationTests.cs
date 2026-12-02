@@ -7,7 +7,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
-public class ForceAbilityAnimationTests
+public class ForceAbilityAnimationTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
 {
     private static readonly HashSet<string> ImpactAbilities = new()
     {

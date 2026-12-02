@@ -694,7 +694,7 @@ classification, for the same reason.
 
 ## Progress
 
-P5-12a: this guide (2026-12-02). P5-12b: the test groundwork, `StaticHelperSource` and 38 readers repointed (2026-12-02, "P5-12b as built" below). Next: P5-12d1, d2, f1 (lane A), then the rest of "Order".
+P5-12a: this guide (2026-12-02). P5-12b: the test groundwork, `StaticHelperSource` and 38 readers repointed (2026-12-02, "P5-12b as built" below). P5-12d2: five static helpers become services and `AIContext` takes its services (2026-12-02, "P5-12d2 as built" below). Next: P5-12d1, f1 (lane A), then the rest of "Order".
 
 ### P5-12b as built (2026-12-02)
 

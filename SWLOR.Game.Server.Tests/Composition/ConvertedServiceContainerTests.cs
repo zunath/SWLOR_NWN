@@ -190,8 +190,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IEquippedItemAppearance" })
             // The fits Character owns, which the appearance fit content answers.
             .Concat(new[] { "IAppearanceFits" })
-            // Where the droid instruction rules register with the companion lookup at boot: the lookup's own instance (it is built before the perks the rules read).
-            .Concat(new[] { "IDroidInstructionsRegistry" })
+            // Where the droid instruction rules register with the companion lookup at boot (it is built before the perks the rules read): the lookup's own instance, registered under its class so the alias does not depend on a cast of the lookup interface.
+            .Concat(new[] { "IDroidInstructionsRegistry", "CompanionLookup" })
             // The native hooks: the bodies of the native sinks that the domain owning the behavior holds, which the sink takes by
             // its constructor (NativeSinkRegistrations); they are no services of the game, so no GameServices property.
             .Concat(new[] { "IChatPortraitSpeakersHook", "IClientJsonUtf8GuardHook", "IPlayerCreationHook", "IProgFxCoatEffectHook", "IQuickbarFeatLoadingHook" })

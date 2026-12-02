@@ -165,6 +165,18 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The native weapon damage roll the engine's damage roll function is replaced with, a part of combat. The damage roll sink and the paired ranged shot call it.</summary>
         public static ICombatWeaponDamageRollService CombatWeaponDamageRoll => FacadeAccessor.Resolve<ICombatWeaponDamageRollService>();
 
+        /// <summary>The weapon's side of the native damage roll: its damage profile, scaling ability, delta cap, combat mode and Might bonuses, and the damage of one attack before the formula, a part of combat.</summary>
+        public static ICombatWeaponDamageStatsService CombatWeaponDamageStats => FacadeAccessor.Resolve<ICombatWeaponDamageStatsService>();
+
+        /// <summary>The damage a native weapon roll deals to a creature, a part of combat.</summary>
+        public static ICombatCreatureWeaponDamageService CombatCreatureWeaponDamage => FacadeAccessor.Resolve<ICombatCreatureWeaponDamageService>();
+
+        /// <summary>A native weapon hit landing on a creature: the defender's defense, the engine's immunity, resistance and reduction, Guard and the damage taken, a part of combat.</summary>
+        public static ICombatWeaponDamageMitigationService CombatWeaponDamageMitigation => FacadeAccessor.Resolve<ICombatWeaponDamageMitigationService>();
+
+        /// <summary>What a landed native weapon roll triggers: the ordinary-hit traits, the combat point, the on-hit effects and the damage-dealt event, a part of combat.</summary>
+        public static ICombatWeaponHitEffectsService CombatWeaponHitEffects => FacadeAccessor.Resolve<ICombatWeaponHitEffectsService>();
+
         /// <summary>What a critical hit sets off, and the riders of a non-critical ability, a part of combat.</summary>
         public static ICombatCriticalHitEffectsService CombatCriticalHitEffects => FacadeAccessor.Resolve<ICombatCriticalHitEffectsService>();
 

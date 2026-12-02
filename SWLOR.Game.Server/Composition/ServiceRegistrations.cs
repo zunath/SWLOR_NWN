@@ -235,6 +235,10 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatForceConversionStanceService, CombatForceConversionStanceService>();
             services.AddSingleton<ICombatWeaponDamageTargetService, CombatWeaponDamageTargetService>();
             services.AddSingleton<ICombatWeaponDamageRollService, CombatWeaponDamageRollService>();
+            services.AddSingleton<ICombatWeaponDamageStatsService, CombatWeaponDamageStatsService>();
+            services.AddSingleton<ICombatCreatureWeaponDamageService, CombatCreatureWeaponDamageService>();
+            services.AddSingleton<ICombatWeaponDamageMitigationService, CombatWeaponDamageMitigationService>();
+            services.AddSingleton<ICombatWeaponHitEffectsService, CombatWeaponHitEffectsService>();
             services.AddSingleton<ICombatCriticalHitEffectsService, CombatCriticalHitEffectsService>();
             services.AddSingleton<ICombatDefeatedEnemyEffectsService, CombatDefeatedEnemyEffectsService>();
             services.AddSingleton<ICombatHitEffectsService, CombatHitEffectsService>();

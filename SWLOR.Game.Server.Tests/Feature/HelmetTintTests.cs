@@ -35,6 +35,24 @@ public class HelmetTintTests
         Assert.That(HelmetModelRenderer.IsRenderedHead((ushort)head), Is.EqualTo(rendered));
     }
 
+    // Saved DM creatures from the 2026-11-19 production data: a default head saved after one or more spawns
+    // carries a whole power of the helmet scale (male human 1.05, female human 0.85).
+    [TestCase(1.05f, 1.05f, 1f)]
+    [TestCase(1.1025f, 1.05f, 1f)]
+    [TestCase(1.157625f, 1.05f, 1f)]
+    [TestCase(0.85f, 0.85f, 1f)]
+    [TestCase(0.7225f, 0.85f, 1f)]
+    [TestCase(1.2f, 1.2f, 1f)]
+    // A chosen head size saved while projected carries the helmet scale once.
+    [TestCase(1.008f, 1.05f, 0.96f)]
+    [TestCase(0.765f, 0.85f, 0.9f)]
+    // A helmet scale of 1 leaves nothing to remove.
+    [TestCase(1.1f, 1f, 1.1f)]
+    public void ASavedProjectedHeadRecoversTheCreaturesOwnHeadSize(float saved, float helmetScale, float expected)
+    {
+        Assert.That(HelmetModelRenderer.RecoverSavedHeadScale(saved, helmetScale), Is.EqualTo(expected).Within(0.0005f));
+    }
+
     [TestCase('m', "H", 1114, "pmh0_head1114")]
     [TestCase('f', "h", 1114, "pfh0_head1114")]
     [TestCase('m', "E", 1002, "pme0_head1002")]

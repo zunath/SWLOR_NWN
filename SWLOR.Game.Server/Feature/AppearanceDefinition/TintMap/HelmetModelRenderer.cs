@@ -131,8 +131,9 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             var appearance = nativeCreature.m_cAppearance;
             if (head == originalHead)
             {
-                Release(GetItemInSlot(InventorySlot.Head, creature));
-                RestoreHeadScale(creature);
+                var worn = GetItemInSlot(InventorySlot.Head, creature);
+                RestoreHeadScale(creature, worn);
+                Release(worn);
                 // Leave unsupported appearances entirely native. Restore only an appearance
                 // that we previously projected; this also honors the native hidden-item flag.
                 if (!IsRenderedHead(appearance.m_nHeadVariation))
@@ -144,7 +145,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             }
 
             // The native helmet slot scales the helmet per species and gender; a head does not.
-            ProjectHeadScale(creature);
+            ProjectHeadScale(creature, helmet.PaletteSource);
 
             // Full creature updates send the worn helmet from the inventory unless the item is
             // natively hidden, and the client never replays material rows onto that attachment.
@@ -173,20 +174,19 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
         /// </summary>
         public static float GetHeadScale(uint creature)
         {
-            if (BaseHeadScales.TryGetValue(creature, out var baseScale))
+            var baseScale = GetLocalFloat(creature, BaseHeadScaleVariable);
+            if (baseScale > 0f)
                 return baseScale;
 
-            var scale = GetObjectVisualTransform(creature, ObjectVisualTransform.Scale,
-                nScope: ObjectVisualTransformDataScopeType.CreatureHead);
-            return scale <= 0f ? 1f : scale;
+            return GetRenderedHeadScale(creature);
         }
 
         public static void SetHeadScale(uint creature, float scale)
         {
-            if (BaseHeadScales.ContainsKey(creature))
+            if (GetLocalFloat(creature, BaseHeadScaleVariable) > 0f && scale > 0f)
             {
-                BaseHeadScales[creature] = scale;
-                ProjectHeadScale(creature);
+                SetLocalFloat(creature, BaseHeadScaleVariable, scale);
+                ProjectHeadScale(creature, OBJECT_INVALID);
                 return;
             }
 
@@ -194,25 +194,34 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
                 nScope: ObjectVisualTransformDataScopeType.CreatureHead);
         }
 
-        // Creature head scales captured while a helmet renders through the head. Runtime only:
-        // a fresh login or spawn starts unprojected, so a persisted value is never compounded.
-        private static readonly Dictionary<uint, float> BaseHeadScales = new();
-        private const int BaseHeadScalePruneThreshold = 1024;
+        /// <summary>
+        /// The creature's own head scale while a helmet renders through its head. The head transform is saved
+        /// with the creature (character files, the DM Creature Manager, copies), so the base travels with it
+        /// as a local: a saved or copied creature would otherwise read its projected head as its own head size
+        /// and multiply it by the helmet scale again on every spawn, until the head is huge or tiny.
+        /// </summary>
+        private const string BaseHeadScaleVariable = "HELMET_RENDER_BASE_HEAD_SCALE";
 
-        private static void ProjectHeadScale(uint creature)
+        private static float GetRenderedHeadScale(uint creature)
         {
-            if (!BaseHeadScales.ContainsKey(creature))
-            {
-                if (BaseHeadScales.Count >= BaseHeadScalePruneThreshold)
-                {
-                    foreach (var stale in BaseHeadScales.Keys.Where(key => !GetIsObjectValid(key)).ToList())
-                        BaseHeadScales.Remove(stale);
-                }
+            var scale = GetObjectVisualTransform(creature, ObjectVisualTransform.Scale,
+                nScope: ObjectVisualTransformDataScopeType.CreatureHead);
+            return scale <= 0f ? 1f : scale;
+        }
 
-                BaseHeadScales[creature] = GetHeadScale(creature);
+        private static void ProjectHeadScale(uint creature, uint helmet)
+        {
+            var helmetScale = GetHelmetScale(creature);
+            var baseScale = GetLocalFloat(creature, BaseHeadScaleVariable);
+            if (baseScale <= 0f)
+            {
+                baseScale = GetRenderedHeadScale(creature);
+                if (GetLocalInt(helmet, RenderHeadHiddenVariable) != 0)
+                    baseScale = RecoverSavedHeadScale(baseScale, helmetScale);
+                SetLocalFloat(creature, BaseHeadScaleVariable, baseScale);
             }
 
-            var rendered = BaseHeadScales[creature] * GetHelmetScale(creature);
+            var rendered = baseScale * helmetScale;
             var current = GetObjectVisualTransform(creature, ObjectVisualTransform.Scale,
                 nScope: ObjectVisualTransformDataScopeType.CreatureHead);
             if (Math.Abs(current - rendered) > 0.0001f)
@@ -220,13 +229,41 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
                     nScope: ObjectVisualTransformDataScopeType.CreatureHead);
         }
 
-        private static void RestoreHeadScale(uint creature)
+        private static void RestoreHeadScale(uint creature, uint helmet)
         {
-            if (!BaseHeadScales.Remove(creature, out var baseScale))
-                return;
+            var baseScale = GetLocalFloat(creature, BaseHeadScaleVariable);
+            if (baseScale <= 0f)
+            {
+                if (GetLocalInt(helmet, RenderHeadHiddenVariable) == 0)
+                    return;
+                baseScale = RecoverSavedHeadScale(GetRenderedHeadScale(creature), GetHelmetScale(creature));
+            }
 
+            DeleteLocalFloat(creature, BaseHeadScaleVariable);
             SetObjectVisualTransform(creature, ObjectVisualTransform.Scale, baseScale,
                 nScope: ObjectVisualTransformDataScopeType.CreatureHead);
+        }
+
+        /// <summary>
+        /// The head size of a creature saved while its helmet rendered through the head, before the base head
+        /// size was saved with it (its helmet still carries the projection's hidden marker). The saved head
+        /// carries the helmet scale once per spawn and save since the helmet was put on; a whole power of the
+        /// helmet scale is a default head (every compounded DM creature in the 2026-11-19 production data but
+        /// two), and anything else is a chosen head size saved with one helmet scale on it.
+        /// </summary>
+        public static float RecoverSavedHeadScale(float savedScale, float helmetScale)
+        {
+            if (savedScale <= 0f || helmetScale <= 0f || Math.Abs(helmetScale - 1f) < 0.0001f)
+                return savedScale <= 0f ? 1f : savedScale;
+
+            var power = helmetScale;
+            for (var spawns = 1; spawns <= 16; spawns++, power *= helmetScale)
+            {
+                if (Math.Abs(savedScale / power - 1f) < 0.0005f)
+                    return 1f;
+            }
+
+            return savedScale / helmetScale;
         }
 
         /// <summary>appearance.2da HELMET_SCALE_M/F: the native helmet slot's per-species scale.</summary>

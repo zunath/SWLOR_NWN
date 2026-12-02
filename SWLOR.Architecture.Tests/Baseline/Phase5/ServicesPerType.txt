@@ -19,3 +19,4 @@ SWLOR.Game.Server.Feature.UsePerkFeat | 35
 SWLOR.Game.Server.Native.AttackRollCritical | 11
 SWLOR.Game.Server.Native.DamageRollCreature | 12
 SWLOR.Game.Server.Native.ResolveAttackRoll | 11
+SWLOR.Game.Server.NativeSinks.OnAIActionAttackObjectSink | 11

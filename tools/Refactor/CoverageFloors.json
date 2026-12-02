@@ -27,8 +27,8 @@
     "Enumeration": 100,
     "Extension": 25,
     "Feature": 67,
-    "Native": 27,
-    "NativeSinks": 7,
+    "Native": 25,
+    "NativeSinks": 15,
     "SWLOR.CLI": 44,
     "SWLOR.CombatSim": 94,
     "SWLOR.ContentInjection": 83,
@@ -57,6 +57,21 @@
       "pattern": "SWLOR.Game.Server/Domain/Combat/CombatPairedRangedShotService.cs",
       "area": "Engine-only code",
       "reason": "The companion pistol's shot (native attack data, the attack and damage roll hooks, the delayed damage effect on CGameEffect); the TwinPistol and PairedRangedConversion in-engine tests cover it. It moved here from Native in P5-16b6."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackMovementService.cs",
+      "area": "Engine-only code",
+      "reason": "The attack action's movement (native pathing and action queue calls on CNWSCreature, the line-of-attack checks and the leash cancel on a native action node) that only a running server reaches; the CombatPipeline, MeleeTechnique, SingleWeapon and TwinPistol in-engine tests cover it. It moved here from NativeSinks and Native in P5-16b7."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackRoundService.cs",
+      "area": "Engine-only code",
+      "reason": "The attack action's combat round and pending actions (CNWSCombatRound, equip and unequip runs, the pause timer) that only a running server reaches; the CombatPipeline, MeleeTechnique, AbilityAttackResume and WeaponRotationBalance in-engine tests cover it. It moved here from NativeSinks in P5-16b7."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackSwingService.cs",
+      "area": "Engine-only code",
+      "reason": "The attack action's swing (the delay calculation and CNWSCreature.ResolveAttack on a native combat round, through the dual-wield and paired ranged cycles); the CombatPipeline, SingleWeapon, DualWield, DoubleWeapon and TwinPistol in-engine tests cover it. It moved here from NativeSinks in P5-16b7."
     },
     {
       "pattern": "SWLOR.Game.Server/Domain/Social/ChatPortraitSpeakersHook.cs",

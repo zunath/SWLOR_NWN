@@ -309,10 +309,9 @@ Feature/ItemDefinition -> Platform/Composition | 34
 Feature/ItemDefinition -> Platform/Core | 8
 Feature/LootTableDefinition -> Platform/Core | 1
 
-# Platform -> Foundation (3 edges)
+# Platform -> Foundation (2 edges)
 Platform/Native -> Domain/Foundation | 55
 Platform/Native -> Feature/MigrationDefinition | 1
-Platform/Native -> Platform/Entity | 1
 
 # Quests -> Foundation (5 edges)
 Domain/Quests -> Domain/Foundation | 150

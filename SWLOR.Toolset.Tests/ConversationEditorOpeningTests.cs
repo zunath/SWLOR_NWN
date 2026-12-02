@@ -68,11 +68,11 @@ public sealed class ConversationEditorOpeningTests
                 Path.Combine(dialogDirectory, id + ".dlg.json")))
             .ToArray();
 
-        routes.Should().HaveCount(386);
+        routes.Should().HaveCount(424);
         routes.Should().NotContain(route => route.Kind == ConversationEditorRouteKind.Missing);
         routes.Should().OnlyContain(route => route.OpensEditor,
             "every authored conversation shown in Module Contents must open an editor");
-        routes.Count(route => route.Kind == ConversationEditorRouteKind.NuiGraph).Should().Be(384);
+        routes.Count(route => route.Kind == ConversationEditorRouteKind.NuiGraph).Should().Be(422);
         routes.Where(route => route.Kind == ConversationEditorRouteKind.LegacyException)
             .Select(route => Path.GetFileName(route.Path))
             .Should().BeEquivalentTo(new[] { "dmfi_universal.dlg.json", "x0_skill_ctrap.dlg.json" },

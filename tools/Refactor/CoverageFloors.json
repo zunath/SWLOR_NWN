@@ -22,13 +22,13 @@
     "Domain/Space": 20,
     "Domain/UI": 81,
     "Domain/World": 95,
-    "Engine-only code": 22,
+    "Engine-only code": 21,
     "Entity": 92,
     "Enumeration": 100,
     "Extension": 25,
     "Feature": 67,
-    "Native": 27,
-    "NativeSinks": 7,
+    "Native": 37,
+    "NativeSinks": 16,
     "SWLOR.CLI": 44,
     "SWLOR.CombatSim": 94,
     "SWLOR.ContentInjection": 83,
@@ -57,6 +57,76 @@
       "pattern": "SWLOR.Game.Server/Domain/Combat/CombatPairedRangedShotService.cs",
       "area": "Engine-only code",
       "reason": "The companion pistol's shot (native attack data, the attack and damage roll hooks, the delayed damage effect on CGameEffect); the TwinPistol and PairedRangedConversion in-engine tests cover it. It moved here from Native in P5-16b6."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackMovementService.cs",
+      "area": "Engine-only code",
+      "reason": "The attack action's movement (native pathing and action queue calls on CNWSCreature, the line-of-attack checks and the leash cancel on a native action node) that only a running server reaches; the CombatPipeline, MeleeTechnique, SingleWeapon and TwinPistol in-engine tests cover it. It moved here from NativeSinks and Native in P5-16b7."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackRoundService.cs",
+      "area": "Engine-only code",
+      "reason": "The attack action's combat round and pending actions (CNWSCombatRound, equip and unequip runs, the pause timer) that only a running server reaches; the CombatPipeline, MeleeTechnique, AbilityAttackResume and WeaponRotationBalance in-engine tests cover it. It moved here from NativeSinks in P5-16b7."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackSwingService.cs",
+      "area": "Engine-only code",
+      "reason": "The attack action's swing (the delay calculation and CNWSCreature.ResolveAttack on a native combat round, through the dual-wield and paired ranged cycles); the CombatPipeline, SingleWeapon, DualWield, DoubleWeapon and TwinPistol in-engine tests cover it. It moved here from NativeSinks in P5-16b7."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackRollService.cs",
+      "area": "Engine-only code",
+      "reason": "The native weapon attack roll the engine's roll function is replaced with (CNWSCreature, CNWSCombatRound and CNWSCombatAttackData reads and writes inside the script context); the CombatPipeline, MeleeTechnique, DualWield and TwinPistol in-engine tests cover it. It moved here from Native in P5-16b9."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatCreatureAttackRollService.cs",
+      "area": "Engine-only code",
+      "reason": "The roll of a native weapon attack against a creature (CNWSCreature and CNWSCombatAttackData reads and writes); the CombatPipeline, BossMinimumHitChance and TwinPistolAccuracy in-engine tests cover it. It moved here from Native in P5-16b9."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackAccuracyService.cs",
+      "area": "Engine-only code",
+      "reason": "The attacker's accuracy and modifiers of the native roll (CNWSCreature positions, action queue and script variables); the CombatPipeline, BossMinimumHitChance and TwinPistolAccuracy in-engine tests cover it. It moved here from Native in P5-16b9."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs",
+      "area": "Engine-only code",
+      "reason": "The defender's evasion, hit chance adjustments and deflection roll of the native roll (CNWSCreature reads, native feedback strings); the CombatPipeline and weapon ability in-engine tests cover it. It moved here from Native in P5-16b9."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackCriticalService.cs",
+      "area": "Engine-only code",
+      "reason": "The critical roll of a landed native weapon attack (CNWSCreatureStats and CNWSCombatAttackData writes, native immunity reads); the CombatPipeline in-engine tests cover it. It moved here from Native in P5-16b9."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackCriticalRateService.cs",
+      "area": "Engine-only code",
+      "reason": "The critical rate modifier and weapon skill rank of a native weapon attack (CNWSCreature and CNWSItem reads); the CombatPipeline in-engine tests cover it. It moved here from Native in P5-16b9."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackSettlementService.cs",
+      "area": "Engine-only code",
+      "reason": "What the result of a native weapon attack settles (CNWSCreature.ResolveDefensiveEffects, native attack data writes, the attack result branch); the CombatPipeline and weapon ability in-engine tests cover it. It moved here from Native in P5-16b9."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackFeedbackService.cs",
+      "area": "Engine-only code",
+      "reason": "The combat log of a native weapon attack (CNWSCreature.SendFeedbackString, CNWSCombatAttackData reads); the CombatPipeline in-engine tests cover it. It moved here from Native in P5-16b9."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatWeaponDamageRollService.cs",
+      "area": "Engine-only code",
+      "reason": "The native weapon damage roll the engine's damage roll function is replaced with (CNWSCreature, CNWSItem and CNWSCombatAttackData reads inside the script context); the CombatPipeline, SingleWeapon, BareHandedAttackSkill, DroidCombat and TwinPistol in-engine tests cover it. It moved here from Native in P5-16b10."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatWeaponDamageTargetService.cs",
+      "area": "Engine-only code",
+      "reason": "The damage of a native weapon swing against its target (CNWSObject, CNWSPlaceable, CNWSDoor and CNWSCombatAttackData reads and writes); the CombatPipeline, SingleWeapon, DroidCombat and PairedRangedConversion in-engine tests cover it, and the unit tests cover its non-creature adjustment. It moved here from Native in P5-16b10."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatForceConversionStanceService.cs",
+      "area": "Engine-only code",
+      "reason": "The Force conversion stance of a native weapon swing (CNWSCreature reads, the attacker's script variables); the CombatPipeline in-engine tests cover it, and the unit tests compile its text into a harness. It moved here from Native in P5-16b10."
     },
     {
       "pattern": "SWLOR.Game.Server/Domain/Social/ChatPortraitSpeakersHook.cs",

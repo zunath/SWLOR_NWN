@@ -92,10 +92,13 @@ public class CombatOffHandCycleServiceTests
 
         held.GetValue(sink).Should().BeSameAs(provider.GetRequiredService<ICombatOffHandCycleService>());
         typeof(OnAIActionAttackObjectSink).GetConstructors().Should().ContainSingle().Which.GetParameters()
-            .Select(parameter => parameter.ParameterType).Should().Equal(typeof(ICombatOffHandCycleService));
+            .Select(parameter => parameter.ParameterType).Should().Equal(
+                typeof(ICombatOffHandCycleService), typeof(ICombatAttackMovementService), typeof(ICombatAttackRoundService),
+                typeof(ICombatAttackSwingService));
         var source = File.ReadAllText(Path.Combine(FindServerFolder(), "NativeSinks", "OnAIActionAttackObjectSink.cs"));
         var constructor = CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<ConstructorDeclarationSyntax>().Single();
-        constructor.Body!.Statements.Should().ContainSingle().Which.ToString().Should().Be("_offHandCycle = offHandCycle;");
+        constructor.Body!.Statements.Select(statement => statement.ToString()).Should().Equal(
+            "_offHandCycle = offHandCycle;", "_movement = movement;", "_round = round;", "_swing = swing;");
     }
 
     [Test]

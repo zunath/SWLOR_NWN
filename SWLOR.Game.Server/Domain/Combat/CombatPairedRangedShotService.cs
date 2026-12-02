@@ -16,6 +16,8 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// </summary>
     public unsafe class CombatPairedRangedShotService : ICombatPairedRangedShotService
     {
+        private readonly ICombatAttackRollService _attackRoll;
+        private readonly ICombatWeaponDamageRollService _weaponDamageRoll;
         private readonly ILeadershipWeaponHitRecording _abilityAura;
         private readonly ILootService _loot;
         private readonly ICombatRecorderService _combatRecorder;
@@ -23,12 +25,16 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ITwinPistolMasteryService _twinPistolMastery;
 
         public CombatPairedRangedShotService(
+            ICombatAttackRollService attackRoll,
+            ICombatWeaponDamageRollService weaponDamageRoll,
             ILeadershipWeaponHitRecording abilityAura,
             ILootService loot,
             ICombatRecorderService combatRecorder,
             ICombatPointService combatPoint,
             ITwinPistolMasteryService twinPistolMastery)
         {
+            _attackRoll = attackRoll;
+            _weaponDamageRoll = weaponDamageRoll;
             _abilityAura = abilityAura;
             _loot = loot;
             _combatRecorder = combatRecorder;
@@ -56,7 +62,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 data.m_bCriticalThreat = 0;
                 data.m_nThreatRoll = 0;
                 for (var index = 0; index < 32; index++) data.m_nDamage[index] = 0;
-                ResolveAttackRoll.ResolveWeaponRoll((void*)creature.Pointer, (void*)target.Pointer);
+                _attackRoll.ResolveWeaponRoll((void*)creature.Pointer, (void*)target.Pointer);
                 var landed = ResolveAttackRoll.IsSuccessfulAttackResult(data.m_nAttackResult);
                 PairedRangedPresentation.OnCompanionLaunch(actor, target.m_idSelf, landed);
                 if (!landed) return;
@@ -64,7 +70,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var impactActions = new List<Action<int>>();
                 var convertedDamage = new List<Action>();
                 Func<int> resolveDamageTaken = null;
-                GetDamageRoll.ResolveWeaponDamage((void*)creature.m_pStats.Pointer, (void*)target.Pointer, 0,
+                _weaponDamageRoll.ResolveWeaponDamage((void*)creature.m_pStats.Pointer, (void*)target.Pointer, 0,
                     data.m_nAttackResult == 3 ? 1 : 0, convertedDamageScheduler: convertedDamage.Add,
                     weaponImpactScheduler: impactActions.Add,
                     damageTakenResolverCapture: resolution => resolveDamageTaken = resolution);

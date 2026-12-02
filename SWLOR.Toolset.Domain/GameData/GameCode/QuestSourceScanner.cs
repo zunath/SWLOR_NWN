@@ -163,6 +163,8 @@ namespace SWLOR.Toolset.Domain.GameData.GameCode
             foreach (Match match in ConstStringRegex.Matches(text))
                 constants[match.Groups["name"].Value] = match.Groups["value"].Value;
 
+            QualifiedConstantResolver.AddTo(text, constants);
+
             var creates = CreateCallRegex.Matches(text);
             for (var i = 0; i < creates.Count; i++)
             {

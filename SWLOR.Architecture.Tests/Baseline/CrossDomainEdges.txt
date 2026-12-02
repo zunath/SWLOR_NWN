@@ -399,16 +399,12 @@ Feature/ItemDefinition -> Feature/GuiDefinition | 2
 # Items -> World (1 edge)
 Feature/ItemDefinition -> Domain/World | 3
 
-# Platform -> Character (3 edges)
+# Platform -> Character (2 edges)
 Platform/Native -> Domain/Character | 22
-Platform/Native -> Feature/StatusEffectDefinition | 1
 Platform/Root -> Domain/Character | 1
 
 # Platform -> Combat (1 edge)
 Platform/Native -> Domain/Combat | 39
-
-# Platform -> Gameplay (1 edge)
-Platform/Native -> Feature.UsePerkFeat | 9
 
 # Platform -> Items (1 edge)
 Platform/Native -> Domain/Items | 2

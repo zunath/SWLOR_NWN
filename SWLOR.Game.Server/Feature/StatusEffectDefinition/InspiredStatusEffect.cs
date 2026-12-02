@@ -81,11 +81,6 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             _requiemUsed = !bankedAgain && previous._requiemUsed;
         }
 
-        void IInspiredStatusEffect.CarryStateFrom(IInspiredStatusEffect existing, bool bankedAgain)
-        {
-            CarryStateFrom((InspiredStatusEffect)existing, bankedAgain);
-        }
-
         /// <summary>The holder banked Inspired again, which gives them a fresh Requiem.</summary>
         public void ResetRequiem()
         {
@@ -178,6 +173,11 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             CombatResources.ApplyHealingReceivedEffects(creature, amount);
             ApplyEffectToObject(DurationType.Instant, EffectHeal(amount), creature);
             SendMessageToPC(creature, "A standing ovation lifts you, restoring your health.");
+        }
+
+        void IInspiredStatusEffect.CarryStateFrom(IInspiredStatusEffect existing, bool bankedAgain)
+        {
+            CarryStateFrom((InspiredStatusEffect)existing, bankedAgain);
         }
     }
 }

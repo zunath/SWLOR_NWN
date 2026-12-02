@@ -273,6 +273,31 @@ namespace SWLOR.Toolset.Domain.GameData.GameCode
 
         public bool IsKnown(string? key) => Find(key) != null;
 
+        /// <summary>
+        /// Builds a snippet definition only to read its metadata. A definition's constructor takes the game services its
+        /// condition and action lambdas call later, and the catalog never runs those lambdas, so every constructor
+        /// parameter receives null (or its default for a value type). A definition whose constructor does more than keep
+        /// its parameters fails here with the type named, and the catalog guard test reports it.
+        /// </summary>
+        public static ISnippetListDefinition CreateDefinition(Type type)
+        {
+            var constructor = type.GetConstructors().OrderBy(candidate => candidate.GetParameters().Length).FirstOrDefault()
+                ?? throw new InvalidOperationException($"{type.FullName} has no public constructor.");
+            var arguments = constructor.GetParameters()
+                .Select(parameter => parameter.ParameterType.IsValueType ? Activator.CreateInstance(parameter.ParameterType) : null)
+                .ToArray();
+            try
+            {
+                return (ISnippetListDefinition)constructor.Invoke(arguments);
+            }
+            catch (System.Reflection.TargetInvocationException exception) when (exception.InnerException != null)
+            {
+                throw new InvalidOperationException(
+                    $"{type.FullName} cannot be built without game services: {exception.InnerException.Message}",
+                    exception.InnerException);
+            }
+        }
+
         public static SnippetCatalog Build()
         {
             var byKey = new Dictionary<string, SnippetDescriptor>(StringComparer.Ordinal);
@@ -285,7 +310,7 @@ namespace SWLOR.Toolset.Domain.GameData.GameCode
 
             foreach (var type in definitionTypes)
             {
-                if (Activator.CreateInstance(type) is not ISnippetListDefinition definition)
+                if (CreateDefinition(type) is not ISnippetListDefinition definition)
                     continue;
 
                 foreach (var (key, detail) in definition.BuildSnippets())

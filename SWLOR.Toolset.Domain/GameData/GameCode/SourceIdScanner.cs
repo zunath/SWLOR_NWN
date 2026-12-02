@@ -107,6 +107,8 @@ namespace SWLOR.Toolset.Domain.GameData.GameCode
                 constants[constMatch.Groups["name"].Value] = constMatch.Groups["value"].Value;
             }
 
+            QualifiedConstantResolver.AddTo(text, constants);
+
             foreach (Match createMatch in CreateCallRegex.Matches(text))
             {
                 var literalGroup = createMatch.Groups["literal"];

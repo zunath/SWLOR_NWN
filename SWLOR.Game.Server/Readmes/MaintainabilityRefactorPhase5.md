@@ -289,6 +289,49 @@ Measured costs so far (status file): a conversion costs about 1-3 points of week
 Phase 5 needs roughly 120-400 points, which is two to four weeks of the weekly limit, and about five to eight weeks of
 calendar time with the serial chain and the 95% stop. P5-3 re-measures this.
 
+**P5-17f as built (smoke craft step, Toolset tests with full haks, hot reload prefixes).**
+
+- Smoke craft step. The cookpot no longer opens an item window with Start and Basic Synthesis buttons: the crafting revamp
+  (#2873) made every Agriculture recipe a Kitchen minigame (a window with a first-use how-to page, a Start Cooking page, then
+  a cooking page of action buttons). The recipe window's Craft Item button also moved from (456, 560) to (456, 465), so the
+  step failed at "the item window opens" on a base run (steps 1 to 5 passed, 6 failed, 7 to 9 skipped). The step now closes
+  the how-to page when it is up, drags the window's scrollbar to the bottom to reach Start Cooking, checks the components are
+  consumed, drags again, sets the heat to High and presses Sear until "Acquired Item: Mynock Meat Ball" shows (four Sears at
+  34 Doneness finish the 120). `CRAFT_START`, `CRAFT_BASIC_SYNTHESIS` and `CRAFT_WINDOW_CORNER` are gone; `KITCHEN_*`
+  constants replace them and `test_nwn_smoke_client.py` pins them on screen. No game code changed. Two head runs of the whole
+  scenario passed 9 of 9 steps each (1366 s and 1305 s) and agreed; both craft screenshots are kept.
+- Toolset tests. With a full haks checkout at the pin, `SWLOR.Toolset.Tests` ran 4,218 tests: 222 failed, 3,988 passed, 8
+  skipped (60 minutes). Two refactor regressions caused most of it, and both are fixed. (1) P5-13b (#3399) gave
+  `ConversationStateSnippetDefinition` constructor parameters while `SnippetCatalog.Build` still called
+  `Activator.CreateInstance`, so every conversation test failed in a static initializer (193 failures). `SnippetCatalog` now
+  builds each definition through `CreateDefinition`, which passes null for every constructor parameter (the catalog reads
+  metadata and never runs the lambdas that use the services), and `SnippetCatalogTests` builds every
+  `ISnippetListDefinition` type and requires its snippets in the catalog, so a later definition that cannot be built, or one
+  the scan misses, fails that one test. (2) P5-1f (#3403) moved the capstone quest ids to `CapstoneQuestIds`, so the source
+  scans no longer saw `const string X = CapstoneQuestIds.Y;`. `QualifiedConstantResolver` reads such `Holder.Value` constants
+  from the game assembly (also `BeastStableQuestIds`) for both scanners, and `EveryQuestIdHeldByAStaticIdClassIsAKnownQuestId`
+  guards it. It also cleared the two `cq_absdef` opening-reachability tests, `QuestIds_Contains_Known_Ids...` and
+  `EveryQuestReferencedByAConversationIsOneTheGameDeclares`. Test pins that module, hak or game data had moved past were
+  updated (Bank day/night cycle, hak count, the ashwing appearance, conversation route counts, adren_harness values, waypoint
+  placement counts, the first free TLK row, snippet counts, the removed cloak_064 atlas, the tint-mask source hash whose
+  decoded pixels are unchanged). After the fixes a full run gave 16 failures, 4,196 passed, 8 skipped (1 h 16 m): the same
+  15 tests (16 cases) fail on `origin/master` (e56baac1cc, haks 4e1d0dfac8) in a checkout of its own, so they are master
+  content defects and are not fixed here: 28 module files that do not round-trip byte-identically (the itp palettes, Esh and
+  viscara git files, `x0_skill_ctrap`) and the `EditLocality` case on `creaturepalcus`; 5 float literals; Esh region portrait
+  65535 and tile rules; 31 areas and 80 dialogs missing from the Module Contents arrangement (and the two location tests that
+  read it); `dancer_f_1` stray `APart_6_Col_2` and `_3`; `asc_twinpistol` descriptions; the missing `pmz0_footr102` model; and
+  `GuardingBondStance` without manifest provenance. The fast landing filter, which needs no full haks, is the classes that
+  read game code: `SnippetCatalogTests`, `GameCodeIndexTests`, `GameCodeCatalogTests`, `QuestSourceScannerTests`,
+  `ConversationAuthoringTests`, `ConversationCorpus`, `ConversationEditor`, `ConversationImporterTests`,
+  `DlgConversationMigratorTests`, `NuiConversationEditorViewRenderTests`, `Tests.ReachabilityTests`, `DoorBehaviorTests`,
+  `PlaceableBehaviorTests`, `WaypointBehaviorTests`, `ItemReferenceScannerTests`, `ItemObtainabilityIndexTests`,
+  `ValidationRuleTests` and `SwlorVarTablePolicyTests` (each as `FullyQualifiedName~<name>`, joined with `|`); it ran 378
+  tests in 94 seconds on the sparse submodule and passed. The full haks copies were deleted afterwards.
+- Hot reload engine prefixes. `HotReloadSpawns` and `HotReloadStatusEffectKeys` both used `SWLOR_HRS_`; the second now uses
+  `SWLOR_HRY_`, and `HotReloadEngineTestPrefixTests` fails when two engine test files declare the same `SWLOR_HR*_`
+  prefix. `scripts/run-hot-reload-check.sh --engine-filter HotReloadPlayers --reloads 2` passed at this head (14 of 14 engine
+  tests in each of three generations, every digest matched).
+
 ## Owner decisions (2026-11-14)
 
 The owner approved all seven as recommended:

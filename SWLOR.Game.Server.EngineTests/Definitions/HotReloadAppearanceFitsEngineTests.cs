@@ -31,7 +31,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// </summary>
     public sealed class HotReloadAppearanceFitsEngineTests
     {
-        private const string Prefix = "SWLOR_HRF_";
+        private const string Prefix = "SWLOR_HRG_";
         private const int ReloadsToVerify = 2;
         private const ObjectVisualTransformDataScopeType FitScope =
             (ObjectVisualTransformDataScopeType)ObjectVisualTransformDataScopeItemType.ItemPart2;

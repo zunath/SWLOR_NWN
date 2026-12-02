@@ -201,6 +201,61 @@ public class PerksWindowTests
         GetRequiredSkillLevelSortOrder(detail, 3).Should().Be(10);
     }
 
+    [TestCase(0, 0)]
+    [TestCase(1, 2)]
+    [TestCase(2, 5)]
+    [TestCase(3, 9)]
+    [TestCase(5, 9)] // Legacy rank above the current maximum refunds every current rank.
+    public void RefundAmount_SumsEveryOwnedRankPrice(int rank, int expectedRefund)
+    {
+        var detail = new PerkDetail();
+        detail.PerkLevels[1] = new PerkLevel { Price = 2 };
+        detail.PerkLevels[2] = new PerkLevel { Price = 3 };
+        detail.PerkLevels[3] = new PerkLevel { Price = 4 };
+
+        var refund = (int)typeof(PerkListBuilder)
+            .GetMethod("GetRefundAmount", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, new object[] { detail, rank })!;
+
+        refund.Should().Be(expectedRefund);
+    }
+
+    [Test]
+    public void RefundValue_IsShownInDetailsAndConfirmation()
+    {
+        var sources = ReadPerksSources(
+            FindRepositoryRoot(),
+            "ViewModel/PerksViewModel.cs",
+            "PerksWindow/PerkDetailText.cs",
+            "PerksWindow/PerkPurchaseService.cs");
+
+        sources.Should().Contain("Refund Value: {PerkListBuilder.GetRefundAmount(detail, rank)} SP");
+        sources.Should().Contain("{reclaimer} will reclaim {refundAmount} SP.");
+        sources.Should().Contain("var refundAmount = PerkListBuilder.GetRefundAmount(perkDetail, perkLevel);");
+        sources.Should().Contain("RefundText = PerkListBuilder.BuildRefundText(PerkListBuilder.GetRefundAmount(detail, rank));");
+        sources.Should().Contain("if (selectedPerk != promptedPerk || GetRefundAmount(host, dbPlayer, selectedPerk) != promptedRefundAmount)");
+        sources.Should().Contain("() => PerkPurchaseService.ReloadAndSelectPerk(this, modalPerk));");
+
+        var definition = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot().FullName,
+            "SWLOR.Game.Server",
+            "Feature",
+            "GuiDefinition",
+            "PerksDefinition.cs"));
+        definition.Should().Contain(".BindText(model => model.RefundText)");
+    }
+
+    [TestCase(0, "Refund")]
+    [TestCase(9, "Refund (9 SP)")]
+    public void RefundButtonText_ShowsTheAmount(int refundAmount, string expected)
+    {
+        var text = (string)typeof(PerkListBuilder)
+            .GetMethod("BuildRefundText", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, new object[] { refundAmount })!;
+
+        text.Should().Be(expected);
+    }
+
     [TestCase(3, 2, 2)] // Legacy Force Leap rank.
     [TestCase(4, 3, 3)] // Legacy Force Push rank.
     [TestCase(0, 3, 0)]

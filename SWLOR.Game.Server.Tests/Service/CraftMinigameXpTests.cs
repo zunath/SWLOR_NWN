@@ -68,10 +68,10 @@ public class CraftMinigameXpTests
         CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 41).Should().Be(LineRules.XpMultiplierLevels41Up);
         CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 52).Should().Be(LineRules.XpMultiplierLevels41Up);
 
-        // The Search board is not a recipe minigame either: its level is the scavenge site's, 1 to 5 (a level 0 site takes level 1's). It pays today's XP per attempt
-        // unless CraftSim shows the XP rate needs more, so its multipliers are at least 1.
+        // The Search board is not a recipe minigame either: its level is the scavenge site's, 1 to 5 (a level 0 site takes level 1's). At its 3 s pace a
+        // board makes more attempts in a visit's time than Quick Search, so CraftSim holds each attempt below today's XP.
         foreach (var level in new[] { 0, 1, 2, 3, 4, 5 })
-            CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, level).Should().Be(SearchRules.XpMultiplierForLevel(level)).And.BeGreaterThanOrEqualTo(1.0, $"Search site level {level}");
+            CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, level).Should().Be(SearchRules.XpMultiplierForLevel(level)).And.BeInRange(0.05, 1.0, $"Search site level {level}");
     }
 
     [Test]

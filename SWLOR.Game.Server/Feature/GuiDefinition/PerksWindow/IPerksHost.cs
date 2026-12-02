@@ -34,6 +34,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
         string WindowTitle { get; set; }
         string ResetNextAvailable { get; set; }
         bool IsRefundEnabled { get; set; }
+        string RefundText { get; set; }
         bool HasBeast { get; set; }
         bool IsForceAffinityVisible { get; set; }
         string ForceAffinityHeading { get; set; }

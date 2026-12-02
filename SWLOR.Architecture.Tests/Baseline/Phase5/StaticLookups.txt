@@ -93,6 +93,7 @@ SWLOR.Game.Server.EngineTests/Definitions/DroidStatusImmunityEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/DroidWeaponPairEngineTests.cs | 3
 SWLOR.Game.Server.EngineTests/Definitions/DualWieldEngineTests.cs | 73
 SWLOR.Game.Server.EngineTests/Definitions/EmbattledRefreshEngineTests.cs | 14
+SWLOR.Game.Server.EngineTests/Definitions/EpicenterSunderEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/EquipmentRecordReconciliationEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/EquippedItemAppearanceEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/EshanOrbitMigrationEngineTests.cs | 8
@@ -926,7 +927,7 @@ SWLOR.Game.Server/Feature/PersistentMapPin.cs | 10
 SWLOR.Game.Server/Feature/PersistentMapProgression.cs | 6
 SWLOR.Game.Server/Feature/PistolAnimationRemap.cs | 6
 SWLOR.Game.Server/Feature/PlayerAccountRecord.cs | 3
-SWLOR.Game.Server/Feature/PlayerInitialization.cs | 19
+SWLOR.Game.Server/Feature/PlayerInitialization.cs | 21
 SWLOR.Game.Server/Feature/PlayerRest.cs | 4
 SWLOR.Game.Server/Feature/PlayerStatusWindow.cs | 25
 SWLOR.Game.Server/Feature/PowerGlovePairLifecycle.cs | 49

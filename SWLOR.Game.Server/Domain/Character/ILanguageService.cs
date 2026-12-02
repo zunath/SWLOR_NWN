@@ -30,6 +30,10 @@ namespace SWLOR.Game.Server.Domain.Character
         /// </summary>
         void Master(Player dbPlayer, SkillType language);
 
+        /// <summary>Raises a language to its maximum rank when it is below it.</summary>
+        /// <returns>True when the language was raised and the record needs saving.</returns>
+        bool EnsureMastered(Player dbPlayer, SkillType language);
+
         /// <summary>Retrieves the languages a player has not yet mastered, in display order.</summary>
         List<SkillType> GetUnmasteredLanguages(Player dbPlayer);
 

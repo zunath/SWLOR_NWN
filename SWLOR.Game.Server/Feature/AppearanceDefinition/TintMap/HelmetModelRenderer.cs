@@ -70,9 +70,34 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             if (GetLocalInt(helmet, RenderHeadHiddenVariable) == 0)
                 return;
             PreserveSavedHeadScale(helmet);
+            ClearProjectionMarker(helmet);
+        }
+
+        /// <summary>
+        /// A helmet being equipped is not rendering through anyone's head, so a projection marker it carries
+        /// (an item saved while worn, then moved) says nothing about its new wearer's head. Clear it without
+        /// recovering, or the new wearer's own head size would be treated as a compounded save.
+        /// </summary>
+        public static void ClearStaleProjectionMarker(uint helmet) => ClearProjectionMarker(helmet);
+
+        private static void ClearProjectionMarker(uint helmet)
+        {
+            if (GetLocalInt(helmet, RenderHeadHiddenVariable) == 0)
+                return;
             DeleteLocalInt(helmet, RenderHeadHiddenVariable);
             SetHiddenWhenEquipped(helmet, false);
         }
+
+        /// <summary>
+        /// Whether the creature is still in the state a pre-fix save left it in: its worn helmet carries the
+        /// projection marker but the creature has no stored base head size, so its head transform carries the
+        /// helmet scale at least once. This is the only state in which the head transform is recovered rather
+        /// than trusted. Every writer leaves it: projecting stores the base, restoring clears the marker in the
+        /// same step, and an authoritative head size (player data, the editor, /headscale) becomes the base.
+        /// </summary>
+        private static bool HasSavedProjection(uint creature) =>
+            GetLocalFloat(creature, BaseHeadScaleVariable) <= 0f &&
+            GetLocalInt(GetItemInSlot(InventorySlot.Head, creature), RenderHeadHiddenVariable) != 0;
 
         /// <summary>
         /// The helmet's projection marker is the only sign that its wearer was saved before the base
@@ -152,8 +177,10 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             if (head == originalHead)
             {
                 var worn = GetItemInSlot(InventorySlot.Head, creature);
+                // Restore first (it recovers a pre-fix save from the marker), then clear the marker
+                // without recovering again: the restored head is the creature's own size.
                 RestoreHeadScale(creature, worn);
-                Release(worn);
+                ClearProjectionMarker(worn);
                 // Leave unsupported appearances entirely native. Restore only an appearance
                 // that we previously projected; this also honors the native hidden-item flag.
                 if (!IsRenderedHead(appearance.m_nHeadVariation))
@@ -197,13 +224,20 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             var baseScale = GetLocalFloat(creature, BaseHeadScaleVariable);
             if (baseScale > 0f)
                 return baseScale;
+            if (HasSavedProjection(creature))
+                return RecoverSavedHeadScale(creature);
 
             return GetRenderedHeadScale(creature);
         }
 
+        /// <summary>
+        /// Sets the creature's own head size. The value is authoritative (player data, the editor,
+        /// /headscale): while the helmet renders through the head, including a pre-fix save whose
+        /// first refresh has not run yet, it becomes the projection base and is never recovered.
+        /// </summary>
         public static void SetHeadScale(uint creature, float scale)
         {
-            if (GetLocalFloat(creature, BaseHeadScaleVariable) > 0f && scale > 0f)
+            if (scale > 0f && (GetLocalFloat(creature, BaseHeadScaleVariable) > 0f || HasSavedProjection(creature)))
             {
                 SetLocalFloat(creature, BaseHeadScaleVariable, scale);
                 ProjectHeadScale(creature, OBJECT_INVALID);

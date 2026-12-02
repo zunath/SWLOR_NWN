@@ -29,13 +29,13 @@ SWLOR.Game.Server.Domain.Character.OOCDetectionModel | 1
 SWLOR.Game.Server.Domain.Character.OOCMessageScorer | 1
 SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier | 6
 SWLOR.Game.Server.Domain.Combat.RecastTimestamp | 1
+SWLOR.Game.Server.Domain.Companions.ArmorPartAppearance | 1
 SWLOR.Game.Server.Domain.Foundation.ActiveAbilityAnimationCatalog | 1
 SWLOR.Game.Server.Domain.Foundation.ColorToken | 1
 SWLOR.Game.Server.Domain.Gameplay.ServerRestart | 1
+SWLOR.Game.Server.Domain.Items.ArmorAppearanceCatalog | 2
 SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile | 8
 SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbilityProfile | 1
-SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.ArmorAppearanceCatalog | 2
-SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.ArmorPartAppearance | 1
 SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.HornFit | 1
 SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveCostumeFit | 1
 SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveGripFits | 2

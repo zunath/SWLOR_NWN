@@ -429,6 +429,8 @@ public class ShuttleServiceTests
         var tax = (int)(0.1f * fare);
 
         Service.TryPurchaseTicket(_passenger.Id, Origin, Destination, string.Empty, 0.1f).Should().BeTrue();
+        // The player pays their own fare: the charge is an action assigned to the passenger.
+        _bench.RunAssigned(_passenger.Id);
 
         var take = _bench.Engine.CallsTo("TakeGoldFromCreature").Should().ContainSingle().Subject;
         take.Arguments.Should().Equal(fare + tax, _passenger.Id, true);

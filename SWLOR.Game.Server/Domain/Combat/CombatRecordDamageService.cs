@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
-using SWLOR.Game.Server.Native;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Domain.Combat
@@ -472,10 +471,10 @@ namespace SWLOR.Game.Server.Domain.Combat
         // Each wrapper's body is the call the static class made; a test answers it by overriding the method.
 
         protected virtual int GetHitPointsExcludingTemporary(uint creature) =>
-            CombatRecorderEffectHooks.GetHitPointsExcludingTemporary(creature);
+            CombatRecordHitPointReads.GetHitPointsExcludingTemporary(creature);
 
         protected virtual CombatRecordTemporaryHitPointPool[] CaptureTemporaryHitPointPools(uint creature) =>
-            CombatRecorderEffectHooks.CaptureTemporaryHitPointPools(creature);
+            CombatRecordHitPointReads.CaptureTemporaryHitPointPools(creature);
 
         #endregion
     }

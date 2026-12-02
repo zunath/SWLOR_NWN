@@ -98,4 +98,24 @@ public class TintMapApplyServiceTests
 
         _world.Engine.CallsTo("ResetMaterialShaderUniforms").Should().BeEmpty();
     }
+
+    [Test]
+    public void ApplyCurrentColors_ForAnObjectThatIsGoneWritesNothing()
+    {
+        _service.ApplyCurrentColors(999);
+
+        _world.UniformWrites().Should().BeEmpty();
+        _world.Engine.CallsTo("ResetMaterialShaderUniforms").Should().BeEmpty();
+    }
+
+    [Test]
+    public void ApplyRobeModel_KeepsTheBodyAndReportsNoRobeRgbWhenNoRobeIsSelected()
+    {
+        var apply = typeof(TintMapApplyService).GetMethod("ApplyRobeModel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+
+        var rendersRobeRgb = (bool)apply.Invoke(null, new object[] { Creature, new List<TintMapMaterialSelection>() })!;
+
+        rendersRobeRgb.Should().BeFalse();
+        _world.Engine.CallsTo("SetPhenoType").Should().BeEmpty();
+    }
 }

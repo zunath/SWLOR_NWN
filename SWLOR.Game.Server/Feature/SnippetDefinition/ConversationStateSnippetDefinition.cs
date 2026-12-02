@@ -173,9 +173,20 @@ namespace SWLOR.Game.Server.Feature.SnippetDefinition
                 {
                     if (!TryReadAmount("action-take-player-credits", args, out var amount) || GetGold(player) < amount)
                         return false;
-                    TakeGoldFromCreature(amount, player, true);
+                    TakePlayerCredits(player, amount);
                     return true;
                 });
+        }
+
+        /// <summary>
+        /// Takes credits from the player. Snippets run from the NUI conversation window, where OBJECT_SELF is the
+        /// module, and TakeGoldFromCreature takes nothing when the module runs it, so the player pays.
+        /// </summary>
+        /// <param name="player">The player paying.</param>
+        /// <param name="amount">The number of credits to take.</param>
+        private static void TakePlayerCredits(uint player, int amount)
+        {
+            AssignCommand(player, () => TakeGoldFromCreature(amount, player, true));
         }
 
         private void HealPlayerAction()
@@ -195,7 +206,7 @@ namespace SWLOR.Game.Server.Feature.SnippetDefinition
                     if (GetGold(player) < cost)
                         return false;
                     if (cost > 0)
-                        TakeGoldFromCreature(cost, player, true);
+                        TakePlayerCredits(player, cost);
                     ApplyEffectToObject(DurationType.Instant, EffectHeal(GetMaxHitPoints(player)), player);
                     return true;
                 });

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.Species;
 using SWLOR.NWN.API.NWScript.Enum;

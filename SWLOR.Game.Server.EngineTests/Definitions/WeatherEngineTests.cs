@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Domain.World;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Feature;
+using SWLOR.Game.Server.Domain.Administration;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using Precipitation = SWLOR.NWN.API.NWScript.Enum.Weather;

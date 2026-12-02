@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 
 namespace SWLOR.Game.Server.Tests.Feature;

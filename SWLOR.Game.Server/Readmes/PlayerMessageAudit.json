@@ -77,6 +77,48 @@
     "Call": "SendMessageToPC(player, ColorToken.Green($\"You learned the technique: {detail.Name}!\"))"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 76,
+    "Member": "GrantRPXPViaDMCommand",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(dm, \"The vanilla DM Take XP command is disabled. This command should not be used in SWLOR.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 87,
+    "Member": "GrantRPXPViaDMCommand",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(target, $\"A DM has awarded you with {amount} roleplay XP.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 88,
+    "Member": "GrantRPXPViaDMCommand",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(dm, $\"You award {GetName(target)} with {amount} roleplay XP.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 93,
+    "Member": "GrantRPXPViaDMCommand",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(dm, \"Only players may be targeted with this command.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 101,
+    "Member": "DisableGiveLevel",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(dm, \"The vanilla DM Give/Take Level command is disabled. Use /giverpxp <amount> instead to give RP XP.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
+    "Line": 109,
+    "Member": "DisableTeleportAll",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(dm, \"The Teleport All command is permanently disabled and cannot be used.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Administration/DMPresenceService.cs",
     "Line": 152,
     "Member": "JumpToFirstLanding",
@@ -575,21 +617,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 217,
+    "Line": 219,
     "Member": "EnsurePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"The Power Glove could not equip both hands. Free inventory or bag space and try again.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 251,
+    "Line": 253,
     "Member": "RemovePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory or bag space before removing the Power Glove.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 274,
+    "Line": 276,
     "Member": "RestorePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory or bag space before equipping the Power Glove.\"))"
@@ -652,14 +694,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs",
-    "Line": 161,
+    "Line": 163,
     "Member": "EnsurePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(ex.Message))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs",
-    "Line": 237,
+    "Line": 239,
     "Member": "RemovePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory space or make room in a carried bag before unequipping Twin Pistols.\"))"
@@ -932,7 +974,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Creatures/AIActionService.cs",
-    "Line": 286,
+    "Line": 289,
     "Member": "ExecuteAction",
     "Delivery": "Retained",
     "Call": "SpeakString(action.Text)"
@@ -1198,7 +1240,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Items/LightsaberWorkbenchService.cs",
-    "Line": 275,
+    "Line": 301,
     "Member": "UseLightsaberWorkbench",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(error, player, false)"
@@ -1254,7 +1296,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Items/WardrobeService.cs",
-    "Line": 80,
+    "Line": 81,
     "Member": "ExpandSlotLimit",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Your wardrobe now holds {limit} outfits.\")"
@@ -2584,7 +2626,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/ShuttleTicketService.cs",
-    "Line": 149,
+    "Line": 151,
     "Member": "RefundTicket",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Your shuttle ticket has been refunded for {ride.FarePaid} credits. Taxes are non-refundable.\")"
@@ -3949,52 +3991,10 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/TaxiTerminalDialog.cs",
-    "Line": 112,
+    "Line": 115,
     "Member": "MainPageInit",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This location has not been registered yet.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 76,
-    "Member": "GrantRPXPViaDMCommand",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(dm, \"The vanilla DM Take XP command is disabled. This command should not be used in SWLOR.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 87,
-    "Member": "GrantRPXPViaDMCommand",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(target, $\"A DM has awarded you with {amount} roleplay XP.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 88,
-    "Member": "GrantRPXPViaDMCommand",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(dm, $\"You award {GetName(target)} with {amount} roleplay XP.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 93,
-    "Member": "GrantRPXPViaDMCommand",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(dm, \"Only players may be targeted with this command.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 101,
-    "Member": "DisableGiveLevel",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(dm, \"The vanilla DM Give/Take Level command is disabled. Use /giverpxp <amount> instead to give RP XP.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DMActions.cs",
-    "Line": 109,
-    "Member": "DisableTeleportAll",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(dm, \"The Teleport All command is permanently disabled and cannot be used.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/EchaniTempleMonks.cs",
@@ -4887,56 +4887,56 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs",
-    "Line": 300,
+    "Line": 322,
     "Member": "IsValidEnhancement",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Item must be in your inventory.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs",
-    "Line": 325,
+    "Line": 347,
     "Member": "IsValidEnhancement",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Item must be a weapon enhancement.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs",
-    "Line": 331,
+    "Line": 353,
     "Member": "IsValidEnhancement",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"That enhancement is too advanced for this workbench.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs",
-    "Line": 396,
+    "Line": 418,
     "Member": "SelectEnhancement",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"That item is already selected. Choose a separate enhancement.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs",
-    "Line": 436,
+    "Line": 458,
     "Member": "OnClickSubmissionToken",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Item must be in your inventory.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs",
-    "Line": 442,
+    "Line": 464,
     "Member": "OnClickSubmissionToken",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Item must be a Weapon Submission Token.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs",
-    "Line": 549,
+    "Line": 572,
     "Member": "ConstructSaber",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(Player, $\"You spend a Kyber Token constructing your {GetName(item)}. Total Kyber Tokens: {Currency.GetCurrency(Player, CurrencyType.KyberToken)}\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs",
-    "Line": 553,
+    "Line": 576,
     "Member": "ConstructSaber",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"You have constructed your {GetName(item)}!\", Player, false)"
@@ -5727,7 +5727,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/ItemDefinition/FaultlineCapacitorItemDefinition.cs",
-    "Line": 34,
+    "Line": 35,
     "Member": "BuildItems",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"The faultline capacitor overcharges your reserves.\")"
@@ -6182,7 +6182,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.cs",
-    "Line": 214,
+    "Line": 225,
     "Member": "NotifyPlayerAction",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, args[0])"
@@ -6546,42 +6546,42 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 358,
+    "Line": 360,
     "Member": "UseFeat",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 429,
+    "Line": 431,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                            activator,\n                            receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} queues {ability.Name} for the next attack.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 448,
+    "Line": 450,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {PlayerName.GetDisplayName(receiver, target)}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 455,
+    "Line": 457,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 1129,
+    "Line": 1131,
     "Member": "DequeueWeaponAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                    target,\n                    receiver => $\"{PlayerName.GetDisplayName(receiver, target)} no longer has weapon ability {abilityDetail.Name} readied.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 1133,
+    "Line": 1135,
     "Member": "DequeueWeaponAbility",
     "Delivery": "Testing only",
     "Call": "PlayerFeedback.SendDiagnosticToPlayer(target, $\"Your weapon ability {abilityDetail.Name} is no longer queued.\")"

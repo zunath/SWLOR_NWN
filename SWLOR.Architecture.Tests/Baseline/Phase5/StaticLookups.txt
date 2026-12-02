@@ -67,6 +67,7 @@ SWLOR.Game.Server.EngineTests/Definitions/CombatLoadEngineTests.cs | 15
 SWLOR.Game.Server.EngineTests/Definitions/CombatObjectiveEngineTests.cs | 11
 SWLOR.Game.Server.EngineTests/Definitions/CombatPerkRegressionEngineTests.cs | 192
 SWLOR.Game.Server.EngineTests/Definitions/CombatRecorderEngineTests.cs | 127
+SWLOR.Game.Server.EngineTests/Definitions/ConversationCreditChargeEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/CooldownFeedbackEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/CraftCollisionEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/CraftDeliveryEngineTests.cs | 10
@@ -100,7 +101,7 @@ SWLOR.Game.Server.EngineTests/Definitions/ExtraHotbarSetupEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/FinalLineEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/ForceConvergenceEngineTests.cs | 10
 SWLOR.Game.Server.EngineTests/Definitions/ForceEspionageEngineTests.cs | 44
-SWLOR.Game.Server.EngineTests/Definitions/ForceLeapEngineTests.cs | 3
+SWLOR.Game.Server.EngineTests/Definitions/ForceLeapEngineTests.cs | 6
 SWLOR.Game.Server.EngineTests/Definitions/FoundryLootStatRevisionEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/GhostProtocolStealthEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/HeadgearOutfitMigrationEngineTests.cs | 10
@@ -111,6 +112,7 @@ SWLOR.Game.Server.EngineTests/Definitions/HitPointCostAbilityEngineTests.cs | 13
 SWLOR.Game.Server.EngineTests/Definitions/HitPointLimitEngineTests.cs | 16
 SWLOR.Game.Server.EngineTests/Definitions/HoloComHologramEngineTests.cs | 23
 SWLOR.Game.Server.EngineTests/Definitions/HostileAbilityDelayEngineTests.cs | 24
+SWLOR.Game.Server.EngineTests/Definitions/HotReloadItemAppearanceEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadMimicryWitnessEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadPlayersEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadSpawnsEngineTests.cs | 5
@@ -183,6 +185,8 @@ SWLOR.Game.Server.EngineTests/Definitions/QuestCollectorEngineTests.cs | 58
 SWLOR.Game.Server.EngineTests/Definitions/QuestContractEscrowEngineTests.cs | 63
 SWLOR.Game.Server.EngineTests/Definitions/QuestContractQuantityEngineTests.cs | 18
 SWLOR.Game.Server.EngineTests/Definitions/QuickCastEngineTests.cs | 43
+SWLOR.Game.Server.EngineTests/Definitions/RandomSpawnLocationEngineTests.cs | 7
+SWLOR.Game.Server.EngineTests/Definitions/RandomWalkCoverageEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/RareEliteWeaponEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/RareLootStatRevisionEngineTests.cs | 3
 SWLOR.Game.Server.EngineTests/Definitions/RepeatedTargetDamageEngineTests.cs | 8
@@ -201,6 +205,7 @@ SWLOR.Game.Server.EngineTests/Definitions/ShipLaunchEngineTests.cs | 62
 SWLOR.Game.Server.EngineTests/Definitions/ShipManagementAccessEngineTests.cs | 51
 SWLOR.Game.Server.EngineTests/Definitions/ShipModuleExamineEngineTests.cs | 2
 SWLOR.Game.Server.EngineTests/Definitions/ShipSupportCombatPointEngineTests.cs | 34
+SWLOR.Game.Server.EngineTests/Definitions/ShuttleTicketChargeEngineTests.cs | 6
 SWLOR.Game.Server.EngineTests/Definitions/ShuttleTicketEngineTests.cs | 29
 SWLOR.Game.Server.EngineTests/Definitions/SingleWeaponEngineTests.cs | 13
 SWLOR.Game.Server.EngineTests/Definitions/SlamActivationEngineTests.cs | 30
@@ -210,6 +215,7 @@ SWLOR.Game.Server.EngineTests/Definitions/SpaceModuleRangeEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/SpaceNPCShipLeashEngineTests.cs | 11
 SWLOR.Game.Server.EngineTests/Definitions/SpaceNPCShipRangeEngineTests.cs | 10
 SWLOR.Game.Server.EngineTests/Definitions/SpaceRecastEngineTests.cs | 46
+SWLOR.Game.Server.EngineTests/Definitions/SpawnReachabilityEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/StaminaRecoveryEngineTests.cs | 48
 SWLOR.Game.Server.EngineTests/Definitions/StancePersistenceEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/StationReturnInventorySpaceEngineTests.cs | 10
@@ -247,7 +253,6 @@ SWLOR.Game.Server.EngineTests/Definitions/TwinPistolPvpBalanceEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/UnarmedMasteryEngineTests.cs | 67
 SWLOR.Game.Server.EngineTests/Definitions/UnnervingRoarEngineTests.cs | 11
 SWLOR.Game.Server.EngineTests/Definitions/VelesSewerEngineTests.cs | 3
-SWLOR.Game.Server.EngineTests/Definitions/VelesSewersSpawnReachabilityEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/ViewModelBindingTranscriptEngineTests.cs | 23
 SWLOR.Game.Server.EngineTests/Definitions/VitalityHitPointsEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/WalkModeEngineTests.cs | 26
@@ -348,7 +353,7 @@ SWLOR.Game.Server.Tests/Feature/ImmobilizedStatusEffectTests.cs | 2
 SWLOR.Game.Server.Tests/Feature/IncubationFieldNoteTests.cs | 10
 SWLOR.Game.Server.Tests/Feature/ItemAppearanceCatalogTests.cs | 2
 SWLOR.Game.Server.Tests/Feature/KeyItemsWindowTests.cs | 4
-SWLOR.Game.Server.Tests/Feature/LightsaberWorkbenchTests.cs | 21
+SWLOR.Game.Server.Tests/Feature/LightsaberWorkbenchTests.cs | 28
 SWLOR.Game.Server.Tests/Feature/MeleeTechniqueTests.cs | 5
 SWLOR.Game.Server.Tests/Feature/NPCAbilityDefinitionTests.cs | 2
 SWLOR.Game.Server.Tests/Feature/NPCCombatBudgetTests.cs | 11
@@ -465,6 +470,7 @@ SWLOR.Game.Server/Domain/Abilities/AbilityRequirementItem.cs | 4
 SWLOR.Game.Server/Domain/Abilities/AbilityRequirementStamina.cs | 18
 SWLOR.Game.Server/Domain/Abilities/AnimationPreviewCatalog.cs | 6
 SWLOR.Game.Server/Domain/Abilities/CombatAreaPulses.cs | 2
+SWLOR.Game.Server/Domain/Administration/DMActions.cs | 4
 SWLOR.Game.Server/Domain/Character/AbilityDetail.cs | 1
 SWLOR.Game.Server/Domain/Character/CreatureStatusEffect.cs | 4
 SWLOR.Game.Server/Domain/Character/EquipmentStatTotals.cs | 4
@@ -476,13 +482,16 @@ SWLOR.Game.Server/Domain/Character/PerkRequirementMustHavePerk.cs | 6
 SWLOR.Game.Server/Domain/Character/PerkRequirementQuest.cs | 4
 SWLOR.Game.Server/Domain/Character/PerkRequirementSkill.cs | 3
 SWLOR.Game.Server/Domain/Character/PerkRequirementUnlock.cs | 2
+SWLOR.Game.Server/Domain/Character/PlayerTemporaryEffects.cs | 6
 SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs | 2
 SWLOR.Game.Server/Domain/Character/StatusEffectBase.cs | 11
 SWLOR.Game.Server/Domain/Character/StatusEffectSelectors.cs | 2
+SWLOR.Game.Server/Domain/Character/TemporaryHitPointEffects.cs | 15
 SWLOR.Game.Server/Domain/Combat/AbilityEffectScaling.cs | 10
 SWLOR.Game.Server/Domain/Combat/AbilityTargeting.cs | 3
 SWLOR.Game.Server/Domain/Combat/CombatRecordAbilityCostScope.cs | 2
 SWLOR.Game.Server/Domain/Combat/LeadershipCommandScaling.cs | 4
+SWLOR.Game.Server/Domain/Combat/LightsaberAudio.cs | 3
 SWLOR.Game.Server/Domain/Combat/ReviveRules.cs | 13
 SWLOR.Game.Server/Domain/Combat/WeaponAttackTiming.cs | 13
 SWLOR.Game.Server/Domain/Combat/WeaponDamage.cs | 10
@@ -492,6 +501,7 @@ SWLOR.Game.Server/Domain/Companions/BeastCombatStatCalculator.cs | 5
 SWLOR.Game.Server/Domain/Companions/BeastResistanceCalculator.cs | 8
 SWLOR.Game.Server/Domain/Companions/BeastStableCapacity.cs | 3
 SWLOR.Game.Server/Domain/Companions/DroidInstructions.cs | 5
+SWLOR.Game.Server/Domain/Companions/EquippedItemAppearance.cs | 5
 SWLOR.Game.Server/Domain/Companions/HelmetModelRenderer.cs | 9
 SWLOR.Game.Server/Domain/Companions/MutationRequirementDayOfWeek.cs | 2
 SWLOR.Game.Server/Domain/Companions/NeckModelRenderer.cs | 6
@@ -716,7 +726,6 @@ SWLOR.Game.Server/Feature/AbilityDefinition/NPC/UnnervingRoarAbilityDefinition.c
 SWLOR.Game.Server/Feature/AbilityDefinition/Performance/DanceAbilityDefinition.cs | 1
 SWLOR.Game.Server/Feature/AbilityDefinition/Performance/PlayInstrumentAbilityDefinition.cs | 1
 SWLOR.Game.Server/Feature/AbilityDefinition/Spear/SpearActiveAbilityDefinitionBase.cs | 2
-SWLOR.Game.Server/Feature/AbilityDefinition/TemporaryHitPointEffects.cs | 15
 SWLOR.Game.Server/Feature/AbilityDefinition/TwinPistol/TwinPistolAbilityDefinitionBase.cs | 5
 SWLOR.Game.Server/Feature/AbilityDefinition/Unarmed/UnarmedAbilityDefinitionBase.cs | 6
 SWLOR.Game.Server/Feature/AbilityDefinition/Vibroblade/BloodFrenzyAbilityDefinition.cs | 2
@@ -729,7 +738,6 @@ SWLOR.Game.Server/Feature/AbilityDefinition/Vibroblade/ShieldWallAbilityDefiniti
 SWLOR.Game.Server/Feature/AbilityDefinition/WeaponAbilityProfile.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/WeaponActiveAbilityDefinitionBase.cs | 13
 SWLOR.Game.Server/Feature/AchievementProgression.cs | 51
-SWLOR.Game.Server/Feature/AppearanceDefinition/ItemAppearance/EquippedItemAppearance.cs | 5
 SWLOR.Game.Server/Feature/AppearanceDefinition/ItemAppearance/HornFit.cs | 1
 SWLOR.Game.Server/Feature/AppearanceDefinition/ItemAppearance/PowerGloveFit.cs | 4
 SWLOR.Game.Server/Feature/AppearanceDefinition/Preview/AppearancePreview.cs | 2
@@ -763,7 +771,6 @@ SWLOR.Game.Server/Feature/ChatCommandDefinition/TestBlueprintChatCommand.cs | 7
 SWLOR.Game.Server/Feature/CivilianPatrol.cs | 6
 SWLOR.Game.Server/Feature/CraftingInterruptions.cs | 6
 SWLOR.Game.Server/Feature/CreatureDeathAnimation.cs | 3
-SWLOR.Game.Server/Feature/DMActions.cs | 4
 SWLOR.Game.Server/Feature/DMAuthorization.cs | 2
 SWLOR.Game.Server/Feature/DMToolbarWindow.cs | 18
 SWLOR.Game.Server/Feature/EchaniTempleMonks.cs | 6
@@ -821,7 +828,7 @@ SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/IntroductionsViewModel.cs | 5
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/KeyItemsViewModel.cs | 6
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/KitchenViewModel.cs | 26
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LanguageTokenViewModel.cs | 12
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs | 20
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs | 22
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LineViewModel.cs | 12
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ManageApartmentViewModel.cs | 21
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ManageBansViewModel.cs | 9
@@ -893,7 +900,6 @@ SWLOR.Game.Server/Feature/ItemDefinition/VenomCoatingItemDefinition.cs | 5
 SWLOR.Game.Server/Feature/ItemDefinition/WayfinderSensorItemDefinition.cs | 2
 SWLOR.Game.Server/Feature/Jukebox.cs | 3
 SWLOR.Game.Server/Feature/KatarAnimationRemap.cs | 8
-SWLOR.Game.Server/Feature/LightsaberAudio.cs | 3
 SWLOR.Game.Server/Feature/MigrationDefinition/CharacterMigration/SavedCharacterGameRules.cs | 5
 SWLOR.Game.Server/Feature/MigrationDefinition/CharacterMigration/SavedEquipmentStatEffects.cs | 21
 SWLOR.Game.Server/Feature/MigrationDefinition/EquipmentTypeMigration.cs | 11
@@ -922,7 +928,6 @@ SWLOR.Game.Server/Feature/PlayerAccountRecord.cs | 3
 SWLOR.Game.Server/Feature/PlayerInitialization.cs | 19
 SWLOR.Game.Server/Feature/PlayerRest.cs | 4
 SWLOR.Game.Server/Feature/PlayerStatusWindow.cs | 25
-SWLOR.Game.Server/Feature/PlayerTemporaryEffects.cs | 5
 SWLOR.Game.Server/Feature/PowerGlovePairLifecycle.cs | 49
 SWLOR.Game.Server/Feature/ProceduralTreasure.cs | 2
 SWLOR.Game.Server/Feature/PropertyLayoutDefinition/BankLayoutDefinition.cs | 6
@@ -1085,7 +1090,6 @@ SWLOR.Game.Server/Native/OnAIActionAttackObject.cs | 3
 SWLOR.Game.Server/Native/PairedRangedPresentation.cs | 5
 SWLOR.Game.Server/Native/ResolveAttackRoll.cs | 15
 SWLOR.Game.Server/Native/WeaponAttackCycle.cs | 2
-SWLOR.Game.Server/NativeSinks/CombatRecorderEffectHooksSink.cs | 9
 SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs | 29
 SWLOR.Toolset.Tests/FishingAnimationTests.cs | 2
 SWLOR.Toolset/Editors/Creatures/CreatureEditorViewModel.cs | 1

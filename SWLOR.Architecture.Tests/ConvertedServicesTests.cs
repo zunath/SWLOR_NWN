@@ -83,14 +83,23 @@ public class ConvertedServicesTests
     /// The static helpers that moved out of the namespace <c>Service</c> into their domain namespaces, which hold static
     /// state or a boot handler on purpose: <c>Random</c>, <c>Log</c> and <c>FrameProfiler</c> stay static (the facade removal
     /// plan), and the rest keep a constant table or a flag. The rules never reached them while each was a unit of its own in
-    /// <c>Service</c>; nothing may be added, and a line goes when its type no longer breaks a rule (the list is kept tight).
+    /// <c>Service</c>; a line goes when its type no longer breaks a rule (the list is kept tight). <c>DMActions</c>,
+    /// <c>LightsaberAudio</c> and <c>PlayerTemporaryEffects</c> are static classes that left the content namespace whole with their
+    /// event handlers (each handler keeps its name, event and place in the manifest); they stay here until their code is converted.
+    /// <c>ArmorAppearanceCatalog</c> and <c>ArmorPartAppearance</c> are static classes that left the content namespace whole with their constant
+    /// tables (the catalog of armor parts a body shows, and the model name parts); they stay here until their code is converted.
     /// </summary>
     private static readonly string[] StaticHelpersMovedOutOfService =
     [
+        "SWLOR.Game.Server.Domain.Administration.DMActions",
+        "SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects",
+        "SWLOR.Game.Server.Domain.Combat.LightsaberAudio",
         "SWLOR.Game.Server.Domain.Combat.RecastTimestamp",
+        "SWLOR.Game.Server.Domain.Companions.ArmorPartAppearance",
         "SWLOR.Game.Server.Domain.Foundation.ColorToken",
         "SWLOR.Game.Server.Domain.Foundation.Random",
-        "SWLOR.Game.Server.Domain.Gameplay.ServerRestart"
+        "SWLOR.Game.Server.Domain.Gameplay.ServerRestart",
+        "SWLOR.Game.Server.Domain.Items.ArmorAppearanceCatalog"
     ];
 
     [Test]

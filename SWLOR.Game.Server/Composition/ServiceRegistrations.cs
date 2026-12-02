@@ -235,6 +235,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatRecordSession, CombatRecordSessionCore>();
             services.AddSingleton<ICombatRecorderService, CombatRecorderService>();
             services.AddSingleton<ICombatRecordDamageService, CombatRecordDamageService>();
+            services.AddSingleton<ICombatRecordDamageEffectHooksService, CombatRecordDamageEffectHooksService>();
             // The same instance, seen through the interfaces the lower domains and the platform own.
             services.AddSingleton<ICombatRecording>(provider => provider.GetRequiredService<ICombatRecorderService>());
             services.AddSingleton<ICharacterRecording>(provider => provider.GetRequiredService<ICombatRecorderService>());
@@ -301,6 +302,8 @@ namespace SWLOR.Game.Server.Composition
             // Companions
             // The companion questions Character, Items, Creatures and Combat ask; the lookup takes no service.
             services.AddSingleton<ICompanionLookup, CompanionLookup>();
+            // The head scale Character's login effects ask for; the adapter takes no service.
+            services.AddSingleton<IHeadScaleAppearance, HeadScaleAppearance>();
             services.AddSingleton<IBeastMasteryService, BeastMasteryService>();
             services.AddSingleton<IBeastSpawnService, BeastSpawnService>();
             services.AddSingleton<IBeastEventService, BeastEventService>();
@@ -318,6 +321,9 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ITintMapDroidOverrideService, TintMapDroidOverrideService>();
             services.AddSingleton<IProgFxCoatService, ProgFxCoatService>();
             services.AddSingleton<ITintMapApplyService, TintMapApplyService>();
+            services.AddSingleton<IItemAppearanceRefreshService, ItemAppearanceRefreshService>();
+            // The same instance, seen through the worn item's look the Items, Combat and wardrobe services ask for.
+            services.AddSingleton<IEquippedItemAppearance>(provider => provider.GetRequiredService<IItemAppearanceRefreshService>());
             services.AddSingleton<ITintMapItemColorService, TintMapItemColorService>();
             services.AddSingleton<ITintMapCarryService, TintMapCarryService>();
             services.AddSingleton<ITintMapCatalogService, TintMapCatalogService>();

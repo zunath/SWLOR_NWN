@@ -233,6 +233,32 @@ namespace SWLOR.Game.Server.Domain.Items
                 : color.StraightTopValue;
         }
 
+        /// <summary>
+        /// Finds the player's chosen top among the tops a weapon configuration offers: the same
+        /// emitter by its unique preview resref, otherwise the same style and color by name (a
+        /// lightsaber shoto and a saberstaff shoto share a name but not a model). Returns -1 when
+        /// the configuration cannot take that emitter, such as a shoto or crossguard on a curved hilt.
+        /// </summary>
+        public int FindTopIndex(IReadOnlyList<SaberBladeColor> tops, SaberBladeColor chosen)
+        {
+            if (chosen == null)
+                return -1;
+
+            for (var i = 0; i < tops.Count; i++)
+            {
+                if (tops[i].PreviewResref == chosen.PreviewResref)
+                    return i;
+            }
+
+            for (var i = 0; i < tops.Count; i++)
+            {
+                if (tops[i].Name == chosen.Name)
+                    return i;
+            }
+
+            return -1;
+        }
+
         public uint GetKyberTokenItem(uint player)
         {
             for (var item = GetFirstItemInInventory(player); GetIsObjectValid(item); item = GetNextItemInInventory(player))

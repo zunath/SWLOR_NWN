@@ -196,7 +196,7 @@ public class LeadershipCombatUpgradeTests
             cleanseOrderStatus.Should().Contain("TemporaryHitPointEffects.RemoveIfCurrent(creature, TemporaryHitPointEffectKey, Id)");
         }
 
-        var temporaryHitPoints = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "TemporaryHitPointEffects.cs").FullName);
+        var temporaryHitPoints = File.ReadAllText((root / "SWLOR.Game.Server" / "Domain" / "Character" / "TemporaryHitPointEffects.cs").FullName);
         temporaryHitPoints.Should().Contain("SetLocalString(target, GetOwnerVariable(effectKey), ownerId)");
         temporaryHitPoints.Should().Contain("GetLocalString(target, GetOwnerVariable(effectKey)) != ownerId");
         temporaryHitPoints.Should().Contain("DeleteLocalString(target, GetOwnerVariable(effectKey))");

@@ -128,7 +128,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         }
                         else
                         {
-                            WeaponAttackCycle.CancelPendingHand(attacker);
+                            CombatOffHandCycle.CancelPendingHand(attacker);
                         }
                     });
                     await ctx.DelaySecondsAsync(1.3f);
@@ -256,7 +256,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             if (GetIsObjectValid(attacker))
                 AssignCommand(attacker, () => ClearAllActions());
-            WeaponAttackCycle.CancelPendingHand(attacker);
+            CombatOffHandCycle.CancelPendingHand(attacker);
         }
 
         private static void ResetObservation()

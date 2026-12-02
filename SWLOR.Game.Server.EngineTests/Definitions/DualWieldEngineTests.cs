@@ -101,7 +101,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             finally
             {
                 AssignCommand(attacker, () => ClearAllActions());
-                WeaponAttackCycle.CancelPendingHand(attacker);
+                CombatOffHandCycle.CancelPendingHand(attacker);
                 ResetObservation();
             }
         }
@@ -223,7 +223,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 finally
                 {
                     if (GetIsObjectValid(attacker)) AssignCommand(attacker, () => ClearAllActions());
-                    WeaponAttackCycle.CancelPendingHand(attacker);
+                    CombatOffHandCycle.CancelPendingHand(attacker);
                     ResetObservation();
                 }
             }
@@ -261,7 +261,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             finally
             {
                 AssignCommand(attacker, () => ClearAllActions());
-                WeaponAttackCycle.CancelPendingHand(attacker);
+                CombatOffHandCycle.CancelPendingHand(attacker);
                 ResetObservation();
             }
         }
@@ -360,7 +360,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var native = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(attacker).AsNWSCreature();
                 var defender = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(target).AsNWSObject();
                 native.m_pcCombatRound.StartCombatRound(target);
-                WeaponAttackCycle.PrepareDualWieldAttacks(native.m_pcCombatRound, 2);
+                CombatOffHandCycleService.PrepareDualWieldAttacks(native.m_pcCombatRound, 2);
                 var damage = new[] { new List<int>(), new List<int>() };
                 for (var hand = 0; hand < 2; hand++)
                 for (var sample = 0; sample < 128; sample++)
@@ -759,7 +759,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         var native = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(attacker).AsNWSCreature();
                         var round = native.m_pcCombatRound;
                         round.StartCombatRound(target);
-                        var count = WeaponAttackCycle.PrepareDualWieldAttacks(round, cycles * 2);
+                        var count = CombatOffHandCycleService.PrepareDualWieldAttacks(round, cycles * 2);
                         StatusEffectCombatEvent.BeginNativeAttackSwing(attacker);
                         try { native.ResolveAttack(target, count, CombatRules.BaseAttackDelayMilliseconds); }
                         finally { StatusEffectCombatEvent.EndNativeAttackSwing(attacker); }
@@ -963,7 +963,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var round = native.m_pcCombatRound;
             round.StartCombatRound(target);
             var firstAttack = round.m_nCurrentAttack;
-            var count = WeaponAttackCycle.PrepareDualWieldAttacks(round, attacks);
+            var count = CombatOffHandCycleService.PrepareDualWieldAttacks(round, attacks);
             StatusEffectCombatEvent.BeginNativeAttackSwing(attacker);
             try { native.ResolveAttack(target, count, CombatRules.BaseAttackDelayMilliseconds); }
             finally { StatusEffectCombatEvent.EndNativeAttackSwing(attacker); }

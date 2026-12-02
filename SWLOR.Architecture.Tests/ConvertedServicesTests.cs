@@ -41,7 +41,7 @@ public class ConvertedServicesTests
         combat.Extras.Select(extra => extra.Name).Should().Equal(
             "CombatAbilityActivation", "CombatAbilityAreaImpact", "CombatAbilityBonus", "CombatAbilityCostEffects", "CombatAbilityDamageBonus", "CombatAbilityDefenseEffects", "CombatAbilityHit", "CombatAbilityHitAdjustment", "CombatAbilityHitRiders", "CombatAbilityImpact", "CombatAbilityMagnitude", "CombatAbilityOffenseEffects", "CombatAbilityStatusApplied", "CombatAbilityWeaponActivation", "CombatAbilityWeaponRiders",
             "CombatActivity", "CombatAttackTiming", "CombatAutoAttackEffects", "CombatCriticalHitEffects", "CombatDamageCatalog", "CombatDamageModifiers", "CombatDamageReflection", "CombatDamageRoll", "CombatDamageTaken", "CombatDamageTakenEffects",
-            "CombatDealtEffects", "CombatDefeatedEnemyEffects", "CombatDefenseMemory", "CombatFeedback", "CombatGuardRetaliation", "CombatGuardedHit", "CombatGuardedHitEffects", "CombatHitEffects", "CombatImpactGeometry", "CombatQueries", "CombatQueuedAbilityBonus", "CombatRateModifiers", "CombatRepeatedTarget",
+            "CombatDealtEffects", "CombatDefeatedEnemyEffects", "CombatDefenseMemory", "CombatFeedback", "CombatGuardRetaliation", "CombatGuardedHit", "CombatGuardedHitEffects", "CombatHitEffects", "CombatImpactGeometry", "CombatOffHandCycle", "CombatPairedRangedShot", "CombatQueries", "CombatQueuedAbilityBonus", "CombatRateModifiers", "CombatRepeatedTarget",
             "CombatResources", "CombatSuppression", "CombatTriggeredDamage");
     }
 

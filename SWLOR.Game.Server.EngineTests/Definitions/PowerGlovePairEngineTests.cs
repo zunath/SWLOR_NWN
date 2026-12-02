@@ -278,7 +278,7 @@ public static class PowerGlovePairEngineTests
         finally
         {
             AssignCommand(actor, () => ClearAllActions());
-            WeaponAttackCycle.CancelPendingHand(actor);
+            CombatOffHandCycle.CancelPendingHand(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
             _observedAttacker = OBJECT_INVALID;
             Hits.Clear();
@@ -400,7 +400,7 @@ public static class PowerGlovePairEngineTests
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 ClearAllActions();
-                WeaponAttackCycle.CancelPendingHand(actor);
+                CombatOffHandCycle.CancelPendingHand(actor);
                 foreach (var item in OwnedItems(actor).Where(item =>
                              GetItemPossessor(item, true) == actor && Item.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
                     ctx.Assert(ItemPlugin.MoveTo(item, escrow, true), "Setup preserves all carried objects outside the packed inventory");
@@ -457,7 +457,7 @@ public static class PowerGlovePairEngineTests
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 ClearAllActions();
-                WeaponAttackCycle.CancelPendingHand(actor);
+                CombatOffHandCycle.CancelPendingHand(actor);
                 repository.m_nWidth = width;
                 repository.m_nHeight = height;
                 repository.m_nBoundary = boundary;
@@ -474,7 +474,7 @@ public static class PowerGlovePairEngineTests
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 ClearAllActions();
-                WeaponAttackCycle.CancelPendingHand(actor);
+                CombatOffHandCycle.CancelPendingHand(actor);
                 ActionUnequipItem(companion);
             });
             await WaitForRemovedPair(ctx, actor, main, companion);
@@ -491,7 +491,7 @@ public static class PowerGlovePairEngineTests
             repository.m_bScalable = scalable;
             SetCommandable(true, escrow);
             AssignCommand(actor, () => ClearAllActions());
-            WeaponAttackCycle.CancelPendingHand(actor);
+            CombatOffHandCycle.CancelPendingHand(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
             _observedAttacker = OBJECT_INVALID;
             Hits.Clear();

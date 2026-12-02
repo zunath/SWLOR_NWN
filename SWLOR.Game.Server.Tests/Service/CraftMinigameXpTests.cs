@@ -222,9 +222,19 @@ public class CraftMinigameXpTests
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
 
+        // The call of BaseXp by whatever receiver, read with the receivers the moves change dropped (the member name alone also names
+        // the research payout's own BaseXp members).
+        string[] CallingBaseXp() => files
+            .Where(path => File.ReadAllText(path) is var text && text.Contains("BaseXp(", StringComparison.Ordinal) &&
+                           StaticHelperSource.Normalise(text).Contains("BaseXp(recipe, rank)", StringComparison.Ordinal))
+            .Select(path => Path.GetFileName(path))
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+
         // BaseXp is the only member that applies the pace; the fishing fight scales its own XP with the Line's band alone.
-        Mentioning("CraftMinigameXp.BaseXp(").Should().Equal("CraftSessionLifecycle.cs");
-        Mentioning("CraftingPaceMultiplier", "PaceMultiplierFor", "AppliesCraftingPace").Should().Equal("CraftMinigameXp.cs");
+        CallingBaseXp().Should().Equal("CraftSessionLifecycle.cs");
+        Mentioning("CraftingPaceMultiplier", "PaceMultiplierFor", "AppliesCraftingPace")
+            .Should().Equal(StaticHelperSource.PathsOf("CraftMinigameXp.cs").Select(path => Path.GetFileName(path)));
     }
 
     private static string FindRepositoryRoot()

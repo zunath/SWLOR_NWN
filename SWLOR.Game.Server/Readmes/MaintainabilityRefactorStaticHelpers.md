@@ -694,4 +694,103 @@ classification, for the same reason.
 
 ## Progress
 
-P5-12a: this guide (2026-12-02).
+P5-12a: this guide (2026-12-02). P5-12b: the test groundwork, `StaticHelperSource` and 38 readers repointed (2026-12-02, "P5-12b as built" below). Next: P5-12d1, d2, f1 (lane A), then the rest of "Order".
+
+### P5-12b as built (2026-12-02)
+
+Tests only; no production file changed (0 lines, so no coverage entry, baseline, registration or handler changed). Base `b80e3a2763` (the feature branch after the P5-12 map). 41 files: 3 new
+(`Tests/Support/StaticHelperReader.cs`, `Tests/Support/StaticHelperSource.cs`, `Tests/Service/StaticHelperSourceTests.cs`) and 38 test files changed. Every later P5-12 PR runs the reader files and the 38 tests
+unchanged: it edits no needle and no reader test. What a PR may still touch is `StaticHelperSource.Homes` (append the files its moves create to the list of the file they came from), and the four harness tests named
+below, whose harness compiles the moved text. **No in-game surface:** the PR changes no production code, so no CombatSim run, engine test, hot reload check or client run applies (the map's "Tests" section skips them
+for b); the handoff says so.
+
+- **Reader.** `StaticHelperReader` (instance: a repository folder, a table of homes and receiver names, so its tests run on a small folder) and `StaticHelperSource` (the static entry with the real table `Homes`,
+  109 files), the form of P5-16b1's `NativeCombatReader` and `NativeCombatSource`. A home is a file that holds the code of a file the helper started in: the file itself, then the files the map's "Homes" names
+  (the service, the fold host, the part), in reading order; a home that does not exist is skipped. `Read(files)` is the combined text with receivers dropped; `Member(file, name)` the text of a method, constructor,
+  property or field in any home of that file (overloads of one home read together; a name declared in two homes is an error that names both, so a copy left behind by a move shows); `HomeOf`, `Members`, `PathsOf`,
+  `HomesOf`, `NodesOf<T>` (Roslyn nodes of the normalised homes), `Require(file, needles)` (the text, or an error that names the file, the needle and the homes read), `Normalise(text)` (for a caller's text) and
+  `WithoutModifiers(declaration)`; `ReadRaw(files)` returns the homes as the files hold them, for the four tests that compile the production text into a harness that supplies the receivers itself (no needle reads it).
+  `Normalise` drops, in code only (string and character literals and comments keep their text), the receivers the moves change: `Name.` and `NameService.` for a key of the table and for every property of
+  `GameServices` (found by reflection, so a property a PR adds is covered; a moved body reads the other services through injected fields, `DB.Set(` becomes `_db.Set(`), the same behind `GameServices.`,
+  `_<camelName>.` (the field a container-built caller holds a service in; both camel forms of a name with a run of capitals, `_aiTarget` and `_aITarget`), and `requirement.` (D11's rule receiver). A file name
+  (`AITarget.cs`) keeps its extension, and `Other.Name.`, `xName.` and `NameRules.` are not receivers. Nothing else is rewritten, so a changed condition, a removed or reordered call, or a different argument still
+  fails a needle. The type `GameServices` is named by its full name through reflection, not as an identifier, so `StaticLookups.txt` stays.
+- **Homes** (today: one home each, the file itself; the table has 109 files, each later PR appends its homes). `Domain/Abilities`: `AbilityRequirementFP`, `AbilityRequirementItem`, `AbilityRequirementStamina`,
+  `AnimationPreviewCatalog`, `CombatAreaPulses`. `Domain/Administration`: `DMActions`. `Domain/Character`: `CreatureStatusEffect`, `EquipmentStatTotals`, the nine `PerkRequirement*` files,
+  `PlayerTemporaryEffects`, `RobeModelRenderer`, `StatusEffectSelectors`, `TemporaryHitPointEffects`. `Domain/Combat`: `AbilityEffectScaling`, `AbilityTargeting`, `CombatRecordAbilityCostScope`,
+  `LeadershipCommandScaling`, `LightsaberAudio`, `ReviveRules`, `WeaponAttackTiming`, `WeaponDamage`, `WeaponImpactProfile`, `WeaponShotProfile`. `Domain/Companions`: the renderers, resolvers and appearance
+  helpers (`ArmorPartAppearance`, `BeastCombatStatCalculator`, `BeastResistanceCalculator`, `BeastStableCapacity`, `DroidControllerReader`, `DroidInstructions`, `EquippedItemAppearance`, `HeadScaleAppearance`,
+  `HelmetModelRenderer`, `IncubationProjection`, the three `MutationRequirement*`, `NeckAppearance`, `NeckAppearanceSerializationHook`, `NeckModelRenderer`, `PartSkinModelRenderer`, `RobeAppearance`,
+  `ShoulderModelRenderer`, `TintMapColorResolver`, `TintMapMaterialRegistry`, `TintMapModelResolver`). `Domain/Crafting`: `CraftRankMilestones`, `GatheringLevels`, `NwnProspectingWorld`, `NwnScavengeWorld`,
+  `RecipePerkRequirement`, `RecipeUnlockRequirement`, and under `Minigame/`: `CircuitPerkLines`, `CircuitStyles`, `CraftEnhancementReader`, `CraftMinigameXp`, `CraftSessionLifecycle`, `FabricatorSetup`,
+  `ForgePerkLines`, `ForgeStyles`, `GatheringPerkLines`, `GatheringStyles`, `NwnCraftSessionWorld`, `NwnQuickCraftWorld`, `PlayerFileCheckpointHook`, `NwnPayoutWorld` and `ResearchXpRules` (`Research/`).
+  `Domain/Creatures`: `AIContext`, `AIScore`, `AITarget`. `Domain/Foundation`: `CombatRecordAttributionScope`, `CombatRecordHealingReactionScope`, `SavedCharacter`, `SavedCharacterData`,
+  `SavedCharacterDataStore`, `SavedItem`, `ServerMigrationProgress`. `Domain/Gameplay`: `ServerRestart`. `Domain/Items`: `EquipmentPredicates`, `KeyItemIcon`. `Domain/Quests`: `BeastAssistedKillObjective`,
+  `CapstoneProofKillObjective`, `CombatObjective`, `GuildTaskXpReward`, `KillTargetObjective`, `QuestContractFactory`, `QuestContractPrerequisite`, `QuestContractReward`, `QuestDetail`, `QuestRewards`,
+  `TwinPistolTrialObjective`. `Domain/Space`: `PlayerShipAccess`, `SpaceObjectBuilder`. `Domain/UI`: `GuiWindowBuilder`. `Domain/World`: `FishingFightLifecycle`, `NwnFishingFightWorld`, `StructureChangedAction`.
+  `Feature`: `PistolAnimationRemap`, `TwinPistolEquipmentValidation`, `QuestDefinition/EshanDailySupplyPrerequisite`. `Core`: `ManagedEntryDepth`. `Composition`: `NativeHookAccess`. Rule types the map lists
+  that have no file of their own (`GoldReward`, `XPReward` and the other rewards, objectives and prerequisites inside `QuestRewards.cs` and its neighbours) are not keys; a PR that moves one adds a key for the file that
+  holds it. The `Native/` install classes of r and s have no key: no test reads one by name, and `NativeCombatSource` reads those P5-16b moves.
+- **Readers repointed** (38 test files; 111 needles in 26 of them, the other 12 change only the read). Each keeps its test names and what it asserts. The needles name no receiver and, for a declaration, no modifiers
+  (`static` is dropped and `private` raised by the moves); where D11 adds the rule as a first parameter the needle stops at the member name and its open parenthesis (`bool CanComplete(`).
+  - `QuestDetail.cs`: `DeadPlayerXPTests` 5 (the three `QuestDetail` methods are extracted by `bool CanComplete(`, `bool Advance(`, `void Complete(`; the guard needles `if (!CanComplete(` and `GiveReward(`),
+    `GuildTaskXpRewardTests` 4 (`void Complete(`, `Set(dbPlayer)`, `GiveReward(`), `QuestEncounterTests` 1, `QuestJournalProgressionTests` 0, `QuestLifecycleTests` 0 (`ReadRaw`, harness).
+  - `TemporaryHitPointEffects.cs`: `TemporaryHitPointRecordingTests` 3, `TemporaryHitPointCapacityTests` 0, `TemporaryHitPointStackingTests` 0 (the file the scan leaves out is the homes of the helper),
+    `ForceLightGuardianTests` 9 (also `AbilityEffectScaling.cs`), `LeadershipCombatUpgradeTests` 6.
+  - `AbilityEffectScaling.cs`, `WeaponDamage.cs`: `FirstAidCombatUpgradeTests` 7, `CombatDamageTests` 3 (`AbilityEffectScaling.cs` read added beside its loop, `WeaponDamage.cs` read).
+  - `AbilityRequirementFP.cs`, `AbilityRequirementStamina.cs`, `AbilityRequirementItem.cs`: `CrossSkillPerkInteractionSafetyTests` 4 (the order of the cost and the restore: `ReduceStamina(player, ` and
+    `ReduceFP(player, ` stop before the argument, which D11 respells `requirement.RequiredSTM`), `ForceDarkManipulatorTests` 3 (the reads are of the stamina requirement; the needles are the creeping terror caller's), `FirstAidCombatUpgradeTests` (above).
+  - `PerkRequirementBeastLevel.cs`, `PerkRequirementBeastRole.cs`: `BeastmasterCombatUpgradeTests` 1 (both files, by key).
+  - `AITarget.cs`: `AIModelTests` 5 (four declaration needles without modifiers and the constant), `AllyTargetSelectionTests` 0 and `HiddenEnemyAreaAbilityTests` 0 (`ReadRaw`, harness).
+  - `LightsaberAudio.cs`: `ForceSensitiveEspionageTests` 1. `AbilityTargeting.cs`: `MimicryTests` 2. `EquipmentPredicates.cs`: `ArmorDualWieldTests` 6. `CombatAreaPulses.cs`: `AbilityAreaVisualEffectTests` 0.
+  - `PlayerTemporaryEffects.cs`: `PlayerGhostRestoreTests` 1 (the handler regex allows `static` and `public` or neither), `ImmobilizedStatusEffectTests` 1 (also `NwnCraftSessionWorld.cs`).
+  - `NwnCraftSessionWorld.cs`: `CraftFileSequenceReaderTests` 2 (the accessor signatures go through `WithoutModifiers`, so the `TestCase` names stay; the owner of the sequence locals is any home), `FoodDurationTextTests` 0.
+  - `NwnScavengeWorld.cs`: `ScavengePointSourceTests` 4, `GatheringPerkRegressionTests` 8, `SearchSetupTests` 0 (the scan must reach each home of the world).
+  - `CircuitStyles.cs`, `ForgeStyles.cs`, `GatheringStyles.cs`, `PlayerTemporaryEffects.cs`: `CraftingStyleSelectionTests` 16 (the callers' text goes through `Normalise` for needles with a receiver inside, `.TriggerRefund(RemoveUnowned)`).
+  - `CraftMinigameXp.cs`: `CraftMinigameXpTests` 1 (the call of `BaseXp` is found by `BaseXp(recipe, rank)` in the normalised text, because the member name alone is also the research payout's; the file that holds the
+    pace members is the homes of the helper).
+  - `PistolAnimationRemap.cs`: `PistolAnimationRemapTests` 3, `ReworkedAbilityAnimationTests` 2. `StructureChangedAction.cs`: `PropertyOnDemandLoadingTests` 4.
+  - `TintMapModelResolver.cs`, `EquippedItemAppearance.cs`: `TintMapReviewTests` 9 (ten reads), `TintMapColorResolver.cs`: `TintMapSavedColorTests` 0 (`ReadRaw`, harness).
+  - `KillTargetObjective.cs`: `PlayerMessageAuditTests` 0 (the file of the list becomes its homes). `CreatureStatusEffect.cs`: `ClockSeamSourceGuardTests` 0 (its fixed entry becomes "a home of the file is listed").
+  - Needles in these files that name a converted helper as the receiver of a call in a caller (`AbilityEffectScaling.ApplyTemporaryHP(`, `CraftRankMilestones.RequiredRankForTier(`, `EquippedItemAppearance.Refresh(`
+    and the like) are receiver-free too; where the receiver sits inside the needle (`if (CraftRankMilestones.GetHarvesterTier(user) < requiredLevel)`) the caller's text goes through `Normalise` first.
+- **Left alone, and why.** Native hook code is P5-16b's: `CombatOffHandCycleServiceTests` (reads `OnAIActionAttackObjectSink.cs`), `BareHandedAttackSkillTests`, `CombatAttackDelayTests`, `ForceConversionStanceTests`,
+  `WeaponDeflectionTests` (a message names `Native/AttackRollDefense.cs`) and the `NativeHookFamilies` of `ClockSeamSourceGuardTests` already read through `NativeCombatSource`; `PlayerFileCheckpointHookTests` only names
+  its file in a comment. No test reads a `Native/` install class of r or s, `ManagedEntryDepth` or `NativeHookAccess` by name. Eight test files read content or callers (not a helper's file) with a needle that names a
+  converted receiver, and are not among the 38: `BeastStableQuestTests` (`BeastStableCapacity.`), `CharacterSheetCombatUpgradeTests` (`WeaponAttackTiming.`), `DevicesGrenadierTests` (`AbilityTargeting.`),
+  `ForceLightConsularTests` (`CombatAreaPulses.`), `GeneratedWeaponPerkBehaviorTests` (`EquipmentPredicates.`, `AbilityTargeting.`), `GatheringXpTests` (`GatheringLevels.`), `ResearchPerkRegressionTests`
+  (`CraftRankMilestones.`, 12 needles) and `ResearchGrantRulesTests` (`CraftRankMilestones.`). They keep their needles: the caller's text only changes where a PR respells a static member (D4), so the PR that does
+  (f1 for `CraftRankMilestones`, d2, c, n, o) edits the needle of the member it respells, unless the owner wants these made receiver-free here first.
+- **Departures from the map.** (1) The reader is two types, so that its own tests need no production files in other homes (P5-16b1's form). (2) Receivers include every property of `GameServices`, not only the
+  converted names: a moved body reads its other services through injected fields, so `DB.Set(` must read as `Set(`. (3) Declaration needles lose their modifiers, and a needle for a member whose parameters D11 changes
+  stops at the open parenthesis. (4) Four tests compile the production text into a harness (`QuestLifecycleTests`, `TintMapSavedColorTests`, `AllyTargetSelectionTests`, `HiddenEnemyAreaAbilityTests`); they read through
+  `ReadRaw`, which keeps the receivers the harness supplies, and the PR that moves the member (i2, k, d2) owns the harness, as P5-16b1 did for `ForceConversionStanceTests`. (5) `MessageInventory_CoversEveryRuntimeCallSite`
+  compares `PlayerMessageAudit.json` by file path and call text, so the PRs that rename a file or change a receiver in a message call keep editing those rows, as the map's "Also per PR" says; the reader cannot
+  make a row receiver-free. (6) Needles that name a field the checker reads (`requiredSTM`) cannot be receiver-free (the casing changes with the property), so they stop before it.
+- **Proof that each needle matches as before** (a temporary test, kept outside the repository, run at the head with the base text of each test from `git show b80e3a2763:<file>`): every changed string literal of the 38
+  files was paired with the literal it replaced (a longest-common-subsequence alignment of the two literal lists), and for the file or files the test reads the old needle was searched in the file as it is and the new
+  needle in the text `StaticHelperSource` returns, line by line (needles with a receiver in the middle were compared against the normalised caller text; squashed needles against the squashed text). 111 pairs:
+  101 match on exactly the same lines in the file the test reads. The other ten are not differences: the handler regex pair (a regex, one match, the handler at `PlayerTemporaryEffects.cs:96`, before and after), the pistol call (`SynchronizeOnLogin(player);` matched
+  the Katar call on the line before, so the test now finds the call that no receiver precedes, in the normalised text, line 40 as before), `Set(` (one match in `SetItemColorInPlace`, where the old needle
+  had one; the other files that hold a `Set(` are not read), `BaseXp(` (replaced by `BaseXp(recipe, rank)`, which matches the one line the old needle did, `CraftSessionLifecycle.cs:461`), two `NotContain` needles that
+  match nothing in the file the test reads, before or after (`HasMainHandLightsaber`, `HasMainHandVibroblade`), a multi-line needle whose pair the alignment split (`if (Stealth.IsConcealed(player))` ... matched
+  line 36 before and `if (IsConcealed(player))` ... matches it now), two pairs where a path became a key (`Domain/Crafting/Minigame/NwnCraftSessionWorld.cs`, `Feature/PistolAnimationRemap.cs`), and a
+  `Select(Player,_styleRows[row])` needle compared by hand (one match in the method before and after).
+- **Tests.** `StaticHelperSourceTests` (46 cases): a member is found in the old file, in the service and in the fold host; a field and a property are members; overloads in one home read together; a member that moved reads the
+  same before and after; a needle with a receiver matches before and after a move; a member found in two homes is reported with both homes; a missing member names the file and the homes read; a needle that matches
+  nothing fails with the file, the needle and the homes read; an unlisted file says where to add it; a home that does not exist is skipped; the homes read once, in order; 11 receiver forms are dropped (`Name.`,
+  `GameServices.Name.`, `NameService.`, `_name.`, both camel forms, a name with a run of capitals, `requirement.`, a receiver inside an expression); 10 texts stay as they are (string, character, comment, interpolated and
+  raw string literals, `Other.Name.`, `xName.`, `NameRules.`, `attacker.requirement.`, a file name); `ReadRaw` keeps the receivers; `NodesOf` reads every home; five declaration needles lose their modifiers; the real
+  table: every file has a home that exists, the first home is the file itself, and a real read, member and home are as expected.
+- **Runs** (`SWLOR.Game.Server.Tests --no-build`, base `b80e3a2763` plus this PR; the hak submodule is not checked out, and `SWLOR_Haks/sw_2da` was copied from the main checkout into this worktree and into the base
+  scratch worktree so the tests whose repository-root search needs `sw_2da/feat.2da` read this worktree and not the main checkout's older files): the 38 repointed classes and `StaticHelperSource`
+  (823 tests: 788 passed, 35 failed; each of the 35 also fails at the base, and each reads a hak folder other than `sw_2da`: `sw_tlk`, `sw_shader`, `sw_tint_mtr`, icons and the tools folder, none a file of this PR);
+  the always filters `StaticHelperSource` 46, `ConvertedService` 862, `LazyDependencyCycle` 4, `ScriptHandlerOrder` 7, `BootHandlerClassification` 3, `PlayerSessionClassification` 4, `ReloadCarryHistory` 3,
+  `ReloadStateCarrier` 49, `ReloadAdoption` 4, `ReloadDigest` 10, `ClockSeamSourceGuard` 11, `PlayerMessageAudit` 54, `ContentFactory` 19 (all pass; every filter matched tests). `SWLOR.Architecture.Tests`: 298
+  passed, no baseline changed (a first version of the reader named `GameServices` as an identifier and added a `StaticLookups.txt` line; it now names the type by its full name). `SWLOR.Game.Server.CharacterizationTests`: 148 passed, no expectation changed. The whole of
+  `SWLOR.Game.Server.Tests`, unfiltered, once: 21,311 tests, 21,143 passed, 3 skipped, 165 failed. The same suite at the base (`b80e3a2763`) in a scratch worktree outside the main checkout, with the same `sw_2da`:
+  21,265 tests (the 46 new ones are the difference), 21,093 passed, 3 skipped, 169 failed. **No test fails at the head that does not fail at the base.** The 165 are the missing hak submodule (544 messages name a path
+  under `SWLOR_Haks`: `sw_tlk`, `sw_shader`, `sw_cr_creature`, `sw_t_*` tilesets, `sw_tint_mtr`, `sw_ui` and the model, walkmesh and icon folders); the four that fail only at the base
+  (`BaseTlkOverrides_UseCanonicalCombatUpgradeTerminology`, `CustomTlk_UsesCombatUpgradeAttributeAndAccuracyNames`, `Production2das_CustomTlkReferencesResolveOrUseTheDocumentedBlankBiography`,
+  `ReopeningAfterWardrobeOrSettingsLoadsThePartPictures`) find the repository root by a hak folder (`DirectoryNotFoundException` at the base), which a worktree inside the main checkout reaches by walking up to the main checkout and the scratch worktree
+  outside it cannot; none reads a file of this PR.

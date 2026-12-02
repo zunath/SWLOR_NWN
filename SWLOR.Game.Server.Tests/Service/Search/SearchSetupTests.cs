@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Search;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Support;
 using static SWLOR.Game.Server.Tests.Service.Search.SearchTestData;
 
 namespace SWLOR.Game.Server.Tests.Service.Search;
@@ -159,7 +160,9 @@ public class SearchSetupTests
             .Distinct()
             .ToList();
 
-        files.Select(Path.GetFileName).Should().Contain(new[] { "ScavengeLifecycle.cs", "ScavengeQuickSearch.cs", "QuickSearchAttempt.cs", "NwnScavengeWorld.cs", "ScavengeService.cs" },
+        files.Select(Path.GetFileName).Should().Contain(
+            new[] { "ScavengeLifecycle.cs", "ScavengeQuickSearch.cs", "QuickSearchAttempt.cs", "ScavengeService.cs" }
+                .Concat(StaticHelperSource.PathsOf("NwnScavengeWorld.cs").Select(path => Path.GetFileName(path))),
             "the scan must reach the scavenging code");
         foreach (var file in files)
         {

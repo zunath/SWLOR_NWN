@@ -95,11 +95,11 @@ public class ForceLightGuardianTests
 
         source.Should().Contain("StatType.LightGuardianPowerAttackDeflection, 4");
         source.Should().Contain("StatType.LightGuardianPowerAttackDeflectionDurationSeconds, 30");
-        source.Should().NotContain("EquipmentPredicates.HasMainHandLightsaber");
-        source.Should().NotContain("EquipmentPredicates.HasMainHandVibroblade");
+        source.Should().NotContain("HasMainHandLightsaber");
+        source.Should().NotContain("HasMainHandVibroblade");
 
         var purifyingWaveSource = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "Force" / "PurifyingWaveAbilityDefinition.cs").FullName);
-        purifyingWaveSource.Should().Contain("AbilityTargeting.GetHostileTargetsNearLocation(activator, impactLocation, 5f, 0)");
+        purifyingWaveSource.Should().Contain("GetHostileTargetsNearLocation(activator, impactLocation, 5f, 0)");
         purifyingWaveSource.Should().MatchRegex(@"SkillType\.Force,\s*22,");
         purifyingWaveSource.Should().Contain("damageType: CombatDamageType.Force");
         purifyingWaveSource.Should().Contain(".IsHostileAbility()");
@@ -148,7 +148,7 @@ public class ForceLightGuardianTests
             .Should().NotContain("ApplyCourageousResolve(", "Radiant Lance is an Alter power");
 
         var support = File.ReadAllText((forceAbilityRoot / "LightGuardianPowerSupport.cs").FullName);
-        support.Should().Contain("TemporaryHitPointEffects.IsActivePoolFromSource(");
+        support.Should().Contain("IsActivePoolFromSource(");
         support.Should().Contain("TemporaryHitPointEffectKey.GuardianWard");
         support.Should().Contain("TemporaryHitPointEffectKey.FatalDamageSave");
         support.Should().Contain("StatusEffect.RemoveStatusEffect(target, typeof(ReflectiveBarrier1StatusEffect), false)",
@@ -156,19 +156,19 @@ public class ForceLightGuardianTests
         support.Should().NotContain("StatusEffect.HasStatusEffect(friendly, typeof(ReflectiveBarrier1StatusEffect), activator)",
             "the stronger resolve bonus depends on Force temporary HP, not ownership of Reflective Barrier");
 
-        var temporaryHP = File.ReadAllText((root / "SWLOR.Game.Server" / "Domain" / "Character" / "TemporaryHitPointEffects.cs").FullName);
-        temporaryHP.Should().Contain("public static int ApplyFlatFromSource(");
+        var temporaryHP = StaticHelperSource.Read("TemporaryHitPointEffects.cs");
+        temporaryHP.Should().Contain("int ApplyFlatFromSource(");
         temporaryHP.Should().Contain("ApplyFlatFromSource(OBJECT_INVALID, target, effectKey, amount, durationSeconds);",
             "sourced and unsourced temporary-HP pools must share one metadata-reset path");
-        temporaryHP.Should().Contain("public static bool IsActivePoolFromSource(");
+        temporaryHP.Should().Contain("bool IsActivePoolFromSource(");
         temporaryHP.Should().Contain("GetEffectTag(effect) == effectTag");
 
-        var scaling = File.ReadAllText((root / "SWLOR.Game.Server" / "Domain" / "Combat" / "AbilityEffectScaling.cs").FullName);
-        scaling.Should().Contain("TemporaryHitPointEffects.ApplyFlatFromSource(source, target, effectKey, amount, durationSeconds)");
+        var scaling = StaticHelperSource.Read("AbilityEffectScaling.cs");
+        scaling.Should().Contain("ApplyFlatFromSource(source, target, effectKey, amount, durationSeconds)");
 
         var combat = CombatSource.Read();
         combat.Should().Contain("_statusEffect.GetStatusEffectSourceWithStat(");
-        combat.Should().Contain("TemporaryHitPointEffects.ApplyFlatFromSource(");
+        combat.Should().Contain("ApplyFlatFromSource(");
         combat.Should().Contain("TemporaryHitPointEffectKey.FatalDamageSave");
 
         var reflectiveBarrier = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "StatusEffectDefinition" / "ReflectiveBarrier1StatusEffect.cs").FullName);
@@ -498,7 +498,7 @@ public class ForceLightGuardianTests
         // The damage bonus and the reflection share one effect, so the existing pool-depletion
         // removal covers both: a hit that consumes the last temporary HP ends the bonus with it.
         barrier.Should().Contain("private void RemoveWhenGuardianWardPoolEnds(uint creature)");
-        barrier.Should().Contain("TemporaryHitPointEffects.IsActivePoolFromSource(");
+        barrier.Should().Contain("IsActivePoolFromSource(");
         barrier.Should().Contain("TemporaryHitPointEffectKey.GuardianWard");
         barrier.Should().Contain("public void OnBeforeDamageTaken(");
     }

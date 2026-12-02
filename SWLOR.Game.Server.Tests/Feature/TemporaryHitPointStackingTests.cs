@@ -2,6 +2,7 @@ using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -18,11 +19,12 @@ public class TemporaryHitPointStackingTests
     {
         var root = FindRepositoryRoot();
         var serverRoot = Path.Combine(root.FullName, "SWLOR.Game.Server");
+        var helperHomes = StaticHelperSource.PathsOf("TemporaryHitPointEffects.cs");
 
         var offenders = Directory
             .EnumerateFiles(serverRoot, "*.cs", SearchOption.AllDirectories)
             .Where(path => !path.Contains(Path.Combine("obj", "")) && !path.Contains(Path.Combine("bin", "")))
-            .Where(path => Path.GetFileName(path) != "TemporaryHitPointEffects.cs")
+            .Where(path => !helperHomes.Contains(Path.GetFullPath(path), StringComparer.OrdinalIgnoreCase))
             .Where(path => File.ReadAllText(path).Contains("EffectTemporaryHitpoints("))
             .Select(path => Path.GetRelativePath(root.FullName, path))
             .ToArray();

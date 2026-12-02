@@ -59,24 +59,13 @@ public class TemporaryHitPointRecordingTests
     [Test]
     public void TheMovedRulesNameNoCombatOrContentNamespace()
     {
-        var path = Path.Combine(FindRepositoryRoot(), "SWLOR.Game.Server", "Domain", "Character", "TemporaryHitPointEffects.cs");
-        var source = File.ReadAllText(path);
+        var source = StaticHelperSource.Read("TemporaryHitPointEffects.cs");
 
         source.Should().Contain("namespace SWLOR.Game.Server.Domain.Character");
         source.Should().NotContain("SWLOR.Game.Server.Domain.Combat");
         source.Should().NotContain("SWLOR.Game.Server.Feature");
-        source.Should().Contain("CombatRecordDamage.RecordTemporaryHitPointPoolRemoving(");
-        source.Should().Contain("CombatRecordDamage.RecordTemporaryHitPointsGranted(");
-        source.Should().Contain("CombatRecordDamage.RecordTemporaryHitPointsTrimmed(");
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln")))
-            directory = directory.Parent;
-
-        return directory?.FullName
-            ?? throw new DirectoryNotFoundException("Could not locate SWLOR.Game.Server.sln from the test directory.");
+        source.Should().Contain("RecordTemporaryHitPointPoolRemoving(");
+        source.Should().Contain("RecordTemporaryHitPointsGranted(");
+        source.Should().Contain("RecordTemporaryHitPointsTrimmed(");
     }
 }

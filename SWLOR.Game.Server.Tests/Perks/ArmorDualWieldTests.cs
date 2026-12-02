@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Feature.PerkDefinition;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Perks;
 
@@ -24,15 +25,15 @@ public class ArmorDualWieldTests
     {
         var root = FindRepositoryRoot();
 
-        var armorPerks = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "PerkDefinition" / "ArmorPerkDefinition.cs").FullName);
-        armorPerks.Should().Contain("StatType.OffhandAttackDelayReductionPercent, creature => EquipmentPredicates.HasDualWield(creature) ? 10 : 0");
-        armorPerks.Should().Contain("StatType.OffhandAttackDelayReductionPercent, creature => EquipmentPredicates.HasDualWield(creature) ? 20 : 0");
-        armorPerks.Should().Contain("StatType.OffhandAttackDelayReductionPercent, creature => EquipmentPredicates.HasDualWield(creature) ? 30 : 0");
+        var armorPerks = StaticHelperSource.Normalise(File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "PerkDefinition" / "ArmorPerkDefinition.cs").FullName));
+        armorPerks.Should().Contain("StatType.OffhandAttackDelayReductionPercent, creature => HasDualWield(creature) ? 10 : 0");
+        armorPerks.Should().Contain("StatType.OffhandAttackDelayReductionPercent, creature => HasDualWield(creature) ? 20 : 0");
+        armorPerks.Should().Contain("StatType.OffhandAttackDelayReductionPercent, creature => HasDualWield(creature) ? 30 : 0");
 
-        var equipmentPredicates = File.ReadAllText((root / "SWLOR.Game.Server" / "Domain" / "Items" / "EquipmentPredicates.cs").FullName);
-        equipmentPredicates.Should().Contain("public static bool HasDualWield(uint creature)");
-        equipmentPredicates.Should().Contain("Item.IsAttackWeaponType(GetBaseItemType(mainHand))");
-        equipmentPredicates.Should().Contain("Item.IsAttackWeaponType(GetBaseItemType(offHand))");
+        var equipmentPredicates = StaticHelperSource.Read("EquipmentPredicates.cs");
+        equipmentPredicates.Should().Contain("bool HasDualWield(uint creature)");
+        equipmentPredicates.Should().Contain("IsAttackWeaponType(GetBaseItemType(mainHand))");
+        equipmentPredicates.Should().Contain("IsAttackWeaponType(GetBaseItemType(offHand))");
     }
 
     private static void AssertDualWieldLevel(PerkLevel level, int price, int armorRank, string description)

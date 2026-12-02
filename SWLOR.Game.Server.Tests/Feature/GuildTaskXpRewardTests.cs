@@ -6,6 +6,7 @@ using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Quests;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Support;
 using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Tests.Feature;
@@ -40,13 +41,12 @@ public sealed partial class QuestConversationTests
         typeof(IQuestRewardSavedWithCompletion).IsAssignableFrom(typeof(GuildTaskXpReward)).Should().BeTrue(
             "the XP is recorded as waiting craft XP with the completion, so a stop before the award cannot lose it");
 
-        var source = File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory,
-            "..", "..", "..", "..", "SWLOR.Game.Server", "Domain", "Quests", "QuestDetail.cs"));
-        var complete = source[source.IndexOf("public void Complete(", StringComparison.Ordinal)..];
+        var source = StaticHelperSource.Read("QuestDetail.cs");
+        var complete = source[source.IndexOf("void Complete(", StringComparison.Ordinal)..];
         complete.IndexOf("SaveWithCompletion", StringComparison.Ordinal).Should()
-            .BeLessThan(complete.IndexOf("DB.Set(dbPlayer)", StringComparison.Ordinal), "the reward is recorded before the completion is saved");
-        complete.IndexOf("DB.Set(dbPlayer)", StringComparison.Ordinal).Should()
-            .BeLessThan(complete.IndexOf("GiveReward(player)", StringComparison.Ordinal), "rewards are given after the save");
+            .BeLessThan(complete.IndexOf("Set(dbPlayer)", StringComparison.Ordinal), "the reward is recorded before the completion is saved");
+        complete.IndexOf("Set(dbPlayer)", StringComparison.Ordinal).Should()
+            .BeLessThan(complete.IndexOf("GiveReward(", StringComparison.Ordinal), "rewards are given after the save");
     }
 
     [Test]

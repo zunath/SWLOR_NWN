@@ -365,21 +365,16 @@ public class BeastmasterCombatUpgradeTests
     [Test]
     public void BeastmasterActiveBeastRequirements_GuardMissingActiveBeastBeforeLookup()
     {
-        var root = FindRepositoryRoot();
-        var requirementFiles = new[]
-        {
-            root / "SWLOR.Game.Server" / "Domain" / "Character" / "PerkRequirementBeastLevel.cs",
-            root / "SWLOR.Game.Server" / "Domain" / "Character" / "PerkRequirementBeastRole.cs"
-        };
+        var requirementFiles = new[] { "PerkRequirementBeastLevel.cs", "PerkRequirementBeastRole.cs" };
 
         foreach (var file in requirementFiles)
         {
-            var source = File.ReadAllText(file.FullName);
+            var source = StaticHelperSource.Read(file);
             var guardIndex = source.IndexOf("string.IsNullOrWhiteSpace(dbPlayer?.ActiveBeastId)", StringComparison.Ordinal);
-            var lookupIndex = source.IndexOf("DB.Get<Beast>(dbPlayer.ActiveBeastId)", StringComparison.Ordinal);
+            var lookupIndex = source.IndexOf("Get<Beast>(dbPlayer.ActiveBeastId)", StringComparison.Ordinal);
 
-            guardIndex.Should().BeGreaterThanOrEqualTo(0, $"{Path.GetFileName(file.FullName)} must handle players without an active beast");
-            lookupIndex.Should().BeGreaterThan(guardIndex, $"{Path.GetFileName(file.FullName)} must not call DB.Get<Beast> with a null active beast id");
+            guardIndex.Should().BeGreaterThanOrEqualTo(0, $"{file} must handle players without an active beast");
+            lookupIndex.Should().BeGreaterThan(guardIndex, $"{file} must not call DB.Get<Beast> with a null active beast id");
         }
     }
 

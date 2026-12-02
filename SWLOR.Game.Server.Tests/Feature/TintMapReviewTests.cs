@@ -13,6 +13,7 @@ using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
@@ -276,7 +277,7 @@ public class TintMapReviewTests
         viewModel.Should().Contain("WatchOnClient(model => model.CustomTintRed)");
         viewModel.Should().Contain("WatchOnClient(model => model.CustomTintGreen)");
         viewModel.Should().Contain("WatchOnClient(model => model.CustomTintBlue)");
-        viewModel.Should().Contain("TintMapColorResolver.GetEffectiveDisplayColor(");
+        viewModel.Should().Contain("GetEffectiveDisplayColor(");
         var service = ReadTintMapSource();
         var effectiveDisplayColor = FindMethod(service, nameof(TintMapColorResolver.GetEffectiveDisplayColor));
         effectiveDisplayColor.ToString().Should().Contain("GetEffectiveColor(");
@@ -457,11 +458,7 @@ public class TintMapReviewTests
     [Test]
     public void WingAndTailEquipmentLayersUseEquippedArmorColors()
     {
-        var source = ReadSource(
-            "SWLOR.Game.Server",
-            "Domain",
-            "Companions",
-            "TintMapModelResolver.cs");
+        var source = StaticHelperSource.Read("TintMapModelResolver.cs");
         var method = FindMethod(source, nameof(TintMapModelResolver.GetCurrentSelections));
         var appendageCalls = method.DescendantNodes()
             .OfType<InvocationExpressionSyntax>()
@@ -541,11 +538,7 @@ public class TintMapReviewTests
     [Test]
     public void WorldItemsReceiveTheirOwnTintUniformsAfterTheyBecomeVisible()
     {
-        var resolver = ReadSource(
-            "SWLOR.Game.Server",
-            "Domain",
-            "Companions",
-            "TintMapModelResolver.cs");
+        var resolver = StaticHelperSource.Read("TintMapModelResolver.cs");
         FindMethod(resolver, "AddItemSelections")
             .ToString().Should().Contain("ItemClass");
 
@@ -574,11 +567,7 @@ public class TintMapReviewTests
     [Test]
     public void DroppedCloaksReadOverridesFromTheirMappedWornMaterial()
     {
-        var resolver = ReadSource(
-            "SWLOR.Game.Server",
-            "Domain",
-            "Companions",
-            "TintMapModelResolver.cs");
+        var resolver = StaticHelperSource.Read("TintMapModelResolver.cs");
         var worldSource = FindMethod(resolver, "AddItemSelections").ToString();
         worldSource.Should().Contain("itemClass == \"cloak\"");
         worldSource.Should().Contain("Get2DAString(\"cloakmodel\", \"TEXTURE\", modelId)");
@@ -957,11 +946,7 @@ public class TintMapReviewTests
             "TintMapMaterialSelection.cs");
         selectionSource.Should().Contain("public AppearanceWeapon WeaponPart { get; }");
 
-        var resolverSource = ReadSource(
-            "SWLOR.Game.Server",
-            "Domain",
-            "Companions",
-            "TintMapModelResolver.cs");
+        var resolverSource = StaticHelperSource.Read("TintMapModelResolver.cs");
         FindMethod(resolverSource, "AddItemPart").ToString().Should().Contain("weaponPart: part",
             "each top, middle, and bottom model must retain its component color identity");
         FindMethod(resolverSource, "AddModelSelections").ToString().Should().Contain("(int)weaponPart",
@@ -1012,11 +997,7 @@ public class TintMapReviewTests
     [Test]
     public void PartsBasedCloaksResolveTextureThroughCloakModelTable()
     {
-        var source = ReadSource(
-            "SWLOR.Game.Server",
-            "Domain",
-            "Companions",
-            "TintMapModelResolver.cs");
+        var source = StaticHelperSource.Read("TintMapModelResolver.cs");
         var partsMethod = FindMethod(source, "AddPartsAppearanceSelections");
         partsMethod.DescendantNodes()
             .OfType<InvocationExpressionSyntax>()
@@ -1038,11 +1019,7 @@ public class TintMapReviewTests
     [Test]
     public void CurrentSelectionsIncludeEquippedWeaponsAndPhenotypeSpecificRobes()
     {
-        var source = ReadSource(
-            "SWLOR.Game.Server",
-            "Domain",
-            "Companions",
-            "TintMapModelResolver.cs");
+        var source = StaticHelperSource.Read("TintMapModelResolver.cs");
         var currentSelections = FindMethod(source, nameof(TintMapModelResolver.GetCurrentSelections));
         currentSelections.ToString().Should().Contain("InventorySlot.RightHand");
         currentSelections.ToString().Should().Contain("InventorySlot.LeftHand");
@@ -1053,7 +1030,7 @@ public class TintMapReviewTests
                 "both equipped weapon slots can contribute tintable simple or three-part models");
 
         var parts = FindMethod(source, "AddPartsAppearanceSelections");
-        parts.ToString().Should().Contain("GetRobeModelResref(prefix, RobeModelRenderer.GetBasePhenotype(creature), robeId)");
+        parts.ToString().Should().Contain("GetRobeModelResref(prefix, GetBasePhenotype(creature), robeId)");
         var robeModel = FindMethod(source, "GetRobeModelResref");
         robeModel.ToString().Should().Contain("phenotype == 2");
         robeModel.ToString().Should().Contain("prefix.TrimEnd('_')");
@@ -1064,11 +1041,7 @@ public class TintMapReviewTests
     [Test]
     public void NonPartsAppearancesIncludeVisibleItemOwnedTintSelections()
     {
-        var source = ReadSource(
-            "SWLOR.Game.Server",
-            "Domain",
-            "Companions",
-            "TintMapModelResolver.cs");
+        var source = StaticHelperSource.Read("TintMapModelResolver.cs");
         var method = FindMethod(source, "GetCurrentSelections");
         var nonPartsBranch = method.DescendantNodes()
             .OfType<ElseClauseSyntax>()
@@ -1114,11 +1087,7 @@ public class TintMapReviewTests
             .Contain(invocation =>
                 IsMemberInvocation(invocation, "TintMapModelResolver", "CopyArmorPartTintOverrides"));
 
-        var resolverSource = ReadSource(
-            "SWLOR.Game.Server",
-            "Domain",
-            "Companions",
-            "TintMapModelResolver.cs");
+        var resolverSource = StaticHelperSource.Read("TintMapModelResolver.cs");
         var method = FindMethod(resolverSource, "CopyArmorPartTintOverrides");
         var invocations = method.DescendantNodes()
             .OfType<InvocationExpressionSyntax>()
@@ -1226,16 +1195,16 @@ public class TintMapReviewTests
             "one modular armor part must not overwrite another part's custom dyes");
 
         var setColorInPlace = FindMethod(viewModelSource, "SetItemColorInPlace");
-        setColorInPlace.ToString().Should().Contain("EquippedItemAppearance.Set(",
+        setColorInPlace.ToString().Should().Contain("Set(",
             "color-only edits must mutate the equipped item instead of creating a replacement");
         setColorInPlace.ToString().Should().Contain(
-            "EquippedItemAppearance.Refresh(host.Session.Target, item, resetShaderOverrides: false)",
+            "Refresh(host.Session.Target, item, resetShaderOverrides: false)",
             "a color-only refresh must preserve unrelated material shader overrides");
-        var equippedSource = ReadSource("SWLOR.Game.Server", "Domain", "Companions", "EquippedItemAppearance.cs");
-        FindMethod(equippedSource, "Refresh").ToString().Should().Contain("Droid.UpdateEquippedItemSnapshot",
+        var equippedSource = StaticHelperSource.Read("EquippedItemAppearance.cs");
+        FindMethod(equippedSource, "Refresh").ToString().Should().Contain("UpdateEquippedItemSnapshot",
             "in-place changes must persist for constructed droids");
         FindMethod(equippedSource, "Refresh").ToString().Should().Contain(
-            "TintMapApply.ApplyCurrentColors(creature, resetShaderOverrides)",
+            "ApplyCurrentColors(creature, resetShaderOverrides)",
             "in-place changes need an explicit shader refresh because no equip event fires");
         setColorInPlace.ToString().Should().NotContain("CopyItemAndModify");
         setColorInPlace.ToString().Should().NotContain("DestroyObject");
@@ -1429,11 +1398,11 @@ public class TintMapReviewTests
             "hashed generated material names must still migrate across wearer variants");
         carryMethod.ToString().Should().Contain("destinationVariable",
             "an existing destination override must remain untouched");
-        carryMethod.ToString().Should().Contain("destinationColor <= TintMapMaterialRegistry.PaletteColorCount",
+        StaticHelperSource.Normalise(carryMethod.ToString()).Should().Contain("destinationColor <= PaletteColorCount",
             "compatibility-format palette overrides are authoritative destination values too");
         carryMethod.ToString().Should().Contain("matchingColors.Count == 1",
             "only an unambiguous color for the corresponding material may migrate");
-        carryMethod.ToString().Should().Contain("savedColor > TintMapMaterialRegistry.PaletteColorCount",
+        StaticHelperSource.Normalise(carryMethod.ToString()).Should().Contain("savedColor > PaletteColorCount",
             "legacy palette values must be carried across equivalent wearer-variant materials");
         carryMethod.ToString().Should().Contain("SetStoredColor",
             "automatic migration must preserve either the RGB or legacy palette storage format");
@@ -1495,7 +1464,7 @@ public class TintMapReviewTests
         setGlobalItemColor.ToString().Should().Contain("ApplyCurrentColorsAndPublish(creature)",
             "changing a global tint must publish the rebuilt equipment shader state");
         var explicitPresetMethod = FindMethod(serviceSource, "HasExplicitItemPresetColor");
-        explicitPresetMethod.ToString().Should().Contain("savedColor <= TintMapMaterialRegistry.PaletteColorCount",
+        StaticHelperSource.Normalise(explicitPresetMethod.ToString()).Should().Contain("savedColor <= PaletteColorCount",
             "palette-format TM values must remain explicit when a global RGB tint changes");
         explicitPresetMethod.ToString().Should().Contain("GetPerPartOverrideVariableName",
             "APC-marked standard dyes must remain explicit when a global RGB tint changes");
@@ -2920,7 +2889,7 @@ public class TintMapReviewTests
                 "saved palette-zero markers must replace stale markers on the currently equipped armor");
         // What loading an outfit calls (the equipped item is retained, never copied, equipped or unequipped) is
         // tested on the wardrobe instance: WardrobeServiceTests.Wear_keeps_the_worn_items_and_never_copies_equips_or_unequips.
-        var appearanceSource = ReadSource("SWLOR.Game.Server", "Domain", "Companions", "EquippedItemAppearance.cs");
+        var appearanceSource = StaticHelperSource.Read("EquippedItemAppearance.cs");
         foreach (var method in new[] { "ApplyOutfit", "ApplyHelmet" })
             FindMethod(appearanceSource, method).DescendantNodes()
                 .OfType<InvocationExpressionSyntax>().Should().Contain(invocation =>

@@ -35,10 +35,9 @@ public class PlayerGhostRestoreTests
     [Test]
     public void LeavingSpaceMode_RestoresTheLoginGhost()
     {
-        var source = File.ReadAllText(Path.Combine(
-            FindRepositoryRoot(), "SWLOR.Game.Server", "Domain", "Character", "PlayerTemporaryEffects.cs"));
+        var source = StaticHelperSource.Read("PlayerTemporaryEffects.cs");
 
-        source.Should().MatchRegex(@"\[NWNEventHandler\(ScriptName\.OnSpaceExit\)\]\s+public static void RestoreGhostOnSpaceExit\(\)",
+        source.Should().MatchRegex(@"\[NWNEventHandler\(ScriptName\.OnSpaceExit\)\]\s+(?:public\s+)?(?:static\s+)?void RestoreGhostOnSpaceExit\(\)",
             "entering space mode strips every effect, including the login ghost");
     }
 

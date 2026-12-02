@@ -392,6 +392,13 @@
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(\"Idle Skill Ability Ready\"), creature, false)"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackMovementService.cs",
+    "Line": 89,
+    "Member": "MoveTowardAttackTarget",
+    "Delivery": "Retained",
+    "Call": "pCreature.SendFeedbackMessage(FEEDBACK_ACTION_CANT_REACH_TARGET)"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackTimingService.cs",
     "Line": 457,
     "Member": "ShowReadyCue",
@@ -6623,16 +6630,9 @@
   },
   {
     "File": "SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs",
-    "Line": 102,
+    "Line": 111,
     "Member": "AttackObject",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(pCreature.m_idSelf, ColorToken.Red(equipmentError))"
-  },
-  {
-    "File": "SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs",
-    "Line": 308,
-    "Member": "MoveTowardAttackTarget",
-    "Delivery": "Retained",
-    "Call": "pCreature.SendFeedbackMessage(FEEDBACK_ACTION_CANT_REACH_TARGET)"
   }
 ]

@@ -39,7 +39,7 @@ for t in ["CombatDamageType", "CombatDamageAttribute", "CombatDamageTypeExtensio
     EXPLICIT[D_ + "Combat." + t] = ("Foundation", "L")
 
 # Misplaced low code that the proposal moves up (it never pulls vocabulary down).
-MISPLACED_USERS = {"AbilityAnimationBinding", "AnimationPreviewCatalog", "CommunicationService", "ICommunicationService"}
+MISPLACED_USERS = {"AbilityAnimationBinding", "AnimationPreviewCatalogService", "CommunicationService", "ICommunicationService"}
 
 def node_of_unit(u):
     return node_c(u)

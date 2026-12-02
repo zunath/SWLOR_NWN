@@ -22,6 +22,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// this build's assembly, not the build before's), so a reload neither drops nor doubles a handler;</item>
     /// <item>the hum silenced before the reload is still silenced, and this build's <see cref="LightsaberAudioService.RestoreAfterHidden"/> gives
     /// it back (the call stealth makes on leaving stealth), after which the build silences it again for the build after it.</item>
+    /// <item>a DM-spawned creature's inventory is made undroppable by this build's code, and this build's <c>ServerRestart.IsRestarting</c> is false.</item>
     /// </list>
     /// Reload is off in the normal engine sweep, so there the scenario skips; it runs with <c>scripts/run-hot-reload-check.sh
     /// --engine-filter HotReloadPlayers --reloads 2</c>.
@@ -67,10 +68,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             VerifyHandlers(ctx);
             var restored = VerifyHum(ctx);
+            VerifyDmSpawnAndRestart(ctx);
             var verified = GetLocalInt(module, Prefix + "VERIFIED") + 1;
             SetLocalString(module, Prefix + "TOKEN", GenerationToken);
             SetLocalInt(module, Prefix + "VERIFIED", verified);
-            ctx.SetResultDetail($"verified after reload {verified} of {ReloadsToVerify}: 8 handlers bound once each to this build, the hum {restored}");
+            ctx.SetResultDetail($"verified after reload {verified} of {ReloadsToVerify}: 8 handlers bound once each to this build, the hum {restored}, a DM-spawned creature's inventory made undroppable, no restart under way");
             if (verified >= ReloadsToVerify)
                 Release(ctx);
 
@@ -125,6 +127,25 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 else if (owner == typeof(LightsaberAudioService))
                     ctx.Assert(ReferenceEquals(target, LightsaberAudio), $"{owner.Name}.{method} is bound to this build's instance");
             }
+        }
+
+        /// <summary>
+        /// A DM-spawned creature's inventory is made undroppable by this build's code, and this build's restart flag starts false (a planned
+        /// restart boots every player and stops, so no reload runs during one).
+        /// </summary>
+        private static void VerifyDmSpawnAndRestart(EngineTestContext ctx)
+        {
+            var body = GetLocalObject(GetModule(), Prefix + "BODY");
+            var spawned = CreateObject(ObjectType.Creature, "civilian", GetLocation(body));
+            ctx.Assert(GetIsObjectValid(spawned), "a creature stands in for the one a DM spawns");
+            var item = CreateItemOnObject("saber_train_1", spawned);
+            ctx.Assert(GetIsObjectValid(item) && GetDroppableFlag(item), "the spawned creature carries a droppable item");
+
+            DMActionsService.MakeInventoryUndroppable(spawned);
+            ctx.Assert(!GetDroppableFlag(item), "this build keeps a DM-spawned creature's inventory from dropping as loot");
+            DestroyObject(spawned);
+
+            ctx.Assert(!ServerRestart.IsRestarting, "this build's planned restart flag starts false after a reload");
         }
 
         /// <summary>The hum stays silenced across the reload, and this build's restore gives it back.</summary>

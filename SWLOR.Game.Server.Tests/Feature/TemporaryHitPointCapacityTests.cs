@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
 
 namespace SWLOR.Game.Server.Tests.Feature;
@@ -45,8 +46,8 @@ public class TemporaryHitPointCapacityTests
         var source = File.ReadAllText(Path.Combine(
             FindRepositoryRoot().FullName,
             "SWLOR.Game.Server",
-            "Feature",
-            "AbilityDefinition",
+            "Domain",
+            "Character",
             "TemporaryHitPointEffects.cs"));
 
         source.Split("EffectTemporaryHitpoints(").Length.Should().Be(2,

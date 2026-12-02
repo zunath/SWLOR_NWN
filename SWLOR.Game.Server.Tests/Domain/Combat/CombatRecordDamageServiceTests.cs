@@ -3,6 +3,7 @@ using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Tests.Support;
 
@@ -83,7 +84,8 @@ public class CombatRecordDamageServiceTests
 
         typeof(ICombatRecorderService).GetMethods().Select(method => method.Name).Should().NotIntersectWith(moved);
         typeof(CombatRecorderService).GetMethods(All).Select(method => method.Name).Should().NotIntersectWith(moved);
-        typeof(ICombatRecordDamageService).GetMethods().Select(method => method.Name).Should().BeEquivalentTo(moved);
+        typeof(ICombatRecordDamageService).GetMethods().Concat(typeof(ITemporaryHitPointRecording).GetMethods())
+            .Select(method => method.Name).Should().BeEquivalentTo(moved);
         typeof(CombatRecorderService).GetFields(All).Select(field => field.Name)
             .Should().NotContain(new[] { "_temporaryHitPointGrants", "_deathFrames" });
     }

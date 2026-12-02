@@ -141,6 +141,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 return;
             }
 
+            if (GetIsObjectValid(right))
+            {
+                await ctx.ExecuteInCreatureContextAsync(body, () => ActionUnequipItem(right));
+                await ctx.WaitUntilAsync(() => GetItemInSlot(InventorySlot.RightHand, body) != right, 6f, "the held item to leave the hand");
+            }
+
             var glove = GetLocalObject(GetModule(), Prefix + "GLOVE");
             if (GetIsObjectValid(glove) && GetItemPossessor(glove) == body)
                 await PowerGlovePairEngineTests.EquipExisting(ctx, body, glove, InventorySlot.RightHand);

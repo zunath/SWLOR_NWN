@@ -684,7 +684,7 @@ public class EnmityTests
         float maxAttackRange,
         bool hasRangedWeapon)
     {
-        return (float)typeof(OnAIActionAttackObject)
+        return (float)typeof(CombatAttackMovementService)
             .GetMethod("ResolveEngineDesiredAttackRange", BindingFlags.Static | BindingFlags.NonPublic)!
             .Invoke(null, new object[] { desiredAttackRange, maxAttackRange, hasRangedWeapon })!;
     }

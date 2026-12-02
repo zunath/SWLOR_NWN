@@ -54,7 +54,22 @@ SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.c
 SWLOR.Game.Server/Feature/StatusEffectDefinition/RegenerativeHealingStatusEffect.cs: Character content -> Abilities content | 1
 SWLOR.Game.Server/Feature/StatusEffectDefinition/SoulDevourerStanceStatusEffect.cs: Character content -> Abilities content | 1
 SWLOR.Game.Server/Feature/UnarmedMastery.cs: Gameplay content -> Quests content | 1
-SWLOR.Game.Server/Native/AttackSwing.cs: Platform -> Foundation | 1
+SWLOR.Game.Server/Native/AttackRollAccuracy.cs: Platform -> Character | 2
+SWLOR.Game.Server/Native/AttackRollAccuracy.cs: Platform -> Combat | 2
+SWLOR.Game.Server/Native/AttackRollAccuracy.cs: Platform -> Foundation | 3
+SWLOR.Game.Server/Native/AttackRollAccuracy.cs: Platform -> Items | 1
+SWLOR.Game.Server/Native/AttackRollCritical.cs: Platform -> Character | 3
+SWLOR.Game.Server/Native/AttackRollCritical.cs: Platform -> Combat | 2
+SWLOR.Game.Server/Native/AttackRollCritical.cs: Platform -> Foundation | 3
+SWLOR.Game.Server/Native/AttackRollDefense.cs: Platform -> Character | 2
+SWLOR.Game.Server/Native/AttackRollDefense.cs: Platform -> Combat | 3
+SWLOR.Game.Server/Native/AttackRollDefense.cs: Platform -> Foundation | 3
+SWLOR.Game.Server/Native/AttackRollFeedback.cs: Platform -> Character | 3
+SWLOR.Game.Server/Native/AttackRollFeedback.cs: Platform -> Combat | 1
+SWLOR.Game.Server/Native/AttackRollFeedback.cs: Platform -> Foundation | 3
+SWLOR.Game.Server/Native/AttackRollSettlement.cs: Platform -> Character | 1
+SWLOR.Game.Server/Native/AttackRollSettlement.cs: Platform -> Combat | 1
+SWLOR.Game.Server/Native/AttackRollSettlement.cs: Platform -> Foundation | 1
 SWLOR.Game.Server/Native/DamageRollCreature.cs: Platform -> Combat | 1
 SWLOR.Game.Server/Native/DamageRollCreature.cs: Platform -> Foundation | 1
 SWLOR.Game.Server/Native/DamageRollHitEffects.cs: Platform -> Combat | 3
@@ -68,10 +83,12 @@ SWLOR.Game.Server/Native/DamageRollWeapon.cs: Platform -> Items | 1
 SWLOR.Game.Server/Native/GetDamageRoll.cs: Platform -> Character | 4
 SWLOR.Game.Server/Native/GetDamageRoll.cs: Platform -> Combat | 4
 SWLOR.Game.Server/Native/GetDamageRoll.cs: Platform -> Foundation | 6
-SWLOR.Game.Server/Native/OnAIActionAttackObject.cs: Platform -> Combat | 2
 SWLOR.Game.Server/Native/PairedRangedPresentation.cs: Platform -> Character | 4
 SWLOR.Game.Server/Native/RangedWeaponAttackContext.cs: Platform -> Combat | 10
 SWLOR.Game.Server/Native/RangedWeaponAttackContext.cs: Platform -> Foundation | 1
+SWLOR.Game.Server/Native/ResolveAttackRoll.cs: Platform -> Character | 2
+SWLOR.Game.Server/Native/ResolveAttackRoll.cs: Platform -> Combat | 2
+SWLOR.Game.Server/Native/ResolveAttackRoll.cs: Platform -> Foundation | 2
 SWLOR.Game.Server/Native/WeaponAttackAnimation.cs: Platform -> Combat | 2
 SWLOR.Game.Server/Native/WeaponAttackCycle.cs: Platform -> Combat | 1
 SWLOR.Game.Server/Native/WeaponDamageProfile.cs: Platform -> Foundation | 2

@@ -1,0 +1,135 @@
+using System.Reflection;
+using FluentAssertions;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.Extensions.DependencyInjection;
+using NUnit.Framework;
+using SWLOR.Game.Contracts;
+using SWLOR.Game.Server.Composition;
+using SWLOR.Game.Server.Domain.Abilities;
+using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Combat;
+using SWLOR.Game.Server.Domain.Items;
+using SWLOR.Game.Server.NativeSinks;
+using SWLOR.Game.Server.Tests.Support;
+
+namespace SWLOR.Game.Server.Tests.Domain.Combat;
+
+/// <summary>
+/// The off-hand cycle and the paired ranged shot, the two parts the dual-wield and Twin Pistol attack cycles moved into. The
+/// cycles themselves run on native combat rounds and are shown by the in-engine tests (dual wield, Power Glove pair and Twin
+/// Pistol); these cover what a unit run reaches: an actor with nothing pending, the companion delay, and how the container, the
+/// attack sink, the Twin Pistol ability and the Leadership port reach the parts.
+/// </summary>
+[TestFixture]
+public class CombatOffHandCycleServiceTests
+{
+    private const uint Actor = 7;
+
+    private static CombatOffHandCycleService Build(List<string> calls) =>
+        new(ScriptedService.Create<IStatusEffectCombatEventService>(calls),
+            ScriptedService.Create<IPowerGloveEquipmentService>(calls),
+            ScriptedService.Create<ICombatPointService>(calls),
+            ScriptedService.Create<ISkillService>(calls),
+            ScriptedService.Create<ILeadershipWeaponHitRecording>(calls),
+            ScriptedService.Create<ILootService>(calls),
+            ScriptedService.Create<ITwinPistolEquipmentService>(calls),
+            ScriptedService.Create<ICombatPairedRangedShotService>(calls));
+
+    [Test]
+    public void An_actor_with_nothing_pending_has_no_companion_and_no_cancel_touches_a_service()
+    {
+        var calls = new List<string>();
+        var cycle = Build(calls);
+
+        cycle.HasPendingCompanion(Actor).Should().BeFalse();
+        cycle.Cancel(Actor);
+        cycle.CancelPendingHand(Actor);
+        cycle.ForgetDestroyed(Actor);
+
+        calls.Should().BeEmpty("a swing that was never held open has nothing to end");
+        cycle.HasPendingCompanion(Actor).Should().BeFalse();
+    }
+
+    [TestCase(0, .45f)]
+    [TestCase(1750, .45f)]
+    [TestCase(2000, .5142857f)]
+    [TestCase(3500, .9f)]
+    public void The_companion_fires_a_fixed_share_of_the_swing_and_never_before_the_floor_swing_time(int swingMilliseconds, float seconds)
+    {
+        CombatOffHandCycleService.CompanionDelaySeconds(swingMilliseconds).Should().BeApproximately(seconds, .0001f);
+    }
+
+    [Test]
+    public void The_parts_are_singletons_of_each_container_and_the_port_is_the_aura_service()
+    {
+        var services = new ServiceCollection();
+        CompositionRoot.RegisterServerServices(services);
+        using var first = ContainerHost.Create(services);
+        using var second = ContainerHost.Create(services);
+
+        first.GetRequiredService<ICombatOffHandCycleService>().Should().BeOfType<CombatOffHandCycleService>()
+            .And.BeSameAs(first.GetRequiredService<ICombatOffHandCycleService>());
+        first.GetRequiredService<ICombatPairedRangedShotService>().Should().BeOfType<CombatPairedRangedShotService>();
+        first.GetRequiredService<ICombatOffHandCycleService>().Should().NotBeSameAs(second.GetRequiredService<ICombatOffHandCycleService>(),
+            "each build has pending hands of its own");
+        first.GetRequiredService<ILeadershipWeaponHitRecording>().Should().BeSameAs(first.GetRequiredService<IAbilityAuraService>(),
+            "the port hands out the aura service itself");
+        typeof(IAbilityAuraService).GetInterfaces().Should().Contain(typeof(ILeadershipWeaponHitRecording));
+        typeof(IAbilityAuraService).GetMethod(nameof(ILeadershipWeaponHitRecording.RecordLeadershipWeaponHit)).Should().BeNull(
+            "the member lives on the port");
+    }
+
+    [Test]
+    public void The_attack_sink_takes_the_off_hand_cycle_the_container_builds_and_keeps_nothing_else()
+    {
+        var services = new ServiceCollection();
+        CompositionRoot.RegisterServerServices(services);
+        using var provider = ContainerHost.Create(services);
+
+        var sink = provider.GetRequiredService<IOnAIActionAttackObjectSink>();
+        var held = typeof(OnAIActionAttackObjectSink).GetField("_offHandCycle", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        held.GetValue(sink).Should().BeSameAs(provider.GetRequiredService<ICombatOffHandCycleService>());
+        typeof(OnAIActionAttackObjectSink).GetConstructors().Should().ContainSingle().Which.GetParameters()
+            .Select(parameter => parameter.ParameterType).Should().Equal(typeof(ICombatOffHandCycleService));
+        var source = File.ReadAllText(Path.Combine(FindServerFolder(), "NativeSinks", "OnAIActionAttackObjectSink.cs"));
+        var constructor = CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<ConstructorDeclarationSyntax>().Single();
+        constructor.Body!.Statements.Should().ContainSingle().Which.ToString().Should().Be("_offHandCycle = offHandCycle;");
+    }
+
+    [Test]
+    public void The_Twin_Pistol_ability_ends_the_companion_shot_and_the_pending_hand_through_the_cycle()
+    {
+        var calls = new List<string>();
+        var ability = new CycleSeams(ScriptedService.Create<ICombatOffHandCycleService>(calls));
+
+        ability.EndCompanionShot(Actor);
+        ability.EndPendingHand(Actor);
+
+        calls.Should().Equal($"Cancel({Actor})", $"CancelPendingHand({Actor})");
+    }
+
+    private sealed class CycleSeams : TwinPistolAbilityService
+    {
+        public CycleSeams(ICombatOffHandCycleService cycle)
+            : base(FacadeForwarder.For<IPairedRangedTraitsService>(), FacadeForwarder.For<ITwinPistolMasteryService>(),
+                FacadeForwarder.For<IAbilityService>(), FacadeForwarder.For<IStatusEffectService>(),
+                FacadeForwarder.For<ICombatQueriesService>(), FacadeForwarder.For<ICombatResourcesService>(),
+                FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.For<IAbilityImpactLifecycleService>(), cycle)
+        {
+        }
+
+        public void EndCompanionShot(uint actor) => CancelPairedRangedAttackCycle(actor);
+
+        public void EndPendingHand(uint actor) => CancelPendingHand(actor);
+    }
+
+    private static string FindServerFolder()
+    {
+        var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (folder != null && !Directory.Exists(Path.Combine(folder.FullName, "SWLOR.Game.Server", "NativeSinks")))
+            folder = folder.Parent;
+        return Path.Combine(folder!.FullName, "SWLOR.Game.Server");
+    }
+}

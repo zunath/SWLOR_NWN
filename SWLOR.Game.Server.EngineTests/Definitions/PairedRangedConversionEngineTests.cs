@@ -111,7 +111,7 @@ public static class PairedRangedConversionEngineTests
             _observedActor = actor;
             _observedTarget = target;
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(true);
-            var resolveCompanion = typeof(PairedRangedAttackCycle).GetMethod("ResolveCompanion", BindingFlags.NonPublic | BindingFlags.Static);
+            var resolveCompanion = typeof(CombatPairedRangedShotService).GetMethod("ResolveCompanion", BindingFlags.Public | BindingFlags.Instance);
             ctx.Assert(resolveCompanion != null, "The existing production companion resolver is available");
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
@@ -133,7 +133,7 @@ public static class PairedRangedConversionEngineTests
                 detectedAt = Environment.TickCount64;
                 // Invoke only the existing companion resolver: real native rolls and projectile dispatch,
                 // with no main projectile or asynchronous launch-detection race in the timing fixture.
-                resolveCompanion.Invoke(null, new object[]
+                resolveCompanion.Invoke(GameServices.CombatPairedRangedShot, new object[]
                 {
                     native, defender, WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol)
                 });
@@ -221,7 +221,7 @@ public static class PairedRangedConversionEngineTests
         {
             if (writer != null && CombatRecorder.IsRecording) CombatRecorder.Stop("Paired projectile conversion regression", out _);
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
-            PairedRangedAttackCycle.Cancel(actor);
+            CombatOffHandCycle.Cancel(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
             StatusEffect.RemoveStatusEffect(target, typeof(ProjectileConversionProbeStatusEffect), actor, false);
             StatusEffect.RemoveStatusEffect(actor, typeof(BloodWeaponStatusEffect), actor, false);

@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Social;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -17,12 +18,18 @@ namespace SWLOR.Game.Server.Domain.Social
 
         private readonly INamedAnimationService _namedAnimation;
         private readonly IPerformanceRegistryService _sessions;
+        private readonly IAppearanceFits _fits;
 
-        public PerformanceAnimationService(INamedAnimationService namedAnimation, IPerformanceRegistryService sessions)
+        public PerformanceAnimationService(INamedAnimationService namedAnimation, IPerformanceRegistryService sessions,
+            IAppearanceFits fits)
         {
             _namedAnimation = namedAnimation;
             _sessions = sessions;
+            _fits = fits;
         }
+
+        // The horn the performer holds is seated the way the equip handler seats it.
+        public void ApplyHornFit(uint player) => _fits.ApplyHornFit(player);
 
         // Every performance clip plays on the looping carrier, so the routine loop repeats in place for minutes at a time.
         public void StartLoopingAnimation(PerformanceSession session)

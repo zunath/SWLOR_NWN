@@ -168,7 +168,8 @@ public class DroidEventServiceTests : DroidWorldTestBase
 
         _world.Calls("ExecuteScript").Single().Arguments.Should().Equal("x0_ch_hen_rest", droid);
         _world.Calls("ClearAllActions").Should().HaveCount(1);
-        var call = _world.StatusEffectCalls.Calls.Single();
+        var call = _world.StatusEffectCalls.Calls.Single(entry => entry.Member == "ApplyStatusEffect");
+        call.Arguments[2].Should().Be(typeof(SWLOR.Game.Server.Feature.StatusEffectDefinition.RestStatusEffect));
         call.Arguments[0].Should().Be(droid);
         call.Arguments[1].Should().Be(droid);
     }

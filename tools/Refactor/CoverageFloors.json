@@ -22,13 +22,13 @@
     "Domain/Space": 20,
     "Domain/UI": 81,
     "Domain/World": 95,
-    "Engine-only code": 27,
+    "Engine-only code": 22,
     "Entity": 92,
     "Enumeration": 100,
     "Extension": 25,
     "Feature": 67,
-    "Native": 24,
-    "NativeSinks": 6,
+    "Native": 27,
+    "NativeSinks": 7,
     "SWLOR.CLI": 44,
     "SWLOR.CombatSim": 94,
     "SWLOR.ContentInjection": 83,
@@ -47,6 +47,16 @@
       "pattern": "SWLOR.Game.Server/Domain/Items/PlayerEquipmentStorage.cs",
       "area": "Engine-only code",
       "reason": "Native inventory repository code (CNWSItem and CItemRepository calls) that only a running server reaches; the in-engine tests TwinPistolEquipment, PowerGlovePair and PlayerItemMigration cover it. It moved here from Feature in P5-2j."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatOffHandCycleService.cs",
+      "area": "Engine-only code",
+      "reason": "The dual-wield and paired ranged swing cycles (CNWSCreature.ResolveAttack on a native combat round, the visible list and line checks, the delayed off-hand and companion shots); the DualWield, DoubleWeapon, PowerGlovePair and TwinPistol in-engine tests cover it. It moved here from Native in P5-16b6."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatPairedRangedShotService.cs",
+      "area": "Engine-only code",
+      "reason": "The companion pistol's shot (native attack data, the attack and damage roll hooks, the delayed damage effect on CGameEffect); the TwinPistol and PairedRangedConversion in-engine tests cover it. It moved here from Native in P5-16b6."
     },
     {
       "pattern": "SWLOR.Game.Server/Domain/Social/ChatPortraitSpeakersHook.cs",

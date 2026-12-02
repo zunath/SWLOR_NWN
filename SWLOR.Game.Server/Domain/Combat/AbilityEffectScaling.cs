@@ -1,4 +1,5 @@
 using System;
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.VisualEffect;

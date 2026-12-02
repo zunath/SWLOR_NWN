@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 
 namespace SWLOR.Game.Server.Tests.Feature;

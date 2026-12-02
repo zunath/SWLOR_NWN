@@ -3,7 +3,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -29,11 +28,13 @@ namespace SWLOR.Game.Server.Domain.Items
         public const string ExpansionHint = "Vessa Thrane on the Nar Shaddaa Promenade can expand your wardrobe.";
 
         private readonly IDBService _db;
+        private readonly IEquippedItemAppearance _equippedItemAppearance;
         private readonly Regex _numberPattern = new(@"\d+", RegexOptions.Compiled);
 
-        public WardrobeService(IDBService db)
+        public WardrobeService(IDBService db, IEquippedItemAppearance equippedItemAppearance)
         {
             _db = db;
+            _equippedItemAppearance = equippedItemAppearance;
         }
 
         public int GetSlotLimit(Player dbPlayer)
@@ -239,7 +240,7 @@ namespace SWLOR.Game.Server.Domain.Items
         /// </summary>
         protected virtual void ApplyOutfit(uint creature, uint clothes, uint template)
         {
-            EquippedItemAppearance.ApplyOutfit(creature, clothes, template);
+            _equippedItemAppearance.ApplyOutfit(creature, clothes, template);
         }
 
         /// <summary>
@@ -248,7 +249,7 @@ namespace SWLOR.Game.Server.Domain.Items
         /// </summary>
         protected virtual void ApplyHelmet(uint creature, uint helmet, uint template)
         {
-            EquippedItemAppearance.ApplyHelmet(creature, helmet, template);
+            _equippedItemAppearance.ApplyHelmet(creature, helmet, template);
         }
     }
 }

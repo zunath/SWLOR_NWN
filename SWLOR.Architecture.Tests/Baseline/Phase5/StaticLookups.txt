@@ -112,6 +112,7 @@ SWLOR.Game.Server.EngineTests/Definitions/HitPointCostAbilityEngineTests.cs | 13
 SWLOR.Game.Server.EngineTests/Definitions/HitPointLimitEngineTests.cs | 16
 SWLOR.Game.Server.EngineTests/Definitions/HoloComHologramEngineTests.cs | 23
 SWLOR.Game.Server.EngineTests/Definitions/HostileAbilityDelayEngineTests.cs | 24
+SWLOR.Game.Server.EngineTests/Definitions/HotReloadItemAppearanceEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadMimicryWitnessEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadPlayersEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadSpawnsEngineTests.cs | 5
@@ -485,6 +486,7 @@ SWLOR.Game.Server/Domain/Character/PlayerTemporaryEffects.cs | 6
 SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs | 2
 SWLOR.Game.Server/Domain/Character/StatusEffectBase.cs | 11
 SWLOR.Game.Server/Domain/Character/StatusEffectSelectors.cs | 2
+SWLOR.Game.Server/Domain/Character/TemporaryHitPointEffects.cs | 15
 SWLOR.Game.Server/Domain/Combat/AbilityEffectScaling.cs | 10
 SWLOR.Game.Server/Domain/Combat/AbilityTargeting.cs | 3
 SWLOR.Game.Server/Domain/Combat/CombatRecordAbilityCostScope.cs | 2
@@ -499,6 +501,7 @@ SWLOR.Game.Server/Domain/Companions/BeastCombatStatCalculator.cs | 5
 SWLOR.Game.Server/Domain/Companions/BeastResistanceCalculator.cs | 8
 SWLOR.Game.Server/Domain/Companions/BeastStableCapacity.cs | 3
 SWLOR.Game.Server/Domain/Companions/DroidInstructions.cs | 5
+SWLOR.Game.Server/Domain/Companions/EquippedItemAppearance.cs | 5
 SWLOR.Game.Server/Domain/Companions/HelmetModelRenderer.cs | 9
 SWLOR.Game.Server/Domain/Companions/MutationRequirementDayOfWeek.cs | 2
 SWLOR.Game.Server/Domain/Companions/NeckModelRenderer.cs | 6
@@ -723,7 +726,6 @@ SWLOR.Game.Server/Feature/AbilityDefinition/NPC/UnnervingRoarAbilityDefinition.c
 SWLOR.Game.Server/Feature/AbilityDefinition/Performance/DanceAbilityDefinition.cs | 1
 SWLOR.Game.Server/Feature/AbilityDefinition/Performance/PlayInstrumentAbilityDefinition.cs | 1
 SWLOR.Game.Server/Feature/AbilityDefinition/Spear/SpearActiveAbilityDefinitionBase.cs | 2
-SWLOR.Game.Server/Feature/AbilityDefinition/TemporaryHitPointEffects.cs | 15
 SWLOR.Game.Server/Feature/AbilityDefinition/TwinPistol/TwinPistolAbilityDefinitionBase.cs | 5
 SWLOR.Game.Server/Feature/AbilityDefinition/Unarmed/UnarmedAbilityDefinitionBase.cs | 6
 SWLOR.Game.Server/Feature/AbilityDefinition/Vibroblade/BloodFrenzyAbilityDefinition.cs | 2
@@ -736,7 +738,6 @@ SWLOR.Game.Server/Feature/AbilityDefinition/Vibroblade/ShieldWallAbilityDefiniti
 SWLOR.Game.Server/Feature/AbilityDefinition/WeaponAbilityProfile.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/WeaponActiveAbilityDefinitionBase.cs | 13
 SWLOR.Game.Server/Feature/AchievementProgression.cs | 51
-SWLOR.Game.Server/Feature/AppearanceDefinition/ItemAppearance/EquippedItemAppearance.cs | 5
 SWLOR.Game.Server/Feature/AppearanceDefinition/ItemAppearance/HornFit.cs | 1
 SWLOR.Game.Server/Feature/AppearanceDefinition/ItemAppearance/PowerGloveFit.cs | 4
 SWLOR.Game.Server/Feature/AppearanceDefinition/Preview/AppearancePreview.cs | 2

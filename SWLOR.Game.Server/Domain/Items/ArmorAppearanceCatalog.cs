@@ -4,7 +4,7 @@ using System.Linq;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
-namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance
+namespace SWLOR.Game.Server.Domain.Items
 {
     /// <summary>
     /// The armor part styles offered to each playable appearance. The appearance editor and the

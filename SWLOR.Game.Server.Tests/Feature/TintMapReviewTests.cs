@@ -1231,8 +1231,7 @@ public class TintMapReviewTests
         setColorInPlace.ToString().Should().Contain(
             "EquippedItemAppearance.Refresh(host.Session.Target, item, resetShaderOverrides: false)",
             "a color-only refresh must preserve unrelated material shader overrides");
-        var equippedSource = ReadSource("SWLOR.Game.Server", "Feature", "AppearanceDefinition",
-            "ItemAppearance", "EquippedItemAppearance.cs");
+        var equippedSource = ReadSource("SWLOR.Game.Server", "Domain", "Companions", "EquippedItemAppearance.cs");
         FindMethod(equippedSource, "Refresh").ToString().Should().Contain("Droid.UpdateEquippedItemSnapshot",
             "in-place changes must persist for constructed droids");
         FindMethod(equippedSource, "Refresh").ToString().Should().Contain(
@@ -2921,8 +2920,7 @@ public class TintMapReviewTests
                 "saved palette-zero markers must replace stale markers on the currently equipped armor");
         // What loading an outfit calls (the equipped item is retained, never copied, equipped or unequipped) is
         // tested on the wardrobe instance: WardrobeServiceTests.Wear_keeps_the_worn_items_and_never_copies_equips_or_unequips.
-        var appearanceSource = ReadSource("SWLOR.Game.Server", "Feature", "AppearanceDefinition",
-            "ItemAppearance", "EquippedItemAppearance.cs");
+        var appearanceSource = ReadSource("SWLOR.Game.Server", "Domain", "Companions", "EquippedItemAppearance.cs");
         foreach (var method in new[] { "ApplyOutfit", "ApplyHelmet" })
             FindMethod(appearanceSource, method).DescendantNodes()
                 .OfType<InvocationExpressionSyntax>().Should().Contain(invocation =>

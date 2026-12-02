@@ -42,6 +42,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
         private readonly IEnmityService _enmity;
         private readonly ICreatureStatService _stat;
         private readonly IStatusEffectService _statusEffect;
+        private readonly IWalkmeshService _walkmesh;
 
         [ReloadState(ReloadStateKind.Runtime)]
         private readonly Dictionary<uint, HashSet<uint>> _creatureAllies = new();
@@ -62,7 +63,8 @@ namespace SWLOR.Game.Server.Domain.Creatures
             IAbilityCatalog catalog,
             IEnmityService enmity,
             ICreatureStatService stat,
-            IStatusEffectService statusEffect)
+            IStatusEffectService statusEffect,
+            IWalkmeshService walkmesh)
         {
             _party = party;
             _companions = companions;
@@ -71,6 +73,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             _enmity = enmity;
             _stat = stat;
             _statusEffect = statusEffect;
+            _walkmesh = walkmesh;
         }
 
         public void RegisterRetargetListener(ILeashRetargetListener listener)
@@ -184,7 +187,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             else if(aiFlags.HasFlag(AIFlag.RandomWalk) &&
                 Random.D100(1) <= 40)
             {
-                AssignCommand(self, ActionRandomWalk);
+                AssignCommand(self, () => _walkmesh.ActionRandomWalkInBounds(aiFlags.HasFlag(AIFlag.ReturnHome)));
             }
         }
 

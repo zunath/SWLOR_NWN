@@ -15,7 +15,7 @@ SWLOR.Game.Server.ApplicationSettings | 1
 SWLOR.Game.Server.Composition.NativeHookAccess | 1
 SWLOR.Game.Server.Core.Async.Awaiters.SynchronizationContextAwaiter | 1
 SWLOR.Game.Server.Core.Async.NwTask | 1
-SWLOR.Game.Server.Core.ManagedEntryDepth | 1
+SWLOR.Game.Server.Core.ManagedEntryDepth | 2
 SWLOR.Game.Server.Core.PlayerReloadPlan | 1
 SWLOR.Game.Server.Core.ReloadBootstrap | 2
 SWLOR.Game.Server.Core.Scheduler | 6

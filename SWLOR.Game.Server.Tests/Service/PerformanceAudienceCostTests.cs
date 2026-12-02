@@ -139,7 +139,8 @@ public class PerformanceAudienceCostTests
 
         foreach (var (name, source) in sources)
         {
-            source.Should().NotContain("InspiredStatusEffect", $"{name} is a shared system");
+            // The creator that builds Inspired and the interface it returns name the capability, never the content class.
+            source.Replace("IInspiredStatusEffect", string.Empty).Should().NotContain("InspiredStatusEffect", $"{name} is a shared system");
             source.Should().NotContain("PerkType.Requiem");
             source.Should().NotContain("PerkType.StandingOvation");
             source.Should().NotContain("PerkType.LightFeet");

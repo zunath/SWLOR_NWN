@@ -617,21 +617,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 219,
+    "Line": 221,
     "Member": "EnsurePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"The Power Glove could not equip both hands. Free inventory or bag space and try again.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 253,
+    "Line": 255,
     "Member": "RemovePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory or bag space before removing the Power Glove.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 276,
+    "Line": 278,
     "Member": "RestorePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory or bag space before equipping the Power Glove.\"))"

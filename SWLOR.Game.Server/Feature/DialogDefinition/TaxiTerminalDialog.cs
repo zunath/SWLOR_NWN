@@ -94,14 +94,17 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
                                 return;
                             }
 
+                            // Conversation responses run with the module as OBJECT_SELF, where TakeGoldFromCreature
+                            // does nothing, so the player pays their own fare.
+                            var price = destination.Value.Price;
+                            AssignCommand(player, () => TakeGoldFromCreature(price, player, true));
+
                             var location = GetLocation(GetWaypointByTag(destination.Value.WaypointTag));
                             AssignCommand(player, () =>
                             {
                                 ClearAllActions();
                                 ActionJumpToLocation(location);
                             });
-
-                            TakeGoldFromCreature(destination.Value.Price, player, true);
                         });
                     }
                     // Player has NOT unlocked this location.

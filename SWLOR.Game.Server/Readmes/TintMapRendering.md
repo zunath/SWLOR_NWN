@@ -342,7 +342,9 @@ creature's `HELMET_RENDER_BASE_HEAD_SCALE` local while projected; without it eve
 the projected head as its own size and multiplied the helmet scale in again, until DM creatures had
 huge (scale above 1) or tiny (below 1) heads. A creature saved before that local existed is
 recognized by its helmet's `HELMET_RENDER_HEAD_HIDDEN` marker, and
-`HelmetModelRenderer.RecoverSavedHeadScale` removes the compounded helmet scale. All head
+`HelmetModelRenderer.RecoverSavedHeadScale` removes one helmet scale, then more only while the head is
+outside the editor's head-size range, so a chosen size that is itself a power of the helmet scale is
+never lost. Show/hide choices and unequips recover it before they clear the marker. All head
 size reads and writes (appearance editor, `/headscale`, login, space exit) go through
 `HelmetModelRenderer.GetHeadScale`/`SetHeadScale` so the saved head size never includes
 the helmet scale.

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using NWN.Native.API;
+using SWLOR.Game.Server.Feature.AppearanceDefinition.RacialAppearance;
 using SWLOR.NWN.API.NWScript.Enum;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
 using ObjectVisualTransform = SWLOR.NWN.API.NWScript.Enum.ObjectVisualTransform;
@@ -55,6 +56,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
         /// </summary>
         public static void SetShownByOwner(uint helmet, bool shown)
         {
+            PreserveSavedHeadScale(helmet);
             DeleteLocalInt(helmet, RenderHeadHiddenVariable);
             SetHiddenWhenEquipped(helmet, !shown);
         }
@@ -67,8 +69,26 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
         {
             if (GetLocalInt(helmet, RenderHeadHiddenVariable) == 0)
                 return;
+            PreserveSavedHeadScale(helmet);
             DeleteLocalInt(helmet, RenderHeadHiddenVariable);
             SetHiddenWhenEquipped(helmet, false);
+        }
+
+        /// <summary>
+        /// The helmet's projection marker is the only sign that its wearer was saved before the base
+        /// head size was stored. Recover that head size onto the wearer before anything clears the
+        /// marker (a show/hide choice or an unequip can run before the wearer's first refresh), so
+        /// the next refresh restores or projects it instead of keeping the compounded head.
+        /// </summary>
+        private static void PreserveSavedHeadScale(uint helmet)
+        {
+            if (GetLocalInt(helmet, RenderHeadHiddenVariable) == 0)
+                return;
+            var wearer = GetItemPossessor(helmet);
+            if (!GetIsObjectValid(wearer) || GetObjectType(wearer) != SWLOR.NWN.API.NWScript.Enum.ObjectType.Creature ||
+                GetLocalFloat(wearer, BaseHeadScaleVariable) > 0f)
+                return;
+            SetLocalFloat(wearer, BaseHeadScaleVariable, RecoverSavedHeadScale(wearer));
         }
 
         /// <summary>
@@ -215,9 +235,9 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             var baseScale = GetLocalFloat(creature, BaseHeadScaleVariable);
             if (baseScale <= 0f)
             {
-                baseScale = GetRenderedHeadScale(creature);
-                if (GetLocalInt(helmet, RenderHeadHiddenVariable) != 0)
-                    baseScale = RecoverSavedHeadScale(baseScale, helmetScale);
+                baseScale = GetLocalInt(helmet, RenderHeadHiddenVariable) != 0
+                    ? RecoverSavedHeadScale(creature)
+                    : GetRenderedHeadScale(creature);
                 SetLocalFloat(creature, BaseHeadScaleVariable, baseScale);
             }
 
@@ -236,7 +256,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             {
                 if (GetLocalInt(helmet, RenderHeadHiddenVariable) == 0)
                     return;
-                baseScale = RecoverSavedHeadScale(GetRenderedHeadScale(creature), GetHelmetScale(creature));
+                baseScale = RecoverSavedHeadScale(creature);
             }
 
             DeleteLocalFloat(creature, BaseHeadScaleVariable);
@@ -244,26 +264,50 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
                 nScope: ObjectVisualTransformDataScopeType.CreatureHead);
         }
 
+        private static float RecoverSavedHeadScale(uint creature)
+        {
+            var minimum = 0.85f;
+            var maximum = 1.15f;
+            if (RacialAppearanceRegistry.TryGet(GetAppearanceType(creature), out var definition))
+            {
+                minimum = definition.MinimumHeadScale;
+                maximum = definition.MaximumHeadScale;
+            }
+
+            return RecoverSavedHeadScale(GetRenderedHeadScale(creature), GetHelmetScale(creature), minimum, maximum);
+        }
+
         /// <summary>
         /// The head size of a creature saved while its helmet rendered through the head, before the base head
         /// size was saved with it (its helmet still carries the projection's hidden marker). The saved head
-        /// carries the helmet scale once per spawn and save since the helmet was put on; a whole power of the
-        /// helmet scale is a default head (every compounded DM creature in the 2026-11-19 production data but
-        /// two), and anything else is a chosen head size saved with one helmet scale on it.
+        /// carries the helmet scale once per spawn and save since the helmet was put on, and nothing saved
+        /// records how many, so a chosen head size that is itself a power of the helmet scale (1.05 under a
+        /// 1.05 helmet) cannot be told apart from a default head saved twice. Recovery therefore never removes
+        /// more than it can prove: one helmet scale always (every save carried at least one), then more only
+        /// while the head is outside the head-size range the appearance editor and /headscale allow, where no
+        /// chosen size can be. A real chosen size is never lost; a default head saved several times may stay
+        /// one or two helmet scales large (most 2026-11-19 production DM creatures were saved once or twice)
+        /// until a DM adjusts it.
         /// </summary>
-        public static float RecoverSavedHeadScale(float savedScale, float helmetScale)
+        public static float RecoverSavedHeadScale(float savedScale, float helmetScale, float minimum, float maximum)
         {
-            if (savedScale <= 0f || helmetScale <= 0f || Math.Abs(helmetScale - 1f) < 0.0001f)
-                return savedScale <= 0f ? 1f : savedScale;
+            if (savedScale <= 0f)
+                return 1f;
+            if (helmetScale <= 0f || Math.Abs(helmetScale - 1f) < 0.0001f)
+                return savedScale;
 
-            var power = helmetScale;
-            for (var spawns = 1; spawns <= 16; spawns++, power *= helmetScale)
+            const float Tolerance = 0.0005f;
+            var recovered = savedScale / helmetScale;
+            for (var spawns = 1; spawns < 32; spawns++)
             {
-                if (Math.Abs(savedScale / power - 1f) < 0.0005f)
-                    return 1f;
+                var tooLarge = helmetScale > 1f && recovered > maximum + Tolerance;
+                var tooSmall = helmetScale < 1f && recovered < minimum - Tolerance;
+                if (!tooLarge && !tooSmall)
+                    break;
+                recovered /= helmetScale;
             }
 
-            return savedScale / helmetScale;
+            return recovered;
         }
 
         /// <summary>appearance.2da HELMET_SCALE_M/F: the native helmet slot's per-species scale.</summary>

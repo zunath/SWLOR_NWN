@@ -35,22 +35,27 @@ public class HelmetTintTests
         Assert.That(HelmetModelRenderer.IsRenderedHead((ushort)head), Is.EqualTo(rendered));
     }
 
-    // Saved DM creatures from the 2026-11-19 production data: a default head saved after one or more spawns
-    // carries a whole power of the helmet scale (male human 1.05, female human 0.85).
+    // Saved before the base head size was stored (head-size range 0.85-1.15). Every save carried at least one
+    // helmet scale (male human 1.05, female human 0.85, Cathar 1.2), so one always comes off.
     [TestCase(1.05f, 1.05f, 1f)]
-    [TestCase(1.1025f, 1.05f, 1f)]
-    [TestCase(1.157625f, 1.05f, 1f)]
     [TestCase(0.85f, 0.85f, 1f)]
-    [TestCase(0.7225f, 0.85f, 1f)]
     [TestCase(1.2f, 1.2f, 1f)]
-    // A chosen head size saved while projected carries the helmet scale once.
     [TestCase(1.008f, 1.05f, 0.96f)]
     [TestCase(0.765f, 0.85f, 0.9f)]
+    // A chosen size that is a power of the helmet scale is kept: 1.05 under a 1.05 helmet saves 1.1025.
+    [TestCase(1.1025f, 1.05f, 1.05f)]
+    [TestCase(0.7225f, 0.85f, 0.85f)]
+    // More comes off only while the head is outside the range a chosen size can have (the production Sith
+    // Lord respawned three more times on the old code).
+    [TestCase(1.3736f, 1.05f, 1.1301f)]
+    [TestCase(1.44f, 1.2f, 1f)]
+    [TestCase(0.522f, 0.85f, 0.85f)]
     // A helmet scale of 1 leaves nothing to remove.
     [TestCase(1.1f, 1f, 1.1f)]
-    public void ASavedProjectedHeadRecoversTheCreaturesOwnHeadSize(float saved, float helmetScale, float expected)
+    public void ASavedProjectedHeadRecoversWithoutLosingAChosenHeadSize(float saved, float helmetScale, float expected)
     {
-        Assert.That(HelmetModelRenderer.RecoverSavedHeadScale(saved, helmetScale), Is.EqualTo(expected).Within(0.0005f));
+        Assert.That(HelmetModelRenderer.RecoverSavedHeadScale(saved, helmetScale, 0.85f, 1.15f),
+            Is.EqualTo(expected).Within(0.0005f));
     }
 
     [TestCase('m', "H", 1114, "pmh0_head1114")]

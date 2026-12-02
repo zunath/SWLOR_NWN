@@ -148,7 +148,7 @@ namespace SWLOR.Game.Server.Service.QuestService
             // Has the player even accepted this quest?
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);
-            var quest = dbPlayer.Quests.ContainsKey(QuestId) ? dbPlayer.Quests[QuestId] : null;
+            var quest = dbPlayer != null && dbPlayer.Quests.ContainsKey(QuestId) ? dbPlayer.Quests[QuestId] : null;
 
             if (quest == null || quest.DateLastCompleted != null) return false;
 

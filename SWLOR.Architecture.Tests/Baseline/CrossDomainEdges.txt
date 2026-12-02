@@ -404,9 +404,8 @@ Feature/ItemDefinition -> Feature/GuiDefinition | 2
 Domain/Items -> Domain/World | 1
 Feature/ItemDefinition -> Domain/World | 3
 
-# Platform -> Character (3 edges)
+# Platform -> Character (2 edges)
 Platform/Native -> Domain/Character | 22
-Platform/Native -> Feature/StatusEffectDefinition | 1
 Platform/Root -> Domain/Character | 1
 
 # Platform -> Combat (1 edge)

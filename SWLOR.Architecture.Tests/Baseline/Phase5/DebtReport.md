@@ -7,21 +7,21 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,084 | 12,857 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,078 | 12,790 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,146 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
-| 4. Services per type | `ServicesPerType.txt` | 9 | 135 services | none over 10 services |
+| 4. Services per type | `ServicesPerType.txt` | 7 | 113 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 37 | 45 types | none |
-| 7. Domain cycles | `DomainCycles.txt` | 20 | 71 edges | none |
+| 7. Domain cycles | `DomainCycles.txt` | 20 | 70 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 118 | 217 members | each kept with an approved reason, or removed |
-| 9. References up the domain order | `UpwardEdges.txt` | 80 | 165 members | none: every reference follows the domain order |
+| 9. References up the domain order | `UpwardEdges.txt` | 61 | 125 members | none: every reference follows the domain order |
 | 10. Sink work | `SinkWork.txt` | 2 | 979 lines | none: a sink only forwards |
 
 ## 1. Static service lookup
 
-- 1,084 files, 12,857 uses: 819 using directives and 12,038 uses in code (7,291 in a static context).
-- SWLOR.Game.Server: 628 file(s), 5,314 use(s) (Feature/ 517, Domain/ 94, Native/ 14, Composition/ 1, Core/ 1, NativeSinks/ 1).
+- 1,078 files, 12,790 uses: 813 using directives and 11,977 uses in code (7,230 in a static context).
+- SWLOR.Game.Server: 622 file(s), 5,247 use(s) (Feature/ 517, Domain/ 94, Native/ 8, Composition/ 1, Core/ 1, NativeSinks/ 1).
 - SWLOR.Game.Server.EngineTests: 238 file(s), 5,313 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,072 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -36,7 +36,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - Content (Feature/) uses in code: 4,043 (1,495 in a static context).
 - Content (Feature/) types that use it: 515. Static classes: 59. Instance classes that use it from a static member: 195 (152 only from static members).
 
-Largest 15 of 1,084 (all in `StaticLookups.txt`):
+Largest 15 of 1,078 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -89,10 +89,10 @@ Largest 6 of 6 (all in `LongMethods.txt`):
 
 ## 4. Services per type
 
-- 9 types use more than 10 services: 4 through the constructor only, 5 through the lookup only, 0 through both.
+- 7 types use more than 10 services: 4 through the constructor only, 3 through the lookup only, 0 through both.
 - Exempt and over the limit: 0 (none).
 
-Largest 9 of 9 (all in `ServicesPerType.txt`):
+Largest 7 of 7 (all in `ServicesPerType.txt`):
 
 | Entry | Services | Detail |
 |---|---:|---|
@@ -103,8 +103,6 @@ Largest 9 of 9 (all in `ServicesPerType.txt`):
 | `SWLOR.Game.Server.Native.DamageRollCreature` | 12 | constructor 0, lookup 12 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityDamageStageService` | 11 | constructor 11, lookup 0 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityImpactLifecycleService` | 11 | constructor 11, lookup 0 |
-| `SWLOR.Game.Server.Native.AttackRollCritical` | 11 | constructor 0, lookup 11 |
-| `SWLOR.Game.Server.Native.ResolveAttackRoll` | 11 | constructor 0, lookup 11 |
 
 ## 5. Deferred resolution
 
@@ -135,8 +133,8 @@ Largest 15 of 19 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 34 logic files name content: 37 file-to-content-unit lines, 45 named content types, 21 unit edges.
-- Unit edges from Domain/ into another domain's content: 14. From Platform/Native and Platform/NativeSinks: 6. From other Platform areas: 0.
+- 34 logic files name content: 37 file-to-content-unit lines, 45 named content types, 20 unit edges.
+- Unit edges from Domain/ into another domain's content: 14. From Platform/Native and Platform/NativeSinks: 5. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 3.
 
 Largest 15 of 37 (all in `LogicToContent.txt`):
@@ -152,38 +150,38 @@ Largest 15 of 37 (all in `LogicToContent.txt`):
 | `SWLOR.Game.Server/Domain/Abilities/AbilityService.cs -> Feature.PistolAnimationRemap` | 1 | Abilities -> Gameplay: PistolAnimationRemap |
 | `SWLOR.Game.Server/Domain/Abilities/QuickCastService.cs -> Feature.UsePerkFeat` | 1 | Abilities -> Gameplay: UsePerkFeat |
 | `SWLOR.Game.Server/Domain/Abilities/TwinPistolAbilityService.cs -> Feature.UsePerkFeat` | 1 | Abilities -> Gameplay: UsePerkFeat |
-| `SWLOR.Game.Server/Domain/Combat/CombatDamageReflectionService.cs -> Feature/StatusEffectDefinition` | 1 | Combat -> Character: EmbattledStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
-| `SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature/StatusEffectDefinition` | 1 | Combat -> Character: EmbattledStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/CombatOffHandCycleService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
-| `SWLOR.Game.Server/Domain/Combat/CombatPairedRangedShotService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
-| `SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
+| `SWLOR.Game.Server/Domain/Combat/CombatAttackAccuracyService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
+| `SWLOR.Game.Server/Domain/Combat/CombatAttackCriticalService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
+| `SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
+| `SWLOR.Game.Server/Domain/Combat/CombatAttackFeedbackService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
+| `SWLOR.Game.Server/Domain/Combat/CombatAttackRollService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
+| `SWLOR.Game.Server/Domain/Combat/CombatAttackSettlementService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 
 ## 7. Domain cycles
 
 - 20 pairs of domains depend on each other: 16 between logic (5 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 4.
-- Members both ways: 3,115.
+- Members both ways: 3,127.
 
 Largest 15 of 20 (all in `DomainCycles.txt`):
 
 | Entry | Edges | Detail |
 |---|---:|---|
 | `Gameplay content <-> UI content` | 10 | Gameplay content -> UI content: 2 edge(s), 2 member(s); UI content -> Gameplay content: 8 edge(s), 10 member(s) |
-| `Foundation <-> Platform` | 9 | Foundation -> Platform: 6 edge(s), 97 member(s); Platform -> Foundation: 3 edge(s), 33 member(s) |
-| `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 153 member(s); Platform -> Character: 2 edge(s), 23 member(s) |
-| `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 279 member(s); Platform -> Combat: 1 edge(s), 39 member(s) |
+| `Foundation <-> Platform` | 8 | Foundation -> Platform: 6 edge(s), 97 member(s); Platform -> Foundation: 2 edge(s), 18 member(s) |
+| `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 153 member(s); Platform -> Character: 2 edge(s), 10 member(s) |
+| `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 294 member(s); Platform -> Combat: 1 edge(s), 28 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
-| `Items <-> Platform` | 4 | Items -> Platform: 3 edge(s), 46 member(s); Platform -> Items: 1 edge(s), 2 member(s) |
+| `Items <-> Platform` | 4 | Items -> Platform: 3 edge(s), 46 member(s); Platform -> Items: 1 edge(s), 1 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 286 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
-| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1150 member(s) |
+| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1184 member(s) |
 | `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 181 member(s) |
 | `Character <-> Items` | 2 | Character -> Items: 1 edge(s), 1 member(s); Items -> Character: 1 edge(s), 30 member(s) |
 | `Character <-> Quests` | 2 | Character -> Quests: 1 edge(s), 2 member(s); Quests -> Character: 1 edge(s), 31 member(s) |
-| `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 46 member(s); Items -> Combat: 1 edge(s), 8 member(s) |
+| `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 49 member(s); Items -> Combat: 1 edge(s), 8 member(s) |
 
 ## 8. Static entry points and static state
 
@@ -214,12 +212,12 @@ Largest 15 of 118 (all in `StaticState.txt`):
 
 ## 9. References up the domain order
 
-- 165 members in 54 files reference a domain above their own: 24 directions, 39 unit edges.
-- Logic: 137 members in 16 directions; content: 28 members in 8 directions.
-- From the hook logic in Platform/Native (P5-16b): 96 members in 40 lines.
-- By direction: Platform -> Combat 39, Platform -> Foundation 33, Platform -> Character 23, Combat -> Abilities 10, UI content -> Gameplay content 10, Items -> Combat 8, Foundation -> UI 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Quests -> Economy 4, Items -> Crafting 3, Character -> Companions 2, Character -> Quests 2, Gameplay content -> Quests content 2, Platform -> Items 2, Character -> Combat 1, Character -> Items 1, Character content -> Gameplay content 1, Foundation content -> Character content 1, Items -> Companions 1, Items -> World 1, UI content -> Abilities content 1, World -> Space 1.
+- 125 members in 48 files reference a domain above their own: 24 directions, 38 unit edges.
+- Logic: 97 members in 16 directions; content: 28 members in 8 directions.
+- From the hook logic in Platform/Native (P5-16b): 56 members in 21 lines.
+- By direction: Platform -> Combat 28, Platform -> Foundation 18, Combat -> Abilities 10, Platform -> Character 10, UI content -> Gameplay content 10, Items -> Combat 8, Foundation -> UI 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Quests -> Economy 4, Items -> Crafting 3, Character -> Companions 2, Character -> Quests 2, Gameplay content -> Quests content 2, Character -> Combat 1, Character -> Items 1, Character content -> Gameplay content 1, Foundation content -> Character content 1, Items -> Companions 1, Items -> World 1, Platform -> Items 1, UI content -> Abilities content 1, World -> Space 1.
 
-Largest 15 of 80 (all in `UpwardEdges.txt`):
+Largest 15 of 61 (all in `UpwardEdges.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
@@ -235,13 +233,13 @@ Largest 15 of 80 (all in `UpwardEdges.txt`):
 | `SWLOR.Game.Server/Domain/Items/ItemService.cs: Items -> Crafting` | 3 | ICraftMinigameRoutingService |
 | `SWLOR.Game.Server/Feature/AppearanceEditing/AppearanceSettingsService.cs: UI content -> Gameplay content` | 3 | ArmorDisplay |
 | `SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.cs: Foundation content -> Gameplay content` | 3 | PlaceableScripts |
-| `SWLOR.Game.Server/Native/AttackRollAccuracy.cs: Platform -> Foundation` | 3 | AttackType, SkillType |
-| `SWLOR.Game.Server/Native/AttackRollCritical.cs: Platform -> Character` | 3 | ISkillService, IStatService, ITemporaryStatModifierService, NPCStats, StatType |
-| `SWLOR.Game.Server/Native/AttackRollCritical.cs: Platform -> Foundation` | 3 | IDBService, IDisplayNameLookup, Player, PlayerSkill, Random and 1 more |
+| `SWLOR.Game.Server/Native/DamageRollHitEffects.cs: Platform -> Combat` | 3 | ICombatCriticalHitEffectsService, ICombatFeedbackService, ICombatHitEffectsService, ICombatPointService, ICombatRecorderService and 4 more |
+| `SWLOR.Game.Server/Native/DamageRollHitEffects.cs: Platform -> Foundation` | 3 | CombatDamageType, SkillType |
+| `SWLOR.Game.Server/Native/DamageRollWeapon.cs: Platform -> Combat` | 3 | ICombatQueriesService, ICombatRatingService, WeaponDamage |
 
 ## 10. Sink work
 
-- 2 of 18 sink types do work: 979 lines in 15 members. 50 members only forward or hold what was injected.
+- 2 of 18 sink types do work: 979 lines in 15 members. 52 members only forward or hold what was injected.
 - Forwarding only: ChatPortraitSpeakersSink, ClientJsonUtf8GuardSink, CombatRecorderEffectHooksSink, GetDamageRollSink, LegacyItemPropertiesSink, NeckAppearanceSerializationSink, PlayerCreationSink, PlayerFileCheckpointSink, PlayerListNamePrivacySink, PlayerSlotAssignmentSink, ProgFxCoatEffectHooksSink, QuickbarFeatLoadingSink, ResolveAttackRollSink, SavedPlayerInventorySink, StaleDriveAfterJumpSink, VitalityHitPointsSink.
 
 Largest 2 of 2 (all in `SinkWork.txt`):

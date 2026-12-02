@@ -344,7 +344,11 @@ huge (scale above 1) or tiny (below 1) heads. A creature saved before that local
 recognized by its helmet's `HELMET_RENDER_HEAD_HIDDEN` marker, and
 `HelmetModelRenderer.RecoverSavedHeadScale` removes one helmet scale, then more only while the head is
 outside the editor's head-size range, so a chosen size that is itself a power of the helmet scale is
-never lost. Show/hide choices and unequips recover it before they clear the marker. All head
+never lost. Recovery runs only in the state such a save leaves (marker on the worn helmet, no stored
+base): show/hide choices and unequips recover before they clear the marker, restoring the head clears
+the marker in the same step, an authoritative head size (player data at login, the editor,
+`/headscale`) set in that state becomes the base, and equipping a helmet drops a marker it carried
+from another wearer. All head
 size reads and writes (appearance editor, `/headscale`, login, space exit) go through
 `HelmetModelRenderer.GetHeadScale`/`SetHeadScale` so the saved head size never includes
 the helmet scale.

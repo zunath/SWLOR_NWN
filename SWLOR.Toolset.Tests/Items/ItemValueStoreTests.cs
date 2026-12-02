@@ -20,10 +20,10 @@ namespace SWLOR.Toolset.Tests.Items
         {
             var store = new ItemValueStore(UtiDocument.Load(AdrenHarnessPath).Fields);
 
-            store.GetPropertyValue(94, 1).Should().Be(26, "subtype 1 is Physical defense");
-            store.GetPropertyValue(94, 2).Should().Be(21, "subtype 2 is Force defense");
-            store.GetPropertyValue(90, -1).Should().Be(92, "HP has no subtype table");
-            store.GetPropertyValue(90, 0).Should().Be(92, "-1 and 0 both mean 'no subtype' here");
+            store.GetPropertyValue(94, 1).Should().Be(27, "subtype 1 is Physical defense");
+            store.GetPropertyValue(94, 2).Should().Be(22, "subtype 2 is Force defense");
+            store.GetPropertyValue(90, -1).Should().Be(93, "HP has no subtype table");
+            store.GetPropertyValue(90, 0).Should().Be(93, "-1 and 0 both mean 'no subtype' here");
             store.GetPropertyValue(120, -1).Should().Be(1, "STMRegen has no subtype table");
             store.GetPropertyValue(131, 6).Should().Be(45, "subtype 6 is the Armor skill");
 
@@ -41,7 +41,7 @@ namespace SWLOR.Toolset.Tests.Items
             store.SetPropertyValue(94, 1, 35, 30);
 
             store.GetPropertyValue(94, 1).Should().Be(30);
-            store.GetPropertyValue(94, 2).Should().Be(21, "updating one subtype must not disturb the other");
+            store.GetPropertyValue(94, 2).Should().Be(22, "updating one subtype must not disturb the other");
             store.Properties.Should().HaveCount(5);
         }
 

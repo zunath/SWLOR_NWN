@@ -112,6 +112,7 @@ SWLOR.Game.Server.EngineTests/Definitions/HitPointCostAbilityEngineTests.cs | 13
 SWLOR.Game.Server.EngineTests/Definitions/HitPointLimitEngineTests.cs | 16
 SWLOR.Game.Server.EngineTests/Definitions/HoloComHologramEngineTests.cs | 23
 SWLOR.Game.Server.EngineTests/Definitions/HostileAbilityDelayEngineTests.cs | 24
+SWLOR.Game.Server.EngineTests/Definitions/HotReloadAppearanceFitsEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadItemAppearanceEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadMimicryWitnessEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadPlayersEngineTests.cs | 8

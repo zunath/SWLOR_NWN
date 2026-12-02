@@ -86,13 +86,13 @@ namespace SWLOR.Toolset.Tests
         [Test]
         public void Resolve_SimpleCreature_YieldsSingleModelResRef()
         {
-            // ashwing.utc: Appearance_Type 2137 -> appearance.2da MODELTYPE S, RACE c_anurog.
+            // ashwing.utc: Appearance_Type 10290 -> appearance.2da MODELTYPE S, RACE sw_mynock.
             var root = BlueprintRoot(ResourceType.Utc, "ashwing");
 
             var result = BlueprintModelResolver.Resolve(ResourceType.Utc, root, Appearances(), null, null);
 
             result.Kind.Should().Be(BlueprintModelKind.Simple);
-            result.ModelResRef.Should().Be("c_anurog");
+            result.ModelResRef.Should().Be("sw_mynock");
             result.Parts.Should().BeEmpty();
         }
 

@@ -64,6 +64,24 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
+        public void EveryQuestIdHeldByAStaticIdClassIsAKnownQuestId()
+        {
+            // The quest definitions take some ids from static holder classes in lower domains (const X = Holder.Y;). The scan
+            // reads those through the game assembly, so a holder whose ids stop resolving fails here, not only in a
+            // conversation analysis three tests away.
+            var index = CreateIndex();
+            var holders = new[] { typeof(SWLOR.Game.Server.Domain.Character.CapstoneQuestIds), typeof(SWLOR.Game.Server.Domain.Companions.BeastStableQuestIds) };
+            var unknown = holders
+                .SelectMany(holder => holder.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                    .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+                    .Select(field => (string)field.GetRawConstantValue()!))
+                .Where(id => !index.IsValidQuestId(id))
+                .ToList();
+
+            unknown.Should().BeEmpty("every id a static quest id class holds belongs to a quest definition");
+        }
+
+        [Test]
         public void QuestIds_Contains_Known_Ids_And_Is_A_Plausible_Count()
         {
             var index = CreateIndex();

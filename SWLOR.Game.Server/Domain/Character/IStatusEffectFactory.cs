@@ -61,6 +61,8 @@ namespace SWLOR.Game.Server.Domain.Character
 
         IStatusEffect CreateInfection(int stacks);
 
+        IInspiredStatusEffect CreateInspired(InspiredEffectData data);
+
         IStatusEffect CreateLimitedHaste(int hastePercent, int attackCount, SkillType skillType, EffectIconType icon, AbilityImpactSummary triggeringAbilityImpact);
 
         IStatusEffect CreateMeleeRepeatedTargetDamage(int stacks, EffectIconType icon);

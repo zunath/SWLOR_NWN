@@ -57,6 +57,31 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.AssertEqual(388, Stat.GetNPCSkinHPBudget(skin), "gear never rewrites the skin's budget");
         }
 
+        [EngineTest("Replacing HP gear with a plain item leaves the maximum matching the worn gear", Category = Category, TimeoutSeconds = 60f)]
+        public static async Task PlainItemReplacingHPGearMatchesWornGear(EngineTestContext ctx)
+        {
+            // A swap raises no unequip event for the replaced item. The equip validator refuses equips into an occupied
+            // slot today, so the HP belt stays worn and counted; after it comes off, the plain belt adds nothing.
+            var npc = ctx.SpawnCreature("vnpcjedicons3");
+            await ctx.WaitFrameAsync();
+            var hpBelt = await CreateHitPointItemAsync(ctx, npc, "advent_belt", GearHitPoints);
+            await EquipAsync(ctx, npc, hpBelt, InventorySlot.Belt);
+            ctx.AssertEqual(500 + GearHitPoints, GetMaxHitPoints(npc), "the HP belt counts");
+
+            var plainBelt = await CreateHitPointItemAsync(ctx, npc, "advent_belt", GearHitPoints, 0);
+            await ctx.ExecuteInCreatureContextAsync(npc, () => ActionEquipItem(plainBelt, InventorySlot.Belt));
+            await ctx.DelaySecondsAsync(1.5f);
+            var worn = GetItemInSlot(InventorySlot.Belt, npc);
+            ctx.AssertEqual(500 + (worn == hpBelt ? GearHitPoints : 0), GetMaxHitPoints(npc), "the maximum counts only the worn belt");
+
+            if (worn == hpBelt)
+            {
+                await UnequipAsync(ctx, npc, hpBelt);
+                await EquipAsync(ctx, npc, plainBelt, InventorySlot.Belt);
+            }
+            ctx.AssertEqual(500, GetMaxHitPoints(npc), "the plain belt adds nothing");
+        }
+
         [EngineTest("A DM-saved creature carrying the old gear HP total spawns with its blueprint HP plus its gear", Category = Category, TimeoutSeconds = 90f)]
         public static async Task SavedCreatureWithLegacyTotalIsRepaired(EngineTestContext ctx)
         {

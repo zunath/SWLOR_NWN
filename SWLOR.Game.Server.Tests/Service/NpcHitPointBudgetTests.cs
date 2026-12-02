@@ -38,9 +38,9 @@ public class NpcHitPointBudgetTests
         root.Should().NotBeNull();
         var methods = Methods(root!.FullName, Path.Combine("Service", "Stat.cs"),
                 "LoadNPCStats", "GetNPCBaseMaxHP", "RefreshNPCMaxHitPoints", "RestoreLegacyNPCHPBudget",
-                "GetNPCSkinHPBudget", "GetEquippedHPBonus", "SetNPCMaxHitPoints")
+                "GetNPCSkinHPBudget", "GetEquippedHPBonus", "SetNPCMaxHitPoints", "IsNPCHitPointHolder")
             .Concat(Methods(root.FullName, Path.Combine("Feature", "EquipmentStats.cs"),
-                "ApplyHPBonus", "RefreshMaxHPAfterEquipmentChange"));
+                "ApplyHPBonus", "RefreshMaxHPAfterEquipmentChange", "HasHPBonus", "MarkDisplacedHPBonus"));
         var source = $$"""
             using System;
             using System.Collections.Generic;
@@ -57,6 +57,7 @@ public class NpcHitPointBudgetTests
                 private const int MaximumNPCHitPoints = 30000;
                 private const int MaximumNPCHitPointAlignmentPasses = 4;
                 public const string NPCBaseMaxHitPointsVariable = "NPC_BASE_MAX_HP";
+                private const string DisplacedHPBonusVariable = "EQUIPMENT_DISPLACED_HP_BONUS";
                 private const uint OBJECT_SELF = 1;
                 private const uint Skin = 100;
                 public readonly record struct ItemProperty(uint Item, int Index);
@@ -137,6 +138,9 @@ public class NpcHitPointBudgetTests
                 private static int GetLocalInt(uint obj, string name) => Locals.TryGetValue(name, out var value) ? value : 0;
                 private static void SetLocalInt(uint obj, string name, int value) => Locals[name] = value;
                 private static void DeleteLocalInt(uint obj, string name) => Locals.Remove(name);
+                private static bool GetLocalBool(uint obj, string name) => GetLocalInt(obj, name) != 0;
+                private static void SetLocalBool(uint obj, string name, bool value) => SetLocalInt(obj, name, value ? 1 : 0);
+                private static void DeleteLocalBool(uint obj, string name) => Locals.Remove(name);
                 private static ItemProperty GetFirstItemProperty(uint item) => new(item, 0);
                 private static ItemProperty GetNextItemProperty(uint item) => new(item, Iteration[item] + 1);
                 private static bool GetIsItemPropertyValid(ItemProperty ip)
@@ -182,13 +186,16 @@ public class NpcHitPointBudgetTests
                     Slots[slot] = item;
                 }
                 public static void LoadStats() => LoadNPCStats(OBJECT_SELF);
+                private static uint _nextItem = 1000;
                 public static void Equip(int slot, int hp, int bonuses, bool possessed)
                 {
                     IsPossessed = possessed;
-                    var item = (uint)slot + 2;
+                    var item = _nextItem++;
                     Properties[item] = new();
                     for (var index = 0; index < bonuses; index++) Properties[item].Add(new(ItemPropertyType.HPBonus, 0, hp));
-                    // As EquipmentStats.ApplyStats: every property before the change, then the native equip.
+                    // As EquipmentStats.ApplyStats: note a displaced HP item, add every property before the change,
+                    // then the native equip, which replaces whatever the slot held without an unequip event.
+                    MarkDisplacedHPBonus(OBJECT_SELF, Slots[slot]);
                     for (var index = 0; index < bonuses; index++) ApplyHPBonus(OBJECT_SELF, item, new ItemProperty(item, index), true);
                     Slots[slot] = item;
                     EventsPlugin.Item = item;
@@ -346,18 +353,54 @@ public class NpcHitPointBudgetTests
     }
 
     [Test]
-    public void SavedCreatureWithChangedLevels_KeepsItsNativeHP()
+    public void SavedCreatureWithChangedLevels_DoesNotCountItsGearTwice()
     {
-        // A DM changed its levels, so the blueprint's base HP no longer applies.
-        Call("Spawn", 0, 400);
-        Call("AddScriptBudget", 45);
-        Call("Wear", Chest, 45, 1);
+        // A DM changed its levels, so the blueprint's base HP no longer applies. The old code left a 550 total and a
+        // 550 native maximum: a 500 HP base plus a 50 HP belt.
+        Call("Spawn", 0, BlueprintBaseHP + 50);
+        Call("AddScriptBudget", BlueprintMaxHP + 50);
+        Call("Wear", Chest, 50, 1);
         Call("SetBlueprintHitDice", 40);
 
         Call("LoadStats");
 
-        MaxHP().Should().Be(400 + VitalityModifier * Levels + 45);
+        MaxHP().Should().Be(BlueprintMaxHP + 50);
+        Call("BaseLocal").Should().Be(BlueprintMaxHP);
+        Call("Unequip", Chest, false);
+        MaxHP().Should().Be(BlueprintMaxHP);
         Call("WarningCount").Should().Be(0);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void PlainItemReplacingHPGear_RemovesTheReplacedHP(bool possessed)
+    {
+        // The swap raises no unequip event for the replaced belt, and the incoming one has no HP bonus.
+        Call("Spawn", 0, BlueprintBaseHP);
+        Call("LoadStats");
+        Call("Equip", Chest, 50, 1, possessed);
+        MaxHP().Should().Be(BlueprintMaxHP + 50);
+
+        Call("Equip", Chest, 0, 0, possessed);
+
+        MaxHP().Should().Be(BlueprintMaxHP);
+        Call("WarningCount").Should().Be(0);
+    }
+
+    [Test]
+    public void LootStatRevision_RebuildsAWornDroidsMaximumHP()
+    {
+        // The revision adds an HP difference through ApplyStatAmount, which adds nothing for NPCs, and raises no
+        // equip event, so it must rebuild the wearer's maximum itself.
+        var root = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (!File.Exists(Path.Combine(root!.FullName, "SWLOR.Game.Server.sln")))
+            root = root.Parent;
+        var applyRevision = Methods(root.FullName, Path.Combine("Feature", "MigrationDefinition", "LootStatRevisionMigration.cs"),
+            "ApplyRevision").Single();
+
+        applyRevision.Should().Contain("hitPointsChanged |= change.Type == ItemPropertyType.HPBonus;");
+        applyRevision.Should().Contain("if (hitPointsChanged && Stat.IsNPCHitPointHolder(wearer))");
+        applyRevision.Should().Contain("Stat.RefreshNPCMaxHitPoints(wearer);");
     }
 
     [Test]

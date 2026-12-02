@@ -37,11 +37,12 @@ public class MaxHitPointsReconciliationTests
                 "SWLOR.Game.Server", "Service", "Stat.cs"))).GetRoot()
             .DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(node => node.Identifier.ValueText is "AdjustPlayerMaxHP" or "RefreshPlayerMaxHP" or "GetEquippedHPBonus"
+                or "IsNPCHitPointHolder"
                 or "GetNPCSkinMaxHP" or "GetNPCSkinHPBudget");
         var equipmentMethods = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(_root,
                 "SWLOR.Game.Server", "Feature", "EquipmentStats.cs"))).GetRoot()
             .DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Where(node => node.Identifier.ValueText is "ApplyHPBonus" or "RefreshMaxHPAfterEquipmentChange");
+            .Where(node => node.Identifier.ValueText is "ApplyHPBonus" or "RefreshMaxHPAfterEquipmentChange" or "HasHPBonus");
         // Execute the real HP application, before handler, after handler, and reconciliation.
         // Substitute only the native level and equipment queries and the database.
         var source = $$"""
@@ -128,6 +129,9 @@ public class MaxHitPointsReconciliationTests
                 private static bool GetIsPC(uint creature) => IsPlayer;
                 private static bool GetIsDM(uint creature) => IsDm;
                 private static bool GetIsDMPossessed(uint creature) => IsPossessed;
+                private const string DisplacedHPBonusVariable = "EQUIPMENT_DISPLACED_HP_BONUS";
+                private static bool GetLocalBool(uint obj, string name) => false;
+                private static void DeleteLocalBool(uint obj, string name) { }
                 private static int GetLevelByPosition(int position, uint creature) => position == 1 ? HitDice.Length : 0;
                 private static void SetCurrentHitPoints(uint creature, int hp) => CurrentHP = hp;
                 private static uint GetItemInSlot(InventorySlot slot, uint creature) => Slots[(int)slot];
@@ -338,6 +342,7 @@ public class MaxHitPointsReconciliationTests
 
         Call("BeforeChange", (int)InventorySlot.Chest, true);
         Call("Writes").Should().Be(0);
+        Call("NpcRefreshCount").Should().Be(0, "a failed change must not touch an NPC's maximum");
         Call("AfterChange", (int)InventorySlot.Chest);
 
         Call("NpcRefreshCount").Should().Be(1);

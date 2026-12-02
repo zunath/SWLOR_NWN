@@ -3104,6 +3104,16 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Returns true if a creature's maximum HP is an NPC's (base plus worn gear), not a player's record: any
+        /// creature that is neither a player nor a DM, including one a DM possesses (GetIsPC is true for it).
+        /// </summary>
+        /// <param name="creature">The creature to check.</param>
+        public static bool IsNPCHitPointHolder(uint creature)
+        {
+            return GetIsDMPossessed(creature) || (!GetIsPC(creature) && !GetIsDM(creature));
+        }
+
+        /// <summary>
         /// Sets an NPC's maximum HP to its base plus the HP bonuses on the gear it wears. Rebuilding from the worn gear,
         /// rather than adding and removing each change, keeps it right when a change is missed, such as one a DM
         /// makes while possessing the creature.
@@ -3164,9 +3174,16 @@ namespace SWLOR.Game.Server.Service
                 return true;
             }
 
-            DeleteLocalInt(creature, NPCBaseMaxHitPointsVariable);
             if (NPCHitPointBlueprints.TryGetBaseHitPoints(GetResRef(creature), GetResRef(skin), GetHitDice(creature), out var baseHitPoints))
+            {
+                DeleteLocalInt(creature, NPCBaseMaxHitPointsVariable);
                 ObjectPlugin.SetMaxHitPoints(creature, baseHitPoints);
+                return true;
+            }
+
+            // A DM changed its levels or skin, so the blueprint no longer gives its base. The native maximum the old code
+            // left already holds the worn gear's HP: take it off, or the rebuild would count that gear twice.
+            SetLocalInt(creature, NPCBaseMaxHitPointsVariable, Math.Max(1, GetMaxHitPoints(creature) - GetEquippedHPBonus(creature)));
             return true;
         }
 

@@ -617,21 +617,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 217,
+    "Line": 219,
     "Member": "EnsurePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"The Power Glove could not equip both hands. Free inventory or bag space and try again.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 251,
+    "Line": 253,
     "Member": "RemovePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory or bag space before removing the Power Glove.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs",
-    "Line": 274,
+    "Line": 276,
     "Member": "RestorePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory or bag space before equipping the Power Glove.\"))"
@@ -694,14 +694,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs",
-    "Line": 161,
+    "Line": 163,
     "Member": "EnsurePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(ex.Message))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs",
-    "Line": 237,
+    "Line": 239,
     "Member": "RemovePair",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(MessageRecipient(creature), ColorToken.Red(\"Free inventory space or make room in a carried bag before unequipping Twin Pistols.\"))"
@@ -1296,7 +1296,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Items/WardrobeService.cs",
-    "Line": 80,
+    "Line": 81,
     "Member": "ExpandSlotLimit",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Your wardrobe now holds {limit} outfits.\")"

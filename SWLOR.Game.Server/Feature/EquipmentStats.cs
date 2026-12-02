@@ -208,6 +208,13 @@ namespace SWLOR.Game.Server.Feature
                 if (GetItemPropertyType(ip) != ItemPropertyType.HPBonus)
                     continue;
 
+                // NPCs, including one a DM possesses, add nothing before the change: rebuild from the worn gear now.
+                if (GetIsDMPossessed(OBJECT_SELF) || (!GetIsPC(OBJECT_SELF) && !GetIsDM(OBJECT_SELF)))
+                {
+                    Stat.RefreshNPCMaxHitPoints(OBJECT_SELF);
+                    return;
+                }
+
                 // The status window refreshed before the change, from the uncorrected maximum.
                 if (Stat.RefreshPlayerMaxHP(OBJECT_SELF))
                     Gui.PublishRefreshEvent(OBJECT_SELF, new PlayerStatusRefreshEvent(PlayerStatusRefreshEvent.StatType.HP));
@@ -242,61 +249,25 @@ namespace SWLOR.Game.Server.Feature
         /// <param name="isAdding">If true, we're adding the HP, if false we're removing it</param>
         private static void ApplyHPBonus(uint creature, uint item, ItemProperty ip, bool isAdding)
         {
-            if (GetIsDM(creature) || GetIsDMPossessed(creature))
+            // An NPC's maximum HP is rebuilt from its worn gear once the change completes
+            // (RefreshMaxHPAfterEquipmentChange), so only players add and remove it here.
+            if (GetIsDM(creature) || GetIsDMPossessed(creature) || !GetIsPC(creature))
                 return;
 
             var amount = GetItemPropertyCostTableValue(ip);
+            var playerId = GetObjectUUID(creature);
+            var dbPlayer = DB.Get<Player>(playerId);
 
-            if (GetIsPC(creature))
+            if (isAdding)
             {
-                var playerId = GetObjectUUID(creature);
-                var dbPlayer = DB.Get<Player>(playerId);
-
-                if (isAdding)
-                {
-                    Stat.AdjustPlayerMaxHP(dbPlayer, creature, amount);
-                }
-                else
-                {
-                    Stat.AdjustPlayerMaxHP(dbPlayer, creature, -amount);
-                }
-
-                DB.Set(dbPlayer);
+                Stat.AdjustPlayerMaxHP(dbPlayer, creature, amount);
             }
             else
             {
-                var skin = GetItemInSlot(InventorySlot.CreatureArmor, creature);
-
-                // Without an NPCHP budget on its skin, the creature's maximum HP comes from its blueprint, so the
-                // bonus adjusts that. Starting from zero would leave it with only the item's bonus. The budget stays
-                // uncapped so removing gear restores it exactly; SetNPCMaxHitPoints applies the cap.
-                var maxHP = Stat.GetNPCSkinHPBudget(skin);
-                if (maxHP <= 0)
-                    maxHP = GetMaxHitPoints(creature);
-
-                if (isAdding)
-                {
-                    maxHP += amount;
-                }
-                else
-                {
-                    maxHP -= amount;
-                }
-
-                var newIP = ItemPropertyCustom(ItemPropertyType.NPCHP, -1, maxHP);
-                BiowareXP2.IPSafeAddItemProperty(skin, newIP, 0f, AddItemPropertyPolicy.ReplaceExisting, true, true);
-
-                if (maxHP > 0)
-                {
-                    Stat.SetNPCMaxHitPoints(creature, maxHP);
-                }
-
-                // Base HP only: the native getter includes temporary HP, which must not heal the NPC.
-                if (ObjectPlugin.GetCurrentHitPoints(creature) > GetMaxHitPoints(creature))
-                {
-                    SetCurrentHitPoints(creature, GetMaxHitPoints(creature));
-                }
+                Stat.AdjustPlayerMaxHP(dbPlayer, creature, -amount);
             }
+
+            DB.Set(dbPlayer);
         }
 
         /// <summary>

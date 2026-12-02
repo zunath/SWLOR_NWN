@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace SWLOR.Game.Server.Service.CraftService.Minigame.Search;
 
 /// <summary>
@@ -54,7 +56,8 @@ public static class SearchRules
     /// <summary>
     /// The share, from 0 to 1, of a board's XP that a visit of <paramref name="actionsTaken"/> actions lasting
     /// <paramref name="elapsedSeconds"/> since the window opened has earned: all of it at or slower than <see cref="ActionSeconds"/> an
-    /// action, and in proportion to the time below that. No actions or no time earns none, so nothing divides by zero.
+    /// action, and in proportion to the time below that. No actions or no time earns none, so nothing divides by zero. This is the
+    /// steady-pace form of <see cref="PacedXp"/>, which the board pays by; the simulator's pace report uses it.
     /// </summary>
     public static double PaceShare(double elapsedSeconds, int actionsTaken) =>
         actionsTaken <= 0 || elapsedSeconds <= 0
@@ -62,11 +65,25 @@ public static class SearchRules
             : Math.Min(1.0, elapsedSeconds / (actionsTaken * ActionSeconds));
 
     /// <summary>
-    /// The XP a board owes in all once its pace is applied: the whole <paramref name="xpEarned"/> at the modelled pace, and the share of it
-    /// the pace has kept below that, rounded down.
+    /// The XP a board owes in all for its actions, in the order they were taken (<paramref name="actionXp"/>, one entry an action, 0 for one
+    /// that pays nothing). The visit earns one action's worth of pace every <see cref="ActionSeconds"/> since the window opened; each action
+    /// is paid in full once the pace has reached it, in part while the pace is inside it and not yet while the pace is behind it, rounded
+    /// down. Time only adds pace and an action only adds an entry, so the amount owed never drops: XP once paid is never more than the pace
+    /// allows, a board played at <see cref="ActionSeconds"/> an action is paid in full as it goes, and a rushed board is paid the rest as
+    /// time catches up. <see cref="PaceShare"/> is the same rule for a board played at one steady pace.
     /// </summary>
-    public static int PacedXp(int xpEarned, double elapsedSeconds, int actionsTaken) =>
-        xpEarned <= 0 ? 0 : (int)Math.Floor(xpEarned * PaceShare(elapsedSeconds, actionsTaken) + 1e-9);
+    public static int PacedXp(IReadOnlyList<int> actionXp, double elapsedSeconds)
+    {
+        if (actionXp == null || actionXp.Count == 0 || elapsedSeconds <= 0)
+            return 0;
+
+        var pace = elapsedSeconds / ActionSeconds;
+        var owed = 0.0;
+        for (var index = 0; index < actionXp.Count && pace > index; index++)
+            owed += actionXp[index] * Math.Min(1.0, pace - index);
+
+        return (int)Math.Floor(owed + 1e-9);
+    }
 
     /// <summary>The multiplier on the XP of an attempt at a site of the level. A level of 0 or less takes level 1's.</summary>
     public static double XpMultiplierForLevel(int siteLevel) => siteLevel switch

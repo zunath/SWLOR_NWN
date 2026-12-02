@@ -25,6 +25,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectCombatEventService _statusEffectCombatEvent;
         private readonly ICombatAttackCriticalService _critical;
         private readonly ICombatActivityService _activity;
+        private readonly ICombatForceConversionStanceService _forceConversion;
 
         public CombatAttackSettlementService(
             ICombatDamageTakenEffectsService damageTakenEffects,
@@ -33,7 +34,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IPairedRangedTraitsService pairedRangedTraits,
             IStatusEffectCombatEventService statusEffectCombatEvent,
             ICombatAttackCriticalService critical,
-            ICombatActivityService activity)
+            ICombatActivityService activity,
+            ICombatForceConversionStanceService forceConversion)
         {
             _damageTakenEffects = damageTakenEffects;
             _recorder = recorder;
@@ -42,6 +44,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectCombatEvent = statusEffectCombatEvent;
             _critical = critical;
             _activity = activity;
+            _forceConversion = forceConversion;
         }
 
         public void ApplyRollResult(CNWSCreature attacker, CNWSCreature defender, CNWSCreatureStats attackerStats,
@@ -100,7 +103,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
 
             using (_recorder.BeginStatTriggerAttribution(attacker.m_idSelf, StatType.StanceHostileAutoAttackFPCost))
-                GetDamageRoll.SettleForceConversionStanceAttack(
+                _forceConversion.SettleForceConversionStanceAttack(
                     attacker, targetObject, IsSuccessfulAttackResult(pAttackData.m_nAttackResult));
 
             if (!IsSuccessfulAttackResult(pAttackData.m_nAttackResult))

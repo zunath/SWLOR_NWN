@@ -58,7 +58,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             " it offers the Careful Hands style: Searches find a little less often, and a Dig Deeper favours rare items much more. Pick the style in " +
             "the list below before your first action. Only one style can be active at a time, and it stays until you pick another.\n\n" +
             "THE PACE\n" +
-            "Your first action is free. After every action you wait " + ActionSecondsText + " seconds before the next one counts.\n\n" +
+            "Full XP needs about " + ActionSecondsText + " seconds per action. Rushing pays less, and slowing down earns it back.\n\n" +
             "XP AND LEAVING\n" +
             "Every action pays Gathering XP: what the site pays when a Search or a Dig Deeper finds something, and a quarter of that when it finds nothing. A Sift finds nothing, so it pays the quarter. Closing this window, " +
             "moving away, entering combat or dying ends the visit: you keep what you found and lose the searches you did not spend, and " +

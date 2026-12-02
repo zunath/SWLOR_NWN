@@ -41,8 +41,8 @@ public class ConvertedServicesTests
         combat.Extras.Select(extra => extra.Name).Should().Equal(
             "CombatAbilityActivation", "CombatAbilityAreaImpact", "CombatAbilityBonus", "CombatAbilityCostEffects", "CombatAbilityDamageBonus", "CombatAbilityDefenseEffects", "CombatAbilityHit", "CombatAbilityHitAdjustment", "CombatAbilityHitRiders", "CombatAbilityImpact", "CombatAbilityMagnitude", "CombatAbilityOffenseEffects", "CombatAbilityStatusApplied", "CombatAbilityWeaponActivation", "CombatAbilityWeaponRiders",
             "CombatActivity", "CombatAttackAccuracy", "CombatAttackCritical", "CombatAttackCriticalRate", "CombatAttackDefense", "CombatAttackFeedback", "CombatAttackMovement", "CombatAttackRoll", "CombatAttackRound", "CombatAttackSettlement", "CombatAttackSwing", "CombatAttackTiming", "CombatAutoAttackEffects", "CombatCreatureAttackRoll", "CombatCriticalHitEffects", "CombatDamageCatalog", "CombatDamageModifiers", "CombatDamageReflection", "CombatDamageRoll", "CombatDamageTaken", "CombatDamageTakenEffects",
-            "CombatDealtEffects", "CombatDefeatedEnemyEffects", "CombatDefenseMemory", "CombatFeedback", "CombatGuardRetaliation", "CombatGuardedHit", "CombatGuardedHitEffects", "CombatHitEffects", "CombatImpactGeometry", "CombatOffHandCycle", "CombatPairedRangedShot", "CombatQueries", "CombatQueuedAbilityBonus", "CombatRateModifiers", "CombatRepeatedTarget",
-            "CombatResources", "CombatSuppression", "CombatTriggeredDamage");
+            "CombatDealtEffects", "CombatDefeatedEnemyEffects", "CombatDefenseMemory", "CombatFeedback", "CombatForceConversionStance", "CombatGuardRetaliation", "CombatGuardedHit", "CombatGuardedHitEffects", "CombatHitEffects", "CombatImpactGeometry", "CombatOffHandCycle", "CombatPairedRangedShot", "CombatQueries", "CombatQueuedAbilityBonus", "CombatRateModifiers", "CombatRepeatedTarget",
+            "CombatResources", "CombatSuppression", "CombatTriggeredDamage", "CombatWeaponDamageRoll", "CombatWeaponDamageTarget");
     }
 
     [Test]

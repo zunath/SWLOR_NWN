@@ -267,9 +267,9 @@ public class RealBuildReloadTests
             // A sink that keeps state forwards to a hook class of its own build (the Vitality, stale drive and slot sinks):
             // the class comes from this generation's assembly, and no generation reuses the previous one's instance. The
             // attack action sink holds the off-hand cycle part and the movement part (the two per-creature attack tables) the
-            // same way (they keep the pending hands and the attack delays of their build), and the attack roll sink holds the roll
-            // part of its build.
-            foreach (var fieldName in new[] { "_hook", "_offHandCycle", "_movement", "_attackRoll" })
+            // same way (they keep the pending hands and the attack delays of their build), and the attack roll and damage roll
+            // sinks hold the roll part of their build.
+            foreach (var fieldName in new[] { "_hook", "_offHandCycle", "_movement", "_attackRoll", "_weaponDamageRoll" })
             {
                 var hookField = sink!.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
                 if (hookField == null)

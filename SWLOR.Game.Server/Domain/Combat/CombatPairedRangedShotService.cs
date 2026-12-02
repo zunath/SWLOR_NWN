@@ -17,6 +17,7 @@ namespace SWLOR.Game.Server.Domain.Combat
     public unsafe class CombatPairedRangedShotService : ICombatPairedRangedShotService
     {
         private readonly ICombatAttackRollService _attackRoll;
+        private readonly ICombatWeaponDamageRollService _weaponDamageRoll;
         private readonly ILeadershipWeaponHitRecording _abilityAura;
         private readonly ILootService _loot;
         private readonly ICombatRecorderService _combatRecorder;
@@ -25,6 +26,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         public CombatPairedRangedShotService(
             ICombatAttackRollService attackRoll,
+            ICombatWeaponDamageRollService weaponDamageRoll,
             ILeadershipWeaponHitRecording abilityAura,
             ILootService loot,
             ICombatRecorderService combatRecorder,
@@ -32,6 +34,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             ITwinPistolMasteryService twinPistolMastery)
         {
             _attackRoll = attackRoll;
+            _weaponDamageRoll = weaponDamageRoll;
             _abilityAura = abilityAura;
             _loot = loot;
             _combatRecorder = combatRecorder;
@@ -67,7 +70,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var impactActions = new List<Action<int>>();
                 var convertedDamage = new List<Action>();
                 Func<int> resolveDamageTaken = null;
-                GetDamageRoll.ResolveWeaponDamage((void*)creature.m_pStats.Pointer, (void*)target.Pointer, 0,
+                _weaponDamageRoll.ResolveWeaponDamage((void*)creature.m_pStats.Pointer, (void*)target.Pointer, 0,
                     data.m_nAttackResult == 3 ? 1 : 0, convertedDamageScheduler: convertedDamage.Add,
                     weaponImpactScheduler: impactActions.Add,
                     damageTakenResolverCapture: resolution => resolveDamageTaken = resolution);

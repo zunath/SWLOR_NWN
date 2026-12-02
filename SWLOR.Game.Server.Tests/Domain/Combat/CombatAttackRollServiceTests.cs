@@ -33,7 +33,7 @@ public class CombatAttackRollServiceTests
         (typeof(ICombatAttackRollService), typeof(CombatAttackRollService), [
             typeof(IWeaponAttackEligibilityService), typeof(ISkillService), typeof(ICombatQueriesService),
             typeof(IMeleeTechniqueService), typeof(IPairedRangedTraitsService), typeof(IStatusEffectCombatEventService),
-            typeof(ICombatCreatureAttackRollService)]),
+            typeof(ICombatCreatureAttackRollService), typeof(ICombatForceConversionStanceService)]),
         (typeof(ICombatCreatureAttackRollService), typeof(CombatCreatureAttackRollService), [
             typeof(ICombatAttackAccuracyService), typeof(ICombatAttackDefenseService), typeof(ICombatAttackSettlementService),
             typeof(ICombatAttackFeedbackService), typeof(ICombatQueriesService), typeof(ICombatRateModifiersService),
@@ -55,7 +55,7 @@ public class CombatAttackRollServiceTests
         (typeof(ICombatAttackSettlementService), typeof(CombatAttackSettlementService), [
             typeof(ICombatDamageTakenEffectsService), typeof(ICombatRecorderService), typeof(ICombatQueuedAbilityBonusService),
             typeof(IPairedRangedTraitsService), typeof(IStatusEffectCombatEventService), typeof(ICombatAttackCriticalService),
-            typeof(ICombatActivityService)]),
+            typeof(ICombatActivityService), typeof(ICombatForceConversionStanceService)]),
         (typeof(ICombatAttackFeedbackService), typeof(CombatAttackFeedbackService), [
             typeof(ICombatFeedbackService), typeof(IPlayerNameService)])
     ];

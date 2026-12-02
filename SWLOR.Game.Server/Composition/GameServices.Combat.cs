@@ -162,6 +162,15 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The combat log of a native weapon attack, a part of combat.</summary>
         public static ICombatAttackFeedbackService CombatAttackFeedback => FacadeAccessor.Resolve<ICombatAttackFeedbackService>();
 
+        /// <summary>The Force conversion stance of a native weapon swing: the decision, the upkeep and the conversion of the damage, a part of combat.</summary>
+        public static ICombatForceConversionStanceService CombatForceConversionStance => FacadeAccessor.Resolve<ICombatForceConversionStanceService>();
+
+        /// <summary>The damage of a native weapon swing against its target, a part of combat.</summary>
+        public static ICombatWeaponDamageTargetService CombatWeaponDamageTarget => FacadeAccessor.Resolve<ICombatWeaponDamageTargetService>();
+
+        /// <summary>The native weapon damage roll the engine's damage roll function is replaced with, a part of combat. The damage roll sink and the paired ranged shot call it.</summary>
+        public static ICombatWeaponDamageRollService CombatWeaponDamageRoll => FacadeAccessor.Resolve<ICombatWeaponDamageRollService>();
+
         /// <summary>What a critical hit sets off, and the riders of a non-critical ability, a part of combat.</summary>
         public static ICombatCriticalHitEffectsService CombatCriticalHitEffects => FacadeAccessor.Resolve<ICombatCriticalHitEffectsService>();
 

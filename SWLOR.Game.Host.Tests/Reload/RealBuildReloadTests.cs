@@ -268,8 +268,8 @@ public class RealBuildReloadTests
             // the class comes from this generation's assembly, and no generation reuses the previous one's instance. The
             // attack action sink forwards to the action part of its build, and that part holds the off-hand cycle, the
             // movement part (the two per-creature attack tables) and the ready attack part the same way (they keep the pending
-            // hands and the attack delays of their build); the attack roll sink holds the roll part of its build.
-            foreach (var path in new[] { "_hook", "_attackRoll", "_action", "_action._offHandCycle", "_action._movement", "_action._ready" })
+            // hands and the attack delays of their build); the attack roll and damage roll sinks hold the roll part of their build.
+            foreach (var path in new[] { "_hook", "_attackRoll", "_weaponDamageRoll", "_action", "_action._offHandCycle", "_action._movement", "_action._ready" })
             {
                 var hook = (object?)sink;
                 foreach (var fieldName in path.Split('.'))

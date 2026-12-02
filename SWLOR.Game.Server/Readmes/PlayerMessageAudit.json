@@ -5727,7 +5727,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/ItemDefinition/FaultlineCapacitorItemDefinition.cs",
-    "Line": 34,
+    "Line": 35,
     "Member": "BuildItems",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"The faultline capacitor overcharges your reserves.\")"

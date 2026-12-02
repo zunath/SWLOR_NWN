@@ -120,21 +120,35 @@ public class PerformanceInspiredServiceTests
     private sealed class TestInspired : PerformanceInspiredService
     {
         public TestInspired()
-            : base(FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<IStatusEffectDurationService>())
+            : base(StatusService(), ApplicationService(), FacadeForwarder.For<IStatusEffectDurationService>())
         {
         }
 
         public InspiredStatusEffect? Held { get; set; }
         public List<string> Calls { get; } = new();
 
-        protected override InspiredStatusEffect GetInspiredEffect(uint creature) => Held!;
+        private static IStatusEffectService StatusService()
+        {
+            var service = ScriptedProxy.Create<IStatusEffectService>(out var proxy);
+            proxy.ScriptKeys();
+            return service;
+        }
+
+        private static IStatusEffectApplicationService ApplicationService()
+        {
+            var service = ScriptedProxy.Create<IStatusEffectApplicationService>(out var proxy);
+            proxy.ScriptFactory();
+            return service;
+        }
+
+        protected override IInspiredStatusEffect GetInspiredEffect(uint creature) => Held!;
 
         protected override void RefreshDuration(uint creature, float seconds) => Calls.Add($"Refresh:{seconds}");
 
-        protected override bool ApplyEffect(uint creature, InspiredStatusEffect effect, float seconds)
+        protected override bool ApplyEffect(uint creature, IInspiredStatusEffect effect, float seconds)
         {
             Calls.Add($"Apply:{seconds}");
-            Held = effect;
+            Held = (InspiredStatusEffect)effect;
             return true;
         }
     }

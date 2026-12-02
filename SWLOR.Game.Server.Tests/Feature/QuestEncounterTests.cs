@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -70,12 +71,7 @@ public class QuestEncounterTests
             "Domain",
             "Quests",
             "QuestEncounterService.cs"));
-        var questDetailSource = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Domain",
-            "Quests",
-            "QuestDetail.cs"));
+        var questDetailSource = StaticHelperSource.Read("QuestDetail.cs");
 
         scriptNames.Should().NotContain("OnQuestEncounterHeartbeat");
         encounterSource.Should().NotContain("OnQuestEncounterHeartbeat");
@@ -84,7 +80,7 @@ public class QuestEncounterTests
         encounterSource.Should().NotContain("Quest" + "EncounterCooldowns");
         encounterSource.Should().Contain("IsQuestEncounterActivator(obj)");
         encounterSource.Should().Contain("Log.Write(LogGroup.Error");
-        questDetailSource.Should().Contain("QuestEncounter.RefreshVisibilityForPlayer(player);");
+        questDetailSource.Should().Contain("RefreshVisibilityForPlayer(player);");
     }
 
     private static string GetLocalString(JsonElement json, string variableName)

@@ -133,7 +133,7 @@ public class LeadershipCombatUpgradeTests
     {
         var root = FindRepositoryRoot();
         var breakMorale = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "Leadership" / "BreakMoraleAbilityDefinition.cs").FullName);
-        (breakMorale.Split("LeadershipCommandScaling.ApplyLeadershipCommandRadiusBonus").Length - 1).Should().Be(2);
+        (breakMorale.Split("ApplyLeadershipCommandRadiusBonus").Length - 1).Should().Be(2);
         var affectedTargetGuard = breakMorale.IndexOf("if (affected.Count <= 0)", StringComparison.Ordinal);
         var markTargetRider = breakMorale.IndexOf("GameServices.CombatAbilityStatusApplied.ApplyHostileAbilityPartyBuff(activator, AbilityImpactState.GetActiveAbilityImpactSummary(activator)?.Ability, 0, true);", StringComparison.Ordinal);
         affectedTargetGuard.Should().BeGreaterThanOrEqualTo(0);
@@ -156,9 +156,9 @@ public class LeadershipCombatUpgradeTests
         (commandPresence.Split(".TriggerRefund(AbilityClientTargeting.RefreshClientTargeting)").Length - 1).Should().Be(2);
 
         var cleanseOrder = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "Leadership" / "CleanseOrderAbilityDefinition.cs").FullName);
-        cleanseOrder.Should().Contain("AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(54, 3f), new HealAmount(68, 3.75f))");
+        cleanseOrder.Should().Contain("ScaleHealBySourceSocial(activator, new HealAmount(54, 3f), new HealAmount(68, 3.75f))");
         cleanseOrder.Should().Contain("shield.ForMaxHitPoints(GetMaxHitPoints(target))");
-        cleanseOrder.Should().Contain("TemporaryHitPointEffects.ApplyFlatOwned(");
+        cleanseOrder.Should().Contain("ApplyFlatOwned(");
         var cleanseOrder1Impact = cleanseOrder[cleanseOrder.IndexOf(
             "private static void CleanseOrder1ImpactAction",
             StringComparison.Ordinal)..cleanseOrder.IndexOf(
@@ -173,7 +173,7 @@ public class LeadershipCombatUpgradeTests
         helperStart.Should().BeGreaterThanOrEqualTo(0);
         var helperBody = cleanseOrder[helperStart..];
         helperBody.IndexOf("StatusEffectApplication.ApplyStatusEffect", StringComparison.Ordinal)
-            .Should().BeLessThan(helperBody.IndexOf("TemporaryHitPointEffects.ApplyFlatOwned", StringComparison.Ordinal),
+            .Should().BeLessThan(helperBody.IndexOf("ApplyFlatOwned", StringComparison.Ordinal),
                 "the marker must be accepted before its ID claims ownership of the temporary-HP pool");
         helperBody.Should().Contain("commandMarker.Id");
 
@@ -193,10 +193,10 @@ public class LeadershipCombatUpgradeTests
         foreach (var rank in new[] { "CleanseOrder1StatusEffect.cs", "CleanseOrder2StatusEffect.cs" })
         {
             var cleanseOrderStatus = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "StatusEffectDefinition" / rank).FullName);
-            cleanseOrderStatus.Should().Contain("TemporaryHitPointEffects.RemoveIfCurrent(creature, TemporaryHitPointEffectKey, Id)");
+            cleanseOrderStatus.Should().Contain("RemoveIfCurrent(creature, TemporaryHitPointEffectKey, Id)");
         }
 
-        var temporaryHitPoints = File.ReadAllText((root / "SWLOR.Game.Server" / "Domain" / "Character" / "TemporaryHitPointEffects.cs").FullName);
+        var temporaryHitPoints = StaticHelperSource.Read("TemporaryHitPointEffects.cs");
         temporaryHitPoints.Should().Contain("SetLocalString(target, GetOwnerVariable(effectKey), ownerId)");
         temporaryHitPoints.Should().Contain("GetLocalString(target, GetOwnerVariable(effectKey)) != ownerId");
         temporaryHitPoints.Should().Contain("DeleteLocalString(target, GetOwnerVariable(effectKey))");
@@ -205,7 +205,7 @@ public class LeadershipCombatUpgradeTests
 
         var combat = CombatSource.Read();
         combat.Should().Contain("CreateHostileAbilityPartyBuff(");
-        combat.Should().Contain("AbilityTargeting.GetFriendlyTargets(activator, activator, true, radius)");
+        combat.Should().Contain("GetFriendlyTargets(activator, activator, true, radius)");
         combat.Should().Contain("StatType.LeadershipPhysicalDamageTakenPercentAdjustment");
         combat.Should().Contain("StatType.LeadershipForceDamageTakenPercentAdjustment");
         combat.Should().Contain("StatType.LeadershipOtherDamageTakenPercentAdjustment");

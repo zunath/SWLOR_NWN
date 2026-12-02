@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using System.Numerics;
 using FluentAssertions;
 using NUnit.Framework;
@@ -1261,7 +1262,7 @@ public class PerformanceServiceTests
         private readonly PerformanceBench _bench;
 
         public TestAnimation(PerformanceBench bench, INamedAnimationService animation, IPerformanceRegistryService registry)
-            : base(animation, registry)
+            : base(animation, registry, new AppearanceFits())
         {
             _bench = bench;
         }

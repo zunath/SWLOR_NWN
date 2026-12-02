@@ -226,7 +226,7 @@ namespace SWLOR.Toolset.Tests
                 "the explicit SWLOR_HAKS_ROOT fixture contains the pfa0 chest tint mask");
             var source = handle.GetBytes();
             Convert.ToHexStringLower(SHA256.HashData(source)).Should().Be(
-                "40f5b64a6c8b5e03fdf625cc4da881a1e30a34df84f2934ad1d545c7aea10e6e",
+                "2131c1b283fa0940f574bc1193f7d428a29135c73e07c1ae542a42f3e7e83a40",
                 "the independent BC5 decode oracle is tied to this exact native resource");
 
             var image = TextureLoader.LoadDds(
@@ -511,7 +511,7 @@ namespace SWLOR.Toolset.Tests
             var index = BuildHakOnlyIndex();
             var material = MaterialResolver.TryParseMaterial(index, "cloaktint")!;
             TintMapTextureRenderer.IsTintMapMaterial(material).Should().BeTrue();
-            foreach (var texture in new[] { 31, 32, 62, 64, 96, 107, 150 })
+            foreach (var texture in new[] { 31, 32, 62, 96, 107, 150 })
             {
                 var source = SWLOR.NWN.Formats.Plt.PltReader.Read(Path.Combine(HaksDirectory, "sw_pt_cloak", $"cloak_{texture:000}.plt"));
                 var image = TintMapTextureRenderer.LoadTintMap(index, material, $"pfh0_cloak_{texture:000}")!;

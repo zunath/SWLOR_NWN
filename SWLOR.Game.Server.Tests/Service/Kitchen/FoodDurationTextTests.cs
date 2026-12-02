@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 
 namespace SWLOR.Game.Server.Tests.Service.Kitchen;
@@ -61,13 +62,7 @@ public class FoodDurationTextTests
     public void TheCraftSessionWorldWritesTheLineWhereTheLocalIsSet()
     {
         // The item local is applied by NwnCraftSessionWorld, which needs the engine; keep the description call beside it.
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln")))
-            directory = directory.Parent;
-        directory.Should().NotBeNull();
-
-        var source = File.ReadAllText(Path.Combine(
-            directory!.FullName, "SWLOR.Game.Server", "Domain", "Crafting", "Minigame", "NwnCraftSessionWorld.cs"));
+        var source = StaticHelperSource.Read("NwnCraftSessionWorld.cs");
 
         source.Should().Contain("SetDescription(item, FoodDurationText.AppendTo(GetDescription(item), durationSeconds))");
     }

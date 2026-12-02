@@ -1,21 +1,29 @@
 using NWN.Native.API;
-using SWLOR.Game.Server.Feature;
-using SWLOR.Game.Server.Domain.Combat;
-using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Domain.Character;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
-using static SWLOR.Game.Server.Composition.GameServices;
+using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Feature;
 using static SWLOR.Game.Server.Native.ResolveAttackRoll;
 
-namespace SWLOR.Game.Server.Native
+namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
-    /// The combat log of a native weapon roll: the attack message each side sees, and the deflection message.
+    /// The combat log of a native weapon roll, moved from <c>Native/AttackRollFeedback</c>: the attack message each side sees,
+    /// and the deflection message. The bodies are the originals with the services they reached through <c>GameServices</c>
+    /// injected.
     /// </summary>
-    public static class AttackRollFeedback
+    public class CombatAttackFeedbackService : ICombatAttackFeedbackService
     {
-        internal static void SendAttackFeedback(CNWSCreature attacker, CNWSCreature defender,
+        private readonly ICombatFeedbackService _feedback;
+        private readonly IPlayerNameService _playerName;
+
+        public CombatAttackFeedbackService(ICombatFeedbackService feedback, IPlayerNameService playerName)
+        {
+            _feedback = feedback;
+            _playerName = playerName;
+        }
+
+        public void SendAttackFeedback(CNWSCreature attacker, CNWSCreature defender,
             CNWSCombatAttackData pAttackData, int hitRate, SkillType weaponSkillType, DeflectionSource deflectionSource)
         {
             Log.Write(LogGroup.Attack, $"Building combat log message");
@@ -39,7 +47,7 @@ namespace SWLOR.Game.Server.Native
             defender.SendFeedbackString(new CExoString(defenderMessage));
         }
 
-        private static string BuildAttackFeedbackMessage(
+        private string BuildAttackFeedbackMessage(
             uint observer,
             CNWSCreature attacker,
             CNWSCreature defender,
@@ -51,7 +59,7 @@ namespace SWLOR.Game.Server.Native
             if (IsSuccessfulAttackResult(attackResultType) &&
                 UsePerkFeat.TryGetQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, out var queuedAbility, attacker.m_pcCombatRound.m_nCurrentAttack))
             {
-                return GameServices.CombatFeedback.BuildAbilityCombatLogMessage(
+                return _feedback.BuildAbilityCombatLogMessage(
                     observer,
                     attacker.m_idSelf,
                     defender.m_idSelf,
@@ -60,7 +68,7 @@ namespace SWLOR.Game.Server.Native
                     hitRate);
             }
 
-            return GameServices.CombatFeedback.BuildCombatLogMessageNative(
+            return _feedback.BuildCombatLogMessageNative(
                 observer,
                 attacker,
                 defender,
@@ -69,10 +77,10 @@ namespace SWLOR.Game.Server.Native
                 deflectionSource);
         }
 
-        internal static string BuildDeflectionFeedback(uint observer, CNWSCreature attacker, CNWSCreature defender, string deflectionName)
+        public string BuildDeflectionFeedback(uint observer, CNWSCreature attacker, CNWSCreature defender, string deflectionName)
         {
-            var attackerName = PlayerName.GetColoredDisplayName(observer, attacker.m_idSelf);
-            var defenderName = PlayerName.GetColoredDisplayName(observer, defender.m_idSelf);
+            var attackerName = _playerName.GetColoredDisplayName(observer, attacker.m_idSelf);
+            var defenderName = _playerName.GetColoredDisplayName(observer, defender.m_idSelf);
 
             return ColorToken.Combat($"{defenderName}'s {deflectionName} negates {attackerName}'s attack.");
         }

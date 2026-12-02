@@ -21,7 +21,6 @@ public class ClockSeamSourceGuardTests
         "Domain/Combat/PairedRangedTraitsService.cs",
         "Service/StatusEffect.cs",
         .. StatusEffectSource.PartFiles.Select(file => file["SWLOR.Game.Server/".Length..]),
-        "Domain/Character/CreatureStatusEffect.cs",
         "Service/Stat.cs",
         "Domain/Character/StatService.cs",
         "Service/Perk.cs",
@@ -36,6 +35,10 @@ public class ClockSeamSourceGuardTests
     // The native hooks that read the clock, by the file each started in. Whichever of its homes (the hook file, the sink, or the
     // parts the hook split moves its code to) reads time must be listed.
     private static readonly string[] NativeHookFamilies = ["PairedRangedPresentation.cs", "OnAIActionAttackObjectSink.cs"];
+
+    // The locked static helpers, by the file each started in. Whichever of its homes (the file itself, or the service the static
+    // helper conversion moves its code to) holds the code must be listed.
+    private static readonly string[] StaticHelperFiles = ["CreatureStatusEffect.cs"];
 
     [Test]
     public void ManifestListsTheLockedSystemsAndEveryEntryExists()
@@ -53,7 +56,15 @@ public class ClockSeamSourceGuardTests
             readers.Should().NotBeEmpty($"a home of {family} reads the clock");
             entries.Should().Contain(readers, $"each home of {family} that reads time must be listed");
         }
-        ClockSeamSources.ListFiles(root).Should().HaveCountGreaterThan(LockedSystemEntries.Length);
+        foreach (var file in StaticHelperFiles)
+        {
+            var homes = StaticHelperSource.HomesOf(file)
+                .Where(home => File.Exists(Path.Combine(root, "SWLOR.Game.Server", home)))
+                .ToArray();
+            homes.Should().NotBeEmpty($"{file} has a home");
+            entries.Should().Contain(entry => homes.Contains(entry), $"a home of {file} must be listed");
+        }
+        ClockSeamSources.ListFiles(root).Should().HaveCountGreaterThan(LockedSystemEntries.Length + StaticHelperFiles.Length);
     }
 
     [Test]

@@ -60,6 +60,8 @@ namespace SWLOR.Game.Server.Composition
             // The capstone proofs the Quests proof service registers when it is built.
             services.AddSingleton<SWLOR.Game.Server.Domain.Quests.ICapstoneProofCatalog, SWLOR.Game.Server.Feature.QuestDefinition.CapstoneProofCatalog>();
             services.AddSingleton<SWLOR.Game.Server.Domain.UI.IExamineItemWindowOpener, SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemWindowOpener>();
+            // The power glove, horn and weapon hand fits the Character services seat after an equip, a colour refresh or a performance.
+            services.AddSingleton<SWLOR.Game.Server.Domain.Character.IAppearanceFits, SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.AppearanceFits>();
 
             // Core
             // The Redis connection DBService takes; a host that keeps it across hot reloads registers its own.
@@ -222,6 +224,14 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatDealtEffectsService, CombatDealtEffectsService>();
             services.AddSingleton<ICombatTriggeredDamageService, CombatTriggeredDamageService>();
             services.AddSingleton<ICombatAutoAttackEffectsService, CombatAutoAttackEffectsService>();
+            services.AddSingleton<ICombatAttackRollService, CombatAttackRollService>();
+            services.AddSingleton<ICombatCreatureAttackRollService, CombatCreatureAttackRollService>();
+            services.AddSingleton<ICombatAttackAccuracyService, CombatAttackAccuracyService>();
+            services.AddSingleton<ICombatAttackDefenseService, CombatAttackDefenseService>();
+            services.AddSingleton<ICombatAttackCriticalService, CombatAttackCriticalService>();
+            services.AddSingleton<ICombatAttackCriticalRateService, CombatAttackCriticalRateService>();
+            services.AddSingleton<ICombatAttackSettlementService, CombatAttackSettlementService>();
+            services.AddSingleton<ICombatAttackFeedbackService, CombatAttackFeedbackService>();
             services.AddSingleton<ICombatCriticalHitEffectsService, CombatCriticalHitEffectsService>();
             services.AddSingleton<ICombatDefeatedEnemyEffectsService, CombatDefeatedEnemyEffectsService>();
             services.AddSingleton<ICombatHitEffectsService, CombatHitEffectsService>();

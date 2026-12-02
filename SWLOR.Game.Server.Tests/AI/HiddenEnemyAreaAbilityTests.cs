@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.AI;
 
@@ -146,8 +147,7 @@ public class HiddenEnemyAreaAbilityTests
 
     private static string ExtractMethods(string fileName, string name)
     {
-        var source = ReadSource("Domain", "Creatures", fileName);
-        var methods = CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes()
+        var methods = CSharpSyntaxTree.ParseText(StaticHelperSource.ReadRaw(fileName)).GetRoot().DescendantNodes()
             .OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.Text == name)
             // The harness calls private production methods from its own class.
             .Select(method => method.WithoutTrivia().ToFullString().Replace("private static", "internal static")).ToArray();

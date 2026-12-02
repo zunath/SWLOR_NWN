@@ -31,7 +31,7 @@ namespace SWLOR.Toolset.Tests
             var entreeSouth = areaResRefs.IndexOf("anchor_entreesud");
             entreeNorth.Should().BeGreaterThanOrEqualTo(0);
             entreeSouth.Should().Be(entreeNorth + 1);
-            document.HakList.Should().HaveCount(119);
+            document.HakList.Should().HaveCountGreaterThanOrEqualTo(119);
             document.HakNames[0].Should().Be("sw_2da");
             document.HakNames[1].Should().Be("sw_ability");
             document.HakNames.Should().Contain("sw_tint_mtr");

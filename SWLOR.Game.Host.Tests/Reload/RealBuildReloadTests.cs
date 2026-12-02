@@ -268,8 +268,8 @@ public class RealBuildReloadTests
             // the class comes from this generation's assembly, and no generation reuses the previous one's instance. The
             // attack action sink forwards to the action part of its build, and that part holds the off-hand cycle, the
             // movement part (the two per-creature attack tables) and the ready attack part the same way (they keep the pending
-            // hands and the attack delays of their build).
-            foreach (var path in new[] { "_hook", "_action", "_action._offHandCycle", "_action._movement", "_action._ready" })
+            // hands and the attack delays of their build); the attack roll sink holds the roll part of its build.
+            foreach (var path in new[] { "_hook", "_attackRoll", "_action", "_action._offHandCycle", "_action._movement", "_action._ready" })
             {
                 var hook = (object?)sink;
                 foreach (var fieldName in path.Split('.'))
@@ -281,7 +281,7 @@ public class RealBuildReloadTests
 
                 if (hook == null)
                 {
-                    Require(path == "_hook" || path.StartsWith("_action") && sink!.GetType().GetField("_action", BindingFlags.Instance | BindingFlags.NonPublic) == null,
+                    Require(sink!.GetType().GetField(path.Split('.')[0], BindingFlags.Instance | BindingFlags.NonPublic) == null,
                         $"The {name} sink of generation {generation} lost {path}.");
                     continue;
                 }

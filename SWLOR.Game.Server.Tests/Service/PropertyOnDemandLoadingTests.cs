@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Tests.Support;
 using System.Text.RegularExpressions;
 
 namespace SWLOR.Game.Server.Tests.Service;
@@ -239,26 +240,21 @@ public class PropertyOnDemandLoadingTests
             "Domain",
             "Space",
             "SpaceService.cs")).Replace("\r\n", "\n");
-        var structureSource = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Domain",
-            "World",
-            "StructureChangedAction.cs")).Replace("\r\n", "\n");
+        var structureSource = StaticHelperSource.Read("StructureChangedAction.cs").Replace("\r\n", "\n");
         var registerBody = ExtractMethod(spaceSource, "public void RegisterLandingPoint(uint waypoint, uint area, bool isNPC, string propertyId)");
         var removeBody = ExtractMethod(spaceSource, "public void RemoveLandingPointByPropertyId(string propertyId)");
-        var retrieveBody = ExtractMethod(structureSource, "private static Action<WorldProperty, uint> RetrieveStarport()");
+        var retrieveBody = ExtractMethod(structureSource, "Action<WorldProperty, uint> RetrieveStarport()");
 
         registerBody.Should().Contain("RemoveLandingPointByPropertyId(propertyId);");
         registerBody.Should().Contain("if (_dockPoints[planet].ContainsKey(dockPointId))");
         registerBody.Should().Contain("DeleteLocalString(waypoint, \"STARSHIP_DOCKPOINT_ID\");");
         removeBody.Should().Contain("x.Value.PropertyId == propertyId");
         retrieveBody.Should().Contain("if (dbInterior == null)");
-        retrieveBody.Should().Contain("Space.RemoveLandingPointByPropertyId(interiorId);");
-        retrieveBody.IndexOf("Space.RemoveLandingPointByPropertyId(interiorId);", StringComparison.Ordinal)
+        retrieveBody.Should().Contain("RemoveLandingPointByPropertyId(interiorId);");
+        retrieveBody.IndexOf("RemoveLandingPointByPropertyId(interiorId);", StringComparison.Ordinal)
             .Should()
             .BeLessThan(retrieveBody.IndexOf("if (dbInterior == null)", StringComparison.Ordinal));
-        retrieveBody.Should().Contain("if (!Property.TryGetLoadedInstance(interiorId, out var instance))");
+        retrieveBody.Should().Contain("if (!TryGetLoadedInstance(interiorId, out var instance))");
     }
 
     [Test]

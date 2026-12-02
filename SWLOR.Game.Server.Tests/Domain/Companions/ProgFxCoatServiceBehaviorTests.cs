@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
@@ -163,7 +164,7 @@ public class ProgFxCoatServiceBehaviorTests
     public void QueueCoatRefresh_WaitsThenSkipsAnObjectThatIsGoneOrHasNoTintState()
     {
         var apply = new TintMapApplyService(ScriptedProxy.Create<IDroidService>(out _), _service,
-            ScriptedProxy.Create<ITwinPistolEquipmentService>(out _));
+            ScriptedProxy.Create<ITwinPistolEquipmentService>(out _), new AppearanceFits());
 
         apply.QueueCoatRefresh(Creature);
         apply.QueueCoatRefresh(999);

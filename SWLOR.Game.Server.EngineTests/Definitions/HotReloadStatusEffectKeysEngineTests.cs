@@ -27,7 +27,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// </summary>
     public sealed class HotReloadStatusEffectKeysEngineTests
     {
-        private const string Prefix = "SWLOR_HRS_";
+        private const string Prefix = "SWLOR_HRY_";
         private const int ReloadsToVerify = 2;
         private const float DurationSeconds = 3600f;
 

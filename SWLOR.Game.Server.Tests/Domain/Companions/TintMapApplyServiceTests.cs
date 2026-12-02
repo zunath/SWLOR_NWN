@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
@@ -35,7 +36,7 @@ public class TintMapApplyServiceTests
         var droid = ScriptedProxy.Create<IDroidService>(out _);
         var coat = ScriptedProxy.Create<IProgFxCoatService>(out _);
         var twin = ScriptedProxy.Create<ITwinPistolEquipmentService>(out _);
-        _service = new TintMapApplyService(droid, coat, twin);
+        _service = new TintMapApplyService(droid, coat, twin, new AppearanceFits());
     }
 
     [TearDown]

@@ -324,7 +324,7 @@ public class CombatDamageTests
             .Should().Contain("if (!IncludesCombatImpactWeaponDamage(skillType, usesQueuedNaturalWeapon))");
         ExtractMethod(combatSource, "public static CombatDamageType GetCombatImpactWeaponDamageType")
             .Should().Contain("IncludesCombatImpactWeaponDamage(skillType, usesQueuedNaturalWeapon)", "the element applies exactly when the DMG does")
-            .And.Contain("WeaponDamage.GetDamageType(GetCombatImpactWeapon(activator, skillType, usesQueuedNaturalWeapon))",
+            .And.Contain("GetDamageType(GetCombatImpactWeapon(activator, skillType, usesQueuedNaturalWeapon))",
                 "the element comes from the same weapon that supplies the DMG");
 
         var resolve = ExtractMethod(abilitySource, "public CombatDamageType ResolveWeaponAbilityDamageType");
@@ -903,7 +903,7 @@ public class CombatDamageTests
         var retaliation = ExtractMethod(combatSource, "public static void ApplyGuardedHitRetaliation");
         retaliation.Should().Contain("StatType.GuardRetaliationDMG");
         retaliation.Should().Contain("ResolveGuardRetaliationDamage(");
-        retaliation.Should().NotContain("AbilityEffectScaling.ScaleDirectEffect");
+        retaliation.Should().NotContain("ScaleDirectEffect");
         retaliation.Should().Contain("ApplyTriggeredDamage(defender, attacker, retaliationDamage, CombatDamageType.Physical, skillType);");
         retaliation.Should().NotContain("EffectDamage(retaliationDamage");
         whirlingGuardSource.Should().Contain("StatGroup.Stats[StatType.GuardRetaliationDMG] = 8;");
@@ -998,9 +998,9 @@ public class CombatDamageTests
     public void CombatReadiness_AppliesToDirectActivatedHealingButNotStatusTicks()
     {
         var root = FindRepositoryRoot();
+        StaticHelperSource.Read("AbilityEffectScaling.cs").Should().Contain("ApplyCombatReadinessToActivatedAbilityMagnitude");
         var healingSources = new[]
         {
-            Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Combat", "AbilityEffectScaling.cs"),
             Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "AbilityDefinition", "FirstAid", "FirstAidTreatmentAdjustments.cs"),
             Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "AbilityDefinition", "FirstAid", "MedKitAbilityDefinition.cs"),
             Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "AbilityDefinition", "Beastmaster", "InnervateAbilityDefinition.cs"),
@@ -1009,7 +1009,7 @@ public class CombatDamageTests
 
         foreach (var sourcePath in healingSources)
         {
-            File.ReadAllText(sourcePath).Should().Contain("CombatAbilityMagnitude.ApplyCombatReadinessToActivatedAbilityMagnitude");
+            File.ReadAllText(sourcePath).Should().Contain("ApplyCombatReadinessToActivatedAbilityMagnitude");
         }
 
         var heavyVibrobladeSource = File.ReadAllText(Path.Combine(
@@ -1303,7 +1303,7 @@ public class CombatDamageTests
         extractor.Should().Contain("if (!hasDamageProperty)");
         extractor.Should().Contain("return new WeaponDamageProfile(CombatDamageType.Physical, DefaultPhysicalDamage, false);");
         damageRollSource.Should().Contain("if (weapon != null && damageProfile.HasItemDamage)");
-        var ratingSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Combat", "WeaponDamage.cs"));
+        var ratingSource = StaticHelperSource.Read("WeaponDamage.cs");
         ratingSource.Should().Contain("if (!GetItemHasItemProperty(weapon, ItemPropertyType.DMG))");
         var payloadSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "GuiDefinition", "Payload", "ExamineItemPayload.cs"));
         var previewSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "GuiDefinition", "ViewModel", "ExamineItemViewModel.cs"));

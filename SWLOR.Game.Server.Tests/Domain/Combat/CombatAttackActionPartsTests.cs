@@ -14,10 +14,10 @@ using SWLOR.Game.Server.Tests.Support;
 namespace SWLOR.Game.Server.Tests.Domain.Combat;
 
 /// <summary>
-/// The movement, round and swing parts the attack action moved into. The movement, the round and the swing run on native
+/// The action, ready attack, movement, round and swing parts the attack action moved into. The parts run on native
 /// creatures and combat rounds, which the in-engine tests (combat pipeline, melee techniques, dual wield, Twin Pistol) show; these
 /// cover what a unit run reaches: the two per-creature tables of the movement part, how the container builds the parts and the
-/// attack sink, and that the parts keep only what they are given.
+/// attack sink (which only forwards to the action part), and that the parts keep only what they are given.
 /// </summary>
 [TestFixture]
 public class CombatAttackActionPartsTests

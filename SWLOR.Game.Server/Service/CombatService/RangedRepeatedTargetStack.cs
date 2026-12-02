@@ -18,15 +18,19 @@ namespace SWLOR.Game.Server.Service.CombatService
 
         /// <summary>
         /// Records a weapon hit on <paramref name="target"/> at <paramref name="now"/>.
-        /// Returns true when the hit raised the stack, false when it was already at the cap.
+        /// Returns true when the hit raised the stack or restarted it at one stack,
+        /// false when it was already at the cap.
         /// </summary>
         public bool RegisterHit(uint target, int maxStacks, DateTime now, int durationSeconds)
         {
             if (target != Target ||
                 durationSeconds > 0 && (now - LastHit).TotalSeconds > durationSeconds)
             {
+                // A new target or a lapsed stack starts over at one stack, which counts as a gain.
                 Target = target;
-                Stacks = 0;
+                Stacks = 1;
+                LastHit = now;
+                return true;
             }
 
             var previousStacks = Stacks;

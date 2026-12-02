@@ -69,6 +69,29 @@ public class RangedRepeatedTargetStackTests
     }
 
     [Test]
+    public void CappedStack_SwitchingTargets_RestartsAtOne_AndShowsText()
+    {
+        var stack = new RangedRepeatedTargetStack(FirstTarget, Start);
+        for (var hit = 0; hit < 5; hit++)
+            stack.RegisterHit(FirstTarget, 5, Start, DurationSeconds);
+
+        stack.RegisterHit(SecondTarget, 5, Start.AddSeconds(1), DurationSeconds).Should().BeTrue(
+            "the restarted stack of one is announced even though the old stack was higher");
+        stack.Stacks.Should().Be(1);
+        stack.Target.Should().Be(SecondTarget);
+    }
+
+    [Test]
+    public void SingleStackCap_RestartOnNewTarget_ShowsTextAgain()
+    {
+        var stack = new RangedRepeatedTargetStack(FirstTarget, Start);
+
+        stack.RegisterHit(FirstTarget, 1, Start, DurationSeconds).Should().BeTrue();
+        stack.RegisterHit(SecondTarget, 1, Start, DurationSeconds).Should().BeTrue();
+        stack.RegisterHit(SecondTarget, 1, Start, DurationSeconds).Should().BeFalse();
+    }
+
+    [Test]
     public void SingleStackCap_ShowsTextOnlyOnTheFirstHit()
     {
         var stack = new RangedRepeatedTargetStack(FirstTarget, Start);

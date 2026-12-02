@@ -291,7 +291,7 @@ their `Platform -> X` halves came only from `Native/`. `Character <-> Platform` 
   so nothing a reload replaces is captured outside the generation; `RealBuildReloadTests` (25 reloads, zero retained contexts) and the reload check
   prove it per PR. State that moves keeps its lifetime (D11): the attack tables, pending hands, playbacks and anchors were statics that died with
   their build and are now singletons that die with it; `_nextRoll` stays carried under its old key.
-- **Later items.** P5-12 has no `Native/` or `NativeSinks/` file left to convert. P5-14 deletes the four `GameServices` properties of D10 when
+- **Later items.** P5-12 has no hook body left to move, but it converts the `Native/` install classes that read `NativeHookAccess` into container-built singletons (`MaintainabilityRefactorStaticHelpers.md`, D16, which supersedes the earlier "no file left" note here): P5-12r takes the 13 install classes no P5-16b PR edits after b6, and P5-12s takes the other five after b14 and P5-2o. P5-14 deletes the four `GameServices` properties of D10 when
   `TwinPistolCombatLifecycle` and `PistolAnimationRemap` (content waves) and the engine tests (the runner's factory) take the parts through their
   constructors. P5-16's `UsePerkFeat` split rewrites the `UsePerkFeat.X` call sites in the parts (11 part files after b10: attack roll,
   accuracy, defense, critical, settlement, feedback, force conversion, damage target, off-hand cycle, shot, action).

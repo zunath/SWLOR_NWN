@@ -188,6 +188,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IExamineItemWindowOpener" })
             // The worn item's look Items owns, which the item appearance refresh service answers: the same instance, no service of its own.
             .Concat(new[] { "IEquippedItemAppearance" })
+            // The fits Character owns, which the appearance fit content answers.
+            .Concat(new[] { "IAppearanceFits" })
             // The native hooks: the bodies of the native sinks that the domain owning the behavior holds, which the sink takes by
             // its constructor (NativeSinkRegistrations); they are no services of the game, so no GameServices property.
             .Concat(new[] { "IChatPortraitSpeakersHook", "IClientJsonUtf8GuardHook", "IPlayerCreationHook", "IProgFxCoatEffectHook", "IQuickbarFeatLoadingHook" })

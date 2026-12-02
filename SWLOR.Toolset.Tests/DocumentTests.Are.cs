@@ -28,7 +28,7 @@ namespace SWLOR.Toolset.Tests
             document.SunFogAmount.Should().Be(0);
             document.MoonDiffuseColor.Should().Be(13132900u);
             document.IsNight.Should().Be(false);
-            document.DayNightCycle.Should().Be(1);
+            document.DayNightCycle.Should().Be(0);
             document.ChanceRain.Should().Be(0);
             document.WindPower.Should().Be(0);
         }

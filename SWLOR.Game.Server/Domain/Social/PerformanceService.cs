@@ -587,7 +587,7 @@ namespace SWLOR.Game.Server.Domain.Social
         protected virtual DateTime UtcNow() => DateTime.UtcNow;
 
         protected virtual void ApplyHornFit(uint player) =>
-            Feature.AppearanceDefinition.ItemAppearance.HornFit.Apply(player);
+            _animation.ApplyHornFit(player);
 
         protected virtual IDisposable ScheduleRepeating(Action task, TimeSpan interval) =>
             Scheduler.ScheduleRepeating(task, interval);

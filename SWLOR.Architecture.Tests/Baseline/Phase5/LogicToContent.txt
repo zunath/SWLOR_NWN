@@ -24,9 +24,7 @@ SWLOR.Game.Server/Domain/Combat/CombatOffHandCycleService.cs -> Feature.UsePerkF
 SWLOR.Game.Server/Domain/Combat/CombatPairedRangedShotService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/MeleeTechniqueService.cs -> Feature.UsePerkFeat | 1
-SWLOR.Game.Server/Domain/Combat/PowerGloveEquipmentService.cs -> Feature/AppearanceDefinition | 1
 SWLOR.Game.Server/Domain/Companions/DroidEventService.cs -> Feature/StatusEffectDefinition | 1
-SWLOR.Game.Server/Domain/Companions/TintMapApplyService.cs -> Feature/AppearanceDefinition | 3
 SWLOR.Game.Server/Domain/Creatures/AIActionService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Creatures/CompanionControlService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Foundation/ConversationService.cs -> Feature/GuiDefinition | 2
@@ -36,7 +34,6 @@ SWLOR.Game.Server/Domain/Foundation/SavedCharacterDataStore.cs -> Feature/Migrat
 SWLOR.Game.Server/Domain/Foundation/SavedItem.cs -> Feature/MigrationDefinition | 3
 SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Social/PerformanceInspiredService.cs -> Feature/StatusEffectDefinition | 1
-SWLOR.Game.Server/Domain/Social/PerformanceService.cs -> Feature/AppearanceDefinition | 1
 SWLOR.Game.Server/Native/AttackRollAccuracy.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/AttackRollCritical.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/AttackRollDefense.cs -> Feature.UsePerkFeat | 1

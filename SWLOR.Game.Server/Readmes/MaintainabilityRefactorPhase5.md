@@ -258,7 +258,7 @@ smaller.
 | P5-9 | Items and World: `ItemService`, `PropertyService`, `PropertyLoaderService`, `PropertyCityGovernanceService`, `ShuttleService`, `CraftService`, `BlueprintBonuses` | P5-1; `ItemService` after the other splits (owner decision 5) | Sonnet build, Opus review |
 | P5-10 | Character and Companions: `PerkService`, `SkillService`, `PlayerNameService`, `MimicryService`, `DroidService`, `BeastMasteryService` (part map [MaintainabilityRefactorCharacterCompanionsSplit.md](MaintainabilityRefactorCharacterCompanionsSplit.md)) | P5-5; `DroidService` after the other splits (owner decision 5) | Sonnet build, Opus review |
 | P5-11 | Social, UI and Foundation: `CommunicationService`, `PerformanceAudienceService`, `PerformanceService`, `ExtraHotbarsService`, `GuiWindowBuilder`; `TintMapService` into `Domain` | P5-1 | Sonnet build, Opus review |
-| P5-12 | Static helpers and `new`-built logic types off the lookup (79 `Domain` files, `Native`, `NativeSinks`, `Core`), using the P5-13 design | P5-13, P5-16 | Opus design, Sonnet build |
+| P5-12 | Static helpers and `new`-built logic types off the lookup (94 `Domain` files, `Native`, `NativeSinks`, `Core`), using the P5-13 design (map [MaintainabilityRefactorStaticHelpers.md](MaintainabilityRefactorStaticHelpers.md)) | P5-13, P5-16 | Opus design, Sonnet build |
 | P5-13 | Content without the lookup: design ([MaintainabilityRefactorContentInjection.md](MaintainabilityRefactorContentInjection.md)) and pilot | P5-0 | Opus |
 | P5-14 | Content waves C1 to C11 (see the content design), tests and tools; delete `GameServices` and `FacadeAccessor` | P5-2, P5-12, P5-13, P5-16 | Sonnet (scripted), Opus review |
 | P5-15a | Inversions in services no split covers | P5-1b | Sonnet build, Opus review |

@@ -157,9 +157,37 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
             return true;
         }
 
+        // The perk the refund prompt is about, the points the refund returns, and the prompt text that promises them.
+        public (PerkType perk, int refundAmount, string prompt) BuildRefundPrompt(IPerksHost host)
+        {
+            var perk = host.FilteredPerks[host.SelectedPerkIndex];
+            var refundAmount = GetRefundAmount(host, DB.Get<Player>(GetObjectUUID(host.Player)), perk);
+            var reclaimer = host.IsInMyPerksMode ? "You" : "Your beast";
+
+            return (perk, refundAmount,
+                $"You may only refund one perk per 1 hour (real world time). This will also consume a refund token. {reclaimer} will reclaim {refundAmount} SP. Are you sure you want to refund this perk?");
+        }
+
+        // Refreshes the list and details from saved data (the rank may have changed while a prompt was open)
+        // and keeps the given perk selected when it is still listed.
+        public void ReloadAndSelectPerk(IPerksHost host, PerkType perkType)
+        {
+            host.LoadDetails();
+            host.LoadPerks();
+            host.SelectPerkAt(host.FilteredPerks.IndexOf(perkType));
+        }
+
+        private int GetRefundAmount(IPerksHost host, Player dbPlayer, PerkType perkType)
+        {
+            var dbBeast = host.IsInMyPerksMode ? null : DB.Get<Beast>(dbPlayer.ActiveBeastId);
+            return PerkListBuilder.GetRefundAmount(
+                Perk.GetPerkDetails(perkType),
+                PerkListBuilder.GetCurrentPerkRank(host, dbPlayer, dbBeast, perkType));
+        }
+
         // Refunds the selected perk once the player has confirmed: the points, the cooldown, the refund token, the granted feats and the
-        // quick bar slots that held them.
-        public void Refund(IPerksHost host)
+        // quick bar slots that held them. The perk and amount are what the prompt promised.
+        public void Refund(IPerksHost host, PerkType promptedPerk, int promptedRefundAmount)
         {
             var playerId = GetObjectUUID(host.Player);
             var dbPlayer = DB.Get<Player>(playerId);
@@ -167,7 +195,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
             var perkDetail = Perk.GetPerkDetails(selectedPerk);
             var target = host.IsInMyPerksMode ? host.Player : GetAssociate(AssociateType.Henchman, host.Player);
 
-            if (Currency.GetCurrency(host.Player, CurrencyType.PerkRefundToken) <= 0)
+            if (selectedPerk != promptedPerk || GetRefundAmount(host, dbPlayer, selectedPerk) != promptedRefundAmount)
+            {
+                // The rank changed while the prompt was open (e.g. skill decay), so the promised amount is stale.
+                FloatingTextStringOnCreature("This perk's rank changed. Check the new refund value and try again.", host.Player, false);
+                ReloadAndSelectPerk(host, selectedPerk);
+            }
+            else if (Currency.GetCurrency(host.Player, CurrencyType.PerkRefundToken) <= 0)
             {
                 FloatingTextStringOnCreature($"You do not have any refund tokens.", host.Player, false);
             }
@@ -194,9 +228,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
                 if (host.IsInMyPerksMode)
                 {
                     var perkLevel = dbPlayer.Perks[selectedPerk];
-                    var refundAmount = perkDetail.PerkLevels
-                        .Where(x => x.Key <= perkLevel)
-                        .Sum(x => x.Value.Price);
+                    var refundAmount = PerkListBuilder.GetRefundAmount(perkDetail, perkLevel);
 
                     dbPlayer.UnallocatedSP += refundAmount;
                     dbPlayer.Perks.Remove(selectedPerk);
@@ -211,9 +243,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
                         return;
 
                     var perkLevel = dbBeast.Perks[selectedPerk];
-                    var refundAmount = perkDetail.PerkLevels
-                        .Where(x => x.Key <= perkLevel)
-                        .Sum(x => x.Value.Price);
+                    var refundAmount = PerkListBuilder.GetRefundAmount(perkDetail, perkLevel);
 
                     dbBeast.UnallocatedSP += refundAmount;
                     dbBeast.Perks.Remove(selectedPerk);

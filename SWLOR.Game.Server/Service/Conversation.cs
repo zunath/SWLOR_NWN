@@ -253,7 +253,7 @@ namespace SWLOR.Game.Server.Service
             }
             catch (Exception ex)
             {
-                ReportStartFailure(player, conversationId, ex.Message);
+                ReportStartFailure(player, conversationId, ex);
             }
         }
 
@@ -334,10 +334,21 @@ namespace SWLOR.Game.Server.Service
                 : string.Empty;
         }
 
+        private static void ReportStartFailure(uint player, string conversationId, Exception exception)
+        {
+            // The full exception keeps the stack trace; the message alone cannot say which condition or action threw.
+            Log.WriteError(exception, "NUI conversation '{ConversationId}' could not be started.", conversationId);
+            NotifyStartFailure(player);
+        }
+
         private static void ReportStartFailure(uint player, string conversationId, string detail)
         {
             Log.Write(LogGroup.Error, $"NUI conversation '{conversationId}' could not be started. {detail}");
+            NotifyStartFailure(player);
+        }
 
+        private static void NotifyStartFailure(uint player)
+        {
             if (GetIsObjectValid(player) && GetIsPC(player))
                 SendMessageToPC(player, ColorToken.Red("This conversation could not be opened. The error has been logged."));
         }

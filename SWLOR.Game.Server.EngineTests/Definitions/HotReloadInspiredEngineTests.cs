@@ -26,11 +26,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// </summary>
     public sealed class HotReloadInspiredEngineTests
     {
-        private const string Prefix = "SWLOR_HRI_";
+        private const string Prefix = "SWLOR_HRQ_";
         private const int ReloadsToVerify = 2;
         private const double DurationSeconds = 3600.0;
         private const double ToleranceSeconds = 20.0;
-        private const string OvationKey = "SWLOR_HRI_OVATION_PROBE";
+        private const string OvationKey = "SWLOR_HRQ_OVATION_PROBE";
 
         // One per loaded build: a run whose token differs from the module's is the first run of a new generation.
         private static readonly string GenerationToken = Guid.NewGuid().ToString("N");

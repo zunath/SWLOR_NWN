@@ -487,7 +487,7 @@ public class PowerGloveEquipmentServiceTests
         public uint DroidMaster;
 
         public TestGlove(IItemService item, ItemWorld world)
-            : base(item, ScriptedProxy.Create<ICompanionLookup>(out _))
+            : base(item, ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService())
         {
             _itemWorld = world;
         }

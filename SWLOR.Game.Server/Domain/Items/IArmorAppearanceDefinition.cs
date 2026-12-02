@@ -1,7 +1,7 @@
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.UI.Component;
 
-namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance
+namespace SWLOR.Game.Server.Domain.Items
 {
     internal interface IArmorAppearanceDefinition
     {

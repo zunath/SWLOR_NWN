@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
@@ -163,7 +164,7 @@ public class WardrobeServiceTests
     {
         var outfits = new[] { new PlayerOutfit { Name = "Outfit #10" }, new PlayerOutfit { Name = "Outfit #2" } };
 
-        new WardrobeService(_db).SortForDisplay(outfits).Select(outfit => outfit.Name)
+        new WardrobeService(_db, new ItemAppearanceRefreshService()).SortForDisplay(outfits).Select(outfit => outfit.Name)
             .Should().Equal("Outfit #2", "Outfit #10");
     }
 
@@ -563,7 +564,7 @@ public class WardrobeServiceTests
     private sealed class TestWardrobeService : WardrobeService
     {
         public TestWardrobeService(InMemoryDBService db)
-            : base(db)
+            : base(db, new ItemAppearanceRefreshService())
         {
         }
 

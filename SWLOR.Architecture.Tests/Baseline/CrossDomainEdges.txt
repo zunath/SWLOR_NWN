@@ -71,7 +71,7 @@ Feature/StatusEffectDefinition -> Domain/Combat | 63
 
 # Character -> Companions (3 edges)
 Domain/Character -> Domain/Companions | 2
-Feature/AppearanceDefinition -> Domain/Companions | 12
+Feature/AppearanceDefinition -> Domain/Companions | 3
 Feature/StatusEffectDefinition -> Domain/Companions | 4
 
 # Character -> Crafting (2 edges)
@@ -81,8 +81,9 @@ Feature/StatusEffectDefinition -> Domain/Crafting | 6
 # Character -> Gameplay (1 edge)
 Feature/PerkDefinition -> Feature.Grip | 1
 
-# Character -> Items (2 edges)
+# Character -> Items (3 edges)
 Domain/Character -> Domain/Items | 1
+Feature/AppearanceDefinition -> Domain/Items | 3
 Feature/PerkDefinition -> Domain/Items | 4
 
 # Character -> Quests (1 edge)
@@ -92,9 +93,6 @@ Domain/Character -> Domain/Quests | 2
 Feature/AppearanceDefinition -> Domain/Social | 1
 Feature/StatusEffectDefinition -> Domain/Social | 4
 
-# Character -> UI (1 edge)
-Feature/AppearanceDefinition -> Domain/UI | 39
-
 # Combat -> Abilities (1 edge)
 Domain/Combat -> Domain/Abilities | 12
 
@@ -103,21 +101,21 @@ Domain/Combat -> Domain/Administration | 7
 
 # Combat -> Character (3 edges)
 Domain/Combat -> Domain/Character | 1200
-Domain/Combat -> Feature/AppearanceDefinition | 3
+Domain/Combat -> Feature/AppearanceDefinition | 1
 Domain/Combat -> Feature/StatusEffectDefinition | 2
 
 # Combat -> Gameplay (1 edge)
 Domain/Combat -> Feature.UsePerkFeat | 3
 
 # Combat -> Items (1 edge)
-Domain/Combat -> Domain/Items | 33
+Domain/Combat -> Domain/Items | 37
 
 # Combat -> UI (1 edge)
 Domain/Combat -> Domain/UI | 1
 
 # Companions -> Character (3 edges)
-Domain/Companions -> Domain/Character | 190
-Domain/Companions -> Feature/AppearanceDefinition | 9
+Domain/Companions -> Domain/Character | 193
+Domain/Companions -> Feature/AppearanceDefinition | 1
 Domain/Companions -> Feature/StatusEffectDefinition | 1
 
 # Companions -> Combat (1 edge)
@@ -130,10 +128,10 @@ Domain/Companions -> Domain/Creatures | 28
 Domain/Companions -> Domain/Gameplay | 1
 
 # Companions -> Items (1 edge)
-Domain/Companions -> Domain/Items | 20
+Domain/Companions -> Domain/Items | 24
 
 # Companions -> UI (1 edge)
-Domain/Companions -> Domain/UI | 25
+Domain/Companions -> Domain/UI | 27
 
 # Companions -> World (1 edge)
 Domain/Companions -> Domain/World | 2
@@ -204,7 +202,7 @@ Domain/Economy -> Domain/World | 7
 # Foundation -> Character (3 edges)
 Feature/DialogDefinition -> Domain/Character | 21
 Feature/MigrationDefinition -> Domain/Character | 32
-Feature/MigrationDefinition -> Feature/AppearanceDefinition | 4
+Feature/MigrationDefinition -> Feature/AppearanceDefinition | 1
 
 # Foundation -> Combat (3 edges)
 Feature/DialogDefinition -> Domain/Combat | 8
@@ -212,7 +210,7 @@ Feature/MigrationDefinition -> Domain/Combat | 6
 Feature/SnippetDefinition -> Domain/Combat | 2
 
 # Foundation -> Companions (1 edge)
-Feature/MigrationDefinition -> Domain/Companions | 20
+Feature/MigrationDefinition -> Domain/Companions | 22
 
 # Foundation -> Economy (2 edges)
 Feature/DialogDefinition -> Domain/Economy | 10
@@ -370,9 +368,8 @@ Feature.EventRegistration -> Domain/World | 1
 Feature.PersistentLocation -> Domain/World | 1
 Feature.RoleplayXP -> Domain/World | 1
 
-# Items -> Character (4 edges)
+# Items -> Character (3 edges)
 Domain/Items -> Domain/Character | 28
-Domain/Items -> Feature/AppearanceDefinition | 3
 Feature/ItemDefinition -> Domain/Character | 21
 Feature/ItemDefinition -> Feature/StatusEffectDefinition | 12
 
@@ -399,7 +396,7 @@ Feature/ItemDefinition -> Feature.BeastStableTrials | 1
 Feature/ItemDefinition -> Domain/Space | 1
 
 # Items -> UI (3 edges)
-Domain/Items -> Domain/UI | 8
+Domain/Items -> Domain/UI | 45
 Feature/ItemDefinition -> Domain/UI | 4
 Feature/ItemDefinition -> Feature/GuiDefinition | 2
 
@@ -545,7 +542,7 @@ Feature/GuiDefinition -> Domain/Administration | 91
 # UI -> Character (5 edges)
 Domain/UI -> Domain/Character | 4
 Feature/AppearanceEditing -> Domain/Character | 40
-Feature/AppearanceEditing -> Feature/AppearanceDefinition | 50
+Feature/AppearanceEditing -> Feature/AppearanceDefinition | 45
 Feature/GuiDefinition -> Domain/Character | 292
 Feature/GuiDefinition -> Feature/AppearanceDefinition | 25
 
@@ -554,7 +551,7 @@ Feature/AppearanceEditing -> Domain/Combat | 6
 Feature/GuiDefinition -> Domain/Combat | 108
 
 # UI -> Companions (2 edges)
-Feature/AppearanceEditing -> Domain/Companions | 50
+Feature/AppearanceEditing -> Domain/Companions | 54
 Feature/GuiDefinition -> Domain/Companions | 98
 
 # UI -> Crafting (1 edge)
@@ -576,8 +573,8 @@ Feature/GuiDefinition -> Feature.PlayerStatusWindow | 1
 Feature/GuiDefinition -> Feature.PowerGlovePairLifecycle | 1
 
 # UI -> Items (2 edges)
-Feature/AppearanceEditing -> Domain/Items | 12
-Feature/GuiDefinition -> Domain/Items | 93
+Feature/AppearanceEditing -> Domain/Items | 16
+Feature/GuiDefinition -> Domain/Items | 94
 
 # UI -> Quests (1 edge)
 Feature/GuiDefinition -> Domain/Quests | 33

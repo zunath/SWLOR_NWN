@@ -43,10 +43,12 @@ public class PowerGloveEquipmentService : IPowerGloveEquipmentService
     private readonly IItemService _item;
 
     private readonly ICompanionLookup _companions;
+    private readonly IEquippedItemAppearance _equippedItemAppearance;
 
-    public PowerGloveEquipmentService(IItemService item, ICompanionLookup companions)
+    public PowerGloveEquipmentService(IItemService item, ICompanionLookup companions, IEquippedItemAppearance equippedItemAppearance)
     {
         _companions = companions;
+        _equippedItemAppearance = equippedItemAppearance;
         _item = item;
     }
 
@@ -428,7 +430,7 @@ public class PowerGloveEquipmentService : IPowerGloveEquipmentService
 
     /// <summary>The held-item appearance refresh for observers.</summary>
     protected virtual void RefreshEquippedItemAppearance(uint creature, uint item) =>
-        EquippedItemAppearance.Refresh(creature, item);
+        _equippedItemAppearance.Refresh(creature, item);
 
     /// <summary>The glove fit rule that mirrors the main glove's visual transform onto the cosmetic hand.</summary>
     protected virtual float GetMirroredTransform(uint main, uint companion, ObjectVisualTransform transform,

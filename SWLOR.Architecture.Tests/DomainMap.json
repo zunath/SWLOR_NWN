@@ -119,7 +119,7 @@
     },
     "Companions": {
       "services": [
-        "BeastMastery", "BeastSpawn", "BeastEvent", "BeastIncubation", "IncubationFieldNote", "Droid", "DroidEvent", "DroidDespawn", "DroidSpawn", "DroidRestore", "DroidInventory", "DroidEquipmentDiagnostics", "ProgFxCoat", "TintMap"
+        "BeastMastery", "BeastSpawn", "BeastEvent", "BeastIncubation", "IncubationFieldNote", "Droid", "DroidEvent", "DroidDespawn", "DroidSpawn", "DroidRestore", "DroidInventory", "DroidEquipmentDiagnostics", "ProgFxCoat", "TintMap", "ItemAppearanceRefresh"
       ],
       "featureFolders": [
         "BeastDefinition"

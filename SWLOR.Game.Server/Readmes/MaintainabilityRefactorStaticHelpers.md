@@ -523,7 +523,7 @@ member lines moved or rewritten in place.
 | P5-12l | `EquippedItemAppearance` fold; the joiners `ArmorPartAppearance`, `NeckAppearance`, `RobeAppearance`; the `TintMapApply` cycle step; the part list route | about 600 | `TintMapApplyService.cs`, `TintMapService.cs`, `ItemAppearanceRefreshService.cs`, 5 appearance-editing content singletons, about 6 content files | k |
 | P5-12m | `TemporaryHitPointEffects`, `AbilityEffectScaling`; the `StatusEffectService` cycle step; `CombatMeleeDamageTakenEffectsService`, `CombatHeavyVibrobladeActivationService` | about 1,000 | `StatusEffectService.cs`, `CreatureStatService.cs`, `CombatDamageTakenEffectsService.cs`, `CombatAbilityWeaponActivationService.cs`, `CombatAbilityCostEffectsService.cs`, `CombatDamageTakenService.cs`, `CombatRecordHitPointReads.cs`, the mitigation part of P5-16b11, about 35 content files | b; P5-16b14; P5-16 (`HeavyVibrobladeActiveAbilityDefinitionBase`, the content files it owns) |
 | P5-12n | `AbilityTargeting`, `LeadershipCommandScaling`; `CombatDeflectionAllyGuardService` | about 400 | `CombatAbilityStatusAppliedService.cs`, `CombatAbilityDefenseEffectsService.cs`, `CombatAbilityWeaponActivationService.cs`, `CombatDamageTakenEffectsService.cs`, `CombatDeflectionReactionService.cs`, `CombatAbilityAreaImpactService.cs`, about 60 content files | m |
-| P5-12o | `EquipmentPredicates` (to Combat), `WeaponDamage`, `WeaponAttackTiming`, `CombatShotProfileService` (`WeaponShotProfile.Capture`), `WeaponImpactProfile` (its table to the impact store), `TwinPistolEquipmentErrors`, the `PistolAnimationRemap` fold; the off-hand cycle split; the `CombatAbilityImpactService` rider gate | about 1,000 | the P5-16b parts that call them, `CombatQueriesService.cs`, `AbilityImpactStore.cs`, `IAbilityImpactState.cs`, `MeleeTechniqueService.cs`, `AbilityImpactLifecycleService.cs`, `PairedRangedTraitsService.cs`, `TwinPistolMasteryService.cs`, `CombatAttackTimingService.cs`, `TwinPistolAbilityService.cs`, `AbilityActivationService.cs`, `CombatAbilityHitRidersService.cs`, the six readers of `WeaponImpactProfile.Get`, CombatSim, about 10 content files | P5-16b14; P5-2o; P5-16 (`UsePerkFeat` and `AbilityImpactLifecycleService`'s line) |
+| P5-12o | `EquipmentPredicates` (to Combat), `WeaponDamage`, `WeaponAttackTiming`, `CombatShotProfileService` (`WeaponShotProfile.Capture`), `WeaponImpactProfile` (its table to the impact store), `TwinPistolEquipmentErrors`, the `PistolAnimationRemap` fold; the off-hand cycle split; the `CombatAbilityImpactService` rider gate | about 1,000 | the P5-16b parts that call them, `CombatQueriesService.cs`, `AbilityImpactStore.cs`, `IAbilityImpactState.cs`, `MeleeTechniqueService.cs`, `AbilityImpactLifecycleService.cs`, `PairedRangedTraitsService.cs`, `TwinPistolMasteryService.cs`, `CombatAttackTimingService.cs`, `TwinPistolAbilityService.cs`, `AbilityActivationService.cs`, `CombatAbilityHitRidersService.cs`, the six readers of `WeaponImpactProfile.Get`, CombatSim, about 10 content files | c (it moves `IsSingleWeaponType`, the cycle step o needs); P5-16b14; P5-2o; P5-16 (`UsePerkFeat` and `AbilityImpactLifecycleService`'s line) |
 | P5-12p | `GuiWindowBuilder` events recorded for `GuiService`; `SpaceObjectBuilder`'s checks; `StructureChangedAction` (service, port, registration) | about 450 | `GuiService.cs`, `GuiConstructedWindow.cs`, `PropertyCatalogService.cs`, the Space part, the 2 space object definitions | b; P5-6 |
 | P5-12q | `ManagedEntryDepth` binding (D17) | about 40 | `ServerBootstrapper.cs`, `GameGeneration.cs`, `CombatRecordDamageEffectHooksService.cs` (none: it reads `Current`), `CoreSystems.md` | b |
 | P5-12r | Native singletons, wave 1: the 13 free install classes (D16) | about 300, in place | `NativeSinkRegistrations.cs`, `ScriptHandlerOrder.txt` (no line changes; checked), `BootHandlerClassification.txt` | b |
@@ -537,7 +537,7 @@ files `ServiceRegistrations.cs`, `ContentRegistrations.cs`, `NativeSinkRegistrat
 - **Lane A (free now):** d1, d2, g, q, r in any order; they share no code file.
 - **Lane B (crafting, serial):** f1, f2, f3.
 - **Lane C (rules, serial):** h (after f2 and P5-16's `UsePerkFeat` split), i1, i2; j at any time after P5-2o.
-- **After P5-2o:** c. **After P5-6:** k, l (serial), p. **After P5-16b14 and P5-16:** e, m, n (serial), o, then s.
+- **After P5-2o:** c. **After P5-6:** k, l (serial), p. **After P5-16b14 and P5-16:** e, m, n (serial), o (also after c), then s.
 
 With three agents and the in-flight items as today: b; then d1, d2, f1; then g, f2, q; then r, f3, j (after P5-2o); then c, h; then i1, e; then
 i2, m; then n, o; then k, l, p (after P5-6); then s.
@@ -573,11 +573,11 @@ i2, m; then n, o; then k, l, p (after P5-6); then s.
 
 **With in-flight and queued items.**
 
-- **P5-16b (b7 to b14).** P5-12 edits no `Native/` file, no `NativeSinks/OnAIActionAttackObjectSink.cs` and no Combat part P5-16b creates or edits
+- **P5-16b (b7 to b14).** Until b14 merges, P5-12 edits no `Native/` file that b7 to b14 edit, no `NativeSinks/OnAIActionAttackObjectSink.cs` and no Combat part P5-16b creates or edits
   (`CombatOffHandCycleService`, `CombatPairedRangedShotService`, `TwinPistolAbilityService`, `Feature/TwinPistolCombatLifecycle.cs`,
-  `Feature/PistolAnimationRemap.cs` and the parts of b7 to b14) until b14 merges. The static helpers those files call stay static until then
+  `Feature/PistolAnimationRemap.cs` and the parts of b7 to b14). The static helpers those files call stay static until then
   (P5-16b D9): c moves `IsSingleWeaponType` and redirects `WeaponShotProfile`'s accuracy read, neither of which a P5-16b file calls. The free
-  `Native/` install classes of r (b3 and b4 moved their bodies; b5's recorder install keeps only `Install`) are edited by no later P5-16b PR.
+  `Native/` install classes of r (b3 and b4 moved their bodies; b5's recorder install keeps only `Install`) are edited by no later P5-16b PR, so r is the one P5-12 PR that edits `Native/` files before b14, and only those 13.
 - **P5-2o.** It moves `PistolAnimationRemap` and `TwinPistolEquipmentErrors` into `Domain.Combat` (o converts them), and edits `AbilityService.cs`,
   `AbilityActivationService.cs`, `NamedAnimationService.cs`, `SaberRecalibration.cs` and `Native/LegacyItemProperties.cs`. c waits for it
   (`AbilityService.cs`), j waits for it (`SaberRecalibration.cs` is in `Feature/MigrationDefinition`), s waits for it (`LegacyItemProperties`).

@@ -117,10 +117,9 @@ Domain/Combat -> Domain/Items | 33
 # Combat -> UI (1 edge)
 Domain/Combat -> Domain/UI | 1
 
-# Companions -> Character (3 edges)
+# Companions -> Character (2 edges)
 Domain/Companions -> Domain/Character | 190
 Domain/Companions -> Feature/AppearanceDefinition | 9
-Domain/Companions -> Feature/StatusEffectDefinition | 1
 
 # Companions -> Combat (1 edge)
 Domain/Companions -> Domain/Combat | 37
@@ -470,10 +469,9 @@ Feature/ChatCommandDefinition -> Domain/Abilities | 6
 Domain/Social -> Domain/Administration | 31
 Feature/ChatCommandDefinition -> Domain/Administration | 4
 
-# Social -> Character (5 edges)
+# Social -> Character (4 edges)
 Domain/Social -> Domain/Character | 109
 Domain/Social -> Feature/AppearanceDefinition | 1
-Domain/Social -> Feature/StatusEffectDefinition | 6
 Feature/ChatCommandDefinition -> Domain/Character | 14
 Feature/ChatCommandDefinition -> Feature/AppearanceDefinition | 1
 

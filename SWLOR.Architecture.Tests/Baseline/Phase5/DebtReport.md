@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,078 | 12,782 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,079 | 12,793 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,146 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 8 | 124 services | none over 10 services |
@@ -20,9 +20,9 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,078 files, 12,782 uses: 812 using directives and 11,970 uses in code (7,229 in a static context).
-- SWLOR.Game.Server: 621 file(s), 5,231 use(s) (Feature/ 517, Domain/ 94, Native/ 7, Composition/ 1, Core/ 1, NativeSinks/ 1).
-- SWLOR.Game.Server.EngineTests: 239 file(s), 5,321 use(s).
+- 1,079 files, 12,793 uses: 812 using directives and 11,981 uses in code (7,240 in a static context).
+- SWLOR.Game.Server: 621 file(s), 5,233 use(s) (Feature/ 517, Domain/ 94, Native/ 7, Composition/ 1, Core/ 1, NativeSinks/ 1).
+- SWLOR.Game.Server.EngineTests: 240 file(s), 5,330 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,072 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
@@ -33,10 +33,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,043 (1,495 in a static context).
+- Content (Feature/) uses in code: 4,045 (1,497 in a static context).
 - Content (Feature/) types that use it: 515. Static classes: 59. Instance classes that use it from a static member: 195 (152 only from static members).
 
-Largest 15 of 1,078 (all in `StaticLookups.txt`):
+Largest 15 of 1,079 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|

@@ -325,23 +325,30 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
         /// </summary>
         public static float RecoverSavedHeadScale(float savedScale, float helmetScale, float minimum, float maximum)
         {
-            if (savedScale <= 0f)
-                return 1f;
-            if (helmetScale <= 0f || Math.Abs(helmetScale - 1f) < 0.0001f)
-                return savedScale;
-
-            const float Tolerance = 0.0005f;
-            var recovered = savedScale / helmetScale;
-            for (var spawns = 1; spawns < 32; spawns++)
+            if (!float.IsFinite(minimum) || !float.IsFinite(maximum) || minimum <= 0f || minimum > maximum)
             {
-                var tooLarge = helmetScale > 1f && recovered > maximum + Tolerance;
-                var tooSmall = helmetScale < 1f && recovered < minimum - Tolerance;
-                if (!tooLarge && !tooSmall)
-                    break;
-                recovered /= helmetScale;
+                minimum = 0.85f;
+                maximum = 1.15f;
+            }
+            if (!float.IsFinite(savedScale) || savedScale <= 0f)
+                return 1f;
+            if (!float.IsFinite(helmetScale) || helmetScale <= 0f || Math.Abs(helmetScale - 1f) < 0.0001f)
+                return Math.Clamp(savedScale, minimum, maximum);
+
+            // One helmet scale always comes off; then the number of further saves that left the head outside
+            // the allowed range is computed in closed form, so any number of saves recovers in one step.
+            const double Tolerance = 0.0005;
+            double scale = helmetScale;
+            var recovered = savedScale / scale;
+            var bound = scale > 1.0 ? maximum + Tolerance : minimum - Tolerance;
+            if (scale > 1.0 ? recovered > bound : recovered < bound)
+            {
+                var saves = Math.Ceiling(Math.Log(recovered / bound) / Math.Log(scale));
+                if (double.IsFinite(saves) && saves > 0)
+                    recovered /= Math.Pow(scale, saves);
             }
 
-            return recovered;
+            return double.IsFinite(recovered) ? (float)Math.Clamp(recovered, minimum, maximum) : 1f;
         }
 
         /// <summary>appearance.2da HELMET_SCALE_M/F: the native helmet slot's per-species scale.</summary>

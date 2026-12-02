@@ -266,6 +266,22 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             });
             ctx.Track(unrefreshed);
 
+            // A pre-fix save compounded 40 times (far past any fixed retry count) recovers into the head-size range.
+            var manyTimes = await SerializeLegacyAsync(ctx, npc, (float)Math.Pow(helmetScale, 40));
+            var compounded = OBJECT_INVALID;
+            await RunAssignedAsync(ctx, npc, () =>
+            {
+                var saved = ObjectPlugin.Deserialize(manyTimes);
+                ctx.Track(saved);
+                compounded = CopyObject(saved, GetLocation(npc));
+                TintMapService.ApplyCurrentColors(compounded);
+            });
+            ctx.Track(compounded);
+            ctx.Assert(Math.Abs(HelmetModelRenderer.GetHeadScale(compounded) - helmetScale) < 0.001f &&
+                Math.Abs(GetObjectVisualTransform(compounded, ObjectVisualTransform.Scale,
+                    nScope: ObjectVisualTransformDataScopeType.CreatureHead) - helmetScale * helmetScale) < 0.001f,
+                "A head saved 40 times recovers to the smallest allowed head size, not a sliver.");
+
             // A helmet still carrying a projection marker that another creature equips says nothing about that
             // creature's head.
             var stray = OBJECT_INVALID;

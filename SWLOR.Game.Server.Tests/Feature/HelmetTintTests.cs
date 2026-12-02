@@ -58,6 +58,51 @@ public class HelmetTintTests
             Is.EqualTo(expected).Within(0.0005f));
     }
 
+    // Any number of saves recovers, not only the first few dozen.
+    [TestCase(1.2f, 50, 1f)]
+    [TestCase(1.2f, 33, 1f)]
+    [TestCase(1.05f, 200, 1.1025f)]
+    [TestCase(0.85f, 50, 0.85f)]
+    [TestCase(0.85f, 33, 0.85f)]
+    [TestCase(0.8f, 120, 0.8f * 1.25f)]
+    public void AHeadSavedManyTimesRecoversIntoTheAllowedRange(float helmetScale, int saves, float expected)
+    {
+        var saved = (float)Math.Pow(helmetScale, saves);
+        var recovered = HelmetModelRenderer.RecoverSavedHeadScale(saved, helmetScale, 0.85f, 1.15f);
+        Assert.That(recovered, Is.InRange(0.85f, 1.15f));
+        Assert.That(recovered, Is.EqualTo(expected).Within(0.001f));
+    }
+
+    // Degenerate input never yields NaN, infinity or a head outside the allowed range.
+    [TestCase(1.3f, 1f, 1.15f)]
+    [TestCase(0.5f, 1f, 0.85f)]
+    [TestCase(1.3f, 0f, 1.15f)]
+    [TestCase(1.1f, -1.05f, 1.1f)]
+    [TestCase(1.1f, float.NaN, 1.1f)]
+    [TestCase(1.1f, float.PositiveInfinity, 1.1f)]
+    [TestCase(float.NaN, 1.05f, 1f)]
+    [TestCase(float.PositiveInfinity, 1.05f, 1f)]
+    [TestCase(0f, 1.05f, 1f)]
+    [TestCase(-2f, 1.05f, 1f)]
+    [TestCase(float.MaxValue, 1.05f, 1.1f)]
+    [TestCase(float.Epsilon, 0.85f, 0.9f)]
+    public void DegenerateSavedHeadsRecoverToAValidSize(float saved, float helmetScale, float expected)
+    {
+        var recovered = HelmetModelRenderer.RecoverSavedHeadScale(saved, helmetScale, 0.85f, 1.15f);
+        Assert.That(float.IsFinite(recovered), Is.True);
+        Assert.That(recovered, Is.InRange(0.85f, 1.15f));
+        Assert.That(recovered, Is.EqualTo(expected).Within(0.1f));
+    }
+
+    [TestCase(float.NaN, 1.15f)]
+    [TestCase(1.2f, 1.1f)]
+    [TestCase(0f, 1.15f)]
+    public void AnInvalidHeadSizeRangeFallsBackToTheEditorRange(float minimum, float maximum)
+    {
+        var recovered = HelmetModelRenderer.RecoverSavedHeadScale(1.2f * 1.2f * 1.2f, 1.2f, minimum, maximum);
+        Assert.That(recovered, Is.EqualTo(1f).Within(0.001f));
+    }
+
     [TestCase('m', "H", 1114, "pmh0_head1114")]
     [TestCase('f', "h", 1114, "pfh0_head1114")]
     [TestCase('m', "E", 1002, "pme0_head1002")]

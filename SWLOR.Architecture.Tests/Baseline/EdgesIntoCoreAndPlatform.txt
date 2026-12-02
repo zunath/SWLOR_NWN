@@ -22,8 +22,7 @@ Feature/AbilityDefinition -> Platform/Core | 29
 Domain/Administration -> Domain/Foundation | 89
 Domain/Administration -> Platform/Entity | 22
 
-# Administration -> Platform (2 edges)
-Domain/Administration -> Platform/Composition | 1
+# Administration -> Platform (1 edge)
 Domain/Administration -> Platform/Core | 14
 
 # Character -> Foundation (8 edges)
@@ -171,7 +170,7 @@ Feature/EquipmentStatActions -> Domain/Foundation | 20
 Feature/EquipmentStatActions -> Platform/Entity | 20
 
 # Gameplay -> Platform (122 edges)
-Domain/Gameplay -> Platform/Composition | 1
+Domain/Gameplay -> Platform/Core | 1
 Domain/Gameplay -> Platform/Root | 4
 Feature.AchievementProgression -> Platform/Composition | 7
 Feature.AchievementProgression -> Platform/Core | 7

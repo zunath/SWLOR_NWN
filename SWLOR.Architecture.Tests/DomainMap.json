@@ -36,14 +36,14 @@
         "Telegraph", "Targeting", "QueuedAttackAnimation",
         "WeaponAttackEligibility", "WeaponDelay", "OrdinaryAttackTraits",
         "PairedRangedTraits", "MeleeTechnique", "TwinPistolEquipment",
-        "TwinPistolMastery", "PowerGloveEquipment", "Stealth", "Death", "DeathRespawn", "Poisons", "BattleGrid",
+        "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathRespawn", "Poisons", "BattleGrid",
         "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory"
       ],
       "featureFolders": []
     },
     "Abilities": {
       "services": [
-        "Ability", "AbilityCooldownVisual", "AbilityTargetingCache", "FieldEngineerPulseEmitters", "ForceControlCooldowns",
+        "Ability", "AbilityCooldownVisual", "AbilityTargetingCache", "AnimationPreviewCatalog", "FieldEngineerPulseEmitters", "ForceControlCooldowns",
         "QuickCast", "Mimicry", "MimicryLoadout", "MimicryWitness", "TwinPistolAbility"
       ],
       "featureFolders": [
@@ -63,7 +63,7 @@
     },
     "Items": {
       "services": [
-        "Item", "ItemTrash", "EquipmentUnequip", "KeyItem", "Loot", "LightsaberWorkbench",
+        "Item", "ItemTrash", "EquipmentUnequip", "KeyItem", "KeyItemIcon", "Loot", "LightsaberWorkbench",
         "OverflowStorage", "Wardrobe"
       ],
       "featureFolders": [
@@ -103,7 +103,7 @@
     },
     "Space": {
       "services": [
-        "Space"
+        "PlayerShipAccess", "Space"
       ],
       "featureFolders": [
         "ShipDefinition", "ShipModuleDefinition", "SpaceObjectDefinition"
@@ -135,13 +135,13 @@
     },
     "Administration": {
       "services": [
-        "DMBlueprintCatalog", "DMCreatorFavorite", "DMCreatureManagerFavorite", "DMObjectDetails",
+        "DMActions", "DMBlueprintCatalog", "DMCreatorFavorite", "DMCreatureManagerFavorite", "DMObjectDetails",
         "DMObjectSearch", "DMPlayerDirectory", "DMPreference", "DMPresence"
       ],
       "featureFolders": []
     },
     "Gameplay": {
-      "services": ["ServerTask"],
+      "services": ["ServerRestart", "ServerTask"],
       "featureFolders": ["EquipmentStatActions"]
     }
   }

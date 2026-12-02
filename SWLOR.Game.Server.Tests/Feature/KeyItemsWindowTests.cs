@@ -15,6 +15,8 @@ public class KeyItemsWindowTests
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private IKeyItemIconService KeyItemIcon => _facades.Get<IKeyItemIconService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -78,7 +80,7 @@ public class KeyItemsWindowTests
         viewModel.LoadKeyItems(Array.Empty<KeyItemType>());
 
         viewModel.Selections.Should().BeEmpty();
-        viewModel.SelectedIcon.Should().Be(KeyItemIcon.Default);
+        viewModel.SelectedIcon.Should().Be(KeyItemIconService.Default);
         viewModel.SelectedName.Should().Be("No Key Items");
         viewModel.SelectedType.Should().BeEmpty();
         viewModel.SelectedDescription.Should().Be("You do not have any Key Items.");
@@ -94,7 +96,7 @@ public class KeyItemsWindowTests
 
         viewModel.LoadKeyItems(Array.Empty<KeyItemType>());
 
-        viewModel.SelectedIcon.Should().Be(KeyItemIcon.Default);
+        viewModel.SelectedIcon.Should().Be(KeyItemIconService.Default);
         viewModel.SelectedDescription.Should().Be("No Key Items match the selected category.");
     }
 
@@ -146,7 +148,7 @@ public class KeyItemsWindowTests
                             KeyItemCategoryType.Keys);
     }
 
-    private static void AssertSelectedEntry(KeyItemsViewModel viewModel, KeyItemEntry entry)
+    private void AssertSelectedEntry(KeyItemsViewModel viewModel, KeyItemEntry entry)
     {
         viewModel.SelectedIcon.Should().Be(KeyItemIcon.GetIconResref(entry.Type));
         viewModel.SelectedName.Should().Be(entry.Detail.Name);

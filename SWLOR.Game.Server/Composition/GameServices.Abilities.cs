@@ -64,6 +64,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The per-target resolution of a hostile ability impact, a part of the ability service.</summary>
         public static IAbilityTargetImpactService AbilityTargetImpact => FacadeAccessor.Resolve<IAbilityTargetImpactService>();
 
+        /// <summary>The animation clips a DM or tester can preview (the static class <c>AnimationPreviewCatalog</c> until it was converted).</summary>
+        public static IAnimationPreviewCatalogService AnimationPreviewCatalog => FacadeAccessor.Resolve<IAnimationPreviewCatalogService>();
+
         /// <summary>The Field Engineer pulse emitters that are active (the facade <c>Service.FieldEngineerPulseEmitters</c> until it was removed).</summary>
         public static IFieldEngineerPulseEmittersService FieldEngineerPulseEmitters => FacadeAccessor.Resolve<IFieldEngineerPulseEmittersService>();
 

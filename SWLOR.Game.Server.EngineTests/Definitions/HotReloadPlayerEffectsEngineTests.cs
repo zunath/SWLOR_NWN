@@ -13,14 +13,14 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     /// <summary>
-    /// The handlers of <see cref="DMActions"/>, <see cref="LightsaberAudio"/> and <see cref="PlayerTemporaryEffects"/> across hot reloads
+    /// The handlers of <see cref="DMActionsService"/>, <see cref="LightsaberAudioService"/> and <see cref="PlayerTemporaryEffects"/> across hot reloads
     /// (MaintainabilityRefactorHotReload.md). The scenario spans generations of the build, so it keeps its state on the module and runs
     /// in phases, one per generation like <see cref="HotReloadPlayersEngineTests"/>: the first run leaves a headless player online with
     /// a lightsaber in hand and its hum silenced, as stealth leaves it; every later run, in the build it ran in, checks that
     /// <list type="bullet">
     /// <item>each of the eight handlers has exactly one registration for its event, and that one is this build's moved class (the type of
     /// this build's assembly, not the build before's), so a reload neither drops nor doubles a handler;</item>
-    /// <item>the hum silenced before the reload is still silenced, and this build's <see cref="LightsaberAudio.RestoreAfterHidden"/> gives
+    /// <item>the hum silenced before the reload is still silenced, and this build's <see cref="LightsaberAudioService.RestoreAfterHidden"/> gives
     /// it back (the call stealth makes on leaving stealth), after which the build silences it again for the build after it.</item>
     /// </list>
     /// Reload is off in the normal engine sweep, so there the scenario skips; it runs with <c>scripts/run-hot-reload-check.sh
@@ -37,12 +37,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
         private static readonly (string Event, Type Owner, string Method)[] MovedHandlers =
         {
-            (ScriptName.OnDMSpawnObjectAfter, typeof(DMActions), nameof(DMActions.OnDMSpawnObject)),
-            (ScriptName.OnDMGiveXPBefore, typeof(DMActions), nameof(DMActions.GrantRPXPViaDMCommand)),
-            (ScriptName.OnDMGiveLevelBefore, typeof(DMActions), nameof(DMActions.DisableGiveLevel)),
-            (ScriptName.OnDMJumpAllPlayersToPointBefore, typeof(DMActions), nameof(DMActions.DisableTeleportAll)),
-            (ScriptName.OnModuleEquip, typeof(LightsaberAudio), nameof(LightsaberAudio.EquipLightsaber)),
-            (ScriptName.OnModuleUnequip, typeof(LightsaberAudio), nameof(LightsaberAudio.UnequipLightsaber)),
+            (ScriptName.OnDMSpawnObjectAfter, typeof(DMActionsService), nameof(DMActionsService.OnDMSpawnObject)),
+            (ScriptName.OnDMGiveXPBefore, typeof(DMActionsService), nameof(DMActionsService.GrantRPXPViaDMCommand)),
+            (ScriptName.OnDMGiveLevelBefore, typeof(DMActionsService), nameof(DMActionsService.DisableGiveLevel)),
+            (ScriptName.OnDMJumpAllPlayersToPointBefore, typeof(DMActionsService), nameof(DMActionsService.DisableTeleportAll)),
+            (ScriptName.OnModuleEquip, typeof(LightsaberAudioService), nameof(LightsaberAudioService.EquipLightsaber)),
+            (ScriptName.OnModuleUnequip, typeof(LightsaberAudioService), nameof(LightsaberAudioService.UnequipLightsaber)),
             (ScriptName.OnModuleEnter, typeof(PlayerTemporaryEffects), nameof(PlayerTemporaryEffects.ApplyTemporaryEffects)),
             (ScriptName.OnSpaceExit, typeof(PlayerTemporaryEffects), nameof(PlayerTemporaryEffects.RestoreGhostOnSpaceExit))
         };
@@ -89,9 +89,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             // The equip handler gives a held saber its hum, and the stealth call silences every hum, so the hum is brought to one
             // and then silenced as stealth does.
-            LightsaberAudio.RestoreAfterHidden(body);
+            LightsaberAudioService.RestoreAfterHidden(body);
             ctx.AssertEqual(1, CountHum(body), "one saber has one hum");
-            LightsaberAudio.SilenceWhileHidden(body);
+            LightsaberAudioService.SilenceWhileHidden(body);
             await ctx.WaitFrameAsync();
             ctx.AssertEqual(0, CountHum(body), "stealth silences the hum");
 
@@ -119,6 +119,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.AssertEqual(1, matching.Count, $"{owner.Name}.{method} has exactly one registration for {script}");
                 ctx.AssertEqual(owner, matching[0].Action.Method.DeclaringType,
                     $"{owner.Name}.{method} is this build's class, not the build before's");
+                var target = matching[0].Action.Target;
+                if (owner == typeof(DMActionsService))
+                    ctx.Assert(ReferenceEquals(target, DMActions), $"{owner.Name}.{method} is bound to this build's instance");
+                else if (owner == typeof(LightsaberAudioService))
+                    ctx.Assert(ReferenceEquals(target, LightsaberAudio), $"{owner.Name}.{method} is bound to this build's instance");
             }
         }
 
@@ -129,11 +134,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.Assert(GetIsObjectValid(body) && GetIsPC(body), "the kept player is still online");
             ctx.AssertEqual(0, CountHum(body), "the hum silenced before the reload is still silenced after it");
 
-            LightsaberAudio.RestoreAfterHidden(body);
+            LightsaberAudioService.RestoreAfterHidden(body);
             ctx.AssertEqual(1, CountHum(body), "this build's code gives the silenced hum back");
 
             // Silenced again, so the next build has the same job to do.
-            LightsaberAudio.SilenceWhileHidden(body);
+            LightsaberAudioService.SilenceWhileHidden(body);
             ctx.AssertEqual(0, CountHum(body), "this build silences it again for the build after it");
             return "was restored by this build's code and silenced again";
         }

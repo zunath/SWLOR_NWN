@@ -110,6 +110,18 @@ namespace SWLOR.Game.Server.Domain.Companions
             return _notesByKeyItem.TryGetValue(keyItem, out detail);
         }
 
+        public bool TryGetFieldNoteAcquisition(KeyItemType keyItem, out KeyItemFieldNoteAcquisition acquisition)
+        {
+            if (!TryGetNoteForKeyItem(keyItem, out var detail))
+            {
+                acquisition = KeyItemFieldNoteAcquisition.Invalid;
+                return false;
+            }
+
+            acquisition = (KeyItemFieldNoteAcquisition)(int)detail.Acquisition;
+            return true;
+        }
+
         private Dictionary<BeastType, List<ProductionMethod>> BuildProductionIndex()
         {
             var index = new Dictionary<BeastType, List<ProductionMethod>>();

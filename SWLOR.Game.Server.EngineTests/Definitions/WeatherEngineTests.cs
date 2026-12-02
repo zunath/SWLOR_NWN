@@ -107,7 +107,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ApplyEffectToObject(DurationType.Instant, EffectHeal(20000), crate);
             }
             // The same marker every DM spawn path records; the bandit stands in for the DM.
-            DMActions.MarkDMSpawnedPlaceable(witness, dmPlaced);
+            DMActionsService.MarkDMSpawnedPlaceable(witness, dmPlaced);
             await ctx.WaitFrameAsync();
 
             var witnessHp = GetCurrentHitPoints(witness);

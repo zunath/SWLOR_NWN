@@ -270,6 +270,18 @@ namespace SWLOR.Game.Server.Domain.World
             return _collectibleSongsByKeyItem.TryGetValue(keyItem, out song);
         }
 
+        public bool TryGetSongCategory(KeyItemType keyItem, out KeyItemSongCategory category)
+        {
+            if (!TryGetCollectibleSong(keyItem, out var song))
+            {
+                category = KeyItemSongCategory.Invalid;
+                return false;
+            }
+
+            category = (KeyItemSongCategory)(int)song.Category;
+            return true;
+        }
+
         public bool TryGetCollectibleSongByTrackId(int trackId, out MusicSong song)
         {
             return _collectibleSongsByTrackId.TryGetValue(trackId, out song);

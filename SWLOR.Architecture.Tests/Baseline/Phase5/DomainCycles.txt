@@ -22,7 +22,6 @@ Character <-> Quests | 2
 Character content <-> Gameplay content | 3
 Combat <-> Items | 2
 Combat <-> Platform | 6
-Companions <-> Items | 2
 Crafting <-> Items | 2
 Economy <-> Quests | 2
 Foundation <-> Platform | 9
@@ -30,5 +29,4 @@ Foundation <-> UI | 4
 Foundation content <-> Gameplay content | 4
 Gameplay content <-> UI content | 10
 Items <-> Platform | 4
-Items <-> World | 2
 Space <-> World | 2

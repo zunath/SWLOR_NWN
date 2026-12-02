@@ -278,6 +278,12 @@ public abstract class BeastTestBase
             detail = null!;
             return false;
         }
+
+        public bool TryGetFieldNoteAcquisition(KeyItemType keyItem, out KeyItemFieldNoteAcquisition acquisition)
+        {
+            acquisition = KeyItemFieldNoteAcquisition.Invalid;
+            return false;
+        }
     }
 
     /// <summary>Answers <see cref="IPropertyService.GetPropertyId"/>, the only member the beast service calls.</summary>

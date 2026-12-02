@@ -158,6 +158,17 @@ public class IncubationFieldNoteServiceTests
     }
 
     [Test]
+    public void TryGetFieldNoteAcquisition_TellsTheKeyItemIconsHowARegisteredNoteIsAcquiredAndNothingElse()
+    {
+        _service.TryGetFieldNoteAcquisition(KeyItemType.IncubationFieldNoteAbysswebRavager, out var acquisition).Should().BeTrue();
+        acquisition.Should().Be(KeyItemFieldNoteAcquisition.BossDrop);
+        acquisition.ToString().Should().Be(FieldNoteAcquisitionType.BossDrop.ToString());
+
+        _service.TryGetFieldNoteAcquisition(KeyItemType.Invalid, out var missing).Should().BeFalse();
+        missing.Should().Be(KeyItemFieldNoteAcquisition.Invalid);
+    }
+
+    [Test]
     public void EachInstanceKeepsItsOwnRegistry()
     {
         var other = new CatalogService(_keyItems);

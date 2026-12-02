@@ -84,8 +84,7 @@ Feature/RecipeDefinition -> Platform/Composition | 3
 Domain/Creatures -> Domain/Foundation | 51
 Feature/SpawnDefinition -> Domain/Foundation | 8
 
-# Creatures -> Platform (6 edges)
-Domain/Creatures -> Platform/Composition | 9
+# Creatures -> Platform (5 edges)
 Domain/Creatures -> Platform/Core | 62
 Domain/Creatures -> Platform/Extension | 1
 Domain/Creatures -> Platform/Native | 1

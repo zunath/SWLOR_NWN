@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,077 | 12,765 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,072 | 12,813 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,146 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 8 | 124 services | none over 10 services |
@@ -20,10 +20,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,077 files, 12,765 uses: 811 using directives and 11,954 uses in code (7,213 in a static context).
-- SWLOR.Game.Server: 620 file(s), 5,214 use(s) (Feature/ 517, Domain/ 94, Native/ 6, Composition/ 1, Core/ 1, NativeSinks/ 1).
-- SWLOR.Game.Server.EngineTests: 239 file(s), 5,321 use(s).
-- SWLOR.Game.Server.Tests: 189 file(s), 2,072 use(s).
+- 1,072 files, 12,813 uses: 806 using directives and 12,007 uses in code (7,241 in a static context).
+- SWLOR.Game.Server: 615 file(s), 5,215 use(s) (Feature/ 518, Domain/ 88, Native/ 6, Composition/ 1, Core/ 1, NativeSinks/ 1).
+- SWLOR.Game.Server.EngineTests: 239 file(s), 5,353 use(s).
+- SWLOR.Game.Server.Tests: 189 file(s), 2,087 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
 - SWLOR.Game.Server.IntegrationTests: 4 file(s), 20 use(s).
@@ -33,17 +33,17 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,043 (1,495 in a static context).
-- Content (Feature/) types that use it: 515. Static classes: 59. Instance classes that use it from a static member: 195 (152 only from static members).
+- Content (Feature/) uses in code: 4,078 (1,513 in a static context).
+- Content (Feature/) types that use it: 516. Static classes: 59. Instance classes that use it from a static member: 195 (152 only from static members).
 
-Largest 15 of 1,077 (all in `StaticLookups.txt`):
+Largest 15 of 1,072 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.Tests/Domain/Combat/CombatFacadeAllocationTests.cs` | 308 | 0 in a static context, 1 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/MeleeTechniqueEngineTests.cs` | 293 | 293 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/PerkTrackerRegressionEngineTests.cs` | 245 | 245 in a static context, 0 import(s) |
-| `SWLOR.Game.Server.EngineTests/Definitions/CombatPerkRegressionEngineTests.cs` | 192 | 192 in a static context, 0 import(s) |
+| `SWLOR.Game.Server.EngineTests/Definitions/CombatPerkRegressionEngineTests.cs` | 208 | 208 in a static context, 0 import(s) |
 | `SWLOR.Game.Server/Feature/UsePerkFeat.cs` | 174 | 173 in a static context, 1 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatHealingBudgetEngineTests.cs` | 139 | 139 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatRecorderEngineTests.cs` | 127 | 127 in a static context, 0 import(s) |
@@ -162,7 +162,7 @@ Largest 15 of 33 (all in `LogicToContent.txt`):
 
 - 20 pairs of domains depend on each other: 16 between logic (5 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 4.
-- Members both ways: 3,147.
+- Members both ways: 3,152.
 
 Largest 15 of 20 (all in `DomainCycles.txt`):
 
@@ -179,7 +179,7 @@ Largest 15 of 20 (all in `DomainCycles.txt`):
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 286 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
 | `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1201 member(s) |
-| `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 183 member(s) |
+| `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 188 member(s) |
 | `Character <-> Items` | 2 | Character -> Items: 1 edge(s), 1 member(s); Items -> Character: 1 edge(s), 30 member(s) |
 | `Character <-> Quests` | 2 | Character -> Quests: 1 edge(s), 2 member(s); Quests -> Character: 1 edge(s), 31 member(s) |
 | `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 49 member(s); Items -> Combat: 1 edge(s), 8 member(s) |

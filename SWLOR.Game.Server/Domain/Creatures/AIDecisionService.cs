@@ -21,21 +21,27 @@ namespace SWLOR.Game.Server.Domain.Creatures
         private readonly IAIActionService _action;
         private readonly IActivityService _activity;
         private readonly IAIService _ai;
+        private readonly ICompanionTargetAuthorityService _companionTargetAuthority;
         private readonly IEnmityService _enmity;
         private readonly IEnmityAttackService _enmityAttack;
+        private readonly IStealthService _stealth;
 
         public AIDecisionService(
             IAIActionService action,
             IActivityService activity,
             IAIService ai,
+            ICompanionTargetAuthorityService companionTargetAuthority,
             IEnmityService enmity,
-            IEnmityAttackService enmityAttack)
+            IEnmityAttackService enmityAttack,
+            IStealthService stealth)
         {
             _action = action;
             _activity = activity;
             _ai = ai;
+            _companionTargetAuthority = companionTargetAuthority;
             _enmity = enmity;
             _enmityAttack = enmityAttack;
+            _stealth = stealth;
         }
 
         public bool ProcessTrigger(
@@ -91,7 +97,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
 
             var state = _ai.GetState(creature, profileType);
             RefreshActionCache(creature, profile, state);
-            var context = new AIContext(creature, trigger, eventTarget, profile, state, allies);
+            var context = new AIContext(_companionTargetAuthority, _enmity, _enmityAttack, _stealth, creature, trigger, eventTarget, profile, state, allies);
             UseAttackableEnmityTarget(context);
 
             if (GetIsObjectValid(context.CurrentEnmityTarget) &&

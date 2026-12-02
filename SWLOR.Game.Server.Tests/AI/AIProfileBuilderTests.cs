@@ -91,7 +91,7 @@ public class AIProfileBuilderTests
     [Test]
     public void RootActions_ExposeFluentConfiguration()
     {
-        var targetSelector = AITarget.Self();
+        var targetSelector = AITargetService.Self();
         AIGuard guard = _ => true;
         AIScoreCalculation score = _ => 77;
 
@@ -150,7 +150,7 @@ public class AIProfileBuilderTests
         ability.Feat.Should().Be(FeatType.Bite);
         ability.TargetSelector.Should().BeSameAs(targetSelector);
         ability.Guards.Should().ContainSingle().Which.Should().BeSameAs(guard);
-        ability.Score(new AIContext(0, AITriggerType.Invalid, 0, new AIProfile(), new AIState(), Array.Empty<uint>()))
+        ability.Score(TestAIContext.Create(0, AITriggerType.Invalid, 0, new AIProfile(), new AIState(), Array.Empty<uint>()))
             .Should()
             .Be(77);
         ability.Priority.Should().Be(1);

@@ -23,7 +23,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 public sealed class TestDroid : DroidService
 {
     public TestDroid(DroidWorld world)
-        : base(world.Item)
+        : base(world.Item, TestDroidInstructions.Create())
     {
         Inventory = new TestDroidInventory(world.Item, this);
         Restore = new DroidRestoreService(world.Race, world.Glove, world.Twin, world.Diagnostics, world.Recorder, this, Inventory);
@@ -33,7 +33,7 @@ public sealed class TestDroid : DroidService
     }
 
     public TestDroid(IGuiService gui)
-        : base(FacadeForwarder.For<IItemService>())
+        : base(FacadeForwarder.For<IItemService>(), TestDroidInstructions.Create())
     {
         Inventory = new TestDroidInventory(FacadeForwarder.For<IItemService>(), this);
         Restore = new DroidRestoreService(

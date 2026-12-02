@@ -224,6 +224,14 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatDealtEffectsService, CombatDealtEffectsService>();
             services.AddSingleton<ICombatTriggeredDamageService, CombatTriggeredDamageService>();
             services.AddSingleton<ICombatAutoAttackEffectsService, CombatAutoAttackEffectsService>();
+            services.AddSingleton<ICombatAttackRollService, CombatAttackRollService>();
+            services.AddSingleton<ICombatCreatureAttackRollService, CombatCreatureAttackRollService>();
+            services.AddSingleton<ICombatAttackAccuracyService, CombatAttackAccuracyService>();
+            services.AddSingleton<ICombatAttackDefenseService, CombatAttackDefenseService>();
+            services.AddSingleton<ICombatAttackCriticalService, CombatAttackCriticalService>();
+            services.AddSingleton<ICombatAttackCriticalRateService, CombatAttackCriticalRateService>();
+            services.AddSingleton<ICombatAttackSettlementService, CombatAttackSettlementService>();
+            services.AddSingleton<ICombatAttackFeedbackService, CombatAttackFeedbackService>();
             services.AddSingleton<ICombatCriticalHitEffectsService, CombatCriticalHitEffectsService>();
             services.AddSingleton<ICombatDefeatedEnemyEffectsService, CombatDefeatedEnemyEffectsService>();
             services.AddSingleton<ICombatHitEffectsService, CombatHitEffectsService>();

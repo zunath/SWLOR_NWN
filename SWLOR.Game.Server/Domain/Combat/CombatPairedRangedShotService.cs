@@ -16,6 +16,7 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// </summary>
     public unsafe class CombatPairedRangedShotService : ICombatPairedRangedShotService
     {
+        private readonly ICombatAttackRollService _attackRoll;
         private readonly ILeadershipWeaponHitRecording _abilityAura;
         private readonly ILootService _loot;
         private readonly ICombatRecorderService _combatRecorder;
@@ -23,12 +24,14 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ITwinPistolMasteryService _twinPistolMastery;
 
         public CombatPairedRangedShotService(
+            ICombatAttackRollService attackRoll,
             ILeadershipWeaponHitRecording abilityAura,
             ILootService loot,
             ICombatRecorderService combatRecorder,
             ICombatPointService combatPoint,
             ITwinPistolMasteryService twinPistolMastery)
         {
+            _attackRoll = attackRoll;
             _abilityAura = abilityAura;
             _loot = loot;
             _combatRecorder = combatRecorder;
@@ -56,7 +59,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 data.m_bCriticalThreat = 0;
                 data.m_nThreatRoll = 0;
                 for (var index = 0; index < 32; index++) data.m_nDamage[index] = 0;
-                ResolveAttackRoll.ResolveWeaponRoll((void*)creature.Pointer, (void*)target.Pointer);
+                _attackRoll.ResolveWeaponRoll((void*)creature.Pointer, (void*)target.Pointer);
                 var landed = ResolveAttackRoll.IsSuccessfulAttackResult(data.m_nAttackResult);
                 PairedRangedPresentation.OnCompanionLaunch(actor, target.m_idSelf, landed);
                 if (!landed) return;

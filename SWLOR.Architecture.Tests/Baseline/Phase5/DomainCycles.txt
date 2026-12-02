@@ -25,7 +25,7 @@ Combat <-> Platform | 6
 Companions <-> Items | 2
 Crafting <-> Items | 2
 Economy <-> Quests | 2
-Foundation <-> Platform | 9
+Foundation <-> Platform | 8
 Foundation <-> UI | 4
 Foundation content <-> Gameplay content | 4
 Gameplay content <-> UI content | 10

@@ -26,6 +26,31 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
+        public void EverySnippetListDefinitionTheGameDeclaresCanBeBuiltAndIsInTheCatalog()
+        {
+            // A definition gains constructor parameters whenever it needs a game service. The catalog builds each one with
+            // null services to read its metadata, so a definition that cannot be built that way, or that the scan misses,
+            // fails here instead of taking every conversation test down with it.
+            var definitionTypes = typeof(ISnippetListDefinition).Assembly.GetTypes()
+                .Where(type => typeof(ISnippetListDefinition).IsAssignableFrom(type) && !type.IsInterface && !type.IsAbstract)
+                .ToList();
+            definitionTypes.Should().NotBeEmpty();
+            definitionTypes.Select(type => type.Name).Should().Contain("ConversationStateSnippetDefinition");
+
+            var catalogKeys = Catalog.All.Select(snippet => snippet.Key).ToHashSet(StringComparer.Ordinal);
+            var missing = new List<string>();
+            foreach (var type in definitionTypes)
+            {
+                var definition = SnippetCatalog.CreateDefinition(type);
+                var keys = definition.BuildSnippets().Keys;
+                keys.Should().NotBeEmpty($"{type.Name} defines snippets");
+                missing.AddRange(keys.Where(key => !catalogKeys.Contains(key)).Select(key => $"{type.Name}: {key}"));
+            }
+
+            missing.Should().BeEmpty("every snippet a definition declares must be in the catalog");
+        }
+
+        [Test]
         public void EverySnippetDeclaresADescriptionAndASentence()
         {
             foreach (var snippet in Catalog.All)

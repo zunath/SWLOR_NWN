@@ -3,7 +3,6 @@ using SWLOR.Game.Server.Core;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
-using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.Game.Server.Feature.MigrationDefinition;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -44,11 +43,14 @@ public class PowerGloveEquipmentService : IPowerGloveEquipmentService
 
     private readonly ICompanionLookup _companions;
     private readonly IEquippedItemAppearance _equippedItemAppearance;
+    private readonly IAppearanceFits _fits;
 
-    public PowerGloveEquipmentService(IItemService item, ICompanionLookup companions, IEquippedItemAppearance equippedItemAppearance)
+    public PowerGloveEquipmentService(IItemService item, ICompanionLookup companions, IEquippedItemAppearance equippedItemAppearance,
+        IAppearanceFits fits)
     {
         _companions = companions;
         _equippedItemAppearance = equippedItemAppearance;
+        _fits = fits;
         _item = item;
     }
 
@@ -435,5 +437,5 @@ public class PowerGloveEquipmentService : IPowerGloveEquipmentService
     /// <summary>The glove fit rule that mirrors the main glove's visual transform onto the cosmetic hand.</summary>
     protected virtual float GetMirroredTransform(uint main, uint companion, ObjectVisualTransform transform,
         ObjectVisualTransformDataScopeType scope) =>
-        PowerGloveFit.GetMirroredTransform(main, companion, transform, scope);
+        _fits.GetMirroredPowerGloveTransform(main, companion, transform, scope);
 }

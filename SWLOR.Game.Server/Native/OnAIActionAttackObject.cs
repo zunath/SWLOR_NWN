@@ -1,14 +1,7 @@
-using System.Collections.Generic;
 using NWN.Native.API;
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Core;
-using SWLOR.Game.Server.Feature;
-using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Domain.Character;
-using SWLOR.Game.Server.Domain.Combat;
-using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
 using SWLOR.Game.Server.Composition;
-using static SWLOR.Game.Server.Composition.GameServices;
+using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Native
 {
@@ -17,6 +10,9 @@ namespace SWLOR.Game.Server.Native
         internal const int ACTION_IN_PROGRESS = 1;
         internal const int ACTION_COMPLETE = 2;
         internal const int ACTION_FAILED = 3;
+
+        // Returned by a step of the attack action to go on to the next step; never returned to the engine.
+        internal const int ContinueAttackAction = 0;
 
         internal const int SANCTUARY_SAVE_FAILED = 1;
         internal const float CNW_PATHFIND_TOLERANCE = 0.01f;
@@ -52,8 +48,6 @@ namespace SWLOR.Game.Server.Native
         internal const int WEAPON_ATTACK_TYPE_MAINHAND = 1;
         internal const int WEAPON_ATTACK_TYPE_OFFHAND = 2;
 
-        internal static readonly Dictionary<uint, DateTime> _creatureAttackDelays = new();
-        internal static readonly Dictionary<uint, float> _rangedRepositionDirections = new();
 
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
@@ -62,108 +56,6 @@ namespace SWLOR.Game.Server.Native
             NativeHookAccess.Hooks.Enable(NativeHookId.OnAIActionAttackObject);
         }
 
-        internal static BlockedLineMovementPlan CreateBlockedLineMovementPlan(
-            float attackerX,
-            float attackerY,
-            float attackerZ,
-            float targetX,
-            float targetY,
-            float targetZ,
-            uint attackerId,
-            float desiredAttackRange,
-            float personalSpaceRange,
-            bool isOutsideAttackRange,
-            bool hasRangedWeapon)
-        {
-            if (isOutsideAttackRange)
-            {
-                return new BlockedLineMovementPlan(
-                    targetX,
-                    targetY,
-                    targetZ,
-                    desiredAttackRange,
-                    desiredAttackRange,
-                    true);
-            }
-
-            if (!hasRangedWeapon)
-            {
-                return new BlockedLineMovementPlan(
-                    targetX,
-                    targetY,
-                    targetZ,
-                    personalSpaceRange,
-                    personalSpaceRange,
-                    true);
-            }
-
-            var destination = GetRangedLineRepositionDestination(
-                attackerX,
-                attackerY,
-                attackerZ,
-                targetX,
-                targetY,
-                attackerId,
-                desiredAttackRange);
-            return new BlockedLineMovementPlan(
-                destination.X,
-                destination.Y,
-                destination.Z,
-                RANGED_LINE_REPOSITION_COMPLETION_RANGE,
-                desiredAttackRange,
-                false);
-        }
-
-        internal static RepositionDestination GetRangedLineRepositionDestination(
-            float attackerX,
-            float attackerY,
-            float attackerZ,
-            float targetX,
-            float targetY,
-            uint attackerId,
-            float desiredAttackRange)
-        {
-            var x = attackerX - targetX;
-            var y = attackerY - targetY;
-            var radius = MathF.Sqrt(x * x + y * y);
-            var direction = GetRangedRepositionDirection(attackerId);
-            var maximumArcStep =
-                2f * radius * MathF.Sin(RANGED_LINE_REPOSITION_MAX_ANGLE / 2f);
-
-            if (radius <= CNW_PATHFIND_TOLERANCE ||
-                maximumArcStep <= RANGED_LINE_REPOSITION_COMPLETION_RANGE)
-            {
-                return new RepositionDestination(
-                    targetX,
-                    targetY + direction * desiredAttackRange,
-                    attackerZ);
-            }
-
-            var angle = MathF.Min(
-                RANGED_LINE_REPOSITION_MAX_ANGLE,
-                RANGED_LINE_REPOSITION_ARC_LENGTH / radius);
-            var cosine = MathF.Cos(angle);
-            var sine = MathF.Sin(angle) * direction;
-
-            return new RepositionDestination(
-                targetX + x * cosine - y * sine,
-                targetY + x * sine + y * cosine,
-                attackerZ);
-        }
-
-        internal static float GetRangedRepositionDirection(uint attackerId)
-        {
-            return _rangedRepositionDirections.TryGetValue(attackerId, out var direction)
-                ? direction
-                : (attackerId & 1) == 0
-                    ? 1f
-                    : -1f;
-        }
-
-        internal static void AlternateRangedRepositionDirection(uint attackerId)
-        {
-            _rangedRepositionDirections[attackerId] = -GetRangedRepositionDirection(attackerId);
-        }
 
         internal readonly record struct BlockedLineMovementPlan(
             float DestinationX,
@@ -194,29 +86,6 @@ namespace SWLOR.Game.Server.Native
             return Math.Min(weaponEngagementRange, maximumUsableRange);
         }
 
-        internal static float ResolveEngineDesiredAttackRange(
-            float desiredAttackRange,
-            float maxAttackRange,
-            bool usesRangedWeapon)
-        {
-            if (!usesRangedWeapon ||
-                !float.IsNaN(desiredAttackRange) &&
-                !float.IsInfinity(desiredAttackRange) &&
-                desiredAttackRange > CombatRules.MeleeWeaponEngagementRange)
-            {
-                return desiredAttackRange;
-            }
-
-            if (float.IsNaN(maxAttackRange) ||
-                float.IsInfinity(maxAttackRange) ||
-                maxAttackRange <= CombatRules.MeleeWeaponEngagementRange)
-            {
-                return CombatRules.RangedWeaponEngagementRange;
-            }
-
-            var maximumUsableRange = maxAttackRange - CNW_PATHFIND_TOLERANCE;
-            return Math.Min(CombatRules.RangedWeaponEngagementRange, maximumUsableRange);
-        }
 
         internal static float ResolveMaximumAttackRange(
             float desiredAttackRange,
@@ -236,17 +105,6 @@ namespace SWLOR.Game.Server.Native
             return Math.Max(maxAttackRange, desiredAttackRange);
         }
 
-        internal static bool TryCancelAttackForCombatLeash(CNWSCreature pCreature, CNWSObjectActionNode pNode, uint target)
-        {
-            if (!AI.TryStartCombatLeashEvade(pCreature.m_idSelf, target))
-                return false;
-
-            _creatureAttackDelays.Remove(pCreature.m_idSelf);
-            _rangedRepositionDirections.Remove(pCreature.m_idSelf);
-            GameServices.CombatAttackTiming.ClearAttackSwingDebt(pCreature.m_idSelf);
-            pCreature.ChangeAttackTarget(pNode, OBJECT_INVALID);
-            return true;
-        }
 
         internal static float MagnitudeSquared(Vector v)
         {

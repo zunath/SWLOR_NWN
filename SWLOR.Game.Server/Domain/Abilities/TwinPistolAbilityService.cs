@@ -33,6 +33,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IStatusEffectService _statusEffect;
         private readonly ICombatQueriesService _queries;
         private readonly ICombatResourcesService _resources;
+        private readonly ICombatOffHandCycleService _offHandCycle;
 
         public TwinPistolAbilityService(
             IPairedRangedTraitsService traits,
@@ -42,7 +43,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
             ICombatQueriesService queries,
             ICombatResourcesService resources,
             IAbilityImpactState impactState,
-            IAbilityImpactLifecycleService lifecycle)
+            IAbilityImpactLifecycleService lifecycle,
+            ICombatOffHandCycleService offHandCycle)
         {
             _traits = traits;
             _mastery = mastery;
@@ -52,6 +54,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _resources = resources;
             _impactState = impactState;
             _lifecycle = lifecycle;
+            _offHandCycle = offHandCycle;
         }
 
         public bool HasActiveActivation(uint actor) =>
@@ -314,10 +317,10 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _statusEffect.HasStatusEffectCategory(actor, category);
 
         /// <summary>The native paired ranged attack cycle.</summary>
-        protected virtual void CancelPairedRangedAttackCycle(uint actor) => PairedRangedAttackCycle.Cancel(actor);
+        protected virtual void CancelPairedRangedAttackCycle(uint actor) => _offHandCycle.Cancel(actor);
 
         /// <summary>The native weapon attack cycle.</summary>
-        protected virtual void CancelPendingHand(uint actor) => WeaponAttackCycle.CancelPendingHand(actor);
+        protected virtual void CancelPendingHand(uint actor) => _offHandCycle.CancelPendingHand(actor);
 
         /// <summary>The native paired ranged presentation.</summary>
         protected virtual void OnAbilityWeaponLaunch(uint actor, uint target, uint weapon, bool hit) =>

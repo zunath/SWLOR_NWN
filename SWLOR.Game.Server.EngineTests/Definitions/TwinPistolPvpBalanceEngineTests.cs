@@ -29,8 +29,8 @@ public static class TwinPistolPvpBalanceEngineTests
     private static uint _protectorAttacker = OBJECT_INVALID;
     private static int _protectorDamage;
     private static readonly List<string> OtherProtectorDamage = new();
-    private static readonly MethodInfo ResolveCompanion = typeof(PairedRangedAttackCycle)
-        .GetMethod("ResolveCompanion", BindingFlags.NonPublic | BindingFlags.Static);
+    private static readonly MethodInfo ResolveCompanion = typeof(CombatPairedRangedShotService)
+        .GetMethod("ResolveCompanion", BindingFlags.Public | BindingFlags.Instance);
     private static readonly MethodInfo EnsureNativeLevels = typeof(PlayerInitialization)
         .GetMethod("EnsureNativeLevels", BindingFlags.NonPublic | BindingFlags.Static);
 
@@ -551,7 +551,7 @@ public static class TwinPistolPvpBalanceEngineTests
     private static void ResetShot(EngineTestContext ctx, uint actor, uint target)
     {
         ClearAllActions();
-        PairedRangedAttackCycle.Cancel(actor);
+        CombatOffHandCycle.Cancel(actor);
         RangedWeaponAttackContext.Clear(actor);
         PairedRangedTraits.ClearActor(actor);
         GameServices.CombatAttackTiming.ClearAttackSwingDebt(actor);
@@ -574,7 +574,7 @@ public static class TwinPistolPvpBalanceEngineTests
         ctx.Assert(distance >= 9f && distance < native.MaxAttackRange(target), "The actual companion launch is within native ranged reach");
         native.m_pcCombatRound.StartCombatRound(target);
         native.m_pcCombatRound.m_nCurrentAttack = 0;
-        ResolveCompanion.Invoke(null, new object[] { native, defender, WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol) });
+        ResolveCompanion.Invoke(GameServices.CombatPairedRangedShot, new object[] { native, defender, WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol) });
     }
 
     private static int Cost(FeatType feat) => AbilityCatalog.GetAbilityDetail(feat).Requirements
@@ -599,7 +599,7 @@ public static class TwinPistolPvpBalanceEngineTests
             TwinPistolAbility.Cancel(actor);
             UsePerkFeat.InterruptAbilityActivation(actor);
             UsePerkFeat.ClearQueuedAbility(actor);
-            PairedRangedAttackCycle.Cancel(actor);
+            CombatOffHandCycle.Cancel(actor);
             RangedWeaponAttackContext.Clear(actor);
             PairedRangedTraits.ClearActor(actor);
             TemporaryStatModifier.Clear(actor);

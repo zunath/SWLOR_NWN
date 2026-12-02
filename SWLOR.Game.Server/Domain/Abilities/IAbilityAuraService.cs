@@ -9,14 +9,12 @@ namespace SWLOR.Game.Server.Domain.Abilities
     /// Static callers reach the container's instance through <c>GameServices.AbilityAura</c>; the event handlers are on
     /// <see cref="AbilityAuraService"/>. The death service reaches it as one of its <see cref="ICreatureRevivedListener"/>s.
     /// </summary>
-    public interface IAbilityAuraService : ICreatureRevivedListener
+    public interface IAbilityAuraService : ICreatureRevivedListener, ILeadershipWeaponHitRecording
     {
         /// <summary>
         /// Whenever a weapon's OnHit event is fired, add a Leadership combat point if an Aura is active.
         /// </summary>
         void AddLeadershipCombatPoint();
-
-        void RecordLeadershipWeaponHit(uint player, uint target);
 
         void ApplyAura(uint activator, Type type, bool targetsSelf, bool targetsParty, bool targetsEnemies, VisualEffect successfulImpactVisualEffect = VisualEffect.None);
 

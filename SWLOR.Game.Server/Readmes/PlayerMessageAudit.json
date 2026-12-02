@@ -77,43 +77,43 @@
     "Call": "SendMessageToPC(player, ColorToken.Green($\"You learned the technique: {detail.Name}!\"))"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
-    "Line": 76,
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActionsService.cs",
+    "Line": 90,
     "Member": "GrantRPXPViaDMCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(dm, \"The vanilla DM Take XP command is disabled. This command should not be used in SWLOR.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
-    "Line": 87,
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActionsService.cs",
+    "Line": 101,
     "Member": "GrantRPXPViaDMCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, $\"A DM has awarded you with {amount} roleplay XP.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
-    "Line": 88,
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActionsService.cs",
+    "Line": 102,
     "Member": "GrantRPXPViaDMCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(dm, $\"You award {GetName(target)} with {amount} roleplay XP.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
-    "Line": 93,
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActionsService.cs",
+    "Line": 107,
     "Member": "GrantRPXPViaDMCommand",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(dm, \"Only players may be targeted with this command.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
-    "Line": 101,
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActionsService.cs",
+    "Line": 115,
     "Member": "DisableGiveLevel",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(dm, \"The vanilla DM Give/Take Level command is disabled. Use /giverpxp <amount> instead to give RP XP.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Administration/DMActions.cs",
-    "Line": 109,
+    "File": "SWLOR.Game.Server/Domain/Administration/DMActionsService.cs",
+    "Line": 123,
     "Member": "DisableTeleportAll",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(dm, \"The Teleport All command is permanently disabled and cannot be used.\")"
@@ -827,14 +827,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidDespawnService.cs",
-    "Line": 75,
+    "Line": 78,
     "Member": "DespawnDroid",
     "Delivery": "Retained",
     "Call": "SpeakString(personality.DismissedPhrase())"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/DroidDespawnService.cs",
-    "Line": 120,
+    "Line": 123,
     "Member": "DroidOnDeath",
     "Delivery": "Retained",
     "Call": "SpeakString(personality.DeathPhrase())"
@@ -3025,14 +3025,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/AnimationPreviewChatCommand.cs",
-    "Line": 27,
+    "Line": 28,
     "Member": "BuildChatCommands",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(controller, \"Usage: /animtest <name>. Available: \" + string.Join(\", \", Clips.Keys.OrderBy(key => key)))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/AnimationPreviewChatCommand.cs",
-    "Line": 31,
+    "Line": 32,
     "Member": "BuildChatCommands",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(controller, $\"Playing {name} ({entry.DurationText}).\")"

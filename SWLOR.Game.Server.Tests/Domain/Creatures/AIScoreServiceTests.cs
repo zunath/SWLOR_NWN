@@ -49,7 +49,8 @@ public class AIScoreServiceTests
         _authority = ScriptedProxy.Create<ICompanionTargetAuthorityService>(out var authority);
         authority.On("IsRegisteredCompanion", _ => false);
         _enmityAttack = ScriptedProxy.Create<IEnmityAttackService>(out _);
-        _stealthService = ScriptedProxy.Create<IStealthService>(out _);
+        _stealthService = ScriptedProxy.Create<IStealthService>(out var stealthScript);
+        stealthScript.On("IsHiddenFrom", _ => false);
         _service = new AIScoreService(_enmityService, statusEffect, catalog);
     }
 
@@ -121,6 +122,52 @@ public class AIScoreServiceTests
         var strike = new AbilityDetail { IsHostileAbility = true, AbilityLevel = 3 };
 
         _service.Ability(strike)(NewContext()).Should().Be(AIScoreBand.SingleTargetDamage + 3);
+    }
+
+    [Test]
+    public void A_friendly_ability_that_needs_a_target_scores_by_the_targets_missing_health()
+    {
+        var hurt = _bench.AddCreature("hurt", _bench.AddArea("other"), 1f, 0f);
+        hurt.HitPoints = 30;
+        var healthy = _bench.AddCreature("healthy", _bench.AddArea("another"), 1f, 0f);
+        healthy.HitPoints = 90;
+        var heal = new AbilityDetail { RequiresTarget = true, AbilityLevel = 2 };
+
+        _service.Ability(heal)(NewContext(evaluatedTarget: hurt.Id)).Should().Be(AIScoreBand.Healing + 2 + 100 - 30);
+        _service.Ability(heal)(NewContext(evaluatedTarget: healthy.Id)).Should().Be(0, "a target above 80 percent needs no healing");
+    }
+
+    [Test]
+    public void A_taunt_of_an_area_scores_by_the_hostiles_whose_threat_is_not_secured()
+    {
+        var area = _bench.AddArea("cluster");
+        var self = _bench.AddCreature("caster", area, 0f, 0f);
+        var first = _bench.AddPlayer("first", area, 1f, 0f);
+        var second = _bench.AddPlayer("second", area, 2f, 0f);
+        _bench.MakeEnemies(self.Id, first.Id);
+        _bench.MakeEnemies(self.Id, second.Id);
+        var context = new AIContext(_authority, _enmityService, _enmityAttack, _stealthService, self.Id, AITriggerType.CombatRound,
+            AIBench.Invalid, new AIProfile(), new AIState(), []);
+
+        _threatSecured = false;
+        _service.AreaThreatControl(1, 10f)(context).Should().Be(AIScoreBand.ThreatControl + 1 + 2 * 25);
+
+        _threatSecured = true;
+        _service.AreaThreatControl(1, 10f)(context).Should().Be(0);
+    }
+
+    [Test]
+    public void A_cluster_scores_by_the_hostiles_near_the_target()
+    {
+        var area = _bench.AddArea("cluster2");
+        var self = _bench.AddCreature("caster2", area, 0f, 0f);
+        var enemy = _bench.AddPlayer("enemy", area, 1f, 0f);
+        _bench.MakeEnemies(self.Id, enemy.Id);
+        var context = new AIContext(_authority, _enmityService, _enmityAttack, _stealthService, self.Id, AITriggerType.CombatRound,
+            AIBench.Invalid, new AIProfile(), new AIState(), []);
+
+        AIScoreService.Cluster(400, 25, 10f)(context).Should().Be(400 + 25);
+        AIScoreService.Cluster(400, 25, 0.1f)(context).Should().Be(0, "nobody stands inside the radius");
     }
 
     [Test]

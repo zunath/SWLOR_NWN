@@ -126,6 +126,70 @@ public class AITargetServiceTests
     }
 
     [Test]
+    public void The_enmity_target_within_range_and_in_sight_is_selected()
+    {
+        var near = _bench.AddPlayer("near", _area, 3f, 0f);
+        var far = _bench.AddPlayer("far", _area, 30f, 0f);
+        _highestEnmityTarget[_self.Id] = near.Id;
+        AITargetService.HighestEnmityWithinRange(10f)(NewContext()).Should().Be(near.Id);
+        AITargetService.HighestEnmityWithinRange(0f)(NewContext()).Should().Be(AIBench.Invalid, "no range selects nothing");
+
+        _highestEnmityTarget[_self.Id] = far.Id;
+        AITargetService.HighestEnmityWithinRange(10f)(NewContext()).Should().Be(AIBench.Invalid, "the target is beyond the range");
+
+        _highestEnmityTarget[_self.Id] = near.Id;
+        _bench.BlockSight(_self.Id, near.Id);
+        AITargetService.HighestEnmityWithinRange(10f)(NewContext()).Should().Be(AIBench.Invalid, "the target is out of sight");
+    }
+
+    [Test]
+    public void The_creature_itself_is_selected_while_an_enemy_is_within_range()
+    {
+        var near = _bench.AddPlayer("near", _area, 3f, 0f);
+        _highestEnmityTarget[_self.Id] = near.Id;
+
+        AITargetService.SelfWithEnemyWithinRange(10f)(NewContext()).Should().Be(_self.Id);
+        AITargetService.SelfWithEnemyWithinRange(1f)(NewContext()).Should().Be(AIBench.Invalid);
+    }
+
+    [Test]
+    public void The_lowest_health_ally_is_chosen_from_the_context_allies()
+    {
+        var hurt = _bench.AddCreature("hurt", _area, 1f, 0f);
+        hurt.HitPoints = 20;
+        var fine = _bench.AddCreature("fine", _area, 2f, 0f);
+        fine.HitPoints = 80;
+
+        AITargetService.LowestHealthAlly(false, 10f)(NewContext([hurt.Id, fine.Id])).Should().Be(hurt.Id);
+    }
+
+    [Test]
+    public void A_self_centered_hostile_area_is_aimed_at_the_creature_when_a_hostile_stands_in_it()
+    {
+        var enemy = _bench.AddPlayer("enemy", _area, 2f, 0f);
+        _bench.MakeEnemies(_self.Id, enemy.Id);
+        _highestEnmityTarget[_self.Id] = enemy.Id;
+        var area = new AbilityDetail
+        {
+            IsHostileAbility = true,
+            IsAreaAbility = true,
+            Targeting = new AbilityTargetingDetail(Spell.Invalid, AbilityTargetingShapeType.Sphere, 8f, 0f,
+                AbilityTargetingFlags.OriginOnSelf | AbilityTargetingFlags.HarmsEnemies, null)
+        };
+
+        _service.InferDefault(FeatType.Invalid, area)(NewContext()).Should().Be(_self.Id);
+
+        var tooSmall = new AbilityDetail
+        {
+            IsHostileAbility = true,
+            IsAreaAbility = true,
+            Targeting = new AbilityTargetingDetail(Spell.Invalid, AbilityTargetingShapeType.Sphere, 0.5f, 0f,
+                AbilityTargetingFlags.OriginOnSelf | AbilityTargetingFlags.HarmsEnemies, null)
+        };
+        _service.InferDefault(FeatType.Invalid, tooSmall)(NewContext()).Should().Be(AIBench.Invalid);
+    }
+
+    [Test]
     public void The_members_that_need_no_service_stay_static()
     {
         AITargetService.Self()(NewContext()).Should().Be(_self.Id);

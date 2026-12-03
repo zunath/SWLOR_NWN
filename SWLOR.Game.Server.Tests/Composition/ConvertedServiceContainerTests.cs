@@ -192,6 +192,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IAppearanceFits" })
             // The field note and song reads Items owns for the key item icons, which the incubation field notes and the music answer: the same instances.
             .Concat(new[] { "IKeyItemFieldNoteLookup", "IKeyItemSongLookup" })
+            // The weapon type and resistance type reads Character owns for the equipment totals, which Items and Combat answer: the same instances.
+            .Concat(new[] { "IAttackWeaponTypes", "IResistanceTypes" })
             // The native hooks: the bodies of the native sinks that the domain owning the behavior holds, which the sink takes by
             // its constructor (NativeSinkRegistrations); they are no services of the game, so no GameServices property.
             .Concat(new[] { "IChatPortraitSpeakersHook", "IClientJsonUtf8GuardHook", "IPlayerCreationHook", "IProgFxCoatEffectHook", "IQuickbarFeatLoadingHook" })

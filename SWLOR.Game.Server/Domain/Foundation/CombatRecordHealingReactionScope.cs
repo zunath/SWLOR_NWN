@@ -1,4 +1,3 @@
-using static SWLOR.Game.Server.Composition.GameServices;
 namespace SWLOR.Game.Server.Domain.Foundation
 {
     /// <summary>
@@ -7,17 +6,19 @@ namespace SWLOR.Game.Server.Domain.Foundation
     /// </summary>
     public readonly struct CombatRecordHealingReactionScope : IDisposable
     {
+        private readonly ICombatRecording _recording;
         private readonly bool _isActive;
 
-        internal CombatRecordHealingReactionScope(bool isActive)
+        internal CombatRecordHealingReactionScope(ICombatRecording recording, bool isActive)
         {
+            _recording = recording;
             _isActive = isActive;
         }
 
         public void Dispose()
         {
             if (_isActive)
-                CombatRecording.EndHealingReaction();
+                _recording.EndHealingReaction();
         }
     }
 }

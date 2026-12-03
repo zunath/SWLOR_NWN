@@ -299,6 +299,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IResistanceService, ResistanceService>();
             // The same instance, seen through the resistance reads the status effects own.
             services.AddSingleton<IStatusResistance>(provider => provider.GetRequiredService<IResistanceService>());
+            // The same instance, seen through the resistance type reads the equipment totals in Character own.
+            services.AddSingleton<IResistanceTypes>(provider => provider.GetRequiredService<IResistanceService>());
             services.AddSingleton<IResourceRestoredEffectsService, ResourceRestoredEffectsService>();
             // The same instance, seen through the listener the pools in Character own.
             services.AddSingleton<IResourceRestoredListener>(provider => provider.GetRequiredService<IResourceRestoredEffectsService>());
@@ -405,6 +407,8 @@ namespace SWLOR.Game.Server.Composition
             // Items
             services.AddSingleton<IEquipmentUnequipService, EquipmentUnequipService>();
             services.AddSingleton<IItemService, ItemService>();
+            // The same instance, seen through the weapon type read the equipment totals in Character own.
+            services.AddSingleton<IAttackWeaponTypes>(provider => provider.GetRequiredService<IItemService>());
             services.AddSingleton<IItemTrashService, ItemTrashService>();
             services.AddSingleton<IKeyItemService, KeyItemService>();
             services.AddSingleton<IKeyItemIconService, KeyItemIconService>();

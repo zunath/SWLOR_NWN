@@ -84,42 +84,6 @@ namespace SWLOR.Game.Server.Domain.Crafting
         public NwnQuickCraftWorld QuickCraftWorld { get; }
 
         /// <summary>
-        /// When a hot reload has activated a new build, a character export the old build had scheduled is made now (see
-        /// <see cref="NwnCraftSessionWorld.ExportPendingCharacters"/>).
-        /// </summary>
-        [ReloadHook(ReloadHookPhase.Resume)]
-        public void ExportPendingCharactersForReload(IReadOnlyList<uint> players) => SessionWorld.ExportPendingCharacters(players);
-
-        /// <inheritdoc />
-        public CraftEnhancementReading ReadEnhancement(uint enhancement, RecipeDetail recipe) =>
-            _craftEnhancementReader.Read(enhancement, recipe);
-
-        /// <inheritdoc />
-        public FabricatorSetup CreateFabricatorSetup(
-            RecipeDetail recipe,
-            int rank,
-            int craftsmanship,
-            int control,
-            int gearCp,
-            int enhancementProgressPenalty = 0,
-            FabricatorPerkStats perkStats = null)
-        {
-            if (recipe == null)
-                throw new ArgumentNullException(nameof(recipe));
-
-            return new FabricatorSetup(
-                recipe.MinigameParameters as FabricatorParameters,
-                recipe.Level,
-                GetRecipeLevelDetail(recipe.Level).Progress,
-                rank,
-                craftsmanship,
-                control,
-                gearCp,
-                enhancementProgressPenalty,
-                perkStats);
-        }
-
-        /// <summary>
         /// Puts the craft file sequence the character file loaded with back on the entering player, after the engine has copied the
         /// locals of an earlier login over it. The login checks that read it call <see cref="NwnCraftSessionWorld.LoadedSequence"/>, which
         /// does the same, so they need not run after this.
@@ -811,6 +775,42 @@ namespace SWLOR.Game.Server.Domain.Crafting
         public int CalculateBlueprintResearchSeconds(RecipeType recipe, int blueprintLevel, int reductionBonus)
         {
             return CalculateResearchCost(recipe, blueprintLevel, 200, reductionBonus * 0.01f);
+        }
+
+        /// <summary>
+        /// When a hot reload has activated a new build, a character export the old build had scheduled is made now (see
+        /// <see cref="NwnCraftSessionWorld.ExportPendingCharacters"/>).
+        /// </summary>
+        [ReloadHook(ReloadHookPhase.Resume)]
+        public void ExportPendingCharactersForReload(IReadOnlyList<uint> players) => SessionWorld.ExportPendingCharacters(players);
+
+        /// <inheritdoc />
+        public CraftEnhancementReading ReadEnhancement(uint enhancement, RecipeDetail recipe) =>
+            _craftEnhancementReader.Read(enhancement, recipe);
+
+        /// <inheritdoc />
+        public FabricatorSetup CreateFabricatorSetup(
+            RecipeDetail recipe,
+            int rank,
+            int craftsmanship,
+            int control,
+            int gearCp,
+            int enhancementProgressPenalty = 0,
+            FabricatorPerkStats perkStats = null)
+        {
+            if (recipe == null)
+                throw new ArgumentNullException(nameof(recipe));
+
+            return new FabricatorSetup(
+                recipe.MinigameParameters as FabricatorParameters,
+                recipe.Level,
+                GetRecipeLevelDetail(recipe.Level).Progress,
+                rank,
+                craftsmanship,
+                control,
+                gearCp,
+                enhancementProgressPenalty,
+                perkStats);
         }
     }
 }

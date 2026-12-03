@@ -16,7 +16,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Unarmed
                 builder.Create(FeatType.Uppercut1, PerkType.Uppercut)
                     .Name("Uppercut I")
                     .Level(1)
-                    .HasRecastDelay(RecastGroup.UnarmedResponse, 24f)
+                    .HasRecastDelay(RecastGroup.Uppercut, 24f)
                     .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Com_Blood_Spark_Medium),
                 new MeleeTechniqueDetail
                 {
@@ -34,7 +34,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Unarmed
                 builder.Create(FeatType.Uppercut2, PerkType.Uppercut)
                     .Name("Uppercut II")
                     .Level(2)
-                    .HasRecastDelay(RecastGroup.UnarmedResponse, 24f)
+                    .HasRecastDelay(RecastGroup.Uppercut, 24f)
                     .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Com_Blood_Spark_Medium),
                 new MeleeTechniqueDetail
                 {
@@ -52,7 +52,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Unarmed
                 builder.Create(FeatType.Uppercut3, PerkType.Uppercut)
                     .Name("Uppercut III")
                     .Level(3)
-                    .HasRecastDelay(RecastGroup.UnarmedResponse, 24f)
+                    .HasRecastDelay(RecastGroup.Uppercut, 24f)
                     .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Com_Blood_Spark_Medium),
                 new MeleeTechniqueDetail
                 {

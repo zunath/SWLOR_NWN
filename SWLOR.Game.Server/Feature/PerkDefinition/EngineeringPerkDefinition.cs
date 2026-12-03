@@ -1,7 +1,9 @@
+using SWLOR.Game.Server.Composition;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Circuit;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.Game.Server.Feature.PerkDefinition
 {
@@ -99,10 +101,10 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
             _builder.Create(PerkCategoryType.Engineering, PerkType.OverclockStyle)
                 .Name("Overclock")
                 .Icon(OverclockerIcon)
-                .TriggerRefund(CircuitStyles.RemoveUnowned)
+                .TriggerRefund(player => GameServices.CircuitStyles.RemoveUnowned(player))
 
                 .AddPerkLevel()
-                .Description($"Circuit style, picked in the Engineering craft window with one style active at a time. {CircuitStyles.Description(CircuitStyle.Overclock)}")
+                .Description($"Circuit style, picked in the Engineering craft window with one style active at a time. {CircuitStylesService.Description(CircuitStyle.Overclock)}")
                 .Price(2)
                 .RequirementSkill(SkillType.Engineering, 20);
         }
@@ -217,10 +219,10 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
             _builder.Create(PerkCategoryType.Engineering, PerkType.SafeModeStyle)
                 .Name("Safe Mode")
                 .Icon(TechnicianIcon)
-                .TriggerRefund(CircuitStyles.RemoveUnowned)
+                .TriggerRefund(player => GameServices.CircuitStyles.RemoveUnowned(player))
 
                 .AddPerkLevel()
-                .Description($"Circuit style, picked in the Engineering craft window with one style active at a time. {CircuitStyles.Description(CircuitStyle.SafeMode)}")
+                .Description($"Circuit style, picked in the Engineering craft window with one style active at a time. {CircuitStylesService.Description(CircuitStyle.SafeMode)}")
                 .Price(2)
                 .RequirementSkill(SkillType.Engineering, 20);
         }

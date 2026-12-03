@@ -58,7 +58,7 @@ namespace SWLOR.CraftSim.Progression
         public static IReadOnlyList<GuildChoreRow> Chore(
             GuildTaskCatalog guilds, ComponentSupply supply, GuildType guild, ProgressionAssumptions assumptions, ICraftResults results = null)
         {
-            assumptions = assumptions with { GatheringTier = CraftRankMilestones.TierForRank(ProgressionAssumptions.MaximumRank) };
+            assumptions = assumptions with { GatheringTier = CraftRankMilestonesService.TierForRank(ProgressionAssumptions.MaximumRank) };
             var rows = new List<GuildChoreRow>();
             var tasks = guilds.For(guild).Where(t => t.Kind == GuildTaskKind.Crafted).ToList();
             var previousThreshold = 0;

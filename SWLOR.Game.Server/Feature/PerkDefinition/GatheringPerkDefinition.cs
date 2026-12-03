@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Composition;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Gathering;
@@ -45,7 +46,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
         }
 
         private static string StyleDescription(GatheringStyle style, string window) =>
-            $"Gathering style, picked in the {window} window with one style active at a time. {GatheringStyles.Description(style)}";
+            $"Gathering style, picked in the {window} window with one style active at a time. {GatheringStylesService.Description(style)}";
 
         private static string ItemWord(int count) => count == 1 ? "item" : "items";
 
@@ -138,12 +139,12 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
             _builder.Create(PerkCategoryType.Gathering, PerkType.StripMiningStyle)
                 .Name("Strip Mining")
                 .Icon(ProspectorIcon)
-                .TriggerRefund(GatheringStyles.RemoveUnowned)
+                .TriggerRefund(player => GameServices.GatheringStyles.RemoveUnowned(player))
 
                 .AddPerkLevel()
                 .Description(StyleDescription(GatheringStyle.StripMining, "Prospecting"))
                 .Price(2)
-                .RequirementSkill(SkillType.Gathering, GatheringStyles.StyleRank);
+                .RequirementSkill(SkillType.Gathering, GatheringStylesService.StyleRank);
         }
 
         private void CoreSample()
@@ -228,12 +229,12 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
             _builder.Create(PerkCategoryType.Gathering, PerkType.CarefulHandsStyle)
                 .Name("Careful Hands")
                 .Icon(TreasureSeekerIcon)
-                .TriggerRefund(GatheringStyles.RemoveUnowned)
+                .TriggerRefund(player => GameServices.GatheringStyles.RemoveUnowned(player))
 
                 .AddPerkLevel()
                 .Description(StyleDescription(GatheringStyle.CarefulHands, "Search"))
                 .Price(2)
-                .RequirementSkill(SkillType.Gathering, GatheringStyles.StyleRank);
+                .RequirementSkill(SkillType.Gathering, GatheringStylesService.StyleRank);
         }
 
         private void KeenEye()
@@ -256,7 +257,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
                 .Icon(TreasureSeekerIcon)
 
                 .AddPerkLevel()
-                .Description($"In Prospecting, a Survey reveals {TimesText(ProspectingPerkRules.DeepScanReveals)} seam than your Gathering rank allows, up to the {CraftRankMilestones.MaxProspectingSurveyReveals} a node holds, and reveals gem pockets before rich seams.")
+                .Description($"In Prospecting, a Survey reveals {TimesText(ProspectingPerkRules.DeepScanReveals)} seam than your Gathering rank allows, up to the {CraftRankMilestonesService.MaxProspectingSurveyReveals} a node holds, and reveals gem pockets before rich seams.")
                 .Price(3)
                 .RequirementSkill(SkillType.Gathering, 35)
                 .IncreasesStat(StatType.ProspectingSurveyReveals, ProspectingPerkRules.DeepScanReveals)

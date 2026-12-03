@@ -4,16 +4,24 @@ using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Crafting;
 
 /// <summary>
 /// The skill ranks at which gathering, research and droid assembly capabilities unlock for every character.
-/// Perks used to sell these milestones; each one is now available at the rank the matching perk rank required.
+/// Perks used to sell these milestones; each one is now available at the rank the matching perk rank required. The members that
+/// read a creature's skill rank are instance members; callers reach the container's instance of <see cref="ICraftRankMilestonesService"/>
+/// through <c>GameServices.CraftRankMilestones</c>. The rank tables and the members that take a rank stay static.
 /// </summary>
-public static class CraftRankMilestones
+public class CraftRankMilestonesService : ICraftRankMilestonesService
 {
+    private readonly ISkillService _skill;
+
+    public CraftRankMilestonesService(ISkillService skill)
+    {
+        _skill = skill;
+    }
+
     public const int RanksPerTier = 10;
     public const int MaxTier = 5;
     public const int MaxResearchTier = 5;
@@ -85,11 +93,11 @@ public static class CraftRankMilestones
     /// <summary>The Gathering ranks at which a Survey reveals one more seam, for text.</summary>
     public static IReadOnlyList<int> ProspectingSurveyMilestoneRanks => ProspectingSurveyRanks;
 
-    public static int GetHarvesterTier(uint creature) => TierForRank(GetGatheringRank(creature));
+    public int GetHarvesterTier(uint creature) => TierForRank(GetGatheringRank(creature));
 
-    public static int GetRefiningTier(uint creature) => TierForRank(GetGatheringRank(creature));
+    public int GetRefiningTier(uint creature) => TierForRank(GetGatheringRank(creature));
 
-    public static int GetRefineryManagementLevel(uint creature) => RefineryManagementLevelForRank(GetGatheringRank(creature));
+    public int GetRefineryManagementLevel(uint creature) => RefineryManagementLevelForRank(GetGatheringRank(creature));
 
     /// <summary>
     /// The searches a Gathering rank gets on a scavenge site's board. They replaced Hard Look, which only gave a chance of a second
@@ -109,16 +117,16 @@ public static class CraftRankMilestones
     /// <summary>The Hard Look level a Gathering rank is worth, which sets Quick Search's chance of a second attempt: the rank's tier.</summary>
     public static int HardLookLevelForRank(int gatheringRank) => TierForRank(gatheringRank);
 
-    public static int GetScavengingTier(uint creature) => TierForRank(GetGatheringRank(creature));
+    public int GetScavengingTier(uint creature) => TierForRank(GetGatheringRank(creature));
 
     /// <summary>The Hard Look level the Gathering rank grants, which sets Quick Search's chance of a second search.</summary>
-    public static int GetHardLookLevel(uint creature) => HardLookLevelForRank(GetGatheringRank(creature));
+    public int GetHardLookLevel(uint creature) => HardLookLevelForRank(GetGatheringRank(creature));
 
-    public static int GetSearches(uint creature) => SearchesForRank(GetGatheringRank(creature));
+    public int GetSearches(uint creature) => SearchesForRank(GetGatheringRank(creature));
 
-    public static int GetPromisingSpots(uint creature) => PromisingSpotsForRank(GetGatheringRank(creature));
+    public int GetPromisingSpots(uint creature) => PromisingSpotsForRank(GetGatheringRank(creature));
 
-    public static int GetPromisingChance(uint creature) => PromisingChanceForRank(GetGatheringRank(creature));
+    public int GetPromisingChance(uint creature) => PromisingChanceForRank(GetGatheringRank(creature));
 
     /// <summary>The Gathering ranks at which anything on the Search board's schedule changes, with the board's numbers from there, for reports.</summary>
     public static IReadOnlyList<(int Rank, int Searches, int PromisingSpots, int PromisingChance)> SearchSchedule() =>
@@ -129,19 +137,19 @@ public static class CraftRankMilestones
             .Select(rank => (rank, SearchesForRank(rank), PromisingSpotsForRank(rank), PromisingChanceForRank(rank)))
             .ToList();
 
-    public static int GetDroidAssemblyTier(uint creature) =>
-        TierForRank(Skill.GetCreatureSkillRank(creature, SkillType.Engineering));
+    public int GetDroidAssemblyTier(uint creature) =>
+        TierForRank(_skill.GetCreatureSkillRank(creature, SkillType.Engineering));
 
-    public static int GetResearchTier(uint creature) =>
-        ResearchTierForRank(Skill.GetCreatureSkillRank(creature, SkillType.Fabrication));
+    public int GetResearchTier(uint creature) =>
+        ResearchTierForRank(_skill.GetCreatureSkillRank(creature, SkillType.Fabrication));
 
-    public static int GetMaxConcurrentResearchJobs(uint creature) =>
-        MaxConcurrentResearchJobsForRank(Skill.GetCreatureSkillRank(creature, SkillType.Fabrication));
+    public int GetMaxConcurrentResearchJobs(uint creature) =>
+        MaxConcurrentResearchJobsForRank(_skill.GetCreatureSkillRank(creature, SkillType.Fabrication));
 
-    public static int GetBlueprintLicensedRunBonus(uint creature) =>
-        BlueprintLicensedRunBonusForRank(Skill.GetCreatureSkillRank(creature, SkillType.Fabrication));
+    public int GetBlueprintLicensedRunBonus(uint creature) =>
+        BlueprintLicensedRunBonusForRank(_skill.GetCreatureSkillRank(creature, SkillType.Fabrication));
 
-    private static int GetGatheringRank(uint creature) => Skill.GetCreatureSkillRank(creature, SkillType.Gathering);
+    private int GetGatheringRank(uint creature) => _skill.GetCreatureSkillRank(creature, SkillType.Gathering);
 
     private static int ValueAt(ImmutableArray<(int Rank, int Value)> steps, int rank)
     {

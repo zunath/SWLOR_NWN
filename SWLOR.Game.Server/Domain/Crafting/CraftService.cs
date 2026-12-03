@@ -50,6 +50,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         private readonly ICraftEnhancementPropertyService _enhancement;
         private readonly ISkillService _skill;
         private readonly ISkillXPService _skillXP;
+        private readonly ICraftRankMilestonesService _craftRankMilestones;
 
         public CraftService(
             ICacheService cache,
@@ -57,7 +58,8 @@ namespace SWLOR.Game.Server.Domain.Crafting
             IItemService item,
             ICraftEnhancementPropertyService enhancement,
             ISkillService skill,
-            ISkillXPService skillXP)
+            ISkillXPService skillXP,
+            ICraftRankMilestonesService craftRankMilestones)
         {
             _cache = cache;
             _db = db;
@@ -65,6 +67,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             _enhancement = enhancement;
             _skill = skill;
             _skillXP = skillXP;
+            _craftRankMilestones = craftRankMilestones;
         }
 
         /// <inheritdoc />
@@ -593,7 +596,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             if (tier > 5)
                 tier = 5;
 
-            return CraftRankMilestones.GetResearchTier(player) >= tier;
+            return _craftRankMilestones.GetResearchTier(player) >= tier;
         }
 
         /// <summary>

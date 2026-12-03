@@ -59,7 +59,7 @@ public static class CircuitPerkLines
 
         if (style != CircuitStyle.None && rank >= CircuitRules.StyleRank)
         {
-            foreach (var (stat, value) in CircuitStyles.StatsOf(style))
+            foreach (var (stat, value) in CircuitStylesService.StatsOf(style))
                 Add(totals, stat, value);
         }
 

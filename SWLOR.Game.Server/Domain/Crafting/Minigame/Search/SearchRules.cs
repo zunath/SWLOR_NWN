@@ -10,7 +10,7 @@ public static class SearchRules
 {
     // The ground. A Search finds with this chance, by the ground at the spot. Promising ground is the point of Sifting: it finds
     // several times as often as ordinary ground (3.6 times at Gathering 0, 5.4 times at Gathering 40), at the chance the rank gives
-    // (CraftRankMilestones.PromisingChanceForRank, 29% to 43%).
+    // (CraftRankMilestonesService.PromisingChanceForRank, 29% to 43%).
     public const int OrdinaryChance = 8;
     public const int MinimumChance = 1;
     public const int MaximumChance = 95;

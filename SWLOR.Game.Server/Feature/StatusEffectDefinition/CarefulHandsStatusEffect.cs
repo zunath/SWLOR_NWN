@@ -1,6 +1,7 @@
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Gathering;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
@@ -18,7 +19,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         public CarefulHandsStatusEffect()
         {
-            foreach (var (stat, value) in GatheringStyles.StatsOf(GatheringStyle.CarefulHands))
+            foreach (var (stat, value) in GatheringStylesService.StatsOf(GatheringStyle.CarefulHands))
                 StatGroup.Stats[stat] = value;
         }
     }

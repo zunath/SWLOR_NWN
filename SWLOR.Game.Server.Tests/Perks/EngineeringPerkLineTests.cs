@@ -6,6 +6,7 @@ using SWLOR.Game.Server.Domain.Crafting.Minigame.Circuit;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Crafting;
 using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Tests.Perks;
@@ -239,12 +240,12 @@ public class EngineeringPerkLineTests
             [StatType.CircuitOverloadGrace] = CircuitPerkRules.SafeModeOverloadGrace,
             [StatType.CircuitLoadBoostPercent] = CircuitPerkRules.SafeModeLoadBoostPercent
         });
-        CircuitStyles.Description(CircuitStyle.Overclock).Should().Be(
+        CircuitStylesService.Description(CircuitStyle.Overclock).Should().Be(
             "Wire and Tune add 1 extra Load.");
-        CircuitStyles.Description(CircuitStyle.SafeMode).Should().Be(
+        CircuitStylesService.Description(CircuitStyle.SafeMode).Should().Be(
             "Actions cannot overload while Load is no more than 3 over the line, and each Load point adds 1 fewer percentage point of output.");
-        new OverclockStatusEffect().Name.Should().Be(CircuitStyles.Name(CircuitStyle.Overclock));
-        new SafeModeStatusEffect().Name.Should().Be(CircuitStyles.Name(CircuitStyle.SafeMode));
+        new OverclockStatusEffect().Name.Should().Be(CircuitStylesService.Name(CircuitStyle.Overclock));
+        new SafeModeStatusEffect().Name.Should().Be(CircuitStylesService.Name(CircuitStyle.SafeMode));
         new OverclockStatusEffect().Icon.Should().NotBe(new SafeModeStatusEffect().Icon);
     }
 

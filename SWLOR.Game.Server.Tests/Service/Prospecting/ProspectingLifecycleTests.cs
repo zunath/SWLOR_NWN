@@ -93,8 +93,8 @@ public class ProspectingLifecycleTests : SkillFacadeFixture
         lifecycle.GetHolder(NodeId).Should().BeSameAs(begin.Session);
         begin.Session.Engine.Pool.Should().Be(3);
         begin.Session.Engine.Charges.Should().Be(50, "the harvester's charges are the budget");
-        begin.Session.Engine.Setup.SurveyReveals.Should().Be(CraftRankMilestones.ProspectingSurveyRevealsForRank(25));
-        begin.Session.Engine.Setup.YieldTier.Should().Be(CraftRankMilestones.ProspectingYieldTierForRank(25));
+        begin.Session.Engine.Setup.SurveyReveals.Should().Be(CraftRankMilestonesService.ProspectingSurveyRevealsForRank(25));
+        begin.Session.Engine.Setup.YieldTier.Should().Be(CraftRankMilestonesService.ProspectingYieldTierForRank(25));
         _world.ItemsHarvested.Should().Be(0, "opening the window takes nothing");
     }
 

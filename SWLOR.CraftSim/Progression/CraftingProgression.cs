@@ -56,7 +56,7 @@ namespace SWLOR.CraftSim.Progression
 
                 // The crafter gathers their own components with a Gathering rank that follows their crafting rank, which sets Hard Look at
                 // scavenge sites.
-                var gathering = assumptions with { GatheringTier = CraftRankMilestones.TierForRank(rank) };
+                var gathering = assumptions with { GatheringTier = CraftRankMilestonesService.TierForRank(rank) };
 
                 // Rank 0 crafts the level-1 recipe at rank 0, which is not the result of the same recipe at rank 1: CP, progress and the actions
                 // unlocked all depend on the rank.

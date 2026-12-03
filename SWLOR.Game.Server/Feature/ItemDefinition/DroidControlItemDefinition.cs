@@ -127,7 +127,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
 
                         if (CraftRankMilestones.GetDroidAssemblyTier(user) < droidDetails.Tier)
                         {
-                            return $"Your Engineering rank is too low to configure this droid's AI. (Required rank: {CraftRankMilestones.RequiredRankForTier(droidDetails.Tier)})";
+                            return $"Your Engineering rank is too low to configure this droid's AI. (Required rank: {CraftRankMilestonesService.RequiredRankForTier(droidDetails.Tier)})";
                         }
                     }
 

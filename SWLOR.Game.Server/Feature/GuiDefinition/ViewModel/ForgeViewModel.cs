@@ -390,7 +390,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 labels.Add(style == ForgeStyle.None
                     ? "None: the Plasma Forge plays by its usual rules."
-                    : $"{ForgeStyles.Name(style)}: {ForgeStyles.Description(style)}");
+                    : $"{ForgeStylesService.Name(style)}: {ForgeStylesService.Description(style)}");
                 buttons.Add(style == active ? "Selected" : "Select");
                 enabled.Add(style != active);
             }

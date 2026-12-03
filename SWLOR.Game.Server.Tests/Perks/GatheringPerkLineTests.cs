@@ -1,4 +1,6 @@
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Feature.PerkDefinition;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
@@ -132,7 +134,7 @@ public class GatheringPerkLineTests
     public void TheStyleIsTheRankTwentyPurchase_AndTheCapstoneIsTheRankFiftyOneWithOnlyASkillRequirement()
     {
         var perks = Perks();
-        GatheringStyles.StyleRank.Should().Be(20);
+        GatheringStylesService.StyleRank.Should().Be(20);
 
         foreach (var (line, style, capstone) in new[]
                  {
@@ -141,12 +143,12 @@ public class GatheringPerkLineTests
                  })
         {
             var purchases = Purchases(line).ToList();
-            purchases.Single(purchase => purchase.Rank == GatheringStyles.StyleRank).Perk.Should().Be(style);
+            purchases.Single(purchase => purchase.Rank == GatheringStylesService.StyleRank).Perk.Should().Be(style);
             purchases.Single(purchase => purchase.Rank == 50).Perk.Should().Be(capstone);
 
             perks[style].PerkLevels.Should().ContainSingle();
             perks[style].PerkLevels[1].Price.Should().Be(2);
-            perks[style].PerkLevels[1].Requirements.OfType<PerkRequirementSkill>().Single().RequiredRank.Should().Be(GatheringStyles.StyleRank);
+            perks[style].PerkLevels[1].Requirements.OfType<PerkRequirementSkill>().Single().RequiredRank.Should().Be(GatheringStylesService.StyleRank);
 
             perks[capstone].PerkLevels.Should().ContainSingle();
             perks[capstone].PerkLevels[1].Requirements.Should().ContainSingle(requirement => requirement is PerkRequirementSkill);
@@ -286,13 +288,13 @@ public class GatheringPerkLineTests
     {
         var perks = Perks();
 
-        perks[PerkType.StripMiningStyle].Name.Should().Be(GatheringStyles.Name(GatheringStyle.StripMining));
-        perks[PerkType.CarefulHandsStyle].Name.Should().Be(GatheringStyles.Name(GatheringStyle.CarefulHands));
+        perks[PerkType.StripMiningStyle].Name.Should().Be(GatheringStylesService.Name(GatheringStyle.StripMining));
+        perks[PerkType.CarefulHandsStyle].Name.Should().Be(GatheringStylesService.Name(GatheringStyle.CarefulHands));
         perks[PerkType.StripMiningStyle].PerkLevels[1].Description.Should()
             .Contain("picked in the Prospecting window").And.Contain("In Prospecting:").And.Contain("Stability");
         perks[PerkType.CarefulHandsStyle].PerkLevels[1].Description.Should()
             .Contain("picked in the Search window").And.Contain("In Search:").And.Contain("rare entries");
-        GatheringStyles.Description(GatheringStyle.None).Should().BeEmpty();
+        GatheringStylesService.Description(GatheringStyle.None).Should().BeEmpty();
     }
 
     [Test]
@@ -430,8 +432,14 @@ public class GatheringPerkLineTests
         foreach (var style in new[] { PerkType.StripMiningStyle, PerkType.CarefulHandsStyle })
         {
             var refund = perks[style].RefundedTriggers.Should().ContainSingle(style.ToString()).Which;
-            refund.Method.DeclaringType.Should().Be(typeof(GatheringStyles));
-            refund.Method.Name.Should().Be(nameof(GatheringStyles.RemoveUnowned));
+            var recorder = new RemoveUnownedRecorder();
+            using (var container = new FacadeContainer(services => services.Replace(ServiceDescriptor.Singleton<IGatheringStylesService>(recorder))))
+            using (container.Install())
+            {
+                refund(1234u);
+            }
+
+            recorder.Players.Should().Equal(new[] { 1234u }, $"{style} refunds through the container's IGatheringStylesService.RemoveUnowned");
             perks[style].PurchasedTriggers.Should().BeEmpty("the window applies a style when the gatherer picks it");
         }
 
@@ -445,14 +453,14 @@ public class GatheringPerkLineTests
     [Test]
     public void TheStylesAreMappedToTheirPerkAndStatusEffect()
     {
-        GatheringStyles.All.Should().Equal(GatheringStyle.StripMining, GatheringStyle.CarefulHands);
-        GatheringStyles.PerkOf(GatheringStyle.StripMining).Should().Be(PerkType.StripMiningStyle);
-        GatheringStyles.PerkOf(GatheringStyle.CarefulHands).Should().Be(PerkType.CarefulHandsStyle);
-        GatheringStyles.PerkOf(GatheringStyle.None).Should().Be(PerkType.Invalid);
-        GatheringStyles.StatusEffectKeyOf(GatheringStyle.StripMining).Should().Be(StatusEffectKey.StripMining);
-        GatheringStyles.StatusEffectKeyOf(GatheringStyle.CarefulHands).Should().Be(StatusEffectKey.CarefulHands);
-        GatheringStyles.StatusEffectKeyOf(GatheringStyle.None).Should().Be(StatusEffectKey.Invalid);
-        GatheringStyles.StatsOf(GatheringStyle.None).Count.Should().Be(0);
+        GatheringStylesService.All.Should().Equal(GatheringStyle.StripMining, GatheringStyle.CarefulHands);
+        GatheringStylesService.PerkOf(GatheringStyle.StripMining).Should().Be(PerkType.StripMiningStyle);
+        GatheringStylesService.PerkOf(GatheringStyle.CarefulHands).Should().Be(PerkType.CarefulHandsStyle);
+        GatheringStylesService.PerkOf(GatheringStyle.None).Should().Be(PerkType.Invalid);
+        GatheringStylesService.StatusEffectKeyOf(GatheringStyle.StripMining).Should().Be(StatusEffectKey.StripMining);
+        GatheringStylesService.StatusEffectKeyOf(GatheringStyle.CarefulHands).Should().Be(StatusEffectKey.CarefulHands);
+        GatheringStylesService.StatusEffectKeyOf(GatheringStyle.None).Should().Be(StatusEffectKey.Invalid);
+        GatheringStylesService.StatsOf(GatheringStyle.None).Count.Should().Be(0);
     }
 
     [Test]
@@ -472,11 +480,11 @@ public class GatheringPerkLineTests
             [StatType.SearchChancePoints] = SearchPerkRules.CarefulHandsSearchChancePoints,
             [StatType.SearchDigRareWeight] = SearchPerkRules.CarefulHandsDigRareWeight
         });
-        GatheringStyles.StatsOf(GatheringStyle.StripMining).Count.Should().Be(stripMining.Count);
-        GatheringStyles.StatsOf(GatheringStyle.CarefulHands).Count.Should().Be(carefulHands.Count);
+        GatheringStylesService.StatsOf(GatheringStyle.StripMining).Count.Should().Be(stripMining.Count);
+        GatheringStylesService.StatsOf(GatheringStyle.CarefulHands).Count.Should().Be(carefulHands.Count);
 
-        new StripMiningStatusEffect().Name.Should().Be(GatheringStyles.Name(GatheringStyle.StripMining));
-        new CarefulHandsStatusEffect().Name.Should().Be(GatheringStyles.Name(GatheringStyle.CarefulHands));
+        new StripMiningStatusEffect().Name.Should().Be(GatheringStylesService.Name(GatheringStyle.StripMining));
+        new CarefulHandsStatusEffect().Name.Should().Be(GatheringStylesService.Name(GatheringStyle.CarefulHands));
         new StripMiningStatusEffect().Icon.Should().NotBe(new CarefulHandsStatusEffect().Icon);
         foreach (StatusEffectBase effect in new StatusEffectBase[] { new StripMiningStatusEffect(), new CarefulHandsStatusEffect() })
         {
@@ -489,15 +497,15 @@ public class GatheringPerkLineTests
     [Test]
     public void TheStyleTextMatchesTheStatsItsStatusEffectCarries()
     {
-        GatheringStyles.ProspectingDescription(GatheringStyle.StripMining).Should()
+        GatheringStylesService.ProspectingDescription(GatheringStyle.StripMining).Should()
             .Contain($"A Strike takes {ProspectingPerkRules.SecondsText(ProspectingPerkRules.StripMiningStrikeTimeTenths)} seconds less")
             .And.Contain($"costs {ProspectingPerkRules.StripMiningStrikeStability} more Stability")
             .And.Contain($"each take {ProspectingPerkRules.SecondsText(ProspectingPerkRules.StripMiningSeamWorkTimeTenths)} second more");
-        GatheringStyles.SearchDescription(GatheringStyle.CarefulHands).Should()
+        GatheringStylesService.SearchDescription(GatheringStyle.CarefulHands).Should()
             .Contain($"A Search finds {-SearchPerkRules.CarefulHandsSearchChancePoints} point{(SearchPerkRules.CarefulHandsSearchChancePoints == -1 ? "" : "s")} less often")
             .And.Contain($"favours the site's rare entries {SearchPerkRules.CarefulHandsDigRareWeight} more");
-        GatheringStyles.SearchDescription(GatheringStyle.StripMining).Should().BeEmpty();
-        GatheringStyles.ProspectingDescription(GatheringStyle.CarefulHands).Should().BeEmpty();
+        GatheringStylesService.SearchDescription(GatheringStyle.StripMining).Should().BeEmpty();
+        GatheringStylesService.ProspectingDescription(GatheringStyle.CarefulHands).Should().BeEmpty();
     }
 
     [Test]
@@ -622,7 +630,7 @@ public class GatheringPerkLineTests
         GatheringLoadout.Find("treasure-seeker-no-style").Owned.Should().BeEquivalentTo(TreasureSeeker);
         GatheringLoadout.Find("both-lines-no-style").Owned.Should().BeEquivalentTo(BothLines);
         foreach (var loadout in GatheringLoadout.Perked.Where(candidate => candidate.Style != GatheringStyle.None))
-            loadout.Owned.Should().Contain(GatheringStyles.PerkOf(loadout.Style), loadout.Name);
+            loadout.Owned.Should().Contain(GatheringStylesService.PerkOf(loadout.Style), loadout.Name);
     }
 
     [Test]
@@ -760,5 +768,23 @@ public class GatheringPerkLineTests
 
         GatheringLoadout.Find("prospector-no-style").RefineBatchAt(perks, rank).Should().Be(bonusByLevel[purchasedLevel]);
         GatheringLoadout.Find("treasure-seeker-careful-hands").RefineBatchAt(perks, rank).Should().Be(0);
+    }
+
+    /// <summary>The Gathering styles as the refund trigger sees them: it records the players it was asked to clear.</summary>
+    private sealed class RemoveUnownedRecorder : IGatheringStylesService
+    {
+        public List<uint> Players { get; } = new();
+
+        public bool IsOwned(uint player, GatheringStyle style) => false;
+
+        public IReadOnlyList<GatheringStyle> Owned(uint player) => Array.Empty<GatheringStyle>();
+
+        public GatheringStyle Active(uint player) => GatheringStyle.None;
+
+        public void Select(uint player, GatheringStyle style)
+        {
+        }
+
+        public void RemoveUnowned(uint player) => Players.Add(player);
     }
 }

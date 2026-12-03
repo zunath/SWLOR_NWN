@@ -68,7 +68,7 @@ public static class ForgePreviewText
         var parts = new List<string>();
         var perks = engine.Setup.Perks;
         if (style != ForgeStyle.None)
-            parts.Add($"Style: {ForgeStyles.Name(style)}");
+            parts.Add($"Style: {ForgeStylesService.Name(style)}");
 
         if (perks.PressStreakPercent > 0)
         {

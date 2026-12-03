@@ -262,7 +262,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void RefreshStyles()
         {
             _styleRows.Clear();
-            var owned = GatheringStyles.Owned(Player).Where(style => GatheringStyles.SearchDescription(style).Length > 0).ToList();
+            var owned = GatheringStyles.Owned(Player).Where(style => GatheringStylesService.SearchDescription(style).Length > 0).ToList();
             var active = GatheringStyles.Active(Player);
             if (owned.Count > 0 || active != GatheringStyle.None)
             {
@@ -279,13 +279,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 var selected = style == active || (style == GatheringStyle.None && !owned.Contains(active));
                 labels.Add(style == GatheringStyle.None
                     ? "None: Search plays by its usual rules."
-                    : $"{GatheringStyles.Name(style)}: {GatheringStyles.SearchDescription(style)}");
+                    : $"{GatheringStylesService.Name(style)}: {GatheringStylesService.SearchDescription(style)}");
                 buttons.Add(selected ? "Selected" : "Select");
                 enabled.Add(!locked && !selected);
             }
 
             StyleHeader = _styleRows.Count == 0
-                ? $"Styles: learn the Careful Hands style at Gathering {GatheringStyles.StyleRank} to choose it here."
+                ? $"Styles: learn the Careful Hands style at Gathering {GatheringStylesService.StyleRank} to choose it here."
                 : locked
                     ? "Style: locked once you begin searching."
                     : "Style: pick one before your first action. Only one can be active at a time.";
@@ -327,7 +327,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             QuickSearchEnabled = canQuick;
             if (canQuick)
             {
-                var hardLook = CraftRankMilestones.HardLookLevelForRank(engine.Setup.Rank);
+                var hardLook = CraftRankMilestonesService.HardLookLevelForRank(engine.Setup.Rank);
                 QuickSearchSummary =
                     $"Search it all at once the old way: one search and a {ScavengeQuickSearch.SecondAttemptChance(hardLook)}% chance of a second. " +
                     "No board, and the XP a search always paid.";

@@ -1,6 +1,7 @@
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Circuit;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
@@ -18,7 +19,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         public OverclockStatusEffect()
         {
-            foreach (var (stat, value) in CircuitStyles.StatsOf(CircuitStyle.Overclock))
+            foreach (var (stat, value) in CircuitStylesService.StatsOf(CircuitStyle.Overclock))
                 StatGroup.Stats[stat] = value;
         }
     }

@@ -883,28 +883,28 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs",
-    "Line": 61,
+    "Line": 63,
     "Member": "UseResearchTerminal",
     "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, $\"Fabrication rank {CraftRankMilestones.RequiredFabricationRankForResearchTier(1)} is required to use research terminals.\")"
+    "Call": "SendMessageToPC(player, $\"Fabrication rank {CraftRankMilestonesService.RequiredFabricationRankForResearchTier(1)} is required to use research terminals.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs",
-    "Line": 69,
+    "Line": 71,
     "Member": "UseResearchTerminal",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"This research terminal cannot be used.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs",
-    "Line": 92,
+    "Line": 94,
     "Member": "UseResearchTerminal",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Another player's research job is active. This job will complete in: {completionTime}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/CraftDeviceService.cs",
-    "Line": 96,
+    "Line": 98,
     "Member": "UseResearchTerminal",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Another player's research job is active. This job has completed.\")"
@@ -5331,7 +5331,7 @@
     "Line": 689,
     "Member": "ValidateBlueprint",
     "Delivery": "Retained",
-    "Call": "FloatingTextStringOnCreature($\"Fabrication rank {CraftRankMilestones.RequiredFabricationRankForResearchTier(requiredTier)} is required to research this recipe.\", Player, false)"
+    "Call": "FloatingTextStringOnCreature($\"Fabrication rank {CraftRankMilestonesService.RequiredFabricationRankForResearchTier(requiredTier)} is required to research this recipe.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RecipesViewModel.cs",
@@ -5359,7 +5359,7 @@
     "Line": 237,
     "Member": "OnClickAddItem",
     "Delivery": "Retained",
-    "Call": "SendMessageToPC(Player, $\"Your Gathering rank must be at least {CraftRankMilestones.RequiredRankForTier(_ores[resref].RequiredLevel)} to refine that item.\")"
+    "Call": "SendMessageToPC(Player, $\"Your Gathering rank must be at least {CraftRankMilestonesService.RequiredRankForTier(_ores[resref].RequiredLevel)} to refine that item.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RefineryViewModel.cs",
@@ -6073,7 +6073,7 @@
     "Line": 93,
     "Member": "OnOpened",
     "Delivery": "Retained",
-    "Call": "SendMessageToPC(user, $\"You aren't skilled enough to scavenge through this. (Required Gathering rank: {CraftRankMilestones.RequiredRankForTier(requiredLevel)})\")"
+    "Call": "SendMessageToPC(user, $\"You aren't skilled enough to scavenge through this. (Required Gathering rank: {CraftRankMilestonesService.RequiredRankForTier(requiredLevel)})\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ServerTasks.cs",

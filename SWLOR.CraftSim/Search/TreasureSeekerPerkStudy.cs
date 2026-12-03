@@ -39,7 +39,7 @@ namespace SWLOR.CraftSim.Search
         }
 
         public static SearchEffects OfStyle(GatheringStyle style) =>
-            SearchEffects.FromStats(stat => GatheringStyles.StatsOf(style).GetValueOrDefault(stat));
+            SearchEffects.FromStats(stat => GatheringStylesService.StatsOf(style).GetValueOrDefault(stat));
 
         public static IReadOnlyList<SearchProbe> Probes(IReadOnlyDictionary<PerkType, PerkDetail> perks)
         {
@@ -70,7 +70,7 @@ namespace SWLOR.CraftSim.Search
         public static (double Quick, double Skilled) RarePerSite(
             LootTable loot, int rank, SearchSample sample, SearchEffects effects, int treasureHunterLevel)
         {
-            var tier = CraftRankMilestones.HardLookLevelForRank(rank);
+            var tier = CraftRankMilestonesService.HardLookLevelForRank(rank);
             var share = ScavengeLoot.RareShare(loot, treasureHunterLevel, false);
             var quick = ScavengeQuickSearch.ExpectedRolls(tier) * share;
             var findShare = ScavengeLoot.RareShare(loot, treasureHunterLevel, false, 0, effects.FindWeightBonus);
@@ -92,7 +92,7 @@ namespace SWLOR.CraftSim.Search
             {
                 var samples = Ranks.Select(rank => (Rank: rank, Effects: probe.Effects(rank), Sample: parity.Sample(rank, 1, SearchPlayerKind.Skilled, probe.Effects(rank)))).ToList();
                 var finds = samples.Average(entry => entry.Sample.Finds);
-                var ratio = samples.Max(entry => entry.Sample.Finds / ScavengeQuickSearch.ExpectedRolls(CraftRankMilestones.HardLookLevelForRank(entry.Rank)));
+                var ratio = samples.Max(entry => entry.Sample.Finds / ScavengeQuickSearch.ExpectedRolls(CraftRankMilestonesService.HardLookLevelForRank(entry.Rank)));
                 if (double.IsNaN(baseline))
                     baseline = finds;
 

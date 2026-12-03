@@ -63,10 +63,10 @@ namespace SWLOR.CraftSim.Scenario.Experiment
         public static int ResearchLevelFor(RecipeEntry recipe) => 1 + (int)recipe.Type % 10;
 
         /// <summary>The tier of a recipe, 1 to 5, as the research window computes it.</summary>
-        public static int TierOf(int recipeLevel) => Math.Min(CraftRankMilestones.MaxResearchTier, recipeLevel / CraftRankMilestones.RanksPerTier + 1);
+        public static int TierOf(int recipeLevel) => Math.Min(CraftRankMilestonesService.MaxResearchTier, recipeLevel / CraftRankMilestonesService.RanksPerTier + 1);
 
         /// <summary>The lowest Fabrication rank that can research a recipe.</summary>
-        public static int RankFor(RecipeEntry recipe) => CraftRankMilestones.RequiredFabricationRankForResearchTier(TierOf(recipe.Level));
+        public static int RankFor(RecipeEntry recipe) => CraftRankMilestonesService.RequiredFabricationRankForResearchTier(TierOf(recipe.Level));
 
         /// <summary>The server's rule for researchable recipes: weapons, armor and food.</summary>
         public static bool IsResearchable(RecipeDetail recipe) =>

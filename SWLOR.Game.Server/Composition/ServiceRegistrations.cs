@@ -355,6 +355,10 @@ namespace SWLOR.Game.Server.Composition
 
             // Crafting
             services.AddSingleton<ICraftService, CraftService>();
+            services.AddSingleton<ICircuitStylesService, CircuitStylesService>();
+            services.AddSingleton<ICraftRankMilestonesService, CraftRankMilestonesService>();
+            services.AddSingleton<IForgeStylesService, ForgeStylesService>();
+            services.AddSingleton<IGatheringStylesService, GatheringStylesService>();
             services.AddSingleton<ICraftEnhancementPropertyService, CraftEnhancementPropertyService>();
             services.AddSingleton<ICraftDeviceService, CraftDeviceService>();
             services.AddSingleton<ICraftMinigameRoutingService, CraftMinigameRoutingService>();

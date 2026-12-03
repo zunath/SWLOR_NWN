@@ -16,6 +16,18 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Starting, finishing and settling a craft (the facade <c>SWLOR.Game.Server.Domain.Crafting.Minigame.CraftSessions</c> until it was removed).</summary>
         public static ICraftSessionsService CraftSessions => FacadeAccessor.Resolve<ICraftSessionsService>();
 
+        /// <summary>The Circuit styles a crafter owns and has active (the static class <c>CircuitStyles</c> until it was converted).</summary>
+        public static ICircuitStylesService CircuitStyles => FacadeAccessor.Resolve<ICircuitStylesService>();
+
+        /// <summary>The skill ranks that unlock gathering, research and droid assembly (the static class <c>CraftRankMilestones</c> until it was converted).</summary>
+        public static ICraftRankMilestonesService CraftRankMilestones => FacadeAccessor.Resolve<ICraftRankMilestonesService>();
+
+        /// <summary>The Plasma Forge styles a crafter owns and has active (the static class <c>ForgeStyles</c> until it was converted).</summary>
+        public static IForgeStylesService ForgeStyles => FacadeAccessor.Resolve<IForgeStylesService>();
+
+        /// <summary>The Gathering styles a gatherer owns and has active (the static class <c>GatheringStyles</c> until it was converted).</summary>
+        public static IGatheringStylesService GatheringStyles => FacadeAccessor.Resolve<IGatheringStylesService>();
+
         /// <summary>Applying the selected crafting styles (the facade <c>SWLOR.Game.Server.Domain.Crafting.CraftStyleEffects</c> until it was removed).</summary>
         public static ICraftStyleEffectsService CraftStyleEffects => FacadeAccessor.Resolve<ICraftStyleEffectsService>();
 

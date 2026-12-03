@@ -4,9 +4,9 @@ using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
+using SWLOR.Game.Server.Domain.Crafting.Minigame.Circuit;
 
-namespace SWLOR.Game.Server.Domain.Crafting.Minigame.Circuit;
+namespace SWLOR.Game.Server.Domain.Crafting;
 
 /// <summary>
 /// The crafter's Circuit styles: which they own, which is active and how the craft window switches between them. A style is a
@@ -14,8 +14,25 @@ namespace SWLOR.Game.Server.Domain.Crafting.Minigame.Circuit;
 /// The selection is also kept on the player record (<see cref="CraftingStyleSelection"/>), which applies the effect again after a
 /// death or a login.
 /// </summary>
-public static class CircuitStyles
+public class CircuitStylesService : ICircuitStylesService
 {
+    private readonly ICraftStyleEffectsService _craftStyleEffects;
+    private readonly IPerkService _perk;
+    private readonly IStatusEffectService _statusEffect;
+    private readonly IStatusEffectApplicationService _statusEffectApplication;
+
+    public CircuitStylesService(
+        ICraftStyleEffectsService craftStyleEffects,
+        IPerkService perk,
+        IStatusEffectService statusEffect,
+        IStatusEffectApplicationService statusEffectApplication)
+    {
+        _craftStyleEffects = craftStyleEffects;
+        _perk = perk;
+        _statusEffect = statusEffect;
+        _statusEffectApplication = statusEffectApplication;
+    }
+
     private static readonly ImmutableList<CircuitStyle> AllItems = ImmutableList.Create<CircuitStyle>(CircuitStyle.Overclock, CircuitStyle.SafeMode);
 
     /// <summary>Every style, in the order the window lists them.</summary>
@@ -77,51 +94,51 @@ public static class CircuitStyles
         _ => StatusEffectKey.Invalid
     };
 
-    private static Type StatusEffectTypeOf(CircuitStyle style) => StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style));
+    private Type StatusEffectTypeOf(CircuitStyle style) => _statusEffect.GetStatusEffectType(StatusEffectKeyOf(style));
 
-    public static bool IsOwned(uint player, CircuitStyle style) =>
-        style != CircuitStyle.None && Perk.GetPerkLevel(player, PerkOf(style)) > 0;
+    public bool IsOwned(uint player, CircuitStyle style) =>
+        style != CircuitStyle.None && _perk.GetPerkLevel(player, PerkOf(style)) > 0;
 
     /// <summary>The styles the player has bought.</summary>
-    public static IReadOnlyList<CircuitStyle> Owned(uint player) => All.Where(style => IsOwned(player, style)).ToList();
+    public IReadOnlyList<CircuitStyle> Owned(uint player) => All.Where(style => IsOwned(player, style)).ToList();
 
     /// <summary>The active style, or <see cref="CircuitStyle.None"/>.</summary>
-    public static CircuitStyle Active(uint player) =>
-        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffectTypeOf(style), player));
+    public CircuitStyle Active(uint player) =>
+        All.FirstOrDefault(style => _statusEffect.HasEffect(StatusEffectTypeOf(style), player));
 
     /// <summary>
     /// Makes <paramref name="style"/> the only active style and records it as the crafter's selection. A style the player does not own,
     /// or <see cref="CircuitStyle.None"/>, clears them all.
     /// </summary>
-    public static void Select(uint player, CircuitStyle style)
+    public void Select(uint player, CircuitStyle style)
     {
         if (!IsOwned(player, style))
             style = CircuitStyle.None;
 
         Remove(player, All.Where(other => other != style));
 
-        if (style != CircuitStyle.None && !StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
-            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffectTypeOf(style), player, player);
+        if (style != CircuitStyle.None && !_statusEffect.HasEffect(StatusEffectTypeOf(style), player))
+            _statusEffectApplication.ApplyPermanentStatusEffect(StatusEffectTypeOf(style), player, player);
 
-        CraftStyleEffects.Record(player, Skill, PerkOf(style));
+        _craftStyleEffects.Record(player, Skill, PerkOf(style));
     }
 
     /// <summary>Removes an active style the player no longer owns, such as after refunding its perk, and forgets it as their selection.</summary>
-    public static void RemoveUnowned(uint player)
+    public void RemoveUnowned(uint player)
     {
         var unowned = All.Where(style => !IsOwned(player, style)).ToList();
         Remove(player, unowned);
 
         foreach (var style in unowned)
-            CraftStyleEffects.ClearIfSelected(player, Skill, PerkOf(style));
+            _craftStyleEffects.ClearIfSelected(player, Skill, PerkOf(style));
     }
 
-    private static void Remove(uint player, IEnumerable<CircuitStyle> styles)
+    private void Remove(uint player, IEnumerable<CircuitStyle> styles)
     {
         foreach (var style in styles.ToList())
         {
-            if (StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
-                StatusEffect.RemoveStatusEffect(StatusEffectTypeOf(style), player);
+            if (_statusEffect.HasEffect(StatusEffectTypeOf(style), player))
+                _statusEffect.RemoveStatusEffect(StatusEffectTypeOf(style), player);
         }
     }
 }

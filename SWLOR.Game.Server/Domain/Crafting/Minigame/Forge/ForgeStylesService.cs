@@ -5,9 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
+using SWLOR.Game.Server.Domain.Crafting.Minigame.Forge;
 
-namespace SWLOR.Game.Server.Domain.Crafting.Minigame.Forge;
+namespace SWLOR.Game.Server.Domain.Crafting;
 
 /// <summary>
 /// The crafter's Plasma Forge styles: which they own, which is active and how the Plasma Forge window switches between them.
@@ -15,8 +15,25 @@ namespace SWLOR.Game.Server.Domain.Crafting.Minigame.Forge;
 /// the style's stat adjustments, so at most one is active and the engine reads it like any other stat. The selection is also kept
 /// on the player record (<see cref="CraftingStyleSelection"/>), which applies the effect again after a death or a login.
 /// </summary>
-public static class ForgeStyles
+public class ForgeStylesService : IForgeStylesService
 {
+    private readonly ICraftStyleEffectsService _craftStyleEffects;
+    private readonly IPerkService _perk;
+    private readonly IStatusEffectService _statusEffect;
+    private readonly IStatusEffectApplicationService _statusEffectApplication;
+
+    public ForgeStylesService(
+        ICraftStyleEffectsService craftStyleEffects,
+        IPerkService perk,
+        IStatusEffectService statusEffect,
+        IStatusEffectApplicationService statusEffectApplication)
+    {
+        _craftStyleEffects = craftStyleEffects;
+        _perk = perk;
+        _statusEffect = statusEffect;
+        _statusEffectApplication = statusEffectApplication;
+    }
+
     private static readonly ImmutableList<ForgeStyle> AllItems = ImmutableList.Create<ForgeStyle>(ForgeStyle.HotForging, ForgeStyle.ColdWorking);
 
     /// <summary>Every style, in the order the window lists them.</summary>
@@ -108,51 +125,51 @@ public static class ForgeStyles
         _ => StatusEffectKey.Invalid
     };
 
-    private static Type StatusEffectTypeOf(ForgeStyle style) => StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style));
+    private Type StatusEffectTypeOf(ForgeStyle style) => _statusEffect.GetStatusEffectType(StatusEffectKeyOf(style));
 
-    public static bool IsOwned(uint player, ForgeStyle style) =>
-        style != ForgeStyle.None && Perk.GetPerkLevel(player, PerkOf(style)) > 0;
+    public bool IsOwned(uint player, ForgeStyle style) =>
+        style != ForgeStyle.None && _perk.GetPerkLevel(player, PerkOf(style)) > 0;
 
     /// <summary>The styles the player has bought.</summary>
-    public static IReadOnlyList<ForgeStyle> Owned(uint player) => All.Where(style => IsOwned(player, style)).ToList();
+    public IReadOnlyList<ForgeStyle> Owned(uint player) => All.Where(style => IsOwned(player, style)).ToList();
 
     /// <summary>The active style, or <see cref="ForgeStyle.None"/>.</summary>
-    public static ForgeStyle Active(uint player) =>
-        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffectTypeOf(style), player));
+    public ForgeStyle Active(uint player) =>
+        All.FirstOrDefault(style => _statusEffect.HasEffect(StatusEffectTypeOf(style), player));
 
     /// <summary>
     /// Makes <paramref name="style"/> the only active style and records it as the crafter's selection. A style the player does not own,
     /// or <see cref="ForgeStyle.None"/>, clears them all.
     /// </summary>
-    public static void Select(uint player, ForgeStyle style)
+    public void Select(uint player, ForgeStyle style)
     {
         if (!IsOwned(player, style))
             style = ForgeStyle.None;
 
         Remove(player, All.Where(other => other != style));
 
-        if (style != ForgeStyle.None && !StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
-            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffectTypeOf(style), player, player);
+        if (style != ForgeStyle.None && !_statusEffect.HasEffect(StatusEffectTypeOf(style), player))
+            _statusEffectApplication.ApplyPermanentStatusEffect(StatusEffectTypeOf(style), player, player);
 
-        CraftStyleEffects.Record(player, Skill, PerkOf(style));
+        _craftStyleEffects.Record(player, Skill, PerkOf(style));
     }
 
     /// <summary>Removes an active style the player no longer owns, such as after refunding its perk, and forgets it as their selection.</summary>
-    public static void RemoveUnowned(uint player)
+    public void RemoveUnowned(uint player)
     {
         var unowned = All.Where(style => !IsOwned(player, style)).ToList();
         Remove(player, unowned);
 
         foreach (var style in unowned)
-            CraftStyleEffects.ClearIfSelected(player, Skill, PerkOf(style));
+            _craftStyleEffects.ClearIfSelected(player, Skill, PerkOf(style));
     }
 
-    private static void Remove(uint player, IEnumerable<ForgeStyle> styles)
+    private void Remove(uint player, IEnumerable<ForgeStyle> styles)
     {
         foreach (var style in styles.ToList())
         {
-            if (StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
-                StatusEffect.RemoveStatusEffect(StatusEffectTypeOf(style), player);
+            if (_statusEffect.HasEffect(StatusEffectTypeOf(style), player))
+                _statusEffect.RemoveStatusEffect(StatusEffectTypeOf(style), player);
         }
     }
 }

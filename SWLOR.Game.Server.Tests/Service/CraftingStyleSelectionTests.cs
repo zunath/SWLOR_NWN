@@ -47,7 +47,7 @@ public class CraftingStyleSelectionTests
         Definitions.Where(definition => definition.Skill == SkillType.Smithery).Should().Equal(
             new CraftingStyleDefinition(SkillType.Smithery, PerkType.HotForgingStyle, StatusEffectKey.HotForging),
             new CraftingStyleDefinition(SkillType.Smithery, PerkType.ColdWorkingStyle, StatusEffectKey.ColdWorking));
-        ForgeStyles.Definitions.Should().HaveCount(2);
+        ForgeStylesService.Definitions.Should().HaveCount(2);
     }
 
     [Test]
@@ -265,13 +265,13 @@ public class CraftingStyleSelectionTests
 
         foreach (var perk in new[] { "OverclockStyle", "SafeModeStyle" })
         {
-            SquashNormalised(Method(engineering, perk)).Should().Contain(".TriggerRefund(RemoveUnowned)", perk);
+            SquashNormalised(Method(engineering, perk)).Should().Contain(".TriggerRefund(player=>RemoveUnowned(player))", perk);
         }
 
         var smithery = Source("Feature", "PerkDefinition", "SmitheryPerkDefinition.cs");
         foreach (var perk in new[] { "HotForging", "ColdWorking" })
         {
-            SquashNormalised(Method(smithery, perk)).Should().Contain(".TriggerRefund(RemoveUnowned)", perk);
+            SquashNormalised(Method(smithery, perk)).Should().Contain(".TriggerRefund(player=>RemoveUnowned(player))", perk);
         }
     }
 
@@ -317,7 +317,7 @@ public class CraftingStyleSelectionTests
         Definitions.Where(definition => definition.Skill == SkillType.Gathering).Should().Equal(
             new CraftingStyleDefinition(SkillType.Gathering, PerkType.StripMiningStyle, StatusEffectKey.StripMining),
             new CraftingStyleDefinition(SkillType.Gathering, PerkType.CarefulHandsStyle, StatusEffectKey.CarefulHands));
-        Definitions.Should().Contain(GatheringStyles.Definitions, "the Gathering helper's list is the registered one");
+        Definitions.Should().Contain(GatheringStylesService.Definitions, "the Gathering helper's list is the registered one");
     }
 
     [Test]
@@ -423,7 +423,7 @@ public class CraftingStyleSelectionTests
 
         foreach (var perk in new[] { "StripMiningStyle", "CarefulHandsStyle" })
         {
-            SquashNormalised(Method(gathering, perk)).Should().Contain(".TriggerRefund(RemoveUnowned)", perk);
+            SquashNormalised(Method(gathering, perk)).Should().Contain(".TriggerRefund(player=>RemoveUnowned(player))", perk);
         }
     }
 

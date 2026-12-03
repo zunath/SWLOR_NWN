@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Domain.Crafting.Minigame.Forge;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.Game.Server.Tests.Support;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -94,16 +95,16 @@ public class CraftingStyleStatusEffectTests
         new ProbeEffect(StatusEffectSourceType.Normal, StatusEffectCategory.Buff | StatusEffectCategory.Debuff,
             StatusEffectCleanseType.Purify | StatusEffectCleanseType.TreatmentKit2, (MoveSpeed, -10), (StatType.CircuitLoadBoostPercent, 5)));
 
-    private static IStatusEffect[] RealStyles() => CircuitStyles.All
-        .Select(style => (IStatusEffect)Activator.CreateInstance(StatusEffectKeyAnswers.Resolve(CircuitStyles.StatusEffectKeyOf(style)))!)
-        .Concat(ForgeStyles.All.Select(style => (IStatusEffect)Activator.CreateInstance(StatusEffectKeyAnswers.Resolve(ForgeStyles.StatusEffectKeyOf(style)))!))
+    private static IStatusEffect[] RealStyles() => CircuitStylesService.All
+        .Select(style => (IStatusEffect)Activator.CreateInstance(StatusEffectKeyAnswers.Resolve(CircuitStylesService.StatusEffectKeyOf(style)))!)
+        .Concat(ForgeStylesService.All.Select(style => (IStatusEffect)Activator.CreateInstance(StatusEffectKeyAnswers.Resolve(ForgeStylesService.StatusEffectKeyOf(style)))!))
         .ToArray();
 
     [Test]
     public void EveryCircuitAndForgeStyleIsACraftingStyle_PassiveAndGoneOnLogout_YetStillABuff()
     {
         var styles = RealStyles();
-        styles.Should().HaveCount(CircuitStyles.All.Count + ForgeStyles.All.Count);
+        styles.Should().HaveCount(CircuitStylesService.All.Count + ForgeStylesService.All.Count);
         foreach (var style in styles)
         {
             style.SourceType.Should().Be(StatusEffectSourceType.CraftingStyle, style.Name);

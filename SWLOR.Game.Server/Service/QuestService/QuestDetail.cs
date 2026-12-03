@@ -228,7 +228,8 @@ namespace SWLOR.Game.Server.Service.QuestService
 
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);
-            if (!dbPlayer.Quests.ContainsKey(QuestId))
+            // DM-possessed creatures have no player record.
+            if (dbPlayer == null || !dbPlayer.Quests.ContainsKey(QuestId))
                 return;
 
             // This is a repeatable quest. Mark the completion date to now

@@ -234,7 +234,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 var refiningTier = CraftRankMilestones.GetRefiningTier(Player);
                 if (refiningTier < _ores[resref].RequiredLevel)
                 {
-                    SendMessageToPC(Player, $"Your Gathering rank must be at least {CraftRankMilestones.RequiredRankForTier(_ores[resref].RequiredLevel)} to refine that item.");
+                    SendMessageToPC(Player, $"Your Gathering rank must be at least {CraftRankMilestonesService.RequiredRankForTier(_ores[resref].RequiredLevel)} to refine that item.");
                     return false;
                 }
 

@@ -13,7 +13,7 @@ public sealed class ProspectingSetup
     /// <param name="node">The node as the session begins: its pool, Stability and seams.</param>
     /// <param name="charges">The harvester's charges, which are the budget of the session. At least 1.</param>
     /// <param name="surveyReveals">The seams one Survey reveals. At least 1.</param>
-    /// <param name="yieldTier">The tier of yield the Gathering rank earned, 0 to <see cref="CraftRankMilestones.MaxProspectingYieldTier"/>.</param>
+    /// <param name="yieldTier">The tier of yield the Gathering rank earned, 0 to <see cref="CraftRankMilestonesService.MaxProspectingYieldTier"/>.</param>
     /// <param name="rank">The player's Gathering rank, for display and reports.</param>
     /// <param name="nodeTier">The node's tier, 1 to 5, for display and reports.</param>
     /// <param name="effects">The harvester's perks and style, or null for none.</param>
@@ -31,11 +31,11 @@ public sealed class ProspectingSetup
             throw new ArgumentException("A spent node cannot be worked.", nameof(node));
         if (charges < 1)
             throw new ArgumentOutOfRangeException(nameof(charges), "A session needs at least one charge.");
-        if (surveyReveals < 1 || surveyReveals > CraftRankMilestones.MaxProspectingSurveyReveals)
+        if (surveyReveals < 1 || surveyReveals > CraftRankMilestonesService.MaxProspectingSurveyReveals)
             throw new ArgumentOutOfRangeException(nameof(surveyReveals), "A Survey reveals at least one seam.");
-        if (yieldTier < 0 || yieldTier > CraftRankMilestones.MaxProspectingYieldTier)
+        if (yieldTier < 0 || yieldTier > CraftRankMilestonesService.MaxProspectingYieldTier)
             throw new ArgumentOutOfRangeException(nameof(yieldTier), "The tier of yield is 0 to the most a rank can earn.");
-        if (nodeTier < 1 || nodeTier > CraftRankMilestones.MaxTier)
+        if (nodeTier < 1 || nodeTier > CraftRankMilestonesService.MaxTier)
             throw new ArgumentOutOfRangeException(nameof(nodeTier), "A node's tier is 1 to 5.");
 
         effects ??= ProspectingEffects.None;
@@ -126,9 +126,9 @@ public sealed class ProspectingSetup
             node,
             charges,
             Math.Min(
-                CraftRankMilestones.MaxProspectingSurveyReveals,
-                CraftRankMilestones.ProspectingSurveyRevealsForRank(gatheringRank) + effects.SurveyReveals),
-            CraftRankMilestones.ProspectingYieldTierForRank(gatheringRank),
+                CraftRankMilestonesService.MaxProspectingSurveyReveals,
+                CraftRankMilestonesService.ProspectingSurveyRevealsForRank(gatheringRank) + effects.SurveyReveals),
+            CraftRankMilestonesService.ProspectingYieldTierForRank(gatheringRank),
             gatheringRank,
             nodeTier,
             effects);

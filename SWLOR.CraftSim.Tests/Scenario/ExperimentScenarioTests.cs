@@ -56,7 +56,7 @@ namespace SWLOR.CraftSim.Tests.Scenario
             foreach (var recipe in recipes)
             {
                 var tier = Math.Min(5, recipe.Level / 10 + 1);
-                scenario.Cohort.RankFor(recipe).Should().Be(CraftRankMilestones.RequiredFabricationRankForResearchTier(tier));
+                scenario.Cohort.RankFor(recipe).Should().Be(CraftRankMilestonesService.RequiredFabricationRankForResearchTier(tier));
             }
 
             scenario.Cohort.Bands.Select(band => band.Name).Should().Equal(ExperimentScenario.TierBands.Select(band => band.Name));
@@ -261,7 +261,7 @@ namespace SWLOR.CraftSim.Tests.Scenario
             foreach (var rank in new[] { 10, 20, 30, 40, 50 })
             {
                 var recipeLevel = rank == 50 ? 52 : rank - 1;
-                var concurrent = CraftRankMilestones.MaxConcurrentResearchJobsForRank(rank);
+                var concurrent = CraftRankMilestonesService.MaxConcurrentResearchJobsForRank(rank);
                 for (var researchLevel = 1; researchLevel <= 10; researchLevel++)
                 {
                     // Generous inputs: 6 actions, the 25% cap always reached, a 0 s overhead.

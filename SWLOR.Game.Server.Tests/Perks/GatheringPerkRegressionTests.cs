@@ -99,11 +99,11 @@ public class GatheringPerkRegressionTests
     {
         // Hard Look was a second attempt at (level x 10 + 5 x Perception modifier) percent. The Search board absorbed the level into the
         // number of searches, and Quick Search keeps the second attempt at the level x 10 percent a character with no Perception investment had.
-        var hardLookLevel = CraftRankMilestones.HardLookLevelForRank(gatheringRank);
+        var hardLookLevel = CraftRankMilestonesService.HardLookLevelForRank(gatheringRank);
 
-        hardLookLevel.Should().Be(CraftRankMilestones.TierForRank(gatheringRank));
+        hardLookLevel.Should().Be(CraftRankMilestonesService.TierForRank(gatheringRank));
         ScavengeQuickSearch.SecondAttemptChance(hardLookLevel).Should().Be(expectedChance);
-        CraftRankMilestones.SearchesForRank(gatheringRank).Should().BeGreaterThanOrEqualTo(CraftRankMilestones.SearchesForRank(0));
+        CraftRankMilestonesService.SearchesForRank(gatheringRank).Should().BeGreaterThanOrEqualTo(CraftRankMilestonesService.SearchesForRank(0));
 
         var scavengePoint = ReadSource("Feature", "ScavengePoint.cs");
         var onOpened = ExtractMethod(scavengePoint, "public static void OnOpened()");

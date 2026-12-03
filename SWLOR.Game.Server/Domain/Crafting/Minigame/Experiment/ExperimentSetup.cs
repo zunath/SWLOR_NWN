@@ -60,7 +60,7 @@ public sealed class ExperimentSetup
         Craftsmanship = Math.Max(0, craftsmanship);
         CraftsmanshipTrials = TrialsFromCraftsmanship(Craftsmanship);
         Trials = tuning.Trials + CraftsmanshipTrials;
-        ResearchTier = Math.Clamp(RequiredRank / CraftRankMilestones.RanksPerTier, 1, CraftRankMilestones.MaxResearchTier);
+        ResearchTier = Math.Clamp(RequiredRank / CraftRankMilestonesService.RanksPerTier, 1, CraftRankMilestonesService.MaxResearchTier);
         TierChancePenalty = Math.Max(0, ResearchTier - ExperimentRules.TestChanceCurveStartTier) * ExperimentRules.TestChanceDropPerTier;
         RankChanceBonus = Math.Clamp(Rank - RequiredRank, 0, ExperimentRules.RankChanceBonusMaximum);
         ControlChanceBonus = ControlChance(Control);
@@ -189,11 +189,11 @@ public sealed class ExperimentSetup
         if (recipe == null)
             throw new ArgumentNullException(nameof(recipe));
 
-        var tier = Math.Min(CraftRankMilestones.MaxResearchTier, recipe.Level / CraftRankMilestones.RanksPerTier + 1);
+        var tier = Math.Min(CraftRankMilestonesService.MaxResearchTier, recipe.Level / CraftRankMilestonesService.RanksPerTier + 1);
         return new ExperimentSetup(
             targetLevel,
             fabricationRank,
-            CraftRankMilestones.RequiredFabricationRankForResearchTier(tier),
+            CraftRankMilestonesService.RequiredFabricationRankForResearchTier(tier),
             gearCp,
             extraBonus,
             tuning,

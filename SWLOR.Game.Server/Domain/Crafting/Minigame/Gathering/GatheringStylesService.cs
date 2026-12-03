@@ -6,9 +6,9 @@ using SWLOR.Game.Server.Domain.Crafting.Minigame.Prospecting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Search;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
+using SWLOR.Game.Server.Domain.Crafting.Minigame.Gathering;
 
-namespace SWLOR.Game.Server.Domain.Crafting.Minigame.Gathering;
+namespace SWLOR.Game.Server.Domain.Crafting;
 
 /// <summary>
 /// The gatherer's styles: which they own, which is active and how the Prospecting and Search windows switch between them. A style is a
@@ -16,8 +16,25 @@ namespace SWLOR.Game.Server.Domain.Crafting.Minigame.Gathering;
 /// is not split by activity, so a gatherer can own both styles and picks one in the window. The selection is also kept on the
 /// player record (<see cref="CraftingStyleSelection"/>), which applies the effect again after a death or a login.
 /// </summary>
-public static class GatheringStyles
+public class GatheringStylesService : IGatheringStylesService
 {
+    private readonly ICraftStyleEffectsService _craftStyleEffects;
+    private readonly IPerkService _perk;
+    private readonly IStatusEffectService _statusEffect;
+    private readonly IStatusEffectApplicationService _statusEffectApplication;
+
+    public GatheringStylesService(
+        ICraftStyleEffectsService craftStyleEffects,
+        IPerkService perk,
+        IStatusEffectService statusEffect,
+        IStatusEffectApplicationService statusEffectApplication)
+    {
+        _craftStyleEffects = craftStyleEffects;
+        _perk = perk;
+        _statusEffect = statusEffect;
+        _statusEffectApplication = statusEffectApplication;
+    }
+
     /// <summary>The Gathering rank both styles open at.</summary>
     public const int StyleRank = 20;
 
@@ -99,51 +116,51 @@ public static class GatheringStyles
         _ => StatusEffectKey.Invalid
     };
 
-    private static Type StatusEffectTypeOf(GatheringStyle style) => StatusEffect.GetStatusEffectType(StatusEffectKeyOf(style));
+    private Type StatusEffectTypeOf(GatheringStyle style) => _statusEffect.GetStatusEffectType(StatusEffectKeyOf(style));
 
-    public static bool IsOwned(uint player, GatheringStyle style) =>
-        style != GatheringStyle.None && Perk.GetPerkLevel(player, PerkOf(style)) > 0;
+    public bool IsOwned(uint player, GatheringStyle style) =>
+        style != GatheringStyle.None && _perk.GetPerkLevel(player, PerkOf(style)) > 0;
 
     /// <summary>The styles the player has bought.</summary>
-    public static IReadOnlyList<GatheringStyle> Owned(uint player) => All.Where(style => IsOwned(player, style)).ToList();
+    public IReadOnlyList<GatheringStyle> Owned(uint player) => All.Where(style => IsOwned(player, style)).ToList();
 
     /// <summary>The active style, or <see cref="GatheringStyle.None"/>.</summary>
-    public static GatheringStyle Active(uint player) =>
-        All.FirstOrDefault(style => StatusEffect.HasEffect(StatusEffectTypeOf(style), player));
+    public GatheringStyle Active(uint player) =>
+        All.FirstOrDefault(style => _statusEffect.HasEffect(StatusEffectTypeOf(style), player));
 
     /// <summary>
     /// Makes <paramref name="style"/> the only active style and records it as the gatherer's selection. A style the player does not own,
     /// or <see cref="GatheringStyle.None"/>, clears them all.
     /// </summary>
-    public static void Select(uint player, GatheringStyle style)
+    public void Select(uint player, GatheringStyle style)
     {
         if (!IsOwned(player, style))
             style = GatheringStyle.None;
 
         Remove(player, All.Where(other => other != style));
 
-        if (style != GatheringStyle.None && !StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
-            StatusEffectApplication.ApplyPermanentStatusEffect(StatusEffectTypeOf(style), player, player);
+        if (style != GatheringStyle.None && !_statusEffect.HasEffect(StatusEffectTypeOf(style), player))
+            _statusEffectApplication.ApplyPermanentStatusEffect(StatusEffectTypeOf(style), player, player);
 
-        CraftStyleEffects.Record(player, Skill, PerkOf(style));
+        _craftStyleEffects.Record(player, Skill, PerkOf(style));
     }
 
     /// <summary>Removes an active style the player no longer owns, such as after refunding its perk, and forgets it as their selection.</summary>
-    public static void RemoveUnowned(uint player)
+    public void RemoveUnowned(uint player)
     {
         var unowned = All.Where(style => !IsOwned(player, style)).ToList();
         Remove(player, unowned);
 
         foreach (var style in unowned)
-            CraftStyleEffects.ClearIfSelected(player, Skill, PerkOf(style));
+            _craftStyleEffects.ClearIfSelected(player, Skill, PerkOf(style));
     }
 
-    private static void Remove(uint player, IEnumerable<GatheringStyle> styles)
+    private void Remove(uint player, IEnumerable<GatheringStyle> styles)
     {
         foreach (var style in styles.ToList())
         {
-            if (StatusEffect.HasEffect(StatusEffectTypeOf(style), player))
-                StatusEffect.RemoveStatusEffect(StatusEffectTypeOf(style), player);
+            if (_statusEffect.HasEffect(StatusEffectTypeOf(style), player))
+                _statusEffect.RemoveStatusEffect(StatusEffectTypeOf(style), player);
         }
     }
 }

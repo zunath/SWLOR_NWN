@@ -61,7 +61,7 @@ public static class ForgePerkLines
 
         if (style != ForgeStyle.None && rank >= ForgePerkRules.StyleRank)
         {
-            foreach (var (stat, value) in ForgeStyles.StatsOf(style))
+            foreach (var (stat, value) in ForgeStylesService.StatsOf(style))
                 Add(totals, stat, value);
         }
 

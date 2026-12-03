@@ -31,25 +31,25 @@ public class ResearchPerkRegressionTests
         var recipesViewModel = ReadSource("Feature", "GuiDefinition", "ViewModel", "RecipesViewModel.cs");
         var validateBlueprint = ExtractMethod(recipesViewModel, "private bool ValidateBlueprint(uint item)");
 
-        useResearchTerminal.Should().Contain("if (CraftRankMilestones.GetResearchTier(player) <= 0)");
-        useResearchTerminal.Should().Contain("Fabrication rank {CraftRankMilestones.RequiredFabricationRankForResearchTier(1)} is required to use research terminals.");
+        useResearchTerminal.Should().Contain("if (_craftRankMilestones.GetResearchTier(player) <= 0)");
+        useResearchTerminal.Should().Contain("Fabrication rank {CraftRankMilestonesService.RequiredFabricationRankForResearchTier(1)} is required to use research terminals.");
         useResearchTerminal.Should().NotContain("Perk");
 
         canResearchRecipe.Should().Contain("var tier = recipe.Level / 10 + 1;");
         canResearchRecipe.Should().Contain("if (tier > 5)");
-        canResearchRecipe.Should().Contain("CraftRankMilestones.GetResearchTier(player) >= tier");
+        canResearchRecipe.Should().Contain("_craftRankMilestones.GetResearchTier(player) >= tier");
 
         buildJob.Should().Contain("var researchTier = recipe.Level / 10 + 1;");
         buildJob.Should().Contain("if (researchTier > 5)");
         buildJob.Should().Contain("RequiredResearchTier = researchTier");
         validateJob.Should().Contain("CraftRankMilestones.GetResearchTier(Player) < researchJob.RequiredResearchTier");
-        validateJob.Should().Contain("CraftRankMilestones.RequiredFabricationRankForResearchTier(researchJob.RequiredResearchTier)");
+        validateJob.Should().Contain("CraftRankMilestonesService.RequiredFabricationRankForResearchTier(researchJob.RequiredResearchTier)");
         validateJob.Should().Contain("researchJob.CurrentLevel >= CraftService.MaxResearchLevel");
 
         validateBlueprint.Should().Contain("var requiredTier = recipe.Level / 10 + 1;");
         validateBlueprint.Should().Contain("if (requiredTier > 5)");
         validateBlueprint.Should().Contain("if (researchTier < requiredTier)");
-        validateBlueprint.Should().Contain("CraftRankMilestones.RequiredFabricationRankForResearchTier(requiredTier)");
+        validateBlueprint.Should().Contain("CraftRankMilestonesService.RequiredFabricationRankForResearchTier(requiredTier)");
         validateBlueprint.Should().Contain("blueprint.Level >= CraftService.MaxResearchLevel");
     }
 

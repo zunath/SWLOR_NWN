@@ -189,6 +189,6 @@ namespace SWLOR.CraftSim.Progression
         /// <summary>The components one craft at a recipe level commits, averaged over the level's recipes.</summary>
         public LevelDemand Demand(SkillType skill, int level, ProgressionAssumptions assumptions) =>
             LevelDemand.Build(Recipes.ForNewCrafter(skill).Where(r => r.Level == level).ToList(), Supply,
-                assumptions with { GatheringTier = SWLOR.Game.Server.Domain.Crafting.CraftRankMilestones.TierForRank(level) });
+                assumptions with { GatheringTier = SWLOR.Game.Server.Domain.Crafting.CraftRankMilestonesService.TierForRank(level) });
     }
 }

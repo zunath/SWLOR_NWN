@@ -48,7 +48,7 @@ namespace SWLOR.CraftSim.Progression
     /// Plays a new gatherer from rank 0 to rank 50 with expected values, using today's harvest, refining and scavenging rules. Harvesting
     /// pays <c>GetDeltaXP</c> of the vein's level minus the rank for every item gathered, so a vein two tiers down pays nothing; refining pays the
     /// ore's XP per raw unit at every rank (the game scales it down once the rank passes the ore's level); a scavenge site pays by its level. The harvester, refinery and scavenge tiers are the
-    /// Gathering rank's tier (<see cref="CraftRankMilestones.TierForRank"/>).
+    /// Gathering rank's tier (<see cref="CraftRankMilestonesService.TierForRank"/>).
     /// </summary>
     public static class GatheringProgression
     {
@@ -68,7 +68,7 @@ namespace SWLOR.CraftSim.Progression
                 if (xpPerSecond <= 0)
                     throw new InvalidOperationException($"Gathering rank {rank} earns no XP with {strategy}, so the climb never ends.");
 
-                steps.Add(new GatheringStep(rank, CraftRankMilestones.TierForRank(rank), activity, xpPerSecond, SkillXPChart.GetRequiredXP(rank)));
+                steps.Add(new GatheringStep(rank, CraftRankMilestonesService.TierForRank(rank), activity, xpPerSecond, SkillXPChart.GetRequiredXP(rank)));
             }
 
             return new GatheringPath(strategy, steps);
@@ -77,7 +77,7 @@ namespace SWLOR.CraftSim.Progression
         /// <summary>The ground vein that pays the most XP per second at a rank, refining its raw ore.</summary>
         private static (string Activity, double XpPerSecond) BestVein(int rank, ComponentSupply supply, ProgressionAssumptions assumptions)
         {
-            var tier = CraftRankMilestones.TierForRank(rank);
+            var tier = CraftRankMilestonesService.TierForRank(rank);
             var itemsPerUse = HarvestModel.ExpectedItemsPerHarvest(assumptions.MightModifier);
             var best = (Activity: "no vein", XpPerSecond: 0.0);
 
@@ -103,7 +103,7 @@ namespace SWLOR.CraftSim.Progression
         /// <summary>The scavenge site level that pays the most XP per second at a rank.</summary>
         private static (string Activity, double XpPerSecond) BestSite(int rank, ProgressionAssumptions assumptions)
         {
-            var tier = CraftRankMilestones.TierForRank(rank);
+            var tier = CraftRankMilestonesService.TierForRank(rank);
             var best = (Activity: "no site", XpPerSecond: 0.0);
             for (var level = ScavengeModel.FirstSiteLevel; level <= Math.Min(tier, ScavengeModel.LastSiteLevel); level++)
             {

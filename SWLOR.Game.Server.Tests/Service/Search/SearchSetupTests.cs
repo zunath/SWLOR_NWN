@@ -22,10 +22,10 @@ public class SearchSetupTests
     {
         var setup = SearchSetup.ForRank(rank, 3);
 
-        setup.Searches.Should().Be(CraftRankMilestones.SearchesForRank(rank));
-        setup.PromisingSpots.Should().Be(CraftRankMilestones.PromisingSpotsForRank(rank));
+        setup.Searches.Should().Be(CraftRankMilestonesService.SearchesForRank(rank));
+        setup.PromisingSpots.Should().Be(CraftRankMilestonesService.PromisingSpotsForRank(rank));
         setup.OrdinaryChance.Should().Be(SearchRules.OrdinaryChance);
-        setup.PromisingChance.Should().Be(CraftRankMilestones.PromisingChanceForRank(rank));
+        setup.PromisingChance.Should().Be(CraftRankMilestonesService.PromisingChanceForRank(rank));
         setup.DigRiskBase.Should().Be(SearchRules.DigRiskBase);
         setup.DigFindChance.Should().Be(SearchRules.DigFindChance);
         setup.Rank.Should().Be(rank);
@@ -58,13 +58,13 @@ public class SearchSetupTests
     public void TheRankImprovesTheBoardThroughThePromisingChance_StepByStepAtTheRanksHardLookSteppedAt()
     {
         foreach (var rank in new[] { 0, 9, 10, 29, 30, 49, 50 })
-            CraftRankMilestones.HardLookLevelForRank(rank).Should().Be(CraftRankMilestones.TierForRank(rank));
+            CraftRankMilestonesService.HardLookLevelForRank(rank).Should().Be(CraftRankMilestonesService.TierForRank(rank));
 
-        CraftRankMilestones.SearchSchedule().Select(step => step.Rank).Should().Equal(new[] { 0, 10, 20, 30, 40 }, "the promising chance steps at the ranks Hard Look did");
-        CraftRankMilestones.SearchSchedule().Select(step => step.PromisingChance).Should().BeInAscendingOrder().And.OnlyHaveUniqueItems("every tier is a better board");
-        CraftRankMilestones.PromisingChanceForRank(0).Should().Be(29);
-        CraftRankMilestones.PromisingChanceForRank(50).Should().Be(43);
-        CraftRankMilestones.PromisingChanceForRank(9).Should().Be(CraftRankMilestones.PromisingChanceForRank(0), "it steps at the tier, not between");
+        CraftRankMilestonesService.SearchSchedule().Select(step => step.Rank).Should().Equal(new[] { 0, 10, 20, 30, 40 }, "the promising chance steps at the ranks Hard Look did");
+        CraftRankMilestonesService.SearchSchedule().Select(step => step.PromisingChance).Should().BeInAscendingOrder().And.OnlyHaveUniqueItems("every tier is a better board");
+        CraftRankMilestonesService.PromisingChanceForRank(0).Should().Be(29);
+        CraftRankMilestonesService.PromisingChanceForRank(50).Should().Be(43);
+        CraftRankMilestonesService.PromisingChanceForRank(9).Should().Be(CraftRankMilestonesService.PromisingChanceForRank(0), "it steps at the tier, not between");
     }
 
     [Test]
@@ -84,7 +84,7 @@ public class SearchSetupTests
         var ruinous = SearchSetup.ForRank(20, 2, new SearchEffects(SearchChanceDelta: -500));
 
         careful.OrdinaryChance.Should().Be(SearchRules.OrdinaryChance - 5);
-        careful.PromisingChance.Should().Be(CraftRankMilestones.PromisingChanceForRank(20) - 5);
+        careful.PromisingChance.Should().Be(CraftRankMilestonesService.PromisingChanceForRank(20) - 5);
         absurd.PromisingChance.Should().Be(SearchRules.MaximumChance);
         ruinous.OrdinaryChance.Should().Be(SearchRules.MinimumChance);
     }

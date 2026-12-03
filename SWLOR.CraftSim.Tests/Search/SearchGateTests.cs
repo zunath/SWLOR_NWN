@@ -93,7 +93,7 @@ namespace SWLOR.CraftSim.Tests.Search
         }
 
         private static double ScavengeQuickRolls(int rank) =>
-            Game.Server.Domain.Crafting.ScavengeQuickSearch.ExpectedRolls(CraftRankMilestones.HardLookLevelForRank(rank));
+            Game.Server.Domain.Crafting.ScavengeQuickSearch.ExpectedRolls(CraftRankMilestonesService.HardLookLevelForRank(rank));
 
         [Test]
         public void TheLengthGatePasses_EveryBoardIsAsLongAsTheScavengerHasSearches()

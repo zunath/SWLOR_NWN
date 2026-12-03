@@ -58,9 +58,9 @@ public static class GatheringPerkLines
                 Add(totals, bonus.Stat, bonus.Calculate(0));
         }
 
-        if (style != GatheringStyle.None && rank >= GatheringStyles.StyleRank)
+        if (style != GatheringStyle.None && rank >= GatheringStylesService.StyleRank)
         {
-            foreach (var (stat, value) in GatheringStyles.StatsOf(style))
+            foreach (var (stat, value) in GatheringStylesService.StatsOf(style))
                 Add(totals, stat, value);
         }
 

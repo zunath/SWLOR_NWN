@@ -15,10 +15,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
     public class DroidAssemblyStatsService
     {
         private IItemService Item { get; }
+        private ICraftRankMilestonesService CraftRankMilestones { get; }
 
-        public DroidAssemblyStatsService(IItemService item)
+        public DroidAssemblyStatsService(IItemService item, ICraftRankMilestonesService craftRankMilestones)
         {
             Item = item;
+            CraftRankMilestones = craftRankMilestones;
         }
 
         public static void ShowError(IDroidAssemblyHost host, string text)
@@ -116,7 +118,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
 
                     if (assemblyTier < part.Tier)
                     {
-                        ShowError(host, $"Engineering rank too low for a tier {part.Tier} CPU. (Required: {CraftRankMilestones.RequiredRankForTier(part.Tier)})");
+                        ShowError(host, $"Engineering rank too low for a tier {part.Tier} CPU. (Required: {CraftRankMilestonesService.RequiredRankForTier(part.Tier)})");
                         return;
                     }
 

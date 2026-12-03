@@ -492,9 +492,9 @@ namespace SWLOR.CraftSim.Scenario.Experiment
             (double Unperked, double Perked, double Cap) peak = (0, 0, 0);
             foreach (var rank in new[] { 10, 20, 30, 40, 50 })
             {
-                var tier = CraftRankMilestones.ResearchTierForRank(rank);
+                var tier = CraftRankMilestonesService.ResearchTierForRank(rank);
                 var recipeLevel = rank == 50 ? 52 : rank - 1;
-                var concurrent = CraftRankMilestones.MaxConcurrentResearchJobsForRank(rank);
+                var concurrent = CraftRankMilestonesService.MaxConcurrentResearchJobsForRank(rank);
                 var rates = builds.Select(build => XpRow(options, middle, build, rank, tier, recipeLevel, concurrent, cut: null).XpPerHour).ToList();
                 var fewestTrials = builds.Min(build => build.TuningAt(rank).Trials);
                 var atCap = XpRow(options, middle, ResearcherBuild.Unperked, rank, tier, recipeLevel, concurrent, ExperimentRules.TimeCutCapPercent, fewestTrials).XpPerHour;

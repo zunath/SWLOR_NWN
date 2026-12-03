@@ -9,7 +9,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
     /// Quick Search: the choice the board offers besides playing it. It resolves the
     /// site by the rules scavenging had before the board, with no Dig Deeper, paying today's XP and taking as long as today's attempts.
     /// One attempt, plus a second at <c>Hard Look level x 10</c> percent (the level Gathering rank grants,
-    /// <see cref="CraftRankMilestones.HardLookLevelForRank"/>); each attempt succeeds on a d20 against a DC of 6, rising by a d3 after each
+    /// <see cref="CraftRankMilestonesService.HardLookLevelForRank"/>); each attempt succeeds on a d20 against a DC of 6, rising by a d3 after each
     /// attempt. It pays the XP for the site against the Gathering rank for a success and a quarter of it for a failure.
     /// <para>
     /// The old search added the character's Perception modifier to the d20 and to the second attempt. Scavenging no longer reads

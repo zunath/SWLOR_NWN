@@ -56,13 +56,13 @@ namespace SWLOR.CraftSim.Search
 
         public IReadOnlyList<XpRateCase> Cases(GateContext context) =>
             _options.SiteLevels
-                .Select(level => new XpRateCase($"Site level {level}", $"rank {RankOf(level)}, Hard Look level {CraftRankMilestones.HardLookLevelForRank(RankOf(level))}"))
+                .Select(level => new XpRateCase($"Site level {level}", $"rank {RankOf(level)}, Hard Look level {CraftRankMilestonesService.HardLookLevelForRank(RankOf(level))}"))
                 .ToList();
 
         public XpLoopSample PlayLegacy(XpRateCase xpCase, GateContext context)
         {
             var (level, rank) = Parse(xpCase);
-            var tier = CraftRankMilestones.HardLookLevelForRank(rank);
+            var tier = CraftRankMilestonesService.HardLookLevelForRank(rank);
             ServerXp.ForDelta(0);
             var xp = ScavengeModel.ExpectedXpPerSite(level, rank, tier, ScavengeQuickSearch.ReferencePerceptionModifier);
             // The old code played one animation for the visit, whatever its attempts, so a site is one action.

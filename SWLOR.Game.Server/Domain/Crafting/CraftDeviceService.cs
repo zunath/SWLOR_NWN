@@ -21,14 +21,16 @@ namespace SWLOR.Game.Server.Domain.Crafting
         private readonly IPropertyIdLookup _property;
         private readonly ICraftResearchExperimentService _craftResearchExperiment;
         private readonly ICraftStyleEffectsService _craftStyleEffects;
+        private readonly ICraftRankMilestonesService _craftRankMilestones;
 
-        public CraftDeviceService(IDBService db, IGuiService gui, IPropertyIdLookup property, ICraftResearchExperimentService craftResearchExperiment, ICraftStyleEffectsService craftStyleEffects)
+        public CraftDeviceService(IDBService db, IGuiService gui, IPropertyIdLookup property, ICraftResearchExperimentService craftResearchExperiment, ICraftStyleEffectsService craftStyleEffects, ICraftRankMilestonesService craftRankMilestones)
         {
             _db = db;
             _gui = gui;
             _property = property;
             _craftResearchExperiment = craftResearchExperiment;
             _craftStyleEffects = craftStyleEffects;
+            _craftRankMilestones = craftRankMilestones;
         }
 
         /// <summary>
@@ -56,9 +58,9 @@ namespace SWLOR.Game.Server.Domain.Crafting
             var playerId = GetObjectUUID(player);
             var terminal = OBJECT_SELF;
 
-            if (CraftRankMilestones.GetResearchTier(player) <= 0)
+            if (_craftRankMilestones.GetResearchTier(player) <= 0)
             {
-                SendMessageToPC(player, $"Fabrication rank {CraftRankMilestones.RequiredFabricationRankForResearchTier(1)} is required to use research terminals.");
+                SendMessageToPC(player, $"Fabrication rank {CraftRankMilestonesService.RequiredFabricationRankForResearchTier(1)} is required to use research terminals.");
                 return;
             }
 

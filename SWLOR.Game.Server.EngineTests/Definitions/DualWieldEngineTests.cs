@@ -146,7 +146,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     if (nativeChanged) { ctx.Log($"{Environment.TickCount64 - started}ms {state}"); previous = state; }
                     // Include native pose changes, not just our forced updates: the engine
                     // returning to ready must not cancel/restart the current visible hand.
-                    if (WeaponAttackAnimation.NeedsAnimationUpdate(native, 0xfffffffe) || nativeChanged && packets.Count > 0)
+                    if (CombatSwingAnimation.NeedsAnimationUpdate(native, 0xfffffffe) || nativeChanged && packets.Count > 0)
                     {
                         var packet = ReadAnimationPacket(native);
                         if ((packet.Updates & 4) != 0)
@@ -298,7 +298,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 }
                 var first = ResolveCycle(attacker, target, 2);
                 native.SetAnimation(9);
-                WeaponAttackAnimation.Capture(native, first, 5900);
+                CombatSwingAnimation.Capture(native, first, 5900);
                 ctx.AssertEqual((ushort)1000, ReadAnimationPacket(native).Duration, "The opening hand has a full animation duration");
             });
             // Deliberately miss the nominal frame boundary. A late observer still receives
@@ -395,8 +395,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 // The engine's complete update-difference pass requires a logged-in
                 // network client. Exercise our refresh predicate and the real packet
                 // writer here, without invoking unrelated native client/session checks.
-                WeaponAttackAnimation.Capture(native, first, 5900);
-                ctx.Assert(WeaponAttackAnimation.NeedsAnimationUpdate(native, 0xfffffffe),
+                CombatSwingAnimation.Capture(native, first, 5900);
+                ctx.Assert(CombatSwingAnimation.NeedsAnimationUpdate(native, 0xfffffffe),
                     "An unchanged attack pose still gets a fresh burst");
                 var packet = ReadAnimationPacket(native);
                 ctx.AssertEqual((byte)1, packet.Count, "The real write hook serializes one visual swing");
@@ -404,17 +404,17 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert((packet.Updates & 0x1000000) != 0, "Swing replacements accompany the attack packet");
                 ctx.AssertEqual(0u, ReadAnimationPacket(native, 0).Updates,
                     "Unrelated updates do not prematurely reset the current swing's replacements");
-                ctx.Assert(!WeaponAttackAnimation.NeedsAnimationUpdate(native, 0xfffffffe),
+                ctx.Assert(!CombatSwingAnimation.NeedsAnimationUpdate(native, 0xfffffffe),
                     "A frame already sent is not restarted on every network tick");
-                ctx.Assert(WeaponAttackAnimation.NeedsAnimationUpdate(native, 0xfffffffd),
+                ctx.Assert(CombatSwingAnimation.NeedsAnimationUpdate(native, 0xfffffffd),
                     "Another observer still receives its own first frame");
-                WeaponAttackAnimation.Capture(native, first, 5900);
-                ctx.Assert(WeaponAttackAnimation.NeedsAnimationUpdate(native, 0xfffffffe),
+                CombatSwingAnimation.Capture(native, first, 5900);
+                ctx.Assert(CombatSwingAnimation.NeedsAnimationUpdate(native, 0xfffffffe),
                     "The next cycle sends a fresh burst even with the same target and pose");
                 native.SetAnimation(1);
                 // SetAnimation may translate Ready to Pause for this NPC's ambient state.
                 ctx.Assert(native.m_nAnimation != 9, "The native action left its attack pose");
-                ctx.Assert(!WeaponAttackAnimation.NeedsAnimationUpdate(native, 0xfffffffe),
+                ctx.Assert(!CombatSwingAnimation.NeedsAnimationUpdate(native, 0xfffffffe),
                     "Interrupted playback does not request another attack update");
                 var interrupted = ReadAnimationPacket(native);
                 ctx.AssertEqual((ushort)native.m_nAnimation, interrupted.Animation,

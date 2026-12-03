@@ -2,6 +2,7 @@ using System.Linq;
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Native;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -19,7 +20,7 @@ public class WeaponAttackAnimationTests
         var rolls = Rolls(count);
         var visual = WeaponAttackAnimation.SelectVisualRolls(rolls);
         visual.Select(roll => roll.Weapon).Should().Equal(1, 2);
-        WeaponAttackAnimation.CalculateSwingDuration(5900, visual.Length).Should().Be(1000);
+        CombatSwingAnimationService.CalculateSwingDuration(5900, visual.Length).Should().Be(1000);
         visual.Should().OnlyContain(roll => rolls.Contains(roll));
         rolls.Length.Should().Be(count, "all actual damage rolls remain intact");
     }
@@ -32,7 +33,7 @@ public class WeaponAttackAnimationTests
         var rolls = Rolls(6);
         var visual = WeaponAttackAnimation.SelectVisualRolls(rolls);
         visual.Select(roll => roll.Weapon).Should().Equal(1, 2);
-        var duration = WeaponAttackAnimation.CalculateSwingDuration(delay, visual.Length);
+        var duration = CombatSwingAnimationService.CalculateSwingDuration(delay, visual.Length);
         duration.Should().BeInRange(775, 1000);
         (visual.Length * (duration + WeaponAttackAnimation.TransitionDuration)).Should().BeLessThanOrEqualTo(delay);
     }

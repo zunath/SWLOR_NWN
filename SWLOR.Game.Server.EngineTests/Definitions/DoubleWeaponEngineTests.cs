@@ -123,7 +123,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                                 "Both ends now refer to the replacement item");
                             ctx.AssertEqual(attackIndex, native.m_pcCombatRound.m_nCurrentAttack,
                                 "Equipment replacement does not advance the pending attack index");
-                            ctx.Assert(WeaponAttackAnimation.HasQueuedAttack(native, target) && WeaponAttackAnimation.IsPlaying(native),
+                            ctx.Assert(WeaponAttackAnimation.HasQueuedAttack(native, target) && CombatSwingAnimation.IsPlaying(native),
                                 "The queued attack and animation remain active while equipment identity changes");
                         }
                         else

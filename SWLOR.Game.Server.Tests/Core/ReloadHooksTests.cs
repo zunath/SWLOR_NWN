@@ -37,7 +37,7 @@ public class ReloadHooksTests
             "FishingService.QuiesceForReload",
             "StealthService.QuiesceForReload",
             "TrapsService.ClearTrapsForReload",
-            "PairedRangedPresentation.ReleaseAllForReload",
+            "CombatPairedRangedPresentationService.ReleaseAllForReload",
             "DeviceAbilityEffects.EndFieldEngineerPulsesForReload",
         });
     }

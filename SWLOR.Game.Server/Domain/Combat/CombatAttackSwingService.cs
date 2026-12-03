@@ -18,15 +18,18 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectCombatEventService _statusEffectCombatEvent;
         private readonly ICombatAttackTimingService _attackTiming;
         private readonly ICombatOffHandCycleService _offHandCycle;
+        private readonly ICombatSwingAnimationService _swingAnimation;
 
         public CombatAttackSwingService(
             IStatusEffectCombatEventService statusEffectCombatEvent,
             ICombatAttackTimingService attackTiming,
-            ICombatOffHandCycleService offHandCycle)
+            ICombatOffHandCycleService offHandCycle,
+            ICombatSwingAnimationService swingAnimation)
         {
             _statusEffectCombatEvent = statusEffectCombatEvent;
             _attackTiming = attackTiming;
             _offHandCycle = offHandCycle;
+            _swingAnimation = swingAnimation;
         }
 
         public AttackSwing CalculateAttackSwing(CNWSCreature pCreature, uint oidAttackTarget,
@@ -163,7 +166,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 {
                     var firstAttack = pCreature.m_pcCombatRound.m_nCurrentAttack;
                     pCreature.ResolveAttack(oidTarget, nAttacks, nTimeAnimation);
-                    WeaponAttackAnimation.Capture(pCreature, firstAttack,
+                    _swingAnimation.Capture(pCreature, firstAttack,
                         CombatRules.CalculateAttackSwingDelay(effectiveAttackDelay));
                 }
                 finally

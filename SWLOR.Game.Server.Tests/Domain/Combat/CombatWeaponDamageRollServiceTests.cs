@@ -29,10 +29,11 @@ public class CombatWeaponDamageRollServiceTests
     [
         (typeof(ICombatWeaponDamageRollService), typeof(CombatWeaponDamageRollService), [
             typeof(IWeaponAttackEligibilityService), typeof(ISkillService), typeof(ICombatForceConversionStanceService),
-            typeof(ICombatRatingService), typeof(ICombatPointService), typeof(ICombatWeaponDamageTargetService)]),
+            typeof(ICombatRatingService), typeof(ICombatPointService), typeof(ICombatWeaponDamageTargetService),
+            typeof(ICombatWeaponDamageStatsService), typeof(ICombatWeaponHitEffectsService)]),
         (typeof(ICombatWeaponDamageTargetService), typeof(CombatWeaponDamageTargetService), [
             typeof(ICombatAutoAttackEffectsService), typeof(IStatService), typeof(IStatusEffectCombatEventService),
-            typeof(ICombatDamageReflectionService), typeof(ICombatDamageRollService)]),
+            typeof(ICombatDamageReflectionService), typeof(ICombatDamageRollService), typeof(ICombatCreatureWeaponDamageService)]),
         (typeof(ICombatForceConversionStanceService), typeof(CombatForceConversionStanceService), [typeof(IStatService)])
     ];
 
@@ -172,19 +173,19 @@ public class CombatWeaponDamageRollServiceTests
             "GetFallbackAttackWeapon",
             "_weaponAttackEligibility.IsAllowed",
             "LogAttackInfo",
-            "DamageRollWeapon.ExtractWeaponDamageProfile",
+            "_weaponDamageStats.ExtractWeaponDamageProfile",
             "_skill.GetWeaponSkill",
             "_forceConversion.ApplyForceConversionStance",
             "_rating.GetStatValueNative",
             "LogDamageCalculation",
-            "DamageRollWeapon.ApplyCombatModeBonus",
-            "DamageRollWeapon.ApplyMightModifierDamageBonus",
+            "_weaponDamageStats.ApplyCombatModeBonus",
+            "_weaponDamageStats.ApplyMightModifierDamageBonus",
             "_rating.GetAttackNative",
             "IsLandedAttackOnDamageableTarget",
             "_point.CaptureNativeWeaponAttackPoint",
             "_damageTarget.ProcessDamage",
-            "DamageRollHitEffects.CompleteShot",
-            "DamageRollHitEffects.ApplyLandedHitEffects");
+            "_weaponHitEffects.CompleteShot",
+            "_weaponHitEffects.ApplyLandedHitEffects");
         roll.ToString().Should().NotContain("GameServices");
     }
 
@@ -208,7 +209,7 @@ public class CombatWeaponDamageRollServiceTests
         var target = tree.DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Single(method => method.Identifier.ValueText == "CalculateTargetSpecificDamage");
         target.DescendantNodes().OfType<InvocationExpressionSyntax>().Select(call => call.Expression.ToString()).Should().Equal(
-            "CNWSObject.FromPointer", "DamageRollCreature.CalculateCreatureDamage", "CNWSPlaceable.FromPointer",
+            "CNWSObject.FromPointer", "_creatureWeaponDamage.CalculateCreatureDamage", "CNWSPlaceable.FromPointer",
             "_damageRoll.CalculateDamage", "CNWSDoor.FromPointer", "_damageRoll.CalculateDamage");
     }
 

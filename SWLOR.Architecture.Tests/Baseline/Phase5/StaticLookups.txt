@@ -247,7 +247,7 @@ SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCastCancellationEngineTests.
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCompanionArrivalEngineTests.cs | 56
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCrossSkillEngineTests.cs | 93
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolEngineTests.cs | 84
-SWLOR.Game.Server.EngineTests/Definitions/TwinPistolEquipmentEngineTests.cs | 38
+SWLOR.Game.Server.EngineTests/Definitions/TwinPistolEquipmentEngineTests.cs | 39
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolEquipmentRecoveryEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolFatalSaveEngineTests.cs | 40
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolFocusedBurstEngineTests.cs | 63
@@ -1069,10 +1069,6 @@ SWLOR.Game.Server/Feature/TwinPistolPairLifecycle.cs | 26
 SWLOR.Game.Server/Feature/UnarmedMastery.cs | 5
 SWLOR.Game.Server/Feature/UnarmedTechniqueProfile.cs | 2
 SWLOR.Game.Server/Feature/UsePerkFeat.cs | 174
-SWLOR.Game.Server/Native/DamageRollCreature.cs | 24
-SWLOR.Game.Server/Native/DamageRollHitEffects.cs | 11
-SWLOR.Game.Server/Native/DamageRollMitigation.cs | 6
-SWLOR.Game.Server/Native/DamageRollWeapon.cs | 6
 SWLOR.Game.Server/Native/PairedRangedPresentation.cs | 5
 SWLOR.Game.Server/Native/WeaponAttackCycle.cs | 2
 SWLOR.Toolset.Tests/FishingAnimationTests.cs | 2

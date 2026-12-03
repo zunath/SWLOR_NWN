@@ -457,6 +457,11 @@ public static class WeaponRotationBalanceEngineTests
             }
             ctx.Assert(_attributedDamage > 0 && _ordinaryHits > 0 && casts.Values.Sum() > 0, "Real ordinary attacks and paid ability activations produced measurable results");
             ctx.Assert(casts[capstone] > 0, "The purchased capstone actually entered the paid rotation");
+            if (withPistol)
+            {
+                ctx.Assert(pistolFeats.Any(feat => casts[feat] > 0), "The combined build actually used a Pistol attack");
+                ctx.Assert(coreFeats.Except(pistolFeats).Any(feat => casts[feat] > 0), "The combined build actually used a Twin Pistol attack");
+            }
             ctx.AssertEqual(inputSeconds / 6, naturalTicks, "All controlled six-second production heartbeat budgets ran");
             ctx.AssertEqual(_attributedDamage, startingHP - GetCurrentHitPoints(target), "No bystander damage or target healing contaminated the observation");
             await ctx.ExecuteInCreatureContextAsync(actor, () => ClearAllActions());
@@ -478,7 +483,8 @@ public static class WeaponRotationBalanceEngineTests
                     activatedDamage = _activatedResolvedDamage, tailDamageAfterStop = _attributedDamage - deliveredAtStop,
                     drainSeconds = drain.Elapsed.TotalSeconds, activatedDamageByAbility = new Dictionary<string, int>(ActivatedDamageByAbility) },
                 method = (opening ? "Representative capstone-first 12-second opening: request capstone at zero seconds, core feats at two/three/four, with zero initial Cadence. " : string.Empty) +
-                    "Real native player inputs against a stationary 30000-HP NPC, defense 94/evasion 134, verified flat corridor and equal 69-SP builds. " +
+                    "Real native player inputs against a stationary 30000-HP NPC, defense 94/evasion 134, verified flat corridor and " +
+                    (withPistol ? $"a {price}-SP build: an equal-investment 69-SP Twin line plus the full Pistol line. " : "equal 69-SP builds. ") +
                     "Timed windows are actual delivered HP; ordinary/activated fields are resolved damage and may include projectiles in flight. " +
                     "Final attribution includes an 8-second post-stop drain and must reconcile exactly. No timed teleports, forced hits, incoming pressure, NPC healing, or stamina refill. " +
                     "High Noon remains eligible while target HP stays above 70%; this does not measure PvP or survival."

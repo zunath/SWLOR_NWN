@@ -71,8 +71,20 @@ public sealed class HotReloadPublisherTests
                 await Task.Delay(Poll);
             }
 
-            // What the server was signalled to load is the candidate the tool published.
-            await handler.HandleAsync(CancellationToken.None);
+            // What the server was signalled to load is the candidate the tool published. A call that throws (the signal
+            // still held by the writer or a scanner) is made again on the next poll, as the watcher does.
+            while (true)
+            {
+                try
+                {
+                    await handler.HandleAsync(CancellationToken.None);
+                    return;
+                }
+                catch (IOException) when (DateTime.UtcNow < deadline)
+                {
+                    await Task.Delay(Poll);
+                }
+            }
         });
 
     private static ReloadAttempt Attempt(ReloadOutcome outcome, string detail, long? active, TimeSpan? pause) =>

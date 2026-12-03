@@ -163,7 +163,7 @@ public static class TwinPistolPvpBalanceEngineTests
         double? playerSeconds = null)
     {
         var health = 0;
-        RangedWeaponAttackContext.Roll captured = null;
+        WeaponRollShot captured = null;
         await ctx.ExecuteInCreatureContextAsync(actor, () =>
         {
             ResetShot(ctx, actor, target);
@@ -171,7 +171,7 @@ public static class TwinPistolPvpBalanceEngineTests
             health = GetCurrentHitPoints(target);
             ctx.SeedRandom(1);
             LaunchCompanion(ctx, actor, target, companion);
-            var shot = RangedWeaponAttackContext.GetRoll(actor, target, 0);
+            var shot = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
             ctx.Assert(shot is { Ordinary: true, Completed: true } && shot.Damage > 0,
                 "The production resolver captured a positive ordinary companion payload");
             captured = shot;
@@ -263,7 +263,7 @@ public static class TwinPistolPvpBalanceEngineTests
             var (main, companion) = await PrepareAttacker(ctx, player);
             var raw = 0;
             var health = 0;
-            RangedWeaponAttackContext.Roll shot = null;
+            WeaponRollShot shot = null;
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 SuppressAi(target);
@@ -294,7 +294,7 @@ public static class TwinPistolPvpBalanceEngineTests
                 health = GetCurrentHitPoints(target);
                 ctx.SeedRandom(1);
                 LaunchCompanion(ctx, actor, target, companion);
-                shot = RangedWeaponAttackContext.GetRoll(actor, target, 0);
+                shot = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
                 raw = shot.Damage;
                 ctx.Assert(raw > 0, "The native companion produces a positive pre-incoming payload");
                 ctx.AssertEqual(health, GetCurrentHitPoints(target), "The pending neutral payload removes no HP at launch");
@@ -376,16 +376,16 @@ public static class TwinPistolPvpBalanceEngineTests
                         $"{string.Join(", ", OtherProtectorDamage)}.");
             if (channel == "redirect") ctx.Assert(StatusEffect.GetStatusEffect<ForceIntercept1StatusEffect>(target) != null,
                 "The discarded hit leaves the real one-use redirect available");
-            RangedWeaponAttackContext.Roll arriving = null;
+            WeaponRollShot arriving = null;
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 ObjectPlugin.AddToArea(target, GetAreaFromLocation(origin), GetPositionFromLocation(origin));
                 ctx.AssertEqual(GetArea(actor), GetArea(target), "The same protected target returns for an actual valid hit");
                 ClearAllActions();
-                RangedWeaponAttackContext.Clear(actor);
+                GameServices.CombatAttackWeapon.Clear(actor);
                 ctx.SeedRandom(1);
                 LaunchCompanion(ctx, actor, target, companion);
-                arriving = RangedWeaponAttackContext.GetRoll(actor, target, 0);
+                arriving = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
                 ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(target), "Even the valid retry leaves protection untouched until arrival");
             });
             await ctx.DelaySecondsAsync(.6f);
@@ -409,7 +409,7 @@ public static class TwinPistolPvpBalanceEngineTests
                 var before = GetCurrentHitPoints(target);
                 await ctx.ExecuteInCreatureContextAsync(actor, () =>
                 {
-                    RangedWeaponAttackContext.Clear(actor);
+                    GameServices.CombatAttackWeapon.Clear(actor);
                     ctx.SeedRandom(1);
                     LaunchCompanion(ctx, actor, target, companion);
                 });
@@ -454,7 +454,7 @@ public static class TwinPistolPvpBalanceEngineTests
             ctx.AssertEqual(4, native.m_pcCombatRound.GetAttack(0).m_nAttackResult, "The actual native main hand misses");
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(true);
             LaunchCompanion(ctx, actor, target, companion);
-            var shot = RangedWeaponAttackContext.GetRoll(actor, target, 0);
+            var shot = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
             ctx.Assert(shot is { Ordinary: false, Completed: true, Damage: 0 },
                 "The landed companion reserves Headshot and suppresses ordinary damage");
         });
@@ -552,7 +552,7 @@ public static class TwinPistolPvpBalanceEngineTests
     {
         ClearAllActions();
         CombatOffHandCycle.Cancel(actor);
-        RangedWeaponAttackContext.Clear(actor);
+        GameServices.CombatAttackWeapon.Clear(actor);
         PairedRangedTraits.ClearActor(actor);
         GameServices.CombatAttackTiming.ClearAttackSwingDebt(actor);
         ObjectPlugin.SetCurrentHitPoints(target, GetMaxHitPoints(target));
@@ -600,7 +600,7 @@ public static class TwinPistolPvpBalanceEngineTests
             UsePerkFeat.InterruptAbilityActivation(actor);
             UsePerkFeat.ClearQueuedAbility(actor);
             CombatOffHandCycle.Cancel(actor);
-            RangedWeaponAttackContext.Clear(actor);
+            GameServices.CombatAttackWeapon.Clear(actor);
             PairedRangedTraits.ClearActor(actor);
             TemporaryStatModifier.Clear(actor);
             HostileAbilityDelay.EndForTesting(actor);

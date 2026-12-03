@@ -206,7 +206,7 @@ public static class TwinPistolCrossSkillEngineTests
             StatusEffect.RemoveStatusEffect<CrossfireStanceStatusEffect>(actor);
             OrdinaryAttackTraits.ClearActor(actor);
             PairedRangedTraits.ClearActor(actor);
-            RangedWeaponAttackContext.Clear(actor);
+            GameServices.CombatAttackWeapon.Clear(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
         }
@@ -231,7 +231,7 @@ public static class TwinPistolCrossSkillEngineTests
                 native.m_pcCombatRound.m_nCurrentAttack = 0;
                 native.m_pcCombatRound.GetAttack(0).m_bRangedAttack = 1;
                 native.ResolveAttackRoll(defender);
-                var roll = RangedWeaponAttackContext.GetRoll(actor, target, 0);
+                var roll = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
                 ctx.Assert(roll is { Ordinary: true, Completed: false } && roll.Weapon == weapon,
                     "The real native resolver captures this ordinary weapon attempt");
                 ctx.AssertEqual(handlingPercent + (twinSuns && attempt < 6 ? 25 : 0), roll.Bonuses.DamagePercentAdjustment,

@@ -48,6 +48,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IMeleeTechniqueService _meleeTechnique;
         private readonly ICombatDamageModifiersService _damageModifiers;
         private readonly IItemService _item;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatAttackAccuracyService(
             ICombatQueriesService queries,
@@ -55,7 +56,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatService stat,
             IMeleeTechniqueService meleeTechnique,
             ICombatDamageModifiersService damageModifiers,
-            IItemService item)
+            IItemService item,
+            ICombatAttackWeaponService attackWeapon)
         {
             _queries = queries;
             _rating = rating;
@@ -63,17 +65,18 @@ namespace SWLOR.Game.Server.Domain.Combat
             _meleeTechnique = meleeTechnique;
             _damageModifiers = damageModifiers;
             _item = item;
+            _attackWeapon = attackWeapon;
         }
 
         public int GetAttackerAccuracy(CNWSCreature attacker, CNWSCreature defender, CNWSObject targetObject,
             CNWSItem weapon, AbilityDetail queuedAbility, SkillType abilitySkillType, int techniqueAccuracy,
-            RangedWeaponAttackContext.Roll shot)
+            WeaponRollShot shot)
         {
             var accuracyAbility = queuedAbility == null
                 ? AbilityType.Invalid
                 : _queries.GetQueuedAbilityAccuracyAbilityType(attacker.m_idSelf, abilitySkillType);
             var capturedOrdinaryAccuracy = queuedAbility == null
-                ? RangedWeaponAttackContext.GetProfile(attacker.m_idSelf)?.NativeAccuracy : null;
+                ? _attackWeapon.GetProfile(attacker.m_idSelf)?.NativeAccuracy : null;
             var attackerAccuracy = capturedOrdinaryAccuracy ??
                 _rating.GetAccuracyNative(attacker, weapon, abilitySkillType, accuracyAbility);
             if (queuedAbility == null)

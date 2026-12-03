@@ -32,6 +32,7 @@ SWLOR.Game.Server.Domain.Combat.CombatActivityService._lastHostileIncomingActivi
 SWLOR.Game.Server.Domain.Combat.CombatActivityService._recentDamageTaken
 SWLOR.Game.Server.Domain.Combat.CombatActivityService._recentDamageTargets
 SWLOR.Game.Server.Domain.Combat.CombatActivityService._stealthOpeningWindows
+SWLOR.Game.Server.Domain.Combat.CombatAttackWeaponService._nextRoll
 SWLOR.Game.Server.Domain.Combat.CombatPointService._creatureCombatPointTracker
 SWLOR.Game.Server.Domain.Combat.CombatPointService._playerToCreatureTracker
 SWLOR.Game.Server.Domain.Combat.EnmityService._creatureToEnemies

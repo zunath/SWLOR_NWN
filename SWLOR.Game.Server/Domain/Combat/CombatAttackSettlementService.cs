@@ -26,6 +26,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatAttackCriticalService _critical;
         private readonly ICombatActivityService _activity;
         private readonly ICombatForceConversionStanceService _forceConversion;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatAttackSettlementService(
             ICombatDamageTakenEffectsService damageTakenEffects,
@@ -35,7 +36,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectCombatEventService statusEffectCombatEvent,
             ICombatAttackCriticalService critical,
             ICombatActivityService activity,
-            ICombatForceConversionStanceService forceConversion)
+            ICombatForceConversionStanceService forceConversion,
+            ICombatAttackWeaponService attackWeapon)
         {
             _damageTakenEffects = damageTakenEffects;
             _recorder = recorder;
@@ -45,6 +47,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _critical = critical;
             _activity = activity;
             _forceConversion = forceConversion;
+            _attackWeapon = attackWeapon;
         }
 
         public void ApplyRollResult(CNWSCreature attacker, CNWSCreature defender, CNWSCreatureStats attackerStats,
@@ -83,7 +86,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         public void SettleAttackRoll(CNWSCreature attacker, CNWSCreature defender, CNWSObject targetObject,
             CNWSCombatAttackData pAttackData, CNWSCombatRound pCombatRound, CNWSItem weapon, SkillType weaponSkillType,
-            SkillType abilitySkillType, AbilityDetail queuedAbility, RangedWeaponAttackContext.Roll shot, bool isHit,
+            SkillType abilitySkillType, AbilityDetail queuedAbility, WeaponRollShot shot, bool isHit,
             int hitRate, int autoAttackCycleCriticalRate)
         {
             // Embattled ramps from every attempted hostile attack (hit, miss, or deflect), not only

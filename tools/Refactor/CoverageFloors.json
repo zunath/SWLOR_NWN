@@ -149,6 +149,11 @@
       "reason": "The playbacks of timed melee swings and the two per-object update hooks that write them into the client packets (CNWSCreature, CNWSCombatAttackData and CNWSMessage reads and writes); the DualWield, DoubleWeapon and animation remap in-engine tests cover it, and the unit tests cover the swing duration, the playback table and the heartbeat. It moved here from Native and NativeSinks in P5-16b12."
     },
     {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackWeaponService.cs",
+      "area": "Engine-only code",
+      "reason": "The weapon a native attack roll strikes with: the selected launcher's item (GetGameObject), the hand's attack weapon and the damage power (CNWSCreature, CNWSCombatRound and CNWSCombatAttackData reads and writes); the TwinPistol, PowerGlovePair and DualWield in-engine tests cover it, and the unit tests cover the profile scopes, the roll ids and Clear. It moved here from Native in P5-16b14."
+    },
+    {
       "pattern": "SWLOR.Game.Server/Domain/Combat/CombatWeaponDamageStatsService.cs",
       "area": "Engine-only code",
       "reason": "The weapon's side of the native damage roll (CNWSItem item property reads, CNWSCreature combat mode reads); the CombatPipeline, SingleWeapon, BareHandedAttackSkill, DroidCombat and TwinPistol in-engine tests cover it, and the unit tests cover its no-weapon results. It moved here from Native in P5-16b11."

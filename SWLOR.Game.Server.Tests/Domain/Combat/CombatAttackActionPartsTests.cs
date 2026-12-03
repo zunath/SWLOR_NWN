@@ -142,7 +142,7 @@ public class CombatAttackActionPartsTests
 
     [TestCase("CombatAttackMovementService", "_leash = leash;", "_attackTiming = attackTiming;")]
     [TestCase("CombatAttackActionService", "_pairedRangedTraits = pairedRangedTraits;", "_ordinaryAttackTraits = ordinaryAttackTraits;", "_queries = queries;", "_attackTiming = attackTiming;", "_weaponAttackEligibility = weaponAttackEligibility;", "_offHandCycle = offHandCycle;", "_movement = movement;", "_ready = ready;")]
-    [TestCase("CombatAttackReadyService", "_movement = movement;", "_twinPistolEquipment = twinPistolEquipment;", "_pairedRangedTraits = pairedRangedTraits;", "_ordinaryAttackTraits = ordinaryAttackTraits;", "_skill = skill;", "_swing = swing;", "_round = round;", "_swingAnimation = swingAnimation;")]
+    [TestCase("CombatAttackReadyService", "_movement = movement;", "_twinPistolEquipment = twinPistolEquipment;", "_pairedRangedTraits = pairedRangedTraits;", "_ordinaryAttackTraits = ordinaryAttackTraits;", "_skill = skill;", "_swing = swing;", "_round = round;", "_swingAnimation = swingAnimation;", "_attackWeapon = attackWeapon;")]
     [TestCase("CombatAttackRoundService", "_movement = movement;", "_attackTiming = attackTiming;", "_swing = swing;")]
     [TestCase("CombatAttackSwingService", "_statusEffectCombatEvent = statusEffectCombatEvent;", "_attackTiming = attackTiming;", "_offHandCycle = offHandCycle;", "_swingAnimation = swingAnimation;")]
     public void A_part_constructor_only_keeps_what_it_is_given(string part, params string[] statements)

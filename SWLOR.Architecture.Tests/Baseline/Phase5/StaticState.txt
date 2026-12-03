@@ -122,6 +122,5 @@ SWLOR.Game.Server.Native.LegacyItemProperties | 7
 SWLOR.Game.Server.Native.PairedRangedPresentation | 2
 SWLOR.Game.Server.Native.PlayerFileCheckpoint | 3
 SWLOR.Game.Server.Native.PlayerSlotAssignment | 1
-SWLOR.Game.Server.Native.RangedWeaponAttackContext | 3
 SWLOR.Game.Server.Native.SavedPlayerClassLayout | 4
 SWLOR.Game.Server.Native.SavedPlayerInventory | 1

@@ -118,25 +118,25 @@ public static class NativeCombatSource
         {
             ["ResolveAttackRoll.cs"] = [Hook("ResolveAttackRoll"), Part("CombatAttackRollService"), Part("CombatCreatureAttackRollService")],
             ["ResolveAttackRollSink.cs"] = [Sink("ResolveAttackRollSink")],
-            ["AttackRollAccuracy.cs"] = [Hook("AttackRollAccuracy"), Part("CombatAttackAccuracyService")],
-            ["AttackRollDefense.cs"] = [Hook("AttackRollDefense"), Part("CombatAttackDefenseService")],
-            ["AttackRollCritical.cs"] = [Hook("AttackRollCritical"), Part("CombatAttackCriticalService"), Part("CombatAttackCriticalRateService")],
-            ["AttackRollSettlement.cs"] = [Hook("AttackRollSettlement"), Part("CombatAttackSettlementService")],
-            ["AttackRollFeedback.cs"] = [Hook("AttackRollFeedback"), Part("CombatAttackFeedbackService")],
+            ["AttackRollAccuracy.cs"] = [Part("CombatAttackAccuracyService")],
+            ["AttackRollDefense.cs"] = [Part("CombatAttackDefenseService")],
+            ["AttackRollCritical.cs"] = [Part("CombatAttackCriticalService"), Part("CombatAttackCriticalRateService")],
+            ["AttackRollSettlement.cs"] = [Part("CombatAttackSettlementService")],
+            ["AttackRollFeedback.cs"] = [Part("CombatAttackFeedbackService")],
             ["GetDamageRoll.cs"] =
             [
                 Hook("GetDamageRoll"), Part("CombatWeaponDamageRollService"), Part("CombatWeaponDamageTargetService"),
                 Part("CombatForceConversionStanceService")
             ],
             ["GetDamageRollSink.cs"] = [Sink("GetDamageRollSink")],
-            ["DamageRollWeapon.cs"] = [Hook("DamageRollWeapon"), Part("CombatWeaponDamageStatsService")],
-            ["DamageRollCreature.cs"] = [Hook("DamageRollCreature"), Part("CombatCreatureWeaponDamageService")],
+            ["DamageRollWeapon.cs"] = [Part("CombatWeaponDamageStatsService")],
+            ["DamageRollCreature.cs"] = [Part("CombatCreatureWeaponDamageService")],
             ["DamageRollMitigation.cs"] =
             [
-                Hook("DamageRollMitigation"), Part("CombatWeaponDamageMitigationService"), Part("CombatAttackWeaponService")
+                Part("CombatWeaponDamageMitigationService"), Part("CombatAttackWeaponService")
             ],
-            ["DamageRollHitEffects.cs"] = [Hook("DamageRollHitEffects"), Part("CombatWeaponHitEffectsService")],
-            ["WeaponDamageProfile.cs"] = [Hook("WeaponDamageProfile"), Part("WeaponDamageProfile")],
+            ["DamageRollHitEffects.cs"] = [Part("CombatWeaponHitEffectsService")],
+            ["WeaponDamageProfile.cs"] = [Part("WeaponDamageProfile")],
             ["OnAIActionAttackObjectSink.cs"] =
             [
                 Sink("OnAIActionAttackObjectSink"), Hook("OnAIActionAttackObject"), Part("CombatAttackActionService"),
@@ -145,9 +145,9 @@ public static class NativeCombatSource
             ],
             ["PairedRangedAttackCycle.cs"] =
             [
-                Hook("PairedRangedAttackCycle"), Part("CombatOffHandCycleService"), Part("CombatPairedRangedShotService")
+                Part("CombatOffHandCycleService"), Part("CombatPairedRangedShotService")
             ],
-            ["WeaponAttackCycle.cs"] = [Hook("WeaponAttackCycle"), Part("CombatOffHandCycleService"), Part("CombatAttackWeaponService")],
+            ["WeaponAttackCycle.cs"] = [Part("CombatOffHandCycleService"), Part("CombatAttackWeaponService")],
             ["PairedRangedPresentation.cs"] = [Hook("PairedRangedPresentation"), Part("CombatPairedRangedPresentationService")],
             ["WeaponAttackAnimation.cs"] = [Hook("WeaponAttackAnimation"), Part("CombatSwingAnimationService")],
             ["WeaponAttackAnimationSink.cs"] = [Sink("WeaponAttackAnimationSink"), Part("CombatSwingAnimationService")],

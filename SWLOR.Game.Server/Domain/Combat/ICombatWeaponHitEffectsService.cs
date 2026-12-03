@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Domain.Combat
     public interface ICombatWeaponHitEffectsService
     {
         /// <summary>Records the damage on the shot and, for a landed ordinary shot, its ordinary-hit traits, now or at impact through <paramref name="weaponImpactScheduler"/>.</summary>
-        void CompleteShot(CNWSCreature attacker, CNWSObject defender, RangedWeaponAttackContext.Roll shot,
+        void CompleteShot(CNWSCreature attacker, CNWSObject defender, WeaponRollShot shot,
             WeaponDamageProfile damageProfile, SkillType weaponSkillType, bool isLandedAttack, int totalDamage,
             Action<Action<int>> weaponImpactScheduler);
 

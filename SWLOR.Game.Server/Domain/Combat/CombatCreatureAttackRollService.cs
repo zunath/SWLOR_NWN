@@ -26,6 +26,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatRateModifiersService _rateModifiers;
         private readonly ICombatAbilityHitService _abilityHit;
         private readonly ICombatDamageReflectionService _damageReflection;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatCreatureAttackRollService(
             ICombatAttackAccuracyService accuracy,
@@ -35,7 +36,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatQueriesService queries,
             ICombatRateModifiersService rateModifiers,
             ICombatAbilityHitService abilityHit,
-            ICombatDamageReflectionService damageReflection)
+            ICombatDamageReflectionService damageReflection,
+            ICombatAttackWeaponService attackWeapon)
         {
             _accuracy = accuracy;
             _defense = defense;
@@ -45,12 +47,13 @@ namespace SWLOR.Game.Server.Domain.Combat
             _rateModifiers = rateModifiers;
             _abilityHit = abilityHit;
             _damageReflection = damageReflection;
+            _attackWeapon = attackWeapon;
         }
 
         public void ResolveCreatureTargetRoll(void* pTarget, CNWSCreature attacker, CNWSObject targetObject,
             CNWSCreatureStats attackerStats, CNWSCombatRound pCombatRound, CNWSCombatAttackData pAttackData,
             CNWSItem weapon, SkillType weaponSkillType, SkillType abilitySkillType, AbilityDetail queuedAbility,
-            int techniqueAccuracy, RangedWeaponAttackContext.Roll shot)
+            int techniqueAccuracy, WeaponRollShot shot)
         {
             // If we get to this point, we are fighting a creature.  Pull the target's stats.
             var defender = CNWSCreature.FromPointer(pTarget);

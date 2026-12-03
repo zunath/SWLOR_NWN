@@ -207,6 +207,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The playbacks of timed melee swings and the update hooks that show them, a part of combat. The engine tests call it; it goes with the other hook part properties when they take it through their constructors.</summary>
         public static ICombatSwingAnimationService CombatSwingAnimation => FacadeAccessor.Resolve<ICombatSwingAnimationService>();
 
+        /// <summary>The weapon a native attack roll strikes with and each attacker's current roll, a part of combat. Content and the engine tests call it statically; it goes with the other hook part properties when they take it through their constructors.</summary>
+        public static ICombatAttackWeaponService CombatAttackWeapon => FacadeAccessor.Resolve<ICombatAttackWeaponService>();
+
         /// <summary>The combat points players earn against NPCs (the facade <c>Service.CombatPoint</c> until it was removed).</summary>
         public static ICombatPointService CombatPoint => FacadeAccessor.Resolve<ICombatPointService>();
 

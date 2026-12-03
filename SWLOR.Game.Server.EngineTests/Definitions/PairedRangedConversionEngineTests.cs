@@ -137,7 +137,7 @@ public static class PairedRangedConversionEngineTests
                 {
                     native, defender, WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol)
                 });
-                var shot = RangedWeaponAttackContext.GetRoll(actor, target, 0);
+                var shot = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
                 ctx.Assert(shot is { Completed: true } && shot.Weapon == companion,
                     "The production native companion roll completes synchronously");
                 launchDamage = shot.Damage;

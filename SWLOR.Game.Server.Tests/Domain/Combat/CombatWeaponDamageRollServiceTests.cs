@@ -30,10 +30,11 @@ public class CombatWeaponDamageRollServiceTests
         (typeof(ICombatWeaponDamageRollService), typeof(CombatWeaponDamageRollService), [
             typeof(IWeaponAttackEligibilityService), typeof(ISkillService), typeof(ICombatForceConversionStanceService),
             typeof(ICombatRatingService), typeof(ICombatPointService), typeof(ICombatWeaponDamageTargetService),
-            typeof(ICombatWeaponDamageStatsService), typeof(ICombatWeaponHitEffectsService)]),
+            typeof(ICombatWeaponDamageStatsService), typeof(ICombatWeaponHitEffectsService), typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatWeaponDamageTargetService), typeof(CombatWeaponDamageTargetService), [
             typeof(ICombatAutoAttackEffectsService), typeof(IStatService), typeof(IStatusEffectCombatEventService),
-            typeof(ICombatDamageReflectionService), typeof(ICombatDamageRollService), typeof(ICombatCreatureWeaponDamageService)]),
+            typeof(ICombatDamageReflectionService), typeof(ICombatDamageRollService), typeof(ICombatCreatureWeaponDamageService),
+            typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatForceConversionStanceService), typeof(CombatForceConversionStanceService), [typeof(IStatService)])
     ];
 
@@ -198,7 +199,7 @@ public class CombatWeaponDamageRollServiceTests
             "UsePerkFeat.HasQueuedWeaponAbility",
             "_autoAttackEffects.ConsumeSuppressedAutoAttackDamageBonuses",
             "CalculateTargetSpecificDamage",
-            "RangedWeaponAttackContext.GetRoll",
+            "_attackWeapon.GetRoll",
             "ApplyNonCreatureOrdinaryAttackDamage",
             "_stat.GetStatAdjustment",
             "_statusEffectCombatEvent.NotifyPreDamageStatusEffects",

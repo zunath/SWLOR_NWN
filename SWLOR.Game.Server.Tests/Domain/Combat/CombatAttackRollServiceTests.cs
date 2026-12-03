@@ -33,14 +33,15 @@ public class CombatAttackRollServiceTests
         (typeof(ICombatAttackRollService), typeof(CombatAttackRollService), [
             typeof(IWeaponAttackEligibilityService), typeof(ISkillService), typeof(ICombatQueriesService),
             typeof(IMeleeTechniqueService), typeof(IPairedRangedTraitsService), typeof(IStatusEffectCombatEventService),
-            typeof(ICombatCreatureAttackRollService), typeof(ICombatForceConversionStanceService)]),
+            typeof(ICombatCreatureAttackRollService), typeof(ICombatForceConversionStanceService),
+            typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatCreatureAttackRollService), typeof(CombatCreatureAttackRollService), [
             typeof(ICombatAttackAccuracyService), typeof(ICombatAttackDefenseService), typeof(ICombatAttackSettlementService),
             typeof(ICombatAttackFeedbackService), typeof(ICombatQueriesService), typeof(ICombatRateModifiersService),
-            typeof(ICombatAbilityHitService), typeof(ICombatDamageReflectionService)]),
+            typeof(ICombatAbilityHitService), typeof(ICombatDamageReflectionService), typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatAttackAccuracyService), typeof(CombatAttackAccuracyService), [
             typeof(ICombatQueriesService), typeof(ICombatRatingService), typeof(IStatService), typeof(IMeleeTechniqueService),
-            typeof(ICombatDamageModifiersService), typeof(IItemService)]),
+            typeof(ICombatDamageModifiersService), typeof(IItemService), typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatAttackDefenseService), typeof(CombatAttackDefenseService), [
             typeof(ICombatRatingService), typeof(ICombatRateModifiersService), typeof(ICombatDamageTakenService),
             typeof(ICombatDeflectionReactionService), typeof(ICombatAttackFeedbackService), typeof(ICombatSuppressionService),
@@ -55,7 +56,7 @@ public class CombatAttackRollServiceTests
         (typeof(ICombatAttackSettlementService), typeof(CombatAttackSettlementService), [
             typeof(ICombatDamageTakenEffectsService), typeof(ICombatRecorderService), typeof(ICombatQueuedAbilityBonusService),
             typeof(IPairedRangedTraitsService), typeof(IStatusEffectCombatEventService), typeof(ICombatAttackCriticalService),
-            typeof(ICombatActivityService), typeof(ICombatForceConversionStanceService)]),
+            typeof(ICombatActivityService), typeof(ICombatForceConversionStanceService), typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatAttackFeedbackService), typeof(CombatAttackFeedbackService), [
             typeof(ICombatFeedbackService), typeof(IPlayerNameService)])
     ];

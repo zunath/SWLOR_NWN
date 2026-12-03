@@ -69,15 +69,16 @@ namespace SWLOR.Game.Server.Tests.Service
         [Test]
         public void NativeRollIdentityCannotLeakAcrossActorsTargetsOrReusedAttackSlots()
         {
-            var first = RangedWeaponAttackContext.BeginRoll(7, 11, 100, 0);
-            var second = RangedWeaponAttackContext.BeginRoll(7, 12, 100, 0);
+            var weapons = new CombatAttackWeaponService(null);
+            var first = weapons.BeginRoll(7, 11, 100, 0);
+            var second = weapons.BeginRoll(7, 12, 100, 0);
             Assert.That(second.Id, Is.GreaterThan(first.Id));
-            Assert.That(RangedWeaponAttackContext.GetRoll(7, 100, 0).Weapon, Is.EqualTo(12));
-            Assert.That(RangedWeaponAttackContext.GetRoll(7, 101, 0), Is.Null);
-            Assert.That(RangedWeaponAttackContext.GetRoll(7, 100, 1), Is.Null);
-            Assert.That(RangedWeaponAttackContext.GetRoll(8, 100, 0), Is.Null);
-            RangedWeaponAttackContext.Clear(7);
-            Assert.That(RangedWeaponAttackContext.GetRoll(7, 100, 0), Is.Null);
+            Assert.That(weapons.GetRoll(7, 100, 0).Weapon, Is.EqualTo(12));
+            Assert.That(weapons.GetRoll(7, 101, 0), Is.Null);
+            Assert.That(weapons.GetRoll(7, 100, 1), Is.Null);
+            Assert.That(weapons.GetRoll(8, 100, 0), Is.Null);
+            weapons.Clear(7);
+            Assert.That(weapons.GetRoll(7, 100, 0), Is.Null);
         }
     }
 }

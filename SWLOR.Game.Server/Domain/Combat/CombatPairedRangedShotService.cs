@@ -24,6 +24,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatPointService _combatPoint;
         private readonly ITwinPistolMasteryService _twinPistolMastery;
         private readonly ICombatPairedRangedPresentationService _pairedRangedPresentation;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatPairedRangedShotService(
             ICombatAttackRollService attackRoll,
@@ -33,7 +34,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatRecorderService combatRecorder,
             ICombatPointService combatPoint,
             ITwinPistolMasteryService twinPistolMastery,
-            ICombatPairedRangedPresentationService pairedRangedPresentation)
+            ICombatPairedRangedPresentationService pairedRangedPresentation,
+            ICombatAttackWeaponService attackWeapon)
         {
             _attackRoll = attackRoll;
             _weaponDamageRoll = weaponDamageRoll;
@@ -43,6 +45,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _combatPoint = combatPoint;
             _twinPistolMastery = twinPistolMastery;
             _pairedRangedPresentation = pairedRangedPresentation;
+            _attackWeapon = attackWeapon;
         }
 
         public void ResolveCompanion(CNWSCreature creature, CNWSObject target, WeaponShotProfile profile)
@@ -56,7 +59,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var toHitRoll = data.m_nToHitRoll;
             var toHitModifier = data.m_nToHitMod;
             var missedBy = data.m_nMissedBy;
-            using var selectedWeapon = RangedWeaponAttackContext.SelectProfile(actor, profile);
+            using var selectedWeapon = _attackWeapon.SelectProfile(actor, profile);
             try
             {
                 data.m_bRangedAttack = 1;
@@ -92,7 +95,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                         AssignCommand(GetModule(), () => DelayCommand(travel, applyQueuedHit));
                     return;
                 }
-                var shot = RangedWeaponAttackContext.GetRoll(actor, target.m_idSelf, round.m_nCurrentAttack);
+                var shot = _attackWeapon.GetRoll(actor, target.m_idSelf, round.m_nCurrentAttack);
                 if (shot != null && (shot.Damage > 0 || impactActions.Count > 0 || convertedDamage.Count > 0))
                 {
                     var damage = shot.Damage;

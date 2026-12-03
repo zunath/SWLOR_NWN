@@ -302,8 +302,10 @@ public class DomainOrderMeasureTests
                 ["SWLOR.Game.Server/NativeSinks/Targets.cs"] = """
                     namespace SWLOR.Game.Server.Native
                     {
-                        public interface IHandler { int Handle(int a, int b); IHandler Next { get; } }
+                        public interface IHandler { int Handle(int a, int b); IHandler Next { get; } Handler Callback { get; } }
                         public static class Rules { public static int Resolve(int a, int b) => a + b; }
+                        public delegate int Handler(int a, int b);
+                        public static class Callbacks { public static Handler Handle; }
                     }
 
                     namespace SWLOR.Game.Server.NativeSinks
@@ -326,6 +328,8 @@ public class DomainOrderMeasureTests
                             public System.Text.StringBuilder Library(string a) => _text.Append(a);
                             public int ThroughProperty(int a, int b) => _handler.Next.Handle(a, b);
                             public int ThroughStatic(int a, int b) => _shared.Handle(a, b);
+                            public int StaticDelegate(int a, int b) => Callbacks.Handle(a, b);
+                            public int DelegateProperty(int a, int b) => _handler.Callback(a, b);
                         }
 
                         public sealed class CapturingSink(IHandler handler)
@@ -342,11 +346,11 @@ public class DomainOrderMeasureTests
         sinks.ToDictionary(pair => pair.Key, pair => (pair.Value.Lines, string.Join(", ", pair.Value.WorkingMembers), pair.Value.ForwardingMembers))
             .Should().BeEquivalentTo(new Dictionary<string, (int, string, int)>
             {
-                ["TargetSink"] = (8, "_shared, Swapped, Repeated, Dropped, Framework, Library, ThroughProperty, ThroughStatic", 6),
+                ["TargetSink"] = (10, "_shared, Swapped, Repeated, Dropped, Framework, Library, ThroughProperty, ThroughStatic, StaticDelegate, DelegateProperty", 6),
                 ["CapturingSink"] = (0, "", 2)
             }, "a forward passes the method's parameters once and in their order, and reaches the game's own code through a readonly " +
-               "field, a primary constructor parameter or a type's name; the framework (Console, StringBuilder), a property and a static " +
-               "field are work");
+               "field, a primary constructor parameter or a type's name; the framework (Console, StringBuilder), a property, a static " +
+               "field and a delegate the game declares (held statically or by a property) are work");
     }
 
     [Test]

@@ -18,10 +18,10 @@ namespace SWLOR.Architecture.Tests.Debt;
 /// <item>a method without a body (an interface or abstract member);</item>
 /// <item>a method whose body is one call, written as an expression body, <c>return call;</c> or <c>call;</c>, whose target is a
 /// name or a chain of member names (<c>_service.Handle</c>, <c>Native.Rules.Resolve</c>) and whose arguments are the method's own
-/// parameters, each passed as written, once and in their order; bound, the call must reach a method of the game's own source
-/// through one of the sink's <c>readonly</c> instance fields, a parameter of its primary constructor or a type's name (a call into
-/// the framework, a library or the engine binding, or through a method parameter, a local, a property or a longer chain, is
-/// work);</item>
+/// parameters, each passed as written, once and in their order; bound, the call must reach an ordinary method of the game's own
+/// source through one of the sink's <c>readonly</c> instance fields, a parameter of its primary constructor or a type's name (a
+/// call into the framework, a library or the engine binding, a delegate's invocation, or a call through a method parameter, a
+/// local, a property or a longer chain, is work);</item>
 /// <item>a <c>readonly</c> instance field without an initializer (what a constructor was given);</item>
 /// <item>an instance constructor without a <c>base</c> or <c>this</c> initializer whose body only assigns its own parameters,
 /// as written, to instance fields (its type's or inherited); a property (its setter can do work), a static field or an event
@@ -152,12 +152,18 @@ internal static class SinkWorkScanner
     /// engine binding, whose calls are work) through one of the sink's own <c>readonly</c> instance fields, a parameter of its
     /// primary constructor, or a type's name (a static handler, or the sink's own member, which is measured with the sink).
     /// A call on a method parameter, a local, a property or a static field reaches something the sink did not get from its
-    /// constructor, and a longer chain reads a member on the way, so both are work.
+    /// constructor, and a longer chain reads a member on the way, so both are work. The name called must be an ordinary method
+    /// itself: a delegate held in a field or property (even of a delegate type the game declares, whose <c>Invoke</c> is in
+    /// source) runs whatever callback was stored there, and an extension method or local function is not a handler member.
     /// </summary>
     private static bool IsHandlerCall(InvocationExpressionSyntax call, MethodDeclarationSyntax method, SemanticModel model)
     {
-        if (model.GetSymbolInfo(call).Symbol is not IMethodSymbol target || !target.Locations.Any(location => location.IsInSource))
+        if (model.GetSymbolInfo(call).Symbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } target ||
+            !target.Locations.Any(location => location.IsInSource) ||
+            !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(call.Expression).Symbol, target))
+        {
             return false;
+        }
 
         if (call.Expression is not MemberAccessExpressionSyntax access)
             return true;

@@ -6166,7 +6166,7 @@
     "InternalName": "sw_jab",
     "Category": "Unarmed",
     "Type": "Combat",
-    "Description": "Deals weapon DMG + 38. On hit, grants Opening against this enemy for 4 seconds. Opening gives your weapon auto-attacks +3 Accuracy against this enemy with any weapon and sets up either follow-up attack.",
+    "Description": "Deals weapon DMG + 38. On hit, grants Opening against this enemy for 4 seconds. Opening gives your weapon auto-attacks +3 Accuracy against this enemy with any weapon and sets up either follow-up attack. A miss cuts its cooldown to 6 seconds.",
     "Reference": "",
     "PerkId": "Jab",
     "Feats": [

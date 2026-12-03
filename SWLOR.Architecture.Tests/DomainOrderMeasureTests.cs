@@ -342,7 +342,7 @@ public class DomainOrderMeasureTests
         sinks.ToDictionary(pair => pair.Key, pair => (pair.Value.Lines, string.Join(", ", pair.Value.WorkingMembers), pair.Value.ForwardingMembers))
             .Should().BeEquivalentTo(new Dictionary<string, (int, string, int)>
             {
-                ["TargetSink"] = (9, "_shared, Swapped, Repeated, Dropped, Framework, Library, ThroughProperty, ThroughStatic", 6),
+                ["TargetSink"] = (8, "_shared, Swapped, Repeated, Dropped, Framework, Library, ThroughProperty, ThroughStatic", 6),
                 ["CapturingSink"] = (0, "", 2)
             }, "a forward passes the method's parameters once and in their order, and reaches the game's own code through a readonly " +
                "field, a primary constructor parameter or a type's name; the framework (Console, StringBuilder), a property and a static " +

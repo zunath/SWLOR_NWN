@@ -14,6 +14,8 @@ public class KeyItemIconTests
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private IKeyItemIconService KeyItemIcon => _facades.Get<IKeyItemIconService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -29,12 +31,12 @@ public class KeyItemIconTests
     [Test]
     public void DefaultIcon_HasValidResrefAndExpectedTgaFormat()
     {
-        KeyItemIcon.Default.Should().NotBeNullOrWhiteSpace();
-        KeyItemIcon.Default.Length.Should().BeLessThanOrEqualTo(16,
+        KeyItemIconService.Default.Should().NotBeNullOrWhiteSpace();
+        KeyItemIconService.Default.Length.Should().BeLessThanOrEqualTo(16,
             "NWN resource names are limited to 16 characters");
 
         var root = FindRepositoryRoot();
-        var path = Path.Combine(root.FullName, "SWLOR_Haks", "sw_item", $"{KeyItemIcon.Default}.tga");
+        var path = Path.Combine(root.FullName, "SWLOR_Haks", "sw_item", $"{KeyItemIconService.Default}.tga");
 
         File.Exists(path).Should().BeTrue($"the Key Items empty state should reference a packaged icon at {path}");
         AssertIconTga(path, "Default Key Item icon");
@@ -72,15 +74,15 @@ public class KeyItemIconTests
             "every Key, Quest Item, and Document entry has unique artwork");
 
         var mapResrefs = maps.Select(x => x.Resref).ToHashSet();
-        mapResrefs.Should().BeEquivalentTo(KeyItemIcon.MapIconResrefs,
+        mapResrefs.Should().BeEquivalentTo(KeyItemIconService.MapIconResrefs,
             "Maps intentionally reuse the six approved map categories");
 
         var fieldNoteResrefs = fieldNotes.Select(x => x.Resref).ToHashSet();
-        fieldNoteResrefs.Should().BeEquivalentTo(KeyItemIcon.FieldNoteIconResrefs,
+        fieldNoteResrefs.Should().BeEquivalentTo(KeyItemIconService.FieldNoteIconResrefs,
             "Field Notes intentionally reuse the six approved document categories");
 
         var songResrefs = songs.Select(x => x.Resref).ToHashSet();
-        songResrefs.Should().BeEquivalentTo(KeyItemIcon.MusicIconResrefs,
+        songResrefs.Should().BeEquivalentTo(KeyItemIconService.MusicIconResrefs,
             "Songs intentionally reuse one icon per music category");
     }
 
@@ -105,7 +107,7 @@ public class KeyItemIconTests
         }
     }
 
-    private static List<KeyItemIconEntry> GetActiveEntries()
+    private List<KeyItemIconEntry> GetActiveEntries()
     {
         return Enum.GetValues<KeyItemType>()
             .Select(type => new

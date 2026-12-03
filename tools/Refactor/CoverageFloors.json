@@ -187,6 +187,11 @@
       "pattern": "SWLOR.Game.Server/Domain/Companions/EquippedItemAppearance.cs",
       "area": "Engine-only code",
       "reason": "Writes an equipped item's model parts and dyes through native item data (CNWSItem part arrays), clears the creature's native appearance fields and resends them to clients, so only a running server reaches it (16 of 221 lines run in a unit test); the EquippedItemAppearance, AppearanceEditor, Wardrobe, PowerGloveAppearance and TwinPistolAppearance in-engine tests cover it. It moved here from Feature in P5-2k."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/LightsaberAudioService.cs",
+      "area": "Engine-only code",
+      "reason": "The saber hum is counted and removed through the native applied-effect list (NWNXLib CNWSCreature.m_appliedEffects, RemoveEffectById and UpdateEffectList), which the unit tests cannot reach; the unequip handler calls it. The HotReloadPlayerEffects and PlayerItemMigration in-engine tests cover it, and LightsaberAudioTests the equip handler and the stealth restore. It became a service in P5-12d1."
     }
   ],
   "excludes": [

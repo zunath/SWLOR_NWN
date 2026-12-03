@@ -237,6 +237,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Choosing and commanding the attack target by enmity, a part of the enmity code.</summary>
         public static IEnmityAttackService EnmityAttack => FacadeAccessor.Resolve<IEnmityAttackService>();
 
+        /// <summary>The sound and hum of a held lightsaber (the static class <c>LightsaberAudio</c> until it was converted).</summary>
+        public static ILightsaberAudioService LightsaberAudio => FacadeAccessor.Resolve<ILightsaberAudioService>();
+
         /// <summary>Melee technique lines, setups and ordinary-attack power (the facade <c>Service.MeleeTechnique</c> until it was removed).</summary>
         public static IMeleeTechniqueService MeleeTechnique => FacadeAccessor.Resolve<IMeleeTechniqueService>();
 

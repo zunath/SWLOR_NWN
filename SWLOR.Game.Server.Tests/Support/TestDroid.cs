@@ -3,6 +3,7 @@ using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Domain.Creatures;
+using SWLOR.Game.Server.Domain.Gameplay;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.UI;
 
@@ -22,6 +23,9 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// </summary>
 public sealed class TestDroid : DroidService
 {
+    /// <summary>The planned restart the despawn part reads: a test sets <see cref="TestServerRestart.IsRestarting"/> to stand in for a restart that has started.</summary>
+    public TestServerRestart Restart { get; } = new();
+
     public TestDroid(DroidWorld world)
         : base(world.Item)
     {
@@ -29,7 +33,8 @@ public sealed class TestDroid : DroidService
         Restore = new DroidRestoreService(world.Race, world.Glove, world.Twin, world.Diagnostics, world.Recorder, this, Inventory);
         Spawn = new DroidSpawnService(world.Gui, world.Stat, world.Resistance, world.Perk, world.Ai, this, Restore);
         Events = new DroidEventService(world.Companion, world.Stat, world.StatusEffect, world.Gui, this, Inventory);
-        Despawn = new DroidDespawnService(world.Companion, world.Recast, world.Gui, this, Inventory);
+        Despawn = new DroidDespawnService(world.Companion, world.Recast, world.Gui, this, Inventory,
+            Restart);
     }
 
     public TestDroid(IGuiService gui)
@@ -54,7 +59,8 @@ public sealed class TestDroid : DroidService
             Restore);
         Events = new DroidEventService(FacadeForwarder.For<ICompanionControlService>(), FacadeForwarder.For<ICreatureStatService>(),
             FacadeForwarder.For<IStatusEffectApplicationService>(), gui, this, Inventory);
-        Despawn = new DroidDespawnService(FacadeForwarder.For<ICompanionControlService>(), FacadeForwarder.For<IRecastService>(), gui, this, Inventory);
+        Despawn = new DroidDespawnService(FacadeForwarder.For<ICompanionControlService>(), FacadeForwarder.For<IRecastService>(), gui, this, Inventory,
+            Restart);
     }
 
     /// <summary>DR-1, the stay-part: the controller data, the constructed droid and the item details.</summary>

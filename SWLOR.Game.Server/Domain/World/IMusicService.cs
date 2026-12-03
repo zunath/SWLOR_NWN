@@ -13,7 +13,7 @@ namespace SWLOR.Game.Server.Domain.World
     /// instance through <c>GameServices.Music</c>; the event handlers are on <see cref="MusicService"/>. As an
     /// <see cref="IAbilityImpactObserver"/> it starts the battle theme when a hostile ability engages a target.
     /// </summary>
-    public interface IMusicService : IAbilityImpactObserver
+    public interface IMusicService : IAbilityImpactObserver, IKeyItemSongLookup
     {
         /// <summary>
         /// Registers who is told when a player's music is replaced by something other than a performance.

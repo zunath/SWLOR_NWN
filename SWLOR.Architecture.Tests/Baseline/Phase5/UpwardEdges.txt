@@ -28,8 +28,6 @@ SWLOR.Game.Server/Domain/Foundation/ConversationService.cs: Foundation -> UI | 6
 SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs: Items -> Combat | 2
 SWLOR.Game.Server/Domain/Items/ItemService.cs: Items -> Combat | 6
 SWLOR.Game.Server/Domain/Items/ItemService.cs: Items -> Crafting | 3
-SWLOR.Game.Server/Domain/Items/KeyItemIcon.cs: Items -> Companions | 1
-SWLOR.Game.Server/Domain/Items/KeyItemIcon.cs: Items -> World | 1
 SWLOR.Game.Server/Domain/Quests/GuildTaskXpReward.cs: Quests -> Economy | 2
 SWLOR.Game.Server/Domain/Quests/QuestRewards.cs: Quests -> Economy | 2
 SWLOR.Game.Server/Domain/World/StructureChangedAction.cs: World -> Space | 1

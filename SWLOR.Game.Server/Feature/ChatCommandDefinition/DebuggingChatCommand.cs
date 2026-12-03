@@ -181,7 +181,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 {
                     // Store the window under the owning DM while binding the UI and
                     // playback to the possessed creature, as with DMTools and Dice.
-                    Gui.TogglePlayerWindow(AnimationPreviewCatalog.GetController(user),
+                    Gui.TogglePlayerWindow(AnimationPreviewCatalogService.GetController(user),
                         GuiWindowType.AnimationDebug, uiTarget: user);
                 });
         }

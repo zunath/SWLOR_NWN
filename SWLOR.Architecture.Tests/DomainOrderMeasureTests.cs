@@ -293,6 +293,63 @@ public class DomainOrderMeasureTests
     }
 
     [Test]
+    public void A_forward_passes_its_parameters_in_order_to_the_game_code_through_a_field_a_primary_constructor_parameter_or_a_type()
+    {
+        var snapshot = SourceSnapshot.FromText(new Dictionary<string, IReadOnlyDictionary<string, string>>
+        {
+            [Server] = new Dictionary<string, string>
+            {
+                ["SWLOR.Game.Server/NativeSinks/Targets.cs"] = """
+                    namespace SWLOR.Game.Server.Native
+                    {
+                        public interface IHandler { int Handle(int a, int b); IHandler Next { get; } }
+                        public static class Rules { public static int Resolve(int a, int b) => a + b; }
+                    }
+
+                    namespace SWLOR.Game.Server.NativeSinks
+                    {
+                        using SWLOR.Game.Server.Native;
+
+                        public sealed class TargetSink
+                        {
+                            private readonly IHandler _handler;
+                            private readonly System.Text.StringBuilder _text;
+                            private static IHandler _shared;
+                            public TargetSink(IHandler handler, System.Text.StringBuilder text) { _handler = handler; _text = text; }
+                            public int Field(int a, int b) => _handler.Handle(a, b);
+                            public int Static(int a, int b) => Rules.Resolve(a, b);
+                            public int Qualified(int a, int b) { return SWLOR.Game.Server.Native.Rules.Resolve(a, b); }
+                            public int Swapped(int a, int b) => _handler.Handle(b, a);
+                            public int Repeated(int a, int b) => _handler.Handle(a, a);
+                            public int Dropped(int a, int b, int c) => _handler.Handle(a, b);
+                            public void Framework(int a) => System.Console.WriteLine(a);
+                            public System.Text.StringBuilder Library(string a) => _text.Append(a);
+                            public int ThroughProperty(int a, int b) => _handler.Next.Handle(a, b);
+                            public int ThroughStatic(int a, int b) => _shared.Handle(a, b);
+                        }
+
+                        public sealed class CapturingSink(IHandler handler)
+                        {
+                            public int Run(int a, int b) => handler.Handle(a, b);
+                        }
+                    }
+                    """
+            }
+        });
+
+        var sinks = SinkWorkScanner.Scan(snapshot).ToDictionary(sink => sink.Type[(sink.Type.LastIndexOf('.') + 1)..]);
+
+        sinks.ToDictionary(pair => pair.Key, pair => (pair.Value.Lines, string.Join(", ", pair.Value.WorkingMembers), pair.Value.ForwardingMembers))
+            .Should().BeEquivalentTo(new Dictionary<string, (int, string, int)>
+            {
+                ["TargetSink"] = (9, "_shared, Swapped, Repeated, Dropped, Framework, Library, ThroughProperty, ThroughStatic", 6),
+                ["CapturingSink"] = (0, "", 2)
+            }, "a forward passes the method's parameters once and in their order, and reaches the game's own code through a readonly " +
+               "field, a primary constructor parameter or a type's name; the framework (Console, StringBuilder), a property and a static " +
+               "field are work");
+    }
+
+    [Test]
     public void A_constructor_does_no_work_only_when_it_gives_instance_fields_its_parameters_and_a_primary_one_passes_nothing_up()
     {
         var snapshot = SourceSnapshot.FromText(new Dictionary<string, IReadOnlyDictionary<string, string>>

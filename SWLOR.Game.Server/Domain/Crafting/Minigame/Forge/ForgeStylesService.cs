@@ -164,6 +164,9 @@ public class ForgeStylesService : IForgeStylesService
             _craftStyleEffects.ClearIfSelected(player, Skill, PerkOf(style));
     }
 
+    /// <inheritdoc />
+    public void Restore(uint player) => _craftStyleEffects.Restore(player);
+
     private void Remove(uint player, IEnumerable<ForgeStyle> styles)
     {
         foreach (var style in styles.ToList())

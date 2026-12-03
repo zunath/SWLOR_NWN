@@ -41,6 +41,9 @@ public sealed class StyleServiceHarness
     /// <summary>The selections forgotten because their perk was refunded, in order.</summary>
     public List<(SkillType Skill, PerkType Perk)> Cleared { get; } = new();
 
+    /// <summary>The players whose selected styles were applied again, in order.</summary>
+    public List<uint> Restored { get; } = new();
+
     public ICraftStyleEffectsService CraftStyleEffects { get; }
 
     public IPerkService Perk { get; }
@@ -55,6 +58,11 @@ public sealed class StyleServiceHarness
         craftStyleEffects.On("Record", args =>
         {
             Recorded.Add(((SkillType)args[1]!, (PerkType)args[2]!));
+            return null;
+        });
+        craftStyleEffects.On("Restore", args =>
+        {
+            Restored.Add((uint)args[0]!);
             return null;
         });
         craftStyleEffects.On("ClearIfSelected", args =>

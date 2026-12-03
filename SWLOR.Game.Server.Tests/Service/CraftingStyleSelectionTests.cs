@@ -303,7 +303,7 @@ public class CraftingStyleSelectionTests
     {
         var window = Source("Feature", "GuiDefinition", "ViewModel", "ForgeViewModel.cs");
 
-        Squash(Method(window, "Initialize")).Should().Contain("CraftStyleEffects.Restore(Player)");
+        Squash(Method(window, "Initialize")).Should().Contain("ForgeStyles.Restore(Player)");
         SquashNormalised(Method(window, "Initialize")).Should().Contain("RemoveUnowned(Player)");
         SquashNormalised(Method(window, "RefreshStyles")).Should().Contain("Owned(Player)");
     }

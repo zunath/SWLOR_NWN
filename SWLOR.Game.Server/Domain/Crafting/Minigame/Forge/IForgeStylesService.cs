@@ -27,4 +27,11 @@ public interface IForgeStylesService
 
     /// <summary>Removes an active style the player no longer owns, such as after refunding its perk, and forgets it as their selection.</summary>
     void RemoveUnowned(uint player);
+
+    /// <summary>
+    /// Applies the style the crafter selected again (every crafting skill's, as <see cref="ICraftStyleEffectsService.Restore"/> does), after a
+    /// death, a login or a trip to space may have cost the crafter its effect. The Plasma Forge window reads it here so that it holds one
+    /// service fewer (P5-12f1, D9).
+    /// </summary>
+    void Restore(uint player);
 }

@@ -158,6 +158,14 @@ public class ForgeStylesServiceTests
     }
 
     [Test]
+    public void Restore_applies_the_selected_styles_again_through_the_craft_style_effects()
+    {
+        _service.Restore(Player);
+
+        _world.Restored.Should().Equal(Player);
+    }
+
+    [Test]
     public void The_descriptions_and_names_read_the_perk_rules()
     {
         ForgeStylesService.Name(ForgeStyle.HotForging).Should().Be("Hot Forging");

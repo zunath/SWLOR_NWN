@@ -6,18 +6,30 @@ using NWNXLib = NWN.Native.API.NWNXLib;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.NWScript.Enum.VisualEffect;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
-    public static class LightsaberAudio
+    /// <summary>
+    /// The sound and hum of a held lightsaber or saberstaff: the logic that used to be static in <c>LightsaberAudio</c>, moved here
+    /// unchanged. The equip and unequip handlers run on the container's instance; static callers reach it through
+    /// <c>GameServices.LightsaberAudio</c>. <see cref="SilenceWhileHidden"/>, <see cref="RestoreAfterHidden"/> and <see cref="RemoveHum"/>
+    /// read no service and stay static, so <see cref="StealthService"/> calls them without taking this service.
+    /// </summary>
+    public class LightsaberAudioService : ILightsaberAudioService
     {
+        private readonly IStealthService _stealth;
+
+        public LightsaberAudioService(IStealthService stealth)
+        {
+            _stealth = stealth;
+        }
+
         /// <summary>
         /// When a lightsaber or saberstaff is equipped, play an audio sound of the saber turning on and then apply
         /// an effect which plays the saber humming sound effect.
         /// </summary>
         [NWNEventHandler(ScriptName.OnModuleEquip)]
-        public static void EquipLightsaber()
+        public void EquipLightsaber()
         {
             var player = GetPCItemLastEquippedBy();
             var item = GetPCItemLastEquipped();
@@ -33,7 +45,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 ApplyHum(player);
 
             // The ignition sound is heard only by a hidden player (in stealth or invisible).
-            if (Stealth.IsConcealed(player))
+            if (_stealth.IsConcealed(player))
             {
                 if (GetIsPC(player))
                     PlayerPlugin.PlaySound(player, "saberon", player);
@@ -102,7 +114,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// play an audio sound of the saber turning off.
         /// </summary>
         [NWNEventHandler(ScriptName.OnModuleUnequip)]
-        public static void UnequipLightsaber()
+        public void UnequipLightsaber()
         {
             var player = GetPCItemLastUnequippedBy();
             var item = GetPCItemLastUnequipped();
@@ -113,7 +125,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
 
             var removed = RemoveHum(player, item);
-            if (Stealth.IsConcealed(player))
+            if (_stealth.IsConcealed(player))
             {
                 if (GetIsPC(player))
                     PlayerPlugin.PlaySound(player, "saberoff", player);

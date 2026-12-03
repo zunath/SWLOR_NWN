@@ -116,6 +116,7 @@ SWLOR.Game.Server.EngineTests/Definitions/HostileAbilityDelayEngineTests.cs | 24
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadAppearanceFitsEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadItemAppearanceEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadMimicryWitnessEngineTests.cs | 4
+SWLOR.Game.Server.EngineTests/Definitions/HotReloadPlayerEffectsEngineTests.cs | 3
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadPlayersEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadSpawnsEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/IncubatorCompleteJobEngineTests.cs | 6
@@ -204,7 +205,7 @@ SWLOR.Game.Server.EngineTests/Definitions/ServiceContainerEngineTests.cs | 35
 SWLOR.Game.Server.EngineTests/Definitions/SettingsTargetingEngineTests.cs | 16
 SWLOR.Game.Server.EngineTests/Definitions/ShadowStepEngineTests.cs | 18
 SWLOR.Game.Server.EngineTests/Definitions/ShipLaunchEngineTests.cs | 62
-SWLOR.Game.Server.EngineTests/Definitions/ShipManagementAccessEngineTests.cs | 51
+SWLOR.Game.Server.EngineTests/Definitions/ShipManagementAccessEngineTests.cs | 62
 SWLOR.Game.Server.EngineTests/Definitions/ShipModuleExamineEngineTests.cs | 2
 SWLOR.Game.Server.EngineTests/Definitions/ShipSupportCombatPointEngineTests.cs | 34
 SWLOR.Game.Server.EngineTests/Definitions/ShuttleTicketChargeEngineTests.cs | 6
@@ -469,9 +470,7 @@ SWLOR.Game.Server/Composition/NativeHookAccess.cs | 1
 SWLOR.Game.Server/Domain/Abilities/AbilityRequirementFP.cs | 9
 SWLOR.Game.Server/Domain/Abilities/AbilityRequirementItem.cs | 4
 SWLOR.Game.Server/Domain/Abilities/AbilityRequirementStamina.cs | 18
-SWLOR.Game.Server/Domain/Abilities/AnimationPreviewCatalog.cs | 6
 SWLOR.Game.Server/Domain/Abilities/CombatAreaPulses.cs | 2
-SWLOR.Game.Server/Domain/Administration/DMActions.cs | 4
 SWLOR.Game.Server/Domain/Character/AbilityDetail.cs | 1
 SWLOR.Game.Server/Domain/Character/CreatureStatusEffect.cs | 4
 SWLOR.Game.Server/Domain/Character/EquipmentStatTotals.cs | 4
@@ -492,7 +491,6 @@ SWLOR.Game.Server/Domain/Combat/AbilityEffectScaling.cs | 10
 SWLOR.Game.Server/Domain/Combat/AbilityTargeting.cs | 3
 SWLOR.Game.Server/Domain/Combat/CombatRecordAbilityCostScope.cs | 2
 SWLOR.Game.Server/Domain/Combat/LeadershipCommandScaling.cs | 4
-SWLOR.Game.Server/Domain/Combat/LightsaberAudio.cs | 3
 SWLOR.Game.Server/Domain/Combat/ReviveRules.cs | 13
 SWLOR.Game.Server/Domain/Combat/WeaponAttackTiming.cs | 13
 SWLOR.Game.Server/Domain/Combat/WeaponDamage.cs | 10
@@ -537,9 +535,7 @@ SWLOR.Game.Server/Domain/Foundation/SavedCharacter.cs | 1
 SWLOR.Game.Server/Domain/Foundation/SavedCharacterData.cs | 8
 SWLOR.Game.Server/Domain/Foundation/SavedCharacterDataStore.cs | 1
 SWLOR.Game.Server/Domain/Foundation/ServerMigrationProgress.cs | 2
-SWLOR.Game.Server/Domain/Gameplay/ServerRestart.cs | 2
 SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs | 23
-SWLOR.Game.Server/Domain/Items/KeyItemIcon.cs | 3
 SWLOR.Game.Server/Domain/Quests/BeastAssistedKillObjective.cs | 2
 SWLOR.Game.Server/Domain/Quests/CapstoneProofKillObjective.cs | 2
 SWLOR.Game.Server/Domain/Quests/CombatObjective.cs | 8
@@ -553,7 +549,6 @@ SWLOR.Game.Server/Domain/Quests/QuestObjectives.cs | 11
 SWLOR.Game.Server/Domain/Quests/QuestPrerequisites.cs | 5
 SWLOR.Game.Server/Domain/Quests/QuestRewards.cs | 14
 SWLOR.Game.Server/Domain/Quests/TwinPistolTrialObjective.cs | 2
-SWLOR.Game.Server/Domain/Space/PlayerShipAccess.cs | 6
 SWLOR.Game.Server/Domain/Space/SpaceObjectBuilder.cs | 3
 SWLOR.Game.Server/Domain/UI/GuiViewModelBase.cs | 4
 SWLOR.Game.Server/Domain/UI/GuiWindowBuilder.cs | 7
@@ -749,6 +744,7 @@ SWLOR.Game.Server/Feature/BeastStableTrials.cs | 2
 SWLOR.Game.Server/Feature/BuffTimer.cs | 6
 SWLOR.Game.Server/Feature/CZ220FlightsTerminal.cs | 2
 SWLOR.Game.Server/Feature/ChatCommandDefinition/AdminChatCommand.cs | 5
+SWLOR.Game.Server/Feature/ChatCommandDefinition/AnimationPreviewChatCommand.cs | 3
 SWLOR.Game.Server/Feature/ChatCommandDefinition/CharacterAppearanceChatCommand.cs | 8
 SWLOR.Game.Server/Feature/ChatCommandDefinition/CharacterCompanionChatCommand.cs | 4
 SWLOR.Game.Server/Feature/ChatCommandDefinition/CharacterInfoChatCommand.cs | 21
@@ -758,7 +754,7 @@ SWLOR.Game.Server/Feature/ChatCommandDefinition/DMCommunicationChatCommand.cs | 
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DMPlayerChatCommand.cs | 26
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DMShipChatCommand.cs | 16
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs | 5
-SWLOR.Game.Server/Feature/ChatCommandDefinition/DMToolsChatCommand.cs | 6
+SWLOR.Game.Server/Feature/ChatCommandDefinition/DMToolsChatCommand.cs | 7
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs | 1
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs | 9
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DebuggingChatCommand.cs | 11
@@ -786,7 +782,7 @@ SWLOR.Game.Server/Feature/Grip.cs | 3
 SWLOR.Game.Server/Feature/GuiDefinition/KeyItemsDefinition.cs | 2
 SWLOR.Game.Server/Feature/GuiDefinition/SkillsDefinition.cs | 2
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/AchievementsViewModel.cs | 6
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/AnimationDebugViewModel.cs | 4
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/AnimationDebugViewModel.cs | 12
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/AreaNotesViewModel.cs | 9
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/BankViewModel.cs | 12
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/BugReportViewModel.cs | 4
@@ -826,7 +822,7 @@ SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ForgeViewModel.cs | 23
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/GuildTasksViewModel.cs | 20
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/HoloNetViewModel.cs | 7
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/IntroductionsViewModel.cs | 5
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/KeyItemsViewModel.cs | 6
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/KeyItemsViewModel.cs | 7
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/KitchenViewModel.cs | 26
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LanguageTokenViewModel.cs | 12
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/LightsaberWorkbenchViewModel.cs | 22
@@ -866,7 +862,7 @@ SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ResearchExperimentViewModel.cs
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ResearchViewModel.cs | 38
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/SearchViewModel.cs | 15
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/SettingsViewModel.cs | 31
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ShipManagementViewModel.cs | 111
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ShipManagementViewModel.cs | 115
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/SkillsViewModel.cs | 22
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/SlicingViewModel.cs | 19
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/StablesViewModel.cs | 30
@@ -977,7 +973,7 @@ SWLOR.Game.Server/Feature/RecipeDefinition/EspionageRecipeDefinition/VenomCoatin
 SWLOR.Game.Server/Feature/ResearchInterruptions.cs | 4
 SWLOR.Game.Server/Feature/RoleplayXP.cs | 11
 SWLOR.Game.Server/Feature/ScavengePoint.cs | 13
-SWLOR.Game.Server/Feature/ServerTasks.cs | 12
+SWLOR.Game.Server/Feature/ServerTasks.cs | 13
 SWLOR.Game.Server/Feature/ShipModuleDefinition/AssaultConcussionMissileModuleDefinition.cs | 14
 SWLOR.Game.Server/Feature/ShipModuleDefinition/BeamCannonModuleDefinition.cs | 12
 SWLOR.Game.Server/Feature/ShipModuleDefinition/BulwarkShieldGeneratorModuleDefinition.cs | 11

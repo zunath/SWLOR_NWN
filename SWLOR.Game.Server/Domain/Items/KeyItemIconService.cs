@@ -3,14 +3,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Extension;
-using SWLOR.Game.Server.Domain.Companions;
-using SWLOR.Game.Server.Domain.World;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Items
 {
-    public static class KeyItemIcon
+    /// <summary>
+    /// The icon a key item shows in the Key Items window: the logic that used to be static in <c>KeyItemIcon</c>, moved here unchanged. The
+    /// constants and the icon tables stay static on this class. Static callers reach the container's instance of
+    /// <see cref="IKeyItemIconService"/> through <c>GameServices.KeyItemIcon</c>. The field note and song reads come through the ports
+    /// <see cref="IKeyItemFieldNoteLookup"/> and <see cref="IKeyItemSongLookup"/>, which the services above Items answer.
+    /// </summary>
+    public class KeyItemIconService : IKeyItemIconService
     {
         public const string Default = "iki_default";
 
@@ -66,7 +69,16 @@ namespace SWLOR.Game.Server.Domain.Items
 
         public static IReadOnlyCollection<string> MusicIconResrefs => MusicIconResrefsItems;
 
-        public static string GetIconResref(KeyItemType keyItem)
+        private readonly IKeyItemFieldNoteLookup _fieldNotes;
+        private readonly IKeyItemSongLookup _songs;
+
+        public KeyItemIconService(IKeyItemFieldNoteLookup fieldNotes, IKeyItemSongLookup songs)
+        {
+            _fieldNotes = fieldNotes;
+            _songs = songs;
+        }
+
+        public string GetIconResref(KeyItemType keyItem)
         {
             var detail = keyItem.GetAttribute<KeyItemType, KeyItemAttribute>();
             if (!detail.IsActive)
@@ -81,40 +93,40 @@ namespace SWLOR.Game.Server.Domain.Items
             if (detail.Category != KeyItemCategoryType.FieldNotes)
                 return $"iki_{(int)keyItem:D4}";
 
-            if (!IncubationFieldNote.TryGetNoteForKeyItem(keyItem, out var note))
+            if (!_fieldNotes.TryGetFieldNoteAcquisition(keyItem, out var acquisition))
                 throw new InvalidOperationException($"Field note key item '{keyItem}' is not registered.");
 
             var alternate = (int)keyItem % 2 == 0;
-            return note.Acquisition switch
+            return acquisition switch
             {
-                FieldNoteAcquisitionType.Store => alternate
+                KeyItemFieldNoteAcquisition.Store => alternate
                     ? PublishedFieldGuide
                     : LicensedResearchDatapad,
-                FieldNoteAcquisitionType.RareSpawnDrop => alternate
+                KeyItemFieldNoteAcquisition.RareSpawnDrop => alternate
                     ? HandwrittenDiscoveryJournal
                     : HolographicObservationLog,
-                FieldNoteAcquisitionType.BossDrop => alternate
+                KeyItemFieldNoteAcquisition.BossDrop => alternate
                     ? SealedBossDossier
                     : EncryptedRestrictedReport,
                 _ => throw new InvalidOperationException(
-                    $"Field note key item '{keyItem}' has invalid acquisition type '{note.Acquisition}'."),
+                    $"Field note key item '{keyItem}' has invalid acquisition type '{acquisition}'."),
             };
         }
 
-        private static string GetMusicIconResref(KeyItemType keyItem)
+        private string GetMusicIconResref(KeyItemType keyItem)
         {
-            if (!Music.TryGetCollectibleSong(keyItem, out var song))
+            if (!_songs.TryGetSongCategory(keyItem, out var category))
                 throw new InvalidOperationException($"Music key item '{keyItem}' is not in the song catalog.");
 
-            return song.Category switch
+            return category switch
             {
-                MusicCategoryType.Cantina => CantinaMusic,
-                MusicCategoryType.Battle => BattleMusic,
-                MusicCategoryType.Theme => ThemeMusic,
-                MusicCategoryType.Location => LocationMusic,
-                MusicCategoryType.Ambient => AmbientMusic,
+                KeyItemSongCategory.Cantina => CantinaMusic,
+                KeyItemSongCategory.Battle => BattleMusic,
+                KeyItemSongCategory.Theme => ThemeMusic,
+                KeyItemSongCategory.Location => LocationMusic,
+                KeyItemSongCategory.Ambient => AmbientMusic,
                 _ => throw new InvalidOperationException(
-                    $"Music key item '{keyItem}' has invalid category '{song.Category}'."),
+                    $"Music key item '{keyItem}' has invalid category '{category}'."),
             };
         }
 

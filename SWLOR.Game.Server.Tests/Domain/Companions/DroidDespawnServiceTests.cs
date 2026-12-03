@@ -50,6 +50,19 @@ public class DroidDespawnServiceTests : DroidWorldTestBase
     }
 
     [Test]
+    public void OnPlayerExit_DuringAPlannedRestart_DismissesTheDroidWithoutTheRecastDelay()
+    {
+        var droid = SpawnConfigured();
+        _service.Restart.IsRestarting = true;
+        _world.Engine.SetReturn("GetExitingObject", DroidWorld.Player);
+
+        _service.Despawn.OnPlayerExit();
+
+        _world.Calls("DestroyObject").Should().Contain(call => (uint)call.Arguments[0]! == droid, "the droid is still dismissed");
+        _world.RecastCalls.Calls.Should().BeEmpty("being booted by a restart is not the player leaving, so the controller is not put on recast");
+    }
+
+    [Test]
     public void RemoveAssociate_DismissesTheDroidOfThePlayerWhoLeftItsParty()
     {
         var droid = SpawnConfigured();

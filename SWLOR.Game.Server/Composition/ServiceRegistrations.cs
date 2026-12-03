@@ -113,6 +113,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAbilityTargetCheckService, AbilityTargetCheckService>();
             services.AddSingleton<IAbilityTargetImpactService, AbilityTargetImpactService>();
             services.AddSingleton<IAbilityTargetingCacheService, AbilityTargetingCacheService>();
+            services.AddSingleton<IAnimationPreviewCatalogService, AnimationPreviewCatalogService>();
             services.AddSingleton<IFieldEngineerPulseEmittersService, FieldEngineerPulseEmittersService>();
             services.AddSingleton<IForceControlCooldownsService, ForceControlCooldownsService>();
             services.AddSingleton<IMimicryService, MimicryService>();
@@ -122,6 +123,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ITwinPistolAbilityService, TwinPistolAbilityService>();
 
             // Administration
+            services.AddSingleton<IDMActionsService, DMActionsService>();
             services.AddSingleton<IDMBlueprintCatalogService, DMBlueprintCatalogService>();
             services.AddSingleton<IDMCreatorFavoriteService, DMCreatorFavoriteService>();
             services.AddSingleton<IDMCreatureManagerFavoriteService, DMCreatureManagerFavoriteService>();
@@ -306,6 +308,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IEspionageStealthQuery>(provider => provider.GetRequiredService<IStealthService>());
             // The same instance, seen through the concealment read the messaging owns.
             services.AddSingleton<IConcealmentQuery>(provider => provider.GetRequiredService<IStealthService>());
+            services.AddSingleton<ILightsaberAudioService, LightsaberAudioService>();
             services.AddSingleton<ITargetingService, TargetingService>();
             services.AddSingleton<ITelegraphService, TelegraphService>();
             services.AddSingleton<ITwinPistolEquipmentService, TwinPistolEquipmentService>();
@@ -336,6 +339,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IDroidInventoryService, DroidInventoryService>();
             services.AddSingleton<IDroidEquipmentDiagnosticsService, DroidEquipmentDiagnosticsService>();
             services.AddSingleton<IIncubationFieldNoteService, IncubationFieldNoteService>();
+            // The same instance, seen through the field note read the key item icons own.
+            services.AddSingleton<IKeyItemFieldNoteLookup>(provider => provider.GetRequiredService<IIncubationFieldNoteService>());
             services.AddSingleton<ITintMapDroidOverrideService, TintMapDroidOverrideService>();
             services.AddSingleton<IProgFxCoatService, ProgFxCoatService>();
             services.AddSingleton<ITintMapApplyService, TintMapApplyService>();
@@ -394,6 +399,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPlayerMarketService, PlayerMarketService>();
 
             // Gameplay
+            services.AddSingleton<IServerRestartService, ServerRestartService>();
             services.AddSingleton<IServerTaskService, ServerTaskService>();
 
             // Items
@@ -401,6 +407,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IItemService, ItemService>();
             services.AddSingleton<IItemTrashService, ItemTrashService>();
             services.AddSingleton<IKeyItemService, KeyItemService>();
+            services.AddSingleton<IKeyItemIconService, KeyItemIconService>();
             services.AddSingleton<ILightsaberWorkbenchService, LightsaberWorkbenchService>();
             services.AddSingleton<ILootService, LootService>();
             services.AddSingleton<IOverflowStorageService, OverflowStorageService>();
@@ -423,6 +430,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IQuestEncounterService, QuestEncounterService>();
 
             // Space
+            services.AddSingleton<IPlayerShipAccessService, PlayerShipAccessService>();
             services.AddSingleton<ISpaceService, SpaceService>();
             // The space mode read Abilities owns for its activation checks.
             services.AddSingleton<ISpaceModeQuery, SpaceModeQuery>();
@@ -482,6 +490,8 @@ namespace SWLOR.Game.Server.Composition
             // The same instance, seen through the one hologram read the enmity code owns.
             services.AddSingleton<IHologramQuery>(provider => provider.GetRequiredService<IHoloComService>());
             services.AddSingleton<IMusicService, MusicService>();
+            // The same instance, seen through the song category read the key item icons own.
+            services.AddSingleton<IKeyItemSongLookup>(provider => provider.GetRequiredService<IMusicService>());
             // The same instance, seen through the interface Abilities owns for what a hostile ability does to a target.
             services.AddSingleton<IAbilityImpactObserver>(provider => provider.GetRequiredService<IMusicService>());
             services.AddSingleton<INotesService, NotesService>();

@@ -29,7 +29,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitFrameAsync();
             await ctx.ExecuteInCreatureContextAsync(owner, () =>
             {
-                var remove = typeof(Domain.Combat.LightsaberAudio).GetMethod("RemoveHum", BindingFlags.Static | BindingFlags.NonPublic);
+                var remove = typeof(Domain.Combat.LightsaberAudioService).GetMethod("RemoveHum", BindingFlags.Static | BindingFlags.NonPublic);
                 remove.Invoke(null, new object[] { owner, OBJECT_INVALID, false });
                 ctx.AssertEqual(1, CountSaberHum(owner), "The remaining equipped saber keeps one hum");
                 ctx.AssertEqual(saber, GetItemInSlot(InventorySlot.RightHand, owner), "The event still exposes the removed saber in its old slot");
@@ -65,7 +65,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.ExecuteInCreatureContextAsync(owner, () =>
             {
                 ctx.Assert(CountSaberHum(owner) >= 2, "The fixture starts with duplicate looping saber audio");
-                typeof(Domain.Combat.LightsaberAudio).GetMethod("RemoveHum", BindingFlags.Static | BindingFlags.NonPublic)
+                typeof(Domain.Combat.LightsaberAudioService).GetMethod("RemoveHum", BindingFlags.Static | BindingFlags.NonPublic)
                     .Invoke(null, new object[] { owner, OBJECT_INVALID, false });
                 ctx.AssertEqual(0, CountSaberHum(owner), "Stopping saber audio removes every stale effect immediately");
                 var restored = Deserialize(ctx, ObjectPlugin.Serialize(owner));

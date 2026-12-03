@@ -81,11 +81,11 @@ namespace SWLOR.Game.Server.Domain.Administration
             {
                 // Preparation can add items, such as claws for an unarmed creature, so it runs first.
                 _spawn.PrepareDMSpawnedCreature(created);
-                DMActions.MakeInventoryUndroppable(created);
+                DMActionsService.MakeInventoryUndroppable(created);
             }
             else if (blueprint.Category == DMBlueprintCategory.Placeables)
             {
-                DMActions.MarkDMSpawnedPlaceable(_presence.GetDM(dm), created);
+                DMActionsService.MarkDMSpawnedPlaceable(_presence.GetDM(dm), created);
             }
 
             Log.Write(LogGroup.DM,

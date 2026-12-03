@@ -23,19 +23,22 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IGuiService _gui;
         private readonly IDroidService _droid;
         private readonly IDroidInventoryService _inventory;
+        private readonly IServerRestartService _serverRestart;
 
         public DroidDespawnService(
             ICompanionControlService companionControl,
             IRecastService recast,
             IGuiService gui,
             IDroidService droid,
-            IDroidInventoryService inventory)
+            IDroidInventoryService inventory,
+            IServerRestartService serverRestart)
         {
             _companionControl = companionControl;
             _recast = recast;
             _gui = gui;
             _droid = droid;
             _inventory = inventory;
+            _serverRestart = serverRestart;
         }
 
         /// <summary>
@@ -47,7 +50,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         public void OnPlayerExit()
         {
             var player = GetExitingObject();
-            DespawnDroid(player, applyRecastDelay: !ServerRestart.IsRestarting);
+            DespawnDroid(player, applyRecastDelay: !_serverRestart.IsRestarting);
         }
 
         private void ClearTemporaryData(uint player, uint droid)

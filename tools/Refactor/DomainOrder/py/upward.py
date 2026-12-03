@@ -29,7 +29,7 @@ def item_pair(src, tgt):
     if a in SERIAL and b in SERIAL: return min(a, b, key=SERIAL.index)
     return a or b
 MISPLACED_MOVE = {"CommunicationService": "Social", "ICommunicationService": "Social", "AbilityAnimationBinding": "Abilities",
-                  "AnimationPreviewCatalog": "Abilities", "EquipmentPredicates": "Items"}
+                  "AnimationPreviewCatalogService": "Abilities", "EquipmentPredicates": "Items"}
 # per source type: up and down hard members (logic band)
 up_by_src = collections.defaultdict(lambda: collections.defaultdict(set)); down_by_src = collections.defaultdict(set)
 hard_out_dom = collections.defaultdict(set)

@@ -8,26 +8,44 @@ using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.NWN.API.NWScript.Enum;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Abilities;
 
-public static class AnimationPreviewCatalog
+/// <summary>
+/// The animation clips a DM or tester can preview in game: the logic that used to be static in <c>AnimationPreviewCatalog</c>, moved here
+/// unchanged. The clip table is built once per instance by the static <see cref="CreateClips"/>; the pure checks stay static on this class. Static callers reach the container's
+/// instance of <see cref="IAnimationPreviewCatalogService"/> through <c>GameServices.AnimationPreviewCatalog</c>.
+/// </summary>
+public class AnimationPreviewCatalogService : IAnimationPreviewCatalogService
 {
+    private readonly IAbilityCatalog _abilityCatalog;
+    private readonly IAuthorizationService _authorization;
+    private readonly INamedAnimationService _namedAnimation;
+    private readonly IPerkService _perk;
+
+    public AnimationPreviewCatalogService(
+        IAbilityCatalog abilityCatalog,
+        IAuthorizationService authorization,
+        INamedAnimationService namedAnimation,
+        IPerkService perk)
+    {
+        _abilityCatalog = abilityCatalog;
+        _authorization = authorization;
+        _namedAnimation = namedAnimation;
+        _perk = perk;
+    }
+
     public const string OtherCategory = "Other";
     public sealed record Entry(string Id, string DisplayName, AnimationClip Clip, IReadOnlyList<string> Categories,
         Animation? NativeAnimation = null, float NativeAnimationSpeed = 1f, float NativeAnimationDuration = 0f)
     {
         public string DurationText => NativeAnimation.HasValue ? "Native" : $"{Clip.Duration:0.##}s";
         public float PreviewDuration => NativeAnimation.HasValue ? NativeAnimationDuration / NativeAnimationSpeed : Clip.Duration;
-        public string Play(uint creature) => NativeAnimation.HasValue
-            ? NamedAnimation.PlayNativePreview(creature, NativeAnimation.Value, NativeAnimationSpeed)
-            : NamedAnimation.Play(creature, Clip);
     }
 
-    public static IReadOnlyDictionary<string, AnimationClip> Clips { get; } = CreateClips();
+    public IReadOnlyDictionary<string, AnimationClip> Clips { get; } = CreateClips();
 
-    private static IReadOnlyDictionary<string, AnimationClip> CreateClips()
+    public static IReadOnlyDictionary<string, AnimationClip> CreateClips()
     {
         var clips = ActiveAbilityAnimationCatalog.Entries.ToDictionary(entry => entry.Id, entry => entry.Clip,
             StringComparer.OrdinalIgnoreCase);
@@ -42,16 +60,23 @@ public static class AnimationPreviewCatalog
     /// The preview entries of every authored clip and the abilities registered now. Built on demand from the ability
     /// and perk catalogs, which hold the data, so this class keeps no state of its own.
     /// </summary>
-    public static IReadOnlyList<Entry> Entries => CreateEntries(AbilityCatalog.GetAllAbilityDetails().Values, Perk.GetAllPerks());
+    public IReadOnlyList<Entry> Entries => CreateEntries(_abilityCatalog.GetAllAbilityDetails().Values, _perk.GetAllPerks());
+
+    /// <summary>
+    /// Plays an entry's clip on a creature, or its native animation when it has one.
+    /// </summary>
+    public string Play(Entry entry, uint creature) => entry.NativeAnimation.HasValue
+        ? _namedAnimation.PlayNativePreview(creature, entry.NativeAnimation.Value, entry.NativeAnimationSpeed)
+        : _namedAnimation.Play(creature, entry.Clip);
 
     /// <summary>
     /// Builds the catalog once when the module caches, so a duplicate or invalid entry stops the boot as it always did.
     /// </summary>
     [BootPhase(BootReload.Rerun)]
     [NWNEventHandler(ScriptName.OnModuleCacheAfter)]
-    public static void CacheCategories() => _ = Entries;
+    public void CacheCategories() => _ = Entries;
 
-    public static IReadOnlyList<Entry> CreateEntries(IEnumerable<AbilityDetail> abilities,
+    public IReadOnlyList<Entry> CreateEntries(IEnumerable<AbilityDetail> abilities,
         IReadOnlyDictionary<PerkType, PerkDetail> perks = null,
         IEnumerable<AbilityAnimationEntry> authoredEntries = null)
     {
@@ -110,7 +135,7 @@ public static class AnimationPreviewCatalog
             .OrderBy(entry => entry.DisplayName, StringComparer.OrdinalIgnoreCase).ToArray());
     }
 
-    public static Entry[] Search(string query, string category = null, IEnumerable<Entry> entries = null) =>
+    public Entry[] Search(string query, string category = null, IEnumerable<Entry> entries = null) =>
         (entries ?? Entries).Where(entry => (string.IsNullOrEmpty(category) ||
             entry.Categories.Contains(category, StringComparer.OrdinalIgnoreCase)) && Matches(entry, query)).ToArray();
 
@@ -127,8 +152,8 @@ public static class AnimationPreviewCatalog
     public static bool IsAllowed(ServerEnvironmentType environment, AuthorizationLevel authorization) =>
         environment == ServerEnvironmentType.Test || (authorization & (AuthorizationLevel.DM | AuthorizationLevel.Admin)) != 0;
 
-    public static bool CanUse(uint player) => ApplicationSettings.Get().ServerEnvironment == ServerEnvironmentType.Test ||
-        IsAllowed(ApplicationSettings.Get().ServerEnvironment, Authorization.GetAuthorizationLevel(GetController(player)));
+    public bool CanUse(uint player) => ApplicationSettings.Get().ServerEnvironment == ServerEnvironmentType.Test ||
+        IsAllowed(ApplicationSettings.Get().ServerEnvironment, _authorization.GetAuthorizationLevel(GetController(player)));
 
     public static uint GetController(uint actor) => GetIsDMPossessed(actor) ? GetMaster(actor) : actor;
 }

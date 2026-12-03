@@ -19,6 +19,12 @@ public class TypeMovesDataTests
 
     private static TypeMoveData Data => TypeMoveData.Load(Path.Combine(Root, "tools", "Refactor", "TypeMoves.json"));
 
+    /// <summary>A type lives at its target file, or in <c>&lt;Name&gt;Service.cs</c> beside it once its static helper became a service (the old file is deleted).</summary>
+    private static bool LivesAt(TypeMove move) =>
+        File.Exists(Path.Combine(Root, move.TargetPath)) || File.Exists(Path.Combine(Root, ServiceFile(move)));
+
+    private static string ServiceFile(TypeMove move) => move.TargetPath[..^".cs".Length] + "Service.cs";
+
     [Test]
     public void Every_type_moves_to_a_domain_of_the_domain_map()
     {
@@ -36,7 +42,7 @@ public class TypeMovesDataTests
     {
         foreach (var move in Data.Moves)
         {
-            File.Exists(Path.Combine(Root, move.TargetPath)).Should().BeTrue($"{move.Name} lives at {move.TargetPath}");
+            LivesAt(move).Should().BeTrue($"{move.Name} lives at {move.TargetPath}, or at its service file {ServiceFile(move)} once the helper became a service");
             File.Exists(Path.Combine(Root, move.SourcePath)).Should().BeFalse($"{move.SourcePath} moved");
         }
 
@@ -81,7 +87,7 @@ public class TypeMovesDataTests
         data.Moves.Should().OnlyContain(move => targets.Contains(move.To), "each type joins the root namespace of a domain, or Core (Platform)");
         foreach (var move in data.Moves)
         {
-            File.Exists(Path.Combine(Root, move.TargetPath)).Should().BeTrue($"{move.Name} lives at {move.TargetPath}");
+            LivesAt(move).Should().BeTrue($"{move.Name} lives at {move.TargetPath}, or at its service file {ServiceFile(move)} once the helper became a service");
             File.Exists(Path.Combine(Root, move.SourcePath)).Should().BeFalse($"{move.SourcePath} moved");
         }
 

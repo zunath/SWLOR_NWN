@@ -13,7 +13,10 @@ namespace SWLOR.Game.Host.Reload;
 /// </summary>
 public sealed class ReloadSignalHandler
 {
-    /// <summary>How many times a signal that does not parse, or that another process holds open, is read before it is taken as not a request.</summary>
+    /// <summary>
+    /// How many times a signal that does not parse, or that another process holds open, is read in one call: a signal that
+    /// still does not parse is then taken as not a request, and one still held is left pending for the watcher's next poll.
+    /// </summary>
     private const int SignalReadAttempts = 4;
 
     /// <summary>The wait between those reads, for a writer that is still writing the file or another process still holding it.</summary>
@@ -106,8 +109,11 @@ public sealed class ReloadSignalHandler
     /// <summary>
     /// Reads the request, giving a writer that is still writing the file, or another process that still holds it open (a
     /// sharing violation: a move finishing, a file indexer, a virus scanner), a moment to finish. A file that is still
-    /// not a request, or still held, is logged once and ignored: the watcher calls again only when the file changes, and
-    /// a handler that threw would be called (and logged) every poll until then.
+    /// not a request is logged once and ignored: the watcher calls again only when the file changes, and a handler that
+    /// threw would be called (and logged) every poll until then. A file still held after the last read throws instead,
+    /// so the request stays pending: the watcher keeps its last-seen write time, logs the failure and calls again on its
+    /// next poll, by when the hold has usually ended (returning would mark the signal handled, and a hold released
+    /// without a write would never call again).
     /// </summary>
     private async Task<(bool Valid, DevelopmentReloadRequest? Request)> ReadSignalAsync(CancellationToken cancellationToken)
     {
@@ -121,6 +127,9 @@ public sealed class ReloadSignalHandler
             {
                 if (attempt >= SignalReadAttempts)
                 {
+                    if (IsSharingViolation(exception))
+                        throw;
+
                     _log("reload-signal-invalid", $"{_layout.SignalPath}: {exception.Message}");
                     return (false, null);
                 }

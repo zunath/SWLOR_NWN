@@ -247,7 +247,7 @@ public class ReloadSignalHandlerTests
     }
 
     [Test]
-    public async Task A_signal_held_open_through_every_read_is_logged_once_and_a_later_change_is_handled()
+    public async Task A_signal_held_open_through_every_read_stays_pending_and_the_next_call_handles_it()
     {
         var id = Publish();
         await Signal(id);
@@ -258,12 +258,15 @@ public class ReloadSignalHandlerTests
         {
             var handle = async () => await handler.HandleAsync(CancellationToken.None);
 
-            await handle.Should().NotThrowAsync("the watcher would retry a throwing handler every poll until the file changes");
+            // Returning would mark the signal handled, and a hold released without a write would never call again; a
+            // throw leaves the watcher's last-seen write time alone, so it calls again on its next poll.
+            await handle.Should().ThrowAsync<IOException>("a held signal is still a pending request");
         }
 
         _reloaded.Should().BeEmpty();
-        _log.Should().ContainSingle().Which.Should().StartWith("reload-signal-invalid " + _layout.SignalPath);
+        _log.Should().BeEmpty("a held signal is not taken as one that is not a request");
 
+        // The watcher's next poll, after the hold ended and with no write to the file.
         await handler.HandleAsync(CancellationToken.None);
 
         _reloaded.Should().Equal(_layout.CandidateAssembly(id));

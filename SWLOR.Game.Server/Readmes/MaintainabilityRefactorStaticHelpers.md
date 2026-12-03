@@ -694,7 +694,7 @@ classification, for the same reason.
 
 ## Progress
 
-P5-12a: this guide (2026-12-02). P5-12b: the test groundwork, `StaticHelperSource` and 38 readers repointed (2026-12-02, "P5-12b as built" below). Next: P5-12d1, d2, f1 (lane A), then the rest of "Order".
+P5-12a: this guide (2026-12-02). P5-12b: the test groundwork, `StaticHelperSource` and 38 readers repointed (2026-12-02, "P5-12b as built" below). P5-12q: `ManagedEntryDepth` bound at composition, D17 (2026-12-02, "P5-12q as built" below). Next: P5-12d1, d2, f1 (lane A), then the rest of "Order".
 
 ### P5-12b as built (2026-12-02)
 
@@ -794,3 +794,54 @@ for b); the handoff says so.
   (`BaseTlkOverrides_UseCanonicalCombatUpgradeTerminology`, `CustomTlk_UsesCombatUpgradeAttributeAndAccuracyNames`, `Production2das_CustomTlkReferencesResolveOrUseTheDocumentedBlankBiography`,
   `ReopeningAfterWardrobeOrSettingsLoadsThePartPictures`) find the repository root by a hak folder (`DirectoryNotFoundException` at the base), which a worktree inside the main checkout reaches by walking up to the main checkout and the scratch worktree
   outside it cannot; none reads a file of this PR.
+
+### P5-12q as built (2026-12-02)
+
+`ManagedEntryDepth` is bound at composition (D17). Base `0c423801b6` (the feature branch after P5-16b10). Production: three files and the project file, four changed members; tests: one new class, one new support class, seven test files
+changed; three baselines, `CoreSystems.md`.
+
+- **Code.** `Core/ManagedEntryDepth.cs`: a private static `ICombatRecordingState _recordingState`, `internal static void Bind(ICombatRecordingState)` (refuses null) and `internal static void Unbind()`; `Enter()` reads the
+  bound state, not `GameServices.CombatRecordingState`. `Core/ServerBootstrapper.cs`: `BindNativeSinks` also calls `ManagedEntryDepth.Bind(_container.Resolve<ICombatRecordingState>())` after the sinks are bound, on both entries;
+  `UnbindNativeSinks` (a hosted boot that failed after the binding) also unbinds it. `Composition/GameGeneration.cs`: `DisposeAsync` calls `ManagedEntryDepth.Unbind()` beside the sink unbind. No `Lazy<>`, `Func<>` or late lookup.
+  `CombatRecordDamageEffectHooksService.cs` is unchanged (it reads `Current`), as is every call site of `Enter` and `Exit`. `CoreSystems.md` has a "Managed entry depth" bullet in "Native hooks and sinks" (the file said nothing of
+  `ManagedEntryDepth` before).
+- **Departures from the map.** (1) `Enter()` reads the field into a local and returns false when it is null (`state == null || !state.IsRecording`): an entry that runs unbound (after a generation's dispose, or in a test that binds
+  nothing) counts nothing instead of throwing inside an `UnmanagedCallersOnly` callback; with the binding in place the result is the map's. (2) `Unbind()` takes no argument: each generation is its own load context with its own
+  static, so a retired build's dispose cannot clear the next build's binding (the reload logs below show the order); the sinks' identity check is not needed. (3) `SWLOR.Game.Server.csproj` gains
+  `<InternalsVisibleTo Include="SWLOR.Game.Server.Tests" />` (the Host and NativeHooks projects have the same item), so the map's `internal static void Bind` and the existing `internal` `Enter` and `Exit` are tested directly.
+  (4) `SWLOR.Architecture.Tests/ContentInjectionRulesTests.cs`, `No_method_or_property_sets_a_service_typed_member` (owner decision 8, constructors only), flags `Bind` and `Unbind`; the test now lists those two assignments with
+  the reason, as `A_service_or_content_singleton_is_never_built_outside_composition` lists its two boot exceptions. The map does not mention the rule; the owner may prefer another shape. (5) The five entry-depth test classes
+  (`HostedEntryDepthTests`, `HostedClosureManagerTests`, `HostedMainLoopTests`, `HostedScriptDispatcherTests`, `HostedSignalHandlerTests`) bind the fixture container's state in `SetUp`
+  (`_container.Get<ICombatRecordingState>()`) and unbind in `TearDown`; they read the container through the fixture, so `StaticLookups.txt` gains no line. (6) The map expects `CrossDomainEdges.txt` and
+  `EdgesIntoCoreAndPlatform.txt` member counts to move; a regeneration at this base moves 7 and 32 lines that have nothing to do with the changed files (`Platform/Native` and `Domain/Combat` counts after earlier items landed),
+  so both were reverted and are not part of this PR.
+- **Baselines.** `StaticState.txt`: `SWLOR.Game.Server.Core.ManagedEntryDepth | 1` becomes `| 2` (the new field joins a line that waits for the owner's P5-0 classification). `StaticLookups.txt`: the line
+  `SWLOR.Game.Server/Core/ManagedEntryDepth.cs | 2` goes (the map's "q: 1"); no test line is added. `DebtReport.md` follows (static lookups 1,077 files and 12,765 uses become 1,076 and 12,763; static state 215 members
+  becomes 216). No other baseline, registration, handler, `ConvertedServices.json`, `CoverageFloors.json` or `ScriptHandlerOrder.txt` line changed.
+- **Moved code** (Roslyn tokens, modifiers ignored, base against head). `Exit` and `Current`: identical. `Enter`: `if ( ! CombatRecordingState . IsRecording )` becomes `var state = _recordingState ; if ( state == null || ! state . IsRecording )`
+  (departure 1). `BindNativeSinks`: the statement `ManagedEntryDepth . Bind ( _container . Resolve < ICombatRecordingState > ( ) ) ;` is added at the end. `UnbindNativeSinks`: `ManagedEntryDepth . Unbind ( ) ;` is added at the end.
+  `DisposeAsync`: `ManagedEntryDepth . Unbind ( ) ;` is added after the sink unbind. Nothing else differs.
+- **Tests.** `ManagedEntryDepthTests` (6): nested entries count and each exit gives one back; a non-recording state counts nothing; the state is read at each entry, not at the bind; an entry with nothing bound counts nothing;
+  binding again replaces and `Unbind` lets go; binding null is refused. `ServerBootstrapperOrderTests` (+1, the b2 test form): the native entry's `BindNativeSinks` binds the container's `ICombatRecordingState` (the same
+  instance), and nothing is bound before the step. `GameGenerationTests`: activation leaves the boot's state bound and `DisposeAsync` leaves none. `Support/ManagedEntryDepthProbe` reads the private field.
+- **Runs.** `SWLOR.Game.Server.Tests --no-build`, the always filters plus `ManagedEntryDepth`, `CombatRecord`, `NativeSinkBinding`, `GameGeneration` and `Bootstrap`: 1,455 tests, 1,455 passed; every filter matched tests
+  (`ConvertedService` 904, `LazyDependencyCycle` 4, `ScriptHandlerOrder` 7, `BootHandlerClassification` 3, `PlayerSessionClassification` 4, `ReloadCarryHistory` 3, `ReloadStateCarrier` 49, `ReloadAdoption` 4,
+  `ReloadDigest` 10, `ClockSeamSourceGuard` 11, `PlayerMessageAudit` 54, `ContentFactory` 19, `StaticHelperSource` 46, `ManagedEntryDepth` 6, `CombatRecord` 238, `NativeSinkBinding` 44, `GameGeneration` 31, `Bootstrap` 32;
+  a test can match several). `SWLOR.Game.Host.Tests` 153 passed (the Release build of the game is built first: the real-build reload tests read it), `SWLOR.Game.NativeHooks.Tests` 220 passed,
+  `SWLOR.Game.Server.CharacterizationTests` 148 passed with no expectation changed, `SWLOR.Architecture.Tests` 298 passed after departure 4 (the first run had that one failure). Unfiltered `SWLOR.Game.Server.Tests` (the hak
+  submodule is not checked out; `SWLOR_Haks/sw_2da` was copied into this worktree and the base scratch worktree): head 21,403 tests, 21,235 passed, 165 failed, 3 skipped; base 21,396 tests, 21,224 passed, 169 failed, 3 skipped.
+  All 165 head failures also fail at the base and each reads a hak folder other than `sw_2da` (89 `DirectoryNotFoundException` on a hak path, 13 `.pwk` scans, icons, tint maps, models, ship sounds); the 4 that fail only at the base
+  are the four of "P5-12b as built" (the repository-root search by a hak folder). The 7 extra tests at the head are this PR's.
+- **Engine tests** (`CombatRecorder|Characterization`, 50 tests: 9 recorder tests and 41 characterization scenarios; the runner scripts copied to a scratch folder with the repository root overridden, a scratch server home with the
+  deployed 2026-11-19 module): native entry base 50 passed, head 50 passed; host entry base 50 passed, head 50 passed; per-test outcomes identical on both entries and no snapshot changed (the characterization tests compare
+  with the embedded snapshots). **Reload check at the head.** A temporary probe, compiled into the game from outside the repository, logged per generation the field of `ManagedEntryDepth` and the container's own state:
+  `run-hot-reload-check.sh --reloads 2` passed (253 cache digests and 87 adopted-state digests match for each new generation), and `--engine-filter HotReloadPlayers --reloads 2` passed (three generations of 16 tests each,
+  failed=0; 255 and 87 digests match). Every generation logged `BOUND field=CombatRecordSessionCore#x container-state=CombatRecordSessionCore#x same=True` after its boot (a different instance each) and
+  `UNBOUND field=null` when the next reload disposed it, before the next generation bound. The first `HotReloadPlayers` try timed out at the script's 300 s boot-digest wait on the loaded machine; the scratch copy of the script
+  raised it to 1,500 s.
+- **Client evidence** (the live stack of `tools/NwnLiveClient.py`, native entry, the same module, haks, character and steps on the base build and the head build; local: `C:/Temp/mr-p5-12q/evidence/{base,head}`). The recording is
+  a staff feature: `/combatrecord start`, `status` and `stop` print the file names in the chat, and the damage records go to a server file (`engine_applied` on each damage record). The test character is Admin in the stack's Redis
+  for `/combatrecord` and a Player again for `/perks` (Admin cannot use player commands); Blaster Beacon I is bought in the Perks window, the Basic Rifle equipped from the inventory, and in the CZ-220 Maintenance Level the
+  character starts a recording, shoots a mynock, uses Blaster Beacon from the hotbar and stops. The base and head recordings hold the same kinds of damage: Blaster Beacon I (script damage, `engine_applied=false`, 4 records each),
+  mynock Sonic Shriek or Disorienting Screech (script, false), the character's `Autoattack (Rifle)` (true, 3 records each) and the mynock's autoattack (true); the counts of the rest depend on the fight. Captures: the Perks window and
+  the bought perk, the rifle equipped, the fight with the beacon, the `status` and `stop` lines. The first head pass had no rifle equipped (unarmed hits); it is kept as `recording-unarmed-pass` and shows the same kinds.

@@ -159,7 +159,7 @@ Largest 15 of 33 (all in `LogicToContent.txt`):
 
 - 15 pairs of domains depend on each other: 11 between logic (4 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 3.
-- Members both ways: 1,844.
+- Members both ways: 1,846.
 
 Largest 15 of 15 (all in `DomainCycles.txt`):
 
@@ -167,7 +167,7 @@ Largest 15 of 15 (all in `DomainCycles.txt`):
 |---|---:|---|
 | `Gameplay content <-> UI content` | 10 | Gameplay content -> UI content: 2 edge(s), 2 member(s); UI content -> Gameplay content: 8 edge(s), 10 member(s) |
 | `Foundation <-> Platform` | 7 | Foundation -> Platform: 6 edge(s), 95 member(s); Platform -> Foundation: 1 edge(s), 1 member(s) |
-| `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 339 member(s); Platform -> Combat: 1 edge(s), 11 member(s) |
+| `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 341 member(s); Platform -> Combat: 1 edge(s), 11 member(s) |
 | `Character <-> Platform` | 5 | Character -> Platform: 4 edge(s), 152 member(s); Platform -> Character: 1 edge(s), 1 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |

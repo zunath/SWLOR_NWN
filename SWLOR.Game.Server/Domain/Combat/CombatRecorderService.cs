@@ -48,8 +48,9 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IAbilityImpactState _impactState;
         private readonly Lazy<IStatService> _stat;
         private readonly Lazy<ICombatQueriesService> _queries;
+        private readonly CombatRecorderEffectHooks _effectHooks;
 
-        public CombatRecorderService(ICombatRecordSession session, IDMPresenceService dmPresence, IDBService db, IAbilityCatalog catalog, IAbilityImpactState impactState, Lazy<IStatService> stat, Lazy<ICombatQueriesService> queries)
+        public CombatRecorderService(ICombatRecordSession session, IDMPresenceService dmPresence, IDBService db, IAbilityCatalog catalog, IAbilityImpactState impactState, Lazy<IStatService> stat, Lazy<ICombatQueriesService> queries, CombatRecorderEffectHooks effectHooks)
         {
             _session = session;
             _dmPresence = dmPresence;
@@ -58,6 +59,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _impactState = impactState;
             _stat = stat;
             _queries = queries;
+            _effectHooks = effectHooks;
         }
 
         /// <summary>
@@ -865,7 +867,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         // Each wrapper's body is the call the static class made; a test answers it by overriding the method.
 
-        protected virtual void InstallEffectHooks() => CombatRecorderEffectHooks.Install();
+        protected virtual void InstallEffectHooks() => _effectHooks.Install();
 
         protected virtual IReadOnlyDictionary<FeatType, AbilityDetail> GetAllAbilityDetails() => _catalog.GetAllAbilityDetails();
 

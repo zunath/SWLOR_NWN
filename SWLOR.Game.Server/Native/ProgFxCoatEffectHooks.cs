@@ -1,5 +1,4 @@
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Native
@@ -10,13 +9,20 @@ namespace SWLOR.Game.Server.Native
     /// ##dm_visualeffect applies one outside any script, so the engine's own handlers are observed
     /// (<c>SWLOR.Game.NativeHooks.ProgFxCoatEffectHooksTrampolines</c>, forwarding to <c>ProgFxCoatEffectHooksSink</c>).
     /// </summary>
-    public static class ProgFxCoatEffectHooks
+    public sealed class ProgFxCoatEffectHooks
     {
+        private readonly IHookControl _hooks;
+
+        public ProgFxCoatEffectHooks(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHooks()
+        public void RegisterHooks()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.ProgFxCoatEffectHooks);
+            _hooks.Enable(NativeHookId.ProgFxCoatEffectHooks);
         }
     }
 }

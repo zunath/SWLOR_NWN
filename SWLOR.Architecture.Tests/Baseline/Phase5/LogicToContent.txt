@@ -18,6 +18,8 @@ SWLOR.Game.Server/Domain/Abilities/AbilityService.cs -> Feature.PistolAnimationR
 SWLOR.Game.Server/Domain/Abilities/QuickCastService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Abilities/TwinPistolAbilityService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/CombatAttackAccuracyService.cs -> Feature.UsePerkFeat | 1
+SWLOR.Game.Server/Domain/Combat/CombatAttackActionService.cs -> Feature.TwinPistolEquipmentValidation | 1
+SWLOR.Game.Server/Domain/Combat/CombatAttackActionService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/CombatAttackCriticalService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/CombatAttackFeedbackService.cs -> Feature.UsePerkFeat | 1
@@ -43,5 +45,3 @@ SWLOR.Game.Server/Domain/Foundation/SavedItem.cs -> Feature/MigrationDefinition 
 SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/LegacyItemProperties.cs -> Feature/MigrationDefinition | 1
 SWLOR.Game.Server/Native/PairedRangedPresentation.cs -> Feature.PistolAnimationRemap | 1
-SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs -> Feature.TwinPistolEquipmentValidation | 1
-SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs -> Feature.UsePerkFeat | 1

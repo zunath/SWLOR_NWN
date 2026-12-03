@@ -87,7 +87,7 @@ mod_cache_aft (19)
   Rerun       SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.ScheduleWitnessSweep
   Rerun       SWLOR.Game.Server.Domain.Character.MimicryTraitStatsService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Character.PerkGrantedFeatService.CachePerkFeatData
-  Rerun       SWLOR.Game.Server.Domain.Abilities.AnimationPreviewCatalog.CacheCategories
+  Rerun       SWLOR.Game.Server.Domain.Abilities.AnimationPreviewCatalogService.CacheCategories
   Rerun       SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.RegisterUnequipGuard
   Rerun       SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.RegisterAttackRules
   Rerun       SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.RegisterUnequipGuard

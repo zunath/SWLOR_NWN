@@ -10,7 +10,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
     /// The life of a visit to a scavenge site, from the moment a player opens it to the moment the site is emptied. A scavenger plays the
     /// Search board, or chooses Quick Search, which resolves the site by the rules scavenging had before the board. The site is marked
     /// searched (<c>FULLY_HARVESTED</c>) when the visit begins, so a site is searched once however the visit ends. Gathering XP is paid
-    /// for every Search and Dig Deeper as it happens; what the site gave is put in its inventory when the visit ends, and a visit left
+    /// as each action happens, held to the board's pace (<see cref="SearchRules.PaceShare"/>); what the site gave is put in its inventory when the visit ends, and a visit left
     /// unfinished (window closed, moving away, combat, death, logout, or standing idle at the board) keeps the finds so far and loses the searches not yet spent. A
     /// scavenger who dies or logs out keeps the finds on their record instead of in the site, and gets them back later.
     /// </summary>
@@ -155,8 +155,8 @@ namespace SWLOR.Game.Server.Domain.Crafting
         }
 
         /// <summary>
-        /// Performs one action of the board for the scavenger: checks they are still there, keeps the pace, resolves the action, pays the XP
-        /// of an attempt, rolls the loot of a find, and settles the visit when the last search is spent.
+        /// Performs one action of the board for the scavenger: checks they are still there, resolves the action, rolls the loot of a find,
+        /// pays the XP the visit's pace has earned, and settles the visit when the last search is spent.
         /// </summary>
         public ScavengeStep Act(ScavengeSession session, string actionId)
         {
@@ -168,20 +168,12 @@ namespace SWLOR.Game.Server.Domain.Crafting
             if (!Revalidate(session))
                 return ScavengeStep.Refused(session.Result?.Message ?? "The search is over.");
 
-            // The pace keeps the XP multiplier honest, however fast the client sends clicks.
-            var wait = SecondsUntilNextAction(session);
-            if (wait > 0)
-            {
-                var seconds = (int)Math.Ceiling(wait);
-                return ScavengeStep.Refused($"Take your time. Wait {seconds} more {(seconds == 1 ? "second" : "seconds")} before your next action.");
-            }
-
             var engine = session.Engine;
             var result = engine.Perform(actionId);
             if (!result.Performed)
                 return ScavengeStep.Refused(result.RejectedReason);
 
-            session.NextActionAt = _world.UtcNow.AddSeconds(SearchRules.ActionSeconds);
+            session.ActionsTaken++;
             session.LastActivityAt = _world.UtcNow;
 
             var last = engine.Last;
@@ -207,30 +199,22 @@ namespace SWLOR.Game.Server.Domain.Crafting
             }
 
             if (last.PaysXp)
-            {
-                var xp = SearchRules.AttemptXp(session.Request.DeltaXp, session.Request.SiteLevel, last.IsFind);
-                if (xp > 0)
-                    _world.GiveGatheringXp(session.Player, xp);
+                session.XpEarned += SearchRules.AttemptXp(session.Request.DeltaXp, session.Request.SiteLevel, last.IsFind);
 
-                session.XpPaid += xp;
+            // The scavenger is never held back. The XP multiplier assumes ActionSeconds an action, so the board pays the share of its XP
+            // the visit's pace has kept: in full at that pace or slower, and in proportion when the actions came faster. Each action pays
+            // what the visit now owes beyond what it has paid, so a scavenger who slows down later earns back what an early rush held back.
+            var owed = SearchRules.PacedXp(session.XpEarned, (_world.UtcNow - session.StartedAt).TotalSeconds, session.ActionsTaken);
+            if (owed > session.XpPaid)
+            {
+                _world.GiveGatheringXp(session.Player, owed - session.XpPaid);
+                session.XpPaid = owed;
             }
 
             if (result.Status == MinigameStatus.InProgress)
                 return new ScavengeStep(true, string.Empty, null);
 
             return new ScavengeStep(true, string.Empty, End(session, ScavengeEnd.Completed));
-        }
-
-        /// <summary>
-        /// The seconds the scavenger must still wait before their next action may resolve, 0 when it may now. The first action of a visit
-        /// is free; each one after it needs <see cref="SearchRules.ActionSeconds"/> since the one before.
-        /// </summary>
-        public double SecondsUntilNextAction(ScavengeSession session)
-        {
-            if (session?.NextActionAt == null || session.Settled)
-                return 0;
-
-            return Math.Max(0, (session.NextActionAt.Value - _world.UtcNow).TotalSeconds);
         }
 
         /// <summary>

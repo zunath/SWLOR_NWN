@@ -20,6 +20,8 @@ public class AnimationDebugTests : SkillFacadeFixture
     private Support.FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private IAnimationPreviewCatalogService AnimationPreviewCatalog => _facades.Get<IAnimationPreviewCatalogService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new Support.FacadeContainer();
 
@@ -91,9 +93,9 @@ public class AnimationDebugTests : SkillFacadeFixture
         }
         foreach (var environment in Enum.GetValues<ServerEnvironmentType>())
         {
-            AnimationPreviewCatalog.IsAllowed(environment, AuthorizationLevel.Player).Should().Be(environment == ServerEnvironmentType.Test);
-            AnimationPreviewCatalog.IsAllowed(environment, AuthorizationLevel.DM).Should().BeTrue();
-            AnimationPreviewCatalog.IsAllowed(environment, AuthorizationLevel.Admin).Should().BeTrue();
+            AnimationPreviewCatalogService.IsAllowed(environment, AuthorizationLevel.Player).Should().Be(environment == ServerEnvironmentType.Test);
+            AnimationPreviewCatalogService.IsAllowed(environment, AuthorizationLevel.DM).Should().BeTrue();
+            AnimationPreviewCatalogService.IsAllowed(environment, AuthorizationLevel.Admin).Should().BeTrue();
         }
     }
 
@@ -158,7 +160,7 @@ public class AnimationDebugTests : SkillFacadeFixture
     [Test]
     public void CategoriesComposeWithSearchAndResetPagesForLargeCatalogs()
     {
-        var entries = Enumerable.Range(0, 1050).Select(i => new AnimationPreviewCatalog.Entry(
+        var entries = Enumerable.Range(0, 1050).Select(i => new AnimationPreviewCatalogService.Entry(
             $"Move{i}", $"Move {i:D4}", AuthoredAnimation.RiotBlade, new[] { i < 25 ? "Vibroblade" : "Force" })).ToArray();
         var model = new AnimationDebugViewModel();
         model.LoadCatalog(entries);

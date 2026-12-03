@@ -67,8 +67,14 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The combat activity records, a part of combat.</summary>
         public static ICombatActivityService CombatActivity => FacadeAccessor.Resolve<ICombatActivityService>();
 
+        /// <summary>The attack action, a part of combat. Nothing outside the attack action reaches it; the property is the part list's convention until the hook parts take their dependencies through constructors.</summary>
+        public static ICombatAttackActionService CombatAttackAction => FacadeAccessor.Resolve<ICombatAttackActionService>();
+
         /// <summary>The movement of the attack action, a part of combat. Nothing outside the attack action reaches it; the property is the part list's convention until the hook parts take their dependencies through constructors.</summary>
         public static ICombatAttackMovementService CombatAttackMovement => FacadeAccessor.Resolve<ICombatAttackMovementService>();
+
+        /// <summary>The ready attack of the attack action, a part of combat. See <see cref="CombatAttackAction"/>.</summary>
+        public static ICombatAttackReadyService CombatAttackReady => FacadeAccessor.Resolve<ICombatAttackReadyService>();
 
         /// <summary>The combat round of the attack action, a part of combat. See <see cref="CombatAttackMovement"/>.</summary>
         public static ICombatAttackRoundService CombatAttackRound => FacadeAccessor.Resolve<ICombatAttackRoundService>();
@@ -230,6 +236,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>Choosing and commanding the attack target by enmity, a part of the enmity code.</summary>
         public static IEnmityAttackService EnmityAttack => FacadeAccessor.Resolve<IEnmityAttackService>();
+
+        /// <summary>The sound and hum of a held lightsaber (the static class <c>LightsaberAudio</c> until it was converted).</summary>
+        public static ILightsaberAudioService LightsaberAudio => FacadeAccessor.Resolve<ILightsaberAudioService>();
 
         /// <summary>Melee technique lines, setups and ordinary-attack power (the facade <c>Service.MeleeTechnique</c> until it was removed).</summary>
         public static IMeleeTechniqueService MeleeTechnique => FacadeAccessor.Resolve<IMeleeTechniqueService>();

@@ -22,9 +22,9 @@ public class AnimationDebugViewModel : GuiViewModelBase<AnimationDebugViewModel,
 
     public AnimationDebugViewModel() : this(TimeProvider.System) { }
     public AnimationDebugViewModel(TimeProvider clock) => _clock = clock ?? throw new ArgumentNullException(nameof(clock));
-    private AnimationPreviewCatalog.Entry[] _entries = AnimationPreviewCatalog.Entries.ToArray();
+    private AnimationPreviewCatalogService.Entry[] _entries = AnimationPreviewCatalog.Entries.ToArray();
     private string[] _categories = Array.Empty<string>();
-    private AnimationPreviewCatalog.Entry[] _visible = Array.Empty<AnimationPreviewCatalog.Entry>();
+    private AnimationPreviewCatalogService.Entry[] _visible = Array.Empty<AnimationPreviewCatalogService.Entry>();
     public string SelectedCategory { get; private set; }
     public GuiBindingList<string> CategoryNames { get => Get<GuiBindingList<string>>(); set => Set(value); }
     public GuiBindingList<bool> CategorySelected { get => Get<GuiBindingList<bool>>(); set => Set(value); }
@@ -57,7 +57,7 @@ public class AnimationDebugViewModel : GuiViewModelBase<AnimationDebugViewModel,
         if (!IsPlaybackReady) SchedulePreviewReady();
     }
 
-    public void LoadCatalog(IEnumerable<AnimationPreviewCatalog.Entry> entries)
+    public void LoadCatalog(IEnumerable<AnimationPreviewCatalogService.Entry> entries)
     {
         _entries = entries.ToArray();
         _categories = new[] { "" }.Concat(_entries.SelectMany(entry => entry.Categories)
@@ -163,7 +163,7 @@ public class AnimationDebugViewModel : GuiViewModelBase<AnimationDebugViewModel,
         }
         try
         {
-            _previewToken = entry.Play(Player);
+            _previewToken = AnimationPreviewCatalog.Play(entry, Player);
             StatusText = $"Playing: {entry.DisplayName} ({entry.DurationText}). Play unlocks after recovery.";
         }
         finally { SchedulePreviewReady(); }

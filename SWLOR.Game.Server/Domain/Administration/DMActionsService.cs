@@ -5,14 +5,28 @@ using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Entity;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Administration
 {
-    public class DMActions
+    /// <summary>
+    /// What the module does to the objects a DM spawns and to the DM commands it replaces: the logic that used to be static
+    /// in <c>DMActions</c>, moved here unchanged. The event handlers run on the container's instance; static callers reach it
+    /// through <c>GameServices.DMActions</c>. <see cref="MakeInventoryUndroppable"/> and <see cref="MarkDMSpawnedPlaceable"/>
+    /// read no service and stay static.
+    /// </summary>
+    public class DMActionsService : IDMActionsService
     {
+        private readonly IDBService _db;
+        private readonly IGuiService _gui;
+
+        public DMActionsService(IDBService db, IGuiService gui)
+        {
+            _db = db;
+            _gui = gui;
+        }
+
         [NWNEventHandler(ScriptName.OnDMSpawnObjectAfter)]
-        public static void OnDMSpawnObject()
+        public void OnDMSpawnObject()
         {
             var obj = StringToObject(EventsPlugin.GetEventData("OBJECT"));
             var type = GetObjectType(obj);
@@ -61,7 +75,7 @@ namespace SWLOR.Game.Server.Domain.Administration
         }
 
         [NWNEventHandler(ScriptName.OnDMGiveXPBefore)]
-        public static void GrantRPXPViaDMCommand()
+        public void GrantRPXPViaDMCommand()
         {
             var dm = OBJECT_SELF;
             var target = StringToObject(EventsPlugin.GetEventData("OBJECT"));
@@ -81,12 +95,12 @@ namespace SWLOR.Game.Server.Domain.Administration
             if (GetIsPC(target) && !GetIsDM(target))
             {
                 var playerId = GetObjectUUID(target);
-                var dbPlayer = DB.Get<Player>(playerId);
+                var dbPlayer = _db.Get<Player>(playerId);
                 dbPlayer.UnallocatedXP += amount;
-                DB.Set(dbPlayer);
+                _db.Set(dbPlayer);
                 SendMessageToPC(target, $"A DM has awarded you with {amount} roleplay XP.");
                 SendMessageToPC(dm, $"You award {GetName(target)} with {amount} roleplay XP.");
-                Gui.PublishRefreshEvent(target, new RPXPRefreshEvent());
+                _gui.PublishRefreshEvent(target, new RPXPRefreshEvent());
             }
             else
             {
@@ -94,7 +108,7 @@ namespace SWLOR.Game.Server.Domain.Administration
             }
         }
         [NWNEventHandler(ScriptName.OnDMGiveLevelBefore)]
-        public static void DisableGiveLevel()
+        public void DisableGiveLevel()
         {
             var dm = OBJECT_SELF;
             EventsPlugin.SkipEvent();
@@ -102,7 +116,7 @@ namespace SWLOR.Game.Server.Domain.Administration
         }
 
         [NWNEventHandler(ScriptName.OnDMJumpAllPlayersToPointBefore)]
-        public static void DisableTeleportAll()
+        public void DisableTeleportAll()
         {
             var dm = OBJECT_SELF;
             EventsPlugin.SkipEvent();

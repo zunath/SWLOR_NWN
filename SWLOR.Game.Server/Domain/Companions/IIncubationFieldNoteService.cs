@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// type. Static callers reach the container's instance through
     /// <c>GameServices.IncubationFieldNote</c>; the event handler is on <see cref="IncubationFieldNoteService"/>.
     /// </summary>
-    public interface IIncubationFieldNoteService
+    public interface IIncubationFieldNoteService : IKeyItemFieldNoteLookup
     {
         /// <summary>
         /// Populates the hand-declared field note registry. Idempotent so it is safe to call

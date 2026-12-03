@@ -808,7 +808,7 @@
     [769, "ImbuementStance", 1, 4, 0, ["ImbuementStance1"], ["Skill(Lightsaber, 20)", "CharacterType(ForceSensitive)"], [], 433, "4d1b0e8db26a"],
     [770, "HighGround", 1, 4, 0, ["HighGroundTrait"], ["Skill(Lightsaber, 25)", "CharacterType(ForceSensitive)"], ["AutoAttackSunderedTargetFPRestore=2"], 60, "a85e921193db"],
     [771, "FocusShift", 1, 2, 0, ["FocusShiftTrait"], ["Skill(Lightsaber, 35)", "CharacterType(ForceSensitive)"], ["LowFPAttackPercentAdjustment=15", "LowFPAttackThresholdPercent=30"], 37, "362abbc15351"],
-    [772, "Epicenter", 1, 6, 0, ["Epicenter1"], ["Skill(Lightsaber, 50)", "CharacterType(ForceSensitive)", "Quest(saber_storm_mastery)"], [], 207, "e67f0f927e79"],
+    [772, "Epicenter", 1, 6, 0, ["Epicenter1"], ["Skill(Lightsaber, 50)", "CharacterType(ForceSensitive)", "Quest(saber_storm_mastery)"], [], 232, "a59e3800ae59"],
     [773, "SaberWard", 1, 2, 0, ["SaberWard1"], ["Skill(Lightsaber, 2)", "CharacterType(ForceSensitive)"], [], 162, "0afe9156255a"],
     [773, "SaberWard", 2, 2, 0, ["SaberWard2"], ["Skill(Lightsaber, 10)", "CharacterType(ForceSensitive)"], [], 162, "c64a941cd5a0"],
     [773, "SaberWard", 3, 3, 0, ["SaberWard3"], ["Skill(Lightsaber, 28)", "CharacterType(ForceSensitive)"], [], 162, "62762573bd30"],

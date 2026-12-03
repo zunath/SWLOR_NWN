@@ -9,6 +9,8 @@ namespace SWLOR.Game.Server.Tests.Service;
 
 public class ForceAbilityAnimationTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
 {
+    private static IAnimationPreviewCatalogService AnimationPreviewCatalog => Support.AnimationPreviewCatalogFakes.Create();
+
     private static readonly HashSet<string> ImpactAbilities = new()
     {
         "EclipseOfResolve", "ForceBurst", "ForceChoke", "ForceDrain",

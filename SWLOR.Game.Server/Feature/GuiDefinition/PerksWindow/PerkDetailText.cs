@@ -66,7 +66,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
 
             selectedDetails += "\n";
 
-            selectedDetails += $"Rank {rank} / {detail.PerkLevels.Count}\n\n";
+            selectedDetails += $"Rank {rank} / {detail.PerkLevels.Count}\n";
+            if (rank > 0)
+            {
+                selectedDetails += $"Refund Value: {PerkListBuilder.GetRefundAmount(detail, rank)} SP\n";
+            }
+
+            selectedDetails += "\n";
 
             if (detail.Description != null)
             {

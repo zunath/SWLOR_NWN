@@ -319,6 +319,20 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
                 : 0;
         }
 
+        internal static int GetRefundAmount(PerkDetail detail, int rank)
+        {
+            return detail.PerkLevels
+                .Where(x => x.Key <= rank)
+                .Sum(x => x.Value.Price);
+        }
+
+        internal static string BuildRefundText(int refundAmount)
+        {
+            return refundAmount > 0
+                ? $"Refund ({refundAmount} SP)"
+                : "Refund";
+        }
+
         internal static int GetDisplayPerkRank(PerkDetail detail, int savedRank)
         {
             // Characters awaiting a rebuild can retain ranks removed from the definition.

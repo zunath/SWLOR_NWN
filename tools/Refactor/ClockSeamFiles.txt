@@ -132,9 +132,9 @@ Service/Craft.cs  # master-only (P2-ZK)
 Domain/Crafting/CraftService.cs
 Domain/Crafting/CraftDeviceService.cs
 Native/PairedRangedPresentation.cs
+Domain/Combat/CombatAttackReadyService.cs
 Domain/Combat/CombatAttackRoundService.cs
 Native/OnAIActionAttackObject.cs
-NativeSinks/OnAIActionAttackObjectSink.cs
 # Added by P0-4d3: other readers the engine characterization scenarios reach (recast timestamps, AI and attack delays,
 # melee techniques, the crafting window, entity creation times). Ambient server loops (Spawn, Space, Shuttle, Weather,
 # ServerTasks) are not listed: they are not part of a scenario and must keep reading the system clock.

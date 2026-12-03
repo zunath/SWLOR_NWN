@@ -4,21 +4,28 @@ using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.World;
 using SWLOR.Game.Server.Core;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Space
 {
     /// <summary>
-    /// Loads the ship lists shown in ship management.
+    /// Loads the ship lists shown in ship management. Static callers reach the container's instance of
+    /// <see cref="IPlayerShipAccessService"/> through <c>GameServices.PlayerShipAccess</c>.
     /// </summary>
-    public static class PlayerShipAccess
+    public class PlayerShipAccessService : IPlayerShipAccessService
     {
+        private readonly IDBService _db;
+
+        public PlayerShipAccessService(IDBService db)
+        {
+            _db = db;
+        }
+
         /// <summary>
         /// Retrieves every ship registered to a player.
         /// </summary>
         /// <param name="playerId">The player's Id.</param>
         /// <returns>All ships owned by the player.</returns>
-        public static List<PlayerShip> GetOwnedShips(string playerId)
+        public List<PlayerShip> GetOwnedShips(string playerId)
         {
             var query = new DBQuery<PlayerShip>()
                 .AddFieldSearch(nameof(PlayerShip.OwnerPlayerId), playerId, false);
@@ -32,7 +39,7 @@ namespace SWLOR.Game.Server.Domain.Space
         /// </summary>
         /// <param name="playerId">The player's Id.</param>
         /// <returns>The candidate property Ids of ships shared with the player.</returns>
-        public static List<string> GetSharedPropertyIds(string playerId)
+        public List<string> GetSharedPropertyIds(string playerId)
         {
             var permissionQuery = new DBQuery<WorldPropertyPermission>()
                 .AddFieldSearch(nameof(WorldPropertyPermission.PlayerId), playerId, false);
@@ -60,7 +67,7 @@ namespace SWLOR.Game.Server.Domain.Space
         /// <param name="pageSize">The number of ships per page.</param>
         /// <param name="totalCount">The number of shared ships across all pages.</param>
         /// <returns>The page's ships with their properties.</returns>
-        public static List<(PlayerShip Ship, WorldProperty Property)> GetSharedShipsPage(
+        public List<(PlayerShip Ship, WorldProperty Property)> GetSharedShipsPage(
             IReadOnlyCollection<string> sharedPropertyIds,
             int pageIndex,
             int pageSize,
@@ -76,13 +83,13 @@ namespace SWLOR.Game.Server.Domain.Space
                 .AddFieldSearch(nameof(WorldProperty.PropertyType), (int)PropertyType.Starship)
                 .AddFieldSearch(nameof(WorldProperty.IsQueuedForDeletion), false)
                 .OrderBy(nameof(WorldProperty.CustomName));
-            totalCount = (int)DB.SearchCount(propertyQuery);
+            totalCount = (int)_db.SearchCount(propertyQuery);
             if (totalCount <= 0)
                 return page;
 
             var lastPage = (totalCount - 1) / pageSize;
             pageIndex = Math.Clamp(pageIndex, 0, lastPage);
-            var properties = DB.Search(propertyQuery.AddPaging(pageSize, pageIndex * pageSize))
+            var properties = _db.Search(propertyQuery.AddPaging(pageSize, pageIndex * pageSize))
                 .Where(property => property != null &&
                                    property.PropertyType == PropertyType.Starship &&
                                    sharedPropertyIds.Contains(property.Id))
@@ -112,7 +119,7 @@ namespace SWLOR.Game.Server.Domain.Space
         /// <param name="playerId">The player's Id.</param>
         /// <param name="ship">The ship to leave.</param>
         /// <returns>The number of permission records deleted.</returns>
-        public static int RemoveSharedAccess(string playerId, PlayerShip ship)
+        public int RemoveSharedAccess(string playerId, PlayerShip ship)
         {
             if (ship == null || ship.OwnerPlayerId == playerId)
                 return 0;
@@ -132,7 +139,7 @@ namespace SWLOR.Game.Server.Domain.Space
 
             foreach (var permission in permissions)
             {
-                DB.Delete<WorldPropertyPermission>(permission.Id);
+                _db.Delete<WorldPropertyPermission>(permission.Id);
             }
 
             Log.Write(LogGroup.Property, $"Player '{playerId}' removed their access to starship property '{ship.PropertyId}' ({permissions.Count} permission records).");
@@ -142,14 +149,14 @@ namespace SWLOR.Game.Server.Domain.Space
         /// <summary>
         /// Runs a query with a page sized to its full match count. Unpaged searches stop at 50 rows.
         /// </summary>
-        private static List<T> SearchAll<T>(DBQuery<T> query)
+        private List<T> SearchAll<T>(DBQuery<T> query)
             where T : EntityBase
         {
-            var count = (int)DB.SearchCount(query);
+            var count = (int)_db.SearchCount(query);
             if (count <= 0)
                 return new List<T>();
 
-            return DB.Search(query.AddPaging(count, 0))
+            return _db.Search(query.AddPaging(count, 0))
                 .Where(entity => entity != null)
                 .ToList();
         }

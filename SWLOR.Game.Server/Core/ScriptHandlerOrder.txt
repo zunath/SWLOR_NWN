@@ -86,7 +86,7 @@ mod_cache_aft  # run by EventRegistration.OnModulePreload through ExecuteScript,
   action      SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.ScheduleWitnessSweep
   action      SWLOR.Game.Server.Domain.Character.MimicryTraitStatsService.CacheData
   action      SWLOR.Game.Server.Domain.Character.PerkGrantedFeatService.CachePerkFeatData
-  action      SWLOR.Game.Server.Domain.Abilities.AnimationPreviewCatalog.CacheCategories
+  action      SWLOR.Game.Server.Domain.Abilities.AnimationPreviewCatalogService.CacheCategories
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.RegisterUnequipGuard
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.RegisterAttackRules
   action      SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.RegisterUnequipGuard
@@ -447,13 +447,13 @@ dm_disappear_aft
   action      SWLOR.Game.Server.Feature.DMToolbarWindow.RefreshAppearButton
 
 dm_givelvl_bef
-  action      SWLOR.Game.Server.Domain.Administration.DMActions.DisableGiveLevel
+  action      SWLOR.Game.Server.Domain.Administration.DMActionsService.DisableGiveLevel
 
 dm_givexp_bef
-  action      SWLOR.Game.Server.Domain.Administration.DMActions.GrantRPXPViaDMCommand
+  action      SWLOR.Game.Server.Domain.Administration.DMActionsService.GrantRPXPViaDMCommand
 
 dm_jumpall_bef
-  action      SWLOR.Game.Server.Domain.Administration.DMActions.DisableTeleportAll
+  action      SWLOR.Game.Server.Domain.Administration.DMActionsService.DisableTeleportAll
 
 dm_limbo_bef
   action      SWLOR.Game.Server.Domain.Combat.EnmityChangeService.CreatureLimbo
@@ -482,7 +482,7 @@ dm_possfull_bef
 
 dm_spwnobj_aft
   action      SWLOR.Game.Server.Domain.Creatures.SpawnObjectService.DMSpawnCreature
-  action      SWLOR.Game.Server.Domain.Administration.DMActions.OnDMSpawnObject
+  action      SWLOR.Game.Server.Domain.Administration.DMActionsService.OnDMSpawnObject
 
 dna_extract_used
   action      SWLOR.Game.Server.Domain.Companions.BeastIncubationService.UseExtractDNAObject
@@ -815,7 +815,7 @@ mod_equip
   action      SWLOR.Game.Server.Domain.Combat.WeaponDelayService.ApplyWeaponDelayFallback
   action      SWLOR.Game.Server.Feature.ArmorDisplay.EquipHelmet
   action      SWLOR.Game.Server.Feature.KatarAnimationRemap.OnEquip
-  action      SWLOR.Game.Server.Domain.Combat.LightsaberAudio.EquipLightsaber
+  action      SWLOR.Game.Server.Domain.Combat.LightsaberAudioService.EquipLightsaber
   action      SWLOR.Game.Server.Feature.StandardItemConfigurations.AddOnHitProperty
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.OnEquip
   action      SWLOR.Game.Server.Domain.Companions.TintMapService.OnModuleEquip
@@ -924,7 +924,7 @@ mod_unequip
   action      SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.OnUnequip
   action      SWLOR.Game.Server.Domain.Social.PerformanceService.EndOnInstrumentUnequipped
   action      SWLOR.Game.Server.Feature.KatarAnimationRemap.OnUnequip
-  action      SWLOR.Game.Server.Domain.Combat.LightsaberAudio.UnequipLightsaber
+  action      SWLOR.Game.Server.Domain.Combat.LightsaberAudioService.UnequipLightsaber
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.OnUnequip
   action      SWLOR.Game.Server.Domain.Companions.TintMapService.OnModuleUnequip
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.HornFit.OnModuleUnequip

@@ -9,6 +9,8 @@ namespace SWLOR.Game.Server.Tests.Service;
 
 public class HeavyVibrobladeAnimationTests
 {
+    private static IAnimationPreviewCatalogService AnimationPreviewCatalog => Support.AnimationPreviewCatalogFakes.Create();
+
     [Test]
     public void AllHeavyVibrobladeRanksUseTheirAuthoredMotionWithoutChangingCastOrWeaponTiming()
     {

@@ -28,7 +28,7 @@
     "Extension": 25,
     "Feature": 67,
     "Native": 37,
-    "NativeSinks": 16,
+    "NativeSinks": 38,
     "SWLOR.CLI": 44,
     "SWLOR.CombatSim": 94,
     "SWLOR.ContentInjection": 83,
@@ -114,6 +114,16 @@
       "reason": "The combat log of a native weapon attack (CNWSCreature.SendFeedbackString, CNWSCombatAttackData reads); the CombatPipeline in-engine tests cover it. It moved here from Native in P5-16b9."
     },
     {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackActionService.cs",
+      "area": "Engine-only code",
+      "reason": "The attack action (the creature's auto-attack decision, the target check on native game objects and the approach: CNWSCreature, CNWSObjectActionNode and range and line calls) that only a running server reaches; the CombatPipeline, MeleeTechnique, SingleWeapon, DualWield and TwinPistolEquipment in-engine tests cover it. It moved here from NativeSinks in P5-16b8."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatAttackReadyService.cs",
+      "area": "Engine-only code",
+      "reason": "The ready attack (the swing skills, the attack delay gate and the start of the native combat round on CNWSCombatRound) that only a running server reaches; the CombatPipeline, MeleeTechnique, SingleWeapon, DualWield, DoubleWeapon, TwinPistol and BossMinimumHitChance in-engine tests cover it. It moved here from NativeSinks in P5-16b8."
+    },
+    {
       "pattern": "SWLOR.Game.Server/Domain/Combat/CombatWeaponDamageRollService.cs",
       "area": "Engine-only code",
       "reason": "The native weapon damage roll the engine's damage roll function is replaced with (CNWSCreature, CNWSItem and CNWSCombatAttackData reads inside the script context); the CombatPipeline, SingleWeapon, BareHandedAttackSkill, DroidCombat and TwinPistol in-engine tests cover it. It moved here from Native in P5-16b10."
@@ -177,6 +187,11 @@
       "pattern": "SWLOR.Game.Server/Domain/Companions/EquippedItemAppearance.cs",
       "area": "Engine-only code",
       "reason": "Writes an equipped item's model parts and dyes through native item data (CNWSItem part arrays), clears the creature's native appearance fields and resends them to clients, so only a running server reaches it (16 of 221 lines run in a unit test); the EquippedItemAppearance, AppearanceEditor, Wardrobe, PowerGloveAppearance and TwinPistolAppearance in-engine tests cover it. It moved here from Feature in P5-2k."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/LightsaberAudioService.cs",
+      "area": "Engine-only code",
+      "reason": "The saber hum is counted and removed through the native applied-effect list (NWNXLib CNWSCreature.m_appliedEffects, RemoveEffectById and UpdateEffectList), which the unit tests cannot reach; the unequip handler calls it. The HotReloadPlayerEffects and PlayerItemMigration in-engine tests cover it, and LightsaberAudioTests the equip handler and the stealth restore. It became a service in P5-12d1."
     }
   ],
   "excludes": [

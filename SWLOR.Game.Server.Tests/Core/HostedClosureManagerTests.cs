@@ -23,12 +23,20 @@ public class HostedClosureManagerTests
     [OneTimeTearDown]
     public void DisposeContainer() => _container.Dispose();
 
-    // ManagedEntryDepth reads the combat recorder's flag through GameServices on every managed entry.
+    // ManagedEntryDepth reads the container's recording state, which the test binds as the boot does.
     [SetUp]
-    public void Install() => _installed = _container.Install();
+    public void Install()
+    {
+        _installed = _container.Install();
+        ManagedEntryDepth.Bind(_container.Get<ICombatRecordingState>());
+    }
 
     [TearDown]
-    public void Uninstall() => _installed.Dispose();
+    public void Uninstall()
+    {
+        ManagedEntryDepth.Unbind();
+        _installed.Dispose();
+    }
 
     [Test]
     public void Each_closure_goes_to_the_host_with_the_object_and_delay_the_game_gave()

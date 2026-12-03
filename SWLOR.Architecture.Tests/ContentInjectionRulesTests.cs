@@ -182,7 +182,13 @@ public class ContentInjectionRulesTests
     [Test]
     public void No_method_or_property_sets_a_service_typed_member()
     {
-        WithoutLocation(Real.Value.ServiceSetters()).Should().BeEmpty("services come in through constructors only (owner decision 8)");
+        WithoutLocation(Real.Value.ServiceSetters()).Should().Equal(new[]
+        {
+            // The unmanaged entry points exist before the container, so ManagedEntryDepth takes no constructor: the boot binds
+            // the container's state into it (D17 of the static helpers map: Bind) and the generation unbinds it (Unbind).
+            "SWLOR.Game.Server.Core.ManagedEntryDepth: sets ManagedEntryDepth._recordingState (ICombatRecordingState) outside its constructor",
+            "SWLOR.Game.Server.Core.ManagedEntryDepth: sets ManagedEntryDepth._recordingState (ICombatRecordingState) outside its constructor",
+        }, "services come in through constructors only (owner decision 8)");
     }
 
     [Test]

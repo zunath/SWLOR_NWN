@@ -32,10 +32,18 @@ public class HostedEntryDepthTests
     public void DisposeContainer() => _container.Dispose();
 
     [SetUp]
-    public void Install() => _installed = _container.Install();
+    public void Install()
+    {
+        _installed = _container.Install();
+        ManagedEntryDepth.Bind(_container.Get<ICombatRecordingState>());
+    }
 
     [TearDown]
-    public void Uninstall() => _installed.Dispose();
+    public void Uninstall()
+    {
+        ManagedEntryDepth.Unbind();
+        _installed.Dispose();
+    }
 
     [TestCase(false)]
     [TestCase(true)]

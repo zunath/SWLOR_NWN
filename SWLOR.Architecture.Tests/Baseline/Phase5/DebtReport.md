@@ -7,21 +7,21 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,069 | 12,722 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,068 | 12,720 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,146 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 6 | 101 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 33 | 39 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 17 | 61 edges | none |
-| 8. Static entry points and static state | `StaticState.txt` | 115 | 213 members | each kept with an approved reason, or removed |
+| 8. Static entry points and static state | `StaticState.txt` | 115 | 214 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 43 | 85 members | none: every reference follows the domain order |
 | 10. Sink work | `SinkWork.txt` | 1 | 100 lines | none: a sink only forwards |
 
 ## 1. Static service lookup
 
-- 1,069 files, 12,722 uses: 801 using directives and 11,921 uses in code (7,180 in a static context).
-- SWLOR.Game.Server: 610 file(s), 5,147 use(s) (Feature/ 518, Domain/ 88, Native/ 2, Composition/ 1, Core/ 1).
+- 1,068 files, 12,720 uses: 800 using directives and 11,920 uses in code (7,179 in a static context).
+- SWLOR.Game.Server: 609 file(s), 5,145 use(s) (Feature/ 518, Domain/ 88, Native/ 2, Composition/ 1).
 - SWLOR.Game.Server.EngineTests: 241 file(s), 5,345 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,072 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -36,7 +36,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - Content (Feature/) uses in code: 4,062 (1,498 in a static context).
 - Content (Feature/) types that use it: 516. Static classes: 59. Instance classes that use it from a static member: 195 (152 only from static members).
 
-Largest 15 of 1,069 (all in `StaticLookups.txt`):
+Largest 15 of 1,068 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -184,8 +184,8 @@ Largest 15 of 17 (all in `DomainCycles.txt`):
 
 ## 8. Static entry points and static state
 
-- To classify: 115 types, 212 static fields, 1 static members that resolve from the container.
-- Logic (outside Feature/): 30 types, 63 fields; written after initialization (runtime state): 25 fields in 12 types.
+- To classify: 115 types, 213 static fields, 1 static members that resolve from the container.
+- Logic (outside Feature/): 30 types, 64 fields; written after initialization (runtime state): 26 fields in 12 types.
 - Content (Feature/): 85 types, 149 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 

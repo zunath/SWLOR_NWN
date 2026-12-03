@@ -22,10 +22,15 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         public const float RadiusMeters = 5f;
         private const float IndicatorMoveToleranceMeters = 0.5f;
 
+        // Each wall outlasts the channel slightly, so the channel's end, not the wall's own timer,
+        // takes it away. The margin only matters if the channeler vanishes without ending its channel.
+        private const float CoverGraceSeconds = 2f;
+
         private readonly HashSet<uint> _covered = new();
         private readonly HashSet<uint> _announced = new();
         private string _indicatorId = string.Empty;
         private Location _indicatorLocation;
+        private bool _interrupted;
 
         public int DamageReductionPercent { get; }
 
@@ -48,6 +53,19 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         public override IStatusEffect Clone()
         {
             return new ShieldWallChannelStatusEffect(DamageReductionPercent);
+        }
+
+        /// <summary>
+        /// Ends the channeler's Shield Wall early, releasing everyone it covers without a worn-off notice.
+        /// </summary>
+        public static void Interrupt(uint channeler)
+        {
+            var channel = StatusEffect.GetStatusEffect<ShieldWallChannelStatusEffect>(channeler);
+            if (channel == null)
+                return;
+
+            channel._interrupted = true;
+            StatusEffect.RemoveStatusEffect(channeler, typeof(ShieldWallChannelStatusEffect), false);
         }
 
         protected override void Apply(uint creature, int durationTicks)
@@ -76,9 +94,10 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         {
             CancelIndicator();
 
-            // The channel ran its full length: tell everyone their wall is gone, as an expiring buff
-            // would. An interrupted channel already announced the interruption.
-            var sendsWornOffMessage = WasNaturallyExpired;
+            // A channel that runs out tells everyone their wall is gone, as an expiring buff would, whether
+            // its last tick or its native timer ended it. An interrupted channel already announced the
+            // interruption.
+            var sendsWornOffMessage = !_interrupted;
             foreach (var recipient in _covered.ToList())
                 Reconcile(creature, recipient, includeSelf: false, sendsWornOffMessage);
 
@@ -147,7 +166,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
                     OriginatingAbility = OriginatingAbility,
                     AnnouncesApplication = !_announced.Contains(recipient)
                 },
-                remainingSeconds);
+                remainingSeconds + CoverGraceSeconds);
 
             if (!applied)
                 return;

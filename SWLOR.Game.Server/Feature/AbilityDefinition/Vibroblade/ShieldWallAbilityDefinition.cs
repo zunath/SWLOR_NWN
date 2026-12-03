@@ -40,10 +40,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Vibroblade
                 .Level(level)
                 .HasRecastDelay(RecastGroup.ShieldWall, 45f)
                 .UsesAnimation(AuthoredAnimation.ShieldWall)
-                .IsChanneledAbility(activator => StatusEffect.RemoveStatusEffect(
-                    activator,
-                    typeof(ShieldWallChannelStatusEffect),
-                    false))
+                .IsChanneledAbility(ShieldWallChannelStatusEffect.Interrupt)
                 .HasActivationDelay(ChannelSeconds)
                 .HasImpactAction((activator, _, _, _) => StatusEffect.ApplyStatusEffect(
                     activator,

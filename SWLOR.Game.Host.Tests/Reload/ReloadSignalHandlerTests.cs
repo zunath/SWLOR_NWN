@@ -215,12 +215,18 @@ public class ReloadSignalHandlerTests
         var id = Publish();
         Directory.CreateDirectory(_layout.ReloadDirectory);
         await File.WriteAllTextAsync(_layout.SignalPath, "{\"FormatVersion\":1,");
-        var handler = Handler(_ => new ReloadAttempt(Report(ReloadOutcome.Applied, "activated", 2), TimeSpan.Zero, 1));
+        var waits = 0;
+        // The writer finishes after the first read and before the second.
+        var handler = HandlerWaiting(async _ =>
+            {
+                if (++waits == 1)
+                    await Signal(id);
+            },
+            _ => new ReloadAttempt(Report(ReloadOutcome.Applied, "activated", 2), TimeSpan.Zero, 1));
 
-        var handling = handler.HandleAsync(CancellationToken.None);
-        await Signal(id);
-        await handling;
+        await handler.HandleAsync(CancellationToken.None);
 
+        waits.Should().Be(1, "the first read met the half-written file and the second read the whole one");
         _reloaded.Should().Equal(_layout.CandidateAssembly(id));
         _log.Should().NotContain(line => line.StartsWith("reload-signal-invalid", StringComparison.Ordinal));
     }
@@ -230,18 +236,27 @@ public class ReloadSignalHandlerTests
     {
         var id = Publish();
         await Signal(id);
-        var handler = HandlerWithRetryDelay(TimeSpan.FromMilliseconds(200),
+        var hold = new FileStream(_layout.SignalPath, FileMode.Open, FileAccess.Read, FileShare.None);
+        var waits = 0;
+        // The other process lets go after the first read and before the second.
+        var handler = HandlerWaiting(_ =>
+            {
+                if (++waits == 1)
+                    hold.Dispose();
+                return Task.CompletedTask;
+            },
             _ => new ReloadAttempt(Report(ReloadOutcome.Applied, "activated", 2), TimeSpan.Zero, 1));
 
-        // Four reads 200 ms apart: the hold ends between the second and the third.
-        using (var hold = new FileStream(_layout.SignalPath, FileMode.Open, FileAccess.Read, FileShare.None))
+        try
         {
-            var handling = handler.HandleAsync(CancellationToken.None);
-            await Task.Delay(250);
-            hold.Dispose();
-            await handling;
+            await handler.HandleAsync(CancellationToken.None);
+        }
+        finally
+        {
+            await hold.DisposeAsync();
         }
 
+        waits.Should().Be(1, "the first read met the hold and the second read the released file");
         _reloaded.Should().Equal(_layout.CandidateAssembly(id));
         _log.Should().NotContain(line => line.StartsWith("reload-signal-invalid", StringComparison.Ordinal));
     }
@@ -251,7 +266,7 @@ public class ReloadSignalHandlerTests
     {
         var id = Publish();
         await Signal(id);
-        var handler = HandlerWithRetryDelay(TimeSpan.FromMilliseconds(10),
+        var handler = HandlerWaiting(_ => Task.CompletedTask,
             _ => new ReloadAttempt(Report(ReloadOutcome.Applied, "activated", 2), TimeSpan.Zero, 1));
 
         using (new FileStream(_layout.SignalPath, FileMode.Open, FileAccess.Read, FileShare.None))
@@ -272,12 +287,13 @@ public class ReloadSignalHandlerTests
         _reloaded.Should().Equal(_layout.CandidateAssembly(id));
     }
 
-    private ReloadSignalHandler HandlerWithRetryDelay(TimeSpan delay, Func<string, ReloadAttempt> reload) =>
+    /// <summary>A handler whose wait between signal reads is <paramref name="wait"/>, so a test changes the file at a known read.</summary>
+    private ReloadSignalHandler HandlerWaiting(Func<CancellationToken, Task> wait, Func<string, ReloadAttempt> reload) =>
         new(_layout, (candidate, _) =>
         {
             _reloaded.Add(candidate);
             return Task.FromResult(reload(candidate));
-        }, (category, message) => _log.Enqueue($"{category} {message}"), () => Now, delay);
+        }, (category, message) => _log.Enqueue($"{category} {message}"), () => Now, wait);
 
     [Test]
     public async Task A_receipt_that_cannot_be_written_is_logged_and_the_attempt_goes_on()

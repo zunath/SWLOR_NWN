@@ -49,7 +49,7 @@ public static class SearchRules
     /// A Sift finds nothing, so it pays the quarter an attempt that finds nothing pays.
     /// </summary>
     public static int AttemptXp(int deltaXp, int siteLevel, bool success) =>
-        CraftMinigameXp.ScaleBaseXp(success ? deltaXp : deltaXp / 4, XpMultiplierForLevel(siteLevel));
+        CraftMinigameXpService.ScaleBaseXp(success ? deltaXp : deltaXp / 4, XpMultiplierForLevel(siteLevel));
 
     /// <summary>
     /// The share, from 0 to 1, of a board's XP that a visit of <paramref name="actionsTaken"/> actions lasting

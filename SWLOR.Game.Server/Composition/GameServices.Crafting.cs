@@ -19,6 +19,12 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The Circuit styles a crafter owns and has active (the static class <c>CircuitStyles</c> until it was converted).</summary>
         public static ICircuitStylesService CircuitStyles => FacadeAccessor.Resolve<ICircuitStylesService>();
 
+        /// <summary>What an enhancement item gives a crafted item and costs the craft (the static class <c>CraftEnhancementReader</c> until it was converted).</summary>
+        public static ICraftEnhancementReaderService CraftEnhancementReader => FacadeAccessor.Resolve<ICraftEnhancementReaderService>();
+
+        /// <summary>The base XP of a craft (the static class <c>CraftMinigameXp</c> until it was converted).</summary>
+        public static ICraftMinigameXpService CraftMinigameXp => FacadeAccessor.Resolve<ICraftMinigameXpService>();
+
         /// <summary>The skill ranks that unlock gathering, research and droid assembly (the static class <c>CraftRankMilestones</c> until it was converted).</summary>
         public static ICraftRankMilestonesService CraftRankMilestones => FacadeAccessor.Resolve<ICraftRankMilestonesService>();
 

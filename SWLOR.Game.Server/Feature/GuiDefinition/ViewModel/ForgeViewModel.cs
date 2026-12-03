@@ -431,7 +431,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
                 icons.Add(Item.GetIconResref(item));
                 labels.Add($"Slot {index + 1}: {GetName(item)}. Needs {threshold}% Finish to transfer. Click to remove.");
-                penalty += CraftEnhancementReader.Read(item, _recipeDetail).ProgressPenalty;
+                penalty += Craft.ReadEnhancement(item, _recipeDetail).ProgressPenalty;
             }
 
             _enhancementShapePercent = ForgeRules.EnhancementShapePercent(penalty, _recipeDetail.Level);

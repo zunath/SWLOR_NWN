@@ -272,7 +272,7 @@ namespace SWLOR.CraftSim.Gates
         {
             var gear = Gear[gearIndex];
             // The XP the game pays: the minigame's own multiplier at the recipe's level, if it names one, scales the base XP as the crafting session does.
-            var baseXp = CraftMinigameXp.ScaleBaseXp(ServerXp.ForRecipe(recipe, rank), Scenario.XpMultiplierFor(recipe.Level));
+            var baseXp = CraftMinigameXpService.ScaleBaseXp(ServerXp.ForRecipe(recipe, rank), Scenario.XpMultiplierFor(recipe.Level));
             var cell = new CohortCell { Recipe = recipe, Rank = rank, Gear = gear.Name, Style = style, Runs = Context.Runs };
             var id = StableId(recipe);
             var enhanced = enhancements is { IsNone: false };

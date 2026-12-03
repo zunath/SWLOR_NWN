@@ -4,15 +4,19 @@ using SWLOR.NWN.API.NWNX;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWScript.Enum;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Crafting.Minigame;
 
 /// <summary>The game-engine side of a quick craft batch.</summary>
 public sealed class NwnQuickCraftWorld : IQuickCraftWorld
 {
-    /// <summary>The one world of the process. <see cref="SWLOR.Game.Server.Domain.Crafting.CraftService"/> owns it, because it keeps what the last craft created.</summary>
-    public static NwnQuickCraftWorld Instance => Craft.QuickCraftWorld;
+    private readonly ICraftService _craft;
+
+    /// <summary>The one world of the generation: <see cref="SWLOR.Game.Server.Domain.Crafting.CraftService"/> builds and owns it, because it keeps what the last craft created.</summary>
+    public NwnQuickCraftWorld(ICraftService craft)
+    {
+        _craft = craft;
+    }
 
     /// <summary>Counts the player's inventory items of a resref, stack sizes included.</summary>
     public static int CountComponent(uint player, string resref)
@@ -29,13 +33,13 @@ public sealed class NwnQuickCraftWorld : IQuickCraftWorld
 
     public bool IsPlayerAvailable(uint player) => GetIsObjectValid(player) && !GetIsDead(player);
 
-    public void BeginBatch(uint player) => NwnCraftSessionWorld.Instance.BeginStationWork(player);
+    public void BeginBatch(uint player) => _craft.SessionWorld.BeginStationWork(player);
 
-    public void PlayStationWork(uint player, SkillType skill) => NwnCraftSessionWorld.Instance.PlayStationWork(player, skill);
+    public void PlayStationWork(uint player, SkillType skill) => _craft.SessionWorld.PlayStationWork(player, skill);
 
     public void EndBatch(uint player)
     {
-        NwnCraftSessionWorld.Instance.EndStationWork(player);
+        _craft.SessionWorld.EndStationWork(player);
         if (!GetIsObjectValid(player))
             return;
 
@@ -46,7 +50,7 @@ public sealed class NwnQuickCraftWorld : IQuickCraftWorld
     public void PlayItemAnimation(uint player, float seconds)
     {
         // The station clip loops through the whole batch, so only a player without one needs the native pose per item.
-        if (!NwnCraftSessionWorld.Instance.IsStationWorkPlaying(player))
+        if (!_craft.SessionWorld.IsStationWorkPlaying(player))
             AssignCommand(player, () => ActionPlayAnimation(Animation.LoopingGetMid, 1.0f, seconds));
 
         PlayerPlugin.StartGuiTimingBar(player, seconds);
@@ -71,7 +75,7 @@ public sealed class NwnQuickCraftWorld : IQuickCraftWorld
     {
         var before = CountComponent(player, recipe.Resref);
         var created = new List<uint>();
-        var first = NwnCraftSessionWorld.Instance.CreateCraftedItem(player, recipe);
+        var first = _craft.SessionWorld.CreateCraftedItem(player, recipe);
         var placed = KeepIfInInventory(player, first);
         if (placed)
             created.Add(first);
@@ -135,7 +139,7 @@ public sealed class NwnQuickCraftWorld : IQuickCraftWorld
     }
 
     public bool TryConsumeComponents(uint player, RecipeDetail recipe) =>
-        NwnCraftSessionWorld.Instance.TryTakeComponents(player, recipe, new List<string>());
+        _craft.SessionWorld.TryTakeComponents(player, recipe, new List<string>());
 
     /// <summary>
     /// Removes the units the player's last <see cref="CreateItem"/> made: the items it created, and for units that merged into a stack the
@@ -169,7 +173,7 @@ public sealed class NwnQuickCraftWorld : IQuickCraftWorld
             RemoveUnits(player, recipe.Resref, units);
     }
 
-    public void LogCraft(uint player, string text) => NwnCraftSessionWorld.Instance.LogCraft(player, text);
+    public void LogCraft(uint player, string text) => _craft.SessionWorld.LogCraft(player, text);
 
     public void Schedule(float seconds, Action action) => DelayCommand(seconds, action);
 

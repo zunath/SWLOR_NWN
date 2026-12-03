@@ -148,7 +148,7 @@ public class ScavengeLifecycleTests
 
         _world.Xp.Should().Equal(SearchRules.AttemptXp(DeltaXp, SiteLevel, false));
         SearchRules.AttemptXp(DeltaXp, SiteLevel, false).Should().Be(
-            CraftMinigameXp.ScaleBaseXp(DeltaXp / 4, SearchRules.XpMultiplierForLevel(SiteLevel)));
+            CraftMinigameXpService.ScaleBaseXp(DeltaXp / 4, SearchRules.XpMultiplierForLevel(SiteLevel)));
         session.Finds.Should().BeEmpty();
     }
 

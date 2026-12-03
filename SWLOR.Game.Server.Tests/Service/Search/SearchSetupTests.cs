@@ -131,20 +131,20 @@ public class SearchSetupTests
     {
         var multiplier = SearchRules.XpMultiplierForLevel(3);
 
-        SearchRules.AttemptXp(600, 3, true).Should().Be(CraftMinigameXp.ScaleBaseXp(600, multiplier));
-        SearchRules.AttemptXp(600, 3, false).Should().Be(CraftMinigameXp.ScaleBaseXp(150, multiplier), "a failure pays a quarter of the site's XP, as scavenging always did");
+        SearchRules.AttemptXp(600, 3, true).Should().Be(CraftMinigameXpService.ScaleBaseXp(600, multiplier));
+        SearchRules.AttemptXp(600, 3, false).Should().Be(CraftMinigameXpService.ScaleBaseXp(150, multiplier), "a failure pays a quarter of the site's XP, as scavenging always did");
         SearchRules.AttemptXp(0, 3, true).Should().Be(0);
-        SearchRules.AttemptXp(1050, 5, false).Should().Be(CraftMinigameXp.ScaleBaseXp(1050 / 4, SearchRules.XpMultiplierForLevel(5)));
+        SearchRules.AttemptXp(1050, 5, false).Should().Be(CraftMinigameXpService.ScaleBaseXp(1050 / 4, SearchRules.XpMultiplierForLevel(5)));
     }
 
     [Test]
     public void TheSharedXpMechanismHasAMultiplierForEverySiteLevel_AndALevelZeroSiteTakesLevelOnes()
     {
         foreach (var level in Enumerable.Range(1, 5))
-            CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, level).Should().Be(SearchRules.XpMultiplierForLevel(level)).And.BeInRange(0.05, 1.0);
+            CraftMinigameXpService.MultiplierFor(CraftMinigameType.Search, level).Should().Be(SearchRules.XpMultiplierForLevel(level)).And.BeInRange(0.05, 1.0);
 
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, 0).Should().Be(SearchRules.XpMultiplierForLevel(1));
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, 9).Should().Be(SearchRules.XpMultiplierForLevel(5));
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Search, 0).Should().Be(SearchRules.XpMultiplierForLevel(1));
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Search, 9).Should().Be(SearchRules.XpMultiplierForLevel(5));
     }
 
     [Test]

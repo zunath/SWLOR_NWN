@@ -911,28 +911,28 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/Minigame/NwnCraftSessionWorld.cs",
-    "Line": 74,
+    "Line": 98,
     "Member": "ChargeBlueprint",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"Remaining licensed runs: {details.LicensedRuns}\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/Minigame/NwnCraftSessionWorld.cs",
-    "Line": 335,
+    "Line": 359,
     "Member": "ApplyBlueprintBonuses",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green($\"Blueprint Bonus applied: {bonusName} +{bonus.Amount}\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/Minigame/NwnCraftSessionWorld.cs",
-    "Line": 464,
+    "Line": 489,
     "Member": "Message",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, text)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Crafting/Minigame/NwnQuickCraftWorld.cs",
-    "Line": 176,
+    "Line": 180,
     "Member": "Message",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, text)"

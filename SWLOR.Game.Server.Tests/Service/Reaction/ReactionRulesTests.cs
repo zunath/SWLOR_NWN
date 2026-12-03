@@ -78,13 +78,13 @@ public class ReactionRulesTests
         for (var level = 1; level <= ReactionRules.XpMultiplierLastLevel; level++)
         {
             ReactionRules.XpMultiplier(level).Should().Be(ReactionRules.LowLevelXpMultiplier, $"level {level}");
-            CraftMinigameXp.MultiplierFor(CraftMinigameType.Reaction, level).Should().Be(ReactionRules.LowLevelXpMultiplier, $"level {level}");
+            CraftMinigameXpService.MultiplierFor(CraftMinigameType.Reaction, level).Should().Be(ReactionRules.LowLevelXpMultiplier, $"level {level}");
         }
 
         for (var level = ReactionRules.XpMultiplierLastLevel + 1; level <= 53; level++)
         {
             ReactionRules.XpMultiplier(level).Should().Be(1.0, $"level {level} already pays at least the old XP per hour");
-            CraftMinigameXp.MultiplierFor(CraftMinigameType.Reaction, level).Should().Be(1.0, $"level {level}");
+            CraftMinigameXpService.MultiplierFor(CraftMinigameType.Reaction, level).Should().Be(1.0, $"level {level}");
         }
     }
 

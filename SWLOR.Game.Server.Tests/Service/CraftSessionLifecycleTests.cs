@@ -19,6 +19,8 @@ public class CraftSessionLifecycleTests
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private ICraftMinigameXpService CraftMinigameXp => _facades.Get<ICraftMinigameXpService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -62,7 +64,7 @@ public class CraftSessionLifecycleTests
         _player.Skills[SkillType.Smithery] = new PlayerSkill { Rank = 10 };
     }
 
-    private CraftSessionLifecycle Lifecycle(params int[] rolls) => new(_world, new ScriptedMinigameRandom(rolls));
+    private CraftSessionLifecycle Lifecycle(params int[] rolls) => new(CraftMinigameXp, _world, new ScriptedMinigameRandom(rolls));
 
     private CraftSessionStartRequest Request(uint blueprint = NoItem, params uint[] enhancements) =>
         new(TestRecipe, blueprint, enhancements);
@@ -341,7 +343,7 @@ public class CraftSessionLifecycleTests
         var session = StartSession(lifecycle);
 
         // Three times the seconds the multipliers assume for 10 actions.
-        _world.Advance(3 * 10 * CraftMinigameXp.ActionSeconds);
+        _world.Advance(3 * 10 * CraftMinigameXpService.ActionSeconds);
         lifecycle.Succeed(FakeCraftSessionWorld.PlayerHandle, _player, session, new MinigameMeter(60, 100), 10);
 
         _world.XpGiven.Should().Equal((SkillType.Smithery, CraftOutcomeRules.CalculateXp(BaseXp, 0, true, 0.6f)));
@@ -353,10 +355,10 @@ public class CraftSessionLifecycleTests
         var lifecycle = Lifecycle();
         var session = StartSession(lifecycle);
 
-        _world.Advance(10 * CraftMinigameXp.ActionSeconds / 2);
+        _world.Advance(10 * CraftMinigameXpService.ActionSeconds / 2);
         var success = lifecycle.Succeed(FakeCraftSessionWorld.PlayerHandle, _player, session, new MinigameMeter(60, 100), 10);
 
-        var halfBase = CraftMinigameXp.ScaleBaseXp(BaseXp, 0.5);
+        var halfBase = CraftMinigameXpService.ScaleBaseXp(BaseXp, 0.5);
         halfBase.Should().BeLessThan(BaseXp);
         success.Outcome.Xp.Should().Be(CraftOutcomeRules.CalculateXp(halfBase, 0, true, 0.6f));
         _world.XpGiven.Should().Equal((SkillType.Smithery, success.Outcome.Xp));
@@ -387,10 +389,10 @@ public class CraftSessionLifecycleTests
         var lifecycle = Lifecycle(100, 100);
         StartSession(lifecycle, FakeCraftSessionWorld.Blueprint);
 
-        _world.Advance(6 * CraftMinigameXp.ActionSeconds / 2);
+        _world.Advance(6 * CraftMinigameXpService.ActionSeconds / 2);
         var settlement = lifecycle.Fail(FakeCraftSessionWorld.PlayerHandle, _player, CraftSessionEndReason.Broken, 6);
 
-        settlement.Xp.Should().Be(CraftOutcomeRules.CalculateFailureXp(CraftMinigameXp.ScaleBaseXp(BaseXp, 0.5), 2));
+        settlement.Xp.Should().Be(CraftOutcomeRules.CalculateFailureXp(CraftMinigameXpService.ScaleBaseXp(BaseXp, 0.5), 2));
         settlement.Xp.Should().BeLessThan(CraftOutcomeRules.CalculateFailureXp(BaseXp, 2));
         _world.XpGiven.Should().Equal((SkillType.Smithery, settlement.Xp));
     }
@@ -432,10 +434,10 @@ public class CraftSessionLifecycleTests
         var session = StartSession(lifecycle, FakeCraftSessionWorld.Blueprint);
         lifecycle.RecordActions(_player, session, 6);
 
-        _world.Advance(6 * CraftMinigameXp.ActionSeconds / 2);
+        _world.Advance(6 * CraftMinigameXpService.ActionSeconds / 2);
         var settlement = lifecycle.Fail(FakeCraftSessionWorld.PlayerHandle, _player, reason);
 
-        settlement.Xp.Should().Be(CraftOutcomeRules.CalculateFailureXp(CraftMinigameXp.ScaleBaseXp(BaseXp, 0.5), 2),
+        settlement.Xp.Should().Be(CraftOutcomeRules.CalculateFailureXp(CraftMinigameXpService.ScaleBaseXp(BaseXp, 0.5), 2),
             "six actions in half their modeled time pay what the window's settlement would");
     }
 

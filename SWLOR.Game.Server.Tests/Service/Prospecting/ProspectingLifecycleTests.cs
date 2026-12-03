@@ -455,8 +455,8 @@ public class ProspectingLifecycleTests : SkillFacadeFixture
 
         Do(lifecycle, session, ProspectingActionIds.Strike);
 
-        var expected = CraftMinigameXp.ScaleBaseXp(
-            SkillXP.GetDeltaXP(15 - 12), CraftMinigameXp.MultiplierFor(CraftMinigameType.Prospecting, 15));
+        var expected = CraftMinigameXpService.ScaleBaseXp(
+            SkillXP.GetDeltaXP(15 - 12), CraftMinigameXpService.MultiplierFor(CraftMinigameType.Prospecting, 15));
         _world.Xp.Should().Equal(expected);
         lifecycle.XpPerItem(session).Should().Be(expected);
         expected.Should().Be(SkillXP.GetDeltaXP(3), "the multiplier is 1 until the XP-rate gate asks for more");

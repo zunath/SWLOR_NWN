@@ -131,7 +131,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(GameServices.PerformanceRegistry.TryGetSession(player, out _), "a refused second activation leaves the performance running");
                 ctx.Assert(GameServices.Performance.IsModeFeat(player, feat), "the performer's own toggle feat is routed to the performance handler");
 
-                var previousSequence = NwnCraftSessionWorld.Instance.FileSequence(player);
+                var previousSequence = Craft.SessionWorld.FileSequence(player);
                 await ctx.ExecuteInCreatureContextAsync(player, () => GameServices.Performance.HandleInput(player, feat));
 
                 ctx.Assert(!GameServices.PerformanceRegistry.TryGetSession(player, out _), "using the toggle feat again ends the performance");
@@ -150,7 +150,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(restoredPlayer.PerformanceHotBarRestoreSequence > previousSequence,
                     "restoring the hot bar advances the character file checkpoint");
                 await ctx.WaitUntilAsync(
-                    () => NwnCraftSessionWorld.Instance.ExportedSequence(player) >= restoredPlayer.PerformanceHotBarRestoreSequence,
+                    () => Craft.SessionWorld.ExportedSequence(player) >= restoredPlayer.PerformanceHotBarRestoreSequence,
                     5f, "the restored hot bar export");
             }
             finally

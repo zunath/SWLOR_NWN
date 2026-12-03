@@ -19,6 +19,8 @@ public class CircuitXpMultiplierTests
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private ICraftMinigameXpService CraftMinigameXp => _facades.Get<ICraftMinigameXpService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -67,12 +69,12 @@ public class CircuitXpMultiplierTests
     public void TheMinigameXpTableFollowsTheCircuitsBands_AndOtherMinigamesPayTodaysXp()
     {
         foreach (var level in new[] { 1, 10, 11, 25, 40, 53 })
-            CraftMinigameXp.MultiplierFor(CraftMinigameType.Circuit, level).Should().Be(CircuitRules.XpMultiplierFor(level));
+            CraftMinigameXpService.MultiplierFor(CraftMinigameType.Circuit, level).Should().Be(CircuitRules.XpMultiplierFor(level));
 
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Experiment, 5).Should().Be(1.0);
-        CraftMinigameXp.ScaleBaseXp(100, 2.5).Should().Be(250);
-        CraftMinigameXp.ScaleBaseXp(7, 1.5).Should().Be(11, "10.5 rounds away from zero");
-        CraftMinigameXp.ScaleBaseXp(0, 2.5).Should().Be(0);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Experiment, 5).Should().Be(1.0);
+        CraftMinigameXpService.ScaleBaseXp(100, 2.5).Should().Be(250);
+        CraftMinigameXpService.ScaleBaseXp(7, 1.5).Should().Be(11, "10.5 rounds away from zero");
+        CraftMinigameXpService.ScaleBaseXp(0, 2.5).Should().Be(0);
     }
 
     [Test]
@@ -83,17 +85,17 @@ public class CircuitXpMultiplierTests
 
         // The minigame's band multiplier first, then the crafting pace multiplier every crafting skill gets on top of it.
         CraftMinigameXp.BaseXp(engineering, 5).Should().Be(
-            CraftMinigameXp.ScaleBaseXp(
-                CraftMinigameXp.ScaleBaseXp(Craft.GetBaseRecipeXP(engineering, 5), CircuitRules.XpMultiplierFor(5)),
-                CraftMinigameXp.CraftingPaceMultiplier));
+            CraftMinigameXpService.ScaleBaseXp(
+                CraftMinigameXpService.ScaleBaseXp(Craft.GetBaseRecipeXP(engineering, 5), CircuitRules.XpMultiplierFor(5)),
+                CraftMinigameXpService.CraftingPaceMultiplier));
         CraftMinigameXp.BaseXp(smithery, 5).Should().Be(
-            CraftMinigameXp.ScaleBaseXp(
-                CraftMinigameXp.ScaleBaseXp(Craft.GetBaseRecipeXP(smithery, 5), CraftMinigameXp.MultiplierFor(CraftMinigameType.Forge, 5)),
-                CraftMinigameXp.CraftingPaceMultiplier));
+            CraftMinigameXpService.ScaleBaseXp(
+                CraftMinigameXpService.ScaleBaseXp(Craft.GetBaseRecipeXP(smithery, 5), CraftMinigameXpService.MultiplierFor(CraftMinigameType.Forge, 5)),
+                CraftMinigameXpService.CraftingPaceMultiplier));
         CraftMinigameXp.BaseXp(Recipe(SkillType.Agriculture, 5), 5).Should().Be(
-            CraftMinigameXp.ScaleBaseXp(
-                CraftMinigameXp.ScaleBaseXp(Craft.GetBaseRecipeXP(Recipe(SkillType.Agriculture, 5), 5), CraftMinigameXp.MultiplierFor(CraftMinigameType.Kitchen, 5)),
-                CraftMinigameXp.CraftingPaceMultiplier));
+            CraftMinigameXpService.ScaleBaseXp(
+                CraftMinigameXpService.ScaleBaseXp(Craft.GetBaseRecipeXP(Recipe(SkillType.Agriculture, 5), 5), CraftMinigameXpService.MultiplierFor(CraftMinigameType.Kitchen, 5)),
+                CraftMinigameXpService.CraftingPaceMultiplier));
     }
 
     [Test]
@@ -108,7 +110,7 @@ public class CircuitXpMultiplierTests
         world.Inventory["elec_good"] = 2;
         var player = new Player("player-1");
         player.Skills[SkillType.Engineering] = new PlayerSkill { Rank = 5 };
-        var lifecycle = new CraftSessionLifecycle(world, new ScriptedMinigameRandom(100));
+        var lifecycle = new CraftSessionLifecycle(CraftMinigameXp, world, new ScriptedMinigameRandom(100));
         var request = new CraftSessionStartRequest(RecipeType.VenomCoating1, NWScript.OBJECT_INVALID, Array.Empty<uint>());
         var scaledBaseXp = CraftMinigameXp.BaseXp(recipe, 5);
 

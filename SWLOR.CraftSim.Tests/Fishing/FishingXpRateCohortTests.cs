@@ -97,7 +97,7 @@ namespace SWLOR.CraftSim.Tests.Fishing
             var expected = cohort.Mix("41-52").Sum(entry =>
             {
                 var baseXp = FishingCatchModel.XpPerBite(entry.Rank, entry.Level);
-                var fightXp = CraftMinigameXp.ScaleBaseXp(baseXp, LineRules.XpMultiplierLevels41Up);
+                var fightXp = CraftMinigameXpService.ScaleBaseXp(baseXp, LineRules.XpMultiplierLevels41Up);
                 var share = parity.Catch(entry.Level, entry.Rarity, entry.Rank, entry.RodTier).Mean(turns => LineRules.XpShare(turns * 8.0));
                 return (baseXp + (fightXp - baseXp) * share) * entry.Weight;
             });

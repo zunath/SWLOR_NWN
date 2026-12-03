@@ -13,9 +13,16 @@ namespace SWLOR.Game.Server.Domain.Crafting.Minigame;
 /// that never crafted carry no extra field. The <c>PlayerFileCheckpointSink</c> of <c>NativeSinks</c> forwards the three
 /// engine functions here; the GFF labels and the character id read stay in <see cref="Native.PlayerFileCheckpoint"/>.
 /// </summary>
-public static unsafe class PlayerFileCheckpointHook
+public sealed unsafe class PlayerFileCheckpointHook : IPlayerFileCheckpointHook
 {
-    public static int Save(void* creature, void* resource, void* structure,
+    private readonly ICraftService _craft;
+
+    public PlayerFileCheckpointHook(ICraftService craft)
+    {
+        _craft = craft;
+    }
+
+    public int Save(void* creature, void* resource, void* structure,
         int associates, int desiredArea, int exporting, int objectIds, nint original)
     {
         try
@@ -51,7 +58,7 @@ public static unsafe class PlayerFileCheckpointHook
         }
     }
 
-    public static int Load(void* creature, void* resource, void* structure,
+    public int Load(void* creature, void* resource, void* structure,
         int saveGame, int associate, int preserveIds, int copyObject, nint original)
     {
         try
@@ -74,7 +81,7 @@ public static unsafe class PlayerFileCheckpointHook
         }
     }
 
-    public static uint ReadStats(void* stats, void* resource, void* structure, void* appearance,
+    public uint ReadStats(void* stats, void* resource, void* structure, void* appearance,
         int saveGame, int playerCharacter, int copyObject, int loadObjectId, nint original)
     {
         try
@@ -93,7 +100,7 @@ public static unsafe class PlayerFileCheckpointHook
         }
     }
 
-    private static void RestoreCheckpoint(CNWSCreature creature, void* resource, void* structure, bool playerLogin)
+    private void RestoreCheckpoint(CNWSCreature creature, void* resource, void* structure, bool playerLogin)
     {
         var found = 0;
         int version;
@@ -115,7 +122,7 @@ public static unsafe class PlayerFileCheckpointHook
         // A player logging back in before a restart has the locals they left with copied over these afterwards, so the value the
         // file loaded with is also kept outside the locals until the player enters the module.
         if (playerLogin)
-            NwnCraftSessionWorld.Instance.LoadedFileSequences.Record(ReadCharacterId(resource, structure), found != 0 ? craftSequence : 0, Clock.UtcNow);
+            _craft.SessionWorld.LoadedFileSequences.Record(ReadCharacterId(resource, structure), found != 0 ? craftSequence : 0, Clock.UtcNow);
 
         if (found != 0 && craftSequence > 0)
         {

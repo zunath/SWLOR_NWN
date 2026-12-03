@@ -298,7 +298,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         {
             var tier = session.Request.NodeTier;
             var baseXp = GatheringLevels.XpPerUnit(tier, _world.GetGatheringRank(session.Player));
-            return CraftMinigameXp.ScaleBaseXp(baseXp, CraftMinigameXp.MultiplierFor(CraftMinigameType.Prospecting, GatheringLevels.ForTier(tier)));
+            return CraftMinigameXpService.ScaleBaseXp(baseXp, CraftMinigameXpService.MultiplierFor(CraftMinigameType.Prospecting, GatheringLevels.ForTier(tier)));
         }
 
         private void Complete(ProspectingSession session, string actionId, Action<ProspectingActionReport> onResolved)

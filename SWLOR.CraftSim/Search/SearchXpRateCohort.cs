@@ -28,14 +28,14 @@ namespace SWLOR.CraftSim.Search
         /// <param name="parity">The played boards.</param>
         /// <param name="options">The time of reaching a site and of an action.</param>
         /// <param name="xpMultiplierFor">
-        /// The multiplier on an attempt's XP by the site's level. By default it is the one the game server applies (<c>CraftMinigameXp</c>);
+        /// The multiplier on an attempt's XP by the site's level. By default it is the one the game server applies (<c>CraftMinigameXpService</c>);
         /// a study passes another to see what a different multiplier would do.
         /// </param>
         public SearchXpRateCohort(SearchParity parity, SearchParityOptions options = null, Func<int, double> xpMultiplierFor = null)
         {
             _parity = parity ?? throw new ArgumentNullException(nameof(parity));
             _options = options ?? SearchParityOptions.Default;
-            _xpMultiplierFor = xpMultiplierFor ?? (level => CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, level));
+            _xpMultiplierFor = xpMultiplierFor ?? (level => CraftMinigameXpService.MultiplierFor(CraftMinigameType.Search, level));
         }
 
         public string Name => "Scavenging";
@@ -101,8 +101,8 @@ namespace SWLOR.CraftSim.Search
         {
             var delta = ServerXp.ForDelta(10 * siteLevel - rank);
             var multiplier = _xpMultiplierFor(siteLevel);
-            return sample.SuccessesPerBoard * CraftMinigameXp.ScaleBaseXp(delta, multiplier) +
-                   sample.FailuresPerBoard * CraftMinigameXp.ScaleBaseXp(delta / 4, multiplier);
+            return sample.SuccessesPerBoard * CraftMinigameXpService.ScaleBaseXp(delta, multiplier) +
+                   sample.FailuresPerBoard * CraftMinigameXpService.ScaleBaseXp(delta / 4, multiplier);
         }
 
         private (int Level, int Rank) Parse(XpRateCase xpCase)

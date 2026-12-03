@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Crafting;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Crafting.Research;
@@ -66,7 +67,9 @@ public class CraftResearchExperimentServiceTests : SkillFacadeFixture
 
         var craft = ScriptedProxy.Create<ICraftService>(out var craftScript);
         craftScript.On("GetRecipe", _ => new RecipeDetail { Level = 20 });
-        craftScript.On("get_SessionWorld", _ => new NwnCraftSessionWorld());
+        craftScript.On("get_SessionWorld", _ => new NwnCraftSessionWorld(
+            FacadeForwarder.For<ICraftEnhancementPropertyService>(), _db, FacadeForwarder.For<IItemService>(), FacadeForwarder.For<INamedAnimationService>(),
+            FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftEnhancementReaderService>(), craft));
         var sessions = ScriptedProxy.Create<ICraftSessionsService>(out var sessionsScript);
         sessionsScript.On("GrantPendingXp", _ =>
         {
@@ -204,6 +207,24 @@ public class CraftResearchExperimentServiceTests : SkillFacadeFixture
 
         _engine.Engine.SetReturn("GetObjectUUID", "nobody");
         _service.GrantExperimentXp(Handle, SettledJob("settled")).Should().Be(0);
+    }
+
+    [Test]
+    public void GrantExperimentXp_pays_a_settled_job_through_the_payout_world_the_service_builds()
+    {
+        _engine.Engine.SetReturn("GetIsDead", false);
+        _engine.Engine.SetReturn("GetCurrentHitPoints", 10);
+        var job = SettledJob("settled-paid");
+        job.Experiment.TrialsUsed = job.Experiment.TrialsTotal;
+        var expected = ResearchExperimentLifecycle.PendingExperimentXp(job, _service.BaseXp(Handle, job));
+        expected.Should().BeGreaterThan(0);
+
+        var xp = _service.GrantExperimentXp(Handle, job);
+
+        xp.Should().Be(expected, "the payout world asks the service itself for the base XP");
+        _pendingGrants.Should().Be(1, "the payout world grants the pending XP through the crafting sessions service it was given");
+        _db.Saved.OfType<Player>().Should().NotBeEmpty("the payout world saves the player through the database service it was given");
+        _db.Saved.OfType<ResearchJob>().Should().ContainSingle(saved => saved.Id == "settled-paid");
     }
 
     [Test]

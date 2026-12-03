@@ -1,5 +1,4 @@
 using System.Linq;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Crafting.Minigame.Fabricator;
 
@@ -48,34 +47,6 @@ public sealed class FabricatorSetup
         FittingsSize = Math.Max(1, total - FrameSize - ShellSize);
         MaxCp = (int)(GearCp + Rank * FabricatorRules.CpPerRank) +
                 (Rank >= FabricatorRules.RankPassiveCpRank ? FabricatorRules.RankPassiveCp : 0);
-    }
-
-    /// <summary>
-    /// The setup for crafting a recipe: its parameters and level, and the progress its level gives in the level chart. The window and
-    /// the simulator both build their setups here, so they cannot disagree about a recipe.
-    /// </summary>
-    public static FabricatorSetup ForRecipe(
-        RecipeDetail recipe,
-        int rank,
-        int craftsmanship,
-        int control,
-        int gearCp,
-        int enhancementProgressPenalty = 0,
-        FabricatorPerkStats perkStats = null)
-    {
-        if (recipe == null)
-            throw new ArgumentNullException(nameof(recipe));
-
-        return new FabricatorSetup(
-            recipe.MinigameParameters as FabricatorParameters,
-            recipe.Level,
-            Craft.GetRecipeLevelDetail(recipe.Level).Progress,
-            rank,
-            craftsmanship,
-            control,
-            gearCp,
-            enhancementProgressPenalty,
-            perkStats);
     }
 
     /// <summary>The numbers the crafter's Builder perks change.</summary>

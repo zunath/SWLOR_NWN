@@ -21,7 +21,9 @@ public static class CraftServices
         new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()),
         FacadeForwarder.For<ISkillService>(),
         FacadeForwarder.For<ISkillXPService>(),
-        FacadeForwarder.For<ICraftRankMilestonesService>());
+        FacadeForwarder.For<ICraftRankMilestonesService>(),
+        FacadeForwarder.For<INamedAnimationService>(),
+        FacadeForwarder.For<ICraftEnhancementReaderService>());
 
     /// <summary>The enhancement item property builders, whose resistance encoding reaches the installed container.</summary>
     public static CraftEnhancementPropertyService CreateEnhancementProperties() => new(FacadeForwarder.For<IResistanceService>());

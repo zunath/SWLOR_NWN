@@ -428,3 +428,10 @@ SWLOR.Game.Server.Feature.PlayerTemporaryEffects.ApplyTemporaryEffects SWLOR.Gam
 SWLOR.Game.Server.Feature.LightsaberAudio.EquipLightsaber SWLOR.Game.Server.Domain.Combat.LightsaberAudioService.EquipLightsaber
 SWLOR.Game.Server.Feature.LightsaberAudio.UnequipLightsaber SWLOR.Game.Server.Domain.Combat.LightsaberAudioService.UnequipLightsaber
 SWLOR.Game.Server.Feature.PlayerTemporaryEffects.RestoreGhostOnSpaceExit SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.RestoreGhostOnSpaceExit
+SWLOR.Game.Server.Native.PairedRangedPresentation.StartParking SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.StartParking
+SWLOR.Game.Server.Native.PairedRangedPresentation.OnAreaEnter SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnAreaEnter
+SWLOR.Game.Server.Native.PairedRangedPresentation.OnExit SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnExit
+SWLOR.Game.Server.Native.PairedRangedPresentation.OnCreatureDeath SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnCreatureDeath
+SWLOR.Game.Server.Native.PairedRangedPresentation.OnPlayerDeath SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnPlayerDeath
+SWLOR.Game.Server.Native.PairedRangedPresentation.RemoveAbandonedAnchors SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.RemoveAbandonedAnchors
+SWLOR.Game.Server.Native.WeaponAttackAnimation.ClearInactive SWLOR.Game.Server.Domain.Combat.CombatSwingAnimationService.ClearInactive

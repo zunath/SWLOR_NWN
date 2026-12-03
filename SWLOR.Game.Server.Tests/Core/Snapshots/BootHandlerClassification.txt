@@ -117,7 +117,7 @@ mod_load (49)
   NativeHook  SWLOR.Game.Server.Native.GetDamageRoll.RegisterHook
   NativeHook  SWLOR.Game.Server.Native.NeckAppearanceSerialization.RegisterHook
   NativeHook  SWLOR.Game.Server.Native.OnAIActionAttackObject.RegisterHook
-  Rerun       SWLOR.Game.Server.Native.PairedRangedPresentation.StartParking
+  Rerun       SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.StartParking
   NativeHook  SWLOR.Game.Server.Native.PlayerCreation.RegisterHook
   NativeHook  SWLOR.Game.Server.Native.PlayerFileCheckpoint.RegisterHooks
   NativeHook  SWLOR.Game.Server.Native.PlayerListNamePrivacy.RegisterHook

@@ -83,7 +83,7 @@ SWLOR.Game.Server.EngineTests/Definitions/DeathRespawnPointEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/DevicesBlastDamageEngineTests.cs | 12
 SWLOR.Game.Server.EngineTests/Definitions/DisguiseKnownNameEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/DockMasterBoardingEngineTests.cs | 7
-SWLOR.Game.Server.EngineTests/Definitions/DoubleWeaponEngineTests.cs | 16
+SWLOR.Game.Server.EngineTests/Definitions/DoubleWeaponEngineTests.cs | 17
 SWLOR.Game.Server.EngineTests/Definitions/DroidCombatWeaponEngineTests.cs | 17
 SWLOR.Game.Server.EngineTests/Definitions/DroidEquipmentTypeMigrationEngineTests.cs | 2
 SWLOR.Game.Server.EngineTests/Definitions/DroidHeadgearSlotMigrationEngineTests.cs | 8
@@ -91,7 +91,7 @@ SWLOR.Game.Server.EngineTests/Definitions/DroidInventoryEngineTests.cs | 31
 SWLOR.Game.Server.EngineTests/Definitions/DroidLootStatRevisionEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/DroidStatusImmunityEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/DroidWeaponPairEngineTests.cs | 3
-SWLOR.Game.Server.EngineTests/Definitions/DualWieldEngineTests.cs | 73
+SWLOR.Game.Server.EngineTests/Definitions/DualWieldEngineTests.cs | 82
 SWLOR.Game.Server.EngineTests/Definitions/EmbattledRefreshEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/EpicenterSunderEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/EquipmentRecordReconciliationEngineTests.cs | 14
@@ -245,7 +245,7 @@ SWLOR.Game.Server.EngineTests/Definitions/TwinPistolAccuracyEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolAppearanceEngineTests.cs | 3
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCastCancellationEngineTests.cs | 92
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCompanionArrivalEngineTests.cs | 56
-SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCrossSkillEngineTests.cs | 93
+SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCrossSkillEngineTests.cs | 98
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolEngineTests.cs | 84
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolEquipmentEngineTests.cs | 39
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolEquipmentRecoveryEngineTests.cs | 4
@@ -253,6 +253,7 @@ SWLOR.Game.Server.EngineTests/Definitions/TwinPistolFatalSaveEngineTests.cs | 40
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolFocusedBurstEngineTests.cs | 63
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolHostileDelayEngineTests.cs | 67
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolMasteryEngineTests.cs | 31
+SWLOR.Game.Server.EngineTests/Definitions/TwinPistolPresentationEngineTests.cs | 10
 SWLOR.Game.Server.EngineTests/Definitions/TwinPistolPvpBalanceEngineTests.cs | 88
 SWLOR.Game.Server.EngineTests/Definitions/UnarmedMasteryEngineTests.cs | 67
 SWLOR.Game.Server.EngineTests/Definitions/UnnervingRoarEngineTests.cs | 19
@@ -912,7 +913,7 @@ SWLOR.Game.Server/Feature/PersistentHitPoints.cs | 4
 SWLOR.Game.Server/Feature/PersistentLocation.cs | 7
 SWLOR.Game.Server/Feature/PersistentMapPin.cs | 10
 SWLOR.Game.Server/Feature/PersistentMapProgression.cs | 6
-SWLOR.Game.Server/Feature/PistolAnimationRemap.cs | 6
+SWLOR.Game.Server/Feature/PistolAnimationRemap.cs | 8
 SWLOR.Game.Server/Feature/PlayerAccountRecord.cs | 3
 SWLOR.Game.Server/Feature/PlayerInitialization.cs | 21
 SWLOR.Game.Server/Feature/PlayerRest.cs | 4
@@ -1059,13 +1060,12 @@ SWLOR.Game.Server/Feature/TlkOverrides.cs | 6
 SWLOR.Game.Server/Feature/TrapDefinition/PitfallTrap.cs | 2
 SWLOR.Game.Server/Feature/TrapDefinition/QionSlugDeath.cs | 2
 SWLOR.Game.Server/Feature/TrashCan.cs | 3
-SWLOR.Game.Server/Feature/TwinPistolCombatLifecycle.cs | 19
+SWLOR.Game.Server/Feature/TwinPistolCombatLifecycle.cs | 20
 SWLOR.Game.Server/Feature/TwinPistolEquipmentValidation.cs | 29
 SWLOR.Game.Server/Feature/TwinPistolPairLifecycle.cs | 26
 SWLOR.Game.Server/Feature/UnarmedMastery.cs | 5
 SWLOR.Game.Server/Feature/UnarmedTechniqueProfile.cs | 2
 SWLOR.Game.Server/Feature/UsePerkFeat.cs | 174
-SWLOR.Game.Server/Native/PairedRangedPresentation.cs | 5
 SWLOR.Game.Server/Native/WeaponAttackCycle.cs | 2
 SWLOR.Toolset.Tests/FishingAnimationTests.cs | 2
 SWLOR.Toolset/Editors/Creatures/CreatureEditorViewModel.cs | 1

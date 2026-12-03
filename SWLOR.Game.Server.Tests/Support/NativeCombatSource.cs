@@ -149,6 +149,8 @@ public static class NativeCombatSource
             ],
             ["WeaponAttackCycle.cs"] = [Hook("WeaponAttackCycle"), Part("CombatOffHandCycleService"), Part("CombatAttackWeaponService")],
             ["PairedRangedPresentation.cs"] = [Hook("PairedRangedPresentation"), Part("CombatPairedRangedPresentationService")],
+            ["WeaponAttackAnimation.cs"] = [Hook("WeaponAttackAnimation"), Part("CombatSwingAnimationService")],
+            ["WeaponAttackAnimationSink.cs"] = [Sink("WeaponAttackAnimationSink"), Part("CombatSwingAnimationService")],
             ["PlayerFileCheckpointSink.cs"] = [Sink("PlayerFileCheckpointSink"), "Domain/Crafting/Minigame/PlayerFileCheckpointHook.cs"]
         };
     }

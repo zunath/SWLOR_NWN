@@ -3,6 +3,7 @@
              xmlns:editors="using:SWLOR.Toolset.Editors"
              xmlns:viewport="using:Nwn.Toolset.Avalonia.Areas"
              xmlns:properties="using:Nwn.Toolset.Avalonia.Areas.Properties.Views"
+             xmlns:fieldviews="using:Nwn.Toolset.Avalonia.Fields.Views"
              x:Class="SWLOR.Toolset.Editors.AreaEditorView"
              x:DataType="editors:AreaEditorViewModel">
 
@@ -23,8 +24,50 @@
              something is selected resizes the viewport out from under the builder mid-edit - the
              camera shifts, and whatever they were aiming at moves. What the old selection bar
              offered lives on the right-click menu below instead. -->
-        <viewport:AreaSceneView x:Name="SceneView">
-        </viewport:AreaSceneView>
+        <!-- The Lighting panel is the one thing beside the map, and only because the builder opened
+             it: lighting is judged by looking at the area, so its fields live where the map stays in
+             view instead of on the Properties tab. -->
+        <Grid ColumnDefinitions="*,Auto">
+          <Panel Grid.Column="0">
+            <viewport:AreaSceneView x:Name="SceneView">
+            </viewport:AreaSceneView>
+            <ToggleButton x:Name="LightingPanelToggle"
+                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
+                          Padding="10,4" FontSize="12"
+                          IsChecked="{Binding IsLightingPanelOpen, Mode=TwoWay}"
+                          Content="Lighting"
+                          ToolTip.Tip="Edit the area's lighting beside the map. While the panel is open the map shows the area's own light." />
+          </Panel>
+          <Border x:Name="LightingPanel" Grid.Column="1" Width="360" IsVisible="{Binding IsLightingPanelOpen, FallbackValue=False}"
+                  Background="{DynamicResource PanelBrush}"
+                  BorderBrush="{DynamicResource RuleBrush}" BorderThickness="1,0,0,0">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="12,8,8,4">
+                <TextBlock Text="Lighting" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="&#x2715;" Padding="8,2"
+                        Command="{Binding ToggleLightingPanelCommand}"
+                        ToolTip.Tip="Close the Lighting panel" />
+              </Grid>
+              <StackPanel DockPanel.Dock="Top" Margin="12,0,12,6" Spacing="4">
+                <TextBlock Classes="dim" FontSize="11" TextWrapping="Wrap"
+                           Text="Changes show in the map as you make them." />
+                <CheckBox x:Name="PreviewNightToggle" Content="Show the night colours"
+                          IsChecked="{Binding PreviewNightLighting, Mode=TwoWay}"
+                          IsVisible="{Binding CanPreviewNight, FallbackValue=False}"
+                          ToolTip.Tip="This area runs the day/night cycle. Light the map with its moon colours instead of its sun colours. Nothing is saved." />
+              </StackPanel>
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="LightingFieldList" ItemsSource="{Binding LightingFields}" Margin="12,0,12,12">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <fieldviews:FieldView />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Grid>
       </viewport:AreaEditorLayout.Scene>
       <viewport:AreaEditorLayout.Properties>
     <ScrollViewer x:Name="PropertiesScroll">

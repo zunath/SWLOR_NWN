@@ -24,14 +24,13 @@ namespace SWLOR.Toolset.Editors
         {
             InitializeComponent();
             AreaView.ContextRequested += OnViewportContextRequested;
-            SceneView.RaiseTileRequested += (sender, args) => _viewModel?.RaiseTileCommand.Execute(null);
-            SceneView.LowerTileRequested += (sender, args) => _viewModel?.LowerTileCommand.Execute(null);
             AreaView.Viewport.InstancePicked += OnInstancePicked;
             AreaView.Viewport.InstanceMoved += OnInstanceMoved;
             AreaView.Viewport.InstanceRotated += OnInstanceRotated;
             AreaView.Viewport.PlacementPointPicked += OnPlacementPointPicked;
             AreaView.Viewport.PlacementCancelled += OnPlacementCancelled;
             AreaView.Viewport.TileCellPicked += OnTileCellPicked;
+            AreaView.Viewport.TileCellSecondaryPicked += (column, row) => _viewModel?.CommitTileSecondary(column, row);
             AreaView.Viewport.TileEdgePicked += OnTileEdgePicked;
             AreaView.Viewport.TileSelected += OnTileSelected;
             AreaView.Viewport.TilePlacementCancelled += OnTilePlacementCancelled;
@@ -84,10 +83,12 @@ namespace SWLOR.Toolset.Editors
 
         private void ApplyDisplayOptions()
         {
-            if (_display == null)
-                return;
+            if (_display != null)
+                _display.ApplyTo(AreaView.Viewport);
 
-            _display.ApplyTo(AreaView.Viewport);
+            // The Lighting panel shows the area's own light without touching the saved switch.
+            if (_viewModel?.IsLightingPanelOpen == true)
+                AreaView.Viewport.ShowAreaLighting = true;
         }
 
         private void AttachViewModel()
@@ -108,11 +109,14 @@ namespace SWLOR.Toolset.Editors
 
             _viewModel = next;
             UpdateSceneOverlay();
+            // The Lighting panel's override belongs to the view model, so a reattached view
+            // re-reads it rather than keeping the global switch alone.
+            ApplyDisplayOptions();
             if (_viewModel == null)
                 return;
 
             _selectionMenuState = new SelectionContextMenuState(_viewModel);
-            SceneView.SurfaceContextMenu = new AreaSelectionContextMenu(_selectionMenuState);
+            SceneView.SurfaceContextMenu = CreateSelectionContextMenu(_selectionMenuState);
             _viewportStateRestored = false;
 
             _materialProvider = _viewModel.ResourceIndex is { } resources
@@ -131,6 +135,7 @@ namespace SWLOR.Toolset.Editors
             AreaView.Viewport.IsPlacementActive = _viewModel.IsPlacementPending;
             AreaView.Viewport.IsTilePlacementActive = _viewModel.IsTilePlacementPending;
             AreaView.Viewport.TilePlacementTargetsVertex = _viewModel.TilePlacementTargetsVertex;
+            AreaView.Viewport.TilePlacementUsesRightClick = _viewModel.TilePlacementUsesRightClick;
             AreaView.Viewport.TilePlacementTargetsEdge = _viewModel.TilePlacementTargetsEdge;
             AreaView.Viewport.TilePlacementFootprint = _viewModel.TilePlacementFootprint;
             AreaView.Viewport.TilePlacementModels = _viewModel.TilePlacementModels;
@@ -199,7 +204,9 @@ namespace SWLOR.Toolset.Editors
 
             UpdateSceneOverlay();
 
-            if (e.PropertyName == nameof(AreaEditorViewModel.AreaScene))
+            if (e.PropertyName == nameof(AreaEditorViewModel.IsLightingPanelOpen))
+                ApplyDisplayOptions();
+            else if (e.PropertyName == nameof(AreaEditorViewModel.AreaScene))
             {
                 AreaView.Viewport.Scene = _viewModel.AreaScene;
                 RestoreViewportStateWhenReady();
@@ -227,6 +234,8 @@ namespace SWLOR.Toolset.Editors
                 AreaView.Viewport.IsTilePlacementActive = _viewModel.IsTilePlacementPending;
             else if (e.PropertyName == nameof(AreaEditorViewModel.TilePlacementTargetsVertex))
                 AreaView.Viewport.TilePlacementTargetsVertex = _viewModel.TilePlacementTargetsVertex;
+            else if (e.PropertyName == nameof(AreaEditorViewModel.TilePlacementUsesRightClick))
+                AreaView.Viewport.TilePlacementUsesRightClick = _viewModel.TilePlacementUsesRightClick;
             else if (e.PropertyName == nameof(AreaEditorViewModel.TilePlacementTargetsEdge))
                 AreaView.Viewport.TilePlacementTargetsEdge = _viewModel.TilePlacementTargetsEdge;
             else if (e.PropertyName == nameof(AreaEditorViewModel.TilePlacementFootprint))
@@ -401,6 +410,24 @@ namespace SWLOR.Toolset.Editors
                 e.Handled = true;
         }
 
+        /// <summary>
+        /// The shared selection menu plus SWLOR's own action: make the selected decor placeables
+        /// static in one step.
+        /// </summary>
+        private static AreaSelectionContextMenu CreateSelectionContextMenu(SelectionContextMenuState state)
+        {
+            var menu = new AreaSelectionContextMenu(state);
+            var makeStatic = new MenuItem { Header = "Make static" };
+            ToolTip.SetTip(makeStatic,
+                "Mark every selected decor placeable static, as part of the area's geometry. " +
+                "Placeables with a behavior stay dynamic.");
+            makeStatic.Bind(MenuItem.CommandProperty, new Avalonia.Data.Binding(nameof(SelectionContextMenuState.MakeStaticCommand)));
+            makeStatic.Bind(MenuItem.IsEnabledProperty, new Avalonia.Data.Binding(nameof(SelectionContextMenuState.CanMakeStatic)));
+            makeStatic.Bind(MenuItem.IsVisibleProperty, new Avalonia.Data.Binding(nameof(SelectionContextMenuState.HasPlaceableSelection)));
+            menu.Items.Add(makeStatic);
+            return menu;
+        }
+
         private void DetachSelectionContextMenu()
         {
             _selectionMenuState?.Dispose();
@@ -423,6 +450,11 @@ namespace SWLOR.Toolset.Editors
             public ICommand OpenPropertiesCommand => _viewModel.OpenSelectedInstancePropertiesCommand;
             public ICommand EditBlueprintCommand => _viewModel.EditSelectedBlueprintCommand;
             public ICommand EditCopyCommand => _viewModel.EditCopySelectedBlueprintCommand;
+            public ICommand MakeStaticCommand => _viewModel.MakeSelectedPlaceablesStaticCommand;
+            public bool CanMakeStatic => _viewModel.CanMakeSelectedPlaceablesStatic;
+            public bool HasPlaceableSelection =>
+                _viewModel.SelectedSceneInstance?.Kind == InstanceMarkerKind.Placeable ||
+                _viewModel.SelectedSceneInstances.Any(marker => marker.Kind == InstanceMarkerKind.Placeable);
 
             public SelectionContextMenuState(AreaEditorViewModel viewModel)
             {
@@ -455,6 +487,11 @@ namespace SWLOR.Toolset.Editors
                     or nameof(AreaEditorViewModel.SelectionKindLabel)
                     or nameof(AreaEditorViewModel.SelectionResRef))
                     PropertyChanged?.Invoke(this, args);
+                if (args.PropertyName is nameof(AreaEditorViewModel.CanMakeSelectedPlaceablesStatic))
+                {
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanMakeStatic)));
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasPlaceableSelection)));
+                }
             }
         }
     }

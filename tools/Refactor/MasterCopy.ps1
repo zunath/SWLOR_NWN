@@ -266,7 +266,8 @@ function Invoke-CharacterizationReference {
         [System.IO.File]::WriteAllText($facadeServices, $stub, (New-Object System.Text.UTF8Encoding($false)))
     }
     # Master overlay: master-compatible versions of characterization files that use branch-only APIs (tools/Refactor/MasterOverlay,
-    # one file per path under the copied project). Today: SkillCacheScope, which reads the branch's ISkillService instance cache.
+    # one file per path under the copied project). Today: SkillCacheScope, which reads the branch's ISkillService instance cache;
+    # AbilityAISettingsProbe; and EquipmentStatTotalsBuilder, which passes the branch's two Character ports to the totals.
     $overlay = Join-Path $PSScriptRoot 'MasterOverlay\CharacterizationTests'
     if (Test-Path -LiteralPath $overlay -PathType Container) {
         foreach ($file in Get-ChildItem -LiteralPath $overlay -Recurse -File) {

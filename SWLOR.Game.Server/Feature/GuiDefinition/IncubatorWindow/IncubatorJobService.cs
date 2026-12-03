@@ -22,15 +22,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
     {
         private IBeastMasteryService BeastMastery { get; }
         private IBeastIncubationService BeastIncubation { get; }
+        private IBeastResistanceCalculatorService BeastResistanceCalculator { get; }
         private IDBService DB { get; }
         private IGuiService Gui { get; }
         private IncubatorJobCalculator IncubatorJobCalculator { get; }
         private IPerkService Perk { get; }
 
-        public IncubatorJobService(IBeastMasteryService beastMastery, IBeastIncubationService beastIncubation, IDBService db, IGuiService gui, IncubatorJobCalculator incubatorJobCalculator, IPerkService perk)
+        public IncubatorJobService(IBeastMasteryService beastMastery, IBeastIncubationService beastIncubation, IBeastResistanceCalculatorService beastResistanceCalculator, IDBService db, IGuiService gui, IncubatorJobCalculator incubatorJobCalculator, IPerkService perk)
         {
             BeastMastery = beastMastery;
             BeastIncubation = beastIncubation;
+            BeastResistanceCalculator = beastResistanceCalculator;
             DB = db;
             Gui = gui;
             IncubatorJobCalculator = incubatorJobCalculator;

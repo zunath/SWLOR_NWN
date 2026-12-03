@@ -37,6 +37,8 @@ namespace SWLOR.Game.Server.Tests.Domain.Companions;
 [NonParallelizable]
 public class BeastIncubationServiceTests : BeastTestBase
 {
+    private IBeastResistanceCalculatorService BeastResistanceCalculator => _container.Get<IBeastResistanceCalculatorService>();
+
     [Test]
     public void Using_a_dna_extract_object_tells_the_player_to_use_the_extractor()
     {
@@ -202,7 +204,7 @@ public class BeastIncubationServiceTests : BeastTestBase
         incubation.Should().Contain((ItemPropertyType.Incubation, (int)IncubationStatType.EvasionPurity, 200));
         incubation.Should().Contain((ItemPropertyType.Incubation, (int)IncubationStatType.LearningPurity, 100));
         incubation.Should().Contain((ItemPropertyType.Incubation, (int)IncubationStatType.XPPenalty, 100));
-        BeastResistanceCalculator.TryGetDefensePurityIncubationStatType(GameServices.CombatDamageCatalog.GetDefenseDamageTypes()[0], out var defenseStat)
+        BeastResistanceCalculatorService.TryGetDefensePurityIncubationStatType(GameServices.CombatDamageCatalog.GetDefenseDamageTypes()[0], out var defenseStat)
             .Should().BeTrue();
         incubation.Should().Contain((ItemPropertyType.Incubation, (int)defenseStat, 77));
         BeastResistanceCalculator.TryGetResistancePurityIncubationStatType(Resistance.GetAllResistanceTypes()[0], out var resistanceStat)
@@ -230,7 +232,7 @@ public class BeastIncubationServiceTests : BeastTestBase
         var job = Job(mutationChance: 100);
         Random.SetSeed(SeedForNoMutation(100));
         var purities = new List<int> { job.AttackPurity, job.AccuracyPurity, job.EvasionPurity, job.LearningPurity };
-        purities.AddRange(GameServices.CombatDamageCatalog.GetDefenseDamageTypes().Select(type => BeastResistanceCalculator.GetDefensePurity(job, type)));
+        purities.AddRange(GameServices.CombatDamageCatalog.GetDefenseDamageTypes().Select(type => BeastResistanceCalculatorService.GetDefensePurity(job, type)));
         purities.AddRange(Resistance.GetAllResistanceTypes().Select(_ => 0));
         var quality = purities.Average() / 1000f;
         var expected = Math.Max(180, (int)Math.Round(180 + (1170 * quality * (1f - (job.XPPenalty / 1000f)))));

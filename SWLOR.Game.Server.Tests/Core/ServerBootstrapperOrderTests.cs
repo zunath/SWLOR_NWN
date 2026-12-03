@@ -4,6 +4,7 @@ using SWLOR.Game.Contracts;
 using SWLOR.Game.NativeHooks;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Core;
 
@@ -207,6 +208,31 @@ public class ServerBootstrapperOrderTests
         finally
         {
             new NativeHookTable().Unbind(set);
+        }
+    }
+
+    [Test]
+    [NonParallelizable]
+    public void The_native_entry_binds_the_containers_recording_state_into_the_entry_depth_with_the_sinks()
+    {
+        var container = new ContainerHost();
+        var bootstrapper = new ServerBootstrapper(container);
+        bootstrapper.Steps.Single(step => step.Name == "BuildServiceContainer").Run();
+        var set = container.Resolve<NativeSinkSet>();
+        ManagedEntryDepth.Unbind();
+
+        try
+        {
+            ManagedEntryDepthProbe.Bound.Should().BeNull("the container is built, but nothing is bound before the step");
+
+            bootstrapper.Steps.Single(step => step.Name == "BindNativeSinks").Run();
+
+            ManagedEntryDepthProbe.Bound.Should().BeSameAs(container.Resolve<ICombatRecordingState>(), "the entry depth reads the container's state");
+        }
+        finally
+        {
+            new NativeHookTable().Unbind(set);
+            ManagedEntryDepth.Unbind();
         }
     }
 

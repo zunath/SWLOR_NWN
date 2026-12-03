@@ -57,7 +57,7 @@ public class StatServiceDefaultSeamsTests
         _creatureSeams = new DefaultCreatureSeams(
             _facades.Get<IDBService>(), _facades.Get<ICombatRecorderService>(), _facades.Get<ICompanionLookup>(),
             _facades.Get<IStatusEffectService>(), _facades.Get<IStatService>());
-        _recordSeams = new DefaultRecordSeams(_facades.Get<IDBService>(), _facades.Get<IStatService>());
+        _recordSeams = new DefaultRecordSeams(_facades.Get<IDBService>(), _facades.Get<IStatService>(), _facades.Get<IAttackWeaponTypes>(), _facades.Get<IResistanceTypes>());
         _ratingSeams = new DefaultRatingSeams(
             _facades.Get<IDBService>(), _facades.Get<IItemService>(), _facades.Get<ITwinPistolEquipmentService>(), _facades.Get<IStatService>());
         _deflectionSeams = new DefaultDeflectionSeams(
@@ -218,8 +218,8 @@ public class StatServiceDefaultSeamsTests
     // Part 3 of the stat split: the record seam with its default body.
     private sealed class DefaultRecordSeams : StatRecordService
     {
-        public DefaultRecordSeams(IDBService db, IStatService stat)
-            : base(db, stat)
+        public DefaultRecordSeams(IDBService db, IStatService stat, IAttackWeaponTypes attackWeaponTypes, IResistanceTypes resistanceTypes)
+            : base(db, stat, attackWeaponTypes, resistanceTypes)
         {
         }
 

@@ -17,7 +17,7 @@ public sealed class TestAIDecisionService : AIDecisionService
     private readonly TestAIService _model;
 
     public TestAIDecisionService(TestAIService model, TestAIActionService action)
-        : base(action, FacadeForwarder.For<IActivityService>(), model, FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IEnmityAttackService>())
+        : base(action, FacadeForwarder.For<IActivityService>(), model, FacadeForwarder.For<ICompanionTargetAuthorityService>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IEnmityAttackService>(), FacadeForwarder.For<IStealthService>())
     {
         _model = model;
     }

@@ -1819,7 +1819,7 @@ public class CombatDamageTests
     [TestCase(CombatDamageType.Ice, CombatDamageType.Ice)]
     public void WeaponDamageTypeProperty_OnlyElementsRetypeWeaponDamage(CombatDamageType subtype, CombatDamageType expected)
     {
-        var resolve = typeof(SWLOR.Game.Server.Native.DamageRollWeapon).GetMethod("ResolveWeaponDamageType",
+        var resolve = typeof(SWLOR.Game.Server.Domain.Combat.CombatWeaponDamageStatsService).GetMethod("ResolveWeaponDamageType",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
 
         resolve.Invoke(null, new object[] { CombatDamageType.Physical, (int)subtype }).Should().Be(expected);

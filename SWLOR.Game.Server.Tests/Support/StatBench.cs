@@ -27,7 +27,7 @@ public sealed partial class StatBench : IDisposable
 
     private readonly List<IDisposable> _scopes = new();
 
-    public StatBench()
+    public StatBench(IAttackWeaponTypes attackWeaponTypes, IResistanceTypes resistanceTypes)
     {
         Engine = new StatEngine(this);
         Items = new ItemWorld(Engine);
@@ -159,7 +159,7 @@ public sealed partial class StatBench : IDisposable
 
         Service = new TestStatService(this, db, recorder, feedback, statusEffect, mimicryTraitStats, beastMastery);
         CreatureStat = new TestCreatureStatService(this, db, recorder, beastMastery, statusEffect, Service);
-        Record = new TestStatRecordService(db, Service);
+        Record = new TestStatRecordService(db, Service, attackWeaponTypes, resistanceTypes);
         CombatRating = new TestCombatRatingService(this, db, item, twinPistol, Service);
         DeflectionReaction = new TestCombatDeflectionReactionService(this, recorder, recast, Service);
         Healing = new TestCombatResourcesService(this, Service, FacadeForwarder.For<IStatusEffectApplicationService>(), recorder, pvp, beastMastery);

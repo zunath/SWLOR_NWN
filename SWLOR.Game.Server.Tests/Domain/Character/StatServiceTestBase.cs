@@ -20,6 +20,13 @@ public abstract class StatServiceTestBase
 
     protected StatBench Bench { get; private set; } = null!;
 
+    // The ports the equipment totals read, answered by the real item and resistance services of the installed container.
+    protected IAttackWeaponTypes AttackWeaponTypes => _facades.Get<IAttackWeaponTypes>();
+
+    protected IResistanceTypes ResistanceTypes => _facades.Get<IResistanceTypes>();
+
+    protected EquipmentStatTotals NewTotals() => new(AttackWeaponTypes, ResistanceTypes);
+
     // One accessor per part of the stat split, as on the bench (Readmes/MaintainabilityRefactorStatSplit.md): a test calls
     // each member through its part's accessor, so a part that moves changes the bench, not the tests.
 
@@ -45,7 +52,7 @@ public abstract class StatServiceTestBase
     public void CreateBench()
     {
         _installed = _facades.Install();
-        Bench = new StatBench();
+        Bench = new StatBench(AttackWeaponTypes, ResistanceTypes);
     }
 
     [TearDown]

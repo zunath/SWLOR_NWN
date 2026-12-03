@@ -170,6 +170,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             var attribution = _recorder.BeginAttribution(activator, CombatRecordSourceKind.AbilityCost, ability.Name, (int)feat, ability.AbilityLevel);
             return new CombatRecordAbilityCostScope(
+                this,
                 activator,
                 ability,
                 (int)feat,

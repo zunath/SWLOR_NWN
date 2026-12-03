@@ -35,21 +35,23 @@ public class HiddenEnemyAreaAbilityTests
             {
                 public static IEnumerable<uint> InShape(Shape shape, float radius, Location origin, bool lineOfSight, ObjectType type) => Nearby;
             }
-            public static class Stealth
+            public sealed class StealthHarness
             {
-                public static bool IsHiddenFrom(uint observer, uint target) => observer == Self && Hidden.Contains(target);
+                public bool IsHiddenFrom(uint observer, uint target) => observer == Self && Hidden.Contains(target);
             }
             public delegate uint AITargetSelector(AIContext context);
             public class AIContext
             {
+                private readonly StealthHarness _stealth = new();
                 public uint Self => World.Self;
                 public uint EvaluatedTarget { get; private set; } = OBJECT_INVALID;
                 public uint CurrentEnmityTarget { get; init; } = OBJECT_INVALID;
                 public void SetEvaluatedTarget(uint target) => EvaluatedTarget = target;
                 {{ExtractMethods("AIContext.cs", "CountHostilesNearTarget")}}
             }
-            public static class AITargetHarness
+            public sealed class AITargetHarness
             {
+                private readonly StealthHarness _stealth = new();
                 {{ExtractMethods("AITarget.cs", "HostileCluster")}}
             }
             public static class World
@@ -85,7 +87,7 @@ public class HiddenEnemyAreaAbilityTests
                     Enemies = enemies.ToHashSet();
                     Hidden = hidden.ToHashSet();
                     Dead = new HashSet<uint>();
-                    return AITargetHarness.HostileCluster(10f, 1)(new AIContext { CurrentEnmityTarget = target });
+                    return new AITargetHarness().HostileCluster(10f, 1)(new AIContext { CurrentEnmityTarget = target });
                 }
             }
             """;

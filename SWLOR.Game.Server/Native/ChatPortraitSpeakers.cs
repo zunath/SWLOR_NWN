@@ -1,5 +1,4 @@
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.NativeSinks;
 
@@ -11,13 +10,20 @@ namespace SWLOR.Game.Server.Native
     /// reaches one of these functions per recipient; each only forwards to the sink. The hooks themselves are
     /// <c>SWLOR.Game.NativeHooks.ChatPortraitSpeakersTrampolines</c>.
     /// </summary>
-    public static class ChatPortraitSpeakers
+    public sealed class ChatPortraitSpeakers
     {
+        private readonly IHookControl _hooks;
+
+        public ChatPortraitSpeakers(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHooks()
+        public void RegisterHooks()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.ChatPortraitSpeakers);
+            _hooks.Enable(NativeHookId.ChatPortraitSpeakers);
         }
     }
 }

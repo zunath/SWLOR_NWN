@@ -1,5 +1,4 @@
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Native
@@ -8,13 +7,20 @@ namespace SWLOR.Game.Server.Native
     /// Gives player Vitality its half-level HP contribution at odd scores: enables the seven hooks
     /// (<c>SWLOR.Game.NativeHooks.VitalityHitPointsTrampolines</c>) that forward to <c>NativeSinks.VitalityHitPointsSink</c>.
     /// </summary>
-    public static class VitalityHitPoints
+    public sealed class VitalityHitPoints
     {
+        private readonly IHookControl _hooks;
+
+        public VitalityHitPoints(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHooks()
+        public void RegisterHooks()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.VitalityHitPoints);
+            _hooks.Enable(NativeHookId.VitalityHitPoints);
         }
 
         public static short AddBonus(short maximum, int bonus)

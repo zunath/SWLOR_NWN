@@ -68,7 +68,7 @@ public class CombatRecorderTranscriptTests
 
         public Probe(ProbeCore core, IDMPresenceService presence, IDBService db, string logDirectory, List<string> lines)
             : base(core, presence, db, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IAbilityImpactState>(),
-                FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.LazyFor<ICombatQueriesService>())
+                FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.LazyFor<ICombatQueriesService>(), null!)
         {
             _core = core;
             _logDirectory = logDirectory;

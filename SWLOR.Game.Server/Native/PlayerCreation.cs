@@ -1,5 +1,4 @@
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.NativeSinks;
 
@@ -9,13 +8,20 @@ namespace SWLOR.Game.Server.Native
     /// Enables the hook that lets <see cref="PlayerCreationSink"/> authorize initial setup only after the engine
     /// accepts a new server character.
     /// </summary>
-    public static class PlayerCreation
+    public sealed class PlayerCreation
     {
+        private readonly IHookControl _hooks;
+
+        public PlayerCreation(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHook()
+        public void RegisterHook()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.PlayerCreation);
+            _hooks.Enable(NativeHookId.PlayerCreation);
         }
     }
 }

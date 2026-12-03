@@ -293,6 +293,42 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             finally { ResetOverrides(caster); }
         }
 
+        [EngineTest("A departing enemy clears only the setups and counters bound to it", Category = "MeleeTechnique", TimeoutSeconds = 40f)]
+        public static async Task DepartingEnemyClearsOnlyItsOwnRecords(EngineTestContext ctx)
+        {
+            var (caster, target) = await CreateFixture(ctx);
+            var other = ctx.SpawnCreature("nw_rat001", 2f);
+            ctx.MakeHostile(other);
+            ctx.SetNPCPerkLevel(caster, PerkType.Jab, 1);
+            ctx.SetNPCPerkLevel(caster, PerkType.DirtyJab, 1);
+            StatusEffect.ApplyStatusEffect(caster, caster, new BruiserStanceStatusEffect(), -1);
+            Combat.SetAbilityHitResolutionOverride(true);
+            Combat.SetAutoAttackHitResolutionOverride(false);
+            try
+            {
+                await Cast(ctx, caster, target, FeatType.Jab1);
+                await ctx.DelaySecondsAsync(1.05f);
+                await Cast(ctx, caster, target, FeatType.DirtyJab1);
+                await DirectHit(other, 5);
+                await ctx.WaitUntilAsync(() => MeleeTechnique.GetPendingRetaliationPower(caster, other) == 12, 2f,
+                    "the second enemy's hit arms a counter against it while both setups stay on the first");
+                ctx.AssertEqual(MeleeTechniqueStage.Opening | MeleeTechniqueStage.Distraction, MeleeTechnique.GetSetupStage(caster, target),
+                    "both setups are on the first enemy");
+                await ctx.ExecuteInCreatureContextAsync(other, () => ApplyEffectToObject(DurationType.Instant, EffectDeath(), other));
+                await ctx.WaitUntilAsync(() => MeleeTechnique.GetPendingRetaliationPower(caster, other) == 0, 2f,
+                    "the departed enemy's counter is cleared");
+                ctx.AssertEqual(MeleeTechniqueStage.Opening | MeleeTechniqueStage.Distraction, MeleeTechnique.GetSetupStage(caster, target),
+                    "setups against the enemy that is still here survive");
+            }
+            finally { ResetOverrides(caster); }
+
+            async Task DirectHit(uint attacker, int damage) => await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+            {
+                StatusEffect.NotifyPreDamageStatusEffects(attacker, caster, damage, CombatDamageType.Physical);
+                ApplyEffectToObject(DurationType.Instant, EffectDamage(damage), caster);
+            });
+        }
+
         [EngineTest("A missed Jab keeps at most six seconds of its cooldown while a landed one keeps all of it", Category = "MeleeTechnique", TimeoutSeconds = 45f)]
         public static async Task MissedJabShortensItsCooldown(EngineTestContext ctx)
         {

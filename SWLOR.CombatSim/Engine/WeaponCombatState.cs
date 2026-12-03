@@ -193,11 +193,18 @@ public sealed partial class WeaponCombatState
         var stage = info.Technique is { } technique ? Stage(target, now, technique.Line) : Stage(target, now);
         if (info.Technique is { RequiredStages: not MeleeTechniqueStage.None } required &&
             (Stage(target, now, required.Line) & required.RequiredStages) == 0) return false;
-        if (use.RequiredSetup != "Any" && use.RequiredSetup != stage.ToString()) return false;
+        if (!SetupRequirementMet(use.RequiredSetup, stage)) return false;
         if (use.WaitForWeave && _setups.Values.Any(s => s.Sequence.Stage == MeleeTechniqueStage.Opening &&
                 s.Sequence.Matches(target.SimId, At(now)) && s.Sequence.WeavePower > 0)) return false;
         return true;
     }
+    /// <summary>"Any" always passes, "None" needs no live setup, and a named setup passes while it is live beside others.</summary>
+    private static bool SetupRequirementMet(string required, MeleeTechniqueStage stage) => required switch
+    {
+        "Any" => true,
+        "None" => stage == MeleeTechniqueStage.None,
+        _ => (stage & Enum.Parse<MeleeTechniqueStage>(required)) != 0
+    };
     /// <summary>A technique that requires a setup keeps the one its cast started with (MeleeTechnique.HoldSetupForCast).</summary>
     public void HoldSetupForCast(PendingCast cast, double now)
     {

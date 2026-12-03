@@ -667,15 +667,20 @@ namespace SWLOR.Game.Server.Service
                 DirectDamage.Remove(creature);
         }
 
+        /// <summary>A departing enemy clears only the setups, windows and counters bound to it.</summary>
         private static void ClearTargetReferences(uint target)
         {
-            foreach (var creature in Owners.Where(pair => pair.Value.Setups.Values.Any(setup => setup.Sequence.Target == target) ||
-                                                          pair.Value.Reactions.WindowTarget == target || pair.Value.Reactions.RetaliationTarget == target)
-                         .Select(pair => pair.Key).ToArray())
+            foreach (var (creature, owner) in Owners.ToArray())
             {
-                ClearSetup(creature);
-                ClearReactiveWindows(creature, Owners[creature]);
-                ClearRetaliation(creature, Owners[creature]);
+                foreach (var setup in owner.Setups.Values)
+                {
+                    if (setup.Sequence.Stage != MeleeTechniqueStage.None && setup.Sequence.Target == target)
+                        ClearSetup(creature, owner, setup.Line);
+                }
+                if (owner.Reactions.WindowTarget == target)
+                    ClearReactiveWindows(creature, owner);
+                if (owner.Reactions.RetaliationTarget == target)
+                    ClearRetaliation(creature, owner);
             }
         }
 

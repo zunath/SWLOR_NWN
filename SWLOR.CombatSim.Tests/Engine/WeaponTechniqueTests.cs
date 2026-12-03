@@ -60,6 +60,20 @@ public class WeaponTechniqueTests
         c.Weapon.Stage(enemy,4).Should().Be(MeleeTechniqueStage.None, "turning on another enemy clears both lines' setups");
         enemy.Weapon.Rattled.Should().NotContainKey(c.SimId);
     }
+    [Test] public void NamedSetupRequirement_PassesWhileAnotherLinesSetupIsAlsoLive()
+    {
+        var c = Fighter("c",1); var enemy = Fighter("e",2);
+        var foreign = _catalog.Get(FeatType.HookingStrike4);
+        AbilityUseSpec Needs(string setup) => new() { Feat = nameof(FeatType.HookingStrike4), RequiredSetup = setup };
+        c.Weapon.CanUse(foreign, Needs("None"), enemy, 0).Should().BeTrue("no setup is live yet");
+        Use(c,enemy,FeatType.DirtyJab4,0);
+        Use(c,enemy,FeatType.Jab4,1);
+        c.Weapon.CanUse(foreign, Needs("Opening"), enemy, 2).Should().BeTrue("Opening is live beside Rattled");
+        c.Weapon.CanUse(foreign, Needs("Distraction"), enemy, 2).Should().BeTrue("Rattled is live beside Opening");
+        c.Weapon.CanUse(foreign, Needs("Finish"), enemy, 2).Should().BeFalse("no Finish is live");
+        c.Weapon.CanUse(foreign, Needs("None"), enemy, 2).Should().BeFalse("two setups are live");
+        c.Weapon.CanUse(foreign, Needs("Any"), enemy, 2).Should().BeTrue();
+    }
     [Test] public void Jab_MissKeepsAtMostSixSecondsOfItsCooldown()
     {
         var c = Fighter("c",1); var enemy = Fighter("e",2);

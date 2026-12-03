@@ -1,7 +1,6 @@
 using NWN.Native.API;
 using SWLOR.Game.Contracts;
 using SWLOR.Game.NativeHooks;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Native
@@ -12,8 +11,15 @@ namespace SWLOR.Game.Server.Native
     /// player files the thread is loading lives beside the trampolines (<see cref="PlayerFileLoadDepth"/>), since the
     /// engine thread outlives every game build.
     /// </summary>
-    internal static unsafe class SavedPlayerInventory
+    internal sealed unsafe class SavedPlayerInventory
     {
+        private readonly IHookControl _hooks;
+
+        public SavedPlayerInventory(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         private static readonly byte[] IsPCLabel = System.Text.Encoding.ASCII.GetBytes("IsPC\0");
 
         /// <summary>How many player files this thread is loading right now.</summary>
@@ -21,9 +27,9 @@ namespace SWLOR.Game.Server.Native
 
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHook()
+        public void RegisterHook()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.SavedPlayerInventory);
+            _hooks.Enable(NativeHookId.SavedPlayerInventory);
         }
 
         internal readonly struct LoadScope : IDisposable

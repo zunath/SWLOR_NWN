@@ -20,7 +20,7 @@ internal sealed partial class PlainRecorder : CombatRecorderService
     }
 
     private PlainRecorder(CombatRecordSessionCore core, IDMPresenceService presence, IDBService db)
-        : base(core, presence, db, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.LazyFor<ICombatQueriesService>())
+        : base(core, presence, db, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.LazyFor<ICombatQueriesService>(), new SWLOR.Game.Server.Native.CombatRecorderEffectHooks(new RecordingHookControl()))
     {
         _core = core;
     }

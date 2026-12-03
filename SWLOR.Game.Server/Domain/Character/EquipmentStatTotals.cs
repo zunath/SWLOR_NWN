@@ -6,7 +6,6 @@ using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using BaseItem = SWLOR.NWN.API.NWScript.Enum.Item.BaseItem;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Character
 {
@@ -15,6 +14,8 @@ namespace SWLOR.Game.Server.Domain.Character
     /// </summary>
     public sealed class EquipmentStatTotals
     {
+        private readonly IAttackWeaponTypes _attackWeaponTypes;
+        private readonly IResistanceTypes _resistanceTypes;
         private readonly Dictionary<CombatDamageType, int> _defenses = new();
         private readonly Dictionary<SkillType, int> _control = new();
         private readonly Dictionary<SkillType, int> _craftsmanship = new();
@@ -46,6 +47,12 @@ namespace SWLOR.Game.Server.Domain.Character
         public static readonly ImmutableArray<SkillType> CraftSkills = ImmutableArray.Create(
             SkillType.Smithery, SkillType.Engineering, SkillType.Fabrication, SkillType.Agriculture);
 
+        public EquipmentStatTotals(IAttackWeaponTypes attackWeaponTypes, IResistanceTypes resistanceTypes)
+        {
+            _attackWeaponTypes = attackWeaponTypes;
+            _resistanceTypes = resistanceTypes;
+        }
+
         public int Evasion { get; private set; }
         public int FP { get; private set; }
         public int Stamina { get; private set; }
@@ -74,7 +81,7 @@ namespace SWLOR.Game.Server.Domain.Character
         public void Add(ItemPropertyType type, int subtype, int amount, BaseItem baseItem = BaseItem.Invalid)
         {
             if (type == ItemPropertyType.Accuracy &&
-                (Item.IsAttackWeaponType(baseItem) || baseItem == BaseItem.CreatureItem))
+                (_attackWeaponTypes.IsAttackWeaponType(baseItem) || baseItem == BaseItem.CreatureItem))
                 return;
 
             if (SummedRecords.TryGetValue(type, out var record))
@@ -110,9 +117,9 @@ namespace SWLOR.Game.Server.Domain.Character
                     break;
                 case ItemPropertyType.Resistance:
                     var resistanceType = (ResistanceType)subtype;
-                    if (Resistance.IsValidResistanceType(resistanceType))
+                    if (_resistanceTypes.IsValidResistanceType(resistanceType))
                         _resistances[resistanceType] = GetResistance(resistanceType) +
-                                                       Resistance.DecodeItemPropertyCostTableValue(amount);
+                                                       _resistanceTypes.DecodeItemPropertyCostTableValue(amount);
                     break;
             }
         }

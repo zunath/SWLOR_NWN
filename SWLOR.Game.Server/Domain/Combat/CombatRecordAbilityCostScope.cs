@@ -1,7 +1,6 @@
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
@@ -11,6 +10,7 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// </summary>
     public readonly struct CombatRecordAbilityCostScope : IDisposable
     {
+        private readonly ICombatRecordAbilityService _recordAbility;
         internal readonly bool IsActive;
         internal readonly uint Activator;
         internal readonly AbilityDetail Ability;
@@ -20,9 +20,11 @@ namespace SWLOR.Game.Server.Domain.Combat
         internal readonly CombatRecordAttributionScope Attribution;
 
         internal CombatRecordAbilityCostScope(
+            ICombatRecordAbilityService recordAbility,
             uint activator, AbilityDetail ability, int feat, int fpBefore, int staminaBefore,
             CombatRecordAttributionScope attribution)
         {
+            _recordAbility = recordAbility;
             IsActive = true;
             Activator = activator;
             Ability = ability;
@@ -35,7 +37,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         public void Dispose()
         {
             if (IsActive)
-                CombatRecordAbility.CompleteAbilityCost(this);
+                _recordAbility.CompleteAbilityCost(this);
         }
     }
 }

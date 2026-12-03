@@ -11,6 +11,7 @@ using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Extension;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
+using SWLOR.Game.Server.Domain.Crafting.Minigame.Fabricator;
 using SWLOR.Game.Server.Domain.UI.Component;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -51,6 +52,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         private readonly ISkillService _skill;
         private readonly ISkillXPService _skillXP;
         private readonly ICraftRankMilestonesService _craftRankMilestones;
+        private readonly ICraftEnhancementReaderService _craftEnhancementReader;
 
         public CraftService(
             ICacheService cache,
@@ -59,7 +61,9 @@ namespace SWLOR.Game.Server.Domain.Crafting
             ICraftEnhancementPropertyService enhancement,
             ISkillService skill,
             ISkillXPService skillXP,
-            ICraftRankMilestonesService craftRankMilestones)
+            ICraftRankMilestonesService craftRankMilestones,
+            INamedAnimationService namedAnimation,
+            ICraftEnhancementReaderService craftEnhancementReader)
         {
             _cache = cache;
             _db = db;
@@ -68,13 +72,52 @@ namespace SWLOR.Game.Server.Domain.Crafting
             _skill = skill;
             _skillXP = skillXP;
             _craftRankMilestones = craftRankMilestones;
+            _craftEnhancementReader = craftEnhancementReader;
+            SessionWorld = new NwnCraftSessionWorld(enhancement, db, item, namedAnimation, skillXP, craftEnhancementReader, this);
+            QuickCraftWorld = new NwnQuickCraftWorld(this);
         }
 
         /// <inheritdoc />
-        public NwnCraftSessionWorld SessionWorld { get; } = new();
+        public NwnCraftSessionWorld SessionWorld { get; }
 
         /// <inheritdoc />
-        public NwnQuickCraftWorld QuickCraftWorld { get; } = new();
+        public NwnQuickCraftWorld QuickCraftWorld { get; }
+
+        /// <summary>
+        /// When a hot reload has activated a new build, a character export the old build had scheduled is made now (see
+        /// <see cref="NwnCraftSessionWorld.ExportPendingCharacters"/>).
+        /// </summary>
+        [ReloadHook(ReloadHookPhase.Resume)]
+        public void ExportPendingCharactersForReload(IReadOnlyList<uint> players) => SessionWorld.ExportPendingCharacters(players);
+
+        /// <inheritdoc />
+        public CraftEnhancementReading ReadEnhancement(uint enhancement, RecipeDetail recipe) =>
+            _craftEnhancementReader.Read(enhancement, recipe);
+
+        /// <inheritdoc />
+        public FabricatorSetup CreateFabricatorSetup(
+            RecipeDetail recipe,
+            int rank,
+            int craftsmanship,
+            int control,
+            int gearCp,
+            int enhancementProgressPenalty = 0,
+            FabricatorPerkStats perkStats = null)
+        {
+            if (recipe == null)
+                throw new ArgumentNullException(nameof(recipe));
+
+            return new FabricatorSetup(
+                recipe.MinigameParameters as FabricatorParameters,
+                recipe.Level,
+                GetRecipeLevelDetail(recipe.Level).Progress,
+                rank,
+                craftsmanship,
+                control,
+                gearCp,
+                enhancementProgressPenalty,
+                perkStats);
+        }
 
         /// <summary>
         /// Puts the craft file sequence the character file loaded with back on the entering player, after the engine has copied the

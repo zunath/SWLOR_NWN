@@ -310,7 +310,7 @@ namespace SWLOR.CraftSim.Tests.Harvesting
             foreach (var tier in new[] { 1, 3, 5 })
             {
                 HarvestingParity.SessionXpPerItem(tier, 25).Should().Be(
-                    CraftMinigameXp.ScaleBaseXp(HarvestModel.XpPerItem(tier, 25), ProspectingRules.XpMultiplierFor(GatheringLevels.ForTier(tier))));
+                    CraftMinigameXpService.ScaleBaseXp(HarvestModel.XpPerItem(tier, 25), ProspectingRules.XpMultiplierFor(GatheringLevels.ForTier(tier))));
                 HarvestingParity.QuickHarvestXpPerUnit(tier, 25).Should().Be(HarvestModel.XpPerItem(tier, 25));
             }
         }

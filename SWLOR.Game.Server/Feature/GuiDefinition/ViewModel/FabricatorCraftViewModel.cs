@@ -124,7 +124,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var rank = dbPlayer.Skills.TryGetValue(recipe.Skill, out var skill) ? skill.Rank : 0;
             var gearCp = dbPlayer.CPBonus.TryGetValue(recipe.Skill, out var cp) ? cp : 0;
 
-            return FabricatorSetup.ForRecipe(
+            return Craft.CreateFabricatorSetup(
                 recipe,
                 rank,
                 Stat.CalculateCraftsmanship(Player, recipe.Skill),

@@ -2,7 +2,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Domain.Crafting;
 
@@ -15,6 +17,8 @@ namespace SWLOR.Game.Server.Tests.Domain.Crafting;
 public unsafe class PlayerFileCheckpointHookTests
 {
     private static int _engineCalls;
+
+    private static PlayerFileCheckpointHook Hook() => new(ScriptedService.Failing<ICraftService>());
 
     [SetUp]
     public void Reset() => _engineCalls = 0;
@@ -45,7 +49,7 @@ public unsafe class PlayerFileCheckpointHookTests
     {
         delegate* unmanaged<void*, void*, void*, int, int, int, int, int> engine = &EngineLoad;
 
-        PlayerFileCheckpointHook.Load(null, null, null, 0, 0, 0, 0, (nint)engine).Should().Be(0);
+        Hook().Load(null, null, null, 0, 0, 0, 0, (nint)engine).Should().Be(0);
 
         _engineCalls.Should().Be(0, "the saved inventory and class layout scopes could not be opened, so the load never started");
     }
@@ -55,7 +59,7 @@ public unsafe class PlayerFileCheckpointHookTests
     {
         delegate* unmanaged<void*, void*, void*, void*, int, int, int, int, uint> engine = &EngineReadStatsFails;
 
-        PlayerFileCheckpointHook.ReadStats(null, null, null, null, 0, 1, 0, 0, (nint)engine).Should().Be(17u);
+        Hook().ReadStats(null, null, null, null, 0, 1, 0, 0, (nint)engine).Should().Be(17u);
 
         _engineCalls.Should().Be(1);
     }
@@ -65,9 +69,25 @@ public unsafe class PlayerFileCheckpointHookTests
     {
         delegate* unmanaged<void*, void*, void*, void*, int, int, int, int, uint> engine = &EngineReadStats;
 
-        PlayerFileCheckpointHook.ReadStats(null, null, null, null, 0, 0, 0, 0, (nint)engine).Should().Be(0u);
+        Hook().ReadStats(null, null, null, null, 0, 0, 0, 0, (nint)engine).Should().Be(0u);
 
         _engineCalls.Should().Be(1);
+    }
+
+    [Test]
+    public void The_container_builds_one_hook_per_generation_that_reads_the_craft_service_of_that_generation()
+    {
+        using var first = new FacadeContainer();
+        using var second = new FacadeContainer();
+
+        var firstHook = first.Get<IPlayerFileCheckpointHook>();
+        var secondHook = second.Get<IPlayerFileCheckpointHook>();
+
+        firstHook.Should().BeOfType<PlayerFileCheckpointHook>().And.BeSameAs(first.Get<IPlayerFileCheckpointHook>());
+        firstHook.Should().NotBeSameAs(secondHook);
+        var craft = typeof(PlayerFileCheckpointHook).GetField("_craft", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        craft.GetValue(firstHook).Should().BeSameAs(first.Get<ICraftService>());
+        craft.GetValue(secondHook).Should().BeSameAs(second.Get<ICraftService>()).And.NotBeSameAs(first.Get<ICraftService>());
     }
 
     [Test]

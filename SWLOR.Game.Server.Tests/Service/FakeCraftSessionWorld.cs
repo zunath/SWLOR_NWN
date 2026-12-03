@@ -53,7 +53,7 @@ internal sealed class FakeCraftSessionWorld : ICraftSessionWorld
     public void Advance(double seconds) => UtcNow = UtcNow.AddSeconds(seconds);
 
     /// <summary>Moves the clock as far as a craft of <paramref name="actions"/> actions takes at the modeled pace.</summary>
-    public void AdvanceByActions(int actions) => Advance(actions * CraftMinigameXp.ActionSeconds);
+    public void AdvanceByActions(int actions) => Advance(actions * CraftMinigameXpService.ActionSeconds);
 
     public RecipeDetail GetRecipe(RecipeType recipe) => Recipes[recipe];
 

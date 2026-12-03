@@ -523,7 +523,7 @@ namespace SWLOR.CraftSim.Scenario.Experiment
 
         private static double CraftingXpPerHour(ResearcherPerkStudyOptions options, int rank)
         {
-            var baseXp = CraftMinigameXp.ScaleBaseXp(options.ChartXp(0), CraftMinigameXp.MultiplierFor(CraftMinigameType.Fabricator, rank));
+            var baseXp = CraftMinigameXpService.ScaleBaseXp(options.ChartXp(0), CraftMinigameXpService.MultiplierFor(CraftMinigameType.Fabricator, rank));
             return CraftOutcomeRules.CalculateXp(baseXp, 0, false, 0f) / (15 * options.CraftSecondsPerAction) * 3600;
         }
 

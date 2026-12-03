@@ -194,7 +194,7 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IKeyItemFieldNoteLookup", "IKeyItemSongLookup" })
             // The native hooks: the bodies of the native sinks that the domain owning the behavior holds, which the sink takes by
             // its constructor (NativeSinkRegistrations); they are no services of the game, so no GameServices property.
-            .Concat(new[] { "IChatPortraitSpeakersHook", "IClientJsonUtf8GuardHook", "IPlayerCreationHook", "IProgFxCoatEffectHook", "IQuickbarFeatLoadingHook" })
+            .Concat(new[] { "IChatPortraitSpeakersHook", "IClientJsonUtf8GuardHook", "IPlayerCreationHook", "IPlayerFileCheckpointHook", "IProgFxCoatEffectHook", "IQuickbarFeatLoadingHook" })
             // The Leadership weapon hit port Combat owns, which the ability aura service answers (the aura service is the service).
             .Concat(new[] { "ILeadershipWeaponHitRecording" })
             .ToArray();

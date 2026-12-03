@@ -35,7 +35,7 @@ namespace SWLOR.CraftSim.Search
         {
             _parity = parity ?? throw new ArgumentNullException(nameof(parity));
             _options = options ?? SearchParityOptions.Default;
-            _xpMultiplierFor = xpMultiplierFor ?? (level => CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, level));
+            _xpMultiplierFor = xpMultiplierFor ?? (level => CraftMinigameXpService.MultiplierFor(CraftMinigameType.Search, level));
         }
 
         public string Name => "Scavenging";
@@ -101,8 +101,8 @@ namespace SWLOR.CraftSim.Search
         {
             var delta = ServerXp.ForDelta(10 * siteLevel - rank);
             var multiplier = _xpMultiplierFor(siteLevel);
-            return sample.SuccessesPerBoard * CraftMinigameXp.ScaleBaseXp(delta, multiplier) +
-                   sample.FailuresPerBoard * CraftMinigameXp.ScaleBaseXp(delta / 4, multiplier);
+            return sample.SuccessesPerBoard * CraftMinigameXpService.ScaleBaseXp(delta, multiplier) +
+                   sample.FailuresPerBoard * CraftMinigameXpService.ScaleBaseXp(delta / 4, multiplier);
         }
 
         private (int Level, int Rank) Parse(XpRateCase xpCase)

@@ -96,8 +96,8 @@ namespace SWLOR.Game.Server.Domain.Crafting
                 return new HarvestPayout(delivery, units, 0, xp);
 
             // The units and the XP are one save: a stop after it gives both at login (the units by the journal, the XP as waiting craft XP).
-            var exported = NwnCraftSessionWorld.Instance.ExportedSequence(player);
-            var sequence = NwnCraftSessionWorld.Instance.AdvanceFileSequence(player);
+            var exported = Craft.SessionWorld.ExportedSequence(player);
+            var sequence = Craft.SessionWorld.AdvanceFileSequence(player);
             HarvestReturnJournal.Record(dbPlayer, exported, sequence, units);
             if (xp > 0)
             {
@@ -189,8 +189,8 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
             if (placed.Count > 0)
             {
-                var exported = NwnCraftSessionWorld.Instance.ExportedSequence(player);
-                var sequence = NwnCraftSessionWorld.Instance.AdvanceFileSequence(player);
+                var exported = Craft.SessionWorld.ExportedSequence(player);
+                var sequence = Craft.SessionWorld.AdvanceFileSequence(player);
                 HarvestReturnJournal.Record(dbPlayer, exported, sequence, placed);
             }
 
@@ -238,7 +238,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             if (dbPlayer == null)
                 return;
 
-            var redo = HarvestReturnJournal.TakeAtLogin(dbPlayer, NwnCraftSessionWorld.Instance.LoadedSequence(player));
+            var redo = HarvestReturnJournal.TakeAtLogin(dbPlayer, Craft.SessionWorld.LoadedSequence(player));
             var returned = redo?.SelectMany(unit => Enumerable.Repeat(unit.Key, unit.Value)).ToList() ?? new List<string>();
             var waiting = HarvestReturnJournal.TakeAwaiting(dbPlayer);
             if (redo == null && waiting.Count == 0)
@@ -266,7 +266,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             var dbPlayer = _db.Get<Player>(GetObjectUUID(player));
             var waiting = dbPlayer?.PendingCraftXp?.GetValueOrDefault(SkillType.Gathering) ?? 0;
             if (waiting > 0)
-                NwnCraftSessionWorld.Instance.AwardPendingXp(player, dbPlayer, SkillType.Gathering, waiting);
+                Craft.SessionWorld.AwardPendingXp(player, dbPlayer, SkillType.Gathering, waiting);
         }
 
         /// <summary>Whether a harvest of this creature is kept on a player record: a player character, not a DM or a possessed creature.</summary>

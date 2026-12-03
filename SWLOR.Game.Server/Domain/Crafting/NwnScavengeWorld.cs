@@ -119,7 +119,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             var returned = dbPlayer.PendingScavengeReturnSequence;
             if (returned > 0 && dbPlayer.PendingScavengeFinds.Count > 0)
             {
-                var inFile = atLogin ? NwnCraftSessionWorld.Instance.LoadedSequence(player) : NwnCraftSessionWorld.Instance.ExportedSequence(player);
+                var inFile = atLogin ? Craft.SessionWorld.LoadedSequence(player) : Craft.SessionWorld.ExportedSequence(player);
                 if (inFile >= returned)
                 {
                     // A file already holds the delivered finds: only the stamp and the delivered portion go. Waiting finds are not covered.
@@ -150,11 +150,11 @@ namespace SWLOR.Game.Server.Domain.Crafting
             var exportable = GetIsPC(player) && !GetIsDM(player) && !GetIsDMPossessed(player);
             if (split.Delivered.Count > 0 && exportable)
             {
-                var sequence = NwnCraftSessionWorld.Instance.AdvanceFileSequence(player);
+                var sequence = Craft.SessionWorld.AdvanceFileSequence(player);
                 dbPlayer.PendingScavengeFinds = split.Delivered.ToDictionary(find => find.Key, find => find.Value);
                 dbPlayer.PendingScavengeReturnSequence = sequence;
                 _db.Set(dbPlayer);
-                NwnCraftSessionWorld.Instance.FlushCharacter(player);
+                Craft.SessionWorld.FlushCharacter(player);
             }
 
             ClearDeliveredFinds(dbPlayer);

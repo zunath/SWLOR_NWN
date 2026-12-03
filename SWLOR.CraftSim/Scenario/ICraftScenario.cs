@@ -76,7 +76,7 @@ namespace SWLOR.CraftSim.Scenario
         double XpMultiplier => 1.0;
 
         /// <summary>
-        /// The multiplier at a recipe level, for a minigame whose multiplier differs by level band (<c>CraftMinigameXp.MultiplierFor</c>
+        /// The multiplier at a recipe level, for a minigame whose multiplier differs by level band (<c>CraftMinigameXpService.MultiplierFor</c>
         /// with the level). It is <see cref="XpMultiplier"/> unless the scenario says otherwise.
         /// </summary>
         double XpMultiplierFor(int recipeLevel) => XpMultiplier;

@@ -22,6 +22,8 @@ public class CraftMinigameXpTests
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private ICraftMinigameXpService CraftMinigameXp => _facades.Get<ICraftMinigameXpService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -42,48 +44,48 @@ public class CraftMinigameXpTests
                          or CraftMinigameType.Search or CraftMinigameType.Kitchen or CraftMinigameType.Forge)))
         {
             foreach (var level in new[] { 1, 10, 11, 50 })
-                CraftMinigameXp.MultiplierFor(minigame, level).Should().Be(1.0, $"{minigame} level {level}");
+                CraftMinigameXpService.MultiplierFor(minigame, level).Should().Be(1.0, $"{minigame} level {level}");
         }
 
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Reaction, 1).Should().BeGreaterThan(1.0);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Reaction, ReactionRules.XpMultiplierLastLevel).Should().BeGreaterThan(1.0);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Reaction, ReactionRules.XpMultiplierLastLevel + 1).Should().Be(1.0);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Reaction, 50).Should().Be(1.0);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Reaction, 1).Should().BeGreaterThan(1.0);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Reaction, ReactionRules.XpMultiplierLastLevel).Should().BeGreaterThan(1.0);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Reaction, ReactionRules.XpMultiplierLastLevel + 1).Should().Be(1.0);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Reaction, 50).Should().Be(1.0);
 
         foreach (var level in new[] { 1, 10, 11, 50 })
-            CraftMinigameXp.MultiplierFor(CraftMinigameType.Circuit, level).Should().Be(CircuitRules.XpMultiplierFor(level), $"Circuit level {level}");
+            CraftMinigameXpService.MultiplierFor(CraftMinigameType.Circuit, level).Should().Be(CircuitRules.XpMultiplierFor(level), $"Circuit level {level}");
 
         foreach (var level in new[] { 1, 10, 11, 20, 30, 31, 41, 50 })
-            CraftMinigameXp.MultiplierFor(CraftMinigameType.Kitchen, level).Should().Be(KitchenTuning.XpMultiplierForLevel(level), $"Kitchen level {level}");
+            CraftMinigameXpService.MultiplierFor(CraftMinigameType.Kitchen, level).Should().Be(KitchenTuning.XpMultiplierForLevel(level), $"Kitchen level {level}");
 
         // The Line is not a recipe minigame: its level is the fish's, and every level band of fish has a multiplier.
         foreach (var level in new[] { 1, 10, 11, 50, 52 })
-            CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, level).Should().BeGreaterThan(1.0, $"Line fish level {level}");
+            CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, level).Should().BeGreaterThan(1.0, $"Line fish level {level}");
 
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 0).Should().Be(LineRules.XpMultiplierLevels0To10);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 10).Should().Be(LineRules.XpMultiplierLevels0To10);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 11).Should().Be(LineRules.XpMultiplierLevels11To20);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 21).Should().Be(LineRules.XpMultiplierLevels21To30);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 31).Should().Be(LineRules.XpMultiplierLevels31To40);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 41).Should().Be(LineRules.XpMultiplierLevels41Up);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 52).Should().Be(LineRules.XpMultiplierLevels41Up);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 0).Should().Be(LineRules.XpMultiplierLevels0To10);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 10).Should().Be(LineRules.XpMultiplierLevels0To10);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 11).Should().Be(LineRules.XpMultiplierLevels11To20);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 21).Should().Be(LineRules.XpMultiplierLevels21To30);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 31).Should().Be(LineRules.XpMultiplierLevels31To40);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 41).Should().Be(LineRules.XpMultiplierLevels41Up);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 52).Should().Be(LineRules.XpMultiplierLevels41Up);
 
         // The Search board is not a recipe minigame either: its level is the scavenge site's, 1 to 5 (a level 0 site takes level 1's). At its 3 s pace a
         // board makes more attempts in a visit's time than Quick Search, so CraftSim holds each attempt below today's XP.
         foreach (var level in new[] { 0, 1, 2, 3, 4, 5 })
-            CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, level).Should().Be(SearchRules.XpMultiplierForLevel(level)).And.BeInRange(0.05, 1.0, $"Search site level {level}");
+            CraftMinigameXpService.MultiplierFor(CraftMinigameType.Search, level).Should().Be(SearchRules.XpMultiplierForLevel(level)).And.BeInRange(0.05, 1.0, $"Search site level {level}");
     }
 
     [Test]
     public void TheForgesMultiplierDiffersByRecipeLevelBand_AndOnlyEverLiftsTheXp()
     {
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Forge, 5).Should().Be(ForgeRules.XpMultiplierLevels1To10);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Forge, 10).Should().Be(ForgeRules.XpMultiplierLevels1To10);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Forge, 11).Should().Be(ForgeRules.XpMultiplierLevels11To20);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Forge, 30).Should().Be(ForgeRules.XpMultiplierLevels21To30);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Forge, 40).Should().Be(ForgeRules.XpMultiplierLevels31To40);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Forge, 53).Should().Be(ForgeRules.XpMultiplierLevels41Up);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Forge).Should().Be(ForgeRules.XpMultiplierLevels1To10, "no level takes the lowest band");
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Forge, 5).Should().Be(ForgeRules.XpMultiplierLevels1To10);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Forge, 10).Should().Be(ForgeRules.XpMultiplierLevels1To10);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Forge, 11).Should().Be(ForgeRules.XpMultiplierLevels11To20);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Forge, 30).Should().Be(ForgeRules.XpMultiplierLevels21To30);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Forge, 40).Should().Be(ForgeRules.XpMultiplierLevels31To40);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Forge, 53).Should().Be(ForgeRules.XpMultiplierLevels41Up);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Forge).Should().Be(ForgeRules.XpMultiplierLevels1To10, "no level takes the lowest band");
         new[]
         {
             ForgeRules.XpMultiplierLevels1To10, ForgeRules.XpMultiplierLevels11To20, ForgeRules.XpMultiplierLevels21To30,
@@ -97,7 +99,7 @@ public class CraftMinigameXpTests
     [TestCase(0, 3.0, 0)]
     public void ScaleBaseXpRoundsToTheNearestWholeXp(int baseXp, double multiplier, int expected)
     {
-        CraftMinigameXp.ScaleBaseXp(baseXp, multiplier).Should().Be(expected);
+        CraftMinigameXpService.ScaleBaseXp(baseXp, multiplier).Should().Be(expected);
     }
 
     [Test]
@@ -117,7 +119,7 @@ public class CraftMinigameXpTests
     [Test]
     public void TheCraftingPaceMultiplierIsOneNamedConstantOfOnePointOhFive()
     {
-        CraftMinigameXp.CraftingPaceMultiplier.Should().Be(1.05);
+        CraftMinigameXpService.CraftingPaceMultiplier.Should().Be(1.05);
     }
 
     [Test]
@@ -125,14 +127,14 @@ public class CraftMinigameXpTests
     {
         foreach (var skill in Enum.GetValues<SkillType>())
         {
-            var expected = PacedSkills.Contains(skill) ? CraftMinigameXp.CraftingPaceMultiplier : 1.0;
-            CraftMinigameXp.PaceMultiplierFor(skill).Should().Be(expected, skill.ToString());
-            CraftMinigameXp.AppliesCraftingPace(skill).Should().Be(PacedSkills.Contains(skill), skill.ToString());
+            var expected = PacedSkills.Contains(skill) ? CraftMinigameXpService.CraftingPaceMultiplier : 1.0;
+            CraftMinigameXpService.PaceMultiplierFor(skill).Should().Be(expected, skill.ToString());
+            CraftMinigameXpService.AppliesCraftingPace(skill).Should().Be(PacedSkills.Contains(skill), skill.ToString());
         }
 
         // Gathering, Espionage and every combat skill and Piloting are among the skills that keep today's XP.
         foreach (var skill in new[] { SkillType.Gathering, SkillType.Espionage, SkillType.Armor, SkillType.Piloting })
-            CraftMinigameXp.PaceMultiplierFor(skill).Should().Be(1.0, skill.ToString());
+            CraftMinigameXpService.PaceMultiplierFor(skill).Should().Be(1.0, skill.ToString());
     }
 
     [TestCase(SkillType.Smithery)]
@@ -144,9 +146,9 @@ public class CraftMinigameXpTests
         var recipe = new RecipeDetail { Skill = skill, Level = 20 };
         var route = CraftMinigameRouting.GetRoute(skill);
         var baseXp = Craft.GetBaseRecipeXP(recipe, 20);
-        var gated = CraftMinigameXp.ScaleBaseXp(baseXp, CraftMinigameXp.MultiplierFor(route.Minigame, 20));
+        var gated = CraftMinigameXpService.ScaleBaseXp(baseXp, CraftMinigameXpService.MultiplierFor(route.Minigame, 20));
 
-        CraftMinigameXp.BaseXp(recipe, 20).Should().Be(CraftMinigameXp.ScaleBaseXp(gated, 1.05));
+        CraftMinigameXp.BaseXp(recipe, 20).Should().Be(CraftMinigameXpService.ScaleBaseXp(gated, 1.05));
         CraftMinigameXp.BaseXp(recipe, 20).Should().BeGreaterThan(gated, "600 XP at level is more than 600 after the multiplier");
     }
 
@@ -164,33 +166,33 @@ public class CraftMinigameXpTests
     public void EspionageCraftingXpKeepsItsPracticeXpAndItsReactionBand_WithNoPaceMultiplier()
     {
         var recipe = new RecipeDetail { Skill = SkillType.Espionage, Level = 10, PracticeRankLimit = 20 };
-        var reaction = CraftMinigameXp.MultiplierFor(CraftMinigameType.Reaction, 10);
+        var reaction = CraftMinigameXpService.MultiplierFor(CraftMinigameType.Reaction, 10);
 
         foreach (var rank in new[] { 0, 10, 15, 19, 20, 30 })
         {
             var practice = SkillXP.GetPracticeXP(10, rank, 20);
             Craft.GetBaseRecipeXP(recipe, rank).Should().Be(practice, $"rank {rank}");
-            CraftMinigameXp.BaseXp(recipe, rank).Should().Be(CraftMinigameXp.ScaleBaseXp(practice, reaction), $"rank {rank}: the Reaction band, nothing more");
+            CraftMinigameXp.BaseXp(recipe, rank).Should().Be(CraftMinigameXpService.ScaleBaseXp(practice, reaction), $"rank {rank}: the Reaction band, nothing more");
         }
     }
 
     [Test]
     public void ThePaceShare_IsFullAtOrSlowerThanTheModeledPace_AndInProportionBelowIt()
     {
-        CraftMinigameXp.PaceShare(10 * CraftMinigameXp.ActionSeconds, 10).Should().Be(1.0);
-        CraftMinigameXp.PaceShare(30 * CraftMinigameXp.ActionSeconds, 10).Should().Be(1.0, "a slower craft is never paid more");
-        CraftMinigameXp.PaceShare(10 * CraftMinigameXp.ActionSeconds / 2, 10).Should().Be(0.5);
-        CraftMinigameXp.PaceShare(10 * CraftMinigameXp.ActionSeconds / 4, 10).Should().Be(0.25);
+        CraftMinigameXpService.PaceShare(10 * CraftMinigameXpService.ActionSeconds, 10).Should().Be(1.0);
+        CraftMinigameXpService.PaceShare(30 * CraftMinigameXpService.ActionSeconds, 10).Should().Be(1.0, "a slower craft is never paid more");
+        CraftMinigameXpService.PaceShare(10 * CraftMinigameXpService.ActionSeconds / 2, 10).Should().Be(0.5);
+        CraftMinigameXpService.PaceShare(10 * CraftMinigameXpService.ActionSeconds / 4, 10).Should().Be(0.25);
     }
 
     [Test]
     public void ThePaceShare_ForNoActionsOrNoTime_IsZeroWithoutDividingByZero()
     {
-        CraftMinigameXp.PaceShare(100, 0).Should().Be(0);
-        CraftMinigameXp.PaceShare(100, -3).Should().Be(0);
-        CraftMinigameXp.PaceShare(0, 10).Should().Be(0);
-        CraftMinigameXp.PaceShare(-5, 10).Should().Be(0);
-        CraftMinigameXp.PaceShare(0, 0).Should().Be(0);
+        CraftMinigameXpService.PaceShare(100, 0).Should().Be(0);
+        CraftMinigameXpService.PaceShare(100, -3).Should().Be(0);
+        CraftMinigameXpService.PaceShare(0, 10).Should().Be(0);
+        CraftMinigameXpService.PaceShare(-5, 10).Should().Be(0);
+        CraftMinigameXpService.PaceShare(0, 0).Should().Be(0);
     }
 
     [Test]
@@ -198,14 +200,14 @@ public class CraftMinigameXpTests
     {
         foreach (var baseXp in new[] { 0, 76, 150, 300, 450, 600, 676, 750, 900, 976, 1050, 1200 })
         {
-            var paced = CraftMinigameXp.ScaleBaseXp(baseXp, CraftMinigameXp.CraftingPaceMultiplier);
+            var paced = CraftMinigameXpService.ScaleBaseXp(baseXp, CraftMinigameXpService.CraftingPaceMultiplier);
             paced.Should().BeGreaterThanOrEqualTo(baseXp);
             paced.Should().Be((int)Math.Round(baseXp * 1.05, MidpointRounding.AwayFromZero));
         }
 
-        CraftMinigameXp.ScaleBaseXp(600, 1.05).Should().Be(630);
-        CraftMinigameXp.ScaleBaseXp(1200, 1.05).Should().Be(1260);
-        CraftMinigameXp.ScaleBaseXp(0, 1.05).Should().Be(0);
+        CraftMinigameXpService.ScaleBaseXp(600, 1.05).Should().Be(630);
+        CraftMinigameXpService.ScaleBaseXp(1200, 1.05).Should().Be(1260);
+        CraftMinigameXpService.ScaleBaseXp(0, 1.05).Should().Be(0);
     }
 
     [Test]

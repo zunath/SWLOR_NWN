@@ -23,6 +23,8 @@ public class FabricatorSessionTests
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private ICraftMinigameXpService CraftMinigameXp => _facades.Get<ICraftMinigameXpService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -64,7 +66,7 @@ public class FabricatorSessionTests
         _player.Skills[SkillType.Fabrication] = new PlayerSkill { Rank = 25 };
     }
 
-    private CraftSessionLifecycle Lifecycle(params int[] rolls) => new(_world, new ScriptedMinigameRandom(rolls));
+    private CraftSessionLifecycle Lifecycle(params int[] rolls) => new(CraftMinigameXp, _world, new ScriptedMinigameRandom(rolls));
 
     private CraftSession StartSession(CraftSessionLifecycle lifecycle)
     {
@@ -180,8 +182,8 @@ public class FabricatorSessionTests
         var lifecycle = Lifecycle(1, 1, 1, 1);
         var recipe = _world.Recipes[TestRecipe];
         var baseXp = Craft.GetBaseRecipeXP(recipe, 25);
-        var gated = CraftMinigameXp.ScaleBaseXp(baseXp, FabricatorRules.XpMultiplierForLevel(recipe.Level));
-        var scaled = CraftMinigameXp.ScaleBaseXp(gated, CraftMinigameXp.CraftingPaceMultiplier);
+        var gated = CraftMinigameXpService.ScaleBaseXp(baseXp, FabricatorRules.XpMultiplierForLevel(recipe.Level));
+        var scaled = CraftMinigameXpService.ScaleBaseXp(gated, CraftMinigameXpService.CraftingPaceMultiplier);
         CraftMinigameXp.BaseXp(recipe, 25).Should().Be(scaled, "the lifecycle reads the base XP through CraftMinigameXp, gate multiplier then pace");
         var session = StartSession(lifecycle);
 
@@ -202,22 +204,22 @@ public class FabricatorSessionTests
     [Test]
     public void TheFabricatorsXpMultiplierDiffersByLevelBand_AndAMinigameWithoutOnePaysTodaysXp()
     {
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Fabricator, 5).Should().Be(FabricatorRules.XpMultiplierLevels1To10);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Fabricator, 10).Should().Be(FabricatorRules.XpMultiplierLevels1To10);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Fabricator, 11).Should().Be(FabricatorRules.XpMultiplierLevels11To20);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Fabricator, 30).Should().Be(FabricatorRules.XpMultiplierLevels21To30);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Fabricator, 40).Should().Be(FabricatorRules.XpMultiplierLevels31To40);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Fabricator, 53).Should().Be(FabricatorRules.XpMultiplierLevels41Up);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Fabricator).Should().Be(FabricatorRules.XpMultiplierLevels1To10, "no level takes the lowest band");
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Fabricator, 5).Should().Be(FabricatorRules.XpMultiplierLevels1To10);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Fabricator, 10).Should().Be(FabricatorRules.XpMultiplierLevels1To10);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Fabricator, 11).Should().Be(FabricatorRules.XpMultiplierLevels11To20);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Fabricator, 30).Should().Be(FabricatorRules.XpMultiplierLevels21To30);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Fabricator, 40).Should().Be(FabricatorRules.XpMultiplierLevels31To40);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Fabricator, 53).Should().Be(FabricatorRules.XpMultiplierLevels41Up);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Fabricator).Should().Be(FabricatorRules.XpMultiplierLevels1To10, "no level takes the lowest band");
         new[]
         {
             FabricatorRules.XpMultiplierLevels1To10, FabricatorRules.XpMultiplierLevels11To20, FabricatorRules.XpMultiplierLevels21To30,
             FabricatorRules.XpMultiplierLevels31To40, FabricatorRules.XpMultiplierLevels41Up
         }.Should().OnlyContain(multiplier => multiplier >= 1.0, "a multiplier only ever lifts the XP");
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Experiment, 20).Should().Be(1.0);
-        CraftMinigameXp.ScaleBaseXp(600, 1.0).Should().Be(600);
-        CraftMinigameXp.ScaleBaseXp(600, 2.5).Should().Be(1500);
-        CraftMinigameXp.ScaleBaseXp(7, 1.5).Should().Be(11, "halves round away from zero");
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Experiment, 20).Should().Be(1.0);
+        CraftMinigameXpService.ScaleBaseXp(600, 1.0).Should().Be(600);
+        CraftMinigameXpService.ScaleBaseXp(600, 2.5).Should().Be(1500);
+        CraftMinigameXpService.ScaleBaseXp(7, 1.5).Should().Be(11, "halves round away from zero");
     }
 
     [Test]

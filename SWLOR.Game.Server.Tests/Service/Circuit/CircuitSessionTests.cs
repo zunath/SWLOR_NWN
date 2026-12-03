@@ -21,6 +21,8 @@ public class CircuitSessionTests
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private ICraftMinigameXpService CraftMinigameXp => _facades.Get<ICraftMinigameXpService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -62,7 +64,7 @@ public class CircuitSessionTests
         _player.Skills[SkillType.Engineering] = new PlayerSkill { Rank = 25 };
     }
 
-    private CraftSessionLifecycle Lifecycle(params int[] rolls) => new(_world, new ScriptedMinigameRandom(rolls));
+    private CraftSessionLifecycle Lifecycle(params int[] rolls) => new(CraftMinigameXp, _world, new ScriptedMinigameRandom(rolls));
 
     private CraftSession StartSession(CraftSessionLifecycle lifecycle)
     {

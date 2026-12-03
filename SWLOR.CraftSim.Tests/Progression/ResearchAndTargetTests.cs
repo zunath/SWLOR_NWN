@@ -139,7 +139,7 @@ namespace SWLOR.CraftSim.Tests.Progression
         public void TheShippedPercentsKeepResearchUnderCraftingPerElapsedHourAtEveryRank()
         {
             // Crafting pays the pace multiplier (workstream 11b), so the ceiling is measured against that rate.
-            var paced = Assumptions with { CraftXpMultiplier = CraftMinigameXp.CraftingPaceMultiplier };
+            var paced = Assumptions with { CraftXpMultiplier = CraftMinigameXpService.CraftingPaceMultiplier };
             var rows = ResearchCohort.Rows(ProgressionFixture.RealRecipes, ProgressionFixture.Gear, paced).Where(r => r.BaseXp > 0).ToList();
             var scale = rows.Min(r => r.CeilingShare.Value / r.StartingShare.Value);
 

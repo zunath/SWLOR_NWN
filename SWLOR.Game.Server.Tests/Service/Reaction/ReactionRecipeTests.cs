@@ -25,6 +25,8 @@ public class ReactionRecipeTests
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private ICraftMinigameXpService CraftMinigameXp => _facades.Get<ICraftMinigameXpService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -156,7 +158,7 @@ public class ReactionRecipeTests
         foreach (var rank in new[] { 0, recipe.Level, recipe.PracticeRankLimit!.Value })
         {
             CraftMinigameXp.BaseXp(recipe, rank).Should().Be(
-                CraftMinigameXp.ScaleBaseXp(Craft.GetBaseRecipeXP(recipe, rank), ReactionRules.XpMultiplier(recipe.Level)), $"rank {rank}");
+                CraftMinigameXpService.ScaleBaseXp(Craft.GetBaseRecipeXP(recipe, rank), ReactionRules.XpMultiplier(recipe.Level)), $"rank {rank}");
         }
     }
 
@@ -213,7 +215,7 @@ public class ReactionRecipeTests
             world.Inventory[resref] = quantity;
         var player = new Player("player-1");
         player.Skills[SkillType.Espionage] = new PlayerSkill { Rank = rank };
-        var lifecycle = new CraftSessionLifecycle(world, new ScriptedMinigameRandom());
+        var lifecycle = new CraftSessionLifecycle(CraftMinigameXp, world, new ScriptedMinigameRandom());
 
         var start = lifecycle.Start(
             FakeCraftSessionWorld.PlayerHandle,
@@ -229,7 +231,7 @@ public class ReactionRecipeTests
 
         success.Should().NotBeNull();
         success!.Outcome.QualityPercent.Should().Be(engine.Meters.Quality.Percent);
-        var baseXp = CraftMinigameXp.ScaleBaseXp(
+        var baseXp = CraftMinigameXpService.ScaleBaseXp(
             SkillXP.GetPracticeXP(recipe.Level, rank, recipe.PracticeRankLimit!.Value), ReactionRules.XpMultiplier(recipe.Level));
         success.Outcome.Xp.Should().Be(CraftOutcomeRules.CalculateXp(baseXp, 0, true, engine.Meters.Quality.Fraction));
         world.XpGiven.Should().ContainSingle().Which.Skill.Should().Be(SkillType.Espionage);
@@ -251,7 +253,7 @@ public class ReactionRecipeTests
         var player = new Player("player-1");
         player.Skills[SkillType.Espionage] = new PlayerSkill { Rank = rank };
         // Two component stacks: the first is lost on a roll of 65 or less, the second is kept on a roll above it.
-        var lifecycle = new CraftSessionLifecycle(world, new ScriptedMinigameRandom(65, 66));
+        var lifecycle = new CraftSessionLifecycle(CraftMinigameXp, world, new ScriptedMinigameRandom(65, 66));
         lifecycle.Start(
             FakeCraftSessionWorld.PlayerHandle,
             player,

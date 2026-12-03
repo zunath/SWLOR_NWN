@@ -3,6 +3,7 @@ using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
+using SWLOR.Game.Server.Domain.Crafting.Minigame.Fabricator;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.UI.Component;
 using SWLOR.Game.Server.Domain.Character;
@@ -23,6 +24,25 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
         /// <summary>The one engine world of the quick craft batches. It keeps what the last craft created.</summary>
         NwnQuickCraftWorld QuickCraftWorld { get; }
+
+        /// <summary>
+        /// What an enhancement item gives a crafted item and costs the craft: the same read as <see cref="ICraftEnhancementReaderService.Read"/>,
+        /// offered here so the Plasma Forge window, which already reads this service, does not read an eleventh one.
+        /// </summary>
+        CraftEnhancementReading ReadEnhancement(uint enhancement, RecipeDetail recipe);
+
+        /// <summary>
+        /// The setup for crafting a recipe in the Fabricator: its parameters and level, and the progress its level gives in the level chart. The window and
+        /// the simulator both build their setups here, so they cannot disagree about a recipe.
+        /// </summary>
+        FabricatorSetup CreateFabricatorSetup(
+            RecipeDetail recipe,
+            int rank,
+            int craftsmanship,
+            int control,
+            int gearCp,
+            int enhancementProgressPenalty = 0,
+            FabricatorPerkStats perkStats = null);
 
         /// <summary>
         /// When the skill cache has finished loading, recipe and category data is cached.

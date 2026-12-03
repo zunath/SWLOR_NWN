@@ -3,6 +3,7 @@ using SWLOR.CraftSim.Gates;
 using SWLOR.CraftSim.Legacy.Gathering;
 using SWLOR.CraftSim.Report;
 using SWLOR.CraftSim.Scenario;
+using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Line;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -120,7 +121,7 @@ namespace SWLOR.CraftSim.Fishing
         public static IReadOnlyList<(string Name, int First, double Multiplier)> XpBands() => new[]
         {
             ("0-10", 0), ("11-20", 11), ("21-30", 21), ("31-40", 31), ("41-52", 41)
-        }.Select(band => (band.Item1, band.Item2, CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, band.Item2))).ToList();
+        }.Select(band => (band.Item1, band.Item2, CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, band.Item2))).ToList();
 
         /// <summary>Every starting value of the Line, by name, as the report records them.</summary>
         public static IReadOnlyList<(string Name, string Value)> StartingValues() =>

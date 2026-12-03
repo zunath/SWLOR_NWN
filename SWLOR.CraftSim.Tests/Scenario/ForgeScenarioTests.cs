@@ -31,7 +31,7 @@ namespace SWLOR.CraftSim.Tests.Scenario
             found.Should().BeOfType<ForgeScenario>();
             found.Skill.Should().Be(SkillType.Smithery);
             found.Minigame.Should().Be(CraftMinigameType.Forge);
-            found.SecondsPerAction.Should().Be(CraftMinigameXp.ActionSeconds, "the gates model the pace the server holds a craft's XP to");
+            found.SecondsPerAction.Should().Be(CraftMinigameXpService.ActionSeconds, "the gates model the pace the server holds a craft's XP to");
             found.LengthTarget.Should().Be(LengthTarget.ItemCraft);
         }
 
@@ -41,7 +41,7 @@ namespace SWLOR.CraftSim.Tests.Scenario
             Scenario.XpMultiplier.Should().Be(ForgeRules.XpMultiplierLevels1To10, "the lowest band's, the largest");
             Scenario.XpMultiplierFor(5).Should().Be(ForgeRules.XpMultiplierLevels1To10);
             Scenario.XpMultiplierFor(45).Should().Be(ForgeRules.XpMultiplierLevels41Up);
-            Scenario.XpMultiplierFor(25).Should().Be(CraftMinigameXp.MultiplierFor(CraftMinigameType.Forge, 25));
+            Scenario.XpMultiplierFor(25).Should().Be(CraftMinigameXpService.MultiplierFor(CraftMinigameType.Forge, 25));
         }
 
         [Test]

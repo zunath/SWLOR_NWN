@@ -41,13 +41,13 @@ namespace SWLOR.CraftSim.Scenario.Circuit
 
         public CraftMinigameType Minigame => CraftMinigameType.Circuit;
 
-        /// <summary>An estimate (<see cref="CraftMinigameXp.ActionSeconds"/>, the pace the server holds a craft's XP to): the window shows each action's result and risk, so a turn takes a little longer than the old window's 6 s. Client timing replaces it.</summary>
-        public double SecondsPerAction => CraftMinigameXp.ActionSeconds;
+        /// <summary>An estimate (<see cref="CraftMinigameXpService.ActionSeconds"/>, the pace the server holds a craft's XP to): the window shows each action's result and risk, so a turn takes a little longer than the old window's 6 s. Client timing replaces it.</summary>
+        public double SecondsPerAction => CraftMinigameXpService.ActionSeconds;
 
         /// <summary>The Circuit's multiplier depends on the recipe's level band: see <see cref="XpMultiplierFor"/>.</summary>
         public double XpMultiplier => 1.0;
 
-        public double XpMultiplierFor(int recipeLevel) => CraftMinigameXp.MultiplierFor(Minigame, recipeLevel);
+        public double XpMultiplierFor(int recipeLevel) => CraftMinigameXpService.MultiplierFor(Minigame, recipeLevel);
 
         /// <summary>The Assembly an enhancement adds to a craft is the old window's progress penalty, added to what the piece needs.</summary>
         public EnhancementSupport Enhancements => EnhancementSupport.Modeled;

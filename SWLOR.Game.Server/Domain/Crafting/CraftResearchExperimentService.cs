@@ -54,7 +54,7 @@ public class CraftResearchExperimentService : ICraftResearchExperimentService
         if (string.IsNullOrWhiteSpace(playerId))
             return;
 
-        var loaded = NwnCraftSessionWorld.Instance.LoadedSequence(player);
+        var loaded = _craft.SessionWorld.LoadedSequence(player);
         var query = new DBQuery<ResearchJob>()
             .AddFieldSearch(nameof(ResearchJob.PlayerId), playerId, false);
 
@@ -101,7 +101,7 @@ public class CraftResearchExperimentService : ICraftResearchExperimentService
             return 0;
 
         var dbPlayer = _db.Get<Player>(GetObjectUUID(player));
-        return dbPlayer == null ? 0 : new ResearchExperimentPayout(new NwnPayoutWorld(player)).Pay(dbPlayer, job);
+        return dbPlayer == null ? 0 : new ResearchExperimentPayout(new NwnPayoutWorld(this, _sessions, _db, player)).Pay(dbPlayer, job);
     }
 
     /// <summary>True when the job's experiment XP is still owed to the player: settled, not marked on the job and not recorded as paid.</summary>

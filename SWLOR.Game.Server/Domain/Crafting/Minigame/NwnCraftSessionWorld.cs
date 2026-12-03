@@ -8,20 +8,44 @@ using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.NWScript.Enum.Item.Property;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Crafting.Minigame;
 
 /// <summary>The game-engine side of a craft session. The rules it carries out are in <see cref="CraftSessionLifecycle"/>.</summary>
 public sealed class NwnCraftSessionWorld : ICraftSessionWorld
 {
-    /// <summary>The one world of the process. <see cref="SWLOR.Game.Server.Domain.Crafting.CraftService"/> owns it, because it keeps the properties of the item being crafted.</summary>
-    public static NwnCraftSessionWorld Instance => Craft.SessionWorld;
+    private readonly ICraftEnhancementPropertyService _craftEnhancementProperty;
+    private readonly IDBService _db;
+    private readonly IItemService _item;
+    private readonly INamedAnimationService _namedAnimation;
+    private readonly ISkillXPService _skillXP;
+    private readonly ICraftEnhancementReaderService _craftEnhancementReader;
+    private readonly ICraftService _craft;
+
+    /// <summary>The one world of the generation: <see cref="SWLOR.Game.Server.Domain.Crafting.CraftService"/> builds and owns it, because it keeps the properties of the item being crafted.</summary>
+    public NwnCraftSessionWorld(
+        ICraftEnhancementPropertyService craftEnhancementProperty,
+        IDBService db,
+        IItemService item,
+        INamedAnimationService namedAnimation,
+        ISkillXPService skillXP,
+        ICraftEnhancementReaderService craftEnhancementReader,
+        ICraftService craft)
+    {
+        _craftEnhancementProperty = craftEnhancementProperty;
+        _db = db;
+        _item = item;
+        _namedAnimation = namedAnimation;
+        _skillXP = skillXP;
+        _craftEnhancementReader = craftEnhancementReader;
+        _craft = craft;
+    }
 
     /// <summary>The craft file sequence each character file carried when a player logged in with it, until they enter the module.</summary>
     public LoadedCraftFileSequences LoadedFileSequences { get; } = new();
@@ -41,23 +65,23 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
 
     public DateTime UtcNow => Clock.UtcNow;
 
-    public RecipeDetail GetRecipe(RecipeType recipe) => Craft.GetRecipe(recipe);
+    public RecipeDetail GetRecipe(RecipeType recipe) => _craft.GetRecipe(recipe);
 
-    public bool CanCraft(uint player, RecipeType recipe) => Craft.CanPlayerCraftRecipe(player, recipe);
+    public bool CanCraft(uint player, RecipeType recipe) => _craft.CanPlayerCraftRecipe(player, recipe);
 
     public string ValidateBlueprint(uint player, uint blueprintItem, RecipeType recipe)
     {
         if (!GetIsObjectValid(blueprintItem) || GetItemPossessor(blueprintItem) != player)
             return "The blueprint must be in your inventory.";
 
-        var details = Craft.GetBlueprintDetails(blueprintItem);
+        var details = _craft.GetBlueprintDetails(blueprintItem);
         if (details.Recipe != recipe)
             return "The blueprint is for a different recipe.";
 
         if (details.LicensedRuns <= 0)
             return "No licensed runs remaining!";
 
-        if (GetGold(player) < Craft.CalculateBlueprintCraftCreditCost(blueprintItem))
+        if (GetGold(player) < _craft.CalculateBlueprintCraftCreditCost(blueprintItem))
             return "Insufficient credits!";
 
         return string.Empty;
@@ -65,12 +89,12 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
 
     public BlueprintDetail ChargeBlueprint(uint player, uint blueprintItem)
     {
-        var cost = Craft.CalculateBlueprintCraftCreditCost(blueprintItem);
+        var cost = _craft.CalculateBlueprintCraftCreditCost(blueprintItem);
         AssignCommand(player, () => TakeGoldFromCreature(cost, player, true));
 
-        var details = Craft.GetBlueprintDetails(blueprintItem);
+        var details = _craft.GetBlueprintDetails(blueprintItem);
         details.LicensedRuns--;
-        Craft.SetBlueprintDetails(blueprintItem, details);
+        _craft.SetBlueprintDetails(blueprintItem, details);
         SendMessageToPC(player, $"Remaining licensed runs: {details.LicensedRuns}");
 
         return details;
@@ -138,7 +162,7 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
     {
         var item = ObjectPlugin.Deserialize(serialized);
         if (GetIsObjectValid(item))
-            return Item.TryAcquireItem(player, item);
+            return _item.TryAcquireItem(player, item);
 
         // Data that no longer loads can never be returned; dropping it keeps the player from being told about it forever.
         Log.Write(LogGroup.Error, $"A saved craft item for {GetObjectUUID(player)} could not be restored and was dropped.", true);
@@ -160,10 +184,10 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
         StopStationAnimation(player);
 
         var clip = WorkAnimation.ForStation(skill);
-        if (clip == null || !NamedAnimation.CanLoop(player))
+        if (clip == null || !_namedAnimation.CanLoop(player))
             return;
 
-        var token = NamedAnimation.Play(player, clip, WorkAnimation.StationLoopSeconds);
+        var token = _namedAnimation.Play(player, clip, WorkAnimation.StationLoopSeconds);
         if (!string.IsNullOrEmpty(token))
             SetLocalString(player, StationAnimationVariable, token);
     }
@@ -177,14 +201,14 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
         StopStationAnimation(player);
     }
 
-    private static void StopStationAnimation(uint player)
+    private void StopStationAnimation(uint player)
     {
         var token = GetLocalString(player, StationAnimationVariable);
         if (string.IsNullOrEmpty(token))
             return;
 
         DeleteLocalString(player, StationAnimationVariable);
-        NamedAnimation.StopIfCurrent(player, token);
+        _namedAnimation.StopIfCurrent(player, token);
     }
 
     public uint CreateCraftedItem(uint player, RecipeDetail recipe)
@@ -236,7 +260,7 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
         // The engine will not acquire an item that the temporary storage holds, even into an empty inventory, so the unit is
         // delivered as a copy made from the serialized form the record lists, which nothing holds.
         DestroyObject(unit.Item);
-        return Item.TryAcquireItem(player, ObjectPlugin.Deserialize(unit.Serialized));
+        return _item.TryAcquireItem(player, ObjectPlugin.Deserialize(unit.Serialized));
     }
 
     public void ApplyVendorValue(uint item, int addGoldPiece) => ItemPlugin.SetAddGoldPieceValue(item, addGoldPiece);
@@ -247,12 +271,12 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
         if (!GetIsObjectValid(enhancement))
             return;
 
-        var reading = CraftEnhancementReader.Read(enhancement, recipe);
+        var reading = _craftEnhancementReader.Read(enhancement, recipe);
         DestroyObject(enhancement);
 
         var properties = CraftedProperties(item);
         foreach (var property in reading.Properties)
-            CraftEnhancementProperty.MergeCraftedItemProperty(properties, property);
+            _craftEnhancementProperty.MergeCraftedItemProperty(properties, property);
     }
 
     /// <summary>The properties the finished item will carry, starting from the ones its template gave it.</summary>
@@ -324,10 +348,10 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
             if (bonus == null)
                 continue;
 
-            foreach (var ip in CraftEnhancementProperty.BuildItemPropertiesForEnhancement(bonus.Type, bonus.Amount, bonus.DamageType))
-                CraftEnhancementProperty.MergeCraftedItemProperty(CraftedProperties(item), ip);
+            foreach (var ip in _craftEnhancementProperty.BuildItemPropertiesForEnhancement(bonus.Type, bonus.Amount, bonus.DamageType))
+                _craftEnhancementProperty.MergeCraftedItemProperty(CraftedProperties(item), ip);
 
-            var subTypeDetail = Craft.GetEnhancementSubType(bonus.Type);
+            var subTypeDetail = _craft.GetEnhancementSubType(bonus.Type);
             var bonusName = bonus.DamageType != CombatDamageType.Invalid &&
                             !bonus.DamageType.IsPhysicalDamageType()
                 ? $"{subTypeDetail.Name} - {bonus.DamageType}"
@@ -337,7 +361,7 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
 
         var properties = CraftedProperties(item);
         foreach (var ip in blueprint.GuaranteedBonuses)
-            CraftEnhancementProperty.MergeCraftedItemProperty(properties, ip);
+            _craftEnhancementProperty.MergeCraftedItemProperty(properties, ip);
 
         // Identify the blueprint level on the finished item, replacing any it already names.
         properties.RemoveAll(property => GetItemPropertyType(property) == ItemPropertyType.Blueprint &&
@@ -353,22 +377,22 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
 
         // GiveSkillXP loads the record through DB.Get, which returns this frame's cached instance, and saves it. The removal is made on
         // that instance, so the save that holds the award also holds the removal.
-        var record = DB.Get<Player>(dbPlayer.Id) ?? dbPlayer;
+        var record = _db.Get<Player>(dbPlayer.Id) ?? dbPlayer;
         record.PendingCraftXp?.Remove(skill);
         if (!ReferenceEquals(record, dbPlayer))
             dbPlayer.PendingCraftXp?.Remove(skill);
 
         if (xp > 0)
-            SkillXP.GiveSkillXP(player, skill, xp, false, false);
+            _skillXP.GiveSkillXP(player, skill, xp, false, false);
 
         // GiveSkillXP does not save when the XP changed nothing (a capped skill with no debt); this save then records the removal.
-        DB.Set(record);
+        _db.Set(record);
         return true;
     }
 
     public bool CanReceiveXp(uint player) => !GetIsDead(player) && GetCurrentHitPoints(player) > 0;
 
-    public void SaveRecord(Player dbPlayer) => DB.Set(dbPlayer);
+    public void SaveRecord(Player dbPlayer) => _db.Set(dbPlayer);
 
     public string SerializeItem(uint item) => ObjectPlugin.Serialize(item);
 
@@ -443,9 +467,10 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
     /// When a hot reload has activated a new build: a character export the old build had scheduled (and so marked pending) is made now.
     /// The scheduled export was a closure the reload dropped, and while the mark stays every later <see cref="PersistCharacter"/> returns
     /// early, so no craft, performance or research result would reach the character file for the rest of the session.
+    /// <see cref="SWLOR.Game.Server.Domain.Crafting.CraftService"/> runs it as the reload hook, because the container resolves a hook's
+    /// owner from the services it registers.
     /// </summary>
-    [ReloadHook(ReloadHookPhase.Resume)]
-    public static void ExportPendingCharactersForReload(IReadOnlyList<uint> players)
+    public void ExportPendingCharacters(IReadOnlyList<uint> players)
     {
         foreach (var player in players)
         {
@@ -454,7 +479,7 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
 
             DeleteLocalBool(player, PersistPendingVariable);
             if (IsExportable(player))
-                Instance.ExportAndRecord(player);
+                ExportAndRecord(player);
         }
     }
 

@@ -32,7 +32,7 @@ namespace SWLOR.CraftSim.Tests.Scenario
             ScenarioRegistry.Discover().Scenarios.Select(scenario => scenario.Name).Should().Contain("kitchen");
             Scenario.Skill.Should().Be(SkillType.Agriculture);
             Scenario.Minigame.Should().Be(CraftMinigameType.Kitchen);
-            Scenario.SecondsPerAction.Should().Be(CraftMinigameXp.ActionSeconds);
+            Scenario.SecondsPerAction.Should().Be(CraftMinigameXpService.ActionSeconds);
             Scenario.Enhancements.Should().Be(EnhancementSupport.Modeled);
             Scenario.LengthTarget.Should().Be(LengthTarget.ItemCraft);
         }
@@ -42,7 +42,7 @@ namespace SWLOR.CraftSim.Tests.Scenario
         {
             foreach (var level in new[] { 1, 10, 11, 20, 21, 30, 31, 40, 41, 53 })
             {
-                Scenario.XpMultiplierFor(level).Should().Be(CraftMinigameXp.MultiplierFor(CraftMinigameType.Kitchen, level));
+                Scenario.XpMultiplierFor(level).Should().Be(CraftMinigameXpService.MultiplierFor(CraftMinigameType.Kitchen, level));
                 Scenario.XpMultiplierFor(level).Should().Be(KitchenTuning.XpMultiplierForLevel(level));
             }
 

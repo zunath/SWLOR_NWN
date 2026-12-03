@@ -306,9 +306,9 @@ namespace SWLOR.CraftSim.Harvesting
 
         /// <summary>The XP one item pays a session at a tier and rank: today's XP times the minigame's multiplier for the vein's level.</summary>
         public static int SessionXpPerItem(int tier, int rank) =>
-            CraftMinigameXp.ScaleBaseXp(
+            CraftMinigameXpService.ScaleBaseXp(
                 ServerXp.ForDelta(GatheringLevels.ForTier(tier) - rank),
-                CraftMinigameXp.MultiplierFor(CraftMinigameType.Prospecting, GatheringLevels.ForTier(tier)));
+                CraftMinigameXpService.MultiplierFor(CraftMinigameType.Prospecting, GatheringLevels.ForTier(tier)));
 
         /// <summary>The XP one unit pays Quick Harvest at a tier and rank: today's, with no multiplier.</summary>
         public static int QuickHarvestXpPerUnit(int tier, int rank) => ServerXp.ForDelta(GatheringLevels.ForTier(tier) - rank);

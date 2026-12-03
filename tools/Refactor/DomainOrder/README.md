@@ -3,7 +3,7 @@
 Re-measures the domain order of the maintainability refactor
 ([MaintainabilityRefactorDomainOrder.md](../../../SWLOR.Game.Server/Readmes/MaintainabilityRefactorDomainOrder.md)) after
 each Phase 5 item and in P5-15. The guard in `SWLOR.Architecture.Tests` keeps the baselines (`DomainCycles.txt`,
-`UpwardEdges.txt`, `DeferredResolution.txt`, `SinkWork.txt`); this tool adds what the guard does not: the classes of each
+`UpwardEdges.txt`, `DeferredResolution.txt`; the sink rule is `NativeHookRulesTests`); this tool adds what the guard does not: the classes of each
 reference, the planned type moves, the pairs at each step, the order-cost search and the fix and item of every upward edge.
 
 ## Run

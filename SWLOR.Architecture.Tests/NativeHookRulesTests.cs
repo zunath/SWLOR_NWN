@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Architecture.Tests.Debt;
 using SWLOR.Architecture.Tests.Fixtures.Hooks;
 using SWLOR.Architecture.Tests.Fixtures.Hooks.Elsewhere;
 using SWLOR.Architecture.Tests.Fixtures.Hooks.Sinks;
@@ -162,6 +163,56 @@ public class NativeHookRulesTests
         contracts.SinkInterfaces.Should().HaveCount(SinkInterfaceCount);
         server.Implementers.Select(implementer => implementer.Interface)
             .Should().BeEquivalentTo(contracts.SinkInterfaces.Select(key => key.Name), "one implementation per sink interface");
+    }
+
+    [Test]
+    public void A_sink_member_that_does_work_is_reported_with_its_sink_and_one_that_forwards_is_not()
+    {
+        var snapshot = SourceSnapshot.FromText(new Dictionary<string, IReadOnlyDictionary<string, string>>
+        {
+            [SourceSnapshot.ServerProjectName] = new Dictionary<string, string>
+            {
+                ["SWLOR.Game.Server/NativeSinks/FixtureSinks.cs"] = """
+                    namespace SWLOR.Game.Server.NativeSinks
+                    {
+                        public interface IHandler { int Handle(int a, int b); }
+
+                        public sealed class ForwardingSink
+                        {
+                            private readonly IHandler _handler;
+                            public ForwardingSink(IHandler handler) { _handler = handler; }
+                            public int Run(int a, int b) => _handler.Handle(a, b);
+                        }
+
+                        public sealed class WorkingSink
+                        {
+                            private readonly IHandler _handler;
+                            public WorkingSink(IHandler handler) { _handler = handler; }
+                            public int Run(int a, int b)
+                            {
+                                var sum = a + b;
+                                return _handler.Handle(sum, b);
+                            }
+                        }
+                    }
+                    """
+            }
+        });
+
+        var problems = NativeHookRules.SinkWorkViolations(SinkWorkScanner.Scan(snapshot));
+
+        problems.Should().ContainSingle().Which.Should()
+            .StartWith("SWLOR.Game.Server.NativeSinks.WorkingSink does work in 1 member(s)").And.Contain("Run").And.Contain("FixtureSinks.cs");
+    }
+
+    [Test]
+    public void Every_native_sink_only_forwards()
+    {
+        var sinks = SinkWorkScanner.Scan(ArchitectureProject.Source);
+
+        sinks.Count(sink => sink.Files.Count > 0 && sink.ForwardingMembers > 0).Should().BeGreaterThanOrEqualTo(SinkInterfaceCount,
+            "the rule sees every sink (one per sink interface), so an empty result is not a blind scan");
+        Fail(NativeHookRules.SinkWorkViolations(sinks), "Native sink members that do work");
     }
 
     [Test]

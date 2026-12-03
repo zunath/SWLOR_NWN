@@ -6,6 +6,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Combat;
+using SWLOR.Game.Server.Domain.Crafting;
+using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Social;
 using SWLOR.Game.Server.Native;
@@ -229,7 +231,7 @@ public unsafe class NativeSinkBehaviorTests
     {
         delegate* unmanaged<void*, void*, void*, int, int, int, int, int> save = &EngineSave;
         delegate* unmanaged<void*, void*, void*, void*, int, int, int, int, uint> readStats = &EngineReadStats;
-        var sink = new PlayerFileCheckpointSink();
+        var sink = new PlayerFileCheckpointSink(new PlayerFileCheckpointHook(ScriptedService.Failing<ICraftService>()));
 
         sink.Save(null, null, null, 0, 0, 0, 0, (nint)save).Should().Be(0, "a failed checkpoint write reports a failed save");
         sink.ReadStats(null, null, null, null, 0, 0, 0, 0, (nint)readStats).Should().Be(0u, "a creature that is not a player has no checkpoint to restore");

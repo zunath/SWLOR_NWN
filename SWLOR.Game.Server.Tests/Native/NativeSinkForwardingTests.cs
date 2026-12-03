@@ -33,7 +33,7 @@ public class NativeSinkForwardingTests
         ("ClientJsonUtf8GuardSink", typeof(IClientJsonUtf8GuardHook), true),
         ("NeckAppearanceSerializationSink", typeof(NeckAppearanceSerializationHook), false),
         ("PlayerCreationSink", typeof(IPlayerCreationHook), true),
-        ("PlayerFileCheckpointSink", typeof(PlayerFileCheckpointHook), false),
+        ("PlayerFileCheckpointSink", typeof(IPlayerFileCheckpointHook), true),
         ("ProgFxCoatEffectHooksSink", typeof(IProgFxCoatEffectHook), true),
         ("QuickbarFeatLoadingSink", typeof(IQuickbarFeatLoadingHook), true),
     ];
@@ -95,7 +95,7 @@ public class NativeSinkForwardingTests
         var set = provider.GetRequiredService<NativeSinkSet>();
         var sinks = new object[]
         {
-            set.ChatPortraitSpeakers, set.ClientJsonUtf8Guard, set.PlayerCreation, set.ProgFxCoatEffectHooks, set.QuickbarFeatLoading,
+            set.ChatPortraitSpeakers, set.ClientJsonUtf8Guard, set.PlayerCreation, set.PlayerFileCheckpoint, set.ProgFxCoatEffectHooks, set.QuickbarFeatLoading,
         };
 
         var hooks = Forwarded.Where(entry => entry.Instance).Select(entry => entry.Hook).ToList();
@@ -126,7 +126,8 @@ public class NativeSinkForwardingTests
         foreach (var (sink, hook) in new (object, Type)[]
                  {
                      (first.Set.ChatPortraitSpeakers, typeof(IChatPortraitSpeakersHook)), (first.Set.ClientJsonUtf8Guard, typeof(IClientJsonUtf8GuardHook)),
-                     (first.Set.PlayerCreation, typeof(IPlayerCreationHook)), (first.Set.ProgFxCoatEffectHooks, typeof(IProgFxCoatEffectHook)),
+                     (first.Set.PlayerCreation, typeof(IPlayerCreationHook)), (first.Set.PlayerFileCheckpoint, typeof(IPlayerFileCheckpointHook)),
+                     (first.Set.ProgFxCoatEffectHooks, typeof(IProgFxCoatEffectHook)),
                      (first.Set.QuickbarFeatLoading, typeof(IQuickbarFeatLoadingHook)),
                  })
         {
@@ -163,7 +164,7 @@ public class NativeSinkForwardingTests
             (typeof(ClientJsonUtf8GuardHook), "SWLOR.Game.Server.Domain.UI", false),
             (typeof(NeckAppearanceSerializationHook), "SWLOR.Game.Server.Domain.Companions", true),
             (typeof(PlayerCreationHook), "SWLOR.Game.Server.Domain.Foundation", false),
-            (typeof(PlayerFileCheckpointHook), "SWLOR.Game.Server.Domain.Crafting.Minigame", true),
+            (typeof(PlayerFileCheckpointHook), "SWLOR.Game.Server.Domain.Crafting.Minigame", false),
             (typeof(ProgFxCoatEffectHook), "SWLOR.Game.Server.Domain.Companions", false),
             (typeof(QuickbarFeatLoadingHook), "SWLOR.Game.Server.Domain.Abilities", false),
         };

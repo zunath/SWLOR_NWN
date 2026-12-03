@@ -120,7 +120,7 @@ public static class KitchenTuning
 
     // XP
 
-    // The multiplier on the base XP of every Kitchen craft in a recipe-level band (see CraftMinigameXp), each the least that keeps the
+    // The multiplier on the base XP of every Kitchen craft in a recipe-level band (see CraftMinigameXpService), each the least that keeps the
     // CraftSim XP-rate gate passing in its band at every gear tier and enhancement count. The Kitchen's 10-20 action loop at
     // an estimated 8 seconds an action pays less XP per hour than the old window's 4-28 action loop at 6 seconds, and the old window is
     // fastest at the lowest levels. Starting values until client timing replaces the seconds per action.

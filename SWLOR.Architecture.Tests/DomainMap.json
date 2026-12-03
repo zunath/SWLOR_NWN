@@ -72,7 +72,7 @@
     },
     "Crafting": {
       "services": [
-        "Craft", "Slicing", "Prospecting", "Scavenge", "CircuitStyles", "CraftRankMilestones", "ForgeStyles", "GatheringStyles"
+        "Craft", "Slicing", "Prospecting", "Scavenge", "CircuitStyles", "CraftEnhancementReader", "CraftMinigameXp", "CraftRankMilestones", "ForgeStyles", "GatheringStyles"
       ],
       "featureFolders": [
         "RecipeDefinition"

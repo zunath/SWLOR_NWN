@@ -7,10 +7,10 @@ using SWLOR.Game.Server.Domain.Crafting.Minigame.Prospecting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Reaction;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Search;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
 
-namespace SWLOR.Game.Server.Domain.Crafting.Minigame;
+namespace SWLOR.Game.Server.Domain.Crafting;
 
 /// <summary>
 /// The base XP of a craft played in a new minigame: today's XP for the recipe, times the multiplier that keeps the minigame's XP per
@@ -18,8 +18,17 @@ namespace SWLOR.Game.Server.Domain.Crafting.Minigame;
 /// recipe's level band, because the old window is fastest in the lowest bands. The gathering minigames are not recipes: the Line's
 /// level is the fish's, and the Search board's is the scavenge site's.
 /// </summary>
-public static class CraftMinigameXp
+public class CraftMinigameXpService : ICraftMinigameXpService
 {
+    private readonly ICraftService _craft;
+    private readonly ICraftMinigameRoutingService _craftMinigameRouting;
+
+    public CraftMinigameXpService(ICraftService craft, ICraftMinigameRoutingService craftMinigameRouting)
+    {
+        _craft = craft;
+        _craftMinigameRouting = craftMinigameRouting;
+    }
+
     /// <summary>
     /// The crafting pace multiplier: crafting XP in Smithery, Engineering, Fabrication and Agriculture's cooking is this much more
     /// than the recipe and minigame say. It is layered on top of a minigame's XP-rate multiplier, so the XP-rate gate stays measured
@@ -78,10 +87,10 @@ public static class CraftMinigameXp
     /// The XP a craft of the recipe is worth before bonuses: <c>Craft.GetBaseRecipeXP</c> times the multiplier of the minigame that
     /// crafts the recipe's skill, at the recipe's level, times the crafting pace multiplier of the recipe's skill.
     /// </summary>
-    public static int BaseXp(RecipeDetail recipe, int skillRank)
+    public int BaseXp(RecipeDetail recipe, int skillRank)
     {
-        var baseXp = Craft.GetBaseRecipeXP(recipe, skillRank);
-        var gated = CraftMinigameRouting.TryGetRoute(recipe.Skill, out var route)
+        var baseXp = _craft.GetBaseRecipeXP(recipe, skillRank);
+        var gated = _craftMinigameRouting.TryGetRoute(recipe.Skill, out var route)
             ? ScaleBaseXp(baseXp, MultiplierFor(route.Minigame, recipe.Level))
             : baseXp;
         return ScaleBaseXp(gated, PaceMultiplierFor(recipe.Skill));

@@ -1,5 +1,7 @@
 using SWLOR.CraftSim.Data;
+using Microsoft.Extensions.DependencyInjection;
 using SWLOR.CraftSim.Play;
+using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Fabricator;
@@ -10,7 +12,7 @@ namespace SWLOR.CraftSim.Scenario.Fabricator
 {
     /// <summary>
     /// Fabrication's item-craft minigame, the Fabricator, for the balance gates. It builds the real engine from the real recipe
-    /// definition through <see cref="FabricatorSetup.ForRecipe"/>, the same call the crafting window makes, so the gates play the
+    /// definition through <see cref="ICraftService.CreateFabricatorSetup"/>, the same call the crafting window makes, so the gates play the
     /// rules the game ships and not a copy of them.
     /// </summary>
     public class FabricatorScenario : ICraftScenario
@@ -26,11 +28,11 @@ namespace SWLOR.CraftSim.Scenario.Fabricator
         public CraftMinigameType Minigame => CraftMinigameType.Fabricator;
 
         /// <summary>
-        /// 8 seconds an action (<see cref="CraftMinigameXp.ActionSeconds"/>, the pace the server holds a craft's XP to): the Fabricator window
+        /// 8 seconds an action (<see cref="CraftMinigameXpService.ActionSeconds"/>, the pace the server holds a craft's XP to): the Fabricator window
         /// shows nine actions and the previews of a three-head game take longer to read than the old window's eleven, which the legacy
         /// default sizes at 6 seconds. An estimate until client timing replaces it.
         /// </summary>
-        public double SecondsPerAction => CraftMinigameXp.ActionSeconds;
+        public double SecondsPerAction => CraftMinigameXpService.ActionSeconds;
 
         /// <summary>
         /// The default search with a heuristic that knows the item is made by Assemble and not by a full progress meter
@@ -39,9 +41,9 @@ namespace SWLOR.CraftSim.Scenario.Fabricator
         public AdaptivePolicyOptions AdaptiveOptions => AdaptivePolicyOptions.Default with { Heuristic = new FabricatorLeafHeuristic() };
 
         /// <summary>The Fabricator's multiplier at the lowest level band, the largest; <see cref="XpMultiplierFor"/> gives each band's.</summary>
-        public double XpMultiplier => CraftMinigameXp.MultiplierFor(Minigame);
+        public double XpMultiplier => CraftMinigameXpService.MultiplierFor(Minigame);
 
-        public double XpMultiplierFor(int recipeLevel) => CraftMinigameXp.MultiplierFor(Minigame, recipeLevel);
+        public double XpMultiplierFor(int recipeLevel) => CraftMinigameXpService.MultiplierFor(Minigame, recipeLevel);
 
         /// <summary>
         /// The request's total progress penalty reaches the engine as the setup's enhancement progress penalty, the same way the crafting
@@ -71,7 +73,7 @@ namespace SWLOR.CraftSim.Scenario.Fabricator
             var gear = request.Gear;
             var perks = PerkStatsFor(request);
             var setup = recipe.Detail != null
-                ? FabricatorSetup.ForRecipe(
+                ? CompositionRoot.ServerHost.Provider.GetRequiredService<ICraftService>().CreateFabricatorSetup(
                     recipe.Detail, request.Rank, gear.Craftsmanship, gear.Control, gear.CpBonus, request.Enhancements.TotalProgressPenalty, perks)
                 : new FabricatorSetup(
                     null,

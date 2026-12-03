@@ -506,7 +506,7 @@ namespace SWLOR.CraftSim.Scenario.Experiment
             }
 
             text.AppendLine(table.ToString());
-            text.AppendLine($"The highest unperked row is {Number(peak.Unperked, 0)} XP per hour; the highest with the line is {Number(peak.Perked, 0)} ({Number(peak.Perked / peak.Unperked, 3)}x), and no build can exceed {Number(peak.Cap, 0)} ({Number(peak.Cap / peak.Unperked, 2)}x the unperked peak) because the time cut's cap does not move. The crafting column is a Fabricator craft of 15 actions (the middle of the 10-20 target) at {Number(options.CraftSecondsPerAction)} s each with the Fabricator's XP multiplier for the rank's level band (`CraftMinigameXp`), no blueprint, not a first craft, at 0% quality, the lowest crafting rate; chart XP at level is {options.ChartXp(0)}.");
+            text.AppendLine($"The highest unperked row is {Number(peak.Unperked, 0)} XP per hour; the highest with the line is {Number(peak.Perked, 0)} ({Number(peak.Perked / peak.Unperked, 3)}x), and no build can exceed {Number(peak.Cap, 0)} ({Number(peak.Cap / peak.Unperked, 2)}x the unperked peak) because the time cut's cap does not move. The crafting column is a Fabricator craft of 15 actions (the middle of the 10-20 target) at {Number(options.CraftSecondsPerAction)} s each with the Fabricator's XP multiplier for the rank's level band (`CraftMinigameXpService`), no blueprint, not a first craft, at 0% quality, the lowest crafting rate; chart XP at level is {options.ChartXp(0)}.");
             text.AppendLine();
         }
 
@@ -523,7 +523,7 @@ namespace SWLOR.CraftSim.Scenario.Experiment
 
         private static double CraftingXpPerHour(ResearcherPerkStudyOptions options, int rank)
         {
-            var baseXp = CraftMinigameXp.ScaleBaseXp(options.ChartXp(0), CraftMinigameXp.MultiplierFor(CraftMinigameType.Fabricator, rank));
+            var baseXp = CraftMinigameXpService.ScaleBaseXp(options.ChartXp(0), CraftMinigameXpService.MultiplierFor(CraftMinigameType.Fabricator, rank));
             return CraftOutcomeRules.CalculateXp(baseXp, 0, false, 0f) / (15 * options.CraftSecondsPerAction) * 3600;
         }
 

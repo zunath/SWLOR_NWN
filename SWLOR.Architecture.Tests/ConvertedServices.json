@@ -44,6 +44,8 @@
     { "name": "ConversationMenu", "domain": "Foundation" },
     { "name": "CoxxionBaseDoors", "domain": "World" },
     { "name": "Craft", "domain": "Crafting", "extras": [ { "part": "CraftDevice" }, { "part": "CraftEnhancementProperty" }, { "class": "CraftMinigameRouting" }, { "class": "CraftQuickCraft" }, { "class": "CraftResearchExperiment" }, { "class": "CraftSessions" }, { "class": "CraftStyleEffects" } ] },
+    { "name": "CraftEnhancementReader", "domain": "Crafting" },
+    { "name": "CraftMinigameXp", "domain": "Crafting" },
     { "name": "CraftRankMilestones", "domain": "Crafting" },
     { "name": "CreatureStat", "domain": "Character" },
     { "name": "Currency", "domain": "Economy" },

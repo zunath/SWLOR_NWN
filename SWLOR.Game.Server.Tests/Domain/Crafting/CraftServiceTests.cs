@@ -4,6 +4,8 @@ using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Crafting;
+using SWLOR.Game.Server.Domain.Crafting.Minigame;
+using SWLOR.Game.Server.Domain.Crafting.Minigame.Fabricator;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.World;
@@ -66,7 +68,7 @@ public class CraftServiceTests
         _db = new InMemoryDBService();
         var cache = ScriptedProxy.Create<ICacheService>(out _cacheScript);
         var item = ScriptedProxy.Create<IItemService>(out _itemScript);
-        _service = new CraftService(cache, _db, item, new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>());
+        _service = new CraftService(cache, _db, item, new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>());
     }
 
     [TearDown]
@@ -120,7 +122,7 @@ public class CraftServiceTests
             ScriptedProxy.Create<ICacheService>(out _),
             _db,
             ScriptedProxy.Create<IItemService>(out _),
-            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>());
+            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>());
 
         other.RecipeExists(RecipeType.VenomCoating1).Should().BeFalse();
         _service.RecipeExists(RecipeType.VenomCoating1).Should().BeTrue();
@@ -133,7 +135,7 @@ public class CraftServiceTests
             ScriptedProxy.Create<ICacheService>(out _),
             _db,
             ScriptedProxy.Create<IItemService>(out _),
-            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>());
+            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>());
 
         _service.SessionWorld.Should().NotBeNull().And.BeSameAs(_service.SessionWorld).And.NotBeSameAs(other.SessionWorld);
         _service.QuickCraftWorld.Should().NotBeNull().And.BeSameAs(_service.QuickCraftWorld).And.NotBeSameAs(other.QuickCraftWorld);
@@ -252,6 +254,69 @@ public class CraftServiceTests
 
         detail.Should().NotBeNull();
         detail.Should().BeEquivalentTo(new RecipeLevelChart().GetByLevel(1));
+    }
+
+    [TestCase(1)]
+    [TestCase(25)]
+    [TestCase(45)]
+    public void CreateFabricatorSetup_takes_the_progress_of_the_recipe_level_from_the_level_chart(int level)
+    {
+        var recipe = new RecipeDetail { Level = level, Skill = SkillType.Fabrication };
+
+        var setup = _service.CreateFabricatorSetup(recipe, 30, 4, 5, 6, 2);
+
+        var expected = new FabricatorSetup(null, level, _service.GetRecipeLevelDetail(level).Progress, 30, 4, 5, 6, 2);
+        setup.RecipeLevel.Should().Be(level);
+        setup.BaseWork.Should().Be(expected.BaseWork);
+        setup.MaxProgress.Should().Be(expected.MaxProgress);
+        setup.MaxCp.Should().Be(expected.MaxCp);
+        setup.EnhancementProgressPenalty.Should().Be(2);
+        setup.Parameters.Should().BeEquivalentTo(FabricatorParameters.Fallback, "a recipe with no Fabricator parameters plays with the fallback");
+    }
+
+    [Test]
+    public void CreateFabricatorSetup_plays_a_recipe_with_the_parameters_it_carries()
+    {
+        var parameters = new FabricatorParameters(30, 30, 33, 33, 10);
+        var recipe = new RecipeDetail { Level = 10, MinigameParameters = parameters };
+
+        _service.CreateFabricatorSetup(recipe, 10, 0, 0, 0).Parameters.Should().BeSameAs(parameters);
+    }
+
+    [Test]
+    public void CreateFabricatorSetup_refuses_a_missing_recipe()
+    {
+        var create = () => _service.CreateFabricatorSetup(null!, 10, 0, 0, 0);
+
+        create.Should().Throw<ArgumentNullException>().WithParameterName("recipe");
+    }
+
+    [Test]
+    public void ReadEnhancement_is_the_read_of_the_enhancement_reader_the_instance_was_given()
+    {
+        var reading = new CraftEnhancementReading { ProgressPenalty = 4 };
+        var reader = ScriptedProxy.Create<ICraftEnhancementReaderService>(out var readerScript);
+        readerScript.On("Read", _ => reading);
+        var craft = new CraftService(
+            ScriptedProxy.Create<ICacheService>(out _),
+            _db,
+            ScriptedProxy.Create<IItemService>(out _),
+            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), reader);
+        var recipe = new RecipeDetail();
+
+        craft.ReadEnhancement(77u, recipe).Should().BeSameAs(reading);
+
+        readerScript.Calls.Should().ContainSingle(call => call.Member == "Read" && (uint)call.Arguments[0]! == 77u && ReferenceEquals(call.Arguments[1], recipe));
+    }
+
+    [Test]
+    public void The_instance_builds_its_worlds_with_itself_so_neither_reads_a_static_lookup()
+    {
+        var quick = typeof(NwnQuickCraftWorld).GetField("_craft", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var session = typeof(NwnCraftSessionWorld).GetField("_craft", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+        quick.GetValue(_service.QuickCraftWorld).Should().BeSameAs(_service);
+        session.GetValue(_service.SessionWorld).Should().BeSameAs(_service);
     }
 
     // ---- skill rank and XP

@@ -83,7 +83,7 @@ public static class LineRules
     // sees two moves ahead.
     public const int FishSenseTurns = 1;
 
-    // The multiplier on the XP of a bite (see CraftMinigameXp), by the fish's level band: the least that keeps the CraftSim XP-rate
+    // The multiplier on the XP of a bite (see CraftMinigameXpService), by the fish's level band: the least that keeps the CraftSim XP-rate
     // gate passing in the band for the angler with no perks. The Angler line's magnitudes are tuned to keep the same gate at
     // 1.0x or more for a perked angler, never by raising these. Today's cast takes about seven seconds; the fight adds three to six
     // turns of TurnSeconds to that, so the same XP per bite would cut the XP per hour to a seventh. Today's XP is still paid at the

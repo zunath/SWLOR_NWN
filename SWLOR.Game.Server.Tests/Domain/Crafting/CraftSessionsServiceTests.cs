@@ -25,7 +25,7 @@ public class CraftSessionsServiceTests
         private readonly CraftSessionLifecycle _lifecycle;
 
         public TestSessions(IDBService db, ICraftService craft, CraftSessionLifecycle lifecycle)
-            : base(db, craft)
+            : base(db, craft, FacadeForwarder.For<ICraftMinigameXpService>())
         {
             _lifecycle = lifecycle;
         }
@@ -66,7 +66,7 @@ public class CraftSessionsServiceTests
         _world.Inventory["ore"] = 5;
         _player = new Player(PlayerEngine.PlayerId);
         _player.Skills[SkillType.Smithery] = new PlayerSkill { Rank = 10 };
-        _service = new TestSessions(_db, CraftServices.Create(_db), new CraftSessionLifecycle(_world, new ScriptedMinigameRandom(Enumerable.Repeat(100, 50).ToArray())));
+        _service = new TestSessions(_db, CraftServices.Create(_db), new CraftSessionLifecycle(FacadeForwarder.For<ICraftMinigameXpService>(), _world, new ScriptedMinigameRandom(Enumerable.Repeat(100, 50).ToArray())));
     }
 
     [TearDown]
@@ -179,7 +179,7 @@ public class CraftSessionsServiceTests
     public void The_default_lifecycle_runs_against_the_session_world_of_the_crafting_service()
     {
         var craft = CraftServices.Create(_db);
-        var service = new CraftSessionsService(_db, craft);
+        var service = new CraftSessionsService(_db, craft, FacadeForwarder.For<ICraftMinigameXpService>());
 
         service.IsCrafting(Handle).Should().BeFalse();
         service.Start(Handle, Request()).Message.Should().Be("Your character could not be loaded.");

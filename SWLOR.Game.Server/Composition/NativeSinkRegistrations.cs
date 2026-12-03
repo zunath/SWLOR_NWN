@@ -3,6 +3,7 @@ using SWLOR.Game.Contracts;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Companions;
+using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Social;
 using SWLOR.Game.Server.Domain.UI;
@@ -103,6 +104,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IChatPortraitSpeakersHook, ChatPortraitSpeakersHook>();
             services.AddSingleton<IClientJsonUtf8GuardHook, ClientJsonUtf8GuardHook>();
             services.AddSingleton<IPlayerCreationHook, PlayerCreationHook>();
+            services.AddSingleton<IPlayerFileCheckpointHook, PlayerFileCheckpointHook>();
             services.AddSingleton<IProgFxCoatEffectHook, ProgFxCoatEffectHook>();
             services.AddSingleton<IQuickbarFeatLoadingHook, QuickbarFeatLoadingHook>();
         }

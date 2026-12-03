@@ -96,7 +96,7 @@ public class FishingFightLifecycleTests : SkillFacadeFixture
 
     /// <summary>What a played fight pays in all: today's XP times the multiplier of the fish's level band.</summary>
     private static int FightXp(int level, int rank) =>
-        CraftMinigameXp.ScaleBaseXp(SkillXP.GetDeltaXP(level - rank), LineRules.XpMultiplierForLevel(level));
+        CraftMinigameXpService.ScaleBaseXp(SkillXP.GetDeltaXP(level - rank), LineRules.XpMultiplierForLevel(level));
 
     [Test]
     public void ABite_PaysTodaysDeltaXpOfTheFishAgainstTheRankAtOnce_AndTheFightTheRestOfTheMultipliedXpWhenItEnds()
@@ -112,7 +112,7 @@ public class FishingFightLifecycleTests : SkillFacadeFixture
         }
 
         FightXp(20, 20).Should().Be(
-            CraftMinigameXp.ScaleBaseXp(SkillXP.GetDeltaXP(0), LineRules.XpMultiplierLevels11To20),
+            CraftMinigameXpService.ScaleBaseXp(SkillXP.GetDeltaXP(0), LineRules.XpMultiplierLevels11To20),
             "the multiplier is the one of the fish's level, not of the angler's rank");
     }
 
@@ -347,14 +347,14 @@ public class FishingFightLifecycleTests : SkillFacadeFixture
     [Test]
     public void TheMultiplierIsTheLeastOfItsBand_AndEveryBandHasItsOwn()
     {
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 0).Should().Be(LineRules.XpMultiplierLevels0To10);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 10).Should().Be(LineRules.XpMultiplierLevels0To10);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 11).Should().Be(LineRules.XpMultiplierLevels11To20);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 20).Should().Be(LineRules.XpMultiplierLevels11To20);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 30).Should().Be(LineRules.XpMultiplierLevels21To30);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 40).Should().Be(LineRules.XpMultiplierLevels31To40);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, 52).Should().Be(LineRules.XpMultiplierLevels41Up);
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Line).Should().Be(LineRules.XpMultiplierLevels0To10, "no level takes the lowest band");
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 0).Should().Be(LineRules.XpMultiplierLevels0To10);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 10).Should().Be(LineRules.XpMultiplierLevels0To10);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 11).Should().Be(LineRules.XpMultiplierLevels11To20);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 20).Should().Be(LineRules.XpMultiplierLevels11To20);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 30).Should().Be(LineRules.XpMultiplierLevels21To30);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 40).Should().Be(LineRules.XpMultiplierLevels31To40);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, 52).Should().Be(LineRules.XpMultiplierLevels41Up);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line).Should().Be(LineRules.XpMultiplierLevels0To10, "no level takes the lowest band");
         new[]
         {
             LineRules.XpMultiplierLevels0To10, LineRules.XpMultiplierLevels11To20, LineRules.XpMultiplierLevels21To30,

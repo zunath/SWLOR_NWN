@@ -9,16 +9,18 @@ public class CraftSessionsService : ICraftSessionsService
 {
     private readonly IDBService _db;
     private readonly ICraftService _craft;
+    private readonly ICraftMinigameXpService _craftMinigameXp;
 
-    public CraftSessionsService(IDBService db, ICraftService craft)
+    public CraftSessionsService(IDBService db, ICraftService craft, ICraftMinigameXpService craftMinigameXp)
     {
         _db = db;
         _craft = craft;
+        _craftMinigameXp = craftMinigameXp;
     }
 
     /// <summary>The rules of a craft, run against the engine world of the crafting sessions.</summary>
     protected virtual CraftSessionLifecycle Lifecycle =>
-        new(_craft.SessionWorld, ServiceMinigameRandom.Instance);
+        new(_craftMinigameXp, _craft.SessionWorld, ServiceMinigameRandom.Instance);
 
     /// <inheritdoc />
     public CraftSessionStartResult Start(uint player, CraftSessionStartRequest request)

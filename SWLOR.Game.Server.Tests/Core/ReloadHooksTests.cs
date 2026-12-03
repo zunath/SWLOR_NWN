@@ -50,7 +50,7 @@ public class ReloadHooksTests
             "DoorScripts.ResumeAutoRelockForReload",
             "SavedAnimationMappings.ResetCreatureMappingsForReload",
             "PlayerTemporaryEffects.RestoreGhostForReload",
-            "NwnCraftSessionWorld.ExportPendingCharactersForReload",
+            "CraftService.ExportPendingCharactersForReload",
             "LootService.ResumeCorpseCleanupForReload",
             "NwnScavengeWorld.SettleSitesForReload",
             "QuestService.ResumeItemCollectorSweepsForReload",

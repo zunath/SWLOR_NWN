@@ -20,6 +20,8 @@ public class KitchenSessionTests
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private ICraftMinigameXpService CraftMinigameXp => _facades.Get<ICraftMinigameXpService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -51,7 +53,7 @@ public class KitchenSessionTests
         _player.Skills[SkillType.Agriculture] = new PlayerSkill { Rank = 20 };
     }
 
-    private CraftSessionLifecycle Lifecycle(params int[] rolls) => new(_world, new ScriptedMinigameRandom(rolls));
+    private CraftSessionLifecycle Lifecycle(params int[] rolls) => new(CraftMinigameXp, _world, new ScriptedMinigameRandom(rolls));
 
     private CraftSession Start(CraftSessionLifecycle lifecycle)
     {
@@ -172,8 +174,8 @@ public class KitchenSessionTests
         _player.Skills[SkillType.Agriculture].Rank = _recipe.Level;
         var baseXp = Craft.GetBaseRecipeXP(_recipe, _recipe.Level);
         baseXp.Should().BeGreaterThan(0);
-        var gated = CraftMinigameXp.ScaleBaseXp(baseXp, KitchenTuning.XpMultiplierForLevel(_recipe.Level));
-        var scaled = CraftMinigameXp.ScaleBaseXp(gated, CraftMinigameXp.PaceMultiplierFor(SkillType.Agriculture));
+        var gated = CraftMinigameXpService.ScaleBaseXp(baseXp, KitchenTuning.XpMultiplierForLevel(_recipe.Level));
+        var scaled = CraftMinigameXpService.ScaleBaseXp(gated, CraftMinigameXpService.PaceMultiplierFor(SkillType.Agriculture));
         scaled.Should().BeGreaterThan(baseXp);
         CraftMinigameXp.BaseXp(_recipe, _recipe.Level).Should().Be(scaled, "the lifecycle reads the base XP through CraftMinigameXp");
         var lifecycle = Lifecycle(66, 66, 66);
@@ -201,7 +203,7 @@ public class KitchenSessionTests
         KitchenTuning.XpMultiplierForLevel(40).Should().Be(KitchenTuning.XpMultiplierLevels31To40);
         KitchenTuning.XpMultiplierForLevel(53).Should().Be(KitchenTuning.XpMultiplierLevels41Up);
         KitchenTuning.XpMultiplierForLevel(0).Should().Be(KitchenTuning.XpMultiplierLevels1To10, "no level takes the lowest band");
-        CraftMinigameXp.MultiplierFor(CraftMinigameType.Kitchen, 25).Should().Be(KitchenTuning.XpMultiplierLevels21To30);
+        CraftMinigameXpService.MultiplierFor(CraftMinigameType.Kitchen, 25).Should().Be(KitchenTuning.XpMultiplierLevels21To30);
         new[]
         {
             KitchenTuning.XpMultiplierLevels1To10, KitchenTuning.XpMultiplierLevels11To20, KitchenTuning.XpMultiplierLevels21To30,

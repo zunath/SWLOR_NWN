@@ -3,6 +3,7 @@ using SWLOR.CraftSim.Data;
 using SWLOR.CraftSim.Legacy;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Experiment;
 using SWLOR.Game.Server.Domain.Crafting.Research;
@@ -43,7 +44,7 @@ namespace SWLOR.CraftSim.Progression
                             "The XP-rate gate (gate 6) measures new minigames against today's XP first; the decisions apply on top of that result.");
             text.AppendLine();
 
-            var after = a with { CraftXpMultiplier = CraftMinigameXp.CraftingPaceMultiplier };
+            var after = a with { CraftXpMultiplier = CraftMinigameXpService.CraftingPaceMultiplier };
             AppendSummary(text, model, a, paths, rpHours, gearNames);
             AppendDecisions(text, model, a, after, skills);
             AppendInputs(text, model, a, command, skills);
@@ -131,7 +132,7 @@ namespace SWLOR.CraftSim.Progression
             text.AppendLine($"1. **Guild hand-ins give XP.** The Smithery, Engineering, Fabrication and Agriculture guilds pay {GuildTaskXpService.XpPercent}% of `Skill.GetDeltaXP(task level - rank)` for every item handed in, in the guild's skill " +
                             "(`GuildTaskXp`), with the task level the recipe level for a crafted item and the `FishType` level for a catch task. It goes through the crafting XP path, so Social and food bonuses apply, and the chart's cutoff stays: " +
                             "a hand-in five or more levels below the rank pays nothing, as crafting and quick craft (rank at least level + 5) do. The Hunter's Guild gives none.");
-            text.AppendLine($"2. **Crafting XP x{Number(CraftMinigameXp.CraftingPaceMultiplier, 2)}.** `CraftMinigameXp.CraftingPaceMultiplier` multiplies the base XP of crafts in Smithery, Engineering, Fabrication and Agriculture's cooking, on top of each minigame's gate-6 band multiplier. " +
+            text.AppendLine($"2. **Crafting XP x{Number(CraftMinigameXpService.CraftingPaceMultiplier, 2)}.** `CraftMinigameXpService.CraftingPaceMultiplier` multiplies the base XP of crafts in Smithery, Engineering, Fabrication and Agriculture's cooking, on top of each minigame's gate-6 band multiplier. " +
                             "It does not apply to Gathering, Espionage, fishing, guild hand-ins, research, combat or Piloting. Gate 6 is still measured against today's XP, before this multiplier.");
             text.AppendLine($"3. **Research XP scaled.** `ResearchXpRules` now pays {ResearchXpRules.ExperimentXpPercent}% (experiment) and {ResearchXpRules.CompletionXpPercent}% (completion) of the chart XP, +{ResearchXpRules.LevelBonusPercentPerLevel}% per research level, " +
                             "down from 100% and 50%, so research XP per real hour stays under at-level Fabrication crafting XP per hour (see the research cohort).");
@@ -177,7 +178,7 @@ namespace SWLOR.CraftSim.Progression
                 if (rows.Count > 0)
                 {
                     var worst = rows.OrderByDescending(r => r.StartingToCraftingRatio).First();
-                    text.AppendLine($"Research under the new values: the highest research XP per elapsed hour against at-level crafting XP per hour (with the x{Number(CraftMinigameXp.CraftingPaceMultiplier, 2)}) is " +
+                    text.AppendLine($"Research under the new values: the highest research XP per elapsed hour against at-level crafting XP per hour (with the x{Number(CraftMinigameXpService.CraftingPaceMultiplier, 2)}) is " +
                                     $"{Percent(worst.StartingToCraftingRatio.Value)} at Fabrication {worst.FabricationRank}" +
                                     (worst.StartingToCraftingRatio <= 1 ? ", under the plan's ceiling at every rank." : ", **above the ceiling**.") +
                                     " Before the change the starting values (100% and 50%) paid 167% at Fabrication 10 in the baseline.");
@@ -722,7 +723,7 @@ namespace SWLOR.CraftSim.Progression
             text.AppendLine("### Research XP ceiling");
             text.AppendLine();
             var rows = skills.Contains(SkillType.Fabrication)
-                ? ResearchCohort.Rows(model, mid, a with { CraftXpMultiplier = CraftMinigameXp.CraftingPaceMultiplier }).Where(r => r.BaseXp > 0).ToList()
+                ? ResearchCohort.Rows(model, mid, a with { CraftXpMultiplier = CraftMinigameXpService.CraftingPaceMultiplier }).Where(r => r.BaseXp > 0).ToList()
                 : new List<ResearchRow>();
             if (rows.Count > 0)
             {

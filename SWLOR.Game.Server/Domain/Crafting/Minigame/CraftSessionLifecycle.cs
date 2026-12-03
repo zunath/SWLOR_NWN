@@ -37,11 +37,13 @@ public sealed class CraftSessionLifecycle
     public const string HeldItemsMessage =
         "Your inventory is full. Items from your craft wait for you; make room, then open a crafting station again.";
 
+    private readonly ICraftMinigameXpService _craftMinigameXp;
     private readonly ICraftSessionWorld _world;
     private readonly IMinigameRandom _random;
 
-    public CraftSessionLifecycle(ICraftSessionWorld world, IMinigameRandom random)
+    public CraftSessionLifecycle(ICraftMinigameXpService craftMinigameXp, ICraftSessionWorld world, IMinigameRandom random)
     {
+        _craftMinigameXp = craftMinigameXp;
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _random = random ?? throw new ArgumentNullException(nameof(random));
     }
@@ -113,8 +115,8 @@ public sealed class CraftSessionLifecycle
     /// blueprint bonuses and the vendor value, records the recipe as crafted and grants XP. Returns null when the session is no
     /// longer the player's saved craft, so a repeated request cannot create a second item.
     /// <para>
-    /// The XP is held to the pace the minigame's XP multipliers assume (<see cref="CraftMinigameXp.PaceShare"/>): it is the full amount
-    /// when the <paramref name="actionsTaken"/> actions took at least <see cref="CraftMinigameXp.ActionSeconds"/> each since the craft began,
+    /// The XP is held to the pace the minigame's XP multipliers assume (<see cref="CraftMinigameXpService.PaceShare"/>): it is the full amount
+    /// when the <paramref name="actionsTaken"/> actions took at least <see cref="CraftMinigameXpService.ActionSeconds"/> each since the craft began,
     /// and less in proportion when they were resolved faster.
     /// </para>
     /// </summary>
@@ -452,14 +454,14 @@ public sealed class CraftSessionLifecycle
 
     /// <summary>
     /// The recipe's base XP held to the modeled pace: scaled by the share the craft's actions earned in the time since it began
-    /// (<see cref="CraftMinigameXp.PaceShare"/>), by the world's clock.
+    /// (<see cref="CraftMinigameXpService.PaceShare"/>), by the world's clock.
     /// </summary>
     private int PacedBaseXp(CraftSessionRecord record, RecipeDetail recipe, int rank, int actionsTaken)
     {
         var elapsedSeconds = (_world.UtcNow - record.StartedUtc).TotalSeconds;
-        return CraftMinigameXp.ScaleBaseXp(
-            CraftMinigameXp.BaseXp(recipe, rank),
-            CraftMinigameXp.PaceShare(elapsedSeconds, actionsTaken));
+        return CraftMinigameXpService.ScaleBaseXp(
+            _craftMinigameXp.BaseXp(recipe, rank),
+            CraftMinigameXpService.PaceShare(elapsedSeconds, actionsTaken));
     }
 
     private static void AddPendingXp(Player dbPlayer, SkillType skill, int xp)

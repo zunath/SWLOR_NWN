@@ -21,7 +21,7 @@ namespace SWLOR.CraftSim.Fishing
     /// The fishing cohort of the XP-rate gate, as the plan pins it: one case for each band of fish levels, the angler's rank equal to the
     /// fish's level (at most 50) with the best rod tier that rank allows, and every (rod, bait) table of every fishing location that rod
     /// reaches weighted equally, half by day and half by night, so both loops draw the same fish. A run is a bite: XP is paid per bite,
-    /// caught or not, so what differs between the loops is the time and the multiplier on the fight's XP (<c>CraftMinigameXp</c>, by the
+    /// caught or not, so what differs between the loops is the time and the multiplier on the fight's XP (<c>CraftMinigameXpService</c>, by the
     /// fish's level band). The game pays today's XP at the bite and the rest when the fight ends on its own, which every fight of the
     /// modelled player does, in proportion to its length up to <c>LineRules.XpFullTurns</c> turns of <see cref="FishingParityOptions.SecondsPerTurn"/>. Today's loop spends the cast and the wait; the fight spends the
     /// same and then plays its turns, each one <see cref="FishingParityOptions.SecondsPerTurn"/>.
@@ -47,7 +47,7 @@ namespace SWLOR.CraftSim.Fishing
         /// <param name="parity">The played fights.</param>
         /// <param name="options">The time of a cast and of a turn.</param>
         /// <param name="xpMultiplierFor">
-        /// The multiplier on a bite's XP by the fish's level. By default it is the one the game server applies (<c>CraftMinigameXp</c>);
+        /// The multiplier on a bite's XP by the fish's level. By default it is the one the game server applies (<c>CraftMinigameXpService</c>);
         /// a study passes another to see what a different multiplier would do.
         /// </param>
         /// <param name="build">The Angler perks the fisher owns at each rank, or null for none.</param>
@@ -56,7 +56,7 @@ namespace SWLOR.CraftSim.Fishing
             _parity = parity ?? throw new ArgumentNullException(nameof(parity));
             _build = build ?? AnglerBuild.Unperked;
             _options = options ?? FishingParityOptions.Default;
-            _xpMultiplierFor = xpMultiplierFor ?? (level => CraftMinigameXp.MultiplierFor(CraftMinigameType.Line, level));
+            _xpMultiplierFor = xpMultiplierFor ?? (level => CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, level));
             _mixes = new Lazy<IReadOnlyDictionary<string, IReadOnlyList<FishingMixEntry>>>(BuildMixes);
         }
 
@@ -106,7 +106,7 @@ namespace SWLOR.CraftSim.Fishing
                 // The bite pays today's XP at once and the rest of the multiplied XP (rounded to a whole XP as the game server rounds it)
                 // when the fight ends, in proportion to how long it lasted: the modelled player takes SecondsPerTurn for every action.
                 var baseXp = FishingCatchModel.XpPerBite(entry.Rank, entry.Level);
-                var fightXp = CraftMinigameXp.ScaleBaseXp(baseXp, _xpMultiplierFor(entry.Level));
+                var fightXp = CraftMinigameXpService.ScaleBaseXp(baseXp, _xpMultiplierFor(entry.Level));
                 var atBite = Math.Min(baseXp, fightXp);
                 // A player who takes the first action at once plays a fight of n actions in n - 1 turns' time, and the game pays a
                 // fight played faster than the tuned pace in proportion to the time it took (LineRules.FightXpShare).

@@ -47,7 +47,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         /// <summary>
         /// The actions the window's engine has resolved so far, which hold the XP of a craft that ends with the window to the modeled pace
-        /// (<see cref="CraftMinigameXp.PaceShare"/>). A window that resolves a craft's actions at once overrides this to return its engine's
+        /// (<see cref="CraftMinigameXpService.PaceShare"/>). A window that resolves a craft's actions at once overrides this to return its engine's
         /// <c>Turn</c>, or null while it has none; the others return null.
         /// </summary>
         protected virtual int? CraftActionsTaken => null;

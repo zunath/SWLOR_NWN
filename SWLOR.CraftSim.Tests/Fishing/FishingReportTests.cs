@@ -82,7 +82,7 @@ namespace SWLOR.CraftSim.Tests.Fishing
             string Text(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             report.Should().Contain($"`XpMultiplierLevels0To10` = {Text(LineRules.XpMultiplierLevels0To10)}");
             report.Should().Contain($"`XpMultiplierLevels41Up` = {Text(LineRules.XpMultiplierLevels41Up)}");
-            report.Should().Contain("CraftMinigameXp");
+            report.Should().Contain("CraftMinigameXpService");
             report.Should().Contain($"0-10 {Text(LineRules.XpMultiplierLevels0To10)}x").And.Contain($"41-52 {Text(LineRules.XpMultiplierLevels41Up)}x");
             FishingReport.XpBands().Select(band => band.Name).Should().Equal("0-10", "11-20", "21-30", "31-40", "41-52");
             FishingReport.XpBands().Select(band => band.Multiplier).Should().Equal(

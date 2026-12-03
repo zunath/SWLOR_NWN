@@ -22,14 +22,14 @@ namespace SWLOR.CraftSim.Scenario.Reaction
 
         public CraftMinigameType Minigame => CraftMinigameType.Reaction;
 
-        /// <summary>The pace the server holds a craft's XP to (<see cref="CraftMinigameXp.ActionSeconds"/>), a starting estimate the client evidence replaces.</summary>
-        public double SecondsPerAction => CraftMinigameXp.ActionSeconds;
+        /// <summary>The pace the server holds a craft's XP to (<see cref="CraftMinigameXpService.ActionSeconds"/>), a starting estimate the client evidence replaces.</summary>
+        public double SecondsPerAction => CraftMinigameXpService.ActionSeconds;
 
         /// <summary>The Reaction's multiplier at the lowest level band, the largest; <see cref="XpMultiplierFor"/> gives each band's.</summary>
-        public double XpMultiplier => CraftMinigameXp.MultiplierFor(Minigame);
+        public double XpMultiplier => CraftMinigameXpService.MultiplierFor(Minigame);
 
         /// <summary>The Reaction's multiplier on a craft's base XP at a recipe level, the same one the game applies.</summary>
-        public double XpMultiplierFor(int recipeLevel) => CraftMinigameXp.MultiplierFor(Minigame, recipeLevel);
+        public double XpMultiplierFor(int recipeLevel) => CraftMinigameXpService.MultiplierFor(Minigame, recipeLevel);
 
         public EnhancementSupport Enhancements => EnhancementSupport.NoSlots;
 

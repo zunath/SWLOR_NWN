@@ -21,6 +21,8 @@ public class ForgeSessionFlowTests
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private ICraftMinigameXpService CraftMinigameXp => _facades.Get<ICraftMinigameXpService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -66,7 +68,7 @@ public class ForgeSessionFlowTests
         _player.Skills[SkillType.Smithery] = new PlayerSkill { Rank = 20 };
     }
 
-    private CraftSessionLifecycle Lifecycle(params int[] rolls) => new(_world, new ScriptedMinigameRandom(rolls));
+    private CraftSessionLifecycle Lifecycle(params int[] rolls) => new(CraftMinigameXp, _world, new ScriptedMinigameRandom(rolls));
 
     private CraftSession StartSession(CraftSessionLifecycle lifecycle, params uint[] enhancements)
     {

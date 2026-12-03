@@ -399,7 +399,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
                     AssignCommand(Player, () => TakeGoldFromCreature(researchJob.CreditCost, Player, true));
                     DestroyObject(_blueprintItem);
-                    NwnCraftSessionWorld.Instance.PersistCharacter(Player);
+                    Craft.SessionWorld.PersistCharacter(Player);
                     Gui.TogglePlayerWindow(Player, GuiWindowType.Research);
                     Gui.TogglePlayerWindow(
                         Player,

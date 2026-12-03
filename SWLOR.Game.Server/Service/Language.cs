@@ -160,6 +160,13 @@ namespace SWLOR.Game.Server.Service
                     amount += socialModifier * 10;
                 }
 
+                // A listener saved before the language existed has no entry yet; start it at rank 0 so the XP has a skill to go to.
+                if (dbListener != null && !dbListener.Skills.ContainsKey(language))
+                {
+                    dbListener.Skills[language] = new PlayerSkill();
+                    DB.Set(dbListener);
+                }
+
                 Skill.GiveSkillXP(listener, language, amount, false, false);
 
                 // Grant Force XP if player is concentrating Comprehend Speech.

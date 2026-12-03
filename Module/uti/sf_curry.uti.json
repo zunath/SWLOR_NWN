@@ -135,7 +135,7 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "sf_curry"
+    "value": "FOOD"
   },
   "TemplateResRef": {
     "type": "resref",

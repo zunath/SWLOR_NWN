@@ -135,7 +135,7 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "bl_chowder"
+    "value": "FOOD"
   },
   "TemplateResRef": {
     "type": "resref",

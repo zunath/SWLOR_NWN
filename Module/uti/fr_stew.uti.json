@@ -135,7 +135,7 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "fr_stew"
+    "value": "FOOD"
   },
   "TemplateResRef": {
     "type": "resref",

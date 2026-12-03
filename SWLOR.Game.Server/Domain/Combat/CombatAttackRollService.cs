@@ -26,6 +26,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectCombatEventService _statusEffectCombatEvent;
         private readonly ICombatCreatureAttackRollService _creatureAttackRoll;
         private readonly ICombatForceConversionStanceService _forceConversion;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatAttackRollService(
             IWeaponAttackEligibilityService weaponAttackEligibility,
@@ -35,7 +36,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IPairedRangedTraitsService pairedRangedTraits,
             IStatusEffectCombatEventService statusEffectCombatEvent,
             ICombatCreatureAttackRollService creatureAttackRoll,
-            ICombatForceConversionStanceService forceConversion)
+            ICombatForceConversionStanceService forceConversion,
+            ICombatAttackWeaponService attackWeapon)
         {
             _weaponAttackEligibility = weaponAttackEligibility;
             _skill = skill;
@@ -45,6 +47,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectCombatEvent = statusEffectCombatEvent;
             _creatureAttackRoll = creatureAttackRoll;
             _forceConversion = forceConversion;
+            _attackWeapon = attackWeapon;
         }
 
         public void ResolveWeaponRoll(void* thisPtr, void* pTarget)
@@ -91,8 +94,8 @@ namespace SWLOR.Game.Server.Domain.Combat
 
                 var pAttackData = pCombatRound.GetAttack(pCombatRound.m_nCurrentAttack);
                 // This API accepts WeaponAttackType, not a boolean off-hand flag.
-                var weapon = RangedWeaponAttackContext.GetWeapon(attacker.m_idSelf,
-                    WeaponAttackCycle.GetAttackWeapon(attacker, pCombatRound.GetWeaponAttackType()));
+                var weapon = _attackWeapon.GetWeapon(attacker.m_idSelf,
+                    _attackWeapon.GetAttackWeapon(attacker, pCombatRound.GetWeaponAttackType()));
                 // Committed ranged projectiles retain their original resolution semantics.
                 if (pAttackData.m_bRangedAttack == 0 && !_weaponAttackEligibility.IsAllowed(
                         attacker.m_idSelf, weapon?.m_idSelf ?? OBJECT_INVALID, WeaponAttackPhase.Resolve))
@@ -115,7 +118,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var techniqueAccuracy = _meleeTechnique.PrepareOrdinaryAttempt(
                     attacker.m_idSelf, targetObject.m_idSelf, weaponSkillType, queuedAbility != null,
                     pCombatRound.m_nCurrentAttack);
-                var shot = RangedWeaponAttackContext.BeginRoll(attacker.m_idSelf,
+                var shot = _attackWeapon.BeginRoll(attacker.m_idSelf,
                     weapon?.m_idSelf ?? OBJECT_INVALID, targetObject.m_idSelf, pCombatRound.m_nCurrentAttack);
                 shot.Ordinary = queuedAbility == null;
                 if (shot.Ordinary)

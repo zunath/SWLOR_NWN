@@ -23,6 +23,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatAttackSwingService _swing;
         private readonly ICombatAttackRoundService _round;
         private readonly ICombatSwingAnimationService _swingAnimation;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatAttackReadyService(
             ICombatAttackMovementService movement,
@@ -32,7 +33,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ISkillService skill,
             ICombatAttackSwingService swing,
             ICombatAttackRoundService round,
-            ICombatSwingAnimationService swingAnimation)
+            ICombatSwingAnimationService swingAnimation,
+            ICombatAttackWeaponService attackWeapon)
         {
             _movement = movement;
             _twinPistolEquipment = twinPistolEquipment;
@@ -42,6 +44,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _swing = swing;
             _round = round;
             _swingAnimation = swingAnimation;
+            _attackWeapon = attackWeapon;
         }
 
         public int ResolveReadyAttack(CNWSCreature pCreature, CNWSObjectActionNode pNode, uint oidAttackTarget,
@@ -80,7 +83,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (isTwinPistolCycle) offSkill = SkillType.TwinPistol;
             if (isDualWieldCycle)
             {
-                var offWeapon = WeaponAttackCycle.GetAttackWeapon(pCreature, WEAPON_ATTACK_TYPE_OFFHAND);
+                var offWeapon = _attackWeapon.GetAttackWeapon(pCreature, WEAPON_ATTACK_TYPE_OFFHAND);
                 if (offWeapon != null)
                 {
                     offSkill = _skill.GetSkillTypeByBaseItem(

@@ -22,6 +22,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatCriticalHitEffectsService _criticalHitEffects;
         private readonly ICombatRecorderService _recorder;
         private readonly ICombatHitEffectsService _hitEffects;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatWeaponHitEffectsService(
             IPairedRangedTraitsService pairedRangedTraits,
@@ -32,7 +33,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatFeedbackService feedback,
             ICombatCriticalHitEffectsService criticalHitEffects,
             ICombatRecorderService recorder,
-            ICombatHitEffectsService hitEffects)
+            ICombatHitEffectsService hitEffects,
+            ICombatAttackWeaponService attackWeapon)
         {
             _pairedRangedTraits = pairedRangedTraits;
             _ordinaryAttackTraits = ordinaryAttackTraits;
@@ -43,9 +45,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             _criticalHitEffects = criticalHitEffects;
             _recorder = recorder;
             _hitEffects = hitEffects;
+            _attackWeapon = attackWeapon;
         }
 
-        public void CompleteShot(CNWSCreature attacker, CNWSObject defender, RangedWeaponAttackContext.Roll shot,
+        public void CompleteShot(CNWSCreature attacker, CNWSObject defender, WeaponRollShot shot,
             WeaponDamageProfile damageProfile, SkillType weaponSkillType, bool isLandedAttack, int totalDamage,
             Action<Action<int>> weaponImpactScheduler)
         {
@@ -57,7 +60,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var defenderId = defender.m_idSelf;
                 var rollId = shot.Id;
                 var nativeTwinPistol = weaponSkillType == SkillType.TwinPistol &&
-                                       !RangedWeaponAttackContext.IsSimulated(attackerId);
+                                       !_attackWeapon.IsSimulated(attackerId);
                 void RecordOrdinaryHit(int _)
                 {
                     _pairedRangedTraits.RecordOrdinaryHit(attackerId, defenderId, rollId);

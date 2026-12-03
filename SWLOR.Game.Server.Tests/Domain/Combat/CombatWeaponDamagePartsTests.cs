@@ -34,15 +34,16 @@ public class CombatWeaponDamagePartsTests
         (typeof(ICombatCreatureWeaponDamageService), typeof(CombatCreatureWeaponDamageService), [
             typeof(ICombatWeaponDamageMitigationService), typeof(ICombatWeaponDamageStatsService), typeof(IMeleeTechniqueService),
             typeof(ICombatDamageModifiersService), typeof(ICombatFeedbackService), typeof(ICombatQueuedAbilityBonusService),
-            typeof(ICombatAutoAttackEffectsService)]),
+            typeof(ICombatAutoAttackEffectsService), typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatWeaponDamageMitigationService), typeof(CombatWeaponDamageMitigationService), [
             typeof(ICombatGuardedHitService), typeof(ICombatDamageTakenEffectsService), typeof(ICombatDamageTakenService),
             typeof(ICombatAbilityBonusService), typeof(ICombatDamageReflectionService), typeof(IResistanceService),
-            typeof(ICombatRatingService), typeof(ICombatDamageModifiersService), typeof(IPowerGloveEquipmentService)]),
+            typeof(ICombatRatingService), typeof(ICombatDamageModifiersService), typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatWeaponHitEffectsService), typeof(CombatWeaponHitEffectsService), [
             typeof(IPairedRangedTraitsService), typeof(IOrdinaryAttackTraitsService), typeof(ITwinPistolMasteryService),
             typeof(ICombatPointService), typeof(ICombatResourcesService), typeof(ICombatFeedbackService),
-            typeof(ICombatCriticalHitEffectsService), typeof(ICombatRecorderService), typeof(ICombatHitEffectsService)])
+            typeof(ICombatCriticalHitEffectsService), typeof(ICombatRecorderService), typeof(ICombatHitEffectsService),
+            typeof(ICombatAttackWeaponService)])
     ];
 
     private static IEnumerable<TestCaseData> EachPart() =>
@@ -152,7 +153,7 @@ public class CombatWeaponDamagePartsTests
     {
         Private(typeof(CombatWeaponDamageStatsService)).Should().BeEquivalentTo(
             "ResolveWeaponDamageType", "GetWeaponRequiredSkillRank", "GetWeaponDeltaCapFromRequiredSkillRank");
-        Private(typeof(CombatWeaponDamageMitigationService)).Should().BeEquivalentTo("ResolveDamagePower");
+        Private(typeof(CombatWeaponDamageMitigationService)).Should().BeEmpty("the damage power moved to the attack weapon part");
         Private(typeof(CombatWeaponHitEffectsService)).Should().BeEquivalentTo("PublishDamageDealtEvent");
     }
 
@@ -180,7 +181,7 @@ public class CombatWeaponDamagePartsTests
         Calls(method).Should().Equal(
             "damageType.GetDefenseAbilityType",
             "_rating.GetStatValueNative",
-            "ResolveDamagePower",
+            "_attackWeapon.ResolveDamagePower",
             "_rating.GetDefenseNative",
             "_damageModifiers.ApplyStatusSourceDefenseModifiers",
             "_damageTaken.ApplyIncomingPhysicalToForceDefenseConversion",
@@ -227,7 +228,7 @@ public class CombatWeaponDamagePartsTests
             "_queuedAbilityBonus.ConsumeOpeningAutoAttackCriticalDamageAdjustment",
             "_damageModifiers.ApplyCriticalDamageModifier",
             "_autoAttackEffects.ApplyAutoAttackDamageModifiers",
-            "RangedWeaponAttackContext.GetRoll",
+            "_attackWeapon.GetRoll",
             "_damageModifiers.ApplyDamageDealtModifiers",
             "_meleeTechnique.ApplyOrdinaryDamageModifiers",
             "_mitigation.ApplyCreatureDamageTail");
@@ -250,7 +251,7 @@ public class CombatWeaponDamagePartsTests
             "PublishDamageDealtEvent");
         Calls(tree.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.ValueText == "CompleteShot"))
             .Should().ContainInOrder(
-                "RangedWeaponAttackContext.IsSimulated", "_pairedRangedTraits.RecordOrdinaryHit",
+                "_attackWeapon.IsSimulated", "_pairedRangedTraits.RecordOrdinaryHit",
                 "_ordinaryAttackTraits.RecordHit", "_twinPistolMastery.RecordOrdinaryHit");
         Calls(tree.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.ValueText == "PublishDamageDealtEvent"))
             .Should().ContainInOrder("_hitEffects.ApplyDamageDealtEffects", "EventsPlugin.PushEventData", "EventsPlugin.SignalEvent");

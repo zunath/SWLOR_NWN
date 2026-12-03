@@ -167,7 +167,7 @@ Feature.UsePerkFeat -> Domain/Foundation | 12
 Feature/EquipmentStatActions -> Domain/Foundation | 20
 Feature/EquipmentStatActions -> Platform/Entity | 20
 
-# Gameplay -> Platform (121 edges)
+# Gameplay -> Platform (120 edges)
 Domain/Gameplay -> Platform/Core | 1
 Domain/Gameplay -> Platform/Root | 4
 Feature.AchievementProgression -> Platform/Composition | 7
@@ -276,7 +276,6 @@ Feature.TrashCan -> Platform/Composition | 2
 Feature.TrashCan -> Platform/Core | 4
 Feature.TwinPistolCombatLifecycle -> Platform/Composition | 7
 Feature.TwinPistolCombatLifecycle -> Platform/Core | 9
-Feature.TwinPistolCombatLifecycle -> Platform/Native | 3
 Feature.TwinPistolEquipmentValidation -> Platform/Composition | 7
 Feature.TwinPistolEquipmentValidation -> Platform/Core | 8
 Feature.TwinPistolPairLifecycle -> Platform/Composition | 9
@@ -306,8 +305,7 @@ Feature/ItemDefinition -> Platform/Composition | 34
 Feature/ItemDefinition -> Platform/Core | 8
 Feature/LootTableDefinition -> Platform/Core | 1
 
-# Platform -> Foundation (2 edges)
-Platform/Native -> Domain/Foundation | 3
+# Platform -> Foundation (1 edge)
 Platform/Native -> Feature/MigrationDefinition | 1
 
 # Quests -> Foundation (5 edges)

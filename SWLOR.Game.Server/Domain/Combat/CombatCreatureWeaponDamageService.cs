@@ -20,6 +20,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatFeedbackService _feedback;
         private readonly ICombatQueuedAbilityBonusService _queuedAbilityBonus;
         private readonly ICombatAutoAttackEffectsService _autoAttackEffects;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatCreatureWeaponDamageService(
             ICombatWeaponDamageMitigationService mitigation,
@@ -28,7 +29,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatDamageModifiersService damageModifiers,
             ICombatFeedbackService feedback,
             ICombatQueuedAbilityBonusService queuedAbilityBonus,
-            ICombatAutoAttackEffectsService autoAttackEffects)
+            ICombatAutoAttackEffectsService autoAttackEffects,
+            ICombatAttackWeaponService attackWeapon)
         {
             _mitigation = mitigation;
             _stats = stats;
@@ -37,6 +39,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _feedback = feedback;
             _queuedAbilityBonus = queuedAbilityBonus;
             _autoAttackEffects = autoAttackEffects;
+            _attackWeapon = attackWeapon;
         }
 
         public int CalculateCreatureDamage(void* pTarget, CNWSCreature attacker, WeaponDamageProfile damageProfile,
@@ -89,7 +92,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 damage = _autoAttackEffects.ApplyAutoAttackDamageModifiers(attacker.m_idSelf, target.m_idSelf, damage, skillType);
             }
             var canApplyRandomFlatBonusesThisDamage = damage > 0;
-            var pairedShot = RangedWeaponAttackContext.GetRoll(attacker.m_idSelf, target.m_idSelf,
+            var pairedShot = _attackWeapon.GetRoll(attacker.m_idSelf, target.m_idSelf,
                 attacker.m_pcCombatRound.m_nCurrentAttack);
 
             damage = _damageModifiers.ApplyDamageDealtModifiers(

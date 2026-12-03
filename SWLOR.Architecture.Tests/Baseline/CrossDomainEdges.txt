@@ -402,9 +402,6 @@ Feature/ItemDefinition -> Domain/World | 3
 # Platform -> Character (1 edge)
 Platform/Root -> Domain/Character | 1
 
-# Platform -> Combat (1 edge)
-Platform/Native -> Domain/Combat | 14
-
 # Quests -> Abilities (1 edge)
 Domain/Quests -> Domain/Abilities | 2
 

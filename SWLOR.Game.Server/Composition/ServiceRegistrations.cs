@@ -254,6 +254,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatPairedRangedShotService, CombatPairedRangedShotService>();
             services.AddSingleton<ICombatPairedRangedPresentationService, CombatPairedRangedPresentationService>();
             services.AddSingleton<ICombatSwingAnimationService, CombatSwingAnimationService>();
+            services.AddSingleton<ICombatAttackWeaponService, CombatAttackWeaponService>();
             services.AddSingleton<ICombatPointService, CombatPointService>();
             services.AddSingleton<ICombatQueriesService, CombatQueriesService>();
             services.AddSingleton<ICombatRatingService, CombatRatingService>();

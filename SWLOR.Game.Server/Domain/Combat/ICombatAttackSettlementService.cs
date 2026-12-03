@@ -21,7 +21,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// <summary>Settles the final result of the roll: Embattled, the defensive effects, the stance, the queued ability or the attempt notification, and the recording.</summary>
         void SettleAttackRoll(CNWSCreature attacker, CNWSCreature defender, CNWSObject targetObject,
             CNWSCombatAttackData pAttackData, CNWSCombatRound pCombatRound, CNWSItem weapon, SkillType weaponSkillType,
-            SkillType abilitySkillType, AbilityDetail queuedAbility, RangedWeaponAttackContext.Roll shot, bool isHit,
+            SkillType abilitySkillType, AbilityDetail queuedAbility, WeaponRollShot shot, bool isHit,
             int hitRate, int autoAttackCycleCriticalRate);
     }
 }

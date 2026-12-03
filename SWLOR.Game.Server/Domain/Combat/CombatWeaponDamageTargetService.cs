@@ -22,6 +22,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatDamageReflectionService _damageReflection;
         private readonly ICombatDamageRollService _damageRoll;
         private readonly ICombatCreatureWeaponDamageService _creatureWeaponDamage;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatWeaponDamageTargetService(
             ICombatAutoAttackEffectsService autoAttackEffects,
@@ -29,7 +30,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectCombatEventService statusEffectCombatEvent,
             ICombatDamageReflectionService damageReflection,
             ICombatDamageRollService damageRoll,
-            ICombatCreatureWeaponDamageService creatureWeaponDamage)
+            ICombatCreatureWeaponDamageService creatureWeaponDamage,
+            ICombatAttackWeaponService attackWeapon)
         {
             _autoAttackEffects = autoAttackEffects;
             _stat = stat;
@@ -37,6 +39,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _damageReflection = damageReflection;
             _damageRoll = damageRoll;
             _creatureWeaponDamage = creatureWeaponDamage;
+            _attackWeapon = attackWeapon;
         }
 
         public int ProcessDamage(void* pTarget, CNWSCreature attacker,
@@ -62,7 +65,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             if (targetObject.m_nObjectType != (int)ObjectType.Creature)
             {
-                var pairedShot = RangedWeaponAttackContext.GetRoll(attacker.m_idSelf, targetObject.m_idSelf,
+                var pairedShot = _attackWeapon.GetRoll(attacker.m_idSelf, targetObject.m_idSelf,
                     attacker.m_pcCombatRound.m_nCurrentAttack);
                 damage = ApplyNonCreatureOrdinaryAttackDamage(damage,
                     pairedShot is { Ordinary: true } ? pairedShot.Bonuses.DamagePercentAdjustment : 0,

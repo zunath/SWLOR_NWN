@@ -342,7 +342,7 @@ public static class TwinPistolEquipmentEngineTests
                         AssertMatchingRequirementsAndCaps(ctx, main, spare, requiredRank, cap);
                     }
                 }
-                finally { RangedWeaponAttackContext.Clear(actor); }
+                finally { GameServices.CombatAttackWeapon.Clear(actor); }
             }
         }
         finally { GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null); }
@@ -413,7 +413,7 @@ public static class TwinPistolEquipmentEngineTests
     private static int[] SampleOrdinaryDamage(EngineTestContext ctx, uint actor, uint target, uint weapon, bool simulated)
     {
         var profile = WeaponShotProfile.Capture(actor, weapon, SkillType.TwinPistol);
-        using var selected = simulated ? RangedWeaponAttackContext.SelectProfile(actor, profile) : null;
+        using var selected = simulated ? GameServices.CombatAttackWeapon.SelectProfile(actor, profile) : null;
         var native = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(actor).AsNWSCreature();
         var defender = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(target).AsNWSObject();
         native.m_pcCombatRound.StartCombatRound(target);
@@ -425,7 +425,7 @@ public static class TwinPistolEquipmentEngineTests
             native.m_pcCombatRound.GetAttack(0).m_bRangedAttack = 1;
             native.ResolveAttackRoll(defender);
             damage[sample] = native.m_pStats.GetDamageRoll(defender, 0, 0, 0, 0, 0);
-            var roll = RangedWeaponAttackContext.GetRoll(actor, target, 0);
+            var roll = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
             ctx.Assert(roll is { Ordinary: true, Completed: true }, "The production native resolver completes an ordinary weapon roll");
             ctx.AssertEqual(weapon, roll.Weapon, "Native damage belongs to the requested hand");
             ctx.AssertEqual(damage[sample], roll.Damage, "The ordinary shot records the actual native physical damage");

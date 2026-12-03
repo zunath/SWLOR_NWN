@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// <summary>The attacker's accuracy for this roll, before the circumstance, range and combat mode modifiers.</summary>
         int GetAttackerAccuracy(CNWSCreature attacker, CNWSCreature defender, CNWSObject targetObject,
             CNWSItem weapon, AbilityDetail queuedAbility, SkillType abilitySkillType, int techniqueAccuracy,
-            RangedWeaponAttackContext.Roll shot);
+            WeaponRollShot shot);
 
         /// <summary>The circumstance bonus, the ranged distance modifier and the Power Attack penalty of this roll.</summary>
         int GetAccuracyModifiers(uint attackType, CNWSCreature attacker, CNWSCreature defender, CNWSItem weapon);

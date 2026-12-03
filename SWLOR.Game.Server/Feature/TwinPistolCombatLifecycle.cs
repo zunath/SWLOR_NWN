@@ -59,7 +59,7 @@ namespace SWLOR.Game.Server.Feature
         public static void OnDestroyed()
         {
             var actor = OBJECT_SELF;
-            RangedWeaponAttackContext.Clear(actor);
+            CombatAttackWeapon.Clear(actor);
             PairedRangedTraits.ForgetDestroyed(actor);
             TwinPistolAbility.ForgetDestroyed(actor);
             CombatOffHandCycle.ForgetDestroyed(actor);
@@ -92,7 +92,7 @@ namespace SWLOR.Game.Server.Feature
         {
             CombatOffHandCycle.Cancel(actor);
             TwinPistolAbility.Cancel(actor, cause);
-            RangedWeaponAttackContext.Clear(actor);
+            CombatAttackWeapon.Clear(actor);
             PairedRangedTraits.ClearCombatState(actor);
             TwinPistolMastery.ClearTrialState(actor);
             GameServices.CombatAttackTiming.ClearAttackSwingDebt(actor);
@@ -102,7 +102,7 @@ namespace SWLOR.Game.Server.Feature
         {
             CombatOffHandCycle.Cancel(actor);
             TwinPistolAbility.Cancel(actor);
-            RangedWeaponAttackContext.Clear(actor);
+            CombatAttackWeapon.Clear(actor);
             TwinPistolMastery.RecordTargetChange(actor, OBJECT_INVALID);
             GameServices.CombatAttackTiming.ClearAttackSwingDebt(actor);
         }

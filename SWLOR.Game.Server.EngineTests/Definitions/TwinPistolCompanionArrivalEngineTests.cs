@@ -110,7 +110,7 @@ public static class TwinPistolCompanionArrivalEngineTests
                 launchCompletedAt = Environment.TickCount64;
                 ctx.Assert(outcome != "death" || flight >= .4f,
                     "The target's actual location provides the longer death-processing flight window");
-                var shot = RangedWeaponAttackContext.GetRoll(actor, target, 0);
+                var shot = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
                 ctx.Assert(shot is { Ordinary: true, Completed: true } && shot.Damage > 0,
                     "The actual resolver captures one completed ordinary companion shot");
                 damage = shot.Damage;
@@ -237,7 +237,7 @@ public static class TwinPistolCompanionArrivalEngineTests
                 capturedMainDamage = WeaponDamage.GetEffectiveDMG(actor, main);
                 GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(true);
                 flight = Launch(ctx, actor, target, companion);
-                var shot = RangedWeaponAttackContext.GetRoll(actor, target, 0);
+                var shot = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
                 ctx.Assert(shot is { Ordinary: false, Completed: true, Damage: 0 }, "The companion reserves one replacement without ordinary damage");
                 ctx.AssertEqual(5, StatusEffect.GetStatusEffect<TwinSunsStatusEffect>(actor)?.Attempts ?? 0,
                     "Only the main miss consumes an ordinary attempt; the queued companion does not");

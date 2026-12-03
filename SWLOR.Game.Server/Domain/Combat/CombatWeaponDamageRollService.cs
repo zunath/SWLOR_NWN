@@ -32,6 +32,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatWeaponDamageTargetService _damageTarget;
         private readonly ICombatWeaponDamageStatsService _weaponDamageStats;
         private readonly ICombatWeaponHitEffectsService _weaponHitEffects;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatWeaponDamageRollService(
             IWeaponAttackEligibilityService weaponAttackEligibility,
@@ -41,7 +42,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatPointService point,
             ICombatWeaponDamageTargetService damageTarget,
             ICombatWeaponDamageStatsService weaponDamageStats,
-            ICombatWeaponHitEffectsService weaponHitEffects)
+            ICombatWeaponHitEffectsService weaponHitEffects,
+            ICombatAttackWeaponService attackWeapon)
         {
             _weaponAttackEligibility = weaponAttackEligibility;
             _skill = skill;
@@ -51,6 +53,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _damageTarget = damageTarget;
             _weaponDamageStats = weaponDamageStats;
             _weaponHitEffects = weaponHitEffects;
+            _attackWeapon = attackWeapon;
         }
 
         public int ResolveWeaponDamage(void* thisPtr, void* pTarget, int bOffHand,
@@ -84,8 +87,8 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var pAttackData = pCombatRound.GetAttack(pCombatRound.m_nCurrentAttack);
                 // GetDamageRoll receives a boolean; GetCurrentAttackWeapon expects a weapon
                 // attack type (2 = off-hand, 0 = infer the current attack, including natural weapons).
-                var weapon = WeaponAttackCycle.GetAttackWeapon(attacker, bOffHand != 0 ? 2 : 0);
-                weapon = RangedWeaponAttackContext.GetWeapon(attacker.m_idSelf, weapon);
+                var weapon = _attackWeapon.GetAttackWeapon(attacker, bOffHand != 0 ? 2 : 0);
+                weapon = _attackWeapon.GetWeapon(attacker.m_idSelf, weapon);
 
                 var attackType = attacker.GetRangeWeaponEquipped() == 1 ? (uint)AttackType.Ranged : (uint)AttackType.Melee;
 
@@ -111,7 +114,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 // damage profile tied to that roll's current weapon so an elemental weapon cannot
                 // re-type or absorb the other hand's DMG.
                 var damageProfile = _weaponDamageStats.ExtractWeaponDamageProfile(weapon);
-                var explicitProfile = RangedWeaponAttackContext.GetProfile(attacker.m_idSelf);
+                var explicitProfile = _attackWeapon.GetProfile(attacker.m_idSelf);
                 if (explicitProfile != null)
                 {
                     damageProfile = new WeaponDamageProfile(explicitProfile.DamageType, explicitProfile.Damage);
@@ -158,9 +161,9 @@ namespace SWLOR.Game.Server.Domain.Combat
                 // Guard must only fire when the attack roll actually landed against a target that
                 // can take damage.
                 var isLandedAttack = IsLandedAttackOnDamageableTarget(pAttackData, defender);
-                var shot = RangedWeaponAttackContext.GetRoll(attacker.m_idSelf, defender.m_idSelf, pCombatRound.m_nCurrentAttack);
+                var shot = _attackWeapon.GetRoll(attacker.m_idSelf, defender.m_idSelf, pCombatRound.m_nCurrentAttack);
                 if (shot is { Completed: false } && weaponSkillType == SkillType.TwinPistol && isLandedAttack &&
-                    !RangedWeaponAttackContext.IsSimulated(attacker.m_idSelf))
+                    !_attackWeapon.IsSimulated(attacker.m_idSelf))
                     _point.CaptureNativeWeaponAttackPoint(attacker.m_idSelf, defender.m_idSelf,
                         weapon.m_idSelf, weaponSkillType, shot.Id,
                         GetItemInSlot(InventorySlot.Bullets, attacker.m_idSelf), awardPoint: shot.Ordinary);

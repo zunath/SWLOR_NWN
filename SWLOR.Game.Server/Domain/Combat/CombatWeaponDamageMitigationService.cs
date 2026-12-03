@@ -25,7 +25,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IResistanceService _resistance;
         private readonly ICombatRatingService _rating;
         private readonly ICombatDamageModifiersService _damageModifiers;
-        private readonly IPowerGloveEquipmentService _powerGloveEquipment;
+        private readonly ICombatAttackWeaponService _attackWeapon;
 
         public CombatWeaponDamageMitigationService(
             ICombatGuardedHitService guardedHit,
@@ -36,7 +36,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             IResistanceService resistance,
             ICombatRatingService rating,
             ICombatDamageModifiersService damageModifiers,
-            IPowerGloveEquipmentService powerGloveEquipment)
+            ICombatAttackWeaponService attackWeapon)
         {
             _guardedHit = guardedHit;
             _damageTakenEffects = damageTakenEffects;
@@ -46,7 +46,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _resistance = resistance;
             _rating = rating;
             _damageModifiers = damageModifiers;
-            _powerGloveEquipment = powerGloveEquipment;
+            _attackWeapon = attackWeapon;
         }
 
         // Only managed IDs and launch values enter the delayed closure. Native wrappers are
@@ -123,7 +123,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         {
             var defenderAbility = damageType.GetDefenseAbilityType();
             var defenderStat = _rating.GetStatValueNative(target, defenderAbility);
-            var damagePower = ResolveDamagePower(attacker, target, bOffHand);
+            var damagePower = _attackWeapon.ResolveDamagePower(attacker, target, bOffHand);
             var defense = _rating.GetDefenseNative(target, damageType, defenderAbility);
             defense = _damageModifiers.ApplyStatusSourceDefenseModifiers(attacker.m_idSelf, target.m_idSelf, defense);
             defense = _damageTaken.ApplyIncomingPhysicalToForceDefenseConversion(
@@ -179,35 +179,6 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             return ApplyCreatureDamageTaken(attacker, target, damage, damageType, damageFlags, damagePower,
                 attackType, isLandedAttack, targetStatusDamageAdjustment, guardedHitBonuses.EnmityBonus);
-        }
-
-        private byte ResolveDamagePower(CNWSCreature attacker, CNWSObject target, int offHand)
-        {
-            var attack = attacker.m_pcCombatRound.GetAttack(attacker.m_pcCombatRound.m_nCurrentAttack);
-            var attackTypeBeforePower = attack.m_nWeaponAttackType;
-            if (offHand != 0 && _powerGloveEquipment.IsActivePair(attacker.m_idSelf))
-            {
-                // The cosmetic left glove carries no enhancement; penetrate with the owned glove's main-hand scope.
-                try
-                {
-                    attack.m_nWeaponAttackType = 1;
-                    return attacker.CalculateDamagePower(target, 0);
-                }
-                finally { attack.m_nWeaponAttackType = attackTypeBeforePower; }
-            }
-
-            if (!RangedWeaponAttackContext.IsSimulated(attacker.m_idSelf))
-                return attacker.CalculateDamagePower(target, offHand);
-
-            try
-            {
-                // GetWeaponPower prefers the attack-data hand over its boolean argument.
-                // Select the companion's native effect scope only for penetration; the
-                // borrowed roll remains a ranged launcher everywhere else.
-                attack.m_nWeaponAttackType = 2;
-                return attacker.CalculateDamagePower(target, 1);
-            }
-            finally { attack.m_nWeaponAttackType = attackTypeBeforePower; }
         }
     }
 }

@@ -16,6 +16,6 @@ namespace SWLOR.Game.Server.Domain.Combat
         void ResolveCreatureTargetRoll(void* pTarget, CNWSCreature attacker, CNWSObject targetObject,
             CNWSCreatureStats attackerStats, CNWSCombatRound pCombatRound, CNWSCombatAttackData pAttackData,
             CNWSItem weapon, SkillType weaponSkillType, SkillType abilitySkillType, AbilityDetail queuedAbility,
-            int techniqueAccuracy, RangedWeaponAttackContext.Roll shot);
+            int techniqueAccuracy, WeaponRollShot shot);
     }
 }

@@ -49,7 +49,7 @@ damage profile when applying the ability.
 
 `ResolveAttack(target, count, animationTime)` can resolve both hands in one call. NWN
 chooses off-hand rolls once `CurrentAttack` reaches `OnHandAttacks + AdditionalAttacks +
-BonusEffectAttacks`. `WeaponAttackCycle` sets these boundaries before resolving the batch.
+BonusEffectAttacks`. `CombatOffHandCycleService` sets these boundaries before resolving the batch.
 Commanded dual-wield cycles call `ResolveAttack` separately for each hand, keeping that
 same prepared budget and starting the shared delay timer only once. Haste rolls remain
 grouped by hand. Limited timing effects granted during the cycle are released after the
@@ -70,7 +70,7 @@ Authored NPCs retain their explicit item ratings unless given a Single Weapon st
 Power Gloves dual-wield like two katars. The owned glove is the off-hand attack weapon, so the pair
 uses two gloves' paired delay, Dual Wield applies, and Single Weapon and Doublehand do not. Unarmed ability impacts add the owned glove's DMG twice (`WeaponDamage.GetAbilityDMG`), one per
 glove, because the pair's per-hand budget no longer carries the Single Weapon bonus; auto-attacks roll one glove per hand. The engine's
-off-hand item is the stat-less cosmetic glove: `WeaponAttackCycle.GetAttackWeapon` resolves that hand's
+off-hand item is the stat-less cosmetic glove: `CombatAttackWeaponService.GetAttackWeapon` resolves that hand's
 attack, damage, damage power and skill from the owned glove, and the off-hand callback delivers the owned
 glove's on-hit consumers (combat points, Leadership, loot finders, queued abilities) for each landed roll,
 because the engine fires on-hit properties from the cosmetic item.

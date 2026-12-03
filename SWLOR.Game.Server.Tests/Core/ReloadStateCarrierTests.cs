@@ -42,7 +42,7 @@ public class ReloadStateCarrierTests
         {
             nameof(StatusEffectService), nameof(PartyRosterService), nameof(AbilityAuraService), "CombatActivityService", "CombatPointService",
             "EnmityService", nameof(PlayerNameOverrideService), "PvpCombatService", "TemporaryStatModifierService", nameof(ShuttleStateService),
-            nameof(MimicryWitnessService),
+            nameof(MimicryWitnessService), nameof(CombatAttackWeaponService),
         });
     }
 
@@ -537,34 +537,38 @@ public class ReloadStateCarrierTests
     [Test]
     public void TheRangedRollIdsGoOnFromTheOldBuildSoTheCarriedHasteHistoryAcceptsNewHits()
     {
-        var type = typeof(SWLOR.Game.Server.Native.RangedWeaponAttackContext);
-        var counter = type.GetField("_nextRoll", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var type = typeof(CombatAttackWeaponService);
+        var counter = type.GetField("_nextRoll", BindingFlags.NonPublic | BindingFlags.Instance)!;
         var fields = ReloadStateCarrier.CarriedClasses(Game).Single(entry => entry.Type == type).Fields;
         fields.Should().ContainSingle().Which.Should().BeSameAs(counter);
-        var saved = counter.GetValue(null);
-        try
-        {
-            // The old build recorded hit 5 in a haste history it carries.
-            var configuration = new SWLOR.Game.Server.Domain.Combat.OrdinaryAttackHasteConfiguration(10, 3, 0, 30);
-            var haste = new SWLOR.Game.Server.Domain.Combat.OrdinaryAttackHasteState();
-            counter.SetValue(null, 4L);
-            var oldHit = new SWLOR.Game.Server.Native.RangedWeaponAttackContext.Roll();
-            haste.RecordHit(ReloadCarrySamples.SampleTime, configuration, 77u, oldHit.Id).Should().BeTrue();
-            var text = Carrier().Write(fields, null);
 
-            // The new build's counter starts again at 0 until the carry puts it back.
-            counter.SetValue(null, 0L);
-            Carrier().Read(fields, null, text);
-            var newHit = new SWLOR.Game.Server.Native.RangedWeaponAttackContext.Roll();
+        // The old build's service recorded hit 5 in a haste history it carries.
+        var configuration = new OrdinaryAttackHasteConfiguration(10, 3, 0, 30);
+        var haste = new OrdinaryAttackHasteState();
+        var oldService = new CombatAttackWeaponService(null);
+        counter.SetValue(oldService, 4L);
+        var oldHit = oldService.BeginRoll(1, 11, 100, 0);
+        oldHit.Id.Should().Be(5);
+        haste.RecordHit(ReloadCarrySamples.SampleTime, configuration, 77u, oldHit.Id).Should().BeTrue();
+        var text = Carrier().Write(fields, oldService);
 
-            newHit.Id.Should().BeGreaterThan(oldHit.Id);
-            haste.RecordHit(ReloadCarrySamples.SampleTime.AddSeconds(1), configuration, 77u, newHit.Id).Should().BeTrue(
-                "a new hit's id never repeats one the carried history holds");
-        }
-        finally
-        {
-            counter.SetValue(null, saved);
-        }
+        // The new build's service starts again at 0 until the carry puts the counter back.
+        var newService = new CombatAttackWeaponService(null);
+        Carrier().Read(fields, newService, text);
+        var newHit = newService.BeginRoll(1, 11, 100, 0);
+
+        newHit.Id.Should().BeGreaterThan(oldHit.Id);
+        haste.RecordHit(ReloadCarrySamples.SampleTime.AddSeconds(1), configuration, 77u, newHit.Id).Should().BeTrue(
+            "a new hit's id never repeats one the carried history holds");
+    }
+
+    [Test]
+    public void TheRollCounterNamesTheOldBuildsClassAndField()
+    {
+        var counter = typeof(CombatAttackWeaponService).GetField("_nextRoll", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        counter.GetCustomAttributes<ReloadCarriedFromAttribute>(false).Should().ContainSingle()
+            .Which.Should().Match<ReloadCarriedFromAttribute>(from =>
+                from.FormerOwner == "SWLOR.Game.Server.Native.RangedWeaponAttackContext" && from.FormerField == "_nextRoll");
     }
 
     [Test]

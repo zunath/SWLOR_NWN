@@ -25,7 +25,7 @@ Domain/Administration -> Platform/Entity | 22
 Domain/Administration -> Platform/Core | 14
 
 # Character -> Foundation (8 edges)
-Domain/Character -> Domain/Foundation | 602
+Domain/Character -> Domain/Foundation | 603
 Domain/Character -> Platform/Entity | 191
 Domain/Character -> Platform/Enumeration | 13
 Feature/AppearanceDefinition -> Domain/Foundation | 2
@@ -35,7 +35,7 @@ Feature/StatusEffectDefinition -> Domain/Foundation | 128
 Feature/StatusEffectDefinition -> Platform/Entity | 3
 
 # Character -> Platform (9 edges)
-Domain/Character -> Platform/Composition | 37
+Domain/Character -> Platform/Composition | 36
 Domain/Character -> Platform/Core | 107
 Domain/Character -> Platform/Extension | 6
 Domain/Character -> Platform/Native | 2
@@ -50,7 +50,7 @@ Domain/Combat -> Domain/Foundation | 887
 Domain/Combat -> Platform/Entity | 36
 
 # Combat -> Platform (5 edges)
-Domain/Combat -> Platform/Composition | 31
+Domain/Combat -> Platform/Composition | 30
 Domain/Combat -> Platform/Core | 268
 Domain/Combat -> Platform/Extension | 3
 Domain/Combat -> Platform/Native | 41
@@ -99,7 +99,7 @@ Domain/Economy -> Platform/Core | 16
 Domain/Economy -> Platform/Extension | 8
 
 # Foundation -> Platform (12 edges)
-Domain/Foundation -> Platform/Composition | 9
+Domain/Foundation -> Platform/Composition | 7
 Domain/Foundation -> Platform/Core | 71
 Domain/Foundation -> Platform/Extension | 8
 Domain/Foundation -> Platform/Native | 1

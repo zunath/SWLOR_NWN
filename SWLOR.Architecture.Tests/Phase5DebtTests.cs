@@ -33,8 +33,7 @@ public class Phase5DebtTests
         DebtMeasures.LogicToContentFile,
         DebtMeasures.DomainCyclesFile,
         DebtMeasures.StaticStateFile,
-        DebtMeasures.UpwardEdgesFile,
-        DebtMeasures.SinkWorkFile
+        DebtMeasures.UpwardEdgesFile
     ];
 
     [Test]

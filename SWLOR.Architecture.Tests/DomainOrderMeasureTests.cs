@@ -271,15 +271,12 @@ public class DomainOrderMeasureTests
                             public int Shifted(int a, int b) => Handle(b, a + 1);
                             private int Handle(int a, int b) => a;
                         }
-
-                        public static class NativeSinkFactory { public static object Create() => new ForwardingSink(null!); }
                     }
                     """
             }
         });
 
         var sinks = SinkWorkScanner.Scan(snapshot);
-        var measure = DebtMeasures.SinkWork(sinks);
 
         sinks.Select(sink => (sink.Type, sink.Lines, sink.ForwardingMembers)).Should().BeEquivalentTo(new[]
         {
@@ -287,12 +284,73 @@ public class DomainOrderMeasureTests
             ("SWLOR.Game.Server.NativeSinks.IHandler", 0, 1),
             ("SWLOR.Game.Server.NativeSinks.Rules", 1, 0),
             ("SWLOR.Game.Server.NativeSinks.WorkingSink", 8, 0)
-        }, "the factory is not measured, and an interface member has no body to do work in");
-        measure.Entries.Should().BeEquivalentTo(new[]
+        }, "an interface member has no body to do work in");
+        sinks.Where(sink => sink.Lines > 0).Select(sink => (sink.Type, string.Join(", ", sink.WorkingMembers))).Should().BeEquivalentTo(new[]
         {
-            new DebtEntry("SWLOR.Game.Server.NativeSinks.Rules", 1, "Resolve"),
-            new DebtEntry("SWLOR.Game.Server.NativeSinks.WorkingSink", 8, "_state, Run, Shifted, Handle")
+            ("SWLOR.Game.Server.NativeSinks.Rules", "Resolve"),
+            ("SWLOR.Game.Server.NativeSinks.WorkingSink", "_state, Run, Shifted, Handle")
         });
+    }
+
+    [Test]
+    public void A_forward_passes_its_parameters_in_order_to_the_game_code_through_a_field_a_primary_constructor_parameter_or_a_type()
+    {
+        var snapshot = SourceSnapshot.FromText(new Dictionary<string, IReadOnlyDictionary<string, string>>
+        {
+            [Server] = new Dictionary<string, string>
+            {
+                ["SWLOR.Game.Server/NativeSinks/Targets.cs"] = """
+                    namespace SWLOR.Game.Server.Native
+                    {
+                        public interface IHandler { int Handle(int a, int b); IHandler Next { get; } Handler Callback { get; } }
+                        public static class Rules { public static int Resolve(int a, int b) => a + b; }
+                        public delegate int Handler(int a, int b);
+                        public static class Callbacks { public static Handler Handle; }
+                    }
+
+                    namespace SWLOR.Game.Server.NativeSinks
+                    {
+                        using SWLOR.Game.Server.Native;
+
+                        public sealed class TargetSink
+                        {
+                            private readonly IHandler _handler;
+                            private readonly System.Text.StringBuilder _text;
+                            private static IHandler _shared;
+                            public TargetSink(IHandler handler, System.Text.StringBuilder text) { _handler = handler; _text = text; }
+                            public int Field(int a, int b) => _handler.Handle(a, b);
+                            public int Static(int a, int b) => Rules.Resolve(a, b);
+                            public int Qualified(int a, int b) { return SWLOR.Game.Server.Native.Rules.Resolve(a, b); }
+                            public int Swapped(int a, int b) => _handler.Handle(b, a);
+                            public int Repeated(int a, int b) => _handler.Handle(a, a);
+                            public int Dropped(int a, int b, int c) => _handler.Handle(a, b);
+                            public void Framework(int a) => System.Console.WriteLine(a);
+                            public System.Text.StringBuilder Library(string a) => _text.Append(a);
+                            public int ThroughProperty(int a, int b) => _handler.Next.Handle(a, b);
+                            public int ThroughStatic(int a, int b) => _shared.Handle(a, b);
+                            public int StaticDelegate(int a, int b) => Callbacks.Handle(a, b);
+                            public int DelegateProperty(int a, int b) => _handler.Callback(a, b);
+                        }
+
+                        public sealed class CapturingSink(IHandler handler)
+                        {
+                            public int Run(int a, int b) => handler.Handle(a, b);
+                        }
+                    }
+                    """
+            }
+        });
+
+        var sinks = SinkWorkScanner.Scan(snapshot).ToDictionary(sink => sink.Type[(sink.Type.LastIndexOf('.') + 1)..]);
+
+        sinks.ToDictionary(pair => pair.Key, pair => (pair.Value.Lines, string.Join(", ", pair.Value.WorkingMembers), pair.Value.ForwardingMembers))
+            .Should().BeEquivalentTo(new Dictionary<string, (int, string, int)>
+            {
+                ["TargetSink"] = (10, "_shared, Swapped, Repeated, Dropped, Framework, Library, ThroughProperty, ThroughStatic, StaticDelegate, DelegateProperty", 6),
+                ["CapturingSink"] = (0, "", 2)
+            }, "a forward passes the method's parameters once and in their order, and reaches the game's own code through a readonly " +
+               "field, a primary constructor parameter or a type's name; the framework (Console, StringBuilder), a property, a static " +
+               "field and a delegate the game declares (held statically or by a property) are work");
     }
 
     [Test]

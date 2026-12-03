@@ -1,3 +1,4 @@
+using SWLOR.Architecture.Tests.Debt;
 using SWLOR.Architecture.Tests.Scanning;
 
 namespace SWLOR.Architecture.Tests.Rules;
@@ -13,6 +14,8 @@ namespace SWLOR.Architecture.Tests.Rules;
 /// call), and calls both;</item>
 /// <item>the game assembly holds no hook entry point (only the native entry's NWNX callbacks of <c>Core</c>);</item>
 /// <item>a type that implements a sink interface lives in the sink namespace (<c>NativeSinks</c> of the server);</item>
+/// <item>a member of a sink only forwards (D15 of the native hooks guide): <see cref="SinkWorkScanner"/> says what counts as
+/// work, and every line of work is reported;</item>
 /// <item>the contracts and the hooks assemblies reference nothing of the game: only the framework and what they are
 /// allowed.</item>
 /// </list>
@@ -70,6 +73,18 @@ internal static class NativeHookRules
         return facts.Implementers
             .Where(implementer => implementer.Type.Namespace != sinkHome)
             .Select(implementer => $"{implementer.Type} implements {implementer.Interface} but is not in {sinkHome}: sinks live in the NativeSinks folder.")
+            .OrderBy(message => message, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <param name="sinks">What every type of the sink namespace does besides forwarding (<see cref="SinkWorkScanner.Scan"/>).</param>
+    public static IReadOnlyList<string> SinkWorkViolations(IEnumerable<SinkWork> sinks)
+    {
+        return sinks
+            .Where(sink => sink.Lines > 0)
+            .Select(sink => $"{sink.Type} does work in {sink.WorkingMembers.Count} member(s), {sink.Lines} line(s): {string.Join(", ", sink.WorkingMembers)} " +
+                            $"({string.Join(", ", sink.Files.Select(Path.GetFileName))}). A sink only forwards its hook to the Combat part " +
+                            "or the Native install class that owns the body.")
             .OrderBy(message => message, StringComparer.Ordinal)
             .ToList();
     }

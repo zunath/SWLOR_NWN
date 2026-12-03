@@ -45,6 +45,8 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ILootService _loot;
         private readonly ITwinPistolEquipmentService _twinPistolEquipment;
         private readonly ICombatPairedRangedShotService _pairedRangedShot;
+        private readonly ICombatSwingAnimationService _swingAnimation;
+        private readonly ICombatPairedRangedPresentationService _pairedRangedPresentation;
 
         public CombatOffHandCycleService(
             IStatusEffectCombatEventService statusEffectCombatEvent,
@@ -54,7 +56,9 @@ namespace SWLOR.Game.Server.Domain.Combat
             ILeadershipWeaponHitRecording abilityAura,
             ILootService loot,
             ITwinPistolEquipmentService twinPistolEquipment,
-            ICombatPairedRangedShotService pairedRangedShot)
+            ICombatPairedRangedShotService pairedRangedShot,
+            ICombatSwingAnimationService swingAnimation,
+            ICombatPairedRangedPresentationService pairedRangedPresentation)
         {
             _statusEffectCombatEvent = statusEffectCombatEvent;
             _powerGloveEquipment = powerGloveEquipment;
@@ -64,6 +68,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             _loot = loot;
             _twinPistolEquipment = twinPistolEquipment;
             _pairedRangedShot = pairedRangedShot;
+            _swingAnimation = swingAnimation;
+            _pairedRangedPresentation = pairedRangedPresentation;
         }
 
         /// <summary>Starts both hands on one time gate, resolving each when its swing begins.</summary>
@@ -73,12 +79,12 @@ namespace SWLOR.Game.Server.Domain.Combat
             CancelPendingHand(attacker);
             var round = creature.m_pcCombatRound;
             var firstAttack = round.m_nCurrentAttack;
-            var duration = WeaponAttackAnimation.CalculateSwingDuration(cycleDuration, 2);
+            var duration = CombatSwingAnimationService.CalculateSwingDuration(cycleDuration, 2);
             _statusEffectCombatEvent.BeginNativeAttackSwing(attacker);
             try
             {
                 creature.ResolveAttack(target, (attacks + 1) / 2, duration);
-                WeaponAttackAnimation.Capture(creature, firstAttack, cycleDuration, pendingOffHand: true);
+                _swingAnimation.Capture(creature, firstAttack, cycleDuration, pendingOffHand: true);
                 var pending = new PendingHand(target,
                     GetItemInSlot(InventorySlot.RightHand, attacker),
                     EquipmentPredicates.GetOffhandAttackWeapon(attacker),
@@ -93,7 +99,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             catch
             {
                 _pendingHands.Remove(attacker);
-                WeaponAttackAnimation.Cancel(attacker);
+                _swingAnimation.Cancel(attacker);
                 _statusEffectCombatEvent.EndNativeAttackSwing(attacker);
                 throw;
             }
@@ -102,7 +108,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         public void CancelPendingHand(uint attacker)
         {
             if (!_pendingHands.Remove(attacker)) return;
-            WeaponAttackAnimation.Cancel(attacker);
+            _swingAnimation.Cancel(attacker);
             _statusEffectCombatEvent.EndNativeAttackSwing(attacker);
         }
 
@@ -115,7 +121,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var target = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(pending.Target)?.AsNWSObject();
                 if (!CanCompleteOffHand(creature, target, pending))
                 {
-                    WeaponAttackAnimation.Cancel(attacker);
+                    _swingAnimation.Cancel(attacker);
                     return;
                 }
 
@@ -124,12 +130,12 @@ namespace SWLOR.Game.Server.Domain.Combat
                 round.SetRoundPaused(1, attacker);
                 round.SetPauseTimer(pending.Duration);
                 creature.ResolveAttack(pending.Target, pending.Count, pending.Duration);
-                WeaponAttackAnimation.CompleteOffHand(creature, pending.AttackIndex);
+                _swingAnimation.CompleteOffHand(creature, pending.AttackIndex);
                 DeliverPowerGloveOffHandHits(creature, pending);
             }
             catch
             {
-                WeaponAttackAnimation.Cancel(attacker);
+                _swingAnimation.Cancel(attacker);
                 throw;
             }
             finally
@@ -160,7 +166,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
         }
 
-        private static bool CanCompleteOffHand(CNWSCreature creature, CNWSObject target, PendingHand pending)
+        private bool CanCompleteOffHand(CNWSCreature creature, CNWSObject target, PendingHand pending)
         {
             if (creature == null || target == null || creature.GetDead() != 0 ||
                 creature.GetIsPCDying() != 0 || target.GetDead() != 0 ||
@@ -168,7 +174,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 (creature.m_nAIState & 0x84) != 0x84 ||
                 creature.m_pcCombatRound?.m_nCurrentAttack != pending.AttackIndex ||
                 !WeaponAttackAnimation.HasQueuedAttack(creature, pending.Target) ||
-                !WeaponAttackAnimation.IsPlaying(creature) ||
+                !_swingAnimation.IsPlaying(creature) ||
                 GetItemInSlot(InventorySlot.RightHand, creature.m_idSelf) != pending.MainWeapon ||
                 EquipmentPredicates.GetOffhandAttackWeapon(creature.m_idSelf) != pending.OffWeapon)
                 return false;
@@ -249,7 +255,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     return;
                 }
                 // The companion fires later in this swing, so its source moves while clients have time to see it.
-                PairedRangedPresentation.Park(actor);
+                _pairedRangedPresentation.Park(actor);
                 AssignCommand(GetModule(), () => DelayCommand(CompanionDelaySeconds(duration), () => Finish(actor, pending)));
             }
             catch

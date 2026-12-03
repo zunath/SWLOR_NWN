@@ -64,7 +64,7 @@ namespace SWLOR.Game.Server.Feature
             TwinPistolAbility.ForgetDestroyed(actor);
             CombatOffHandCycle.ForgetDestroyed(actor);
             // The presentation anchors are separate objects; destroy them with their owner.
-            PairedRangedPresentation.Release(actor);
+            CombatPairedRangedPresentation.Release(actor);
         }
 
         [PlayerSession(PlayerReload.LogoutOnly,

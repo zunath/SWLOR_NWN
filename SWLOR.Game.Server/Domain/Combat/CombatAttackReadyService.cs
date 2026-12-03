@@ -22,6 +22,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ISkillService _skill;
         private readonly ICombatAttackSwingService _swing;
         private readonly ICombatAttackRoundService _round;
+        private readonly ICombatSwingAnimationService _swingAnimation;
 
         public CombatAttackReadyService(
             ICombatAttackMovementService movement,
@@ -30,7 +31,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IOrdinaryAttackTraitsService ordinaryAttackTraits,
             ISkillService skill,
             ICombatAttackSwingService swing,
-            ICombatAttackRoundService round)
+            ICombatAttackRoundService round,
+            ICombatSwingAnimationService swingAnimation)
         {
             _movement = movement;
             _twinPistolEquipment = twinPistolEquipment;
@@ -39,6 +41,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _skill = skill;
             _swing = swing;
             _round = round;
+            _swingAnimation = swingAnimation;
         }
 
         public int ResolveReadyAttack(CNWSCreature pCreature, CNWSObjectActionNode pNode, uint oidAttackTarget,
@@ -128,7 +131,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     // WeaponAttackAnimation, including cycles at the animation floor.
                     if (pCreature.m_pcCombatRound.m_bRoundPaused == 0 &&
                         pCreature.m_nAnimation == NWANIMBASE_ANIM_ATTACK &&
-                        !WeaponAttackAnimation.IsPlaying(pCreature))
+                        !_swingAnimation.IsPlaying(pCreature))
                     {
                         pCreature.SetAnimation(NWANIMBASE_ANIM_READY);
                     }

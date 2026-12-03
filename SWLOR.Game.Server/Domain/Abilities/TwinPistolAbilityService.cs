@@ -34,6 +34,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly ICombatQueriesService _queries;
         private readonly ICombatResourcesService _resources;
         private readonly ICombatOffHandCycleService _offHandCycle;
+        private readonly ICombatPairedRangedPresentationService _pairedRangedPresentation;
 
         public TwinPistolAbilityService(
             IPairedRangedTraitsService traits,
@@ -44,7 +45,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
             ICombatResourcesService resources,
             IAbilityImpactState impactState,
             IAbilityImpactLifecycleService lifecycle,
-            ICombatOffHandCycleService offHandCycle)
+            ICombatOffHandCycleService offHandCycle,
+            ICombatPairedRangedPresentationService pairedRangedPresentation)
         {
             _traits = traits;
             _mastery = mastery;
@@ -55,6 +57,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _impactState = impactState;
             _lifecycle = lifecycle;
             _offHandCycle = offHandCycle;
+            _pairedRangedPresentation = pairedRangedPresentation;
         }
 
         public bool HasActiveActivation(uint actor) =>
@@ -324,7 +327,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
 
         /// <summary>The native paired ranged presentation.</summary>
         protected virtual void OnAbilityWeaponLaunch(uint actor, uint target, uint weapon, bool hit) =>
-            PairedRangedPresentation.OnAbilityWeaponLaunch(actor, target, weapon, hit);
+            _pairedRangedPresentation.OnAbilityWeaponLaunch(actor, target, weapon, hit);
 
         /// <summary>The unconverted animation equipment rules.</summary>
         protected virtual bool IsAnimationEquipmentCompatible(AnimationEquipmentRequirement requirement, uint actor) =>

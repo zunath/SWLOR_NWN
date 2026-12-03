@@ -189,6 +189,12 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The companion pistol's shot of a paired ranged swing, a part of combat. The engine tests call it by reflection; it goes with the other hook part properties when they take it through their constructors.</summary>
         public static ICombatPairedRangedShotService CombatPairedRangedShot => FacadeAccessor.Resolve<ICombatPairedRangedShotService>();
 
+        /// <summary>The muzzle anchors and bolts of Twin Pistols, a part of combat. Content calls it statically; it goes with the other hook part properties when content takes it through its constructors.</summary>
+        public static ICombatPairedRangedPresentationService CombatPairedRangedPresentation => FacadeAccessor.Resolve<ICombatPairedRangedPresentationService>();
+
+        /// <summary>The playbacks of timed melee swings and the update hooks that show them, a part of combat. The engine tests call it; it goes with the other hook part properties when they take it through their constructors.</summary>
+        public static ICombatSwingAnimationService CombatSwingAnimation => FacadeAccessor.Resolve<ICombatSwingAnimationService>();
+
         /// <summary>The combat points players earn against NPCs (the facade <c>Service.CombatPoint</c> until it was removed).</summary>
         public static ICombatPointService CombatPoint => FacadeAccessor.Resolve<ICombatPointService>();
 

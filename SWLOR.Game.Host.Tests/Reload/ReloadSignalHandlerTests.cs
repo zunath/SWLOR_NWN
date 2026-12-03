@@ -226,6 +226,57 @@ public class ReloadSignalHandlerTests
     }
 
     [Test]
+    public async Task A_signal_another_process_holds_open_is_read_again_until_it_is_released()
+    {
+        var id = Publish();
+        await Signal(id);
+        var handler = HandlerWithRetryDelay(TimeSpan.FromMilliseconds(200),
+            _ => new ReloadAttempt(Report(ReloadOutcome.Applied, "activated", 2), TimeSpan.Zero, 1));
+
+        // Four reads 200 ms apart: the hold ends between the second and the third.
+        using (var hold = new FileStream(_layout.SignalPath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var handling = handler.HandleAsync(CancellationToken.None);
+            await Task.Delay(250);
+            hold.Dispose();
+            await handling;
+        }
+
+        _reloaded.Should().Equal(_layout.CandidateAssembly(id));
+        _log.Should().NotContain(line => line.StartsWith("reload-signal-invalid", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public async Task A_signal_held_open_through_every_read_is_logged_once_and_a_later_change_is_handled()
+    {
+        var id = Publish();
+        await Signal(id);
+        var handler = HandlerWithRetryDelay(TimeSpan.FromMilliseconds(10),
+            _ => new ReloadAttempt(Report(ReloadOutcome.Applied, "activated", 2), TimeSpan.Zero, 1));
+
+        using (new FileStream(_layout.SignalPath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var handle = async () => await handler.HandleAsync(CancellationToken.None);
+
+            await handle.Should().NotThrowAsync("the watcher would retry a throwing handler every poll until the file changes");
+        }
+
+        _reloaded.Should().BeEmpty();
+        _log.Should().ContainSingle().Which.Should().StartWith("reload-signal-invalid " + _layout.SignalPath);
+
+        await handler.HandleAsync(CancellationToken.None);
+
+        _reloaded.Should().Equal(_layout.CandidateAssembly(id));
+    }
+
+    private ReloadSignalHandler HandlerWithRetryDelay(TimeSpan delay, Func<string, ReloadAttempt> reload) =>
+        new(_layout, (candidate, _) =>
+        {
+            _reloaded.Add(candidate);
+            return Task.FromResult(reload(candidate));
+        }, (category, message) => _log.Enqueue($"{category} {message}"), () => Now, delay);
+
+    [Test]
     public async Task A_receipt_that_cannot_be_written_is_logged_and_the_attempt_goes_on()
     {
         var id = Publish();

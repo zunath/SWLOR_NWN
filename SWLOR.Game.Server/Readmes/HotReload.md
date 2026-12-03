@@ -52,6 +52,8 @@ What the server does: the candidate loads into a new collectible context and val
 
 A candidate id is tried once, also after a restart. Other log lines: `SWLOR_HOST reload-pause frame=<n> heldMs=<ms>`, `Generation <n> activated by a reload in <ms> ms`, `SWLOR_HOST restart-required ...`. With reload on, the build also logs `SWLOR_RELOAD_DIGEST` lines (counts and hashes per service) that the check below compares.
 
+**Reload signal read retries a sharing violation.** The handler reads `signal.json` up to four times, 50 ms apart, when it does not parse or another process still holds it open (a move finishing, an indexer, a virus scanner); after the last read it logs `reload-signal-invalid` once and returns, and the watcher's next change calls it again. A missing file or a permission error is not retried.
+
 ## What a reload keeps and loses
 
 **Kept:** the NWN process; every engine object and effect (HP, position, inventory, locals, journal, the native effects of status effects); Redis; NWNX event bindings; engine settings (feats, feedback, TLK overrides); installed hooks; the Redis connection; online players, connected and in place.

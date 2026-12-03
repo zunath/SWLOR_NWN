@@ -13,17 +13,22 @@ namespace SWLOR.Game.Host.Reload;
 /// </summary>
 public sealed class ReloadSignalHandler
 {
-    /// <summary>How many times a signal that does not parse is read before it is taken as not a request.</summary>
+    /// <summary>How many times a signal that does not parse, or that another process holds open, is read before it is taken as not a request.</summary>
     private const int SignalReadAttempts = 4;
 
-    /// <summary>The wait between those reads, for a writer that is still writing the file.</summary>
-    private static readonly TimeSpan SignalReadRetryDelay = TimeSpan.FromMilliseconds(50);
+    /// <summary>The wait between those reads, for a writer that is still writing the file or another process still holding it.</summary>
+    private static readonly TimeSpan DefaultSignalReadRetryDelay = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>The Windows sharing and lock violations (ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION) in an <see cref="IOException.HResult"/>.</summary>
+    private const int ErrorSharingViolation = 0x20;
+    private const int ErrorLockViolation = 0x21;
 
     private readonly ReloadLayout _layout;
     private readonly Func<string, CancellationToken, Task<ReloadAttempt>> _reloadAsync;
     private readonly Action<string, string> _log;
     private readonly Func<DateTimeOffset> _now;
     private readonly HashSet<Guid> _attempted = [];
+    private readonly TimeSpan _signalReadRetryDelay;
 
     /// <param name="layout">Where the signal, the candidates and the receipts are.</param>
     /// <param name="reloadAsync">Replaces the running build with the candidate assembly at the given path.</param>
@@ -33,17 +38,19 @@ public sealed class ReloadSignalHandler
     {
     }
 
-    /// <summary>For tests: <paramref name="now"/> stamps the receipts.</summary>
+    /// <summary>For tests: <paramref name="now"/> stamps the receipts; <paramref name="signalReadRetryDelay"/> replaces the wait between signal reads.</summary>
     public ReloadSignalHandler(
         ReloadLayout layout,
         Func<string, CancellationToken, Task<ReloadAttempt>> reloadAsync,
         Action<string, string> log,
-        Func<DateTimeOffset> now)
+        Func<DateTimeOffset> now,
+        TimeSpan? signalReadRetryDelay = null)
     {
         _layout = layout ?? throw new ArgumentNullException(nameof(layout));
         _reloadAsync = reloadAsync ?? throw new ArgumentNullException(nameof(reloadAsync));
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _now = now ?? throw new ArgumentNullException(nameof(now));
+        _signalReadRetryDelay = signalReadRetryDelay ?? DefaultSignalReadRetryDelay;
     }
 
     /// <summary>
@@ -97,9 +104,10 @@ public sealed class ReloadSignalHandler
     }
 
     /// <summary>
-    /// Reads the request, giving a writer that is still writing the file a moment to finish. A file that is still not a
-    /// request is logged once and ignored: the watcher calls again only when the file changes, and a handler that threw
-    /// would be called (and logged) every poll until then.
+    /// Reads the request, giving a writer that is still writing the file, or another process that still holds it open (a
+    /// sharing violation: a move finishing, a file indexer, a virus scanner), a moment to finish. A file that is still
+    /// not a request, or still held, is logged once and ignored: the watcher calls again only when the file changes, and
+    /// a handler that threw would be called (and logged) every poll until then.
     /// </summary>
     private async Task<(bool Valid, DevelopmentReloadRequest? Request)> ReadSignalAsync(CancellationToken cancellationToken)
     {
@@ -109,7 +117,7 @@ public sealed class ReloadSignalHandler
             {
                 return (true, await DevelopmentReloadFiles.ReadRequestAsync(_layout.SignalPath, cancellationToken).ConfigureAwait(false));
             }
-            catch (Exception exception) when (exception is JsonException or InvalidDataException)
+            catch (Exception exception) when (exception is JsonException or InvalidDataException || IsSharingViolation(exception))
             {
                 if (attempt >= SignalReadAttempts)
                 {
@@ -118,8 +126,25 @@ public sealed class ReloadSignalHandler
                 }
             }
 
-            await Task.Delay(SignalReadRetryDelay, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(_signalReadRetryDelay, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// True when another process has the file open: a sharing or lock violation on Windows, and on Linux any open failure
+    /// that is not a missing file or folder (an advisory lock held by the writer surfaces as a plain <see cref="IOException"/>).
+    /// A missing file or a permission error is not retried.
+    /// </summary>
+    private static bool IsSharingViolation(Exception exception)
+    {
+        if (exception is not IOException || exception is FileNotFoundException or DirectoryNotFoundException or PathTooLongException or EndOfStreamException)
+            return false;
+
+        if (!OperatingSystem.IsWindows())
+            return true;
+
+        var code = exception.HResult & 0xFFFF;
+        return code is ErrorSharingViolation or ErrorLockViolation;
     }
 
     private ReloadReceipt ReceiptFor(Guid generationId, ReloadAttempt attempt)

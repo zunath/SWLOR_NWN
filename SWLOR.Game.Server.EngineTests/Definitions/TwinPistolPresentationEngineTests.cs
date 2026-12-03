@@ -3,6 +3,7 @@ using System.Linq;
 using NumericsVector3 = System.Numerics.Vector3;
 using System.Threading.Tasks;
 using SWLOR.Game.Server.EngineTests.Framework;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Native;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWNX;
@@ -36,8 +37,8 @@ public static class TwinPistolPresentationEngineTests
                 ctx.Assert(GetIsObjectValid(groundAnchor), "The runtime has the dedicated collision-free muzzle blueprint");
                 ctx.AssertEqual(32093, ObjectPlugin.GetAppearance(groundAnchor),
                     "The actual source uses its allocated custom placeable row");
-                PairedRangedPresentation.Prepare(actor);
-                PairedRangedPresentation.Prepare(actor);
+                CombatPairedRangedPresentation.Prepare(actor);
+                CombatPairedRangedPresentation.Prepare(actor);
                 ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount, CountMuzzles(ctx.Arena),
                     "Repeated preparation keeps one bounded actor-owned pool");
                 var right = Right(actor);
@@ -58,15 +59,15 @@ public static class TwinPistolPresentationEngineTests
                 var targetHP = GetCurrentHitPoints(target);
                 for (var shot = 0; shot < 3; shot++)
                 {
-                    PairedRangedPresentation.OnAbilityWeaponLaunch(actor, target, main, true);
-                    PairedRangedPresentation.OnAbilityWeaponLaunch(actor, target, companion, false);
+                    CombatPairedRangedPresentation.OnAbilityWeaponLaunch(actor, target, main, true);
+                    CombatPairedRangedPresentation.OnAbilityWeaponLaunch(actor, target, companion, false);
                 }
                 ctx.Assert(parked.All(source => NumericsVector3.Distance(source.Value, GetPosition(source.Key)) < .001f),
                     "Both hands fire from sources already waiting at their barrels without moving them");
 
                 // Moving the actor leaves the six in-flight sources in place and parks the free ones at the new barrels.
                 ObjectPlugin.SetPosition(actor, GetPosition(actor) + new NumericsVector3(0f, 3f, 0f));
-                PairedRangedPresentation.Park(actor);
+                CombatPairedRangedPresentation.Park(actor);
                 var right = Right(actor);
                 var moved = parked.Where(source => NumericsVector3.Distance(source.Value, GetPosition(source.Key)) > .001f).ToArray();
                 ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount - 6, moved.Length,
@@ -77,24 +78,24 @@ public static class TwinPistolPresentationEngineTests
                     "Parked sources wait at the moved actor's barrels");
 
                 for (var shot = 0; shot < 32; shot++)
-                    PairedRangedPresentation.OnCompanionLaunch(actor, target, shot % 2 == 0);
+                    CombatPairedRangedPresentation.OnCompanionLaunch(actor, target, shot % 2 == 0);
                 ctx.AssertEqual(targetHP, GetCurrentHitPoints(target), "Cosmetic launches never deal additional damage");
                 ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount, CountMuzzles(ctx.Arena),
                     "Saturated hit and miss launches never grow the pool");
-                PairedRangedPresentation.Release(actor);
+                CombatPairedRangedPresentation.Release(actor);
             });
             await ctx.WaitUntilAsync(() => CountMuzzles(ctx.Arena) == 0, 2f, "explicit actor release to remove its owned pool");
             ctx.Assert(GetIsObjectValid(groundAnchor), "Pool cleanup leaves an unrelated anchor alone");
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
-                PairedRangedPresentation.Prepare(actor);
+                CombatPairedRangedPresentation.Prepare(actor);
                 ctx.AssertEqual(PairedRangedPresentation.SourceAnchorCount, CountMuzzles(ctx.Arena), "A fresh pool can be warmed after release");
                 CreaturePlugin.RunUnequip(actor, companion);
-                PairedRangedPresentation.RemoveAbandonedAnchors();
+                ((CombatPairedRangedPresentationService)CombatPairedRangedPresentation).RemoveAbandonedAnchors();
             });
             await ctx.WaitUntilAsync(() => CountMuzzles(ctx.Arena) == 0, 2f, "unpaired actor cleanup to remove all abandoned anchors");
         }
-        finally { PairedRangedPresentation.Release(actor); }
+        finally { CombatPairedRangedPresentation.Release(actor); }
     }
 
     private static NumericsVector3 Right(uint actor)

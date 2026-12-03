@@ -61,7 +61,7 @@ SWLOR.Game.Server.Service.BeastMastery.OpenStablesMenu SWLOR.Game.Server.Domain.
 SWLOR.Game.Server.Service.BeastMastery.RemoveAssociate SWLOR.Game.Server.Domain.Companions.BeastEventService.RemoveAssociate
 SWLOR.Game.Server.Service.BeastMastery.UseExtractDNAObject SWLOR.Game.Server.Domain.Companions.BeastIncubationService.UseExtractDNAObject
 SWLOR.Game.Server.Service.BeastMastery.UseIncubator SWLOR.Game.Server.Domain.Companions.BeastIncubationService.UseIncubator
-SWLOR.Game.Server.Service.Droid.CacheData SWLOR.Game.Server.Domain.Companions.DroidService.CacheData
+SWLOR.Game.Server.Service.Droid.CacheData SWLOR.Game.Server.Domain.Companions.DroidService.CacheData SWLOR.Game.Server.Domain.Companions.DroidInstructionsService.RegisterInstructions
 SWLOR.Game.Server.Service.Droid.EditDroidAppearance SWLOR.Game.Server.Domain.Companions.DroidEventService.EditDroidAppearance
 SWLOR.Game.Server.Service.Droid.RemoveAssociate SWLOR.Game.Server.Domain.Companions.DroidDespawnService.RemoveAssociate
 SWLOR.Game.Server.Service.Droid.UseDroidAssemblyTerminal SWLOR.Game.Server.Domain.Companions.DroidEventService.UseDroidAssemblyTerminal
@@ -428,3 +428,10 @@ SWLOR.Game.Server.Feature.PlayerTemporaryEffects.ApplyTemporaryEffects SWLOR.Gam
 SWLOR.Game.Server.Feature.LightsaberAudio.EquipLightsaber SWLOR.Game.Server.Domain.Combat.LightsaberAudioService.EquipLightsaber
 SWLOR.Game.Server.Feature.LightsaberAudio.UnequipLightsaber SWLOR.Game.Server.Domain.Combat.LightsaberAudioService.UnequipLightsaber
 SWLOR.Game.Server.Feature.PlayerTemporaryEffects.RestoreGhostOnSpaceExit SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.RestoreGhostOnSpaceExit
+SWLOR.Game.Server.Native.PairedRangedPresentation.StartParking SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.StartParking
+SWLOR.Game.Server.Native.PairedRangedPresentation.OnAreaEnter SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnAreaEnter
+SWLOR.Game.Server.Native.PairedRangedPresentation.OnExit SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnExit
+SWLOR.Game.Server.Native.PairedRangedPresentation.OnCreatureDeath SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnCreatureDeath
+SWLOR.Game.Server.Native.PairedRangedPresentation.OnPlayerDeath SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnPlayerDeath
+SWLOR.Game.Server.Native.PairedRangedPresentation.RemoveAbandonedAnchors SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.RemoveAbandonedAnchors
+SWLOR.Game.Server.Native.WeaponAttackAnimation.ClearInactive SWLOR.Game.Server.Domain.Combat.CombatSwingAnimationService.ClearInactive

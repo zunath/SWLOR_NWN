@@ -1,6 +1,5 @@
 using System;
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Native
@@ -13,17 +12,24 @@ namespace SWLOR.Game.Server.Native
     /// starts far from the creature's server position starts from the server position instead,
     /// until the client sends a path from the server position.
     /// </summary>
-    public static class StaleDriveAfterJump
+    public sealed class StaleDriveAfterJump
     {
+        private readonly IHookControl _hooks;
+
+        public StaleDriveAfterJump(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         public const float StaleStartDistanceMeters = 2f;
         public const long JumpWindowMilliseconds = 1500;
         public const long CorrectionTimeoutMilliseconds = 10000;
 
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHooks()
+        public void RegisterHooks()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.StaleDriveAfterJump);
+            _hooks.Enable(NativeHookId.StaleDriveAfterJump);
         }
 
         /// <summary>

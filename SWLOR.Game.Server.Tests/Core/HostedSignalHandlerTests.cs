@@ -19,10 +19,18 @@ public class HostedSignalHandlerTests
     public void DisposeContainer() => _container.Dispose();
 
     [SetUp]
-    public void Install() => _installed = _container.Install();
+    public void Install()
+    {
+        _installed = _container.Install();
+        ManagedEntryDepth.Bind(_container.Get<ICombatRecordingState>());
+    }
 
     [TearDown]
-    public void Uninstall() => _installed.Dispose();
+    public void Uninstall()
+    {
+        ManagedEntryDepth.Unbind();
+        _installed.Dispose();
+    }
 
     [Test]
     public void A_signal_goes_to_the_signal_table()

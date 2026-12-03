@@ -247,14 +247,14 @@ namespace SWLOR.Game.Server.Feature
             var isPairedRemapActive = GetLocalBool(creature, PairedPistolAnimationRemapActiveVariable);
             if (TwinPistolEquipment.IsActivePair(creature))
             {
-                Native.PairedRangedPresentation.Prepare(creature);
+                CombatPairedRangedPresentation.Prepare(creature);
                 if (forceApply || !isPairedRemapActive)
                     ReplaceObjectAnimation(creature, SlingAttackAnimation, AuthoredAnimation.TwinPistolCycle.Name);
                 DeleteLocalBool(creature, PistolAnimationRemapActiveVariable);
                 SetLocalBool(creature, PairedPistolAnimationRemapActiveVariable, true);
                 return;
             }
-            Native.PairedRangedPresentation.Release(creature);
+            CombatPairedRangedPresentation.Release(creature);
             if (isPairedRemapActive)
             {
                 ReplaceObjectAnimation(creature, SlingAttackAnimation);

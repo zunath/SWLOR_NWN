@@ -5,18 +5,23 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace SWLOR.Architecture.Tests.Debt;
 
 /// <summary>
-/// The "sink does no work" measure (owner decision 12): <c>NativeSinks</c> counts as wiring in the domain order only
+/// The scanner of the rule "a native sink only forwards" (owner decision 12, D15 of the native hooks guide; the rule is
+/// <c>NativeHookRulesTests.Every_native_sink_only_forwards</c>): <c>NativeSinks</c> counts as wiring in the domain order only
 /// because a sink forwards a hook to the code that handles it, as a trampoline forwards to its sink. Read from source (syntax,
-/// and the compiler's binding for what a constructor assigns), so it does not depend on the build configuration.
+/// and the compiler's binding for what a constructor assigns and what a forward calls), so it does not depend on the build
+/// configuration.
 /// </summary>
 /// <remarks>
-/// <para>Every type of the sink namespace is measured except <see cref="FactoryType"/>, which only creates the sinks. A member
+/// <para>Every type of the sink namespace is measured. A member
 /// does no work when it is</para>
 /// <list type="bullet">
 /// <item>a method without a body (an interface or abstract member);</item>
 /// <item>a method whose body is one call, written as an expression body, <c>return call;</c> or <c>call;</c>, whose target is a
 /// name or a chain of member names (<c>_service.Handle</c>, <c>Native.Rules.Resolve</c>) and whose arguments are the method's own
-/// parameters, each passed as written;</item>
+/// parameters, each passed as written, once and in their order; bound, the call must reach an ordinary method of the game's own
+/// source through one of the sink's <c>readonly</c> instance fields, a parameter of its primary constructor or a type's name (a
+/// call into the framework, a library or the engine binding, a delegate's invocation, or a call through a method parameter, a
+/// local, a property or a longer chain, is work);</item>
 /// <item>a <c>readonly</c> instance field without an initializer (what a constructor was given);</item>
 /// <item>an instance constructor without a <c>base</c> or <c>this</c> initializer whose body only assigns its own parameters,
 /// as written, to instance fields (its type's or inherited); a property (its setter can do work), a static field or an event
@@ -32,7 +37,6 @@ namespace SWLOR.Architecture.Tests.Debt;
 internal static class SinkWorkScanner
 {
     public const string SinkNamespace = "SWLOR.Game.Server.NativeSinks";
-    public const string FactoryType = SinkNamespace + ".NativeSinkFactory";
 
     public static IReadOnlyList<SinkWork> Scan(SourceSnapshot snapshot)
     {
@@ -45,7 +49,7 @@ internal static class SinkWorkScanner
             foreach (var declaration in SyntaxNames.TopLevelTypes(tree.GetRoot()))
             {
                 var name = SyntaxNames.FullName(declaration);
-                if (!name.StartsWith(SinkNamespace + ".", StringComparison.Ordinal) || name == FactoryType)
+                if (!name.StartsWith(SinkNamespace + ".", StringComparison.Ordinal))
                     continue;
 
                 if (!types.TryGetValue(name, out var measured))
@@ -96,7 +100,7 @@ internal static class SinkWorkScanner
 
     private static bool DoesNoWork(MemberDeclarationSyntax member, Func<SemanticModel> model) => member switch
     {
-        MethodDeclarationSyntax method => IsForwardingMethod(method),
+        MethodDeclarationSyntax method => IsForwardingMethod(method, model),
         FieldDeclarationSyntax field => field.Modifiers.Any(SyntaxKind.ReadOnlyKeyword) && !field.Modifiers.Any(SyntaxKind.StaticKeyword) &&
                                         field.Declaration.Variables.All(variable => variable.Initializer is null),
         ConstructorDeclarationSyntax constructor => IsAssigningConstructor(constructor, model),
@@ -110,7 +114,7 @@ internal static class SinkWorkScanner
         return tree.GetLineSpan(last.Span).EndLinePosition.Line - tree.GetLineSpan(first.Span).StartLinePosition.Line + 1;
     }
 
-    private static bool IsForwardingMethod(MethodDeclarationSyntax method)
+    private static bool IsForwardingMethod(MethodDeclarationSyntax method, Func<SemanticModel> model)
     {
         // An interface or abstract member declares and does nothing; an extern one runs native code.
         if (method.Body is null && method.ExpressionBody is null)
@@ -125,8 +129,55 @@ internal static class SinkWorkScanner
         if (expression is not InvocationExpressionSyntax call || !IsNameChain(call.Expression))
             return false;
 
-        var parameters = method.ParameterList.Parameters.Select(parameter => parameter.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
-        return call.ArgumentList.Arguments.All(argument => argument.NameColon is null && argument.Expression is IdentifierNameSyntax name && parameters.Contains(name.Identifier.ValueText));
+        // The method's own parameters, each once and in their order, so the handler gets exactly what the hook passed.
+        var parameters = method.ParameterList.Parameters.Select(parameter => parameter.Identifier.ValueText).ToList();
+        var arguments = call.ArgumentList.Arguments;
+        if (arguments.Count != parameters.Count)
+            return false;
+
+        for (var index = 0; index < parameters.Count; index++)
+        {
+            if (arguments[index].NameColon is not null || arguments[index].Expression is not IdentifierNameSyntax name ||
+                !string.Equals(name.Identifier.ValueText, parameters[index], StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return IsHandlerCall(call, method, model());
+    }
+
+    /// <summary>
+    /// Bound, not read from the names: the call reaches a method of the game's own source (not the framework, a library or the
+    /// engine binding, whose calls are work) through one of the sink's own <c>readonly</c> instance fields, a parameter of its
+    /// primary constructor, or a type's name (a static handler, or the sink's own member, which is measured with the sink).
+    /// A call on a method parameter, a local, a property or a static field reaches something the sink did not get from its
+    /// constructor, and a longer chain reads a member on the way, so both are work. The name called must be an ordinary method
+    /// itself: a delegate held in a field or property (even of a delegate type the game declares, whose <c>Invoke</c> is in
+    /// source) runs whatever callback was stored there, and an extension method or local function is not a handler member.
+    /// </summary>
+    private static bool IsHandlerCall(InvocationExpressionSyntax call, MethodDeclarationSyntax method, SemanticModel model)
+    {
+        if (model.GetSymbolInfo(call).Symbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } target ||
+            !target.Locations.Any(location => location.IsInSource) ||
+            !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(call.Expression).Symbol, target))
+        {
+            return false;
+        }
+
+        if (call.Expression is not MemberAccessExpressionSyntax access)
+            return true;
+
+        return model.GetSymbolInfo(access.Expression).Symbol switch
+        {
+            INamedTypeSymbol => true,
+            IFieldSymbol { IsStatic: false, IsReadOnly: true } field =>
+                access.Expression is IdentifierNameSyntax &&
+                SymbolEqualityComparer.Default.Equals(field.ContainingType, model.GetDeclaredSymbol(method)?.ContainingType),
+            IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor } constructor } =>
+                access.Expression is IdentifierNameSyntax && constructor.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax() is TypeDeclarationSyntax),
+            _ => false
+        };
     }
 
     private static bool IsNameChain(ExpressionSyntax expression) => expression switch

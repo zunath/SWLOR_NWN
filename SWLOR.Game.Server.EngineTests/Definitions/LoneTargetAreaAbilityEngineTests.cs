@@ -32,7 +32,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 var action = AIInternals.Profiles[AIProfileType.Generic].Actions
                     .Single(candidate => candidate.Type == AIActionType.Ability && candidate.Feat == feat);
-                var context = new AIContext(mynock, AITriggerType.CombatRound, player.Creature,
+                var context = new AIContext(CompanionTargetAuthority, Enmity, EnmityAttack, Stealth, mynock, AITriggerType.CombatRound, player.Creature,
                     new AIProfile { Type = AIProfileType.Generic }, new AIState(), Array.Empty<uint>());
                 var selected = (uint)AIInternals.Invoke("ResolveTarget", context, action);
                 ctx.AssertEqual(expected, selected, label);

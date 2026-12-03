@@ -294,9 +294,9 @@ public class StatPlayerRecordCharacterizationTests
         Snapshot.Verify("Stat", "StatAdjustmentSource", table);
     }
 
-    private static EquipmentStatTotals BuildTotals((ItemPropertyType Type, int Subtype, int Amount)[] properties)
+    private EquipmentStatTotals BuildTotals((ItemPropertyType Type, int Subtype, int Amount)[] properties)
     {
-        var totals = new EquipmentStatTotals();
+        var totals = EquipmentStatTotalsBuilder.Build(_facades);
         foreach (var (type, subtype, amount) in properties)
             totals.Add(type, subtype, amount);
         return totals;

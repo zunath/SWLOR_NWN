@@ -23,6 +23,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatRecorderService _combatRecorder;
         private readonly ICombatPointService _combatPoint;
         private readonly ITwinPistolMasteryService _twinPistolMastery;
+        private readonly ICombatPairedRangedPresentationService _pairedRangedPresentation;
 
         public CombatPairedRangedShotService(
             ICombatAttackRollService attackRoll,
@@ -31,7 +32,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ILootService loot,
             ICombatRecorderService combatRecorder,
             ICombatPointService combatPoint,
-            ITwinPistolMasteryService twinPistolMastery)
+            ITwinPistolMasteryService twinPistolMastery,
+            ICombatPairedRangedPresentationService pairedRangedPresentation)
         {
             _attackRoll = attackRoll;
             _weaponDamageRoll = weaponDamageRoll;
@@ -40,6 +42,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _combatRecorder = combatRecorder;
             _combatPoint = combatPoint;
             _twinPistolMastery = twinPistolMastery;
+            _pairedRangedPresentation = pairedRangedPresentation;
         }
 
         public void ResolveCompanion(CNWSCreature creature, CNWSObject target, WeaponShotProfile profile)
@@ -64,7 +67,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 for (var index = 0; index < 32; index++) data.m_nDamage[index] = 0;
                 _attackRoll.ResolveWeaponRoll((void*)creature.Pointer, (void*)target.Pointer);
                 var landed = ResolveAttackRoll.IsSuccessfulAttackResult(data.m_nAttackResult);
-                PairedRangedPresentation.OnCompanionLaunch(actor, target.m_idSelf, landed);
+                _pairedRangedPresentation.OnCompanionLaunch(actor, target.m_idSelf, landed);
                 if (!landed) return;
                 var queued = UsePerkFeat.HasQueuedWeaponAbility(actor, SkillType.TwinPistol, round.m_nCurrentAttack);
                 var impactActions = new List<Action<int>>();

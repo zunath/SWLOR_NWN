@@ -29,6 +29,7 @@ mod_cache_bef  # run by EventRegistration.OnModulePreload through ExecuteScript
   action      SWLOR.Game.Server.Domain.Foundation.ConversationMenuService.CacheData
   action      SWLOR.Game.Server.Domain.Economy.CurrencyService.CacheCurrencies
   action      SWLOR.Game.Server.Domain.Companions.DroidService.CacheData
+  action      SWLOR.Game.Server.Domain.Companions.DroidInstructionsService.RegisterInstructions
   action      SWLOR.Game.Server.Domain.Quests.FactionService.LoadFactions
   action      SWLOR.Game.Server.Domain.World.FishingService.CacheData
   action      SWLOR.Game.Server.Domain.Economy.GuildService.LoadData
@@ -115,7 +116,7 @@ mod_load  # run by the engine as the module OnModuleLoad event, which EventRegis
   action      SWLOR.Game.Server.Native.GetDamageRoll.RegisterHook
   action      SWLOR.Game.Server.Native.NeckAppearanceSerialization.RegisterHook
   action      SWLOR.Game.Server.Native.OnAIActionAttackObject.RegisterHook
-  action      SWLOR.Game.Server.Native.PairedRangedPresentation.StartParking
+  action      SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.StartParking
   action      SWLOR.Game.Server.Native.PlayerCreation.RegisterHook
   action      SWLOR.Game.Server.Native.PlayerFileCheckpoint.RegisterHooks
   action      SWLOR.Game.Server.Native.PlayerListNamePrivacy.RegisterHook
@@ -182,7 +183,7 @@ area_enter
   action      SWLOR.Game.Server.Domain.World.WeatherService.OnAreaEnter
   action      SWLOR.Game.Server.Domain.Quests.QuestEncounterService.OnAreaEnter
   action      SWLOR.Game.Server.Domain.Social.PerformanceWatchingService.StopWatchingOnAreaEnter
-  action      SWLOR.Game.Server.Native.PairedRangedPresentation.OnAreaEnter
+  action      SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnAreaEnter
   action      SWLOR.Game.Server.Feature.AchievementProgression.EnterArea
   action      SWLOR.Game.Server.Feature.DMToolbarWindow.OpenToolbar
   action      SWLOR.Game.Server.Feature.DMToolbarWindow.RefreshCurrentAreaWindows
@@ -208,7 +209,7 @@ area_exit
   action      SWLOR.Game.Server.Domain.Creatures.SpawnService.QueueDespawnArea
   action      SWLOR.Game.Server.Domain.Crafting.SlicingSessionService.OnPlayerExit
   action      SWLOR.Game.Server.Domain.Creatures.CompanionControlService.OnOwnerAreaExit
-  action      SWLOR.Game.Server.Native.PairedRangedPresentation.OnExit
+  action      SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnExit
   action      SWLOR.Game.Server.Feature.MiniMaps.EnableMiniMap
   action      SWLOR.Game.Server.Feature.OrdinaryAttackCombatLifecycle.OnAreaExit
   action      SWLOR.Game.Server.Feature.PersistentMapProgression.SaveMapProgression
@@ -367,7 +368,7 @@ crea_death_aft
   action      SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService.OnCreatureDeath
   action      SWLOR.Game.Server.Domain.Space.SpaceService.CreatureDeath
   action      SWLOR.Game.Server.Domain.Creatures.SpawnService.QueueRespawn
-  action      SWLOR.Game.Server.Native.PairedRangedPresentation.OnCreatureDeath
+  action      SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnCreatureDeath
   action      SWLOR.Game.Server.Feature.CreatureDeathAnimation.OnDeath
   action      SWLOR.Game.Server.Feature.OrdinaryAttackCombatLifecycle.OnCreatureDeath
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.OnCreatureDeath
@@ -735,7 +736,7 @@ mod_death
   action      SWLOR.Game.Server.Domain.Crafting.ProspectingSessionsService.AbandonOnDeath
   action      SWLOR.Game.Server.Domain.Social.PerformanceWatchingService.StopWatchingOnDeath
   action      SWLOR.Game.Server.Domain.World.FishingFightsService.AbandonOnDeath
-  action      SWLOR.Game.Server.Native.PairedRangedPresentation.OnPlayerDeath
+  action      SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnPlayerDeath
   action      SWLOR.Game.Server.Feature.CraftingInterruptions.SettleOnDeath
   action      SWLOR.Game.Server.Feature.OrdinaryAttackCombatLifecycle.OnDeath
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnDeath
@@ -858,7 +859,7 @@ mod_exit
   action      SWLOR.Game.Server.Domain.Social.PerformanceWatchingService.ForgetExitingPlayer
   action      SWLOR.Game.Server.Domain.World.FishingFightsService.AbandonOnExit
   action      SWLOR.Game.Server.Domain.Character.TemporaryStatModifierService.ClearExitingObject
-  action      SWLOR.Game.Server.Native.PairedRangedPresentation.OnExit
+  action      SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnExit
   action      SWLOR.Game.Server.Feature.Auditing.AuditClientDisconnection
   action      SWLOR.Game.Server.Feature.CraftingInterruptions.StopQuickCraftOnLogout
   action      SWLOR.Game.Server.Feature.OrdinaryAttackCombatLifecycle.OnExit
@@ -882,8 +883,8 @@ mod_heartbeat
   action      SWLOR.Game.Server.Domain.Combat.CombatActivityService.PurgeInvalidOffensiveActivity
   action      SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.RefreshAll
   action      SWLOR.Game.Server.Domain.Character.TemporaryStatModifierService.PurgeAllExpired
-  action      SWLOR.Game.Server.Native.PairedRangedPresentation.RemoveAbandonedAnchors
-  action      SWLOR.Game.Server.Native.WeaponAttackAnimation.ClearInactive
+  action      SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.RemoveAbandonedAnchors
+  action      SWLOR.Game.Server.Domain.Combat.CombatSwingAnimationService.ClearInactive
 
 mod_nui_event
   action      SWLOR.Game.Server.Domain.UI.GuiService.HandleNuiEvents

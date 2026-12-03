@@ -43,6 +43,8 @@ public class SplitBootHandlerTests
         "SWLOR.Game.Server.Service.Combat.LoadDamageTypes",
         // Character and companions split: the stat bonus tables fill out of Perk.CacheData.
         "SWLOR.Game.Server.Service.Perk.CacheData",
+        // Companions: the droid instruction rules register with the companion lookup out of Droid.CacheData.
+        "SWLOR.Game.Server.Service.Droid.CacheData",
     };
 
     private static IReadOnlyList<string[]> Splits()

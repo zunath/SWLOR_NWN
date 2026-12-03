@@ -196,7 +196,7 @@ mod_exit (46)
               A fishing fight cannot be carried, so it ends as at logout and the busy flag clears instead of sticking.
   LogoutOnly  SWLOR.Game.Server.Domain.Character.TemporaryStatModifierService.ClearExitingObject
               Drops the player's temporary modifiers; they are carried.
-  Quiesce     SWLOR.Game.Server.Native.PairedRangedPresentation.OnExit -> ReleaseFor
+  Quiesce     SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnExit -> ReleaseFor
               The muzzle anchors are tracked only in the old build, so they are destroyed as at logout instead of being left in the world.
   LogoutOnly  SWLOR.Game.Server.Feature.Auditing.AuditClientDisconnection
               Writes a disconnection audit line.

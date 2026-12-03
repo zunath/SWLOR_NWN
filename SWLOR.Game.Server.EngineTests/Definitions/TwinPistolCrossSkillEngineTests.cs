@@ -422,8 +422,8 @@ public static class TwinPistolCrossSkillEngineTests
                     AbilityImpactState.ClearLastCompletedAbilityImpactSummary(actor);
                     if (killingShot)
                     {
-                        PairedRangedPresentation.Release(actor);
-                        PairedRangedPresentation.Prepare(actor);
+                        CombatPairedRangedPresentation.Release(actor);
+                        CombatPairedRangedPresentation.Prepare(actor);
                     }
                     ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.PairedVolley1, GetLocation(target)),
                         $"Paired Volley accepts {mainResref}/{offResref}: {AbilityActivation.GetLastActivationDenialReason()}");
@@ -434,7 +434,7 @@ public static class TwinPistolCrossSkillEngineTests
                 await ctx.DelaySecondsAsync(.4f);
                 if (!killingShot)
                     ctx.AssertEqual(impacts, _damageEvents, $"{mainResref}/{offResref} contributes exactly one impact per equipped attack weapon");
-                var firingSources = PairedRangedPresentation.GetLaunchCount(actor);
+                var firingSources = CombatPairedRangedPresentation.GetLaunchCount(actor);
                 ctx.AssertEqual(mainResref == "b_twinpistol" ? 2 : 0, firingSources,
                     "The real ability shows each fired pistol including a killing shot, while cross-skilled weapons create no paired muzzle effects");
                 if (killingShot)
@@ -455,7 +455,7 @@ public static class TwinPistolCrossSkillEngineTests
                     "Cross-trained equipment does not redirect the purchased ability's skill");
                 await ctx.ExecuteInCreatureContextAsync(actor, () => ClearAllActions());
                 _observedTarget = OBJECT_INVALID;
-                PairedRangedPresentation.Release(actor);
+                CombatPairedRangedPresentation.Release(actor);
                 DestroyObject(actor);
                 DestroyObject(target);
                 presentationActor = OBJECT_INVALID;
@@ -464,7 +464,7 @@ public static class TwinPistolCrossSkillEngineTests
         }
         finally
         {
-            PairedRangedPresentation.Release(presentationActor);
+            CombatPairedRangedPresentation.Release(presentationActor);
             _observedTarget = OBJECT_INVALID;
             GameServices.CombatAbilityHit.SetAbilityHitResolutionOverride(null);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);

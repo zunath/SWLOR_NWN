@@ -1,15 +1,19 @@
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Domain.Combat;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Creatures;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Creatures
 {
     public sealed class AIContext
     {
+        private readonly ICompanionTargetAuthorityService _companionTargetAuthority;
+        private readonly IEnmityService _enmity;
+        private readonly IEnmityAttackService _enmityAttack;
+        private readonly IStealthService _stealth;
         private uint _currentEnmityTarget;
         private bool _currentEnmityTargetLoaded;
         private int? _selfHealthPercent;
@@ -25,6 +29,10 @@ namespace SWLOR.Game.Server.Domain.Creatures
         public uint EvaluatedTarget { get; private set; }
 
         public AIContext(
+            ICompanionTargetAuthorityService companionTargetAuthority,
+            IEnmityService enmity,
+            IEnmityAttackService enmityAttack,
+            IStealthService stealth,
             uint self,
             AITriggerType trigger,
             uint eventTarget,
@@ -32,6 +40,10 @@ namespace SWLOR.Game.Server.Domain.Creatures
             AIState state,
             IReadOnlyList<uint> allies)
         {
+            _companionTargetAuthority = companionTargetAuthority;
+            _enmity = enmity;
+            _enmityAttack = enmityAttack;
+            _stealth = stealth;
             Self = self;
             Trigger = trigger;
             EventTarget = eventTarget;
@@ -49,9 +61,9 @@ namespace SWLOR.Game.Server.Domain.Creatures
                     return _currentEnmityTarget;
 
                 _currentEnmityTargetLoaded = true;
-                _currentEnmityTarget = CompanionTargetAuthority.IsRegisteredCompanion(Self)
-                    ? CompanionTargetAuthority.PeekAuthorizedTarget(Self)
-                    : Enmity.GetHighestEnmityTarget(Self);
+                _currentEnmityTarget = _companionTargetAuthority.IsRegisteredCompanion(Self)
+                    ? _companionTargetAuthority.PeekAuthorizedTarget(Self)
+                    : _enmity.GetHighestEnmityTarget(Self);
 
                 return _currentEnmityTarget;
             }
@@ -65,9 +77,9 @@ namespace SWLOR.Game.Server.Domain.Creatures
         public void UseAttackableEnmityTarget()
         {
             _currentEnmityTargetLoaded = true;
-            _currentEnmityTarget = CompanionTargetAuthority.IsRegisteredCompanion(Self)
-                ? CompanionTargetAuthority.PeekAuthorizedTarget(Self)
-                : EnmityAttack.GetHighestEnmityAttackTarget(Self);
+            _currentEnmityTarget = _companionTargetAuthority.IsRegisteredCompanion(Self)
+                ? _companionTargetAuthority.PeekAuthorizedTarget(Self)
+                : _enmityAttack.GetHighestEnmityAttackTarget(Self);
         }
 
         public uint Master => GetMaster(Self);
@@ -136,7 +148,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
                 if (creature != Self &&
                     GetIsEnemy(creature, Self) &&
                     GetCurrentHitPoints(creature) > 0 &&
-                    !Stealth.IsHiddenFrom(Self, creature) &&
+                    !_stealth.IsHiddenFrom(Self, creature) &&
                     (predicate == null || predicate(creature)))
                 {
                     count++;

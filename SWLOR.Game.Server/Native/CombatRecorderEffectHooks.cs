@@ -1,5 +1,4 @@
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Native
 {
@@ -10,16 +9,23 @@ namespace SWLOR.Game.Server.Native
     /// and calls the original function. The hook bodies are <see cref="Domain.Combat.CombatRecordDamageEffectHooksService"/>
     /// and the pool reads are <see cref="Domain.Combat.CombatRecordHitPointReads"/>.
     /// </summary>
-    public static class CombatRecorderEffectHooks
+    public sealed class CombatRecorderEffectHooks
     {
+        private readonly IHookControl _hooks;
+
+        public CombatRecorderEffectHooks(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         /// <summary>
         /// Enables the two hooks (<c>SWLOR.Game.NativeHooks.CombatRecorderEffectHooksTrampolines</c>), each once for the
         /// process. A hook that installed stays installed even if the other one fails, so a later retry never hooks the
         /// same function twice.
         /// </summary>
-        public static void Install()
+        public void Install()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.CombatRecorderEffectHooks);
+            _hooks.Enable(NativeHookId.CombatRecorderEffectHooks);
         }
     }
 }

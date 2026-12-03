@@ -1,7 +1,6 @@
 using System.Text;
 using NWN.Native.API;
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Native
@@ -14,8 +13,15 @@ namespace SWLOR.Game.Server.Native
     /// read, which name no game type; the hook bodies are in <c>Domain.Crafting.Minigame.PlayerFileCheckpointHook</c>, which
     /// reads the labels through <c>using static</c> (a static array in a <c>Domain</c> folder would break the static-state rule).
     /// </summary>
-    public static class PlayerFileCheckpoint
+    public sealed class PlayerFileCheckpoint
     {
+        private readonly IHookControl _hooks;
+
+        public PlayerFileCheckpoint(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         internal const string FieldName = PlayerFileFieldNames.FileVersion;
         internal const string CraftSequenceFieldName = PlayerFileFieldNames.CraftSequence;
 
@@ -26,9 +32,9 @@ namespace SWLOR.Game.Server.Native
 
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHooks()
+        public void RegisterHooks()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.PlayerFileCheckpoint);
+            _hooks.Enable(NativeHookId.PlayerFileCheckpoint);
         }
 
         /// <summary>The character's UUID as the file stores it, or empty when the file has none.</summary>

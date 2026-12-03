@@ -48,7 +48,6 @@ internal sealed class DebtScan
         var references = Timed("references (bound in the server)", () => SourceReferenceScanner.Scan(snapshot));
         var cycles = Timed("domain cycles", () => DomainCycleScanner.Scan(references, dependencies.Map));
         var upward = Timed("upward references", () => DomainCycleScanner.Upward(references, dependencies.Map));
-        var sinks = Timed("sink work", () => SinkWorkScanner.Scan(snapshot));
         var holders = Timed("static state (IL)", () => StaticStateScanner.Scan(facts, graph));
         var written = Timed("static field writes", () => StaticFieldWriteScanner.Written(snapshot, holders.SelectMany(holder => holder.Fields).ToList()));
 
@@ -62,8 +61,7 @@ internal sealed class DebtScan
             DebtMeasures.LogicToContent(content),
             DebtMeasures.DomainCycles(cycles),
             DebtMeasures.StaticState(holders, written, exemptions),
-            DebtMeasures.UpwardEdges(upward),
-            DebtMeasures.SinkWork(sinks)
+            DebtMeasures.UpwardEdges(upward)
         };
 
         return new DebtScan(measures, timings);

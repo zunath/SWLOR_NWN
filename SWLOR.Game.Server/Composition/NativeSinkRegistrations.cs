@@ -31,6 +31,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<PlayerSlotAssignmentHook>();
             services.AddSingleton<StaleDriveAfterJumpHook>();
             services.AddSingleton<VitalityHitPointsHook>();
+            RegisterInstallClasses(services);
             services.AddSingleton<IChatPortraitSpeakersSink, ChatPortraitSpeakersSink>();
             services.AddSingleton<IClientJsonUtf8GuardSink, ClientJsonUtf8GuardSink>();
             services.AddSingleton<ICombatRecorderEffectHooksSink, CombatRecorderEffectHooksSink>();
@@ -68,6 +69,29 @@ namespace SWLOR.Game.Server.Composition
                 provider.GetRequiredService<IStaleDriveAfterJumpSink>(),
                 provider.GetRequiredService<IVitalityHitPointsSink>(),
                 provider.GetRequiredService<IWeaponAttackAnimationSink>()));
+        }
+
+        /// <summary>
+        /// The install classes of <c>Native/</c> (D16 of the static helpers map), each registered as itself and built once per
+        /// container with the container's <see cref="IHookControl"/>. Their <c>[NWNEventHandler]</c> install runs on that
+        /// singleton, so each generation enables its hooks through its own control. Like a sink, a constructor only keeps
+        /// what it was given.
+        /// </summary>
+        private static void RegisterInstallClasses(IServiceCollection services)
+        {
+            services.AddSingleton<ChatPortraitSpeakers>();
+            services.AddSingleton<ClientJsonUtf8Guard>();
+            services.AddSingleton<CombatRecorderEffectHooks>();
+            services.AddSingleton<NeckAppearanceSerialization>();
+            services.AddSingleton<PlayerCreation>();
+            services.AddSingleton<PlayerFileCheckpoint>();
+            services.AddSingleton<PlayerListNamePrivacy>();
+            services.AddSingleton<PlayerSlotAssignment>();
+            services.AddSingleton<ProgFxCoatEffectHooks>();
+            services.AddSingleton<QuickbarFeatLoading>();
+            services.AddSingleton<SavedPlayerInventory>();
+            services.AddSingleton<StaleDriveAfterJump>();
+            services.AddSingleton<VitalityHitPoints>();
         }
 
         /// <summary>

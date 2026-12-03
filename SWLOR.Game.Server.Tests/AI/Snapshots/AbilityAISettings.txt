@@ -162,7 +162,7 @@
 2217 TacticalEscape2	selector=-	score=-	cost=-
 2219 TempestBloom1	selector=-	score=-	cost=-
 2221 TempestStance1	selector=-	score=-	cost=-
-2229 TwinGuardStance1	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass6_0.<LowestHealthAlly>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass6_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.GuardingStatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
+2229 TwinGuardStance1	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass9_0.<LowestHealthAlly>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass10_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.GuardingStatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
 2230 TwinIntercept1	selector=-	score=-	cost=-
 2231 UnmovingCenter1	selector=-	score=-	cost=-
 2237 WhirlingGuard1	selector=-	score=-	cost=-
@@ -217,33 +217,33 @@
 2299 GuardiansChallenge2	selector=-	score=-	cost=-
 2300 GuardianWard2	selector=-	score=-	cost=-
 2301 AlphaRhythm1	selector=-	score=-	cost=-
-2302 PoisonBreath1	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass3_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
-2303 IceBreath1	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass3_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
-2304 CrushingSlam1	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass4_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass3_0.<WithTarget>b__0	cost=-
-2305 PoisonBreath2	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass3_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
-2306 IceBreath2	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass3_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
-2307 CrushingSlam2	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass4_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass3_0.<WithTarget>b__0	cost=-
+2302 PoisonBreath1	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass6_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
+2303 IceBreath1	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass6_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
+2304 CrushingSlam1	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass7_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass7_0.<WithTarget>b__0	cost=-
+2305 PoisonBreath2	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass6_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
+2306 IceBreath2	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass6_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
+2307 CrushingSlam2	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass7_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass7_0.<WithTarget>b__0	cost=-
 2309 ConcussionGrenade1	selector=-	score=-	cost=-
-2310 Rampage1	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass4_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass3_0.<WithTarget>b__0	cost=-
-2311 PoisonBreath3	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass3_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
-2312 IceBreath3	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass3_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
-2313 CrushingSlam3	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass4_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass3_0.<WithTarget>b__0	cost=-
-2314 Rampage2	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass4_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass3_0.<WithTarget>b__0	cost=-
-2315 PrimalOverrun1	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass4_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass3_0.<WithTarget>b__0	cost=-
+2310 Rampage1	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass7_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass7_0.<WithTarget>b__0	cost=-
+2311 PoisonBreath3	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass6_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
+2312 IceBreath3	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass6_0.<HighestEnmityWithinRange>b__0	score=-	cost=-
+2313 CrushingSlam3	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass7_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass7_0.<WithTarget>b__0	cost=-
+2314 Rampage2	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass7_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass7_0.<WithTarget>b__0	cost=-
+2315 PrimalOverrun1	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass7_0.<SelfWithEnemyWithinRange>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass7_0.<WithTarget>b__0	cost=-
 2316 KoltoMist1	selector=-	score=-	cost=-
 2317 ForceLeap1	selector=-	score=-	cost=-
 2318 FlashGrenade1	selector=-	score=-	cost=-
-2319 EvasiveManeuver1	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass6_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.EvasiveManeuver1StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
+2319 EvasiveManeuver1	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass10_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.EvasiveManeuver1StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
 2320 Assault1	selector=-	score=-	cost=-
 2321 DistractingFeint1	selector=-	score=-	cost=-
 2322 EvasiveChallenge1	selector=-	score=-	cost=-
-2323 EvasiveManeuver2	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass6_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.EvasiveManeuver2StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
+2323 EvasiveManeuver2	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass10_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.EvasiveManeuver2StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
 2324 Assault2	selector=-	score=-	cost=-
 2325 DistractingFeint2	selector=-	score=-	cost=-
 2326 EvasiveChallenge2	selector=-	score=-	cost=-
 2328 FragGrenade2	selector=-	score=-	cost=-
 2329 Resuscitation1	selector=-	score=-	cost=-
-2330 EvasiveManeuver3	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass6_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.EvasiveManeuver3StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
+2330 EvasiveManeuver3	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass10_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.EvasiveManeuver3StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
 2331 Assault3	selector=-	score=-	cost=-
 2332 DistractingFeint3	selector=-	score=-	cost=-
 2333 UntouchableInstinct1	selector=-	score=-	cost=-
@@ -363,29 +363,29 @@
 2482 ApexBite1	selector=-	score=-	cost=-
 2483 CreepingTerror1	selector=-	score=-	cost=-
 2484 ForceChoke2	selector=-	score=-	cost=-
-2485 IronHide1	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass6_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.IronHide1StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
+2485 IronHide1	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass10_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.IronHide1StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
 2486 Flamethrower1	selector=-	score=-	cost=-
 2487 WeakenResolve1	selector=-	score=-	cost=-
 2488 WristRocket1	selector=-	score=-	cost=-
-2489 Anger1	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass9_0.<AllyAttacker>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass8_0.<ThreatControl>b__0	cost=-
+2489 Anger1	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass12_0.<AllyAttacker>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass12_0.<ThreatControl>b__0	cost=-
 2491 SonicBurst1	selector=-	score=-	cost=-
-2492 GuardingRoar1	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c.<Self>b__1_0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass9_0.<AreaThreatControl>b__0	cost=-
+2492 GuardingRoar1	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c.<Self>b__4_0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass13_0.<AreaThreatControl>b__0	cost=-
 2494 CreepingTerror2	selector=-	score=-	cost=-
 2495 Flamethrower2	selector=-	score=-	cost=-
-2496 IronHide2	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass6_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.IronHide2StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
+2496 IronHide2	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass10_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.IronHide2StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
 2497 RailDart1	selector=-	score=-	cost=-
 2498 ForceChoke3	selector=-	score=-	cost=-
 2499 Intercept1	selector=-	score=-	cost=-
 2500 NightmareField1	selector=-	score=-	cost=-
 2501 WristRocket2	selector=-	score=-	cost=-
 2502 WeakenResolve2	selector=-	score=-	cost=-
-2503 Anger2	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass9_0.<AllyAttacker>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass8_0.<ThreatControl>b__0	cost=-
+2503 Anger2	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass12_0.<AllyAttacker>b__0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass12_0.<ThreatControl>b__0	cost=-
 2504 ForceChoke1	selector=-	score=-	cost=-
 2505 SonicBurst2	selector=-	score=-	cost=-
-2506 GuardingRoar2	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c.<Self>b__1_0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass9_0.<AreaThreatControl>b__0	cost=-
+2506 GuardingRoar2	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c.<Self>b__4_0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass13_0.<AreaThreatControl>b__0	cost=-
 2508 CryoSprayer1	selector=-	score=-	cost=-
 2510 Flamethrower3	selector=-	score=-	cost=-
-2511 IronHide3	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass6_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.IronHide3StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
+2511 IronHide3	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass10_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.IronHide3StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
 2512 RailDart2	selector=-	score=-	cost=-
 2513 Intercept2	selector=-	score=-	cost=-
 2514 RailDart3	selector=-	score=-	cost=-
@@ -396,24 +396,24 @@
 2520 GuardianWard1	selector=-	score=-	cost=-
 2521 MedKit1	selector=-	score=-	cost=-
 2522 ForceChoke4	selector=-	score=-	cost=-
-2523 GuardingRoar3	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c.<Self>b__1_0	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass9_0.<AreaThreatControl>b__0	cost=-
+2523 GuardingRoar3	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c.<Self>b__4_0	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass13_0.<AreaThreatControl>b__0	cost=-
 2525 EclipseOfResolve1	selector=-	score=-	cost=-
 2526 OverloadBarrage1	selector=-	score=-	cost=-
 2527 UnbreakableBeast1	selector=-	score=-	cost=-
 2528 Claw1	selector=-	score=-	cost=-
-2529 BolsterAttack1	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass6_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.BolsterAttack1StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
+2529 BolsterAttack1	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass10_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.BolsterAttack1StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
 2530 GuardedBite1	selector=-	score=-	cost=-
 2531 Claw2	selector=-	score=-	cost=-
 2532 Hasten1	selector=-	score=-	cost=-
 2533 TreatmentKit1	selector=-	score=-	cost=-
 2534 ForcePush1	selector=-	score=-	cost=-
 2535 FragGrenade1	selector=-	score=-	cost=-
-2536 BolsterAttack2	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass6_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.BolsterAttack2StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
+2536 BolsterAttack2	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass10_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.BolsterAttack2StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
 2537 CoordinatedStrike1	selector=-	score=-	cost=-
 2538 GuardedBite2	selector=-	score=-	cost=-
 2539 Claw3	selector=-	score=-	cost=-
 2540 Hasten2	selector=-	score=-	cost=-
-2541 BolsterAttack3	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScore+<>c__DisplayClass6_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.BolsterAttack3StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
+2541 BolsterAttack3	selector=-	score=SWLOR.Game.Server.Domain.Creatures.AIScoreService+<>c__DisplayClass10_0`1[[SWLOR.Game.Server.Feature.StatusEffectDefinition.BolsterAttack3StatusEffect, SWLOR.Game.Server, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]].<SelfBuff>b__0	cost=-
 2542 CoordinatedStrike2	selector=-	score=-	cost=-
 2544 GuardedBite3	selector=-	score=-	cost=-
 2545 RallyingStandard1	selector=-	score=-	cost=-
@@ -691,7 +691,7 @@
 2902 SoulAscensionBurst	selector=-	score=-	cost=SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade.SoulAscensionAbilityDefinition+<>c.<BuildAbilities>b__1_0
 2903 ChainLightning	selector=-	score=-	cost=-
 2904 BloodSiphon	selector=-	score=-	cost=-
-3161 UnnervingRoar	selector=SWLOR.Game.Server.Domain.Creatures.AITarget+<>c__DisplayClass4_0.<SelfWithEnemyWithinRange>b__0	score=-	cost=-
+3161 UnnervingRoar	selector=SWLOR.Game.Server.Domain.Creatures.AITargetService+<>c__DisplayClass7_0.<SelfWithEnemyWithinRange>b__0	score=-	cost=-
 3162 Jab3	selector=-	score=-	cost=-
 3163 Jab4	selector=-	score=-	cost=-
 3165 PalmStrike1	selector=-	score=-	cost=-

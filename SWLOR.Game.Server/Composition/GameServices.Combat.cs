@@ -171,6 +171,18 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The native weapon damage roll the engine's damage roll function is replaced with, a part of combat. The damage roll sink and the paired ranged shot call it.</summary>
         public static ICombatWeaponDamageRollService CombatWeaponDamageRoll => FacadeAccessor.Resolve<ICombatWeaponDamageRollService>();
 
+        /// <summary>The weapon's side of the native damage roll: its damage profile, scaling ability, delta cap, combat mode and Might bonuses, and the damage of one attack before the formula, a part of combat.</summary>
+        public static ICombatWeaponDamageStatsService CombatWeaponDamageStats => FacadeAccessor.Resolve<ICombatWeaponDamageStatsService>();
+
+        /// <summary>The damage a native weapon roll deals to a creature, a part of combat.</summary>
+        public static ICombatCreatureWeaponDamageService CombatCreatureWeaponDamage => FacadeAccessor.Resolve<ICombatCreatureWeaponDamageService>();
+
+        /// <summary>A native weapon hit landing on a creature: the defender's defense, the engine's immunity, resistance and reduction, Guard and the damage taken, a part of combat.</summary>
+        public static ICombatWeaponDamageMitigationService CombatWeaponDamageMitigation => FacadeAccessor.Resolve<ICombatWeaponDamageMitigationService>();
+
+        /// <summary>What a landed native weapon roll triggers: the ordinary-hit traits, the combat point, the on-hit effects and the damage-dealt event, a part of combat.</summary>
+        public static ICombatWeaponHitEffectsService CombatWeaponHitEffects => FacadeAccessor.Resolve<ICombatWeaponHitEffectsService>();
+
         /// <summary>What a critical hit sets off, and the riders of a non-critical ability, a part of combat.</summary>
         public static ICombatCriticalHitEffectsService CombatCriticalHitEffects => FacadeAccessor.Resolve<ICombatCriticalHitEffectsService>();
 
@@ -188,6 +200,12 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The companion pistol's shot of a paired ranged swing, a part of combat. The engine tests call it by reflection; it goes with the other hook part properties when they take it through their constructors.</summary>
         public static ICombatPairedRangedShotService CombatPairedRangedShot => FacadeAccessor.Resolve<ICombatPairedRangedShotService>();
+
+        /// <summary>The muzzle anchors and bolts of Twin Pistols, a part of combat. Content calls it statically; it goes with the other hook part properties when content takes it through its constructors.</summary>
+        public static ICombatPairedRangedPresentationService CombatPairedRangedPresentation => FacadeAccessor.Resolve<ICombatPairedRangedPresentationService>();
+
+        /// <summary>The playbacks of timed melee swings and the update hooks that show them, a part of combat. The engine tests call it; it goes with the other hook part properties when they take it through their constructors.</summary>
+        public static ICombatSwingAnimationService CombatSwingAnimation => FacadeAccessor.Resolve<ICombatSwingAnimationService>();
 
         /// <summary>The combat points players earn against NPCs (the facade <c>Service.CombatPoint</c> until it was removed).</summary>
         public static ICombatPointService CombatPoint => FacadeAccessor.Resolve<ICombatPointService>();

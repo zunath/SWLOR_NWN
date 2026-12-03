@@ -3,7 +3,6 @@ using System.Linq;
 using NWN.Native.API;
 using NWNX.NET.Native;
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Native
@@ -13,17 +12,24 @@ namespace SWLOR.Game.Server.Native
     /// the serializing; <c>NativeSinks.PlayerListNamePrivacySink</c> only forwards the hooked engine function to
     /// <see cref="SendPlayerListAdd"/>.
     /// </summary>
-    public static unsafe class PlayerListNamePrivacy
+    public sealed unsafe class PlayerListNamePrivacy
     {
+        private readonly IHookControl _hooks;
+
+        public PlayerListNamePrivacy(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         private const uint AllGameMasters = 0xFFFFFFF6;
         private const uint AllPlayers = 0xFFFFFFF7;
         private const uint AllClients = 0xFFFFFFFF;
 
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHook()
+        public void RegisterHook()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.PlayerListNamePrivacy);
+            _hooks.Enable(NativeHookId.PlayerListNamePrivacy);
         }
 
         public static int SendPlayerListAdd(void* message, uint recipientId, void* newPlayer, nint original)

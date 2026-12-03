@@ -18,7 +18,7 @@ public sealed class TestBeastIncubationService : BeastIncubationService
     private readonly TestBeastMastery _host;
 
     public TestBeastIncubationService(TestBeastMastery host, IDBService db, IPropertyService property, IIncubationFieldNoteService notes)
-        : base(db, property, notes, FacadeForwarder.For<IResistanceService>(), FacadeForwarder.For<ICombatDamageCatalogService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IGuiService>(), host)
+        : base(db, property, notes, FacadeForwarder.For<IResistanceService>(), FacadeForwarder.For<ICombatDamageCatalogService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IGuiService>(), host, FacadeForwarder.For<IBeastResistanceCalculatorService>())
     {
         _host = host;
     }

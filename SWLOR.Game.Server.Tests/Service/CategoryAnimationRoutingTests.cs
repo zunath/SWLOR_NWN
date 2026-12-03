@@ -7,7 +7,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
-public class CategoryAnimationRoutingTests
+public class CategoryAnimationRoutingTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
 {
     [TestCase("RazorTrap", 2f)]
     [TestCase("ShockTrap", 2f)]

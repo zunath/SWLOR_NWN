@@ -24,7 +24,7 @@ namespace SWLOR.Game.Server.Tests.Perks;
 /// Self-centered areas ("within Nm") always originate on the caster and must not prompt:
 /// TARGETSELF=1 + HostileFeat cleared.
 /// </summary>
-public class AreaAbilityTargetingTests
+public class AreaAbilityTargetingTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
 {
     private static readonly AbilityTargetingShapeType[] AimedShapes =
     {

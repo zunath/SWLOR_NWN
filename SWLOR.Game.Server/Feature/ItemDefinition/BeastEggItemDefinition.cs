@@ -88,7 +88,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                             case ItemPropertyType.Incubation:
                             {
                                 var incubationStatType = (IncubationStatType)subType;
-                                if (BeastResistanceCalculator.TryGetDefenseType(incubationStatType, out var damageType))
+                                if (BeastResistanceCalculatorService.TryGetDefenseType(incubationStatType, out var damageType))
                                 {
                                     defensePurities[damageType] = costId;
                                     break;
@@ -152,7 +152,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
 
                         XPPenaltyPercent = xpPenalty,
 
-                        DefensePurities = BeastResistanceCalculator.CreateDefensePurities(defensePurities),
+                        DefensePurities = BeastResistanceCalculatorService.CreateDefensePurities(defensePurities),
                         ResistancePurities = BeastResistanceCalculator.CreateResistancePurities(resistancePurities)
                     };
 

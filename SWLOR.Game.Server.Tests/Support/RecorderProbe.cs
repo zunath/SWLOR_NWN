@@ -21,7 +21,7 @@ internal sealed partial class RecorderProbe : CombatRecorderService
     }
 
     private RecorderProbe(RecorderProbeCore core, IDMPresenceService presence, IDBService db, string logDirectory, bool registerDamageListener)
-        : base(core, presence, db, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.LazyFor<ICombatQueriesService>())
+        : base(core, presence, db, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.LazyFor<ICombatQueriesService>(), null!)
     {
         Core = core;
         Ability = new RecorderProbeAbility(core, this, Fp, Stamina);

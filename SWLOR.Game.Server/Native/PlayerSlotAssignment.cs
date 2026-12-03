@@ -10,8 +10,15 @@ namespace SWLOR.Game.Server.Native
     /// A connection's slot is its player ID, which clients store with every chat line to start portrait tells,
     /// so a slot handed straight to the next login sent tells meant for a departed player to the newcomer.
     /// </summary>
-    public static unsafe class PlayerSlotAssignment
+    public sealed unsafe class PlayerSlotAssignment
     {
+        private readonly IHookControl _hooks;
+
+        public PlayerSlotAssignment(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         /// <summary>CNetLayer::MAX_PLAYERS: the engine's sliding windows, one per connection slot.</summary>
         public const int SlotCount = 255;
 
@@ -37,9 +44,9 @@ namespace SWLOR.Game.Server.Native
 
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHook()
+        public void RegisterHook()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.PlayerSlotAssignment);
+            _hooks.Enable(NativeHookId.PlayerSlotAssignment);
         }
 
         /// <summary>The server's CNetLayerInternal, which owns the connection slots.</summary>

@@ -296,7 +296,7 @@ public class StatPlayerRecordCharacterizationTests
 
     private EquipmentStatTotals BuildTotals((ItemPropertyType Type, int Subtype, int Amount)[] properties)
     {
-        var totals = new EquipmentStatTotals(_facades.Get<IAttackWeaponTypes>(), _facades.Get<IResistanceTypes>());
+        var totals = EquipmentStatTotalsBuilder.Build(_facades);
         foreach (var (type, subtype, amount) in properties)
             totals.Add(type, subtype, amount);
         return totals;

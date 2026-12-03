@@ -1,4 +1,7 @@
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.World;
 
@@ -13,8 +16,13 @@ namespace SWLOR.Game.Server.Domain.World
     {
         private readonly FishingFightLifecycle _lifecycle;
 
-        public FishingFightsService()
-            : this(new NwnFishingFightWorld(), ServiceMinigameRandom.Instance)
+        public FishingFightsService(
+            IActivityService activity,
+            IGuiService gui,
+            IMessagingService messaging,
+            INamedAnimationService namedAnimation,
+            ISkillXPService skillXP)
+            : this(new NwnFishingFightWorld(activity, gui, messaging, namedAnimation, skillXP), ServiceMinigameRandom.Instance)
         {
         }
 

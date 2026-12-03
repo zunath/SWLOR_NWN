@@ -27,8 +27,8 @@ namespace SWLOR.Game.Server.Feature
                 return;
 
             CraftSessions.RecoverAtLogin(player);
-            NwnProspectingWorld.Instance.ReturnPendingHarvest(player);
-            NwnScavengeWorld.Instance.ReturnPendingFinds(player, atLogin: true);
+            Prospecting.World.ReturnPendingHarvest(player);
+            Scavenge.World.ReturnPendingFinds(player, atLogin: true);
         }
 
         [NWNEventHandler(ScriptName.OnModuleDeath)]

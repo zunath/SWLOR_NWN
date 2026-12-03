@@ -2,13 +2,33 @@ using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.NWN.API.NWScript.Enum;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.World
 {
     /// <summary>The game-engine side of a bite and its fight. The rules it carries out are in <see cref="FishingFightLifecycle"/>.</summary>
     public sealed class NwnFishingFightWorld : IFishingFightWorld
     {
+        private readonly IActivityService _activity;
+        private readonly IGuiService _gui;
+        private readonly IMessagingService _messaging;
+        private readonly INamedAnimationService _namedAnimation;
+        private readonly ISkillXPService _skillXP;
+
+        /// <summary>The world <see cref="FishingFightsService"/> builds with the services it takes.</summary>
+        public NwnFishingFightWorld(
+            IActivityService activity,
+            IGuiService gui,
+            IMessagingService messaging,
+            INamedAnimationService namedAnimation,
+            ISkillXPService skillXP)
+        {
+            _activity = activity;
+            _gui = gui;
+            _messaging = messaging;
+            _namedAnimation = namedAnimation;
+            _skillXP = skillXP;
+        }
+
         public void SetRemainingBait(uint rod, int remaining)
         {
             SetLocalInt(rod, Domain.World.FishingService.RemainingBaitVariable, remaining);
@@ -26,12 +46,12 @@ namespace SWLOR.Game.Server.Domain.World
             SetPlotFlag(fishingPoint, false);
             ApplyEffectToObject(DurationType.Instant, EffectDeath(), fishingPoint);
 
-            Messaging.SendMessageNearbyToPlayers(fishingPoint, "The fishing point has been exhausted.");
+            _messaging.SendMessageNearbyToPlayers(fishingPoint, "The fishing point has been exhausted.");
         }
 
         public void GiveAgricultureXp(uint player, int xp)
         {
-            SkillXP.GiveSkillXP(player, SkillType.Agriculture, xp, false, false);
+            _skillXP.GiveSkillXP(player, SkillType.Agriculture, xp, false, false);
         }
 
         public void Message(uint player, string text)
@@ -42,7 +62,7 @@ namespace SWLOR.Game.Server.Domain.World
         public void PlayAnimation(uint player, AnimationClip clip)
         {
             if (GetIsObjectValid(player) && !GetIsDead(player))
-                NamedAnimation.Play(player, clip);
+                _namedAnimation.Play(player, clip);
         }
 
         public void CreateFish(uint player, string resref)
@@ -52,30 +72,30 @@ namespace SWLOR.Game.Server.Domain.World
 
         public void BeginFight(uint player)
         {
-            Activity.SetBusy(player, ActivityStatusType.Fishing);
+            _activity.SetBusy(player, ActivityStatusType.Fishing);
         }
 
         public void EndFight(uint player)
         {
             // A replacement activity may already own the player's busy state.
-            if (GetIsObjectValid(player) && Activity.GetBusyType(player) == ActivityStatusType.Fishing)
-                Activity.ClearBusy(player);
+            if (GetIsObjectValid(player) && _activity.GetBusyType(player) == ActivityStatusType.Fishing)
+                _activity.ClearBusy(player);
         }
 
         public bool OpenWindow(uint player, FishingFight fight)
         {
             // The result screen of the last fight may still be open.
-            if (Gui.IsWindowOpen(player, GuiWindowType.Line))
-                Gui.ClosePlayerWindow(player, GuiWindowType.Line);
+            if (_gui.IsWindowOpen(player, GuiWindowType.Line))
+                _gui.ClosePlayerWindow(player, GuiWindowType.Line);
 
-            Gui.TogglePlayerWindow(player, GuiWindowType.Line, new LinePayload(fight));
-            return Gui.IsWindowOpen(player, GuiWindowType.Line);
+            _gui.TogglePlayerWindow(player, GuiWindowType.Line, new LinePayload(fight));
+            return _gui.IsWindowOpen(player, GuiWindowType.Line);
         }
 
         public void CloseWindow(uint player)
         {
-            if (Gui.IsWindowOpen(player, GuiWindowType.Line))
-                Gui.ClosePlayerWindow(player, GuiWindowType.Line);
+            if (_gui.IsWindowOpen(player, GuiWindowType.Line))
+                _gui.ClosePlayerWindow(player, GuiWindowType.Line);
         }
 
         public FishingPlayerState GetPlayerState(uint player)
@@ -88,9 +108,9 @@ namespace SWLOR.Game.Server.Domain.World
                 GetIsDead(player),
                 GetIsInCombat(player),
                 GetPosition(player),
-                Gui.IsWindowOpen(player, GuiWindowType.Line),
+                _gui.IsWindowOpen(player, GuiWindowType.Line),
                 GetItemInSlot(InventorySlot.RightHand, player),
-                Activity.GetBusyType(player) == ActivityStatusType.Fishing);
+                _activity.GetBusyType(player) == ActivityStatusType.Fishing);
         }
 
         public DateTime UtcNow => DateTime.UtcNow;

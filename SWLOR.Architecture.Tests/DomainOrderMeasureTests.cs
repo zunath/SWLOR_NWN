@@ -271,15 +271,12 @@ public class DomainOrderMeasureTests
                             public int Shifted(int a, int b) => Handle(b, a + 1);
                             private int Handle(int a, int b) => a;
                         }
-
-                        public static class NativeSinkFactory { public static object Create() => new ForwardingSink(null!); }
                     }
                     """
             }
         });
 
         var sinks = SinkWorkScanner.Scan(snapshot);
-        var measure = DebtMeasures.SinkWork(sinks);
 
         sinks.Select(sink => (sink.Type, sink.Lines, sink.ForwardingMembers)).Should().BeEquivalentTo(new[]
         {
@@ -287,11 +284,11 @@ public class DomainOrderMeasureTests
             ("SWLOR.Game.Server.NativeSinks.IHandler", 0, 1),
             ("SWLOR.Game.Server.NativeSinks.Rules", 1, 0),
             ("SWLOR.Game.Server.NativeSinks.WorkingSink", 8, 0)
-        }, "the factory is not measured, and an interface member has no body to do work in");
-        measure.Entries.Should().BeEquivalentTo(new[]
+        }, "an interface member has no body to do work in");
+        sinks.Where(sink => sink.Lines > 0).Select(sink => (sink.Type, string.Join(", ", sink.WorkingMembers))).Should().BeEquivalentTo(new[]
         {
-            new DebtEntry("SWLOR.Game.Server.NativeSinks.Rules", 1, "Resolve"),
-            new DebtEntry("SWLOR.Game.Server.NativeSinks.WorkingSink", 8, "_state, Run, Shifted, Handle")
+            ("SWLOR.Game.Server.NativeSinks.Rules", "Resolve"),
+            ("SWLOR.Game.Server.NativeSinks.WorkingSink", "_state, Run, Shifted, Handle")
         });
     }
 

@@ -20,7 +20,6 @@ internal static class DebtMeasures
     public const string DomainCyclesFile = "DomainCycles.txt";
     public const string StaticStateFile = "StaticState.txt";
     public const string UpwardEdgesFile = "UpwardEdges.txt";
-    public const string SinkWorkFile = "SinkWork.txt";
 
     public const string ServerFolder = SourceSnapshot.ServerProjectName + "/";
     public const string CompositionFolder = ServerFolder + "Composition/";
@@ -374,35 +373,6 @@ internal static class DebtMeasures
                 reference.Key,
                 reference.Members.Count,
                 $"{string.Join(", ", reference.Targets.Take(MaximumTargets))}{(reference.Targets.Count > MaximumTargets ? $" and {reference.Targets.Count - MaximumTargets} more" : string.Empty)}")).ToList(),
-            summary);
-    }
-
-    public static DebtMeasure SinkWork(IReadOnlyList<SinkWork> sinks)
-    {
-        var working = sinks.Where(sink => sink.Lines > 0).ToList();
-        var summary = new List<string>
-        {
-            $"{working.Count} of {sinks.Count} sink types do work: {working.Sum(sink => sink.Lines):N0} lines in {working.Sum(sink => sink.WorkingMembers.Count)} members. " +
-            $"{sinks.Sum(sink => sink.ForwardingMembers)} members only forward or hold what was injected.",
-            $"Forwarding only: {(sinks.Count == working.Count ? "none" : string.Join(", ", sinks.Except(working).Select(sink => ShortName(sink.Type))))}."
-        };
-
-        return new DebtMeasure(
-            "10. Sink work",
-            SinkWorkFile,
-            [
-                "Phase 5 debt (P5-1b): what the native sinks do besides forwarding (owner decision 12: a sink does no work).",
-                "Line: <type> | <lines>: a type of SWLOR.Game.Server.NativeSinks (the sink factory, which only creates the sinks, is",
-                "not measured) and the lines of its members that do work, each from its first attribute or modifier to its last token.",
-                "A member does no work when it is a method whose body is one call to a name or a chain of member names that passes the",
-                "method's own parameters as written, a readonly instance field without an initializer, a constructor that only",
-                "assigns its own parameters to instance fields (never a property or a static field), or a primary constructor that",
-                "passes nothing to its base type; everything else is work. The domain order counts NativeSinks as wiring on that",
-                "condition. The hook logic moves into Combat services in P5-16b; the sinks stay under the no-content rule",
-                "(LogicToContent.txt).",
-                .. Footer
-            ],
-            working.Select(sink => new DebtEntry(sink.Type, sink.Lines, string.Join(", ", sink.WorkingMembers))).ToList(),
             summary);
     }
 

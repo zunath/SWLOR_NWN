@@ -5,12 +5,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace SWLOR.Architecture.Tests.Debt;
 
 /// <summary>
-/// The "sink does no work" measure (owner decision 12): <c>NativeSinks</c> counts as wiring in the domain order only
+/// The scanner of the rule "a native sink only forwards" (owner decision 12, D15 of the native hooks guide; the rule is
+/// <c>NativeHookRulesTests.Every_native_sink_only_forwards</c>): <c>NativeSinks</c> counts as wiring in the domain order only
 /// because a sink forwards a hook to the code that handles it, as a trampoline forwards to its sink. Read from source (syntax,
 /// and the compiler's binding for what a constructor assigns), so it does not depend on the build configuration.
 /// </summary>
 /// <remarks>
-/// <para>Every type of the sink namespace is measured except <see cref="FactoryType"/>, which only creates the sinks. A member
+/// <para>Every type of the sink namespace is measured. A member
 /// does no work when it is</para>
 /// <list type="bullet">
 /// <item>a method without a body (an interface or abstract member);</item>
@@ -32,7 +33,6 @@ namespace SWLOR.Architecture.Tests.Debt;
 internal static class SinkWorkScanner
 {
     public const string SinkNamespace = "SWLOR.Game.Server.NativeSinks";
-    public const string FactoryType = SinkNamespace + ".NativeSinkFactory";
 
     public static IReadOnlyList<SinkWork> Scan(SourceSnapshot snapshot)
     {
@@ -45,7 +45,7 @@ internal static class SinkWorkScanner
             foreach (var declaration in SyntaxNames.TopLevelTypes(tree.GetRoot()))
             {
                 var name = SyntaxNames.FullName(declaration);
-                if (!name.StartsWith(SinkNamespace + ".", StringComparison.Ordinal) || name == FactoryType)
+                if (!name.StartsWith(SinkNamespace + ".", StringComparison.Ordinal))
                     continue;
 
                 if (!types.TryGetValue(name, out var measured))

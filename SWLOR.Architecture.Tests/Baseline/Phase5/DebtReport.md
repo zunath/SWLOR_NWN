@@ -16,7 +16,6 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 7. Domain cycles | `DomainCycles.txt` | 18 | 66 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 114 | 209 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 52 | 100 members | none: every reference follows the domain order |
-| 10. Sink work | `SinkWork.txt` | 0 | 0 lines | none: a sink only forwards |
 
 ## 1. Static service lookup
 
@@ -236,11 +235,6 @@ Largest 15 of 52 (all in `UpwardEdges.txt`):
 | `SWLOR.Game.Server/Domain/Character/PerkRequirementQuest.cs: Character -> Quests` | 2 | IQuestService, QuestDetail |
 | `SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs: Items -> Combat` | 2 | IPowerGloveEquipmentService, WeaponDamage |
 | `SWLOR.Game.Server/Domain/Quests/GuildTaskXpReward.cs: Quests -> Economy` | 2 | IGuildTaskXpService |
-
-## 10. Sink work
-
-- 0 of 18 sink types do work: 0 lines in 0 members. 59 members only forward or hold what was injected.
-- Forwarding only: ChatPortraitSpeakersSink, ClientJsonUtf8GuardSink, CombatRecorderEffectHooksSink, GetDamageRollSink, LegacyItemPropertiesSink, NeckAppearanceSerializationSink, OnAIActionAttackObjectSink, PlayerCreationSink, PlayerFileCheckpointSink, PlayerListNamePrivacySink, PlayerSlotAssignmentSink, ProgFxCoatEffectHooksSink, QuickbarFeatLoadingSink, ResolveAttackRollSink, SavedPlayerInventorySink, StaleDriveAfterJumpSink, VitalityHitPointsSink, WeaponAttackAnimationSink.
 
 ## Exemptions
 

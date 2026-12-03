@@ -10,7 +10,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 1. Static service lookup | `StaticLookups.txt` | 1,072 | 12,821 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,146 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
-| 4. Services per type | `ServicesPerType.txt` | 8 | 124 services | none over 10 services |
+| 4. Services per type | `ServicesPerType.txt` | 7 | 113 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 33 | 39 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 18 | 66 edges | none |
@@ -89,10 +89,10 @@ Largest 6 of 6 (all in `LongMethods.txt`):
 
 ## 4. Services per type
 
-- 8 types use more than 10 services: 4 through the constructor only, 4 through the lookup only, 0 through both.
+- 7 types use more than 10 services: 4 through the constructor only, 3 through the lookup only, 0 through both.
 - Exempt and over the limit: 0 (none).
 
-Largest 8 of 8 (all in `ServicesPerType.txt`):
+Largest 7 of 7 (all in `ServicesPerType.txt`):
 
 | Entry | Services | Detail |
 |---|---:|---|
@@ -103,7 +103,6 @@ Largest 8 of 8 (all in `ServicesPerType.txt`):
 | `SWLOR.Game.Server.Native.DamageRollCreature` | 12 | constructor 0, lookup 12 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityDamageStageService` | 11 | constructor 11, lookup 0 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityImpactLifecycleService` | 11 | constructor 11, lookup 0 |
-| `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ForgeViewModel` | 11 | constructor 0, lookup 11 |
 
 ## 5. Deferred resolution
 

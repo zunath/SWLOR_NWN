@@ -462,7 +462,7 @@ public class AstromechSpeciesTests
         humanoid.BodyFrame.Should().Be(BodyFrame.Humanoid);
 
         var login = File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", "Feature", "PlayerInitialization.cs"));
-        login.Should().Contain("if (ReconcileBodyFrame(dbPlayer, Race.GetBodyFrame(player)))");
+        login.Should().Contain("var changed = ReconcileBodyFrame(dbPlayer, Race.GetBodyFrame(player));");
     }
 
     [Test]

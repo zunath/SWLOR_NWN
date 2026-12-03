@@ -30,8 +30,8 @@ public class MigrationDataTests
         var migrations = CharacterMigrations.ImplementationTypes
             .Select(type => Activator.CreateInstance(type)!).ToArray();
         migrations.Select(CharacterMigrations.VersionOf).Should().OnlyHaveUniqueItems();
-        // 26 shipped with the crafting revamp; 28 is the space revamp's, above master's next release (27).
-        migrations.Where(migration => CharacterMigrations.VersionOf(migration) > ReleasedPlayerVersion).Select(migration => migration.GetType())
+        // 26 shipped with the crafting revamp; 27 is master's next release; 28 is the space revamp's, above it.
+        migrations.Where(migration => CharacterMigrations.VersionOf(migration) > NextPlayerVersion).Select(migration => migration.GetType())
             .Should().BeEquivalentTo(new[] { CharacterMigrations.Named("_28_ConvertSpaceItems") },
                 "the space revamp receives one combined player-item pass");
         CharacterMigrations.VersionOf("_28_ConvertSpaceItems").Should().Be(SpacePlayerVersion).And.BeGreaterThan(NextPlayerVersion);

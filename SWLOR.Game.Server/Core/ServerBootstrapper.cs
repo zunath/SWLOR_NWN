@@ -367,8 +367,9 @@ namespace SWLOR.Game.Server.Core
         /// the process's own hook table, the host entry through the <see cref="INativeSinkBinding"/> the host handed in
         /// <see cref="HostedBoot"/>. It runs right after <see cref="BuildServiceContainer"/> and before
         /// <see cref="RegisterEventHandlers"/>, so the sinks are bound before any handler can run and enable a hook; the
-        /// hooks stay uninstalled until those handlers enable them, as before. The set is unbound by the host entry's
-        /// <see cref="GameGeneration"/> when it lets the build go.
+        /// hooks stay uninstalled until those handlers enable them, as before. It also binds the container's
+        /// <see cref="ICombatRecordingState"/> into <see cref="ManagedEntryDepth"/>, which the unmanaged entry points read.
+        /// The set and the state are unbound by the host entry's <see cref="GameGeneration"/> when it lets the build go.
         /// </summary>
         private void BindNativeSinks()
         {
@@ -377,6 +378,7 @@ namespace SWLOR.Game.Server.Core
             binding.Bind(sinks);
             _sinkBinding = binding;
             _boundSinks = sinks;
+            ManagedEntryDepth.Bind(_container.Resolve<ICombatRecordingState>());
         }
 
         private void UnbindNativeSinks()
@@ -385,6 +387,7 @@ namespace SWLOR.Game.Server.Core
                 _sinkBinding.Unbind(_boundSinks);
             _sinkBinding = null;
             _boundSinks = null;
+            ManagedEntryDepth.Unbind();
         }
 
         private void RegisterEventHandlers()

@@ -44,6 +44,10 @@
     <EmbeddedResource Include="Feature\AppearanceDefinition\Preview\AppearancePartNames.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="SWLOR.Game.Server.Tests" />
+  </ItemGroup>
+
   <Target Name="NWN" AfterTargets="Build">
     <ItemGroup>
       <AllOutputs Include="$(OutputPath)$(MSBuildProjectName).dll" />

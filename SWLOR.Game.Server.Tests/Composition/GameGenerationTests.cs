@@ -4,6 +4,7 @@ using NUnit.Framework;
 using SWLOR.Game.Contracts;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Tests.Support;
 
@@ -38,8 +39,12 @@ public class GameGenerationTests
 
             // What the server's BindNativeSinks step does: bind the container's set through the host's binding.
             boot.SinkBinding.Bind(Sinks);
+            ManagedEntryDepth.Bind(RecordingState);
             return Sinks;
         }
+
+        /// <summary>The state the server's BindNativeSinks step binds into <see cref="ManagedEntryDepth"/>.</summary>
+        public ICombatRecordingState RecordingState { get; } = new CombatRecordSessionCore();
 
         /// <summary>The set the server's container builds; one container serves every test, as each test has a binding of its own.</summary>
         public NativeSinkSet Sinks { get; } = SharedSinks.Value;
@@ -159,6 +164,13 @@ public class GameGenerationTests
     }
 
     private static GenerationActivation Activation(IHostServices services) => new(1, null, null, null, services);
+
+    /// <summary>
+    /// Every activation binds <see cref="ManagedEntryDepth"/>, and not every test disposes its generation (or reaches the
+    /// dispose when an earlier assertion fails), so the binding is cleared after each test.
+    /// </summary>
+    [TearDown]
+    public void LeaveManagedEntryDepthUnbound() => ManagedEntryDepthProbe.Reset();
 
     [Test]
     public void Validation_runs_the_container_check_off_the_calling_thread()
@@ -462,6 +474,9 @@ public class GameGenerationTests
         boot.Boot.SinkBinding.Should().BeSameAs(hooks, "the boot binds through the host's binding");
         hooks.Bound.VitalityHitPoints.Should().BeOfType<SWLOR.Game.Server.NativeSinks.VitalityHitPointsSink>();
         hooks.Bound.WeaponAttackAnimation.Should().BeOfType<SWLOR.Game.Server.NativeSinks.WeaponAttackAnimationSink>();
+        ManagedEntryDepthProbe.Bound.Should().BeSameAs(boot.RecordingState, "the boot binds the container's recording state with the sinks");
+
+        await generation.DisposeAsync();
     }
 
     [Test]
@@ -472,10 +487,12 @@ public class GameGenerationTests
         var (services, _, _, callbacks, hooks) = HostServices();
         await generation.ActivateAsync(Activation(services), CancellationToken.None);
         var bound = hooks.Bound;
+        ManagedEntryDepthProbe.Bound.Should().BeSameAs(boot.RecordingState);
 
         await generation.DisposeAsync();
         await generation.DisposeAsync();
 
+        ManagedEntryDepthProbe.Bound.Should().BeNull("the entry depth keeps no state of the retired build");
         boot.Calls.Should().Equal("activate", "retire");
         hooks.Calls.Should().Equal("bind", "unbind");
         hooks.Bound.Should().BeNull("no hook references a type of the retired build");

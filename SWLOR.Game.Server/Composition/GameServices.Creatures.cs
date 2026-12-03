@@ -13,6 +13,12 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The aggro aura handlers, proximity enmity and the stealth detection listener.</summary>
         public static IAIAggroService AIAggro => FacadeAccessor.Resolve<IAIAggroService>();
 
+        /// <summary>The score calculations of the AI actions that read enmity or status effects (the static class <c>AIScore</c> until it was converted).</summary>
+        public static IAIScoreService AIScore => FacadeAccessor.Resolve<IAIScoreService>();
+
+        /// <summary>The target selectors of the AI actions that read enmity or stealth (the static class <c>AITarget</c> until it was converted).</summary>
+        public static IAITargetService AITarget => FacadeAccessor.Resolve<IAITargetService>();
+
         /// <summary>The profile engine's decisions: the trigger throttle, the phase, the boss timer and the action cache.</summary>
         public static IAIDecisionService AIDecision => FacadeAccessor.Resolve<IAIDecisionService>();
 

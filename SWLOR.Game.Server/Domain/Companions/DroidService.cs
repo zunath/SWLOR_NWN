@@ -28,12 +28,13 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// </summary>
     public class DroidService : IDroidService
     {
-        private readonly DroidControllerReader _reader = new();
+        private readonly DroidControllerReader _reader;
         private readonly IItemService _item;
 
-        public DroidService(IItemService item)
+        public DroidService(IItemService item, IDroidInstructionsService instructions)
         {
             _item = item;
+            _reader = new DroidControllerReader(instructions);
         }
 
         private readonly Dictionary<DroidPersonalityType, IDroidPersonality> _droidPersonalities = new();

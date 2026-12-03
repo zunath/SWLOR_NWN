@@ -52,7 +52,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return CombatRating.CalculateDefense(
                 level.Stats[damageType.GetDefenseAbilityType()],
                 beast.Level,
-                BeastResistanceCalculator.CalculateDefenseBonus(level, beast, damageType));
+                BeastResistanceCalculatorService.CalculateDefenseBonus(level, beast, damageType));
         }
 
         private static int CalculateBonus(int max, int purity)

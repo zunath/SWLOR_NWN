@@ -29,7 +29,7 @@ public class AllyTargetSelectionTests
             using static World;
 
             public delegate uint AITargetSelector(AIContext context);
-            public static class AITarget
+            public static class AITargetService
             {
                 {{ExtractMethods("AITarget.cs", "LowestHealthAlly")}}
             }
@@ -56,7 +56,7 @@ public class AllyTargetSelectionTests
                     Health = creatures.Zip(health).ToDictionary(pair => pair.First, pair => pair.Second);
                     Distances = creatures.Zip(distances).ToDictionary(pair => pair.First, pair => pair.Second);
                     var context = new AIContext { Allies = allies, Master = master };
-                    var selector = steelShoulder ? {{selector}} : AITarget.LowestHealthAlly();
+                    var selector = steelShoulder ? {{selector}} : AITargetService.LowestHealthAlly();
                     return selector(context);
                 }
             }

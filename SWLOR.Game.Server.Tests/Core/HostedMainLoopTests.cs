@@ -19,10 +19,18 @@ public class HostedMainLoopTests
     public void DisposeContainer() => _container.Dispose();
 
     [SetUp]
-    public void Install() => _installed = _container.Install();
+    public void Install()
+    {
+        _installed = _container.Install();
+        ManagedEntryDepth.Bind(_container.Get<ICombatRecordingState>());
+    }
 
     [TearDown]
-    public void Uninstall() => _installed.Dispose();
+    public void Uninstall()
+    {
+        ManagedEntryDepth.Unbind();
+        _installed.Dispose();
+    }
 
     [Test]
     public void A_tick_runs_the_main_loop_for_the_hosts_frame_and_records_it_as_the_server_frame()

@@ -6,7 +6,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
-public class PlayerAbilityRadialMenuTests
+public class PlayerAbilityRadialMenuTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
 {
     private const int GeneratedFeatStart = 2000;
     private const int GeneratedFeatEnd = 2899;

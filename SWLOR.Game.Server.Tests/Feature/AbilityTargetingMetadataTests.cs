@@ -8,7 +8,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
-public class AbilityTargetingMetadataTests
+public class AbilityTargetingMetadataTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
 {
     [Test]
     public void PositiveDelayCastedAreaAbilities_DeclareTargetingMetadata()

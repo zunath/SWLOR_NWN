@@ -190,6 +190,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IEquippedItemAppearance" })
             // The fits Character owns, which the appearance fit content answers.
             .Concat(new[] { "IAppearanceFits" })
+            // Where the droid instruction rules register with the companion lookup at boot (it is built before the perks the rules read): the lookup's own instance, registered under its class so the alias does not depend on a cast of the lookup interface.
+            .Concat(new[] { "IDroidInstructionsRegistry", "CompanionLookup" })
             // The field note and song reads Items owns for the key item icons, which the incubation field notes and the music answer: the same instances.
             .Concat(new[] { "IKeyItemFieldNoteLookup", "IKeyItemSongLookup" })
             // The weapon type and resistance type reads Character owns for the equipment totals, which Items and Combat answer: the same instances.

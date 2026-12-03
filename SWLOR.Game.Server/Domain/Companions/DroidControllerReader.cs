@@ -11,14 +11,16 @@ using SWLOR.NWN.API.NWScript.Enum.Item.Property;
 namespace SWLOR.Game.Server.Domain.Companions
 {
     /// <summary>
-    /// Reads a droid's controller item: its item properties and the constructed droid saved on it. It takes no service, so
-    /// <see cref="CompanionLookup"/> (which Character's services take) and <see cref="DroidService"/> share it without a
-    /// construction cycle (supply rule 2 of MaintainabilityRefactorDomainOrder.md).
+    /// Reads a droid's controller item: its item properties and the constructed droid saved on it. It takes the instruction
+    /// rules from its creator, <see cref="CompanionLookup"/> (which Character's services take, so the rules reach it by
+    /// registration, see <see cref="IDroidInstructionsRegistry"/>) or <see cref="DroidService"/>.
     /// </summary>
     public sealed class DroidControllerReader
     {
         public const string DroidControlItemVariable = "ACTIVE_DROID_ITEM";
         public const string ConstructedDroidVariable = "CONSTRUCTED_DROID";
+
+        private readonly IDroidInstructionsService _instructions;
 
         private readonly Dictionary<int, int> _levelsByTier = new()
         {
@@ -28,6 +30,11 @@ namespace SWLOR.Game.Server.Domain.Companions
             [4] = 35,
             [5] = 45
         };
+
+        public DroidControllerReader(IDroidInstructionsService instructions)
+        {
+            _instructions = instructions;
+        }
 
         /// <summary>The level a droid of a tier has, 0 for a tier that has none.</summary>
         public int GetLevelOfTier(int tier) => _levelsByTier.GetValueOrDefault(tier);
@@ -171,7 +178,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             var constructedDroid = LoadConstructedDroid(controller);
             details.CustomName = constructedDroid.Name;
-            details.Perks = DroidInstructions.SelectActive(constructedDroid.ActivePerks, details.Tier, details.AISlots)
+            details.Perks = _instructions.SelectActive(constructedDroid.ActivePerks, details.Tier, details.AISlots)
                 .ToDictionary(instruction => instruction.Perk, instruction => instruction.Level);
 
             return details;

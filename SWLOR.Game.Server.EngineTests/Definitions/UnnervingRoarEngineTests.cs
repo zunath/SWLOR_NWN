@@ -86,7 +86,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var action = AIInternals.Profiles[AIProfileType.Generic].Actions
                 .Single(candidate => candidate.Type == AIActionType.Ability && candidate.Feat == FeatType.UnnervingRoar);
             EnmityChange.ModifyEnmity(target, caster, 10);
-            var context = new AIContext(caster, AITriggerType.Heartbeat, target,
+            var context = new AIContext(CompanionTargetAuthority, Enmity, EnmityAttack, Stealth, caster, AITriggerType.Heartbeat, target,
                 new AIProfile { Type = AIProfileType.Generic }, new AIState(), Array.Empty<uint>());
             // The AI's own resolution, which falls back to the default selector when the action has none.
             uint ResolveTarget(AIContext aiContext) => (uint)AIInternals.Invoke("ResolveTarget", aiContext, action);
@@ -99,7 +99,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.MakeHostile(farTarget);
             Enmity.ClearEnmityTable(caster);
             EnmityChange.ModifyEnmity(farTarget, caster, 10);
-            var farContext = new AIContext(caster, AITriggerType.Heartbeat, farTarget,
+            var farContext = new AIContext(CompanionTargetAuthority, Enmity, EnmityAttack, Stealth, caster, AITriggerType.Heartbeat, farTarget,
                 new AIProfile { Type = AIProfileType.Generic }, new AIState(), Array.Empty<uint>());
             ctx.AssertEqual(OBJECT_INVALID, ResolveTarget(farContext), "Unnerving Roar waits for an enemy within 8 meters");
         }

@@ -407,7 +407,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _session.AwaitingHealTarget = creature;
             _session.AwaitingHealFrame = _session.CurrentFrame();
             _session.IsInHealingReaction = true;
-            return new CombatRecordHealingReactionScope(true);
+            return new CombatRecordHealingReactionScope(this, true);
         }
 
         public void EndHealingReaction()
@@ -496,7 +496,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _attributionDepth++;
             }
 
-            return new CombatRecordAttributionScope(restoreDepth);
+            return new CombatRecordAttributionScope(this, restoreDepth);
         }
 
         private CombatRecordAttributionScope PushStatusEffectAttribution(uint source, uint creature, IStatusEffect statusEffect)

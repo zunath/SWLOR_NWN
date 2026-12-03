@@ -41,6 +41,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IPerkService _perk;
         private readonly IGuiService _gui;
         private readonly IBeastMasteryService _beastMastery;
+        private readonly IBeastResistanceCalculatorService _beastResistanceCalculator;
 
         public BeastIncubationService(
             IDBService db,
@@ -50,7 +51,8 @@ namespace SWLOR.Game.Server.Domain.Companions
             ICombatDamageCatalogService damageCatalog,
             IPerkService perk,
             IGuiService gui,
-            IBeastMasteryService beastMastery)
+            IBeastMasteryService beastMastery,
+            IBeastResistanceCalculatorService beastResistanceCalculator)
         {
             _db = db;
             _property = property;
@@ -60,6 +62,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             _perk = perk;
             _gui = gui;
             _beastMastery = beastMastery;
+            _beastResistanceCalculator = beastResistanceCalculator;
         }
 
 
@@ -179,15 +182,15 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             foreach (var damageType in _damageCatalog.GetDefenseDamageTypes())
             {
-                if (!BeastResistanceCalculator.TryGetDefensePurityIncubationStatType(damageType, out var statType))
+                if (!BeastResistanceCalculatorService.TryGetDefensePurityIncubationStatType(damageType, out var statType))
                     continue;
 
-                itemProperties.Add(ItemPropertyCustom(ItemPropertyType.Incubation, (int)statType, BeastResistanceCalculator.GetDefensePurity(job, damageType)));
+                itemProperties.Add(ItemPropertyCustom(ItemPropertyType.Incubation, (int)statType, BeastResistanceCalculatorService.GetDefensePurity(job, damageType)));
             }
 
             foreach (var resistanceType in _resistance.GetAllResistanceTypes())
             {
-                if (!BeastResistanceCalculator.TryGetResistancePurityIncubationStatType(resistanceType, out var statType))
+                if (!_beastResistanceCalculator.TryGetResistancePurityIncubationStatType(resistanceType, out var statType))
                     continue;
 
                 itemProperties.Add(ItemPropertyCustom(ItemPropertyType.Incubation, (int)statType, GetResistancePurity(job, resistanceType)));
@@ -229,7 +232,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 job.LearningPurity,
             };
 
-            purities.AddRange(_damageCatalog.GetDefenseDamageTypes().Select(type => BeastResistanceCalculator.GetDefensePurity(job, type)));
+            purities.AddRange(_damageCatalog.GetDefenseDamageTypes().Select(type => BeastResistanceCalculatorService.GetDefensePurity(job, type)));
             purities.AddRange(_resistance.GetAllResistanceTypes().Select(type => GetResistancePurity(job, type)));
 
             var averagePurity = purities.Average();

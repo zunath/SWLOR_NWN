@@ -13,7 +13,7 @@ namespace SWLOR.Game.Server.Domain.Items
     /// base item type groups. <c>Service.Item</c> is the static facade and keeps the event handlers; every member of it
     /// forwards to this interface.
     /// </summary>
-    public interface IItemService
+    public interface IItemService : IAttackWeaponTypes
     {
         /// <summary>
         /// When the module loads, all item details are loaded into the cache.
@@ -124,9 +124,6 @@ namespace SWLOR.Game.Server.Domain.Items
         /// True when the item is valid and its base item type is one of the given types.
         /// </summary>
         bool IsBaseItemType(uint item, IReadOnlyCollection<BaseItem> baseItemTypes);
-
-        /// <summary>Includes every weapon profile read by combat, including natural weapons and unarmed gear.</summary>
-        bool IsAttackWeaponType(BaseItem baseItem);
 
         /// <summary>Weapons whose two striking ends share one equipped item.</summary>
         bool IsDoubleWeaponType(BaseItem baseItem);

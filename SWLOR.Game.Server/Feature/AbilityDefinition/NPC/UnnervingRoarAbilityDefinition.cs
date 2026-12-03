@@ -34,7 +34,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.NPC
                     8f,
                     AbilityTargetingFlags.HarmsEnemies | AbilityTargetingFlags.OriginOnSelf)
                 // Waits for the creature's own target to be within range and sight, not just any enemy nearby.
-                .HasAITarget(AITarget.SelfWithEnemyWithinRange(8f))
+                .HasAITarget(AITargetService.SelfWithEnemyWithinRange(8f))
                 .HasImpactAction((activator, target, level, location) =>
                 {
                     // No hit roll: Evasion can't dodge the debuff that lowers it. Leaving the area

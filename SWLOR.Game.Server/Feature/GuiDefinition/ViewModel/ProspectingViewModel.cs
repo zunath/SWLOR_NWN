@@ -349,7 +349,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void RefreshStyles()
         {
             _styleRows.Clear();
-            var owned = GatheringStyles.Owned(Player).Where(style => GatheringStyles.ProspectingDescription(style).Length > 0).ToList();
+            var owned = GatheringStyles.Owned(Player).Where(style => GatheringStylesService.ProspectingDescription(style).Length > 0).ToList();
             var active = GatheringStyles.Active(Player);
             if (owned.Count > 0 || active != GatheringStyle.None)
             {
@@ -365,14 +365,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 labels.Add(style == GatheringStyle.None
                     ? "None: Prospecting plays by its usual rules."
-                    : $"{GatheringStyles.Name(style)}: {GatheringStyles.ProspectingDescription(style)}");
+                    : $"{GatheringStylesService.Name(style)}: {GatheringStylesService.ProspectingDescription(style)}");
                 var selected = style == active || (style == GatheringStyle.None && !owned.Contains(active));
                 buttons.Add(selected ? "Selected" : "Select");
                 enabled.Add(!locked && !selected);
             }
 
             StyleHeader = _styleRows.Count == 0
-                ? $"Styles: learn the Strip Mining style at Gathering {GatheringStyles.StyleRank} to choose it here."
+                ? $"Styles: learn the Strip Mining style at Gathering {GatheringStylesService.StyleRank} to choose it here."
                 : locked
                     ? "Style: locked once you begin working the node."
                     : "Style: pick one before your first action. Only one can be active at a time.";

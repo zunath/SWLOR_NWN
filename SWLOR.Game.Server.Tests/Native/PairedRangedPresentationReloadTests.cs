@@ -2,7 +2,8 @@ using System.Collections;
 using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
-using SWLOR.Game.Server.Native;
+using SWLOR.Game.Server.Domain.Combat;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript;
 using SWLOR.NWN.API.Testing;
 
@@ -19,11 +20,16 @@ public class PairedRangedPresentationReloadTests
     private const uint Gunner = 701;
     private const uint Player = 702;
 
-    private static readonly IDictionary Anchors = (IDictionary)typeof(PairedRangedPresentation)
-        .GetField("Anchors", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+    private CombatPairedRangedPresentationService _presentation = null!;
+    private IDictionary _anchors = null!;
 
-    [TearDown]
-    public void ForgetAnchors() => Anchors.Clear();
+    [SetUp]
+    public void BuildPresentation()
+    {
+        _presentation = new CombatPairedRangedPresentationService(ScriptedService.Failing<ITwinPistolEquipmentService>());
+        _anchors = (IDictionary)typeof(CombatPairedRangedPresentationService)
+            .GetField("Anchors", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_presentation)!;
+    }
 
     [Test]
     public void A_reload_destroys_the_anchors_of_every_actor_not_only_the_players_online()
@@ -31,12 +37,12 @@ public class PairedRangedPresentationReloadTests
         var engine = new FakeNWScript();
         engine.SetReturnHandler("GetIsObjectValid", _ => true);
         using var scope = NWScriptRuntime.Override(engine);
-        Anchors[Gunner] = (new uint[] { 801, 802 }, new long[2], 0L, 900u);
-        Anchors[Player] = (new uint[] { 803 }, new long[1], 0L, 900u);
+        _anchors[Gunner] = (new uint[] { 801, 802 }, new long[2], 0L, 900u);
+        _anchors[Player] = (new uint[] { 803 }, new long[1], 0L, 900u);
 
-        PairedRangedPresentation.ReleaseAllForReload(new[] { Player });
+        _presentation.ReleaseAllForReload(new[] { Player });
 
         engine.CallsTo("DestroyObject").Select(call => (uint)call.Arguments[0]!).Should().BeEquivalentTo(new uint[] { 801, 802, 803 });
-        Anchors.Count.Should().Be(0);
+        _anchors.Count.Should().Be(0);
     }
 }

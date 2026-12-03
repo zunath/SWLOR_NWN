@@ -278,7 +278,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         {
             session.Mode = ScavengeMode.Quick;
             var request = session.Request;
-            var hardLook = CraftRankMilestones.HardLookLevelForRank(request.GatheringRank);
+            var hardLook = CraftRankMilestonesService.HardLookLevelForRank(request.GatheringRank);
             var quick = ScavengeQuickSearch.Resolve(_random, hardLook, request.DeltaXp);
 
             foreach (var attempt in quick.Attempts)

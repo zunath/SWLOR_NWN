@@ -90,7 +90,7 @@ namespace SWLOR.Game.Server.Feature
             // Gathering rank isn't high enough.
             if (scavengingLevel < requiredLevel)
             {
-                SendMessageToPC(user, $"You aren't skilled enough to scavenge through this. (Required Gathering rank: {CraftRankMilestones.RequiredRankForTier(requiredLevel)})");
+                SendMessageToPC(user, $"You aren't skilled enough to scavenge through this. (Required Gathering rank: {CraftRankMilestonesService.RequiredRankForTier(requiredLevel)})");
                 CloseSiteInventory(user, placeable);
                 return;
             }

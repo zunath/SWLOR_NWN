@@ -131,7 +131,8 @@ Domain/Foundation/RecastGroup.cs
 Service/Craft.cs  # master-only (P2-ZK)
 Domain/Crafting/CraftService.cs
 Domain/Crafting/CraftDeviceService.cs
-Native/PairedRangedPresentation.cs
+Domain/Combat/CombatPairedRangedPresentationService.cs
+Native/PairedRangedPresentation.cs  # kept for master's version, which still reads the clock (P5-16b12)
 Domain/Combat/CombatAttackReadyService.cs
 Domain/Combat/CombatAttackRoundService.cs
 Native/OnAIActionAttackObject.cs
@@ -166,8 +167,8 @@ Domain/Creatures/IAIProfileDefinition.cs
 Domain/Creatures/NPCAI.cs
 Domain/Creatures/AIActionService.cs
 Domain/Creatures/AIDecisionService.cs
-Native/WeaponAttackAnimation.cs
-NativeSinks/WeaponAttackAnimationSink.cs
+Domain/Combat/CombatSwingAnimationService.cs
+Native/WeaponAttackAnimation.cs  # kept for master's version, which still reads the clock (P5-16b12)
 Domain/Crafting/Minigame/CraftSessionLifecycle.cs
 Domain/Crafting/Minigame/NwnCraftSessionWorld.cs
 Domain/Crafting/Minigame/PlayerFileCheckpointHook.cs

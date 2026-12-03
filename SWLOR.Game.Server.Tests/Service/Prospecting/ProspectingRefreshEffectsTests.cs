@@ -102,8 +102,8 @@ public class ProspectingRefreshEffectsTests : SkillFacadeFixture
         session.Engine.ChargesAtStart.Should().Be(HarvesterCharges);
         session.Engine.Setup.Rank.Should().Be(Rank);
         session.Engine.Setup.NodeTier.Should().Be(NodeTier);
-        session.Engine.Setup.YieldTier.Should().Be(CraftRankMilestones.ProspectingYieldTierForRank(Rank));
-        session.Engine.Setup.SurveyReveals.Should().Be(CraftRankMilestones.ProspectingSurveyRevealsForRank(Rank));
+        session.Engine.Setup.YieldTier.Should().Be(CraftRankMilestonesService.ProspectingYieldTierForRank(Rank));
+        session.Engine.Setup.SurveyReveals.Should().Be(CraftRankMilestonesService.ProspectingSurveyRevealsForRank(Rank));
         session.Engine.Setup.Effects.Should().Be(StripMining);
         session.Request.Effects.Should().Be(StripMining);
         (session.Request with { Effects = requestBefore.Effects }).Should().Be(requestBefore, "only the effects of the request change");
@@ -191,7 +191,7 @@ public class ProspectingRefreshEffectsTests : SkillFacadeFixture
         engine.Setup.StrikeStability.Should().Be(ProspectingRules.StrikeStability - 5);
         engine.Setup.ShatterPercent.Should().Be(ProspectingRules.ShatterPercent - 10);
         engine.Setup.SurveyReveals.Should().Be(
-            Math.Min(CraftRankMilestones.MaxProspectingSurveyReveals, CraftRankMilestones.ProspectingSurveyRevealsForRank(Rank) + 1));
+            Math.Min(CraftRankMilestonesService.MaxProspectingSurveyReveals, CraftRankMilestonesService.ProspectingSurveyRevealsForRank(Rank) + 1));
         engine.SeenHiddenSeams.Should().Equal(ProspectingSeamKind.GemPocket, ProspectingSeamKind.Rich, ProspectingSeamKind.Rich);
         engine.SecondsFor(ProspectingActionIds.Strike).Should().BeApproximately(
             (ProspectingRules.StrikeSeconds - 1.0) * ProspectingPerkRules.MotherLodeTimePercent / 100.0, 1e-9);

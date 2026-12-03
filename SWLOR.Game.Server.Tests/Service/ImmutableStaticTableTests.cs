@@ -38,22 +38,22 @@ public class ImmutableStaticTableTests
     [Test]
     public void Style_stats_keep_the_order_the_tables_were_written_in()
     {
-        CircuitStyles.StatsOf(CircuitStyle.Overclock).Keys.Should().Equal(
+        CircuitStylesService.StatsOf(CircuitStyle.Overclock).Keys.Should().Equal(
             StatType.CircuitExtraLoadPerBuildAction);
-        CircuitStyles.StatsOf(CircuitStyle.SafeMode).Keys.Should().Equal(
+        CircuitStylesService.StatsOf(CircuitStyle.SafeMode).Keys.Should().Equal(
             StatType.CircuitOverloadGrace, StatType.CircuitLoadBoostPercent);
         // A zero grants nothing, so a style lists only the stats it grants, in this order.
         StatType[] forgeOrder = { StatType.ForgeRangeShift, StatType.ForgePressOutputPercent, StatType.ForgeHoneOutputPercent };
-        foreach (var style in ForgeStyles.All)
+        foreach (var style in ForgeStylesService.All)
         {
-            var keys = ForgeStyles.StatsOf(style).Keys.ToList();
+            var keys = ForgeStylesService.StatsOf(style).Keys.ToList();
             keys.Should().NotBeEmpty();
             keys.Should().Equal(forgeOrder.Where(keys.Contains));
         }
 
-        GatheringStyles.StatsOf(GatheringStyle.StripMining).Keys.Should().Equal(
+        GatheringStylesService.StatsOf(GatheringStyle.StripMining).Keys.Should().Equal(
             StatType.ProspectingStrikeTimeReduction, StatType.ProspectingSeamWorkTimeReduction, StatType.ProspectingStrikeStabilityReduction);
-        GatheringStyles.StatsOf(GatheringStyle.CarefulHands).Keys.Should().Equal(
+        GatheringStylesService.StatsOf(GatheringStyle.CarefulHands).Keys.Should().Equal(
             StatType.SearchChancePoints, StatType.SearchDigRareWeight);
     }
 
@@ -80,9 +80,9 @@ public class ImmutableStaticTableTests
         IncubationProjection.GetResistanceType(IncubationStatType.IceResistancePurity).Should().Be(ResistanceType.Ice);
         IncubationProjection.GetStatName(IncubationStatType.XPPenalty).Should().Be("XP penalty");
 
-        CircuitStyles.All.Should().Equal(CircuitStyle.Overclock, CircuitStyle.SafeMode);
-        ForgeStyles.All.Should().Equal(ForgeStyle.HotForging, ForgeStyle.ColdWorking);
-        GatheringStyles.All.Should().Equal(GatheringStyle.StripMining, GatheringStyle.CarefulHands);
+        CircuitStylesService.All.Should().Equal(CircuitStyle.Overclock, CircuitStyle.SafeMode);
+        ForgeStylesService.All.Should().Equal(ForgeStyle.HotForging, ForgeStyle.ColdWorking);
+        GatheringStylesService.All.Should().Equal(GatheringStyle.StripMining, GatheringStyle.CarefulHands);
         FabricatorHeads.AllParts.Should().Equal(SubAssembly.Frame, SubAssembly.Shell, SubAssembly.Fittings);
         FabricatorHeads.AllHeads.Should().Equal(FabricatorHead.Cutter, FabricatorHead.Extruder, FabricatorHead.Bonder);
         ProspectingGems.Resrefs.Should().Equal("jade", "agate", "citrine", "ruby", "emerald");
@@ -109,14 +109,14 @@ public class ImmutableStaticTableTests
     [Test]
     public void Rank_milestones_read_the_same_steps()
     {
-        CraftRankMilestones.RefineryManagementLevelForRank(0).Should().Be(1);
-        CraftRankMilestones.RefineryManagementLevelForRank(45).Should().Be(6);
-        CraftRankMilestones.ProspectingYieldTierForRank(29).Should().Be(1);
-        CraftRankMilestones.ProspectingYieldTierForRank(45).Should().Be(3);
-        CraftRankMilestones.ProspectingYieldMilestoneRanks.Should().Equal(15, 30, 45);
-        CraftRankMilestones.ProspectingSurveyMilestoneRanks.Should().Equal(25, 50);
-        CraftRankMilestones.PromisingChanceForRank(35).Should().Be(39);
-        CraftRankMilestones.SearchSchedule().Select(step => step.Rank).Should().Equal(0, 10, 20, 30, 40);
+        CraftRankMilestonesService.RefineryManagementLevelForRank(0).Should().Be(1);
+        CraftRankMilestonesService.RefineryManagementLevelForRank(45).Should().Be(6);
+        CraftRankMilestonesService.ProspectingYieldTierForRank(29).Should().Be(1);
+        CraftRankMilestonesService.ProspectingYieldTierForRank(45).Should().Be(3);
+        CraftRankMilestonesService.ProspectingYieldMilestoneRanks.Should().Equal(15, 30, 45);
+        CraftRankMilestonesService.ProspectingSurveyMilestoneRanks.Should().Equal(25, 50);
+        CraftRankMilestonesService.PromisingChanceForRank(35).Should().Be(39);
+        CraftRankMilestonesService.SearchSchedule().Select(step => step.Rank).Should().Equal(0, 10, 20, 30, 40);
     }
 
     [Test]
@@ -126,7 +126,7 @@ public class ImmutableStaticTableTests
         ReferenceEquals(GuiColor.Red, GuiColor.Red).Should().BeTrue();
         ReferenceEquals(KitchenComponentTable.Unlisted, KitchenComponentTable.Unlisted).Should().BeTrue();
         ReferenceEquals(CircuitPerkStats.None, CircuitPerkStats.None).Should().BeTrue();
-        ReferenceEquals(CircuitStyles.All, CircuitStyles.All).Should().BeTrue();
+        ReferenceEquals(CircuitStylesService.All, CircuitStylesService.All).Should().BeTrue();
         GuiColor.Red.Should().Be(new GuiColor(255, 0, 0));
         GuiColor.STMColor.Should().Be(new GuiColor(0, 139, 0));
     }
@@ -155,7 +155,7 @@ public class ImmutableStaticTableTests
     {
         return KitchenComponentTable.Get("alzabi").Kind.GetHashCode()
             + CircuitComponentGrades.GradeOf("jade")
-            + CraftRankMilestones.ProspectingYieldTierForRank(30)
+            + CraftRankMilestonesService.ProspectingYieldTierForRank(30)
             + FishingRodTier.RequiredRank(FishingRodType.Yew);
     }
 }

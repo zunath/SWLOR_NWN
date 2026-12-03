@@ -54,7 +54,7 @@ namespace SWLOR.CraftSim.Search
                 var rare = samples.Average(entry => entry.Sample.Deeper);
                 var sifts = samples.Average(entry => entry.Sample.SiftsPerBoard);
                 var digs = samples.Average(entry => entry.Sample.DigsPerBoard);
-                var ratio = samples.Average(entry => entry.Sample.Finds / ScavengeQuickSearch.ExpectedRolls(CraftRankMilestones.HardLookLevelForRank(entry.Rank)));
+                var ratio = samples.Average(entry => entry.Sample.Finds / ScavengeQuickSearch.ExpectedRolls(CraftRankMilestonesService.HardLookLevelForRank(entry.Rank)));
                 if (double.IsNaN(baseline))
                     baseline = finds;
 

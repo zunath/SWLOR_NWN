@@ -163,7 +163,7 @@ namespace SWLOR.CraftSim.Harvesting
 
         /// <summary>The Gathering ranks a node of the tier can be worked at: from the rank that unlocks its harvester up to the cap.</summary>
         public IEnumerable<int> RanksFor(int tier) =>
-            _options.Ranks.Where(rank => rank >= CraftRankMilestones.RequiredRankForTier(tier));
+            _options.Ranks.Where(rank => rank >= CraftRankMilestonesService.RequiredRankForTier(tier));
 
         public ProspectingSample Play(HarvestCase harvestCase, ProspectorPlan plan) =>
             _samples.GetOrAdd((harvestCase, plan), key => ProspectingPlays.Sample(
@@ -314,7 +314,7 @@ namespace SWLOR.CraftSim.Harvesting
         public static int QuickHarvestXpPerUnit(int tier, int rank) => ServerXp.ForDelta(GatheringLevels.ForTier(tier) - rank);
 
         /// <summary>The highest harvester tier a rank allows.</summary>
-        public static int HighestHarvesterTier(int rank) => CraftRankMilestones.TierForRank(rank);
+        public static int HighestHarvesterTier(int rank) => CraftRankMilestonesService.TierForRank(rank);
 
         private ProspectingMean Blend(int tier, Func<double, ProspectingMean> meanFor) =>
             ProspectingMean.Average(GemChances(tier).Select(kind => (meanFor(kind.GemChance), (double)kind.Nodes)).ToList());

@@ -31,6 +31,7 @@ SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature.Us
 SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature/StatusEffectDefinition | 1
 SWLOR.Game.Server/Domain/Combat/CombatForceConversionStanceService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/CombatOffHandCycleService.cs -> Feature.UsePerkFeat | 1
+SWLOR.Game.Server/Domain/Combat/CombatPairedRangedPresentationService.cs -> Feature.PistolAnimationRemap | 1
 SWLOR.Game.Server/Domain/Combat/CombatPairedRangedShotService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/CombatWeaponDamageTargetService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature.UsePerkFeat | 1
@@ -44,4 +45,3 @@ SWLOR.Game.Server/Domain/Foundation/SavedCharacterDataStore.cs -> Feature/Migrat
 SWLOR.Game.Server/Domain/Foundation/SavedItem.cs -> Feature/MigrationDefinition | 3
 SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs -> Feature.UsePerkFeat | 1
 SWLOR.Game.Server/Native/LegacyItemProperties.cs -> Feature/MigrationDefinition | 1
-SWLOR.Game.Server/Native/PairedRangedPresentation.cs -> Feature.PistolAnimationRemap | 1

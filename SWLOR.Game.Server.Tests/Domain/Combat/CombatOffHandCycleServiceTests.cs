@@ -34,7 +34,9 @@ public class CombatOffHandCycleServiceTests
             ScriptedService.Create<ILeadershipWeaponHitRecording>(calls),
             ScriptedService.Create<ILootService>(calls),
             ScriptedService.Create<ITwinPistolEquipmentService>(calls),
-            ScriptedService.Create<ICombatPairedRangedShotService>(calls));
+            ScriptedService.Create<ICombatPairedRangedShotService>(calls),
+            ScriptedService.Create<ICombatSwingAnimationService>(calls),
+            ScriptedService.Create<ICombatPairedRangedPresentationService>(calls));
 
     [Test]
     public void An_actor_with_nothing_pending_has_no_companion_and_no_cancel_touches_a_service()
@@ -119,7 +121,8 @@ public class CombatOffHandCycleServiceTests
             : base(FacadeForwarder.For<IPairedRangedTraitsService>(), FacadeForwarder.For<ITwinPistolMasteryService>(),
                 FacadeForwarder.For<IAbilityService>(), FacadeForwarder.For<IStatusEffectService>(),
                 FacadeForwarder.For<ICombatQueriesService>(), FacadeForwarder.For<ICombatResourcesService>(),
-                FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.For<IAbilityImpactLifecycleService>(), cycle)
+                FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.For<IAbilityImpactLifecycleService>(), cycle,
+                FacadeForwarder.For<ICombatPairedRangedPresentationService>())
         {
         }
 

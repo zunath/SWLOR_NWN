@@ -159,7 +159,7 @@ public class GatheringXpTests : SkillFacadeFixture
     [TestCase(50, 3)]
     public void GatheringRankMilestonesAddYield_ReplacingMight(int rank, int tier)
     {
-        CraftRankMilestones.ProspectingYieldTierForRank(rank).Should().Be(tier);
+        CraftRankMilestonesService.ProspectingYieldTierForRank(rank).Should().Be(tier);
     }
 
     [TestCase(0, 1)]
@@ -169,16 +169,16 @@ public class GatheringXpTests : SkillFacadeFixture
     [TestCase(50, 3)]
     public void GatheringRankMilestonesRevealMoreSeams_ReplacingPerception(int rank, int reveals)
     {
-        CraftRankMilestones.ProspectingSurveyRevealsForRank(rank).Should().Be(reveals);
+        CraftRankMilestonesService.ProspectingSurveyRevealsForRank(rank).Should().Be(reveals);
     }
 
     [Test]
     public void NoMilestoneExceedsTheMostThePlayerCanSee()
     {
-        CraftRankMilestones.ProspectingSurveyRevealsForRank(1000).Should().Be(CraftRankMilestones.MaxProspectingSurveyReveals);
-        CraftRankMilestones.ProspectingYieldTierForRank(1000).Should().Be(CraftRankMilestones.MaxProspectingYieldTier);
-        CraftRankMilestones.ProspectingYieldMilestoneRanks.Should().Equal(15, 30, 45);
-        CraftRankMilestones.ProspectingSurveyMilestoneRanks.Should().Equal(25, 50);
+        CraftRankMilestonesService.ProspectingSurveyRevealsForRank(1000).Should().Be(CraftRankMilestonesService.MaxProspectingSurveyReveals);
+        CraftRankMilestonesService.ProspectingYieldTierForRank(1000).Should().Be(CraftRankMilestonesService.MaxProspectingYieldTier);
+        CraftRankMilestonesService.ProspectingYieldMilestoneRanks.Should().Equal(15, 30, 45);
+        CraftRankMilestonesService.ProspectingSurveyMilestoneRanks.Should().Equal(25, 50);
     }
 
     [Test]

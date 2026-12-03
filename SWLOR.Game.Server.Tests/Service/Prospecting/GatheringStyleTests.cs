@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.Game.Server.Tests.Service.Prospecting;
 
@@ -41,18 +42,18 @@ public class GatheringStyleTests
         effect.StatGroup.Stats.Where(pair => pair.Value != 0).ToDictionary(pair => pair.Key, pair => pair.Value);
 
     private static Dictionary<StatType, int> StatsOf(GatheringStyle style) =>
-        GatheringStyles.StatsOf(style).ToDictionary(pair => pair.Key, pair => pair.Value);
+        GatheringStylesService.StatsOf(style).ToDictionary(pair => pair.Key, pair => pair.Value);
 
     private static StatusEffectBase NewStatusEffect(GatheringStyle style) =>
-        (StatusEffectBase)Activator.CreateInstance(StatusEffectKeyAnswers.Resolve(GatheringStyles.StatusEffectKeyOf(style)));
+        (StatusEffectBase)Activator.CreateInstance(StatusEffectKeyAnswers.Resolve(GatheringStylesService.StatusEffectKeyOf(style)));
 
     // The styles and their stats.
 
     [Test]
     public void BothStylesAreListedInTheOrderTheWindowsShowThem_AndNoneIsNotAStyle()
     {
-        GatheringStyles.All.Should().Equal(GatheringStyle.StripMining, GatheringStyle.CarefulHands);
-        GatheringStyles.All.Should().NotContain(GatheringStyle.None);
+        GatheringStylesService.All.Should().Equal(GatheringStyle.StripMining, GatheringStyle.CarefulHands);
+        GatheringStylesService.All.Should().NotContain(GatheringStyle.None);
     }
 
     [Test]
@@ -82,7 +83,7 @@ public class GatheringStyleTests
     [Test]
     public void StripMiningReadsBackAsTheProspectingEffectsItDescribes()
     {
-        var stats = GatheringStyles.StatsOf(GatheringStyle.StripMining);
+        var stats = GatheringStylesService.StatsOf(GatheringStyle.StripMining);
 
         var effects = ProspectingEffects.FromStats(stat => stats.GetValueOrDefault(stat));
 
@@ -97,7 +98,7 @@ public class GatheringStyleTests
     [Test]
     public void CarefulHandsChangesNothingInProspecting()
     {
-        var stats = GatheringStyles.StatsOf(GatheringStyle.CarefulHands);
+        var stats = GatheringStylesService.StatsOf(GatheringStyle.CarefulHands);
 
         ProspectingEffects.FromStats(stat => stats.GetValueOrDefault(stat)).Should().Be(ProspectingEffects.None);
     }
@@ -110,48 +111,48 @@ public class GatheringStyleTests
     [TestCase((GatheringStyle)99, "None")]
     public void AStyleIsNamedAsThePlayerKnowsIt(GatheringStyle style, string name)
     {
-        GatheringStyles.Name(style).Should().Be(name);
+        GatheringStylesService.Name(style).Should().Be(name);
     }
 
     [Test]
     public void StripMiningSaysWhatItDoesInProspecting_AndNothingInSearch()
     {
-        GatheringStyles.ProspectingDescription(GatheringStyle.StripMining).Should().Be(StripMiningProspecting);
-        GatheringStyles.SearchDescription(GatheringStyle.StripMining).Should().BeEmpty();
+        GatheringStylesService.ProspectingDescription(GatheringStyle.StripMining).Should().Be(StripMiningProspecting);
+        GatheringStylesService.SearchDescription(GatheringStyle.StripMining).Should().BeEmpty();
     }
 
     [Test]
     public void CarefulHandsSaysWhatItDoesInSearch_AndNothingInProspecting()
     {
-        GatheringStyles.ProspectingDescription(GatheringStyle.CarefulHands).Should().BeEmpty();
-        GatheringStyles.SearchDescription(GatheringStyle.CarefulHands).Should().Be(CarefulHandsSearch);
+        GatheringStylesService.ProspectingDescription(GatheringStyle.CarefulHands).Should().BeEmpty();
+        GatheringStylesService.SearchDescription(GatheringStyle.CarefulHands).Should().Be(CarefulHandsSearch);
     }
 
     [TestCase(GatheringStyle.None)]
     [TestCase((GatheringStyle)99)]
     public void ANonStyleHasNoWords(GatheringStyle style)
     {
-        GatheringStyles.ProspectingDescription(style).Should().BeEmpty();
-        GatheringStyles.SearchDescription(style).Should().BeEmpty();
-        GatheringStyles.Description(style).Should().BeEmpty();
+        GatheringStylesService.ProspectingDescription(style).Should().BeEmpty();
+        GatheringStylesService.SearchDescription(style).Should().BeEmpty();
+        GatheringStylesService.Description(style).Should().BeEmpty();
     }
 
     [Test]
     public void TheDescriptionNamesEachActivityTheStyleActsIn()
     {
-        GatheringStyles.Description(GatheringStyle.StripMining).Should().Be("In Prospecting: " + StripMiningProspecting);
-        GatheringStyles.Description(GatheringStyle.CarefulHands).Should().Be("In Search: " + CarefulHandsSearch);
+        GatheringStylesService.Description(GatheringStyle.StripMining).Should().Be("In Prospecting: " + StripMiningProspecting);
+        GatheringStylesService.Description(GatheringStyle.CarefulHands).Should().Be("In Search: " + CarefulHandsSearch);
     }
 
     [Test]
     public void EveryDescriptionIsAscii()
     {
-        foreach (var style in GatheringStyles.All)
+        foreach (var style in GatheringStylesService.All)
         {
             foreach (var text in new[]
                      {
-                         GatheringStyles.Name(style), GatheringStyles.ProspectingDescription(style), GatheringStyles.SearchDescription(style),
-                         GatheringStyles.Description(style)
+                         GatheringStylesService.Name(style), GatheringStylesService.ProspectingDescription(style), GatheringStylesService.SearchDescription(style),
+                         GatheringStylesService.Description(style)
                      })
             {
                 text.All(character => character < 128).Should().BeTrue($"{style}: {text}");
@@ -164,19 +165,19 @@ public class GatheringStyleTests
     [Test]
     public void EachStyleMapsToItsPerkAndItsStatusEffect()
     {
-        GatheringStyles.PerkOf(GatheringStyle.StripMining).Should().Be(PerkType.StripMiningStyle);
-        GatheringStyles.PerkOf(GatheringStyle.CarefulHands).Should().Be(PerkType.CarefulHandsStyle);
-        GatheringStyles.PerkOf(GatheringStyle.None).Should().Be(PerkType.Invalid);
-        GatheringStyles.StatusEffectKeyOf(GatheringStyle.StripMining).Should().Be(StatusEffectKey.StripMining);
-        GatheringStyles.StatusEffectKeyOf(GatheringStyle.CarefulHands).Should().Be(StatusEffectKey.CarefulHands);
-        GatheringStyles.StatusEffectKeyOf(GatheringStyle.None).Should().Be(StatusEffectKey.Invalid);
+        GatheringStylesService.PerkOf(GatheringStyle.StripMining).Should().Be(PerkType.StripMiningStyle);
+        GatheringStylesService.PerkOf(GatheringStyle.CarefulHands).Should().Be(PerkType.CarefulHandsStyle);
+        GatheringStylesService.PerkOf(GatheringStyle.None).Should().Be(PerkType.Invalid);
+        GatheringStylesService.StatusEffectKeyOf(GatheringStyle.StripMining).Should().Be(StatusEffectKey.StripMining);
+        GatheringStylesService.StatusEffectKeyOf(GatheringStyle.CarefulHands).Should().Be(StatusEffectKey.CarefulHands);
+        GatheringStylesService.StatusEffectKeyOf(GatheringStyle.None).Should().Be(StatusEffectKey.Invalid);
     }
 
     [Test]
     public void NoTwoStylesShareAPerkOrAStatusEffect()
     {
-        GatheringStyles.All.Select(GatheringStyles.PerkOf).Should().OnlyHaveUniqueItems();
-        GatheringStyles.All.Select(GatheringStyles.StatusEffectKeyOf).Should().OnlyHaveUniqueItems();
+        GatheringStylesService.All.Select(GatheringStylesService.PerkOf).Should().OnlyHaveUniqueItems();
+        GatheringStylesService.All.Select(GatheringStylesService.StatusEffectKeyOf).Should().OnlyHaveUniqueItems();
     }
 
     [Test]
@@ -209,7 +210,7 @@ public class GatheringStyleTests
     {
         var effect = NewStatusEffect(style);
 
-        effect.Name.Should().Be(GatheringStyles.Name(style));
+        effect.Name.Should().Be(GatheringStylesService.Name(style));
         effect.SourceType.Should().Be(StatusEffectSourceType.CraftingStyle);
         StatusEffectSelectors.IsCraftingStyle(effect).Should().BeTrue();
         effect.PersistsOnLogout.Should().BeFalse();

@@ -686,7 +686,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
                 if (researchTier < requiredTier)
                 {
-                    FloatingTextStringOnCreature($"Fabrication rank {CraftRankMilestones.RequiredFabricationRankForResearchTier(requiredTier)} is required to research this recipe.", Player, false);
+                    FloatingTextStringOnCreature($"Fabrication rank {CraftRankMilestonesService.RequiredFabricationRankForResearchTier(requiredTier)} is required to research this recipe.", Player, false);
                     return false;
                 }
 

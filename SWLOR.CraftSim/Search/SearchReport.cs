@@ -80,7 +80,7 @@ namespace SWLOR.CraftSim.Search
             foreach (var level in options.SiteLevels)
             {
                 var rank = SearchXpRateCohort.RankOf(level);
-                var tier = CraftRankMilestones.HardLookLevelForRank(rank);
+                var tier = CraftRankMilestonesService.HardLookLevelForRank(rank);
                 var delta = ServerXp.ForDelta(10 * level - rank);
                 var today = ScavengeModel.ExpectedXpPerSite(level, rank, tier, ScavengeQuickSearch.ReferencePerceptionModifier);
                 var quick = ScavengeQuickSearch.ExpectedXp(tier, delta);
@@ -209,7 +209,7 @@ namespace SWLOR.CraftSim.Search
                 "after each attempt; a success rolls the site's loot table once and pays the site's XP, a failure pays a quarter of it. Hard Look level is the Gathering rank's tier (`CraftRankMilestones`). " +
                 $"The Perception modifier is the parity reference of a character with no investment, {ScavengeQuickSearch.ReferencePerceptionModifier} (owner decision, October 22 2026); no code reads an attribute.",
                 $"- The board: the Search engine, {parity.Runs} boards per case, each with its own dice from seed {parity.Seed}. A 3x3 board; the Gathering rank sets the searches (`CraftRankMilestones.SearchesForRank`, replacing Hard Look), the promising spots " +
-                $"(`PromisingSpotsForRank`, replacing Perception) and the chance a Search finds on promising ground (`PromisingChanceForRank`): {string.Join("; ", CraftRankMilestones.SearchSchedule().Select(step => $"from rank {step.Rank}: {step.Searches} searches, {step.PromisingSpots} promising spots, {step.PromisingChance}% on promising ground"))}. " +
+                $"(`PromisingSpotsForRank`, replacing Perception) and the chance a Search finds on promising ground (`PromisingChanceForRank`): {string.Join("; ", CraftRankMilestonesService.SearchSchedule().Select(step => $"from rank {step.Rank}: {step.Searches} searches, {step.PromisingSpots} promising spots, {step.PromisingChance}% on promising ground"))}. " +
                 $"Searches find {SearchRules.OrdinaryChance}% on ordinary ground. A Dig Deeper risks {SearchRules.DigRiskBase}% of ruining the spot, {SearchRules.DigRiskStep} points more for each dig before it, " +
                 $"and finds {SearchRules.DigFindChance}% of the time when it does not, rolling the loot table with its rare entries weighted x{ScavengeLoot.DeeperWeightMultiplier}. A Sift shows the four spots next to a spot. Every action costs one search.",
                 "- Players: **Careless** searches the spots in reading order and never sifts or digs. **Skilled** plays from what the window shows (it does not read the hidden layout): every spot is a chain of actions, the best split of the searches among the chains " +
@@ -231,7 +231,7 @@ namespace SWLOR.CraftSim.Search
             if (options.Loadout != GatheringLoadout.None)
             {
                 lines.Insert(0,
-                    $"- Gatherer: **{options.Loadout.Name}**. Every board is played by someone who owns every purchase their Gathering rank allows of the Prospector and Treasure Seeker lines (`GatheringPerkDefinition`), with the style active from rank {GatheringStyles.StyleRank}. " +
+                    $"- Gatherer: **{options.Loadout.Name}**. Every board is played by someone who owns every purchase their Gathering rank allows of the Prospector and Treasure Seeker lines (`GatheringPerkDefinition`), with the style active from rank {GatheringStylesService.StyleRank}. " +
                     "Quick Search reads no perk, and the skilled player may find up to the plan's +15% of its rolls.");
             }
 

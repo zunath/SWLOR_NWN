@@ -52,7 +52,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                 {
                     if (CraftRankMilestones.GetHarvesterTier(user) < requiredLevel)
                     {
-                        return $"Your Gathering skill is too low to use this harvester. (Required rank: {CraftRankMilestones.RequiredRankForTier(requiredLevel)})";
+                        return $"Your Gathering skill is too low to use this harvester. (Required rank: {CraftRankMilestonesService.RequiredRankForTier(requiredLevel)})";
                     }
 
                     var lootTableName = GetLocalString(target, "HARVESTING_LOOT_TABLE");
@@ -94,7 +94,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                         item,
                         target,
                         GetLocalString(target, "HARVESTING_LOOT_TABLE"),
-                        Math.Clamp(GetLocalInt(target, "HARVESTER_REQUIRED_LEVEL"), 1, CraftRankMilestones.MaxTier),
+                        Math.Clamp(GetLocalInt(target, "HARVESTER_REQUIRED_LEVEL"), 1, CraftRankMilestonesService.MaxTier),
                         Skill.GetCreatureSkillRank(user, SkillType.Gathering),
                         GetPosition(user),
                         ProspectingEffects.FromStats(stat => Stat.GetStatAdjustment(user, stat))));

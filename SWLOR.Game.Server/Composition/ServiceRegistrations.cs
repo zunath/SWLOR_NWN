@@ -252,6 +252,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatAttackSwingService, CombatAttackSwingService>();
             services.AddSingleton<ICombatOffHandCycleService, CombatOffHandCycleService>();
             services.AddSingleton<ICombatPairedRangedShotService, CombatPairedRangedShotService>();
+            services.AddSingleton<ICombatPairedRangedPresentationService, CombatPairedRangedPresentationService>();
+            services.AddSingleton<ICombatSwingAnimationService, CombatSwingAnimationService>();
             services.AddSingleton<ICombatPointService, CombatPointService>();
             services.AddSingleton<ICombatQueriesService, CombatQueriesService>();
             services.AddSingleton<ICombatRatingService, CombatRatingService>();
@@ -367,6 +369,10 @@ namespace SWLOR.Game.Server.Composition
 
             // Crafting
             services.AddSingleton<ICraftService, CraftService>();
+            services.AddSingleton<ICircuitStylesService, CircuitStylesService>();
+            services.AddSingleton<ICraftRankMilestonesService, CraftRankMilestonesService>();
+            services.AddSingleton<IForgeStylesService, ForgeStylesService>();
+            services.AddSingleton<IGatheringStylesService, GatheringStylesService>();
             services.AddSingleton<ICraftEnhancementPropertyService, CraftEnhancementPropertyService>();
             services.AddSingleton<ICraftDeviceService, CraftDeviceService>();
             services.AddSingleton<ICraftMinigameRoutingService, CraftMinigameRoutingService>();

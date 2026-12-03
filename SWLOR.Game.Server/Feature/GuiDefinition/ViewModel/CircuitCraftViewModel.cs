@@ -199,7 +199,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 labels.Add(style == CircuitStyle.None
                     ? "None: the Circuit plays by its usual rules."
-                    : $"{CircuitStyles.Name(style)}: {CircuitStyles.Description(style)}");
+                    : $"{CircuitStylesService.Name(style)}: {CircuitStylesService.Description(style)}");
                 buttons.Add(style == active ? "Selected" : "Select");
                 enabled.Add(style != active);
             }

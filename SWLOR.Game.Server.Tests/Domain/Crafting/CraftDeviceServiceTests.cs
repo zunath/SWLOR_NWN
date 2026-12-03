@@ -52,7 +52,8 @@ public class CraftDeviceServiceTests
             ScriptedProxy.Create<IGuiService>(out _guiScript),
             ScriptedProxy.Create<IPropertyService>(out _propertyScript),
             ScriptedProxy.Create<ICraftResearchExperimentService>(out _experimentScript),
-            ScriptedProxy.Create<ICraftStyleEffectsService>(out _styleScript));
+            ScriptedProxy.Create<ICraftStyleEffectsService>(out _styleScript),
+            FacadeForwarder.For<ICraftRankMilestonesService>());
         _guiScript.On("TogglePlayerWindow", args => null);
     }
 

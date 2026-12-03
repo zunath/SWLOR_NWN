@@ -83,7 +83,7 @@ namespace SWLOR.CraftSim.Progression
         /// <summary><c>Craft.CalculateResearchCost</c> with the research constant of 200: the job's seconds and its credits.</summary>
         public static int JobSeconds(int recipeLevel, int blueprintLevel, double costModifier)
         {
-            var tier = Math.Min(recipeLevel / 10 + 1, CraftRankMilestones.MaxResearchTier);
+            var tier = Math.Min(recipeLevel / 10 + 1, CraftRankMilestonesService.MaxResearchTier);
             var price = 200 * (Math.Pow(tier, 2.2f) * Math.Pow(blueprintLevel, 2f));
             price += price * costModifier;
             return (int)price;
@@ -108,9 +108,9 @@ namespace SWLOR.CraftSim.Progression
             var rows = new List<ResearchRow>();
             for (var rank = LowestResearchRank; rank < ProgressionAssumptions.MaximumRank; rank++)
             {
-                var tier = CraftRankMilestones.ResearchTierForRank(rank);
+                var tier = CraftRankMilestonesService.ResearchTierForRank(rank);
                 var candidates = researchable
-                    .Where(r => Math.Min(r.Level / 10 + 1, CraftRankMilestones.MaxResearchTier) <= tier)
+                    .Where(r => Math.Min(r.Level / 10 + 1, CraftRankMilestonesService.MaxResearchTier) <= tier)
                     .ToList();
                 if (candidates.Count == 0)
                     continue;
@@ -126,7 +126,7 @@ namespace SWLOR.CraftSim.Progression
                     .First();
                 var baseXp = ResearchXpRules.BaseXp(best.Level, rank);
                 var modifier = best.Detail.ResearchCostModifier;
-                var concurrent = CraftRankMilestones.MaxConcurrentResearchJobsForRank(rank);
+                var concurrent = CraftRankMilestonesService.MaxConcurrentResearchJobsForRank(rank);
                 var first = JobSeconds(best.Level, 1, modifier);
                 var tenth = JobSeconds(best.Level, 10, modifier);
                 var climbSeconds = Enumerable.Range(1, 10).Sum(level => JobSeconds(best.Level, level, modifier)) * timeCut;

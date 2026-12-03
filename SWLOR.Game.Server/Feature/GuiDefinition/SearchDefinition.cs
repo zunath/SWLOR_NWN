@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Domain.Crafting.Minigame.Search;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.UI.Component;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.Game.Server.Feature.GuiDefinition
 {
@@ -55,7 +56,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             "Each button shows the exact chances before you click.\n\n" +
             "PERKS AND STYLES\n" +
             "The Treasure Seeker perk line never touches Quick Search. Most of its perks make a find, and above all a Dig Deeper find, favour " +
-            "the site's rare items; the rest make a Search find a little more often and a Dig Deeper safer. At Gathering " + GatheringStyles.StyleRank +
+            "the site's rare items; the rest make a Search find a little more often and a Dig Deeper safer. At Gathering " + GatheringStylesService.StyleRank +
             " it offers the Careful Hands style: Searches find a little less often, and a Dig Deeper favours rare items much more. Pick the style in " +
             "the list below before your first action. Only one style can be active at a time, and it stays until you pick another.\n\n" +
             "THE PACE\n" +

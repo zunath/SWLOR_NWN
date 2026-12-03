@@ -15,7 +15,7 @@ namespace SWLOR.CraftSim.Scenario.Experiment
     public sealed record ExperimentCase(int ResearchLevel, int Tier, int Rank, GearLevel Gear, int LicensedRunsGrant = 0)
     {
         /// <summary>The lowest Fabrication rank that can research the tier.</summary>
-        public int RequiredRank => CraftRankMilestones.RequiredFabricationRankForResearchTier(Tier);
+        public int RequiredRank => CraftRankMilestonesService.RequiredFabricationRankForResearchTier(Tier);
 
         public ExperimentSetup CreateSetup(ExperimentTuning tuning = null) =>
             new(ResearchLevel, Rank, RequiredRank, Gear.CpBonus, extraBonus: false, tuning, LicensedRunsGrant, Gear.Control, Gear.Craftsmanship);
@@ -171,7 +171,7 @@ namespace SWLOR.CraftSim.Scenario.Experiment
         /// </summary>
         public static double JobSeconds(int recipeLevel, int researchLevel)
         {
-            var tier = Math.Min(CraftRankMilestones.MaxResearchTier, recipeLevel / CraftRankMilestones.RanksPerTier + 1);
+            var tier = Math.Min(CraftRankMilestonesService.MaxResearchTier, recipeLevel / CraftRankMilestonesService.RanksPerTier + 1);
             return (int)(200 * (Math.Pow(tier, 2.2f) * Math.Pow(researchLevel, 2f)));
         }
 

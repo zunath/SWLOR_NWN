@@ -54,7 +54,7 @@ namespace SWLOR.CraftSim.Tests.Search
             {
                 foreach (var rank in new[] { 0, 5, 10, 20, 30, 40, 45, 50 })
                 {
-                    var tier = CraftRankMilestones.HardLookLevelForRank(rank);
+                    var tier = CraftRankMilestonesService.HardLookLevelForRank(rank);
                     var delta = ServerXp.ForDelta(10 * level - rank);
 
                     ScavengeQuickSearch.ExpectedXp(tier, delta).Should().BeApproximately(

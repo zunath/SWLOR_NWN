@@ -674,8 +674,8 @@ public class ProspectingEngineTests
     {
         var setup = ProspectingSetup.ForNode(Node(3, "rr"), 10, gatheringRank: 47, nodeTier: 5);
 
-        setup.SurveyReveals.Should().Be(CraftRankMilestones.ProspectingSurveyRevealsForRank(47)).And.Be(2);
-        setup.YieldTier.Should().Be(CraftRankMilestones.ProspectingYieldTierForRank(47)).And.Be(3);
+        setup.SurveyReveals.Should().Be(CraftRankMilestonesService.ProspectingSurveyRevealsForRank(47)).And.Be(2);
+        setup.YieldTier.Should().Be(CraftRankMilestonesService.ProspectingYieldTierForRank(47)).And.Be(3);
         setup.VeinLevel.Should().Be(45);
         setup.Rank.Should().Be(47);
     }
@@ -708,7 +708,7 @@ public class ProspectingEngineTests
     [Test]
     public void AYieldTableAddsUpToOneHundredAtEveryTier()
     {
-        for (var tier = 0; tier <= CraftRankMilestones.MaxProspectingYieldTier; tier++)
+        for (var tier = 0; tier <= CraftRankMilestonesService.MaxProspectingYieldTier; tier++)
         {
             ProspectingRules.StrikeYield(tier).Sum(entry => entry.Chance).Should().Be(100, $"Strike at tier {tier}");
             ProspectingRules.HeavyStrikeYield(tier).Sum(entry => entry.Chance).Should().Be(100, $"Heavy Strike at tier {tier}");

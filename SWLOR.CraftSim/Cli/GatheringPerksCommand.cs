@@ -220,7 +220,7 @@ namespace SWLOR.CraftSim.Cli
                 "Gathering rank", "Items per power core, rank only", "Bulk Refining", "Items per power core, with it", "Power cores for 100 ore", "With Bulk Refining", "Power cores saved");
             foreach (var rank in new[] { 0, 10, 20, 30, 40, 45, 50 })
             {
-                var milestone = CraftRankMilestones.RefineryManagementLevelForRank(rank);
+                var milestone = CraftRankMilestonesService.RefineryManagementLevelForRank(rank);
                 var bulk = loadout.RefineBatchAt(perks, rank);
                 var before = RefineryViewModel.ItemsPerCore(milestone, 0);
                 var after = RefineryViewModel.ItemsPerCore(milestone, bulk);

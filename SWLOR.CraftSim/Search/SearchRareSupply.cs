@@ -38,7 +38,7 @@ namespace SWLOR.CraftSim.Search
         public static GateTable Build(SearchParity parity, SearchParityOptions options, int rank, int treasureHunterLevel, SearchEffects effects = null, string perks = "no perks")
         {
             var tables = LoadTables(options.RareSupplyTables);
-            var tier = CraftRankMilestones.HardLookLevelForRank(rank);
+            var tier = CraftRankMilestonesService.HardLookLevelForRank(rank);
             var quickRolls = ScavengeQuickSearch.ExpectedRolls(tier);
             var careless = parity.Sample(rank, 1, SearchPlayerKind.Careless);
             effects ??= SearchEffects.None;

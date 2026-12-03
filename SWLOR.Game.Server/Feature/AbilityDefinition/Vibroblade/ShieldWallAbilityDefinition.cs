@@ -12,10 +12,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Vibroblade
     public class ShieldWallAbilityDefinition : WeaponActiveAbilityDefinitionBase, IAbilityListDefinition
     {
         private const float ChannelSeconds = 30f;
-
-        // The damage reduction only lasts while channeling, so the status runs for the channel itself
-        // and is removed early if the channel is interrupted.
-        private const float DurationSeconds = ChannelSeconds;
         private const int StaminaCost = 10;
 
         public Dictionary<FeatType, AbilityDetail> BuildAbilities()
@@ -35,23 +31,28 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Vibroblade
             int level,
             int damageReductionPercent)
         {
-            ConfigurePartyStatus(
-                builder
-                    .Create(featType, PerkType.ShieldWall)
-                    .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_ShieldWall)
-                    .Name(name)
-                    .Level(level)
-                    .HasRecastDelay(RecastGroup.ShieldWall, 45f)
-                    .UsesAnimation(AuthoredAnimation.ShieldWall)
-                    .IsChanneledAbility(activator => StatusEffect.RemoveStatusEffectFromAllTargetsBySource(
-                        typeof(ShieldWallStatusEffect),
-                        activator,
-                        false)),
-                () => new ShieldWallStatusEffect(damageReductionPercent),
-                DurationSeconds,
-                StaminaCost,
-                true,
-                ChannelSeconds);
+            // The channel status covers the channeler and nearby party members only while they stand
+            // inside its radius, and releases them all when the channel ends or is interrupted.
+            builder
+                .Create(featType, PerkType.ShieldWall)
+                .DisplaysVisualEffectOnSuccessfulImpact(VisualEffect.Vfx_Ability_ShieldWall)
+                .Name(name)
+                .Level(level)
+                .HasRecastDelay(RecastGroup.ShieldWall, 45f)
+                .UsesAnimation(AuthoredAnimation.ShieldWall)
+                .IsChanneledAbility(activator => StatusEffect.RemoveStatusEffect(
+                    activator,
+                    typeof(ShieldWallChannelStatusEffect),
+                    false))
+                .HasActivationDelay(ChannelSeconds)
+                .HasImpactAction((activator, _, _, _) => StatusEffect.ApplyStatusEffect(
+                    activator,
+                    activator,
+                    new ShieldWallChannelStatusEffect(damageReductionPercent),
+                    ChannelSeconds))
+                .IsCastedAbility()
+                .BreaksStealth()
+                .RequirementStamina(StaminaCost);
         }
     }
 }

@@ -2125,22 +2125,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 ability.RequirementStamina(stamina);
         }
 
-        protected static void ConfigurePartyStatus(AbilityBuilder ability, Type type, float duration, int stamina, bool includeSelf, float activationDelay = 0f)
-        {
-            ConfigurePartyStatus(ability, () => (IStatusEffect)Activator.CreateInstance(type), duration, stamina, includeSelf, activationDelay);
-        }
-
-        protected static void ConfigurePartyStatus(AbilityBuilder ability, Func<IStatusEffect> statusEffectFactory, float duration, int stamina, bool includeSelf, float activationDelay = 0f)
-        {
-            ability.HasActivationDelay(activationDelay)
-                .HasImpactAction((activator, target, level, targetLocation) => ApplyStatusToNearbyParty(activator, statusEffectFactory, duration, includeSelf))
-                .IsCastedAbility()
-                .BreaksStealth();
-
-            if (stamina > 0)
-                ability.RequirementStamina(stamina);
-        }
-
         protected static void ConfigureAreaStatus(
             AbilityBuilder ability,
             Type type,

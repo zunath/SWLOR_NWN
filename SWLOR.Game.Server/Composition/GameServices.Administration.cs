@@ -4,6 +4,9 @@ namespace SWLOR.Game.Server.Composition
 {
     public static partial class GameServices
     {
+        /// <summary>What the module does to the objects a DM spawns and to the DM commands it replaces (the static class <c>DMActions</c> until it was converted).</summary>
+        public static IDMActionsService DMActions => FacadeAccessor.Resolve<IDMActionsService>();
+
         /// <summary>The DM blueprint palettes (the facade <c>Service.DMBlueprintCatalog</c> until it was removed).</summary>
         public static IDMBlueprintCatalogService DMBlueprintCatalog => FacadeAccessor.Resolve<IDMBlueprintCatalogService>();
 

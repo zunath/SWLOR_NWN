@@ -88,17 +88,17 @@ public class CombatOffHandCycleServiceTests
         using var provider = ContainerHost.Create(services);
 
         var sink = provider.GetRequiredService<IOnAIActionAttackObjectSink>();
-        var held = typeof(OnAIActionAttackObjectSink).GetField("_offHandCycle", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var action = provider.GetRequiredService<ICombatAttackActionService>();
+        var sinkHeld = typeof(OnAIActionAttackObjectSink).GetField("_action", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var actionHeld = typeof(CombatAttackActionService).GetField("_offHandCycle", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-        held.GetValue(sink).Should().BeSameAs(provider.GetRequiredService<ICombatOffHandCycleService>());
+        sinkHeld.GetValue(sink).Should().BeSameAs(action);
+        actionHeld.GetValue(action).Should().BeSameAs(provider.GetRequiredService<ICombatOffHandCycleService>());
         typeof(OnAIActionAttackObjectSink).GetConstructors().Should().ContainSingle().Which.GetParameters()
-            .Select(parameter => parameter.ParameterType).Should().Equal(
-                typeof(ICombatOffHandCycleService), typeof(ICombatAttackMovementService), typeof(ICombatAttackRoundService),
-                typeof(ICombatAttackSwingService));
+            .Select(parameter => parameter.ParameterType).Should().Equal(typeof(ICombatAttackActionService));
         var source = File.ReadAllText(Path.Combine(FindServerFolder(), "NativeSinks", "OnAIActionAttackObjectSink.cs"));
         var constructor = CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<ConstructorDeclarationSyntax>().Single();
-        constructor.Body!.Statements.Select(statement => statement.ToString()).Should().Equal(
-            "_offHandCycle = offHandCycle;", "_movement = movement;", "_round = round;", "_swing = swing;");
+        constructor.Body!.Statements.Select(statement => statement.ToString()).Should().Equal("_action = action;");
     }
 
     [Test]

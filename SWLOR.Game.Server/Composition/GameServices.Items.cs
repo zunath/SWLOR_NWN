@@ -16,6 +16,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The key items (the facade <c>Service.KeyItem</c> until it was removed).</summary>
         public static IKeyItemService KeyItem => FacadeAccessor.Resolve<IKeyItemService>();
 
+        /// <summary>The icon a key item shows in the Key Items window (the static class <c>KeyItemIcon</c> until it was converted).</summary>
+        public static IKeyItemIconService KeyItemIcon => FacadeAccessor.Resolve<IKeyItemIconService>();
+
         /// <summary>The lightsaber workbench (the facade <c>Service.LightsaberWorkbench</c> until it was removed).</summary>
         public static ILightsaberWorkbenchService LightsaberWorkbench => FacadeAccessor.Resolve<ILightsaberWorkbenchService>();
 

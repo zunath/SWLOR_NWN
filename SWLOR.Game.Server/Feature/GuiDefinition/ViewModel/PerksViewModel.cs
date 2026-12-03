@@ -150,6 +150,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 if (value == -1)
                 {
                     IsPerkSelected = false;
+                    RefundText = PerkListBuilder.BuildRefundText(0);
                 }
 
                 _selectedPerkIndex = value;
@@ -213,6 +214,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         }
 
         public string BuyText
+        {
+            get => Get<string>();
+            set => Set(value);
+        }
+
+        public string RefundText
         {
             get => Get<string>();
             set => Set(value);
@@ -321,6 +328,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             SearchText = string.Empty;
             SelectedSortOrderId = (int)PerkSortOrder.SkillLevelAscending;
             BuyText = "Buy Upgrade";
+            RefundText = PerkListBuilder.BuildRefundText(0);
             SelectedPage = 1;
             IsPerkSelected = false;
             IsBuyEnabled = false;
@@ -436,6 +444,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             IsBuyEnabled = nextUpgrade != null &&
                            unallocatedSP >= nextUpgrade.Price &&
                            meetsRequirements;
+            RefundText = PerkListBuilder.BuildRefundText(PerkListBuilder.GetRefundAmount(detail, rank));
 
             SelectedDetails = selectedDetails;
             IsPerkSelected = true;
@@ -492,12 +501,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             BuyText = nextUpgrade != null
                 ? $"Buy Upgrade ({nextUpgrade.Price} SP)"
                 : "Buy Upgrade";
+            RefundText = PerkListBuilder.BuildRefundText(PerkListBuilder.GetRefundAmount(detail, newRank));
         }
 
         public Action OnClickRefund() => () =>
         {
-            ShowModal($"You may only refund one perk per 1 hour (real world time). This will also consume a refund token. Are you sure you want to refund this perk?", () =>
-                PerkPurchaseService.Refund(this));
+            var (modalPerk, modalRefundAmount, prompt) = PerkPurchaseService.BuildRefundPrompt(this);
+
+            ShowModal(prompt,
+                () => PerkPurchaseService.Refund(this, modalPerk, modalRefundAmount),
+                () => PerkPurchaseService.ReloadAndSelectPerk(this, modalPerk));
         };
 
         public Action OnClickPreviousPage() => () =>
@@ -613,6 +626,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         string IPerksHost.WindowTitle { get => WindowTitle; set => WindowTitle = value; }
         string IPerksHost.ResetNextAvailable { get => ResetNextAvailable; set => ResetNextAvailable = value; }
         bool IPerksHost.IsRefundEnabled { get => IsRefundEnabled; set => IsRefundEnabled = value; }
+        string IPerksHost.RefundText { get => RefundText; set => RefundText = value; }
         bool IPerksHost.HasBeast { get => HasBeast; set => HasBeast = value; }
         bool IPerksHost.IsForceAffinityVisible { get => IsForceAffinityVisible; set => IsForceAffinityVisible = value; }
         string IPerksHost.ForceAffinityHeading { get => ForceAffinityHeading; set => ForceAffinityHeading = value; }

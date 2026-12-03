@@ -103,7 +103,8 @@ Domain/Combat -> Domain/Administration | 7
 Domain/Combat -> Domain/Character | 1214
 Domain/Combat -> Feature/StatusEffectDefinition | 2
 
-# Combat -> Gameplay (1 edge)
+# Combat -> Gameplay (2 edges)
+Domain/Combat -> Feature.TwinPistolEquipmentValidation | 1
 Domain/Combat -> Feature.UsePerkFeat | 5
 
 # Combat -> Items (1 edge)
@@ -374,8 +375,7 @@ Feature/ItemDefinition -> Feature/StatusEffectDefinition | 12
 Domain/Items -> Domain/Combat | 8
 Feature/ItemDefinition -> Domain/Combat | 2
 
-# Items -> Companions (3 edges)
-Domain/Items -> Domain/Companions | 1
+# Items -> Companions (2 edges)
 Feature/ItemDefinition -> Domain/Companions | 4
 Feature/LootTableDefinition -> Domain/Companions | 7
 
@@ -397,8 +397,7 @@ Domain/Items -> Domain/UI | 45
 Feature/ItemDefinition -> Domain/UI | 4
 Feature/ItemDefinition -> Feature/GuiDefinition | 2
 
-# Items -> World (2 edges)
-Domain/Items -> Domain/World | 1
+# Items -> World (1 edge)
 Feature/ItemDefinition -> Domain/World | 3
 
 # Platform -> Character (2 edges)

@@ -843,10 +843,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffect.Value.RemoveStatusEffect(_statusEffect.Value.GetStatusEffectType(StatusEffectKey.Rest), creature);
 
         protected virtual void SilenceLightsaberWhileHidden(uint creature) =>
-            LightsaberAudio.SilenceWhileHidden(creature);
+            LightsaberAudioService.SilenceWhileHidden(creature);
 
         protected virtual void RestoreLightsaberAfterHidden(uint creature) =>
-            LightsaberAudio.RestoreAfterHidden(creature);
+            LightsaberAudioService.RestoreAfterHidden(creature);
 
         protected virtual void ReevaluateEnemyAttackTargets(uint creature)
         {

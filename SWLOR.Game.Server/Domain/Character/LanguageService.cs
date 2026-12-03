@@ -62,6 +62,7 @@ namespace SWLOR.Game.Server.Domain.Character
                 { SkillType.KelDor, new TranslatorKelDor() },
                 { SkillType.Nautila, new TranslatorNautila() },
                 { SkillType.Ewokese, new TranslatorEwokese() },
+                { SkillType.Echani, new TranslatorEchani() },
             };
         }
 
@@ -218,6 +219,7 @@ namespace SWLOR.Game.Server.Domain.Character
                 case SkillType.Ugnaught: r = 255; g = 193; b = 233; break;
                 case SkillType.Nautila: r = 76; g = 230; b = 104; break;
                 case SkillType.Ewokese: r = 112; g = 28; b = 28; break;
+                case SkillType.Echani: r = 216; g = 191; b = 255; break;
             }
 
             return (r, g, b);
@@ -246,6 +248,7 @@ namespace SWLOR.Game.Server.Domain.Character
                 case SkillType.Ugnaught: return "Ugnaught";
                 case SkillType.Nautila: return "Nautila";
                 case SkillType.Ewokese: return "Ewokese";
+                case SkillType.Echani: return "Echani";
             }
 
             return "Basic";
@@ -290,6 +293,7 @@ namespace SWLOR.Game.Server.Domain.Character
                         new LanguageCommand("Cheunh", SkillType.Cheunh, new []{"cheunh"}),
                         new LanguageCommand("Dosh", SkillType.Dosh, new []{"dosh"}),
                         new LanguageCommand("Droidspeak", SkillType.Droidspeak, new []{"droidspeak"}),
+                        new LanguageCommand("Echani", SkillType.Echani, new []{"echani"}),
                         new LanguageCommand("Huttese", SkillType.Huttese, new []{"huttese"}),
                         new LanguageCommand("KelDor", SkillType.KelDor, new []{"keldor"}),
                         new LanguageCommand("Mando'a", SkillType.Mandoa, new []{"mandoa"}),
@@ -323,6 +327,16 @@ namespace SWLOR.Game.Server.Domain.Character
 
             playerSkill.Rank = maxRank;
             playerSkill.XP = GetRequiredXP(maxRank) - 1;
+        }
+
+        public bool EnsureMastered(Player dbPlayer, SkillType language)
+        {
+            if (dbPlayer.Skills.TryGetValue(language, out var playerSkill) &&
+                playerSkill.Rank >= GetSkillDetails(language).MaxRank)
+                return false;
+
+            Master(dbPlayer, language);
+            return true;
         }
 
         public List<SkillType> GetUnmasteredLanguages(Player dbPlayer)

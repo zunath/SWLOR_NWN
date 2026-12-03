@@ -287,6 +287,17 @@ public class MusicServiceTests
     }
 
     [Test]
+    public void The_key_item_icons_are_told_the_category_of_a_collectible_song_and_nothing_else()
+    {
+        _service.TryGetSongCategory(Loot.KeyItem, out var category).Should().BeTrue();
+        category.ToString().Should().Be(Loot.Category.ToString());
+        ((int)category).Should().Be((int)Loot.Category);
+
+        _service.TryGetSongCategory(KeyItemType.Invalid, out var missing).Should().BeFalse();
+        missing.Should().Be(KeyItemSongCategory.Invalid);
+    }
+
+    [Test]
     public void A_song_category_is_named_by_its_attribute()
     {
         _service.GetCategoryName(MusicCategoryType.Cantina).Should().Be("Cantina");

@@ -1,6 +1,4 @@
 using FluentAssertions;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Administration;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -15,7 +13,7 @@ using SWLOR.NWN.API.Testing;
 
 namespace SWLOR.Game.Server.Tests.Domain.Administration;
 
-/// <summary>What <see cref="DMActions"/> does to a creature or placeable a DM spawns, and the DM commands it blocks or redirects.</summary>
+/// <summary>What <see cref="DMActionsService"/> does to a creature or placeable a DM spawns, and the DM commands it blocks or redirects.</summary>
 [TestFixture]
 public class DMActionsTests
 {
@@ -57,7 +55,7 @@ public class DMActionsTests
         _engine.SetReturn("GetFirstItemInInventory", 101u);
         _engine.SetReturnSequence("GetNextItemInInventory", 102u, 0x7F000000u);
 
-        DMActions.MakeInventoryUndroppable(Creature);
+        DMActionsService.MakeInventoryUndroppable(Creature);
 
         _engine.CallsTo("SetDroppableFlag").Select(call => (call.Arguments[0], call.Arguments[1])).Should()
             .Equal((101u, false), (102u, false));
@@ -66,7 +64,7 @@ public class DMActionsTests
     [Test]
     public void MarkDMSpawnedPlaceable_records_the_spawning_dm_on_the_placeable()
     {
-        DMActions.MarkDMSpawnedPlaceable(Dm, Placeable);
+        DMActionsService.MarkDMSpawnedPlaceable(Dm, Placeable);
 
         _engine.CallsTo("SetLocalInt").Should().ContainSingle().Which.Arguments.Should().Equal(Placeable, "DM_SPAWNED_PLACEABLE", 1);
         _engine.CallsTo("SetLocalString").Select(call => (call.Arguments[0], call.Arguments[1], call.Arguments[2])).Should().Equal(
@@ -81,7 +79,7 @@ public class DMActionsTests
         _engine.SetReturn("GetFirstItemInInventory", 101u);
         _engine.SetReturn("GetNextItemInInventory", 0x7F000000u);
 
-        DMActions.OnDMSpawnObject();
+        NewService().OnDMSpawnObject();
 
         _engine.CallsTo("SetDroppableFlag").Should().ContainSingle().Which.Arguments.Should().Equal(101u, false);
         _engine.CallsTo("SetLocalInt").Should().BeEmpty("a creature is not tracked as a spawned placeable");
@@ -92,7 +90,7 @@ public class DMActionsTests
     {
         SpawnEvent(Placeable, ObjectType.Placeable, InternalObjectType.Placeable);
 
-        DMActions.OnDMSpawnObject();
+        NewService().OnDMSpawnObject();
 
         _engine.CallsTo("SetLocalString").Select(call => (call.Arguments[0], call.Arguments[1], call.Arguments[2])).Should().Contain(
             (Placeable, "DM_SPAWNED_BY", "uuid" + Dm));
@@ -106,7 +104,7 @@ public class DMActionsTests
         _engine.SetReturnHandler("GetIsDMPossessed", args => (uint)args[0]! == Dm);
         _engine.SetReturnHandler("GetMaster", _ => Master);
 
-        DMActions.OnDMSpawnObject();
+        NewService().OnDMSpawnObject();
 
         _engine.CallsTo("SetLocalString").Select(call => (call.Arguments[0], call.Arguments[1], call.Arguments[2])).Should().Contain(
             (Placeable, "DM_SPAWNED_BY", "uuid" + Master));
@@ -117,7 +115,7 @@ public class DMActionsTests
     {
         SpawnEvent(Placeable, ObjectType.Placeable, InternalObjectType.Door);
 
-        DMActions.OnDMSpawnObject();
+        NewService().OnDMSpawnObject();
 
         _engine.CallsTo("SetLocalString").Should().BeEmpty();
     }
@@ -125,7 +123,7 @@ public class DMActionsTests
     [Test]
     public void The_vanilla_level_command_is_skipped_and_the_dm_pointed_at_giverpxp()
     {
-        DMActions.DisableGiveLevel();
+        NewService().DisableGiveLevel();
 
         _events.CallsTo("SkipEvent").Should().ContainSingle();
         _engine.CallsTo("SendMessageToPC").Should().ContainSingle().Which.Arguments[0].Should().Be(Dm);
@@ -135,7 +133,7 @@ public class DMActionsTests
     [Test]
     public void The_teleport_all_command_is_skipped_and_the_dm_told()
     {
-        DMActions.DisableTeleportAll();
+        NewService().DisableTeleportAll();
 
         _events.CallsTo("SkipEvent").Should().ContainSingle();
         _engine.CallsTo("SendMessageToPC").Should().ContainSingle().Which.Arguments[1].Should().Be(
@@ -148,17 +146,11 @@ public class DMActionsTests
         var db = new InMemoryDBService().With(new Player(TargetId) { UnallocatedXP = 5 });
         var gui = ScriptedProxy.Create<IGuiService>(out var guiCalls);
         guiCalls.On("PublishRefreshEvent", _ => null);
-        using var facades = new FacadeContainer(services =>
-        {
-            services.Replace(ServiceDescriptor.Singleton<IDBService>(db));
-            services.Replace(ServiceDescriptor.Singleton(gui));
-        });
-        using var facadeScope = facades.Install();
-        XpEvent("25");
+                XpEvent("25");
         _engine.SetReturnHandler("GetIsPC", _ => true);
         _engine.SetReturnHandler("GetIsDM", _ => false);
 
-        DMActions.GrantRPXPViaDMCommand();
+        new DMActionsService(db, gui).GrantRPXPViaDMCommand();
 
         _events.CallsTo("SkipEvent").Should().ContainSingle();
         db.Get<Player>(TargetId).UnallocatedXP.Should().Be(30);
@@ -173,7 +165,7 @@ public class DMActionsTests
     {
         XpEvent("-5");
 
-        DMActions.GrantRPXPViaDMCommand();
+        NewService().GrantRPXPViaDMCommand();
 
         _events.CallsTo("SkipEvent").Should().ContainSingle();
         _engine.CallsTo("SendMessageToPC").Should().ContainSingle().Which.Arguments.Should().Equal(
@@ -186,11 +178,14 @@ public class DMActionsTests
         XpEvent("25");
         _engine.SetReturnHandler("GetIsPC", _ => false);
 
-        DMActions.GrantRPXPViaDMCommand();
+        NewService().GrantRPXPViaDMCommand();
 
         _engine.CallsTo("SendMessageToPC").Should().ContainSingle().Which.Arguments.Should().Equal(
             Dm, "Only players may be targeted with this command.");
     }
+
+    private static DMActionsService NewService() =>
+        new(new InMemoryDBService(), ScriptedProxy.Create<IGuiService>(out _));
 
     private void SpawnEvent(uint spawned, ObjectType type, InternalObjectType internalType)
     {

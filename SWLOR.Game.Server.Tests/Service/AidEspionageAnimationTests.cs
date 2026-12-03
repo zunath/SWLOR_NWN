@@ -11,6 +11,8 @@ public class AidEspionageAnimationTests
     private Support.FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private IAnimationPreviewCatalogService AnimationPreviewCatalog => _facades.Get<IAnimationPreviewCatalogService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new Support.FacadeContainer();
 

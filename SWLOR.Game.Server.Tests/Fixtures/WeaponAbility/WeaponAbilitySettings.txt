@@ -1507,9 +1507,11 @@ Epicenter1 Detail.SkillType Lightsaber
 Epicenter1 Detail.SuccessfulImpactVisualEffect Vfx_Ability_Epicenter
 Epicenter1 Detail.Targeting AbilityTargetingDetail{Flags=HarmsEnemies|OriginOnSelf,Shape=Sphere,SizeResolver=null,SizeX=6,SizeY=0,Spell=Epicenter1,UpdatesClientTargeting=true}
 Epicenter1 Detail.UsesAuthoredImpactAnimation true
-Epicenter1 Profile configured 4
+Epicenter1 Profile configured 6
+Epicenter1 Profile.ConditionalTargetStatusDurationSeconds 30
+Epicenter1 Profile.ConditionalTargetStatusEffect typeof(SunderStatusEffect)
 Epicenter1 Profile.DamageType Force
-Epicenter1 Profile.ExtraDamageIfTargetStatusEffect 15
+Epicenter1 Profile.ExtraDamageIfTargetStatusEffect 40
 Epicenter1 Profile.ExtraDamageTargetStatusEffect typeof(SunderStatusEffect)
 Epicenter1 Profile.MaximumAreaTargets 5
 == EscapeArtist1 EscapeArtistAbilityDefinition

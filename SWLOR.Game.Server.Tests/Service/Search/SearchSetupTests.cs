@@ -141,7 +141,7 @@ public class SearchSetupTests
     public void TheSharedXpMechanismHasAMultiplierForEverySiteLevel_AndALevelZeroSiteTakesLevelOnes()
     {
         foreach (var level in Enumerable.Range(1, 5))
-            CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, level).Should().Be(SearchRules.XpMultiplierForLevel(level)).And.BeGreaterThanOrEqualTo(1.0);
+            CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, level).Should().Be(SearchRules.XpMultiplierForLevel(level)).And.BeInRange(0.05, 1.0);
 
         CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, 0).Should().Be(SearchRules.XpMultiplierForLevel(1));
         CraftMinigameXp.MultiplierFor(CraftMinigameType.Search, 9).Should().Be(SearchRules.XpMultiplierForLevel(5));

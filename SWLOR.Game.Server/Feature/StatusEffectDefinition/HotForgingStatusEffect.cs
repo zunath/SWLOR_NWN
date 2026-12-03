@@ -1,6 +1,7 @@
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Forge;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
@@ -18,7 +19,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         public HotForgingStatusEffect()
         {
-            foreach (var (stat, value) in ForgeStyles.StatsOf(ForgeStyle.HotForging))
+            foreach (var (stat, value) in ForgeStylesService.StatsOf(ForgeStyle.HotForging))
                 StatGroup.Stats[stat] = value;
         }
     }

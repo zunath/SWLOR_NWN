@@ -67,7 +67,7 @@ namespace SWLOR.CraftSim.Tests.Harvesting
             {
                 foreach (var rank in new[] { 0, 25, 50 })
                 {
-                    if (rank < CraftRankMilestones.RequiredRankForTier(tier))
+                    if (rank < CraftRankMilestonesService.RequiredRankForTier(tier))
                         continue;
 
                     var casual = parity.Mean(tier, rank, ProspectorPlan.Casual);

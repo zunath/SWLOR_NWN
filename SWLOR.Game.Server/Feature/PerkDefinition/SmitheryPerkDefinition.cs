@@ -1,8 +1,10 @@
+using SWLOR.Game.Server.Composition;
 using System.Collections.Generic;
 using System.Globalization;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Forge;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.Game.Server.Feature.PerkDefinition
 {
@@ -101,10 +103,10 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
             _builder.Create(PerkCategoryType.Smithery, PerkType.HotForgingStyle)
                 .Name("Hot Forging")
                 .Icon(ForgemasterIcon)
-                .TriggerRefund(ForgeStyles.RemoveUnowned)
+                .TriggerRefund(player => GameServices.ForgeStyles.RemoveUnowned(player))
 
                 .AddPerkLevel()
-                .Description($"{StylePrefix}{ForgeStyles.Description(ForgeStyle.HotForging)}")
+                .Description($"{StylePrefix}{ForgeStylesService.Description(ForgeStyle.HotForging)}")
                 .Price(2)
                 .RequirementSkill(SkillType.Smithery, ForgePerkRules.StyleRank);
         }
@@ -232,10 +234,10 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
             _builder.Create(PerkCategoryType.Smithery, PerkType.ColdWorkingStyle)
                 .Name("Cold Working")
                 .Icon(ArtisanIcon)
-                .TriggerRefund(ForgeStyles.RemoveUnowned)
+                .TriggerRefund(player => GameServices.ForgeStyles.RemoveUnowned(player))
 
                 .AddPerkLevel()
-                .Description($"{StylePrefix}{ForgeStyles.Description(ForgeStyle.ColdWorking)}")
+                .Description($"{StylePrefix}{ForgeStylesService.Description(ForgeStyle.ColdWorking)}")
                 .Price(2)
                 .RequirementSkill(SkillType.Smithery, ForgePerkRules.StyleRank);
         }

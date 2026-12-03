@@ -81,7 +81,7 @@ namespace SWLOR.CraftSim.Search
 
             foreach (var rank in _options.Ranks)
             {
-                var tier = CraftRankMilestones.HardLookLevelForRank(rank);
+                var tier = CraftRankMilestonesService.HardLookLevelForRank(rank);
                 var today = ScavengeModel.ExpectedSuccessesPerSite(tier, ScavengeQuickSearch.ReferencePerceptionModifier);
                 var quickRolls = ScavengeQuickSearch.ExpectedRolls(tier);
                 var played = PlayQuickSearch(rank, tier);

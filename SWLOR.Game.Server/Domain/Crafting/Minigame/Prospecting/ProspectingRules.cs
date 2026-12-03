@@ -185,5 +185,5 @@ public static class ProspectingRules
         _ => XpMultiplierVeinLevel45
     };
 
-    private static int ClampTier(int tier) => Math.Clamp(tier, 0, CraftRankMilestones.MaxProspectingYieldTier);
+    private static int ClampTier(int tier) => Math.Clamp(tier, 0, CraftRankMilestonesService.MaxProspectingYieldTier);
 }

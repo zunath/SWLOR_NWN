@@ -27,7 +27,7 @@ public class CraftRankMilestonesTests
     [TestCase(400, 5)]
     public void TierForRank_UnlocksOneTierEveryTenRanksFromRankZero(int rank, int expectedTier)
     {
-        CraftRankMilestones.TierForRank(rank).Should().Be(expectedTier);
+        CraftRankMilestonesService.TierForRank(rank).Should().Be(expectedTier);
     }
 
     [Test]
@@ -36,10 +36,10 @@ public class CraftRankMilestonesTests
         for (var tier = 1; tier <= TierPerkRequirements.Length; tier++)
         {
             var requiredRank = TierPerkRequirements[tier - 1];
-            CraftRankMilestones.TierForRank(requiredRank).Should().Be(tier);
-            CraftRankMilestones.RequiredRankForTier(tier).Should().Be(requiredRank);
+            CraftRankMilestonesService.TierForRank(requiredRank).Should().Be(tier);
+            CraftRankMilestonesService.RequiredRankForTier(tier).Should().Be(requiredRank);
             if (requiredRank > 0)
-                CraftRankMilestones.TierForRank(requiredRank - 1).Should().Be(tier - 1);
+                CraftRankMilestonesService.TierForRank(requiredRank - 1).Should().Be(tier - 1);
         }
     }
 
@@ -51,7 +51,7 @@ public class CraftRankMilestonesTests
     [TestCase(5, 40)]
     public void RequiredRankForTier_NamesTheLowestRankOfTheTier(int tier, int expectedRank)
     {
-        CraftRankMilestones.RequiredRankForTier(tier).Should().Be(expectedRank);
+        CraftRankMilestonesService.RequiredRankForTier(tier).Should().Be(expectedRank);
     }
 
     [TestCase(-1, 1)]
@@ -69,7 +69,7 @@ public class CraftRankMilestonesTests
     [TestCase(50, 6)]
     public void RefineryManagementLevelForRank_AddsAnItemAtEachMilestone(int gatheringRank, int expectedLevel)
     {
-        CraftRankMilestones.RefineryManagementLevelForRank(gatheringRank).Should().Be(expectedLevel);
+        CraftRankMilestonesService.RefineryManagementLevelForRank(gatheringRank).Should().Be(expectedLevel);
     }
 
     [Test]
@@ -78,13 +78,13 @@ public class CraftRankMilestonesTests
         for (var level = 1; level <= RefineryManagementRequirements.Length; level++)
         {
             var requiredRank = RefineryManagementRequirements[level - 1];
-            CraftRankMilestones.RefineryManagementLevelForRank(requiredRank).Should().Be(level);
+            CraftRankMilestonesService.RefineryManagementLevelForRank(requiredRank).Should().Be(level);
             if (requiredRank > 0)
-                CraftRankMilestones.RefineryManagementLevelForRank(requiredRank - 1).Should().Be(level - 1);
+                CraftRankMilestonesService.RefineryManagementLevelForRank(requiredRank - 1).Should().Be(level - 1);
         }
 
-        CraftRankMilestones.RefineryManagementLevelForRank(50).Should().Be(CraftRankMilestones.MaxRefineryManagementLevel);
-        (3 + CraftRankMilestones.RefineryManagementLevelForRank(45)).Should().Be(9, "a power core refines 9 items at Gathering 45");
+        CraftRankMilestonesService.RefineryManagementLevelForRank(50).Should().Be(CraftRankMilestonesService.MaxRefineryManagementLevel);
+        (3 + CraftRankMilestonesService.RefineryManagementLevelForRank(45)).Should().Be(9, "a power core refines 9 items at Gathering 45");
     }
 
     [TestCase(-1, 0)]
@@ -102,7 +102,7 @@ public class CraftRankMilestonesTests
     [TestCase(400, 5)]
     public void ResearchTierForRank_StartsAtFabricationTenAndStopsAtFive(int fabricationRank, int expectedTier)
     {
-        CraftRankMilestones.ResearchTierForRank(fabricationRank).Should().Be(expectedTier);
+        CraftRankMilestonesService.ResearchTierForRank(fabricationRank).Should().Be(expectedTier);
     }
 
     [Test]
@@ -111,9 +111,9 @@ public class CraftRankMilestonesTests
         for (var tier = 1; tier <= ResearchRequirements.Length; tier++)
         {
             var requiredRank = ResearchRequirements[tier - 1];
-            CraftRankMilestones.ResearchTierForRank(requiredRank).Should().Be(tier);
-            CraftRankMilestones.ResearchTierForRank(requiredRank - 1).Should().Be(tier - 1);
-            CraftRankMilestones.RequiredFabricationRankForResearchTier(tier).Should().Be(requiredRank);
+            CraftRankMilestonesService.ResearchTierForRank(requiredRank).Should().Be(tier);
+            CraftRankMilestonesService.ResearchTierForRank(requiredRank - 1).Should().Be(tier - 1);
+            CraftRankMilestonesService.RequiredFabricationRankForResearchTier(tier).Should().Be(requiredRank);
         }
     }
 
@@ -123,7 +123,7 @@ public class CraftRankMilestonesTests
     [TestCase(5, 50)]
     public void RequiredFabricationRankForResearchTier_IsTenPerTier(int tier, int expectedRank)
     {
-        CraftRankMilestones.RequiredFabricationRankForResearchTier(tier).Should().Be(expectedRank);
+        CraftRankMilestonesService.RequiredFabricationRankForResearchTier(tier).Should().Be(expectedRank);
     }
 
     [TestCase(0, 1, 0)]
@@ -137,8 +137,8 @@ public class CraftRankMilestonesTests
         int expectedConcurrentJobs,
         int expectedLicensedRunBonus)
     {
-        CraftRankMilestones.MaxConcurrentResearchJobsForRank(fabricationRank).Should().Be(expectedConcurrentJobs);
-        CraftRankMilestones.BlueprintLicensedRunBonusForRank(fabricationRank).Should().Be(expectedLicensedRunBonus);
+        CraftRankMilestonesService.MaxConcurrentResearchJobsForRank(fabricationRank).Should().Be(expectedConcurrentJobs);
+        CraftRankMilestonesService.BlueprintLicensedRunBonusForRank(fabricationRank).Should().Be(expectedLicensedRunBonus);
     }
 
     [Test]
@@ -147,10 +147,10 @@ public class CraftRankMilestonesTests
         for (var level = 1; level <= ResearchMilestoneRequirements.Length; level++)
         {
             var requiredRank = ResearchMilestoneRequirements[level - 1];
-            CraftRankMilestones.BlueprintLicensedRunBonusForRank(requiredRank).Should().Be(level);
-            CraftRankMilestones.BlueprintLicensedRunBonusForRank(requiredRank - 1).Should().Be(level - 1);
-            CraftRankMilestones.MaxConcurrentResearchJobsForRank(requiredRank).Should().Be(level + 1);
-            CraftRankMilestones.MaxConcurrentResearchJobsForRank(requiredRank - 1).Should().Be(level);
+            CraftRankMilestonesService.BlueprintLicensedRunBonusForRank(requiredRank).Should().Be(level);
+            CraftRankMilestonesService.BlueprintLicensedRunBonusForRank(requiredRank - 1).Should().Be(level - 1);
+            CraftRankMilestonesService.MaxConcurrentResearchJobsForRank(requiredRank).Should().Be(level + 1);
+            CraftRankMilestonesService.MaxConcurrentResearchJobsForRank(requiredRank - 1).Should().Be(level);
         }
     }
 }

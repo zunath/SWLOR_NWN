@@ -31,7 +31,7 @@ public sealed class ReloadSignalHandler
     private readonly Action<string, string> _log;
     private readonly Func<DateTimeOffset> _now;
     private readonly HashSet<Guid> _attempted = [];
-    private readonly TimeSpan _signalReadRetryDelay;
+    private readonly Func<CancellationToken, Task> _waitBetweenReads;
 
     /// <param name="layout">Where the signal, the candidates and the receipts are.</param>
     /// <param name="reloadAsync">Replaces the running build with the candidate assembly at the given path.</param>
@@ -41,19 +41,22 @@ public sealed class ReloadSignalHandler
     {
     }
 
-    /// <summary>For tests: <paramref name="now"/> stamps the receipts; <paramref name="signalReadRetryDelay"/> replaces the wait between signal reads.</summary>
+    /// <summary>
+    /// For tests: <paramref name="now"/> stamps the receipts; <paramref name="waitBetweenReads"/> replaces the wait between
+    /// signal reads, so a test can change the file there, after one read and before the next, without timing.
+    /// </summary>
     public ReloadSignalHandler(
         ReloadLayout layout,
         Func<string, CancellationToken, Task<ReloadAttempt>> reloadAsync,
         Action<string, string> log,
         Func<DateTimeOffset> now,
-        TimeSpan? signalReadRetryDelay = null)
+        Func<CancellationToken, Task>? waitBetweenReads = null)
     {
         _layout = layout ?? throw new ArgumentNullException(nameof(layout));
         _reloadAsync = reloadAsync ?? throw new ArgumentNullException(nameof(reloadAsync));
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _now = now ?? throw new ArgumentNullException(nameof(now));
-        _signalReadRetryDelay = signalReadRetryDelay ?? DefaultSignalReadRetryDelay;
+        _waitBetweenReads = waitBetweenReads ?? (token => Task.Delay(DefaultSignalReadRetryDelay, token));
     }
 
     /// <summary>
@@ -135,7 +138,7 @@ public sealed class ReloadSignalHandler
                 }
             }
 
-            await Task.Delay(_signalReadRetryDelay, cancellationToken).ConfigureAwait(false);
+            await _waitBetweenReads(cancellationToken).ConfigureAwait(false);
         }
     }
 

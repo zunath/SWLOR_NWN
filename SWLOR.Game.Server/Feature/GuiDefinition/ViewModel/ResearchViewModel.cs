@@ -325,7 +325,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             if (CraftRankMilestones.GetResearchTier(Player) < researchJob.RequiredResearchTier)
             {
-                return $"Fabrication rank {CraftRankMilestones.RequiredFabricationRankForResearchTier(researchJob.RequiredResearchTier)} is required to research this recipe.";
+                return $"Fabrication rank {CraftRankMilestonesService.RequiredFabricationRankForResearchTier(researchJob.RequiredResearchTier)} is required to research this recipe.";
             }
 
             if (researchJob.CurrentLevel >= CraftService.MaxResearchLevel)

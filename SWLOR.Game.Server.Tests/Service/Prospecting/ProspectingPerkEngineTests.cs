@@ -132,7 +132,7 @@ public class ProspectingPerkEngineTests
                 {
                     engine.Setup.StrikeStability.Should().Be(ProspectingRules.StrikeStability);
                     engine.Setup.ShatterPercent.Should().Be(ProspectingRules.ShatterPercent);
-                    engine.Setup.SurveyReveals.Should().Be(CraftRankMilestones.ProspectingSurveyRevealsForRank(rank));
+                    engine.Setup.SurveyReveals.Should().Be(CraftRankMilestonesService.ProspectingSurveyRevealsForRank(rank));
                     engine.SeenHiddenSeams.Should().BeEmpty();
                     engine.MotherLodeSpent.Should().BeFalse();
                 }
@@ -835,7 +835,7 @@ public class ProspectingPerkEngineTests
 
         setup.SurveyReveals.Should().Be(expected);
         setup.SurveyReveals.Should().Be(
-            Math.Min(CraftRankMilestones.MaxProspectingSurveyReveals, CraftRankMilestones.ProspectingSurveyRevealsForRank(rank) + ProspectingPerkRules.DeepScanReveals));
+            Math.Min(CraftRankMilestonesService.MaxProspectingSurveyReveals, CraftRankMilestonesService.ProspectingSurveyRevealsForRank(rank) + ProspectingPerkRules.DeepScanReveals));
     }
 
     [Test]
@@ -846,9 +846,9 @@ public class ProspectingPerkEngineTests
             var setup = PerkSetup(Node(4, "rrr"), ProspectingEffects.None with { SurveyReveals = 99 }, rank: rank);
             var engine = new ProspectingEngine(new ScriptedMinigameRandom(), setup);
 
-            setup.SurveyReveals.Should().Be(CraftRankMilestones.MaxProspectingSurveyReveals);
+            setup.SurveyReveals.Should().Be(CraftRankMilestonesService.MaxProspectingSurveyReveals);
             engine.Perform(ProspectingActionIds.Survey);
-            engine.RevealedSeams.Should().HaveCount(CraftRankMilestones.MaxProspectingSurveyReveals);
+            engine.RevealedSeams.Should().HaveCount(CraftRankMilestonesService.MaxProspectingSurveyReveals);
         }
     }
 
@@ -943,7 +943,7 @@ public class ProspectingPerkEngineTests
     {
         var engine = new ProspectingEngine(new ScriptedMinigameRandom(), PerkSetup(Node(4, "rgr"), DeepScanEffects, rank: 50));
 
-        engine.Setup.SurveyReveals.Should().Be(CraftRankMilestones.MaxProspectingSurveyReveals);
+        engine.Setup.SurveyReveals.Should().Be(CraftRankMilestonesService.MaxProspectingSurveyReveals);
         engine.Perform(ProspectingActionIds.Survey);
 
         engine.RevealedSeams.Should().HaveCount(3);
@@ -1026,7 +1026,7 @@ public class ProspectingPerkEngineTests
     {
         var scanner = PerkEngine(DeepScanEffects, "rrg", pool: 4);
         var chisel = PerkEngine(SharpChiselRank1, "g", pool: 4);
-        var reveals = CraftRankMilestones.ProspectingSurveyRevealsForRank(0) + ProspectingPerkRules.DeepScanReveals;
+        var reveals = CraftRankMilestonesService.ProspectingSurveyRevealsForRank(0) + ProspectingPerkRules.DeepScanReveals;
 
         ProspectingActionText.SummaryText(scanner, scanner.Preview(ProspectingActionIds.Survey)).Should().StartWith($"Reveals up to {reveals} hidden seams");
         ProspectingActionText.SummaryText(chisel, chisel.Preview(ProspectingActionIds.HeavyStrike)).Should().Contain(

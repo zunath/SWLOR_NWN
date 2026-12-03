@@ -62,12 +62,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             "PERKS AND STYLES\n" +
             "The Prospector and Treasure Seeker perk lines never touch Quick Harvest. Efficient Strikes, Rich Veins and Mother Lode make actions " +
             "quicker, Core Sample shows what is hidden in a node, and Sharp Chisel and Deep Scan look after gem pockets. At Gathering " +
-            GatheringStyles.StyleRank + " the Strip Mining style makes Strikes quicker for more Stability, but Surveys and Extracts take longer; it " +
+            GatheringStylesService.StyleRank + " the Strip Mining style makes Strikes quicker for more Stability, but Surveys and Extracts take longer; it " +
             "suits quick work that leaves the seams alone. Pick a style in the list below before your first action. Only one style can be active at a " +
             "time, and it stays until you pick another.\n\n" +
             "YOUR RANK\n" +
-            "Your Gathering rank replaces your attributes here. At Gathering ranks " + string.Join(", ", CraftRankMilestones.ProspectingYieldMilestoneRanks) +
-            " a Strike and a Heavy Strike take more units, and at ranks " + string.Join(" and ", CraftRankMilestones.ProspectingSurveyMilestoneRanks) +
+            "Your Gathering rank replaces your attributes here. At Gathering ranks " + string.Join(", ", CraftRankMilestonesService.ProspectingYieldMilestoneRanks) +
+            " a Strike and a Heavy Strike take more units, and at ranks " + string.Join(" and ", CraftRankMilestonesService.ProspectingSurveyMilestoneRanks) +
             " a Survey reveals one more seam.\n\n" +
             "XP\n" +
             "Every item you gather pays Gathering XP by the level of the vein against your rank, as before.";

@@ -144,7 +144,7 @@ public class SearchPerkEffectsTests
     [Test]
     public void TheChancesAreKeptToTheLimits_AtBothEnds()
     {
-        var headroom = SearchRules.MaximumChance - CraftRankMilestones.PromisingChanceForRank(50);
+        var headroom = SearchRules.MaximumChance - CraftRankMilestonesService.PromisingChanceForRank(50);
         var atTheCeiling = SearchSetup.ForRank(50, 3, new SearchEffects(SearchChanceDelta: headroom));
         var overTheCeiling = SearchSetup.ForRank(50, 3, new SearchEffects(SearchChanceDelta: headroom + 1));
         var atTheFloor = SearchSetup.ForRank(0, 3, new SearchEffects(SearchChanceDelta: SearchRules.MinimumChance - SearchRules.OrdinaryChance));
@@ -163,7 +163,7 @@ public class SearchPerkEffectsTests
         var keenEye = SearchSetup.ForRank(20, 3, new SearchEffects(SearchChanceDelta: SearchPerkRules.KeenEyePoints));
         var carefulHands = SearchSetup.ForRank(20, 3, new SearchEffects(SearchChanceDelta: SearchPerkRules.CarefulHandsSearchChancePoints));
         var both = SearchSetup.ForRank(20, 3, new SearchEffects(SearchChanceDelta: SearchPerkRules.KeenEyePoints + SearchPerkRules.CarefulHandsSearchChancePoints));
-        var promising = CraftRankMilestones.PromisingChanceForRank(20);
+        var promising = CraftRankMilestonesService.PromisingChanceForRank(20);
 
         keenEye.OrdinaryChance.Should().Be(SearchRules.OrdinaryChance + SearchPerkRules.KeenEyePoints);
         keenEye.PromisingChance.Should().Be(promising + SearchPerkRules.KeenEyePoints);
@@ -327,9 +327,9 @@ public class SearchPerkEffectsTests
 
                 plain.Effects.Should().Be(SearchEffects.None);
                 plain.OrdinaryChance.Should().Be(SearchRules.OrdinaryChance);
-                plain.PromisingChance.Should().Be(CraftRankMilestones.PromisingChanceForRank(rank));
-                plain.Searches.Should().Be(CraftRankMilestones.SearchesForRank(rank));
-                plain.PromisingSpots.Should().Be(CraftRankMilestones.PromisingSpotsForRank(rank));
+                plain.PromisingChance.Should().Be(CraftRankMilestonesService.PromisingChanceForRank(rank));
+                plain.Searches.Should().Be(CraftRankMilestonesService.SearchesForRank(rank));
+                plain.PromisingSpots.Should().Be(CraftRankMilestonesService.PromisingSpotsForRank(rank));
                 for (var digs = 0; digs <= 4; digs++)
                 {
                     plain.DigRisk(digs).Should().Be(

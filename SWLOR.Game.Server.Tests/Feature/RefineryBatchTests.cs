@@ -95,9 +95,9 @@ public class RefineryBatchTests
     [Test]
     public void TheTableAGathering45RefinerSees_IsNineAtTheMilestone_AndTwelveWithBulkRefiningThree()
     {
-        var milestone = CraftRankMilestones.RefineryManagementLevelForRank(45);
+        var milestone = CraftRankMilestonesService.RefineryManagementLevelForRank(45);
 
-        milestone.Should().Be(CraftRankMilestones.MaxRefineryManagementLevel);
+        milestone.Should().Be(CraftRankMilestonesService.MaxRefineryManagementLevel);
         milestone.Should().Be(6);
         RefineryViewModel.ItemsPerCore(milestone, 0).Should().Be(9);
         RefineryViewModel.ItemsPerCore(milestone, ProspectingPerkRules.BulkRefiningRank3).Should().Be(12);
@@ -124,7 +124,7 @@ public class RefineryBatchTests
 
         foreach (var rank in new[] { 0, 9, 10, 20, 29, 30, 40, 44, 45, 50 })
         {
-            var milestone = CraftRankMilestones.RefineryManagementLevelForRank(rank);
+            var milestone = CraftRankMilestonesService.RefineryManagementLevelForRank(rank);
             var bulk = rank >= 45 ? ProspectingPerkRules.BulkRefiningRank3
                 : rank >= 30 ? ProspectingPerkRules.BulkRefiningRank2
                 : rank >= 10 ? ProspectingPerkRules.BulkRefiningRank1
@@ -139,7 +139,7 @@ public class RefineryBatchTests
     public void ARefinerWithNoBulkRefining_NeedsTheSamePowerCoresAsBefore()
     {
         // The rank milestone alone, as the refinery computed it before Bulk Refining: ceil(items / (3 + milestone)).
-        for (var milestone = 1; milestone <= CraftRankMilestones.MaxRefineryManagementLevel; milestone++)
+        for (var milestone = 1; milestone <= CraftRankMilestonesService.MaxRefineryManagementLevel; milestone++)
         {
             for (var itemCount = 1; itemCount <= 200; itemCount++)
             {

@@ -3,6 +3,7 @@ using SWLOR.Game.Server.Feature.PerkDefinition;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Forge;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.CraftSim.Scenario.Forge
 {
@@ -44,7 +45,7 @@ namespace SWLOR.CraftSim.Scenario.Forge
         public string Describe()
         {
             var lines = Forgemaster && Artisan ? "both perk lines" : Forgemaster ? "the Forgemaster line" : Artisan ? "the Artisan line" : "no perk line";
-            var style = Style == ForgeStyle.None ? "plays no style" : $"plays {ForgeStyles.Name(Style)}";
+            var style = Style == ForgeStyle.None ? "plays no style" : $"plays {ForgeStylesService.Name(Style)}";
             return $"{lines}{(Forgemaster || Artisan ? " in full (every purchase their Smithery rank allows)" : string.Empty)} and {style}";
         }
 

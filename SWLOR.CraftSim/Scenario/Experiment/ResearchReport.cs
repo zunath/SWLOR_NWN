@@ -254,9 +254,9 @@ namespace SWLOR.CraftSim.Scenario.Experiment
                 "Tier", "Rank", "Recipe level", "Research level", "Concurrent jobs", "Chart XP", "Experiment XP", "Completion XP", "Job length (after cut)", "Active time per job", "XP per real hour");
             foreach (var rank in FixedTierRanks)
             {
-                var tier = CraftRankMilestones.ResearchTierForRank(rank);
+                var tier = CraftRankMilestonesService.ResearchTierForRank(rank);
                 var recipeLevel = rank == 50 ? 52 : rank - 1;
-                var concurrent = CraftRankMilestones.MaxConcurrentResearchJobsForRank(rank);
+                var concurrent = CraftRankMilestonesService.MaxConcurrentResearchJobsForRank(rank);
                 foreach (var researchLevel in new[] { 1, 5, 10 })
                 {
                     var experimentCase = new ExperimentCase(researchLevel, tier, rank, middle);
@@ -288,7 +288,7 @@ namespace SWLOR.CraftSim.Scenario.Experiment
             text.AppendLine();
             var peak = rows.OrderByDescending(row => row.XpPerHour).First();
             text.AppendLine(
-                $"The highest research row above is {Number(peak.XpPerHour, 0)} XP per hour (tier {CraftRankMilestones.ResearchTierForRank(peak.Rank)}, rank {peak.Rank}, recipe level {peak.RecipeLevel}, research level {peak.ResearchLevel}, {peak.ConcurrentJobs} concurrent job(s)), " +
+                $"The highest research row above is {Number(peak.XpPerHour, 0)} XP per hour (tier {CraftRankMilestonesService.ResearchTierForRank(peak.Rank)}, rank {peak.Rank}, recipe level {peak.RecipeLevel}, research level {peak.ResearchLevel}, {peak.ConcurrentJobs} concurrent job(s)), " +
                 $"{Number(peak.XpPerHour / craft.Low * 100, 0)}% of the 0%-quality at-level crafting rate and {Number(peak.XpPerHour / craft.Middle * 100, 0)}% of the 50%-quality rate. " +
                 "Research XP falls with research level because the job length grows with the square of the level while the XP grows by 10% per level.");
             text.AppendLine();
@@ -336,7 +336,7 @@ namespace SWLOR.CraftSim.Scenario.Experiment
         private static IEnumerable<(int Tier, int Rank)> TierRanks()
         {
             for (var tier = 1; tier <= 5; tier++)
-                yield return (tier, CraftRankMilestones.RequiredFabricationRankForResearchTier(tier));
+                yield return (tier, CraftRankMilestonesService.RequiredFabricationRankForResearchTier(tier));
 
             yield return (1, 50);
             yield return (3, 50);

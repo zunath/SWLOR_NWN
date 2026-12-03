@@ -11,6 +11,7 @@ using SWLOR.Game.Server.Domain.Crafting.Minigame.Gathering;
 using SWLOR.Game.Server.Domain.World;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Tests.Support;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.Game.Server.Tests.Domain;
 
@@ -129,19 +130,19 @@ public class StatusEffectKeyConsumerTests
     {
         var keys = new[]
         {
-            (CircuitStyles.StatusEffectKeyOf(CircuitStyle.Overclock), typeof(OverclockStatusEffect)),
-            (CircuitStyles.StatusEffectKeyOf(CircuitStyle.SafeMode), typeof(SafeModeStatusEffect)),
-            (ForgeStyles.StatusEffectKeyOf(ForgeStyle.HotForging), typeof(HotForgingStatusEffect)),
-            (ForgeStyles.StatusEffectKeyOf(ForgeStyle.ColdWorking), typeof(ColdWorkingStatusEffect)),
-            (GatheringStyles.StatusEffectKeyOf(GatheringStyle.StripMining), typeof(StripMiningStatusEffect)),
-            (GatheringStyles.StatusEffectKeyOf(GatheringStyle.CarefulHands), typeof(CarefulHandsStatusEffect))
+            (CircuitStylesService.StatusEffectKeyOf(CircuitStyle.Overclock), typeof(OverclockStatusEffect)),
+            (CircuitStylesService.StatusEffectKeyOf(CircuitStyle.SafeMode), typeof(SafeModeStatusEffect)),
+            (ForgeStylesService.StatusEffectKeyOf(ForgeStyle.HotForging), typeof(HotForgingStatusEffect)),
+            (ForgeStylesService.StatusEffectKeyOf(ForgeStyle.ColdWorking), typeof(ColdWorkingStatusEffect)),
+            (GatheringStylesService.StatusEffectKeyOf(GatheringStyle.StripMining), typeof(StripMiningStatusEffect)),
+            (GatheringStylesService.StatusEffectKeyOf(GatheringStyle.CarefulHands), typeof(CarefulHandsStatusEffect))
         };
 
         foreach (var (key, type) in keys)
             StatusEffectKeyAnswers.Resolve(key).Should().Be(type);
-        CircuitStyles.StatusEffectKeyOf(CircuitStyle.None).Should().Be(StatusEffectKey.Invalid);
-        ForgeStyles.StatusEffectKeyOf(ForgeStyle.None).Should().Be(StatusEffectKey.Invalid);
-        GatheringStyles.StatusEffectKeyOf(GatheringStyle.None).Should().Be(StatusEffectKey.Invalid);
+        CircuitStylesService.StatusEffectKeyOf(CircuitStyle.None).Should().Be(StatusEffectKey.Invalid);
+        ForgeStylesService.StatusEffectKeyOf(ForgeStyle.None).Should().Be(StatusEffectKey.Invalid);
+        GatheringStylesService.StatusEffectKeyOf(GatheringStyle.None).Should().Be(StatusEffectKey.Invalid);
     }
 
     private sealed class TestStealth : StealthService

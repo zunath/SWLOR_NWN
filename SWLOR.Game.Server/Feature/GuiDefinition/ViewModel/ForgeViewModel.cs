@@ -109,7 +109,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _session = null;
 
             // The record holds the selected style; a death, a login or a trip to space may have cost the crafter its effect.
-            CraftStyleEffects.Restore(Player);
+            ForgeStyles.Restore(Player);
             ForgeStyles.RemoveUnowned(Player);
 
             var itemName = Cache.GetItemNameByResref(_recipeDetail.Resref);
@@ -390,7 +390,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 labels.Add(style == ForgeStyle.None
                     ? "None: the Plasma Forge plays by its usual rules."
-                    : $"{ForgeStyles.Name(style)}: {ForgeStyles.Description(style)}");
+                    : $"{ForgeStylesService.Name(style)}: {ForgeStylesService.Description(style)}");
                 buttons.Add(style == active ? "Selected" : "Select");
                 enabled.Add(style != active);
             }

@@ -3,6 +3,7 @@ using SWLOR.Game.Server.Feature.PerkDefinition;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Circuit;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Crafting;
 
 namespace SWLOR.CraftSim.Scenario.Circuit
 {
@@ -44,7 +45,7 @@ namespace SWLOR.CraftSim.Scenario.Circuit
         public string Describe()
         {
             var lines = Overclocker && Technician ? "both perk lines" : Overclocker ? "the Overclocker line" : Technician ? "the Technician line" : "no perk line";
-            var style = Style == CircuitStyle.None ? "plays no style" : $"plays {CircuitStyles.Name(Style)}";
+            var style = Style == CircuitStyle.None ? "plays no style" : $"plays {CircuitStylesService.Name(Style)}";
             return $"{lines}{(Overclocker || Technician ? " in full (every purchase their Engineering rank allows)" : string.Empty)} and {style}";
         }
 

@@ -20,9 +20,9 @@ public static class CraftingStyleSelection
 {
     /// <summary>Every crafting style of every skill. The Agriculture helpers add their own here.</summary>
     public static IReadOnlyList<CraftingStyleDefinition> Definitions =>
-        CircuitStyles.Definitions
-            .Concat(ForgeStyles.Definitions)
-            .Concat(GatheringStyles.Definitions)
+        CircuitStylesService.Definitions
+            .Concat(ForgeStylesService.Definitions)
+            .Concat(GatheringStylesService.Definitions)
             .ToList();
 
     /// <summary>The perk of the style selected for <paramref name="skill"/>, or <see cref="PerkType.Invalid"/>.</summary>

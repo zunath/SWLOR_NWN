@@ -279,7 +279,7 @@ namespace SWLOR.CraftSim.Harvesting
                 "the game enforces it, because an action resolves only after its seconds and the window cannot be clicked meanwhile. Both loops are in units of one harvest delay. Unmeasured estimates until the client run.",
                 $"- The session's XP multiplier by the vein's level (`CraftMinigameXp`): {string.Join(", ", Enumerable.Range(1, 5).Select(tier => $"tier {tier} {Number(CraftMinigameXp.MultiplierFor(CraftMinigameType.Prospecting, GatheringLevels.ForTier(tier)), 2)}x"))}. 1.00x is today's XP per item; Quick Harvest never takes a multiplier.",
                 "- Rank milestones (`CraftRankMilestones`): Strike and Heavy Strike yield more at Gathering " +
-                $"{string.Join(", ", CraftRankMilestones.ProspectingYieldMilestoneRanks)} (replacing Might), and a Survey reveals one more seam at {string.Join(" and ", CraftRankMilestones.ProspectingSurveyMilestoneRanks)} (replacing Perception).",
+                $"{string.Join(", ", CraftRankMilestonesService.ProspectingYieldMilestoneRanks)} (replacing Might), and a Survey reveals one more seam at {string.Join(" and ", CraftRankMilestonesService.ProspectingSurveyMilestoneRanks)} (replacing Perception).",
                 "- Node kinds, read from the module's placeables and the harvesting loot tables:"
             };
 
@@ -297,7 +297,7 @@ namespace SWLOR.CraftSim.Harvesting
             if (options.Loadout != GatheringLoadout.None)
             {
                 lines.Insert(0,
-                    $"- Gatherer: **{options.Loadout.Name}**. Every session is played by someone who owns every purchase their Gathering rank allows of the Prospector and Treasure Seeker lines (`GatheringPerkDefinition`), with the style active from rank {GatheringStyles.StyleRank}. " +
+                    $"- Gatherer: **{options.Loadout.Name}**. Every session is played by someone who owns every purchase their Gathering rank allows of the Prospector and Treasure Seeker lines (`GatheringPerkDefinition`), with the style active from rank {GatheringStylesService.StyleRank}. " +
                     "Quick Harvest reads no perk, so its rows are today's.");
             }
 

@@ -6,6 +6,7 @@ using SWLOR.Game.Server.Domain.Crafting.Minigame.Forge;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Crafting;
 using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Tests.Perks;
@@ -289,12 +290,12 @@ public class SmitheryPerkLineTests
             [StatType.ForgeRangeShift] = -5,
             [StatType.ForgeHoneOutputPercent] = ForgePerkRules.ColdWorkingHonePercent
         });
-        ForgeStyles.Description(ForgeStyle.HotForging).Should().Be($"Hydro-Press gains {ForgePerkRules.HotForgingPressPercent}% more Shape.");
-        ForgeStyles.Description(ForgeStyle.ColdWorking).Should().Be($"The working range moves down 5 Thermal. Vibro-Hone gains {ForgePerkRules.ColdWorkingHonePercent}% more Finish.");
-        ForgeStyles.Describe(5, 25, -5).Should().Be("The working range moves up 5 Thermal. Hydro-Press gains 25% more Shape and Vibro-Hone gains 5% less Finish.");
-        ForgeStyles.Describe(0, 0, 0).Should().BeEmpty();
-        new HotForgingStatusEffect().Name.Should().Be(ForgeStyles.Name(ForgeStyle.HotForging));
-        new ColdWorkingStatusEffect().Name.Should().Be(ForgeStyles.Name(ForgeStyle.ColdWorking));
+        ForgeStylesService.Description(ForgeStyle.HotForging).Should().Be($"Hydro-Press gains {ForgePerkRules.HotForgingPressPercent}% more Shape.");
+        ForgeStylesService.Description(ForgeStyle.ColdWorking).Should().Be($"The working range moves down 5 Thermal. Vibro-Hone gains {ForgePerkRules.ColdWorkingHonePercent}% more Finish.");
+        ForgeStylesService.Describe(5, 25, -5).Should().Be("The working range moves up 5 Thermal. Hydro-Press gains 25% more Shape and Vibro-Hone gains 5% less Finish.");
+        ForgeStylesService.Describe(0, 0, 0).Should().BeEmpty();
+        new HotForgingStatusEffect().Name.Should().Be(ForgeStylesService.Name(ForgeStyle.HotForging));
+        new ColdWorkingStatusEffect().Name.Should().Be(ForgeStylesService.Name(ForgeStyle.ColdWorking));
         new HotForgingStatusEffect().Icon.Should().NotBe(new ColdWorkingStatusEffect().Icon);
     }
 
@@ -314,13 +315,13 @@ public class SmitheryPerkLineTests
     [Test]
     public void EachStyleIsKnownToTheStyleSelectionWithItsSkillPerkAndEffect()
     {
-        ForgeStyles.All.Should().Equal(ForgeStyle.HotForging, ForgeStyle.ColdWorking);
-        ForgeStyles.PerkOf(ForgeStyle.HotForging).Should().Be(PerkType.HotForgingStyle);
-        ForgeStyles.PerkOf(ForgeStyle.ColdWorking).Should().Be(PerkType.ColdWorkingStyle);
-        ForgeStyles.PerkOf(ForgeStyle.None).Should().Be(PerkType.Invalid);
-        ForgeStyles.StatusEffectKeyOf(ForgeStyle.None).Should().Be(StatusEffectKey.Invalid);
-        ForgeStyles.Skill.Should().Be(SkillType.Smithery);
-        ForgeStyles.StatsOf(ForgeStyle.None).Should().BeEmpty();
+        ForgeStylesService.All.Should().Equal(ForgeStyle.HotForging, ForgeStyle.ColdWorking);
+        ForgeStylesService.PerkOf(ForgeStyle.HotForging).Should().Be(PerkType.HotForgingStyle);
+        ForgeStylesService.PerkOf(ForgeStyle.ColdWorking).Should().Be(PerkType.ColdWorkingStyle);
+        ForgeStylesService.PerkOf(ForgeStyle.None).Should().Be(PerkType.Invalid);
+        ForgeStylesService.StatusEffectKeyOf(ForgeStyle.None).Should().Be(StatusEffectKey.Invalid);
+        ForgeStylesService.Skill.Should().Be(SkillType.Smithery);
+        ForgeStylesService.StatsOf(ForgeStyle.None).Should().BeEmpty();
     }
 
     [Test]

@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Gathering;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Prospecting;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Crafting;
 using static SWLOR.CraftSim.Report.MarkdownTable;
 
 namespace SWLOR.CraftSim.Harvesting
@@ -44,7 +45,7 @@ namespace SWLOR.CraftSim.Harvesting
 
         /// <summary>A style's effects: what its status effect carries.</summary>
         public static ProspectingEffects OfStyle(GatheringStyle style) =>
-            ProspectingEffects.FromStats(stat => GatheringStyles.StatsOf(style).GetValueOrDefault(stat));
+            ProspectingEffects.FromStats(stat => GatheringStylesService.StatsOf(style).GetValueOrDefault(stat));
 
         /// <summary>The purchases one at a time, as the draft quotes them, then the loadouts the gates run.</summary>
         public static IReadOnlyList<ProspectorProbe> Probes(IReadOnlyDictionary<PerkType, PerkDetail> perks)

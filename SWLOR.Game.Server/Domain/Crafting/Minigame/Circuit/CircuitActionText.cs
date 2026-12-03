@@ -139,7 +139,7 @@ public static class CircuitActionText
     {
         var parts = new List<string>();
         if (style != CircuitStyle.None)
-            parts.Add($"Style: {CircuitStyles.Name(style)}");
+            parts.Add($"Style: {CircuitStylesService.Name(style)}");
 
         if (engine.Setup.Perks.Surge)
             parts.Add(engine.SurgeReady ? "Surge ready" : "Surge used");

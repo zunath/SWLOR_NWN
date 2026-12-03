@@ -41,10 +41,10 @@ namespace SWLOR.CraftSim.Tests.Progression
             var rows = ResearchCohort.Rows(ProgressionFixture.RealRecipes, ProgressionFixture.Gear, Assumptions);
 
             rows.Select(r => r.FabricationRank).Should().Equal(Enumerable.Range(10, 40));
-            rows.Should().OnlyContain(r => r.Tier == r.FabricationRank / 10 && r.Tier == CraftRankMilestones.ResearchTierForRank(r.FabricationRank));
+            rows.Should().OnlyContain(r => r.Tier == r.FabricationRank / 10 && r.Tier == CraftRankMilestonesService.ResearchTierForRank(r.FabricationRank));
             rows.Where(r => r.FabricationRank < 25).Should().OnlyContain(r => r.ConcurrentJobs == 1);
             rows.Where(r => r.FabricationRank >= 25).Should().OnlyContain(r => r.ConcurrentJobs == 2);
-            CraftRankMilestones.MaxConcurrentResearchJobsForRank(50).Should().Be(3);
+            CraftRankMilestonesService.MaxConcurrentResearchJobsForRank(50).Should().Be(3);
         }
 
         [Test]

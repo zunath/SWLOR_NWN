@@ -7,21 +7,21 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,073 | 12,768 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,069 | 12,758 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 8,146 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 7 | 113 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 33 | 39 types | none |
-| 7. Domain cycles | `DomainCycles.txt` | 18 | 66 edges | none |
+| 7. Domain cycles | `DomainCycles.txt` | 16 | 62 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 115 | 213 members | each kept with an approved reason, or removed |
-| 9. References up the domain order | `UpwardEdges.txt` | 54 | 106 members | none: every reference follows the domain order |
+| 9. References up the domain order | `UpwardEdges.txt` | 52 | 104 members | none: every reference follows the domain order |
 | 10. Sink work | `SinkWork.txt` | 1 | 100 lines | none: a sink only forwards |
 
 ## 1. Static service lookup
 
-- 1,073 files, 12,768 uses: 805 using directives and 11,963 uses in code (7,222 in a static context).
-- SWLOR.Game.Server: 614 file(s), 5,194 use(s) (Feature/ 518, Domain/ 88, Native/ 6, Composition/ 1, Core/ 1).
+- 1,069 files, 12,758 uses: 801 using directives and 11,957 uses in code (7,219 in a static context).
+- SWLOR.Game.Server: 610 file(s), 5,184 use(s) (Feature/ 518, Domain/ 84, Native/ 6, Composition/ 1, Core/ 1).
 - SWLOR.Game.Server.EngineTests: 241 file(s), 5,344 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,072 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -36,7 +36,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - Content (Feature/) uses in code: 4,062 (1,498 in a static context).
 - Content (Feature/) types that use it: 516. Static classes: 59. Instance classes that use it from a static member: 195 (152 only from static members).
 
-Largest 15 of 1,073 (all in `StaticLookups.txt`):
+Largest 15 of 1,069 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -159,29 +159,29 @@ Largest 15 of 33 (all in `LogicToContent.txt`):
 
 ## 7. Domain cycles
 
-- 18 pairs of domains depend on each other: 14 between logic (5 of them with Foundation or Platform), 4 between content.
+- 16 pairs of domains depend on each other: 12 between logic (5 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 2 domains, Platform with 4.
-- Members both ways: 3,122.
+- Members both ways: 1,882.
 
-Largest 15 of 18 (all in `DomainCycles.txt`):
+Largest 15 of 16 (all in `DomainCycles.txt`):
 
 | Entry | Edges | Detail |
 |---|---:|---|
 | `Gameplay content <-> UI content` | 10 | Gameplay content -> UI content: 2 edge(s), 2 member(s); UI content -> Gameplay content: 8 edge(s), 10 member(s) |
-| `Foundation <-> Platform` | 8 | Foundation -> Platform: 6 edge(s), 97 member(s); Platform -> Foundation: 2 edge(s), 11 member(s) |
-| `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 153 member(s); Platform -> Character: 2 edge(s), 6 member(s) |
-| `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 316 member(s); Platform -> Combat: 1 edge(s), 22 member(s) |
+| `Foundation <-> Platform` | 8 | Foundation -> Platform: 6 edge(s), 95 member(s); Platform -> Foundation: 2 edge(s), 11 member(s) |
+| `Character <-> Platform` | 6 | Character -> Platform: 4 edge(s), 152 member(s); Platform -> Character: 2 edge(s), 6 member(s) |
+| `Combat <-> Platform` | 6 | Combat -> Platform: 5 edge(s), 315 member(s); Platform -> Combat: 1 edge(s), 22 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Items <-> Platform` | 4 | Items -> Platform: 3 edge(s), 45 member(s); Platform -> Items: 1 edge(s), 1 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 286 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
-| `Character <-> Combat` | 2 | Character -> Combat: 1 edge(s), 1 member(s); Combat -> Character: 1 edge(s), 1204 member(s) |
 | `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 183 member(s) |
-| `Character <-> Items` | 2 | Character -> Items: 1 edge(s), 1 member(s); Items -> Character: 1 edge(s), 30 member(s) |
 | `Character <-> Quests` | 2 | Character -> Quests: 1 edge(s), 2 member(s); Quests -> Character: 1 edge(s), 31 member(s) |
 | `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 50 member(s); Items -> Combat: 1 edge(s), 8 member(s) |
+| `Crafting <-> Items` | 2 | Crafting -> Items: 1 edge(s), 27 member(s); Items -> Crafting: 1 edge(s), 3 member(s) |
+| `Economy <-> Quests` | 2 | Economy -> Quests: 1 edge(s), 14 member(s); Quests -> Economy: 1 edge(s), 4 member(s) |
 
 ## 8. Static entry points and static state
 
@@ -212,12 +212,12 @@ Largest 15 of 115 (all in `StaticState.txt`):
 
 ## 9. References up the domain order
 
-- 106 members in 44 files reference a domain above their own: 22 directions, 36 unit edges.
-- Logic: 78 members in 14 directions; content: 28 members in 8 directions.
+- 104 members in 43 files reference a domain above their own: 20 directions, 34 unit edges.
+- Logic: 76 members in 12 directions; content: 28 members in 8 directions.
 - From the hook logic in Platform/Native (P5-16b): 39 members in 16 lines.
-- By direction: Platform -> Combat 22, Platform -> Foundation 11, Combat -> Abilities 10, UI content -> Gameplay content 10, Items -> Combat 8, Foundation -> UI 6, Platform -> Character 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Quests -> Economy 4, Items -> Crafting 3, Character -> Companions 2, Character -> Quests 2, Gameplay content -> Quests content 2, Character -> Combat 1, Character -> Items 1, Character content -> Gameplay content 1, Foundation content -> Character content 1, Platform -> Items 1, UI content -> Abilities content 1, World -> Space 1.
+- By direction: Platform -> Combat 22, Platform -> Foundation 11, Combat -> Abilities 10, UI content -> Gameplay content 10, Items -> Combat 8, Foundation -> UI 6, Platform -> Character 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Quests -> Economy 4, Items -> Crafting 3, Character -> Companions 2, Character -> Quests 2, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, Platform -> Items 1, UI content -> Abilities content 1, World -> Space 1.
 
-Largest 15 of 54 (all in `UpwardEdges.txt`):
+Largest 15 of 52 (all in `UpwardEdges.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|

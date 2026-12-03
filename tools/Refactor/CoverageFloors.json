@@ -22,13 +22,13 @@
     "Domain/Space": 20,
     "Domain/UI": 81,
     "Domain/World": 95,
-    "Engine-only code": 21,
+    "Engine-only code": 22,
     "Entity": 92,
     "Enumeration": 100,
     "Extension": 25,
     "Feature": 67,
-    "Native": 37,
-    "NativeSinks": 38,
+    "Native": 41,
+    "NativeSinks": 76,
     "SWLOR.CLI": 44,
     "SWLOR.CombatSim": 94,
     "SWLOR.ContentInjection": 83,
@@ -137,6 +137,16 @@
       "pattern": "SWLOR.Game.Server/Domain/Combat/CombatForceConversionStanceService.cs",
       "area": "Engine-only code",
       "reason": "The Force conversion stance of a native weapon swing (CNWSCreature reads, the attacker's script variables); the CombatPipeline in-engine tests cover it, and the unit tests compile its text into a harness. It moved here from Native in P5-16b10."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatPairedRangedPresentationService.cs",
+      "area": "Engine-only code",
+      "reason": "The muzzle anchors and bolts of Twin Pistols (placeable creation, ObjectPlugin.SetPosition, visual effects and sounds inside the script context); the TwinPistolPresentation, TwinPistol, TwinPistolCrossSkill and DualWield in-engine tests cover it, and the unit tests cover its anchor pool, release and reload hook. It moved here from Native in P5-16b12."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatSwingAnimationService.cs",
+      "area": "Engine-only code",
+      "reason": "The playbacks of timed melee swings and the two per-object update hooks that write them into the client packets (CNWSCreature, CNWSCombatAttackData and CNWSMessage reads and writes); the DualWield, DoubleWeapon and animation remap in-engine tests cover it, and the unit tests cover the swing duration, the playback table and the heartbeat. It moved here from Native and NativeSinks in P5-16b12."
     },
     {
       "pattern": "SWLOR.Game.Server/Domain/Social/ChatPortraitSpeakersHook.cs",

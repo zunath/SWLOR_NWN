@@ -773,7 +773,7 @@ public class AIServiceDecisionTests : AIServiceTestBase
         KnowFeat(HostileSingleTargetFeat);
         var chosen = Bench.AddCreature("chosen", Area, 2f);
         Bench.MakeEnemies(chosen.Id, Npc.Id);
-        Service.RegisterDefaultTargetSelector(HostileSingleTargetFeat, AITarget.Self());
+        Service.RegisterDefaultTargetSelector(HostileSingleTargetFeat, AITargetService.Self());
         Service.TryGetDefaultTargetSelector(HostileSingleTargetFeat, out var registered).Should().BeTrue();
         registered.Should().NotBeNull();
         Service.TryGetDefaultTargetSelector(FeatType.Provoke1, out _).Should().BeFalse();

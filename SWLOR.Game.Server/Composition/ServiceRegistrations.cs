@@ -237,6 +237,10 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatForceConversionStanceService, CombatForceConversionStanceService>();
             services.AddSingleton<ICombatWeaponDamageTargetService, CombatWeaponDamageTargetService>();
             services.AddSingleton<ICombatWeaponDamageRollService, CombatWeaponDamageRollService>();
+            services.AddSingleton<ICombatWeaponDamageStatsService, CombatWeaponDamageStatsService>();
+            services.AddSingleton<ICombatCreatureWeaponDamageService, CombatCreatureWeaponDamageService>();
+            services.AddSingleton<ICombatWeaponDamageMitigationService, CombatWeaponDamageMitigationService>();
+            services.AddSingleton<ICombatWeaponHitEffectsService, CombatWeaponHitEffectsService>();
             services.AddSingleton<ICombatCriticalHitEffectsService, CombatCriticalHitEffectsService>();
             services.AddSingleton<ICombatDefeatedEnemyEffectsService, CombatDefeatedEnemyEffectsService>();
             services.AddSingleton<ICombatHitEffectsService, CombatHitEffectsService>();
@@ -324,15 +328,21 @@ namespace SWLOR.Game.Server.Composition
         {
             // Companions
             // The companion questions Character, Items, Creatures and Combat ask; the lookup takes no service.
-            services.AddSingleton<ICompanionLookup, CompanionLookup>();
+            services.AddSingleton<CompanionLookup>();
+            services.AddSingleton<ICompanionLookup>(provider => provider.GetRequiredService<CompanionLookup>());
+            // The same instance, which the droid instruction rules register with at boot (they read the perks that take the lookup).
+            services.AddSingleton<IDroidInstructionsRegistry>(provider => provider.GetRequiredService<CompanionLookup>());
             // The head scale Character's login effects ask for; the adapter takes no service.
             services.AddSingleton<IHeadScaleAppearance, HeadScaleAppearance>();
             services.AddSingleton<IBeastMasteryService, BeastMasteryService>();
+            services.AddSingleton<IBeastResistanceCalculatorService, BeastResistanceCalculatorService>();
+            services.AddSingleton<IBeastStableCapacityService, BeastStableCapacityService>();
             services.AddSingleton<IBeastSpawnService, BeastSpawnService>();
             services.AddSingleton<IBeastEventService, BeastEventService>();
             services.AddSingleton<IBeastIncubationService, BeastIncubationService>();
             // The same instance, seen through the corpse reads the loot owns.
             services.AddSingleton<IBeastCorpseInfo>(provider => provider.GetRequiredService<IBeastMasteryService>());
+            services.AddSingleton<IDroidInstructionsService, DroidInstructionsService>();
             services.AddSingleton<IDroidService, DroidService>();
             services.AddSingleton<IDroidEventService, DroidEventService>();
             services.AddSingleton<IDroidDespawnService, DroidDespawnService>();
@@ -375,6 +385,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAIService, AIService>();
             services.AddSingleton<IAICreatureEventService, AICreatureEventService>();
             services.AddSingleton<IAIAggroService, AIAggroService>();
+            services.AddSingleton<IAIScoreService, AIScoreService>();
+            services.AddSingleton<IAITargetService, AITargetService>();
             services.AddSingleton<IAIDecisionService, AIDecisionService>();
             services.AddSingleton<IAIActionService, AIActionService>();
             services.AddSingleton<IAIProfileDescription>(provider => provider.GetRequiredService<IAIService>());

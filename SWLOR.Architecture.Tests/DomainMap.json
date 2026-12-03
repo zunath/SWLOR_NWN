@@ -111,7 +111,7 @@
     },
     "Creatures": {
       "services": [
-        "AI", "Spawn", "NPCGroup", "NPC", "CompanionControl", "CompanionPositioning", "CompanionTargetAuthority"
+        "AI", "AIScore", "AITarget", "Spawn", "NPCGroup", "NPC", "CompanionControl", "CompanionPositioning", "CompanionTargetAuthority"
       ],
       "featureFolders": [
         "AIDefinition", "SpawnDefinition"
@@ -119,7 +119,7 @@
     },
     "Companions": {
       "services": [
-        "BeastMastery", "BeastSpawn", "BeastEvent", "BeastIncubation", "IncubationFieldNote", "Droid", "DroidEvent", "DroidDespawn", "DroidSpawn", "DroidRestore", "DroidInventory", "DroidEquipmentDiagnostics", "ProgFxCoat", "TintMap", "ItemAppearanceRefresh"
+        "BeastMastery", "BeastResistanceCalculator", "BeastStableCapacity", "BeastSpawn", "BeastEvent", "BeastIncubation", "IncubationFieldNote", "Droid", "DroidInstructions", "DroidEvent", "DroidDespawn", "DroidSpawn", "DroidRestore", "DroidInventory", "DroidEquipmentDiagnostics", "ProgFxCoat", "TintMap", "ItemAppearanceRefresh"
       ],
       "featureFolders": [
         "BeastDefinition"

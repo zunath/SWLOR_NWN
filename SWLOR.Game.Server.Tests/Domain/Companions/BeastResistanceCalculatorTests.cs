@@ -20,6 +20,7 @@ public class BeastResistanceCalculatorTests
 
     private IResistanceService Resistance => _container.Get<IResistanceService>();
     private ICombatDamageCatalogService Catalog => _container.Get<ICombatDamageCatalogService>();
+    private IBeastResistanceCalculatorService BeastResistanceCalculator => _container.Get<IBeastResistanceCalculatorService>();
 
     [OneTimeSetUp]
     public void BuildContainer() => _container = new FacadeContainer();
@@ -58,7 +59,7 @@ public class BeastResistanceCalculatorTests
         var defenseType = Catalog.GetDefenseDamageTypes()[0];
         var resistanceType = Resistance.GetAllResistanceTypes()[0];
 
-        var defense = BeastResistanceCalculator.CreateDefensePurities(new Dictionary<CombatDamageType, int> { [defenseType] = 60 });
+        var defense = BeastResistanceCalculatorService.CreateDefensePurities(new Dictionary<CombatDamageType, int> { [defenseType] = 60 });
         var resistance = BeastResistanceCalculator.CreateResistancePurities(new Dictionary<ResistanceType, int> { [resistanceType] = 30 });
 
         defense[defenseType].Should().Be(60);
@@ -70,7 +71,7 @@ public class BeastResistanceCalculatorTests
     [Test]
     public void NoChosenPurities_MeansAllZero()
     {
-        BeastResistanceCalculator.CreateDefensePurities(null!).Values.Should().OnlyContain(v => v == 0);
+        BeastResistanceCalculatorService.CreateDefensePurities(null!).Values.Should().OnlyContain(v => v == 0);
         BeastResistanceCalculator.CreateResistancePurities(null!).Values.Should().OnlyContain(v => v == 0);
     }
 
@@ -79,9 +80,9 @@ public class BeastResistanceCalculatorTests
     {
         foreach (var type in Catalog.GetDefenseDamageTypes())
         {
-            BeastResistanceCalculator.TryGetDefensePurityIncubationStatType(type, out var stat).Should().BeTrue($"{type}");
+            BeastResistanceCalculatorService.TryGetDefensePurityIncubationStatType(type, out var stat).Should().BeTrue($"{type}");
             stat.ToString().Should().EndWith("DefensePurity");
-            BeastResistanceCalculator.TryGetDefenseType(stat, out var back).Should().BeTrue();
+            BeastResistanceCalculatorService.TryGetDefenseType(stat, out var back).Should().BeTrue();
             back.Should().Be(type);
         }
 
@@ -105,20 +106,20 @@ public class BeastResistanceCalculatorTests
     [Test]
     public void AStatThatIsNotAPurityOfThatKindIsNotMapped()
     {
-        BeastResistanceCalculator.TryGetDefenseType(IncubationStatType.AttackPurity, out var damage).Should().BeFalse();
+        BeastResistanceCalculatorService.TryGetDefenseType(IncubationStatType.AttackPurity, out var damage).Should().BeFalse();
         damage.Should().Be(CombatDamageType.Invalid);
         BeastResistanceCalculator.TryGetResistanceType(IncubationStatType.AttackPurity, out var resistance).Should().BeFalse();
         resistance.Should().Be(ResistanceType.Invalid);
 
         var someDefense = Catalog.GetDefenseDamageTypes()[0];
-        BeastResistanceCalculator.TryGetDefensePurityIncubationStatType(someDefense, out var defenseStat).Should().BeTrue();
+        BeastResistanceCalculatorService.TryGetDefensePurityIncubationStatType(someDefense, out var defenseStat).Should().BeTrue();
         BeastResistanceCalculator.TryGetResistanceType(defenseStat, out _).Should().BeFalse("a defense purity is not a resistance purity");
     }
 
     [Test]
     public void ATypeThatIsNotAValidDefenseOrResistanceHasNoIncubationStat()
     {
-        BeastResistanceCalculator.TryGetDefensePurityIncubationStatType(CombatDamageType.Invalid, out var defenseStat).Should().BeFalse();
+        BeastResistanceCalculatorService.TryGetDefensePurityIncubationStatType(CombatDamageType.Invalid, out var defenseStat).Should().BeFalse();
         defenseStat.Should().Be(IncubationStatType.Invalid);
         BeastResistanceCalculator.TryGetResistancePurityIncubationStatType(ResistanceType.Invalid, out var resistanceStat).Should().BeFalse();
         resistanceStat.Should().Be(IncubationStatType.Invalid);
@@ -136,11 +137,11 @@ public class BeastResistanceCalculatorTests
         beast.DefensePurities[damageType] = 50;
         beast.ResistancePurities[resistanceType] = 50;
 
-        BeastResistanceCalculator.CalculateDefenseBonus(level, beast, damageType).Should().Be(25);
-        BeastResistanceCalculator.CalculateResistanceBonus(level, beast, resistanceType).Should().Be(15);
+        BeastResistanceCalculatorService.CalculateDefenseBonus(level, beast, damageType).Should().Be(25);
+        BeastResistanceCalculatorService.CalculateResistanceBonus(level, beast, resistanceType).Should().Be(15);
 
         beast.ResistancePurities[resistanceType] = 33;
-        BeastResistanceCalculator.CalculateResistanceBonus(level, beast, resistanceType).Should().Be(9, "9.9 rounds down");
+        BeastResistanceCalculatorService.CalculateResistanceBonus(level, beast, resistanceType).Should().Be(9, "9.9 rounds down");
     }
 
     [Test]
@@ -151,11 +152,11 @@ public class BeastResistanceCalculatorTests
         var bare = new Beast { DefensePurities = null!, ResistancePurities = null! };
         var emptyLevel = new BeastLevel { MaxDefenseBonuses = null!, MaxResistanceBonuses = null! };
 
-        BeastResistanceCalculator.GetDefensePurity(bare, damageType).Should().Be(0);
-        BeastResistanceCalculator.GetResistancePurity(bare, resistanceType).Should().Be(0);
-        BeastResistanceCalculator.GetMaxResistanceBonus(emptyLevel, resistanceType).Should().Be(0);
-        BeastResistanceCalculator.CalculateDefenseBonus(emptyLevel, bare, damageType).Should().Be(0);
-        BeastResistanceCalculator.CalculateResistanceBonus(emptyLevel, bare, resistanceType).Should().Be(0);
+        BeastResistanceCalculatorService.GetDefensePurity(bare, damageType).Should().Be(0);
+        BeastResistanceCalculatorService.GetResistancePurity(bare, resistanceType).Should().Be(0);
+        BeastResistanceCalculatorService.GetMaxResistanceBonus(emptyLevel, resistanceType).Should().Be(0);
+        BeastResistanceCalculatorService.CalculateDefenseBonus(emptyLevel, bare, damageType).Should().Be(0);
+        BeastResistanceCalculatorService.CalculateResistanceBonus(emptyLevel, bare, resistanceType).Should().Be(0);
     }
 
     [Test]
@@ -169,9 +170,9 @@ public class BeastResistanceCalculatorTests
         var job = new IncubationJob();
         job.DefensePurities[damageType] = 56;
 
-        BeastResistanceCalculator.GetDefensePurity(beast, damageType).Should().Be(12);
-        BeastResistanceCalculator.GetResistancePurity(beast, resistanceType).Should().Be(34);
-        BeastResistanceCalculator.GetDefensePurity(job, damageType).Should().Be(56);
-        BeastResistanceCalculator.GetDefensePurity(new IncubationJob { DefensePurities = null! }, damageType).Should().Be(0);
+        BeastResistanceCalculatorService.GetDefensePurity(beast, damageType).Should().Be(12);
+        BeastResistanceCalculatorService.GetResistancePurity(beast, resistanceType).Should().Be(34);
+        BeastResistanceCalculatorService.GetDefensePurity(job, damageType).Should().Be(56);
+        BeastResistanceCalculatorService.GetDefensePurity(new IncubationJob { DefensePurities = null! }, damageType).Should().Be(0);
     }
 }

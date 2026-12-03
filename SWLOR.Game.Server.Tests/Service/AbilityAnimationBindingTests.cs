@@ -15,7 +15,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
-public class AbilityAnimationBindingTests
+public class AbilityAnimationBindingTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
 {
     private static readonly AnimationClip Clip = new("sw_test", 1f);
     private static AbilityAnimationEntry Entry(params FeatType[] feats) => new("Test", "Test", "Force", Clip, feats);

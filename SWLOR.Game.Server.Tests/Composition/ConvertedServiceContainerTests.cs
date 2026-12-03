@@ -190,6 +190,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IEquippedItemAppearance" })
             // The fits Character owns, which the appearance fit content answers.
             .Concat(new[] { "IAppearanceFits" })
+            // Where the droid instruction rules register with the companion lookup at boot (it is built before the perks the rules read): the lookup's own instance, registered under its class so the alias does not depend on a cast of the lookup interface.
+            .Concat(new[] { "IDroidInstructionsRegistry", "CompanionLookup" })
             // The field note and song reads Items owns for the key item icons, which the incubation field notes and the music answer: the same instances.
             .Concat(new[] { "IKeyItemFieldNoteLookup", "IKeyItemSongLookup" })
             // The native hooks: the bodies of the native sinks that the domain owning the behavior holds, which the sink takes by
@@ -223,12 +225,12 @@ public class ConvertedServiceContainerTests
     }
 
     [Test]
-    public void Combat_lists_its_sixty_one_parts_and_each_part_has_a_GameServices_property()
+    public void Combat_lists_its_sixty_five_parts_and_each_part_has_a_GameServices_property()
     {
         // The cases above would pass vacuously if the list lost its parts. The ability split added the impact
-        // geometry and the ability magnitude; the combat split added the damage roll, the defense memory, the rate modifiers, the repeated-target stacks, the damage taken effects, the damage reflection, the ability activation cost, defense, offense and weapon parts, the dealt effects, the triggered damage, the auto-attack, critical hit and defeated enemy effects, the guarded hit, its effects and the guard retaliation, the queued ability bonuses and the ability hit adjustments, and the ability damage bonus, hit riders and area impact parts, and the ability weapon riders and status-applied parts; the native hooks split added the off-hand cycle, the paired ranged shot, the attack action's movement, round, swing, action and ready parts, the eight attack roll parts, and the damage roll's three parts (the roll, its target damage and the Force conversion stance), and the presentation's two parts (the pistol launches and the swing animation).
+        // geometry and the ability magnitude; the combat split added the damage roll, the defense memory, the rate modifiers, the repeated-target stacks, the damage taken effects, the damage reflection, the ability activation cost, defense, offense and weapon parts, the dealt effects, the triggered damage, the auto-attack, critical hit and defeated enemy effects, the guarded hit, its effects and the guard retaliation, the queued ability bonuses and the ability hit adjustments, and the ability damage bonus, hit riders and area impact parts, and the ability weapon riders and status-applied parts; the native hooks split added the off-hand cycle, the paired ranged shot, the attack action's movement, round, swing, action and ready parts, the eight attack roll parts, and the damage roll's three parts (the roll, its target damage and the Force conversion stance), the four weapon damage parts (the weapon stats, the creature damage, its mitigation and the hit effects), and the presentation's two parts (the pistol launches and the swing animation).
         var combat = ConvertedServiceFixtures.Load().Single(service => service.Name == "Combat");
-        combat.Parts.Should().HaveCount(61);
+        combat.Parts.Should().HaveCount(65);
         Rules(combat).Should().NotBeNull();
         combat.Parts.Should().OnlyContain(part => typeof(GameServices).GetProperty(part.Name.Substring(1, part.Name.Length - 1 - "Service".Length), BindingFlags.Public | BindingFlags.Static) != null);
     }

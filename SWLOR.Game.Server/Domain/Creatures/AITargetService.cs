@@ -1,14 +1,29 @@
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.NWN.API.NWScript.Enum;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Creatures
 {
-    public static class AITarget
+    /// <summary>
+    /// The target selectors of the AI actions. Static callers reach the container's instance of <see cref="IAITargetService"/>
+    /// through <c>GameServices.AITarget</c>; the members that need no service stay static on this class.
+    /// </summary>
+    public class AITargetService : IAITargetService
     {
         // NPC area abilities are part of their kit against a lone player too, not only against groups.
         private const int DefaultAreaAbilityMinimumTargets = 1;
+
+        private readonly IEnmityService _enmity;
+        private readonly IStealthService _stealth;
+
+        public AITargetService(
+            IEnmityService enmity,
+            IStealthService stealth)
+        {
+            _enmity = enmity;
+            _stealth = stealth;
+        }
 
         public static AITargetSelector Self()
         {
@@ -52,13 +67,13 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return context => context.GetLowestHealthAlly(includeSelf, maxRange);
         }
 
-        public static AITargetSelector HostileCluster(float radius, int minimumTargets)
+        public AITargetSelector HostileCluster(float radius, int minimumTargets)
         {
             return context =>
             {
                 var target = context.CurrentEnmityTarget;
                 // The area centers on this target, so a visible bystander must not draw it onto a hidden one.
-                if (target == OBJECT_INVALID || !GetIsObjectValid(target) || Stealth.IsHiddenFrom(context.Self, target))
+                if (target == OBJECT_INVALID || !GetIsObjectValid(target) || _stealth.IsHiddenFrom(context.Self, target))
                     return OBJECT_INVALID;
 
                 context.SetEvaluatedTarget(target);
@@ -86,7 +101,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             };
         }
 
-        public static AITargetSelector AllyAttacker(float maxRange = 10f)
+        public AITargetSelector AllyAttacker(float maxRange = 10f)
         {
             return context =>
             {
@@ -98,7 +113,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
                     if (ally == context.Self || !GetIsObjectValid(ally))
                         continue;
 
-                    foreach (var (enemy, amount) in Enmity.GetEnmityTowardsAllEnemies(ally))
+                    foreach (var (enemy, amount) in _enmity.GetEnmityTowardsAllEnemies(ally))
                     {
                         if (amount <= bestEnmity ||
                             enemy == context.Self ||
@@ -106,7 +121,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
                             !GetIsEnemy(enemy, context.Self) ||
                             maxRange > 0f && GetDistanceBetween(context.Self, enemy) > maxRange ||
                             !LineOfSightObject(context.Self, enemy) ||
-                            Enmity.GetHighestEnmityTarget(enemy) == context.Self)
+                            _enmity.GetHighestEnmityTarget(enemy) == context.Self)
                         {
                             continue;
                         }
@@ -122,7 +137,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             };
         }
 
-        public static AITargetSelector InferDefault(FeatType feat, AbilityDetail ability)
+        public AITargetSelector InferDefault(FeatType feat, AbilityDetail ability)
         {
             if (ability.IsHostileAbility)
             {

@@ -31,6 +31,8 @@ public class CombatUpgradeBibleSyncTests : SkillFacadeFixture
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private IDroidInstructionsService DroidInstructions => _facades.Get<IDroidInstructionsService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 
@@ -1368,7 +1370,7 @@ public class CombatUpgradeBibleSyncTests : SkillFacadeFixture
 
         foreach (var template in templates.OrderBy(x => x.Resref))
         {
-            var isObsolete = (bool)typeof(DroidInstructions).Assembly
+            var isObsolete = (bool)typeof(DroidInstructionsService).Assembly
                 .GetType("SWLOR.Game.Server.Domain.Foundation.ObsoleteItemResRefs")!
                 .GetMethod("IsObsoleteResRef", BindingFlags.Public | BindingFlags.Static)!
                 .Invoke(null, new object[] { template.Resref })!;

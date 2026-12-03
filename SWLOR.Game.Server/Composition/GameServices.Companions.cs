@@ -4,6 +4,15 @@ namespace SWLOR.Game.Server.Composition
 {
     public static partial class GameServices
     {
+        /// <summary>How many beasts a player may own (the static class <c>BeastStableCapacity</c> until it was converted).</summary>
+        public static IBeastStableCapacityService BeastStableCapacity => FacadeAccessor.Resolve<IBeastStableCapacityService>();
+
+        /// <summary>Beast defense and resistance purities and their bonuses (the static class <c>BeastResistanceCalculator</c> until it was converted).</summary>
+        public static IBeastResistanceCalculatorService BeastResistanceCalculator => FacadeAccessor.Resolve<IBeastResistanceCalculatorService>();
+
+        /// <summary>The droid instruction ranks, slots and active instructions (the static class <c>DroidInstructions</c> until it was converted).</summary>
+        public static IDroidInstructionsService DroidInstructions => FacadeAccessor.Resolve<IDroidInstructionsService>();
+
         /// <summary>Beast companions: the catalog, taming and XP, with the spawn, event and incubation parts below (the static class <c>BeastMastery</c> until it was removed).</summary>
         public static IBeastMasteryService BeastMastery => FacadeAccessor.Resolve<IBeastMasteryService>();
         /// <summary>Calling a beast and the companion slot check, a part of beast mastery.</summary>

@@ -148,12 +148,12 @@ public class AIProfileValidationTests
         // Isolate profile composition from the NWN engine's live Might and hostile-cluster reads.
         // The production cost calculation and score boundaries are exercised in AIModelTests.
         ability.SetAIHitPointCostPercent(_ => 10);
-        ability.SetAIScore(AIScore.Fixed(123));
+        ability.SetAIScore(AIScoreService.Fixed(123));
         try
         {
             var profile = new DefaultAIProfileDefinition().BuildProfiles()[AIProfileType.DroidCompanion];
             var action = profile.Actions.Single(action => action.Feat == feat);
-            var context = new AIContext(100, AITriggerType.CombatRound, 200, profile, new AIState(), []);
+            var context = TestAIContext.Create(100, AITriggerType.CombatRound, 200, profile, new AIState(), []);
             var health = typeof(AIContext).GetField("_selfHitPoints",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
             typeof(AIContext).GetField("_selfMaxHitPoints",

@@ -11,4 +11,10 @@ public static class ManagedEntryDepthProbe
 
     /// <summary>The bound state, or null when none is bound.</summary>
     public static ICombatRecordingState Bound => (ICombatRecordingState)StateField.GetValue(null);
+
+    /// <summary>
+    /// Clears the binding by writing the field directly, so a test's set-up and tear-down do not depend on
+    /// <see cref="ManagedEntryDepth.Unbind"/>, the member some tests check.
+    /// </summary>
+    public static void Reset() => StateField.SetValue(null, null);
 }

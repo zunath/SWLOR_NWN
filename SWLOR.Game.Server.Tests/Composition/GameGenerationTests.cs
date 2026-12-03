@@ -165,6 +165,13 @@ public class GameGenerationTests
 
     private static GenerationActivation Activation(IHostServices services) => new(1, null, null, null, services);
 
+    /// <summary>
+    /// Every activation binds <see cref="ManagedEntryDepth"/>, and not every test disposes its generation (or reaches the
+    /// dispose when an earlier assertion fails), so the binding is cleared after each test.
+    /// </summary>
+    [TearDown]
+    public void LeaveManagedEntryDepthUnbound() => ManagedEntryDepthProbe.Reset();
+
     [Test]
     public void Validation_runs_the_container_check_off_the_calling_thread()
     {

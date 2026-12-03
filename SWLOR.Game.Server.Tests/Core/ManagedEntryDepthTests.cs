@@ -19,10 +19,10 @@ public class ManagedEntryDepthTests
     }
 
     [SetUp]
-    public void Unbound() => ManagedEntryDepth.Unbind();
+    public void Unbound() => ManagedEntryDepthProbe.Reset();
 
     [TearDown]
-    public void LeaveUnbound() => ManagedEntryDepth.Unbind();
+    public void LeaveUnbound() => ManagedEntryDepthProbe.Reset();
 
     [Test]
     public void An_entry_counts_while_the_bound_state_records_and_the_exit_gives_it_back()

@@ -50,9 +50,9 @@ public class EquipmentRecordReconciliationTests
         (ItemPropertyType.HPBonus, 0, 45), (ItemPropertyType.Attack, 0, 5),
     };
 
-    private static EquipmentStatTotals Totals(params (ItemPropertyType Type, int Subtype, int Amount)[] properties)
+    private EquipmentStatTotals Totals(params (ItemPropertyType Type, int Subtype, int Amount)[] properties)
     {
-        var totals = new EquipmentStatTotals();
+        var totals = new EquipmentStatTotals(_itemFacades.Get<IAttackWeaponTypes>(), _itemFacades.Get<IResistanceTypes>());
         foreach (var (type, subtype, amount) in properties)
             totals.Add(type, subtype, amount);
         return totals;
@@ -140,9 +140,9 @@ public class EquipmentRecordReconciliationTests
 
     // One item of each kind: a ring and an amulet with every summed stat, and a blade and creature item whose Accuracy
     // belongs to the weapon itself.
-    private static EquipmentStatTotals SummedGearTotals()
+    private EquipmentStatTotals SummedGearTotals()
     {
-        var totals = new EquipmentStatTotals();
+        var totals = new EquipmentStatTotals(_itemFacades.Get<IAttackWeaponTypes>(), _itemFacades.Get<IResistanceTypes>());
         void Add(BaseItem baseItem, ItemPropertyType type, int subtype, int amount) => totals.Add(type, subtype, amount, baseItem);
         Add(BaseItem.Ring, ItemPropertyType.FPRegen, -1, 2);
         Add(BaseItem.Ring, ItemPropertyType.STMRegen, -1, 3);

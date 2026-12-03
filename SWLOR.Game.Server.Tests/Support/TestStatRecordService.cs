@@ -10,8 +10,8 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// </summary>
 public sealed class TestStatRecordService : StatRecordService
 {
-    public TestStatRecordService(IDBService db, IStatService stat)
-        : base(db, stat)
+    public TestStatRecordService(IDBService db, IStatService stat, IAttackWeaponTypes attackWeaponTypes, IResistanceTypes resistanceTypes)
+        : base(db, stat, attackWeaponTypes, resistanceTypes)
     {
     }
 

@@ -32,13 +32,19 @@ namespace SWLOR.Game.Server.Domain.Character
         public const int BaseSTM = 10;
         private readonly IDBService _db;
         private readonly IStatService _stat;
+        private readonly IAttackWeaponTypes _attackWeaponTypes;
+        private readonly IResistanceTypes _resistanceTypes;
 
         public StatRecordService(
             IDBService db,
-            IStatService stat)
+            IStatService stat,
+            IAttackWeaponTypes attackWeaponTypes,
+            IResistanceTypes resistanceTypes)
         {
             _db = db;
             _stat = stat;
+            _attackWeaponTypes = attackWeaponTypes;
+            _resistanceTypes = resistanceTypes;
         }
 
         /// <summary>
@@ -79,7 +85,7 @@ namespace SWLOR.Game.Server.Domain.Character
         /// </summary>
         public EquipmentStatTotals GetEquippedStatTotals(uint creature)
         {
-            var totals = new EquipmentStatTotals();
+            var totals = new EquipmentStatTotals(_attackWeaponTypes, _resistanceTypes);
             for (var index = 0; index < NumberOfInventorySlots; index++)
             {
                 var item = GetItemInSlot((InventorySlot)index, creature);

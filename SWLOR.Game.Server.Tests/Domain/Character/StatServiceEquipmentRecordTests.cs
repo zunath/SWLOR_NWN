@@ -213,7 +213,7 @@ public class StatServiceEquipmentRecordTests : StatServiceTestBase
     public void ApplyEquipmentStatTotals_BuildsMissingMapsAndOnlyReportsWhatChanged()
     {
         var record = new Player { Defenses = null!, Control = null!, Craftsmanship = null!, CPBonus = null!, Resistances = null! };
-        var totals = new EquipmentStatTotals();
+        var totals = NewTotals();
         totals.Add(ItemPropertyType.Defense, (int)CombatDamageType.Physical, 4);
         totals.Add(ItemPropertyType.Control, 1, 2);
         totals.Add(ItemPropertyType.Craftsmanship, 1, 3);
@@ -242,7 +242,7 @@ public class StatServiceEquipmentRecordTests : StatServiceTestBase
     {
         var record = new Player { Attack = 9, Evasion = 9 };
 
-        Record.ApplyEquipmentStatTotals(record, new EquipmentStatTotals(), EquipmentRecordStats.Evasion)
+        Record.ApplyEquipmentStatTotals(record, NewTotals(), EquipmentRecordStats.Evasion)
             .Should().Be(EquipmentRecordStats.Evasion);
 
         record.Attack.Should().Be(9);

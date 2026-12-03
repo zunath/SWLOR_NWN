@@ -60,7 +60,7 @@ public class SpaceDeathWiringTests
 
         pods.Should().BeGreaterThan(0);
         pods.Should().BeLessThan(panel);
-        death.Should().Contain("public static int ApplyPenalties(uint player)");
+        death.Should().Contain("public static int ApplyPenalties(uint player, Action<Player> alsoSave = null)");
 
         // The old module-death handler on Space would race the death panel, so it must stay gone.
         ReadServerSource("Service", "SpaceDeath.cs").Should().NotContain("NWNEventHandler(ScriptName.OnModuleDeath)");
@@ -89,6 +89,26 @@ public class SpaceDeathWiringTests
         death.Should().Contain("GetPlayersInArea(instance.Area)");
         death.Should().Contain("!returnedToDockedShips.Contains(x)");
         death.Should().Contain("ReturnDroidCrew(dbPlayerShip, \"was destroyed\")");
+    }
+
+    [Test]
+    public void PendingShipLoss_RetiresItsReasonInTheSameWriteAsTheDebt()
+    {
+        var death = ReadServerSource("Service", "SpaceDeath.cs");
+        var start = death.IndexOf("public static void ApplyPendingShipLoss()", StringComparison.Ordinal);
+        start.Should().BeGreaterThan(0);
+        var end = death.IndexOf("private static void DropShipModules(", start, StringComparison.Ordinal);
+        var body = death.Substring(start, end - start);
+
+        // A restart between two writes would either skip the debt (reason cleared first) or charge it twice (debt first).
+        body.Should().Contain("Death.ApplyPenalties(player, record => record.PendingShipLossMessage = string.Empty)");
+        body.Should().NotContain("DB.Set(");
+
+        var penalties = ReadServerSource("Service", "Death.cs");
+        var change = penalties.IndexOf("alsoSave?.Invoke(dbPlayer);", StringComparison.Ordinal);
+        change.Should().BeGreaterThan(0, "the change rides on the debt's record");
+        penalties.IndexOf("DB.Set(dbPlayer);", change, StringComparison.Ordinal).Should().BeGreaterThan(change,
+            "the debt and the change are saved together");
     }
 
     [Test]

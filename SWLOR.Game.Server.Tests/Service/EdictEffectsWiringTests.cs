@@ -40,7 +40,7 @@ public class EdictEffectsWiringTests
     [Test]
     public void DeathDebt_HalvesTheMedicalCenterBonusWhileASituationHasItRationing()
     {
-        var method = ExtractMethod(ReadServerSource("Service", "Death.cs"), "public static int ApplyPenalties(uint player)");
+        var method = ExtractMethod(ReadServerSource("Service", "Death.cs"), "public static int ApplyPenalties(uint player, Action<Player> alsoSave = null)");
 
         method.Should().Contain("EdictBonusRules.GetMedicalCenterReduction(");
         method.Should().Contain("PropertyUpgradeType.MedicalCenterLevel");

@@ -308,8 +308,10 @@ namespace SWLOR.Game.Server.Service
         /// Applies death penalties for a player.
         /// </summary>
         /// <param name="player">The player who we're applying penalties to</param>
+        /// <param name="alsoSave">A change to the player record saved in the same write as the debt, such as retiring the
+        /// marker that says the debt is owed, so a restart can neither lose the debt nor charge it twice.</param>
         /// <returns>The player's total XP debt after the penalty.</returns>
-        public static int ApplyPenalties(uint player)
+        public static int ApplyPenalties(uint player, Action<Player> alsoSave = null)
         {
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);
@@ -317,6 +319,12 @@ namespace SWLOR.Game.Server.Service
             {
                 DeleteLocalInt(player, DebtWaivedVariable);
                 SendMessageToPC(player, "Requiem spares you any XP debt.");
+                if (alsoSave != null)
+                {
+                    alsoSave(dbPlayer);
+                    DB.Set(dbPlayer);
+                }
+
                 return dbPlayer.XPDebt;
             }
 
@@ -359,6 +367,7 @@ namespace SWLOR.Game.Server.Service
             if (dbPlayer.XPDebt > MaxDebt)
                 dbPlayer.XPDebt = MaxDebt;
 
+            alsoSave?.Invoke(dbPlayer);
             DB.Set(dbPlayer);
 
             SendMessageToPC(player, $"{newDebt} XP added to your debt. (Total: {dbPlayer.XPDebt} XP)");

@@ -270,11 +270,9 @@ namespace SWLOR.Game.Server.Service
             if (dbPlayer == null || string.IsNullOrEmpty(dbPlayer.PendingShipLossMessage))
                 return;
 
-            // The reason is cleared before the debt is written, so a restart between the two can never apply it twice.
+            // The reason is retired in the same write as the debt, so a restart can neither skip the debt nor charge it twice.
             var message = dbPlayer.PendingShipLossMessage;
-            dbPlayer.PendingShipLossMessage = string.Empty;
-            DB.Set(dbPlayer);
-            var debt = Death.ApplyPenalties(player);
+            var debt = Death.ApplyPenalties(player, record => record.PendingShipLossMessage = string.Empty);
             DelayCommand(6f, () => SendMessageToPC(player, ColorToken.Red($"{message} Your XP debt is now {debt}.")));
         }
 

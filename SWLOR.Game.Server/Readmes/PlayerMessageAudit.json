@@ -392,6 +392,13 @@
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(\"Idle Skill Ability Ready\"), creature, false)"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackActionService.cs",
+    "Line": 118,
+    "Member": "AttackObject",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(pCreature.m_idSelf, ColorToken.Red(equipmentError))"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackCriticalService.cs",
     "Line": 103,
     "Member": "ResolveHitResult",
@@ -4201,35 +4208,42 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 172,
+    "Line": 201,
+    "Member": "Refund",
+    "Delivery": "Retained",
+    "Call": "FloatingTextStringOnCreature(\"This perk's rank changed. Check the new refund value and try again.\", host.Player, false)"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
+    "Line": 206,
     "Member": "Refund",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"You do not have any refund tokens.\", host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 179,
+    "Line": 213,
     "Member": "Refund",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"You can refund another perk in {time}.\", host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 190,
+    "Line": 224,
     "Member": "Refund",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(canRefund, host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 205,
+    "Line": 237,
     "Member": "Refund",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Perk refunded! You reclaimed {refundAmount} SP.\", host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/PerksWindow/PerkPurchaseService.cs",
-    "Line": 224,
+    "Line": 254,
     "Member": "Refund",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Perk refunded! Your beast reclaimed {refundAmount} SP.\", host.Player, false)"
@@ -4467,14 +4481,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DiceViewModel.cs",
-    "Line": 124,
+    "Line": 118,
     "Member": "DoDiceRoll",
     "Delivery": "Retained",
     "Call": "SpeakString(message)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DiceViewModel.cs",
-    "Line": 136,
+    "Line": 130,
     "Member": "DoDiceRoll",
     "Delivery": "Retained",
     "Call": "SpeakString(message)"
@@ -6627,12 +6641,5 @@
     "Member": "DequeueWeaponAbility",
     "Delivery": "Testing only",
     "Call": "PlayerFeedback.SendDiagnosticToPlayer(target, $\"Your weapon ability {abilityDetail.Name} is no longer queued.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs",
-    "Line": 111,
-    "Member": "AttackObject",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(pCreature.m_idSelf, ColorToken.Red(equipmentError))"
   }
 ]

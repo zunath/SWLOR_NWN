@@ -39,9 +39,6 @@ namespace SWLOR.Game.Server.Domain.Crafting
         /// <summary>Checks the scavenger now and ends the visit if they moved, entered combat, died or closed the window.</summary>
         bool Revalidate(ScavengeSession session);
 
-        /// <summary>The seconds the scavenger must wait before their next action may resolve; 0 when it may now.</summary>
-        double SecondsUntilNextAction(ScavengeSession session);
-
         /// <summary>A player who dies stops at once.</summary>
         void AbandonOnDeath();
 

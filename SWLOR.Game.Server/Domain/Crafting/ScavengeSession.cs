@@ -46,14 +46,21 @@ namespace SWLOR.Game.Server.Domain.Crafting
         /// <summary>The Gathering XP paid so far.</summary>
         public int XpPaid { get; internal set; }
 
+        /// <summary>
+        /// The Gathering XP the board's attempts are worth at the modelled pace. The board pays the share of it the visit's pace has earned
+        /// (<see cref="SWLOR.Game.Server.Domain.Crafting.Minigame.Search.SearchRules.PaceShare"/>), so <see cref="XpPaid"/> trails it
+        /// while the scavenger acts faster than that pace.
+        /// </summary>
+        public int XpEarned { get; internal set; }
+
+        /// <summary>The actions the scavenger has taken on the board: Sifts, Searches and Dig Deeper attempts.</summary>
+        public int ActionsTaken { get; internal set; }
+
         /// <summary>When the session began.</summary>
         public DateTime StartedAt { get; internal set; }
 
         /// <summary>When the scavenger last acted on the board (or began the visit). A board left idle for too long releases its site.</summary>
         public DateTime LastActivityAt { get; internal set; }
-
-        /// <summary>The earliest time the scavenger's next action may resolve; null until they have taken the first, which is free.</summary>
-        public DateTime? NextActionAt { get; internal set; }
 
         /// <summary>True once the session is over, however it ended. Nothing more can happen to it.</summary>
         public bool Settled { get; private set; }

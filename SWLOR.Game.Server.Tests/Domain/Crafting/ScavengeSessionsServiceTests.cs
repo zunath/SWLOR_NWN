@@ -124,7 +124,6 @@ public class ScavengeSessionsServiceTests
         var session = _sessions.Start(Request());
 
         _sessions.CanQuickSearch(session).Should().BeTrue();
-        _sessions.SecondsUntilNextAction(session).Should().BeGreaterThanOrEqualTo(0);
         _sessions.Revalidate(session).Should().BeTrue();
         _sessions.Abandon(session, ScavengeEnd.WindowClosed);
 

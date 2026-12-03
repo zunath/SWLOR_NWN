@@ -54,9 +54,6 @@ namespace SWLOR.Game.Server.Domain.Crafting
         public bool Revalidate(ScavengeSession session) => Lifecycle.Revalidate(session);
 
         /// <inheritdoc />
-        public double SecondsUntilNextAction(ScavengeSession session) => Lifecycle.SecondsUntilNextAction(session);
-
-        /// <inheritdoc />
         [NWNEventHandler(ScriptName.OnModuleDeath)]
         public void AbandonOnDeath()
         {

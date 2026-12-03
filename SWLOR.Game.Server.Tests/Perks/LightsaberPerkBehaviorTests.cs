@@ -162,7 +162,11 @@ public class LightsaberPerkBehaviorTests
         source.Should().Contain("AbilityTargetingFlags.HarmsEnemies | AbilityTargetingFlags.OriginOnSelf");
         source.Should().Contain("DamageType = CombatDamageType.Force");
         source.Should().Contain("ExtraDamageTargetStatusEffect = typeof(SunderStatusEffect)");
-        source.Should().Contain("ExtraDamageIfTargetStatusEffect = 15");
+        source.Should().Contain("ExtraDamageIfTargetStatusEffect = 40");
+        source.Should().Contain("2.0f,");
+        source.Should().Contain("ConditionalTargetStatusEffect = typeof(SunderStatusEffect)");
+        source.Should().Contain("ConditionalTargetStatusDurationSeconds = 30");
+        source.Should().NotContain("new[] { typeof(SunderStatusEffect) }");
     }
 
     [Test]

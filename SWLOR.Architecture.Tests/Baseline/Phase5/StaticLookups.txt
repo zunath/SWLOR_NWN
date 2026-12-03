@@ -93,6 +93,7 @@ SWLOR.Game.Server.EngineTests/Definitions/DroidStatusImmunityEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/DroidWeaponPairEngineTests.cs | 3
 SWLOR.Game.Server.EngineTests/Definitions/DualWieldEngineTests.cs | 73
 SWLOR.Game.Server.EngineTests/Definitions/EmbattledRefreshEngineTests.cs | 14
+SWLOR.Game.Server.EngineTests/Definitions/EpicenterSunderEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/EquipmentRecordReconciliationEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/EquippedItemAppearanceEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/EshanOrbitMigrationEngineTests.cs | 8
@@ -925,7 +926,7 @@ SWLOR.Game.Server/Feature/PersistentMapPin.cs | 10
 SWLOR.Game.Server/Feature/PersistentMapProgression.cs | 6
 SWLOR.Game.Server/Feature/PistolAnimationRemap.cs | 6
 SWLOR.Game.Server/Feature/PlayerAccountRecord.cs | 3
-SWLOR.Game.Server/Feature/PlayerInitialization.cs | 19
+SWLOR.Game.Server/Feature/PlayerInitialization.cs | 21
 SWLOR.Game.Server/Feature/PlayerRest.cs | 4
 SWLOR.Game.Server/Feature/PlayerStatusWindow.cs | 25
 SWLOR.Game.Server/Feature/PowerGlovePairLifecycle.cs | 49
@@ -1082,7 +1083,6 @@ SWLOR.Game.Server/Native/DamageRollMitigation.cs | 6
 SWLOR.Game.Server/Native/DamageRollWeapon.cs | 6
 SWLOR.Game.Server/Native/PairedRangedPresentation.cs | 5
 SWLOR.Game.Server/Native/WeaponAttackCycle.cs | 2
-SWLOR.Game.Server/NativeSinks/OnAIActionAttackObjectSink.cs | 16
 SWLOR.Toolset.Tests/FishingAnimationTests.cs | 2
 SWLOR.Toolset/Editors/Creatures/CreatureEditorViewModel.cs | 1
 SWLOR.Toolset/Workspace/BlueprintPreviewRenderer.cs | 1

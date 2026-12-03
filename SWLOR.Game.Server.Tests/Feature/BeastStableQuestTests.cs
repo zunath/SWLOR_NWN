@@ -53,7 +53,7 @@ public class BeastStableQuestTests
     [TestCase(-1, -1, 1)]
     public void Capacity_IsOnePlusStablingPlusCompletedTrials(int stabling, int completedTrials, int expected)
     {
-        BeastStableCapacity.Calculate(stabling, completedTrials).Should().Be(expected);
+        BeastStableCapacityService.Calculate(stabling, completedTrials).Should().Be(expected);
     }
 
     [Test]
@@ -69,27 +69,27 @@ public class BeastStableQuestTests
     [Test]
     public void IsStableSlotQuest_ReadsTheList()
     {
-        BeastStableCapacity.IsStableSlotQuest(TrialOne).Should().BeTrue();
-        BeastStableCapacity.IsStableSlotQuest(TrialTwo).Should().BeTrue();
-        BeastStableCapacity.IsStableSlotQuest("wardrobe_expansion_1").Should().BeFalse();
+        BeastStableCapacityService.IsStableSlotQuest(TrialOne).Should().BeTrue();
+        BeastStableCapacityService.IsStableSlotQuest(TrialTwo).Should().BeTrue();
+        BeastStableCapacityService.IsStableSlotQuest("wardrobe_expansion_1").Should().BeFalse();
     }
 
     [Test]
     public void CompletedTrials_CountOnlyFinishedStablemasterQuests()
     {
         var player = new Player("stable-capacity-test");
-        BeastStableCapacity.CountCompletedStableQuests(player).Should().Be(0);
+        BeastStableCapacityService.CountCompletedStableQuests(player).Should().Be(0);
 
         player.Quests[TrialOne] = new PlayerQuest { CurrentState = 1 };
         player.Quests["wardrobe_expansion_1"] = new PlayerQuest { CurrentState = 2, TimesCompleted = 1 };
-        BeastStableCapacity.CountCompletedStableQuests(player).Should().Be(0, "an accepted trial and unrelated quests add no slot");
+        BeastStableCapacityService.CountCompletedStableQuests(player).Should().Be(0, "an accepted trial and unrelated quests add no slot");
 
         player.Quests[TrialOne] = new PlayerQuest { CurrentState = 2, TimesCompleted = 1 };
-        BeastStableCapacity.CountCompletedStableQuests(player).Should().Be(1);
+        BeastStableCapacityService.CountCompletedStableQuests(player).Should().Be(1);
 
         player.Quests[TrialTwo] = new PlayerQuest { CurrentState = 2, TimesCompleted = 1 };
-        BeastStableCapacity.CountCompletedStableQuests(player).Should().Be(2);
-        BeastStableCapacity.CountCompletedStableQuests(null).Should().Be(0);
+        BeastStableCapacityService.CountCompletedStableQuests(player).Should().Be(2);
+        BeastStableCapacityService.CountCompletedStableQuests(null).Should().Be(0);
     }
 
     [TestCase(39)]
@@ -174,7 +174,7 @@ public class BeastStableQuestTests
 
         var stables = File.ReadAllText(callers[2]);
         stables.Should().Contain("IGuiRefreshable<QuestCompletedRefreshEvent>");
-        stables.Should().Contain("BeastStableCapacity.IsStableSlotQuest(payload.QuestId)");
+        stables.Should().Contain("BeastStableCapacityService.IsStableSlotQuest(payload.QuestId)");
     }
 
     [Test]

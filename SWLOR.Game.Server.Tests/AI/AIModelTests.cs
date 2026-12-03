@@ -67,7 +67,7 @@ public class AIModelTests
         action.Type.Should().Be(AIActionType.Invalid);
         action.Feat.Should().Be(FeatType.Invalid);
         action.Priority.Should().Be(100);
-        action.Score(new AIContext(0, AITriggerType.Invalid, 0, new AIProfile(), new AIState(), Array.Empty<uint>()))
+        action.Score(TestAIContext.Create(0, AITriggerType.Invalid, 0, new AIProfile(), new AIState(), Array.Empty<uint>()))
             .Should()
             .Be(0);
     }
@@ -124,7 +124,7 @@ public class AIModelTests
         var profile = new AIProfile();
         var allies = new List<uint> { 1, 2 };
 
-        var context = new AIContext(123, AITriggerType.Damaged, 456, profile, state, allies);
+        var context = TestAIContext.Create(123, AITriggerType.Damaged, 456, profile, state, allies);
 
         context.Self.Should().Be(123);
         context.Trigger.Should().Be(AITriggerType.Damaged);
@@ -157,10 +157,10 @@ public class AIModelTests
     {
         var context = CreateContext(selfHealthPercent: 45);
 
-        AIScore.Fixed(25)(context).Should().Be(25);
-        AIScore.SelfHealthBelow(50, 100)(context).Should().Be(105);
-        AIScore.SelfHealthBelow(44, 100)(context).Should().Be(0);
-        AIScore.TargetHealthBelow(100, 100).Should().NotBeNull();
+        AIScoreService.Fixed(25)(context).Should().Be(25);
+        AIScoreService.SelfHealthBelow(50, 100)(context).Should().Be(105);
+        AIScoreService.SelfHealthBelow(44, 100)(context).Should().Be(0);
+        AIScoreService.TargetHealthBelow(100, 100).Should().NotBeNull();
     }
 
     [Test]
@@ -251,7 +251,7 @@ public class AIModelTests
 
         AIScore.Ability(ability)(context).Should().Be(allowed ? AIScoreBand.SingleTargetDamage + 1 : 0);
 
-        ability.SetAIScore(AIScore.Fixed(123));
+        ability.SetAIScore(AIScoreService.Fixed(123));
         AIScore.Ability(ability)(context).Should().Be(allowed ? 123 : 0,
             "custom scores must also respect the declared HP cost");
     }
@@ -296,7 +296,7 @@ public class AIModelTests
             .SetValue(context, currentHP);
         typeof(AIContext).GetField("_selfMaxHitPoints", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(context, maximumHP);
-        AIScore.WithHitPointCostReserve(_ => 10, AIScore.Fixed(123))(context)
+        AIScoreService.WithHitPointCostReserve(_ => 10, AIScoreService.Fixed(123))(context)
             .Should().Be(allowed ? 123 : 0);
     }
 
@@ -491,7 +491,7 @@ public class AIModelTests
     public void AITarget_SelectsSelf()
     {
         var context = CreateContext(self: 123);
-        var selector = AITarget.Self();
+        var selector = AITargetService.Self();
 
         selector(context).Should().Be(123);
     }
@@ -499,7 +499,7 @@ public class AIModelTests
     [Test]
     public void AITarget_HighestEnmity_IgnoresEventTargetWithoutEnmity()
     {
-        var context = new AIContext(
+        var context = TestAIContext.Create(
             100,
             AITriggerType.Damaged,
             200,
@@ -507,13 +507,13 @@ public class AIModelTests
             new AIState(),
             Array.Empty<uint>());
 
-        AITarget.HighestEnmity()(context).Should().Be(OBJECT_INVALID);
+        AITargetService.HighestEnmity()(context).Should().Be(OBJECT_INVALID);
     }
 
     [Test]
     public void AITarget_HostileCluster_IgnoresEventTargetWithoutEnmity()
     {
-        var context = new AIContext(
+        var context = TestAIContext.Create(
             100,
             AITriggerType.Damaged,
             200,
@@ -536,7 +536,7 @@ public class AIModelTests
         };
         CreatureToEnemies()[target] = new List<uint> { enemy };
 
-        var context = new AIContext(
+        var context = TestAIContext.Create(
             enemy,
             AITriggerType.Damaged,
             300,
@@ -544,7 +544,7 @@ public class AIModelTests
             new AIState(),
             Array.Empty<uint>());
 
-        AITarget.HighestEnmity()(context).Should().Be(target);
+        AITargetService.HighestEnmity()(context).Should().Be(target);
     }
 
     [Test]
@@ -976,7 +976,7 @@ public class AIModelTests
             state.CombatStartedTime = DateTime.UtcNow.AddSeconds(-combatStartedSecondsAgo);
         }
 
-        var context = new AIContext(
+        var context = TestAIContext.Create(
             self,
             AITriggerType.CombatRound,
             0,

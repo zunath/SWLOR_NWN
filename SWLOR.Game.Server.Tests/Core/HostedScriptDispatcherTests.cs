@@ -22,10 +22,18 @@ public class HostedScriptDispatcherTests
     public void DisposeContainer() => _container.Dispose();
 
     [SetUp]
-    public void Install() => _installed = _container.Install();
+    public void Install()
+    {
+        _installed = _container.Install();
+        ManagedEntryDepth.Bind(_container.Get<ICombatRecordingState>());
+    }
 
     [TearDown]
-    public void Uninstall() => _installed.Dispose();
+    public void Uninstall()
+    {
+        ManagedEntryDepth.Unbind();
+        _installed.Dispose();
+    }
 
     [TestCase(-1, false, false)]
     [TestCase(0, true, false)]

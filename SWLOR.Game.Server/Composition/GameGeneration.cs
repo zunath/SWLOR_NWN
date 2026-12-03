@@ -239,7 +239,7 @@ namespace SWLOR.Game.Server.Composition
         }
 
         /// <summary>
-        /// On the engine thread: unbinds this build's sinks, so every native hook runs the engine function again and none
+        /// On the engine thread: unbinds this build's sinks and the recording state of <see cref="ManagedEntryDepth"/>, so every native hook runs the engine function again and none
         /// references a type of this build, stops taking signals, scripts and frames, then lets go of the server
         /// (<see cref="IServerTeardown"/>) and gives NWN.Core back to the host.
         /// </summary>
@@ -249,6 +249,7 @@ namespace SWLOR.Game.Server.Composition
                 _sinkBinding.Unbind(_sinks);
             _sinkBinding = null;
             _sinks = null;
+            ManagedEntryDepth.Unbind();
 
             if (_hostCallbacks != null && _signals != null)
                 _hostCallbacks.UnbindSignals(_signals);

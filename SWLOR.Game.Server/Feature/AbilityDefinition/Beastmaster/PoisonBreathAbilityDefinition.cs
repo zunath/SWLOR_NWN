@@ -38,7 +38,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Beastmaster
                 .HasRecastDelay(RecastGroup.PoisonBreath, 15f)
                 .SkillType(SkillType.BeastMastery)
                 .IsAreaAbility()
-                .HasAITarget(AITarget.HighestEnmityWithinRange(10f))
+                .HasAITarget(AITargetService.HighestEnmityWithinRange(10f))
                 .HasImpactAction(PoisonBreath1ImpactAction)
                 .HasTargetingCone(Spell.PoisonBreath1, 10f, 10f,
                     AbilityTargetingFlags.HarmsEnemies | AbilityTargetingFlags.OriginOnSelf)
@@ -59,7 +59,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Beastmaster
                 .HasRecastDelay(RecastGroup.PoisonBreath, 15f)
                 .SkillType(SkillType.BeastMastery)
                 .IsAreaAbility()
-                .HasAITarget(AITarget.HighestEnmityWithinRange(10f))
+                .HasAITarget(AITargetService.HighestEnmityWithinRange(10f))
                 .HasImpactAction(PoisonBreath2ImpactAction)
                 .HasTargetingCone(Spell.PoisonBreath2, 10f, 10f,
                     AbilityTargetingFlags.HarmsEnemies | AbilityTargetingFlags.OriginOnSelf)
@@ -80,7 +80,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Beastmaster
                 .HasRecastDelay(RecastGroup.PoisonBreath, 15f)
                 .SkillType(SkillType.BeastMastery)
                 .IsAreaAbility()
-                .HasAITarget(AITarget.HighestEnmityWithinRange(10f))
+                .HasAITarget(AITargetService.HighestEnmityWithinRange(10f))
                 .HasImpactAction(PoisonBreath3ImpactAction)
                 .HasTargetingCone(Spell.PoisonBreath3, 10f, 10f,
                     AbilityTargetingFlags.HarmsEnemies | AbilityTargetingFlags.OriginOnSelf)

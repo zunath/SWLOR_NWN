@@ -1,14 +1,32 @@
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Abilities;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Character;
-using static SWLOR.Game.Server.Composition.GameServices;
 using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Domain.Creatures
 {
-    public static class AIScore
+    /// <summary>
+    /// The score calculations of the AI actions. Static callers reach the container's instance of <see cref="IAIScoreService"/>
+    /// through <c>GameServices.AIScore</c>; the members that need no service stay static on this class.
+    /// </summary>
+    public class AIScoreService : IAIScoreService
     {
         public const int MinimumHealthAfterHitPointCostPercent = 50;
+
+        private readonly IEnmityService _enmity;
+        private readonly IStatusEffectService _statusEffect;
+        private readonly IStatusEffectCatalogService _statusEffectCatalog;
+
+        public AIScoreService(
+            IEnmityService enmity,
+            IStatusEffectService statusEffect,
+            IStatusEffectCatalogService statusEffectCatalog)
+        {
+            _enmity = enmity;
+            _statusEffect = statusEffect;
+            _statusEffectCatalog = statusEffectCatalog;
+        }
 
         public static AIScoreCalculation WithHitPointCostReserve(Func<uint, int> costPercent, AIScoreCalculation score)
         {
@@ -56,12 +74,12 @@ namespace SWLOR.Game.Server.Domain.Creatures
         /// Scores a self-buff using the same replacement relationships as status application.
         /// The ability supplies its effect definition; AI has no ability-specific rank markers.
         /// </summary>
-        public static AIScoreCalculation SelfBuff<T>(int abilityLevel) where T : IStatusEffect, new()
+        public AIScoreCalculation SelfBuff<T>(int abilityLevel) where T : IStatusEffect, new()
         {
             var effect = new T();
             var redundantEffects = effect.MorePowerfulEffectTypes.Append(typeof(T)).ToHashSet();
             return context => context.CurrentEnmityTarget != OBJECT_INVALID &&
-                              !StatusEffect.HasAnyActiveEffect(context.Self, redundantEffects)
+                              !_statusEffect.HasAnyActiveEffect(context.Self, redundantEffects)
                 ? AIScoreBand.Defensive + abilityLevel
                 : 0;
         }
@@ -81,10 +99,10 @@ namespace SWLOR.Game.Server.Domain.Creatures
         /// Scores a taunt. Taunting a target the creature already holds by a secure margin wastes
         /// resources that its other abilities need, so the taunt only scores when threat has slipped.
         /// </summary>
-        public static AIScoreCalculation ThreatControl(int abilityLevel)
+        public AIScoreCalculation ThreatControl(int abilityLevel)
         {
             return context => context.EvaluatedTarget != OBJECT_INVALID &&
-                              !Enmity.IsThreatSecured(context.EvaluatedTarget, context.Self)
+                              !_enmity.IsThreatSecured(context.EvaluatedTarget, context.Self)
                 ? AIScoreBand.ThreatControl + abilityLevel
                 : 0;
         }
@@ -93,20 +111,20 @@ namespace SWLOR.Game.Server.Domain.Creatures
         /// Scores an area taunt by the number of nearby hostiles whose threat the creature does not
         /// already hold by a secure margin.
         /// </summary>
-        public static AIScoreCalculation AreaThreatControl(int abilityLevel, float radius)
+        public AIScoreCalculation AreaThreatControl(int abilityLevel, float radius)
         {
             return context =>
             {
                 var count = context.CountHostilesNearTarget(
                     radius,
-                    hostile => !Enmity.IsThreatSecured(hostile, context.Self));
+                    hostile => !_enmity.IsThreatSecured(hostile, context.Self));
                 return count <= 0
                     ? 0
                     : AIScoreBand.ThreatControl + abilityLevel + count * 25;
             };
         }
 
-        public static AIScoreCalculation Ability(AbilityDetail ability)
+        public AIScoreCalculation Ability(AbilityDetail ability)
         {
             var score = ability.GetAIScore() ?? DefaultAbility(ability);
             return ability.GetAIHitPointCostPercent() == null
@@ -114,7 +132,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
                 : WithHitPointCostReserve(ability.GetAIHitPointCostPercent(), score);
         }
 
-        private static AIScoreCalculation DefaultAbility(AbilityDetail ability)
+        private AIScoreCalculation DefaultAbility(AbilityDetail ability)
         {
             if (ability.IsHostileAbility && ability.IsAreaAbility)
             {
@@ -143,10 +161,10 @@ namespace SWLOR.Game.Server.Domain.Creatures
             // Avoid recasting active buffs or replacing an active, mutually exclusive stance.
             var selfEffects = ability.StatusEffectTypesRemovedOnPerkRefund.ToHashSet();
             var isStance = selfEffects.Any(effect =>
-                StatusEffectCatalog.GetStatusEffectSourceType(effect) == StatusEffectSourceType.Stance);
+                _statusEffectCatalog.GetStatusEffectSourceType(effect) == StatusEffectSourceType.Stance);
             return context => context.CurrentEnmityTarget != OBJECT_INVALID &&
-                              (!isStance || !StatusEffect.HasAnyActiveEffect(context.Self, StatusEffectSourceType.Stance)) &&
-                              !StatusEffect.HasAnyActiveEffect(context.Self, selfEffects)
+                              (!isStance || !_statusEffect.HasAnyActiveEffect(context.Self, StatusEffectSourceType.Stance)) &&
+                              !_statusEffect.HasAnyActiveEffect(context.Self, selfEffects)
                 ? AIScoreBand.Defensive + ability.AbilityLevel
                 : 0;
         }

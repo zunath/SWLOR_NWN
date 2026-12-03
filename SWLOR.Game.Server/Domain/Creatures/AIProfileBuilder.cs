@@ -89,7 +89,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return AddAction(new AIActionDefinition
             {
                 Type = AIActionType.AttackHighestEnmity,
-                TargetSelector = AITarget.HighestEnmity(),
+                TargetSelector = AITargetService.HighestEnmity(),
                 DebugName = nameof(AttackHighestEnmity)
             });
         }
@@ -99,7 +99,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return AddAction(new AIActionDefinition
             {
                 Type = AIActionType.MoveToTarget,
-                TargetSelector = AITarget.HighestEnmity(),
+                TargetSelector = AITargetService.HighestEnmity(),
                 FloatValue = desiredRange,
                 DebugName = nameof(MoveToTarget)
             });
@@ -110,7 +110,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return AddAction(new AIActionDefinition
             {
                 Type = AIActionType.Flee,
-                TargetSelector = AITarget.HighestEnmity(),
+                TargetSelector = AITargetService.HighestEnmity(),
                 FloatValue = distance,
                 DebugName = nameof(Flee)
             });
@@ -121,7 +121,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return AddAction(new AIActionDefinition
             {
                 Type = AIActionType.ReturnHome,
-                TargetSelector = AITarget.Self(),
+                TargetSelector = AITargetService.Self(),
                 DebugName = nameof(ReturnHome)
             });
         }
@@ -131,7 +131,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return AddAction(new AIActionDefinition
             {
                 Type = AIActionType.RandomWalk,
-                TargetSelector = AITarget.Self(),
+                TargetSelector = AITargetService.Self(),
                 DebugName = nameof(RandomWalk)
             });
         }
@@ -141,7 +141,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return AddAction(new AIActionDefinition
             {
                 Type = AIActionType.Wait,
-                TargetSelector = AITarget.Self(),
+                TargetSelector = AITargetService.Self(),
                 FloatValue = seconds,
                 DebugName = nameof(Wait)
             });
@@ -152,7 +152,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return AddAction(new AIActionDefinition
             {
                 Type = AIActionType.Speak,
-                TargetSelector = AITarget.Self(),
+                TargetSelector = AITargetService.Self(),
                 Text = text,
                 DebugName = nameof(Speak)
             });
@@ -163,7 +163,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return AddAction(new AIActionDefinition
             {
                 Type = AIActionType.Script,
-                TargetSelector = AITarget.Self(),
+                TargetSelector = AITargetService.Self(),
                 ScriptName = scriptName,
                 DebugName = scriptName
             });
@@ -174,7 +174,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return AddAction(new AIActionDefinition
             {
                 Type = AIActionType.CallAllies,
-                TargetSelector = AITarget.HighestEnmity(),
+                TargetSelector = AITargetService.HighestEnmity(),
                 FloatValue = radius,
                 DebugName = nameof(CallAllies)
             });
@@ -194,7 +194,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
 
         public AIProfileBuilder Score(int score)
         {
-            _activeAction.Score = AIScore.Fixed(score);
+            _activeAction.Score = AIScoreService.Fixed(score);
             return this;
         }
 

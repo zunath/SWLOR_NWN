@@ -61,7 +61,7 @@ SWLOR.Game.Server.Service.BeastMastery.OpenStablesMenu SWLOR.Game.Server.Domain.
 SWLOR.Game.Server.Service.BeastMastery.RemoveAssociate SWLOR.Game.Server.Domain.Companions.BeastEventService.RemoveAssociate
 SWLOR.Game.Server.Service.BeastMastery.UseExtractDNAObject SWLOR.Game.Server.Domain.Companions.BeastIncubationService.UseExtractDNAObject
 SWLOR.Game.Server.Service.BeastMastery.UseIncubator SWLOR.Game.Server.Domain.Companions.BeastIncubationService.UseIncubator
-SWLOR.Game.Server.Service.Droid.CacheData SWLOR.Game.Server.Domain.Companions.DroidService.CacheData
+SWLOR.Game.Server.Service.Droid.CacheData SWLOR.Game.Server.Domain.Companions.DroidService.CacheData SWLOR.Game.Server.Domain.Companions.DroidInstructionsService.RegisterInstructions
 SWLOR.Game.Server.Service.Droid.EditDroidAppearance SWLOR.Game.Server.Domain.Companions.DroidEventService.EditDroidAppearance
 SWLOR.Game.Server.Service.Droid.RemoveAssociate SWLOR.Game.Server.Domain.Companions.DroidDespawnService.RemoveAssociate
 SWLOR.Game.Server.Service.Droid.UseDroidAssemblyTerminal SWLOR.Game.Server.Domain.Companions.DroidEventService.UseDroidAssemblyTerminal

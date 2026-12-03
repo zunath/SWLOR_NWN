@@ -1,4 +1,3 @@
-using static SWLOR.Game.Server.Composition.GameServices;
 namespace SWLOR.Game.Server.Domain.Foundation
 {
     /// <summary>
@@ -7,17 +6,19 @@ namespace SWLOR.Game.Server.Domain.Foundation
     /// </summary>
     public readonly struct CombatRecordAttributionScope : IDisposable
     {
+        private readonly ICombatRecording _recording;
         private readonly int _restoreDepthPlusOne;
 
-        internal CombatRecordAttributionScope(int restoreDepth)
+        internal CombatRecordAttributionScope(ICombatRecording recording, int restoreDepth)
         {
+            _recording = recording;
             _restoreDepthPlusOne = restoreDepth + 1;
         }
 
         public void Dispose()
         {
             if (_restoreDepthPlusOne > 0)
-                CombatRecording.RestoreAttributionDepth(_restoreDepthPlusOne - 1);
+                _recording.RestoreAttributionDepth(_restoreDepthPlusOne - 1);
         }
     }
 }

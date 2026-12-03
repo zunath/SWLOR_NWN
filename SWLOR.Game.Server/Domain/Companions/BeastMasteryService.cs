@@ -409,13 +409,13 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             foreach (var damageType in _damageCatalog.GetDefenseDamageTypes())
             {
-                var defenseBonus = BeastResistanceCalculator.CalculateDefenseBonus(level, dbBeast, damageType);
+                var defenseBonus = BeastResistanceCalculatorService.CalculateDefenseBonus(level, dbBeast, damageType);
                 BiowareXP2.IPSafeAddItemProperty(skin, ItemPropertyCustom(ItemPropertyType.Defense, (int)damageType, defenseBonus), 0f, AddItemPropertyPolicy.ReplaceExisting, false, false);
             }
 
             foreach (var resistanceType in _resistance.GetAllResistanceTypes())
             {
-                var resistanceBonus = BeastResistanceCalculator.CalculateResistanceBonus(level, dbBeast, resistanceType);
+                var resistanceBonus = BeastResistanceCalculatorService.CalculateResistanceBonus(level, dbBeast, resistanceType);
                 BiowareXP2.IPSafeAddItemProperty(
                     skin,
                     ItemPropertyCustom(

@@ -8,7 +8,7 @@ using SWLOR.Game.Server.Domain.Foundation;
 namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>Resistances and vulnerabilities: reading them, and what they do to damage and status durations.</summary>
-    public interface IResistanceService : IStatusResistance
+    public interface IResistanceService : IStatusResistance, IResistanceTypes
     {
         void LoadResistanceTypes();
 
@@ -41,8 +41,6 @@ namespace SWLOR.Game.Server.Domain.Combat
         bool HasImmunity(uint creature, ResistanceType type);
 
         int EncodeItemPropertyCostTableValue(int resistance);
-
-        int DecodeItemPropertyCostTableValue(int costTableValue);
 
         float CalculateResistanceDamageMultiplier(int resistance);
     }

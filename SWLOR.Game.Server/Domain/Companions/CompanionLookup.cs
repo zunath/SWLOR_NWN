@@ -9,13 +9,21 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// Answers the companion questions Character's services ask (<see cref="ICompanionLookup"/>). It reads the creature's
     /// own state and the droid controller item through a <see cref="DroidControllerReader"/> and takes no service, so
     /// <see cref="BeastMasteryService"/> and <see cref="DroidService"/> share it and the services below them build without a cycle.
+    /// The reader needs the droid instruction rules, which read the perks that take this lookup, so the rules reach it by
+    /// registration (<see cref="IDroidInstructionsRegistry"/>) and not by its constructor.
     /// </summary>
-    public sealed class CompanionLookup : ICompanionLookup
+    public sealed class CompanionLookup : ICompanionLookup, IDroidInstructionsRegistry
     {
         public const string BeastIdVariable = "BEAST_ID";
         public const string BeastTypeVariable = IBeastCorpseInfo.BeastTypeVariable;
 
-        private readonly DroidControllerReader _reader = new();
+        private DroidControllerReader _reader;
+
+        /// <summary>Gives the lookup the droid instruction rules its controller reader applies.</summary>
+        public void RegisterInstructions(IDroidInstructionsService instructions)
+        {
+            _reader = new DroidControllerReader(instructions);
+        }
 
         public bool IsDroid(uint creature)
         {

@@ -8,7 +8,7 @@ using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
-public class AbilityImpactAnimationAuditTests
+public class AbilityImpactAnimationAuditTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
 {
     [Test]
     public void CastedActionAbilities_DeclareUsageAnimation()

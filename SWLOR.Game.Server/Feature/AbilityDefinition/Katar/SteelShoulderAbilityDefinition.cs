@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Domain.Creatures;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWScript.Enum;
+using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Feature.AbilityDefinition.Katar
 {
@@ -23,7 +24,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Katar
                     .UsesImmediateAuthoredAnimation()
                     .Name("Steel Shoulder")
                     .Level(1)
-                    .HasAITarget(AITarget.LowestHealthAlly(includeSelf: false))
+                    .HasAITarget(AITargetService.LowestHealthAlly(includeSelf: false))
                     .HasAIScore(AIScore.SelfBuff<GuardingStatusEffect>(1))
                     .HasRecastDelay(RecastGroup.TwinGuardStance, 18.0f),
                 SkillType.Katar,

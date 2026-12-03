@@ -3,22 +3,36 @@ using System.Linq;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Domain.Combat;
 using Random = SWLOR.Game.Server.Domain.Foundation.Random;
-using static SWLOR.Game.Server.Composition.GameServices;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
-    public static class BeastResistanceCalculator
+    /// <summary>
+    /// Beast defense and resistance purities: rolling them, reading them and turning them into bonuses. Static callers reach
+    /// the container's instance of <see cref="IBeastResistanceCalculatorService"/> through
+    /// <c>GameServices.BeastResistanceCalculator</c>; the pure members stay static on this class.
+    /// </summary>
+    public class BeastResistanceCalculatorService : IBeastResistanceCalculatorService
     {
         private const string DefensePuritySuffix = "DefensePurity";
         private const string ResistancePuritySuffix = "ResistancePurity";
 
-        public static Dictionary<CombatDamageType, int> CreateRandomDefensePurities(
+        private readonly ICombatDamageCatalogService _combatDamageCatalog;
+        private readonly IResistanceService _resistance;
+
+        public BeastResistanceCalculatorService(
+            ICombatDamageCatalogService combatDamageCatalog,
+            IResistanceService resistance)
+        {
+            _combatDamageCatalog = combatDamageCatalog;
+            _resistance = resistance;
+        }
+
+        public Dictionary<CombatDamageType, int> CreateRandomDefensePurities(
             int minimumInclusive = 0,
             int maximumExclusive = 10)
         {
-            return GameServices.CombatDamageCatalog.GetDefenseDamageTypes()
+            return _combatDamageCatalog.GetDefenseDamageTypes()
                 .ToDictionary(type => type, _ => Domain.Foundation.Random.Next(minimumInclusive, maximumExclusive));
         }
 
@@ -35,18 +49,18 @@ namespace SWLOR.Game.Server.Domain.Companions
             return purities;
         }
 
-        public static Dictionary<ResistanceType, int> CreateRandomResistancePurities(
+        public Dictionary<ResistanceType, int> CreateRandomResistancePurities(
             int minimumInclusive = 0,
             int maximumExclusive = 10)
         {
-            return Resistance.GetAllResistanceTypes()
+            return _resistance.GetAllResistanceTypes()
                 .ToDictionary(type => type, _ => Domain.Foundation.Random.Next(minimumInclusive, maximumExclusive));
         }
 
-        public static Dictionary<ResistanceType, int> CreateResistancePurities(
+        public Dictionary<ResistanceType, int> CreateResistancePurities(
             IReadOnlyDictionary<ResistanceType, int> resistancePurities)
         {
-            var purities = Resistance.CreateDefaultResistanceValues();
+            var purities = _resistance.CreateDefaultResistanceValues();
 
             foreach (var type in purities.Keys.ToList())
             {
@@ -86,16 +100,16 @@ namespace SWLOR.Game.Server.Domain.Companions
                    incubationStatType != IncubationStatType.Invalid;
         }
 
-        public static IEnumerable<IncubationStatType> GetDefensePurityIncubationStatTypes()
+        public IEnumerable<IncubationStatType> GetDefensePurityIncubationStatTypes()
         {
-            foreach (var damageType in GameServices.CombatDamageCatalog.GetDefenseDamageTypes())
+            foreach (var damageType in _combatDamageCatalog.GetDefenseDamageTypes())
             {
                 if (TryGetDefensePurityIncubationStatType(damageType, out var incubationStatType))
                     yield return incubationStatType;
             }
         }
 
-        public static bool TryGetResistanceType(
+        public bool TryGetResistanceType(
             IncubationStatType incubationStatType,
             out ResistanceType resistanceType)
         {
@@ -109,25 +123,25 @@ namespace SWLOR.Game.Server.Domain.Companions
             if (!Enum.TryParse(resistanceName, out resistanceType))
                 return false;
 
-            return Resistance.IsValidResistanceType(resistanceType);
+            return _resistance.IsValidResistanceType(resistanceType);
         }
 
-        public static bool TryGetResistancePurityIncubationStatType(
+        public bool TryGetResistancePurityIncubationStatType(
             ResistanceType resistanceType,
             out IncubationStatType incubationStatType)
         {
             incubationStatType = IncubationStatType.Invalid;
 
-            if (!Resistance.IsValidResistanceType(resistanceType))
+            if (!_resistance.IsValidResistanceType(resistanceType))
                 return false;
 
             return Enum.TryParse($"{resistanceType}{ResistancePuritySuffix}", out incubationStatType) &&
                    incubationStatType != IncubationStatType.Invalid;
         }
 
-        public static IEnumerable<IncubationStatType> GetResistancePurityIncubationStatTypes()
+        public IEnumerable<IncubationStatType> GetResistancePurityIncubationStatTypes()
         {
-            foreach (var resistanceType in Resistance.GetAllResistanceTypes())
+            foreach (var resistanceType in _resistance.GetAllResistanceTypes())
             {
                 if (TryGetResistancePurityIncubationStatType(resistanceType, out var incubationStatType))
                     yield return incubationStatType;

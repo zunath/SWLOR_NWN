@@ -3,24 +3,35 @@ using System.Linq;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using Player = SWLOR.Game.Server.Entity.Player;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
     /// <summary>
     /// How many beasts a player may own: one, plus one per Stabling perk level, plus one per completed part of
     /// Dorra Vesk's stablemaster quest line. The quest bonus is read from completed quest records, so it needs no
-    /// stored field of its own.
+    /// stored field of its own. Static callers reach the container's instance of <see cref="IBeastStableCapacityService"/>
+    /// through <c>GameServices.BeastStableCapacity</c>; the pure members stay static on this class.
     /// </summary>
-    public static class BeastStableCapacity
+    public class BeastStableCapacityService : IBeastStableCapacityService
     {
         public const int BaseCapacity = 1;
 
-        /// <summary>The number of beasts this player may own, counting the active beast.</summary>
-        public static int GetCapacity(uint player)
+        private readonly IDBService _db;
+        private readonly IPerkService _perk;
+
+        public BeastStableCapacityService(
+            IDBService db,
+            IPerkService perk)
         {
-            var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
-            return Calculate(Perk.GetPerkLevel(player, PerkType.Stabling), CountCompletedStableQuests(dbPlayer));
+            _db = db;
+            _perk = perk;
+        }
+
+        /// <summary>The number of beasts this player may own, counting the active beast.</summary>
+        public int GetCapacity(uint player)
+        {
+            var dbPlayer = _db.Get<Player>(GetObjectUUID(player));
+            return Calculate(_perk.GetPerkLevel(player, PerkType.Stabling), CountCompletedStableQuests(dbPlayer));
         }
 
         public static int Calculate(int stablingPerkLevel, int completedStableQuests)

@@ -21,6 +21,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
     {
         private readonly IAbilityActivationService _activation;
         private readonly IAIService _ai;
+        private readonly IAITargetService _aiTarget;
         private readonly IAbilityCatalog _catalog;
         private readonly ICompanionControlStoreService _companionControlStore;
         private readonly ICompanionTargetAuthorityService _companionTargetAuthority;
@@ -32,6 +33,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
         public AIActionService(
             IAbilityActivationService activation,
             IAIService ai,
+            IAITargetService aiTarget,
             IAbilityCatalog catalog,
             ICompanionControlStoreService companionControlStore,
             ICompanionTargetAuthorityService companionTargetAuthority,
@@ -42,6 +44,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
         {
             _activation = activation;
             _ai = ai;
+            _aiTarget = aiTarget;
             _catalog = catalog;
             _companionControlStore = companionControlStore;
             _companionTargetAuthority = companionTargetAuthority;
@@ -130,7 +133,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
                 else if (_ai.TryGetDefaultTargetSelector(action.Feat, out var defaultSelector))
                     selector = defaultSelector;
                 else
-                    selector = AITarget.InferDefault(action.Feat, ability);
+                    selector = _aiTarget.InferDefault(action.Feat, ability);
 
                 var selectedTarget = selector(context);
                 if (ability.IsHostileAbility && IsControlledCompanion(context.Self))

@@ -70,7 +70,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             EnmityChange.ModifyEnmity(decoy, tusken, 10);
             var screech = AIInternals.Profiles[AIProfileType.Generic].Actions
                 .Single(action => action.Type == AIActionType.Ability && action.Feat == FeatType.DisorientingScreech);
-            var context = new AIContext(tusken, AITriggerType.CombatRound, decoy,
+            var context = new AIContext(CompanionTargetAuthority, Enmity, EnmityAttack, Stealth, tusken, AITriggerType.CombatRound, decoy,
                 new AIProfile { Type = AIProfileType.Generic }, new AIState(), Array.Empty<uint>());
             var radius = AbilityCatalog.GetAbilityDetail(FeatType.DisorientingScreech).Targeting.ResolveSizeX(tusken, true);
             int CountScreechTargets()

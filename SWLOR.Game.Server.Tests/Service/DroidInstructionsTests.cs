@@ -17,6 +17,8 @@ public class DroidInstructionsTests : SkillFacadeFixture
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
 
+    private IDroidInstructionsService DroidInstructions => _facades.Get<IDroidInstructionsService>();
+
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
 

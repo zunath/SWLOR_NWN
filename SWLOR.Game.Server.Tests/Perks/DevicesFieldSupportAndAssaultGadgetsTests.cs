@@ -162,7 +162,7 @@ public class DevicesFieldSupportAndAssaultGadgetsTests
 
         var levelsByTier = (Dictionary<int, int>)typeof(DroidControllerReader)
             .GetField("_levelsByTier", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(new DroidControllerReader())!;
+            .GetValue(new DroidControllerReader(TestDroidInstructions.Create()))!;
 
         var gadgetDMGByTier = levelsByTier.OrderBy(tier => tier.Key).ToDictionary(
             tier => tier.Key,

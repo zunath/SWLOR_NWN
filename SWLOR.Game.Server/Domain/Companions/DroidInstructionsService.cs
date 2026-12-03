@@ -1,26 +1,55 @@
 using System.Collections.Generic;
 using System.Linq;
+using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
-using static SWLOR.Game.Server.Composition.GameServices;
+using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
-    public static class DroidInstructions
+    /// <summary>
+    /// The droid instruction rules: which instruction ranks a droid can use, how many AI slots they take and which are active.
+    /// Static callers reach the container's instance of <see cref="IDroidInstructionsService"/> through
+    /// <c>GameServices.DroidInstructions</c>.
+    /// </summary>
+    public class DroidInstructionsService : IDroidInstructionsService
     {
-        public static bool TryGetLevel(DroidPerk instruction, out PerkLevel level)
+        private readonly IPerkService _perk;
+        private readonly IDroidInstructionsRegistry _registry;
+
+        public DroidInstructionsService(
+            IPerkService perk,
+            IDroidInstructionsRegistry registry)
+        {
+            _perk = perk;
+            _registry = registry;
+        }
+
+        /// <summary>
+        /// Gives the companion lookup these rules for its droid controller reader. The lookup is built before the perks, so it
+        /// cannot take them by its constructor. A reload runs boot handlers that rerun, so the new build's lookup gets the new
+        /// build's rules before the first droid read.
+        /// </summary>
+        [BootPhase(BootReload.Rerun)]
+        [NWNEventHandler(ScriptName.OnModuleCacheBefore)]
+        public void RegisterInstructions()
+        {
+            _registry.RegisterInstructions(this);
+        }
+
+        public bool TryGetLevel(DroidPerk instruction, out PerkLevel level)
         {
             level = null;
             return instruction != null && instruction.Level > 0 &&
-                   Perk.TryGetPerkDetails(instruction.Perk, out var detail) && detail.IsActive &&
+                   _perk.TryGetPerkDetails(instruction.Perk, out var detail) && detail.IsActive &&
                    detail.PerkLevels.TryGetValue(instruction.Level, out level) &&
-                   level.DroidAISlots > 0 && Perk.GetPerkLevelTier(instruction.Perk, instruction.Level) > 0;
+                   level.DroidAISlots > 0 && _perk.GetPerkLevelTier(instruction.Perk, instruction.Level) > 0;
         }
 
-        public static bool TryNormalize(DroidPerk instruction, out DroidPerk normalized)
+        public bool TryNormalize(DroidPerk instruction, out DroidPerk normalized)
         {
             normalized = null;
             if (instruction == null || instruction.Level <= 0 ||
-                !Perk.TryGetPerkDetails(instruction.Perk, out var detail) || !detail.IsActive)
+                !_perk.TryGetPerkDetails(instruction.Perk, out var detail) || !detail.IsActive)
                 return false;
 
             var rank = detail.PerkLevels.Keys.Where(rank => rank <= instruction.Level &&
@@ -33,16 +62,16 @@ namespace SWLOR.Game.Server.Domain.Companions
             return true;
         }
 
-        public static int GetSlots(IEnumerable<DroidPerk> instructions)
+        public int GetSlots(IEnumerable<DroidPerk> instructions)
         {
             return instructions.Sum(instruction => TryGetLevel(instruction, out var level) ? level.DroidAISlots : 0);
         }
 
-        public static List<DroidPerk> SelectActive(IEnumerable<DroidPerk> instructions, int tier, int slots)
+        public List<DroidPerk> SelectActive(IEnumerable<DroidPerk> instructions, int tier, int slots)
         {
             var selected = new List<DroidPerk>();
             foreach (var group in instructions.Where(instruction => TryGetLevel(instruction, out _) &&
-                         Perk.GetPerkLevelTier(instruction.Perk, instruction.Level) <= tier)
+                         _perk.GetPerkLevelTier(instruction.Perk, instruction.Level) <= tier)
                          .GroupBy(instruction => instruction.Perk))
             {
                 // Keep one rank per ability. Lower ranks remain learned for reprogramming.
@@ -56,7 +85,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return selected;
         }
 
-        public static bool Normalize(ConstructedDroid droid, int tier, int slots)
+        public bool Normalize(ConstructedDroid droid, int tier, int slots)
         {
             var learned = NormalizeList(droid.LearnedPerks);
             var active = NormalizeList(droid.ActivePerks);
@@ -71,7 +100,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             return changed;
         }
 
-        private static List<DroidPerk> NormalizeList(IEnumerable<DroidPerk> instructions)
+        private List<DroidPerk> NormalizeList(IEnumerable<DroidPerk> instructions)
         {
             var result = new List<DroidPerk>();
             foreach (var instruction in instructions ?? Enumerable.Empty<DroidPerk>())

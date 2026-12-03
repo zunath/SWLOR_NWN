@@ -157,10 +157,10 @@ Domain/Creatures/AIPhaseId.cs
 Domain/Creatures/AIProfile.cs
 Domain/Creatures/AIProfileBuilder.cs
 Domain/Creatures/AIProfileType.cs
-Domain/Creatures/AIScore.cs
+Domain/Creatures/AIScoreService.cs
 Domain/Creatures/AIScoreBand.cs
 Domain/Creatures/AIState.cs
-Domain/Creatures/AITarget.cs
+Domain/Creatures/AITargetService.cs
 Domain/Creatures/AITriggerType.cs
 Domain/Creatures/IAIProfileDefinition.cs
 Domain/Creatures/NPCAI.cs

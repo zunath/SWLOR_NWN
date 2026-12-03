@@ -27,13 +27,10 @@ public class SingleWeaponDamageTests
     [Test]
     public void NativeFallback_IsNotAnItemDamageRating()
     {
-        var extractor = typeof(SWLOR.Game.Server.Native.DamageRollWeapon).GetMethod("ExtractWeaponDamageProfile",
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-        var profile = extractor.Invoke(null, new object[] { null })!;
-        var type = profile.GetType();
-        type.GetProperty("Damage")!.GetValue(profile).Should().Be(1);
-        type.GetProperty("HasItemDamage")!.GetValue(profile).Should().Be(false,
-            "the native one-point fallback must not become a weapon DMG property");
+        var stats = new SWLOR.Game.Server.Domain.Combat.CombatWeaponDamageStatsService(null, null, null, null, null, null, null);
+        var profile = stats.ExtractWeaponDamageProfile(null);
+        profile.Damage.Should().Be(1);
+        profile.HasItemDamage.Should().BeFalse("the native one-point fallback must not become a weapon DMG property");
     }
 
     [TestCase(24, 20, 29)]

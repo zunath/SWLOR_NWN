@@ -30,6 +30,8 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatRatingService _rating;
         private readonly ICombatPointService _point;
         private readonly ICombatWeaponDamageTargetService _damageTarget;
+        private readonly ICombatWeaponDamageStatsService _weaponDamageStats;
+        private readonly ICombatWeaponHitEffectsService _weaponHitEffects;
 
         public CombatWeaponDamageRollService(
             IWeaponAttackEligibilityService weaponAttackEligibility,
@@ -37,7 +39,9 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatForceConversionStanceService forceConversion,
             ICombatRatingService rating,
             ICombatPointService point,
-            ICombatWeaponDamageTargetService damageTarget)
+            ICombatWeaponDamageTargetService damageTarget,
+            ICombatWeaponDamageStatsService weaponDamageStats,
+            ICombatWeaponHitEffectsService weaponHitEffects)
         {
             _weaponAttackEligibility = weaponAttackEligibility;
             _skill = skill;
@@ -45,6 +49,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             _rating = rating;
             _point = point;
             _damageTarget = damageTarget;
+            _weaponDamageStats = weaponDamageStats;
+            _weaponHitEffects = weaponHitEffects;
         }
 
         public int ResolveWeaponDamage(void* thisPtr, void* pTarget, int bOffHand,
@@ -104,7 +110,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 // ResolveAttack already emits distinct main-hand and off-hand rolls. Keep the
                 // damage profile tied to that roll's current weapon so an elemental weapon cannot
                 // re-type or absorb the other hand's DMG.
-                var damageProfile = DamageRollWeapon.ExtractWeaponDamageProfile(weapon);
+                var damageProfile = _weaponDamageStats.ExtractWeaponDamageProfile(weapon);
                 var explicitProfile = RangedWeaponAttackContext.GetProfile(attacker.m_idSelf);
                 if (explicitProfile != null)
                 {
@@ -120,8 +126,8 @@ namespace SWLOR.Game.Server.Domain.Combat
                 // Imbuement Stance converts the wearer's hostile weapon auto-attacks to Force damage for an FP cost.
                 damageProfile = _forceConversion.ApplyForceConversionStance(attacker, defender, damageProfile);
 
-                var attackerStatType = explicitProfile?.DamageAbility ?? DamageRollWeapon.GetWeaponDamageAbilityType(attacker.m_idSelf, weapon);
-                var weaponDeltaCap = DamageRollWeapon.GetWeaponDeltaCap(weapon);
+                var attackerStatType = explicitProfile?.DamageAbility ?? _weaponDamageStats.GetWeaponDamageAbilityType(attacker.m_idSelf, weapon);
+                var weaponDeltaCap = _weaponDamageStats.GetWeaponDeltaCap(weapon);
 
                 var attackerStat = _rating.GetStatValueNative(attacker, attackerStatType);
 
@@ -135,8 +141,8 @@ namespace SWLOR.Game.Server.Domain.Combat
                 if (weapon != null && damageProfile.HasItemDamage)
                     damageProfile = new WeaponDamageProfile(damageProfile.DamageType,
                         WeaponDamage.GetEffectiveDMG(attacker.m_idSelf, weapon.m_idSelf, damageProfile.Damage));
-                damageProfile = DamageRollWeapon.ApplyCombatModeBonus(attacker, damageProfile);
-                damageProfile = DamageRollWeapon.ApplyMightModifierDamageBonus(attacker, weapon, damageProfile);
+                damageProfile = _weaponDamageStats.ApplyCombatModeBonus(attacker, damageProfile);
+                damageProfile = _weaponDamageStats.ApplyMightModifierDamageBonus(attacker, weapon, damageProfile);
 
                 var critical = bCritical == 1
                     ? CombatRules.StandardCriticalRating
@@ -167,13 +173,13 @@ namespace SWLOR.Game.Server.Domain.Combat
 
                 if (shot != null)
                 {
-                    DamageRollHitEffects.CompleteShot(attacker, defender, shot, damageProfile, weaponSkillType,
+                    _weaponHitEffects.CompleteShot(attacker, defender, shot, damageProfile, weaponSkillType,
                         isLandedAttack, totalDamage, weaponImpactScheduler);
                 }
 
                 if (isLandedAttack)
                 {
-                    DamageRollHitEffects.ApplyLandedHitEffects(attacker, defender, weapon, pAttackData, damageProfile,
+                    _weaponHitEffects.ApplyLandedHitEffects(attacker, defender, weapon, pAttackData, damageProfile,
                         weaponSkillType, effectiveCritical, totalDamage, weaponImpactScheduler);
                 }
 

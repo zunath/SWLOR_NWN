@@ -407,9 +407,6 @@ Platform/Root -> Domain/Character | 1
 # Platform -> Combat (1 edge)
 Platform/Native -> Domain/Combat | 39
 
-# Platform -> Items (1 edge)
-Platform/Native -> Domain/Items | 2
-
 # Quests -> Abilities (1 edge)
 Domain/Quests -> Domain/Abilities | 2
 

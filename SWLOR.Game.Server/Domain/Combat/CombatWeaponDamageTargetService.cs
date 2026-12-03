@@ -21,19 +21,22 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectCombatEventService _statusEffectCombatEvent;
         private readonly ICombatDamageReflectionService _damageReflection;
         private readonly ICombatDamageRollService _damageRoll;
+        private readonly ICombatCreatureWeaponDamageService _creatureWeaponDamage;
 
         public CombatWeaponDamageTargetService(
             ICombatAutoAttackEffectsService autoAttackEffects,
             IStatService stat,
             IStatusEffectCombatEventService statusEffectCombatEvent,
             ICombatDamageReflectionService damageReflection,
-            ICombatDamageRollService damageRoll)
+            ICombatDamageRollService damageRoll,
+            ICombatCreatureWeaponDamageService creatureWeaponDamage)
         {
             _autoAttackEffects = autoAttackEffects;
             _stat = stat;
             _statusEffectCombatEvent = statusEffectCombatEvent;
             _damageReflection = damageReflection;
             _damageRoll = damageRoll;
+            _creatureWeaponDamage = creatureWeaponDamage;
         }
 
         public int ProcessDamage(void* pTarget, CNWSCreature attacker,
@@ -137,7 +140,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             switch (targetObject.m_nObjectType)
             {
                 case (int)ObjectType.Creature:
-                    return DamageRollCreature.CalculateCreatureDamage(pTarget, attacker, damageProfile, attackerAttack,
+                    return _creatureWeaponDamage.CalculateCreatureDamage(pTarget, attacker, damageProfile, attackerAttack,
                         attackerStat, critical, weaponDeltaCap, attackType, damageFlags, bOffHand, skillType,
                         isLandedAttack, out effectiveCritical, convertedDamageScheduler, damageTakenResolverCapture);
 

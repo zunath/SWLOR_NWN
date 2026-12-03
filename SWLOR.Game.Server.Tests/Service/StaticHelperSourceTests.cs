@@ -294,7 +294,7 @@ public class StaticHelperSourceTests
             .And.NotContain("QuestEncounter.RefreshVisibilityForPlayer");
         StaticHelperSource.ReadRaw("QuestDetail.cs").Should().Contain("QuestEncounter.RefreshVisibilityForPlayer(player);");
         StaticHelperSource.Member("AITarget.cs", "SelfCenteredHostileArea").Should().Contain("CountHostilesNearTarget(");
-        StaticHelperSource.HomeOf("AITarget.cs", "SelfCenteredHostileArea").Should().Be("Domain/Creatures/AITarget.cs");
+        StaticHelperSource.HomeOf("AITarget.cs", "SelfCenteredHostileArea").Should().Be("Domain/Creatures/AITargetService.cs");
     }
 
     private string FullPath(string relative) => Path.GetFullPath(Path.Combine(_root, "SWLOR.Game.Server", relative));

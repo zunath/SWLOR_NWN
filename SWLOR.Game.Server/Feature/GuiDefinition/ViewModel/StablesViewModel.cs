@@ -413,7 +413,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public void Refresh(QuestCompletedRefreshEvent payload)
         {
-            if (!BeastStableCapacity.IsStableSlotQuest(payload.QuestId))
+            if (!BeastStableCapacityService.IsStableSlotQuest(payload.QuestId))
                 return;
 
             RefreshBeastCount(_beastIds.Count);
@@ -540,20 +540,20 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var physicalDefense = BeastCombatStatCalculator.CalculateDefense(level, dbBeast, CombatDamageType.Physical);
             var forceDefense = BeastCombatStatCalculator.CalculateDefense(level, dbBeast, CombatDamageType.Force);
-            var fireResistance = $"{BeastResistanceCalculator.CalculateResistanceBonus(level, dbBeast, ResistanceType.Fire)}";
-            var poisonResistance = $"{BeastResistanceCalculator.CalculateResistanceBonus(level, dbBeast, ResistanceType.Poison)}";
-            var electricalResistance = $"{BeastResistanceCalculator.CalculateResistanceBonus(level, dbBeast, ResistanceType.Electrical)}";
-            var iceResistance = $"{BeastResistanceCalculator.CalculateResistanceBonus(level, dbBeast, ResistanceType.Ice)}";
+            var fireResistance = $"{BeastResistanceCalculatorService.CalculateResistanceBonus(level, dbBeast, ResistanceType.Fire)}";
+            var poisonResistance = $"{BeastResistanceCalculatorService.CalculateResistanceBonus(level, dbBeast, ResistanceType.Poison)}";
+            var electricalResistance = $"{BeastResistanceCalculatorService.CalculateResistanceBonus(level, dbBeast, ResistanceType.Electrical)}";
+            var iceResistance = $"{BeastResistanceCalculatorService.CalculateResistanceBonus(level, dbBeast, ResistanceType.Ice)}";
             PhysicalDefense = $"{physicalDefense}";
             ForceDefense = $"{forceDefense}";
             ElementalResistance = $"{fireResistance}/{poisonResistance}/{electricalResistance}/{iceResistance}";
 
             Role = roleDetails.Name;
 
-            var mindResistance = BeastResistanceCalculator.CalculateResistanceBonus(level, dbBeast, ResistanceType.Mind);
-            var mobilityResistance = BeastResistanceCalculator.CalculateResistanceBonus(level, dbBeast, ResistanceType.Mobility);
-            var traumaResistance = BeastResistanceCalculator.CalculateResistanceBonus(level, dbBeast, ResistanceType.Trauma);
-            var disruptionResistance = BeastResistanceCalculator.CalculateResistanceBonus(level, dbBeast, ResistanceType.Disruption);
+            var mindResistance = BeastResistanceCalculatorService.CalculateResistanceBonus(level, dbBeast, ResistanceType.Mind);
+            var mobilityResistance = BeastResistanceCalculatorService.CalculateResistanceBonus(level, dbBeast, ResistanceType.Mobility);
+            var traumaResistance = BeastResistanceCalculatorService.CalculateResistanceBonus(level, dbBeast, ResistanceType.Trauma);
+            var disruptionResistance = BeastResistanceCalculatorService.CalculateResistanceBonus(level, dbBeast, ResistanceType.Disruption);
 
             StatusResistance = $"{mindResistance}/{mobilityResistance}/{traumaResistance}/{disruptionResistance}";
 
@@ -575,15 +575,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             PhysicalDefensePurity = $"{dbBeast.DefensePurities[CombatDamageType.Physical]}%";
             ForceDefensePurity = $"{dbBeast.DefensePurities[CombatDamageType.Force]}%";
-            FireResistancePurity = $"{BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Fire)}%";
-            IceResistancePurity = $"{BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Ice)}%";
-            PoisonResistancePurity = $"{BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Poison)}%";
-            ElectricalResistancePurity = $"{BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Electrical)}%";
+            FireResistancePurity = $"{BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Fire)}%";
+            IceResistancePurity = $"{BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Ice)}%";
+            PoisonResistancePurity = $"{BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Poison)}%";
+            ElectricalResistancePurity = $"{BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Electrical)}%";
 
-            MindResistancePurity = $"{BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Mind)}%";
-            MobilityResistancePurity = $"{BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Mobility)}%";
-            TraumaResistancePurity = $"{BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Trauma)}%";
-            DisruptionResistancePurity = $"{BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Disruption)}%";
+            MindResistancePurity = $"{BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Mind)}%";
+            MobilityResistancePurity = $"{BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Mobility)}%";
+            TraumaResistancePurity = $"{BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Trauma)}%";
+            DisruptionResistancePurity = $"{BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Disruption)}%";
 
             LearningPurity = $"{dbBeast.LearningPurity}%";
             XPPenalty = $"{dbBeast.XPPenaltyPercent}%";
@@ -677,15 +677,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var physicalPurity = (int)(dbBeast.DefensePurities[CombatDamageType.Physical] * percentage) * 10;
             var forcePurity = (int)(dbBeast.DefensePurities[CombatDamageType.Force] * percentage) * 10;
-            var firePurity = (int)(BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Fire) * percentage) * 10;
-            var icePurity = (int)(BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Ice) * percentage) * 10;
-            var electricalPurity = (int)(BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Electrical) * percentage) * 10;
-            var poisonPurity = (int)(BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Poison) * percentage) * 10;
+            var firePurity = (int)(BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Fire) * percentage) * 10;
+            var icePurity = (int)(BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Ice) * percentage) * 10;
+            var electricalPurity = (int)(BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Electrical) * percentage) * 10;
+            var poisonPurity = (int)(BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Poison) * percentage) * 10;
 
-            var mindResistancePurity = (int)(BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Mind) * percentage) * 10;
-            var mobilityResistancePurity = (int)(BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Mobility) * percentage) * 10;
-            var traumaResistancePurity = (int)(BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Trauma) * percentage) * 10;
-            var disruptionResistancePurity = (int)(BeastResistanceCalculator.GetResistancePurity(dbBeast, ResistanceType.Disruption) * percentage) * 10;
+            var mindResistancePurity = (int)(BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Mind) * percentage) * 10;
+            var mobilityResistancePurity = (int)(BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Mobility) * percentage) * 10;
+            var traumaResistancePurity = (int)(BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Trauma) * percentage) * 10;
+            var disruptionResistancePurity = (int)(BeastResistanceCalculatorService.GetResistancePurity(dbBeast, ResistanceType.Disruption) * percentage) * 10;
 
             var xpPenalty = (int)(dbBeast.XPPenaltyPercent * percentage) * 10;
 

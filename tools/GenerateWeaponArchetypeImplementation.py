@@ -3535,7 +3535,8 @@ def generate_ability_definitions(rows, feat_values, recast_values):
             "using SWLOR.Game.Server.Feature.StatusEffectDefinition;",
             "using SWLOR.Game.Server.Service;",
             "using SWLOR.Game.Server.Domain.Abilities;",
-            *(["using SWLOR.Game.Server.Domain.Creatures;"] if base == "Steel Shoulder" else []),
+            *(["using SWLOR.Game.Server.Domain.Creatures;",
+               "using static SWLOR.Game.Server.Composition.GameServices;"] if base == "Steel Shoulder" else []),
             "using SWLOR.Game.Server.Domain.Character;",
             "using SWLOR.Game.Server.Domain.Character;",
             "using SWLOR.Game.Server.Domain.Character;",
@@ -3671,7 +3672,7 @@ def generate_ability_definitions(rows, feat_values, recast_values):
                 *authored_animation_builder_lines(skill, row, hostile == "true"),
                 f"                    .Name(\"{escape_csharp(row['PerkName'])}\")",
                 f"                    .Level({level})",
-                *(["                    .HasAITarget(AITarget.LowestHealthAlly(includeSelf: false))",
+                *(["                    .HasAITarget(AITargetService.LowestHealthAlly(includeSelf: false))",
                    f"                    .HasAIScore(AIScore.SelfBuff<GuardingStatusEffect>({level}))"]
                   if base == "Steel Shoulder" else []),
                 f"                    .HasRecastDelay(RecastGroup.{recast}, {recast_seconds:.1f}f),",

@@ -436,7 +436,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var ability = AbilityCatalog.GetAbilityDetail(feat);
                 var action = AIInternals.Profiles[AIProfileType.BeastCompanion].Actions
                     .Single(candidate => candidate.Type == AIActionType.Ability && candidate.Feat == feat);
-                var context = new AIContext(beast, AITriggerType.Heartbeat, target,
+                var context = new AIContext(CompanionTargetAuthority, Enmity, EnmityAttack, Stealth, beast, AITriggerType.Heartbeat, target,
                     new AIProfile { Type = AIProfileType.BeastCompanion }, new AIState(), Array.Empty<uint>());
                 ctx.Assert(ability.GetAITargetSelector() != null, $"{feat} declares its AI target");
                 var selected = action.TargetSelector(context);
@@ -450,7 +450,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.MakeHostile(edgeTarget);
                     Enmity.ClearEnmityTable(beast);
                     EnmityChange.ModifyEnmity(edgeTarget, beast, 10);
-                    var edgeContext = new AIContext(beast, AITriggerType.Heartbeat, edgeTarget,
+                    var edgeContext = new AIContext(CompanionTargetAuthority, Enmity, EnmityAttack, Stealth, beast, AITriggerType.Heartbeat, edgeTarget,
                         context.Profile, new AIState(), Array.Empty<uint>());
                     ctx.AssertEqual(edgeTarget, ability.GetAITargetSelector()(edgeContext), $"{feat} can reach beyond 6m within its 10m cone");
                     ChangeToStandardFaction(edgeTarget, StandardFaction.Defender);
@@ -458,7 +458,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.MakeHostile(farTarget);
                     Enmity.ClearEnmityTable(beast);
                     EnmityChange.ModifyEnmity(farTarget, beast, 10);
-                    var farContext = new AIContext(beast, AITriggerType.Heartbeat, farTarget,
+                    var farContext = new AIContext(CompanionTargetAuthority, Enmity, EnmityAttack, Stealth, beast, AITriggerType.Heartbeat, farTarget,
                         context.Profile, new AIState(), Array.Empty<uint>());
                     ctx.AssertEqual(OBJECT_INVALID, ability.GetAITargetSelector()(farContext), $"{feat} rejects enemies beyond cone reach");
                     ChangeToStandardFaction(farTarget, StandardFaction.Defender);
@@ -470,7 +470,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.MakeHostile(farTarget);
                     Enmity.ClearEnmityTable(beast);
                     EnmityChange.ModifyEnmity(farTarget, beast, 10);
-                    var farContext = new AIContext(beast, AITriggerType.Heartbeat, farTarget,
+                    var farContext = new AIContext(CompanionTargetAuthority, Enmity, EnmityAttack, Stealth, beast, AITriggerType.Heartbeat, farTarget,
                         context.Profile, new AIState(), Array.Empty<uint>());
                     var farSelected = action.TargetSelector(farContext);
                     ctx.AssertEqual(OBJECT_INVALID, farSelected, $"{feat} rejects an enemy outside its 5m radius");

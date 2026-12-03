@@ -23,7 +23,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
         {
             Type = AIActionType.Invalid;
             Feat = FeatType.Invalid;
-            Score = AIScore.Fixed(0);
+            Score = AIScoreService.Fixed(0);
             Priority = 100;
         }
     }

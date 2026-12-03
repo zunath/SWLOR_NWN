@@ -18,7 +18,7 @@ namespace SWLOR.Game.Server.Tests.Feature
     /// explicit not-yet-covered list below. Shrink that list as batches land; never grow it
     /// for new player content - new abilities must ship with a behavior case.
     /// </summary>
-    public class AbilityBehaviorCoverageTests
+    public class AbilityBehaviorCoverageTests : SWLOR.Game.Server.Tests.Support.SkillFacadeFixture
     {
         /// <summary>
         /// Trees whose behavior cases have not been written yet. Currently empty - every

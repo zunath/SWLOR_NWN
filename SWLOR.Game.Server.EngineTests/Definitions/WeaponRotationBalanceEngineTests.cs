@@ -309,6 +309,12 @@ public static class WeaponRotationBalanceEngineTests
         var feats = opening ? new[] { capstone }.Concat(coreFeats).ToArray() : coreFeats.Append(capstone).ToArray();
         var next = opening ? new[] { 0d, 2d, 3d, 4d } :
             coreFeats.Select((_, index) => (double)(crossfire ? index * 2 : index)).Append(8d).ToArray();
+        if (withPistol && !opening)
+        {
+            // Six core attacks share one stamina pool, so the capstone gets first claim once it unlocks at eight seconds.
+            feats = new[] { capstone }.Concat(coreFeats).ToArray();
+            next = new[] { 8d }.Concat(coreFeats.Select((_, index) => (double)(crossfire ? index * 2 : index))).ToArray();
+        }
         var casts = feats.ToDictionary(feat => feat, _ => 0);
         var denials = new Dictionary<string, int>();
         var snapshots = new List<object>();

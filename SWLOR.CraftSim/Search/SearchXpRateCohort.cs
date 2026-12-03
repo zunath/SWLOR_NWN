@@ -28,7 +28,7 @@ namespace SWLOR.CraftSim.Search
         /// <param name="parity">The played boards.</param>
         /// <param name="options">The time of reaching a site and of an action.</param>
         /// <param name="xpMultiplierFor">
-        /// The multiplier on an attempt's XP by the site's level. By default it is the one the game server applies (<c>CraftMinigameXp</c>);
+        /// The multiplier on an attempt's XP by the site's level. By default it is the one the game server applies (<c>CraftMinigameXpService</c>);
         /// a study passes another to see what a different multiplier would do.
         /// </param>
         public SearchXpRateCohort(SearchParity parity, SearchParityOptions options = null, Func<int, double> xpMultiplierFor = null)

@@ -70,7 +70,7 @@ namespace SWLOR.CraftSim.Scenario
         FixedRotationSolverOptions SolverOptions => FixedRotationSolverOptions.Default;
 
         /// <summary>
-        /// The multiplier the minigame puts on a craft's base XP (<c>CraftMinigameXp</c>), 1 by default. The XP-rate gate scales the
+        /// The multiplier the minigame puts on a craft's base XP (<c>CraftMinigameXpService</c>), 1 by default. The XP-rate gate scales the
         /// minigame's XP by it, so a minigame whose loop is slower than the old window can still reach the old XP per hour.
         /// </summary>
         double XpMultiplier => 1.0;

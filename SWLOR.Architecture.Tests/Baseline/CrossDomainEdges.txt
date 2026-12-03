@@ -281,13 +281,14 @@ Feature.UnarmedTechniqueProfile -> Feature/StatusEffectDefinition | 1
 Feature.UsePerkFeat -> Domain/Character | 24
 Feature/EquipmentStatActions -> Domain/Character | 19
 
-# Gameplay -> Combat (16 edges)
+# Gameplay -> Combat (17 edges)
 Feature.EquipmentRestrictions -> Domain/Combat | 3
 Feature.EquipmentStats -> Domain/Combat | 2
 Feature.Grip -> Domain/Combat | 1
 Feature.KatarAnimationRemap -> Domain/Combat | 2
 Feature.NaturalRegeneration -> Domain/Combat | 1
 Feature.OrdinaryAttackCombatLifecycle -> Domain/Combat | 7
+Feature.PistolAnimationRemap -> Domain/Combat | 1
 Feature.PlaceableScripts -> Domain/Combat | 4
 Feature.PlayerStatusWindow -> Domain/Combat | 1
 Feature.PowerGlovePairLifecycle -> Domain/Combat | 15

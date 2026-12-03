@@ -159,7 +159,8 @@ public unsafe class CombatSwingAnimationServiceTests
         Held(provider.GetRequiredService<ICombatAttackReadyService>(), "_swingAnimation").Should().BeSameAs(part);
         Held(provider.GetRequiredService<ICombatAttackSwingService>(), "_swingAnimation").Should().BeSameAs(part);
         Held(provider.GetRequiredService<ICombatOffHandCycleService>(), "_swingAnimation").Should().BeSameAs(part);
-        typeof(GameServices).GetProperty("CombatSwingAnimation", BindingFlags.Public | BindingFlags.Static)!.PropertyType
+        typeof(ICombatService).Assembly.GetType("SWLOR.Game.Server.Composition.GameServices", throwOnError: true)!
+            .GetProperty("CombatSwingAnimation", BindingFlags.Public | BindingFlags.Static)!.PropertyType
             .Should().Be(typeof(ICombatSwingAnimationService));
     }
 

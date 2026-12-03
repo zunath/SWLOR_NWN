@@ -308,7 +308,10 @@ public class CombatPairedRangedPresentationServiceTests
         part.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(part);
 
     private static Type GameServicesPropertyType(string name) =>
-        typeof(GameServices).GetProperty(name, BindingFlags.Public | BindingFlags.Static)!.PropertyType;
+        GameServicesType.GetProperty(name, BindingFlags.Public | BindingFlags.Static)!.PropertyType;
+
+    private static Type GameServicesType =>
+        typeof(ICombatService).Assembly.GetType("SWLOR.Game.Server.Composition.GameServices", throwOnError: true)!;
 
     private static object? Constant(string name) =>
         typeof(CombatPairedRangedPresentationService).GetField(name, BindingFlags.Static | BindingFlags.NonPublic)!.GetRawConstantValue();

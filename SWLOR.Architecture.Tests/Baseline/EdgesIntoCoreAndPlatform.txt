@@ -9,11 +9,10 @@ Domain/Abilities -> Platform/Enumeration | 1
 Feature/AbilityDefinition -> Domain/Foundation | 102
 Feature/AbilityDefinition -> Platform/Entity | 6
 
-# Abilities -> Platform (7 edges)
+# Abilities -> Platform (6 edges)
 Domain/Abilities -> Platform/Composition | 16
 Domain/Abilities -> Platform/Core | 59
 Domain/Abilities -> Platform/Extension | 1
-Domain/Abilities -> Platform/Native | 3
 Domain/Abilities -> Platform/Root | 1
 Feature/AbilityDefinition -> Platform/Composition | 345
 Feature/AbilityDefinition -> Platform/Core | 29
@@ -169,7 +168,7 @@ Feature.UsePerkFeat -> Domain/Foundation | 12
 Feature/EquipmentStatActions -> Domain/Foundation | 20
 Feature/EquipmentStatActions -> Platform/Entity | 20
 
-# Gameplay -> Platform (122 edges)
+# Gameplay -> Platform (121 edges)
 Domain/Gameplay -> Platform/Core | 1
 Domain/Gameplay -> Platform/Root | 4
 Feature.AchievementProgression -> Platform/Composition | 7
@@ -239,7 +238,6 @@ Feature.PersistentMapProgression -> Platform/Composition | 3
 Feature.PersistentMapProgression -> Platform/Core | 2
 Feature.PistolAnimationRemap -> Platform/Composition | 5
 Feature.PistolAnimationRemap -> Platform/Core | 6
-Feature.PistolAnimationRemap -> Platform/Native | 1
 Feature.PistolBaseItemCompatibility -> Platform/Core | 1
 Feature.PlaceableScripts -> Platform/Core | 6
 Feature.PlayerAccountRecord -> Platform/Composition | 1

@@ -62,9 +62,7 @@ SWLOR.Game.Server/Native/DamageRollWeapon.cs: Platform -> Character | 1
 SWLOR.Game.Server/Native/DamageRollWeapon.cs: Platform -> Combat | 3
 SWLOR.Game.Server/Native/DamageRollWeapon.cs: Platform -> Foundation | 2
 SWLOR.Game.Server/Native/DamageRollWeapon.cs: Platform -> Items | 1
-SWLOR.Game.Server/Native/PairedRangedPresentation.cs: Platform -> Character | 4
 SWLOR.Game.Server/Native/RangedWeaponAttackContext.cs: Platform -> Combat | 10
 SWLOR.Game.Server/Native/RangedWeaponAttackContext.cs: Platform -> Foundation | 1
-SWLOR.Game.Server/Native/WeaponAttackAnimation.cs: Platform -> Combat | 2
 SWLOR.Game.Server/Native/WeaponAttackCycle.cs: Platform -> Combat | 1
 SWLOR.Game.Server/Native/WeaponDamageProfile.cs: Platform -> Foundation | 2

@@ -22,12 +22,12 @@
     "Domain/Space": 20,
     "Domain/UI": 81,
     "Domain/World": 95,
-    "Engine-only code": 21,
+    "Engine-only code": 22,
     "Entity": 92,
     "Enumeration": 100,
     "Extension": 25,
     "Feature": 67,
-    "Native": 37,
+    "Native": 43,
     "NativeSinks": 16,
     "SWLOR.CLI": 44,
     "SWLOR.CombatSim": 94,
@@ -127,6 +127,26 @@
       "pattern": "SWLOR.Game.Server/Domain/Combat/CombatForceConversionStanceService.cs",
       "area": "Engine-only code",
       "reason": "The Force conversion stance of a native weapon swing (CNWSCreature reads, the attacker's script variables); the CombatPipeline in-engine tests cover it, and the unit tests compile its text into a harness. It moved here from Native in P5-16b10."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatWeaponDamageStatsService.cs",
+      "area": "Engine-only code",
+      "reason": "The weapon's side of the native damage roll (CNWSItem item property reads, CNWSCreature combat mode reads); the CombatPipeline, SingleWeapon, BareHandedAttackSkill, DroidCombat and TwinPistol in-engine tests cover it, and the unit tests cover its no-weapon results. It moved here from Native in P5-16b11."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatCreatureWeaponDamageService.cs",
+      "area": "Engine-only code",
+      "reason": "The damage a native weapon roll deals to a creature (CNWSCreature reads from a native pointer); the CombatPipeline, SingleWeapon, DroidCombat and PairedRangedConversion in-engine tests cover it. It moved here from Native in P5-16b11."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatWeaponDamageMitigationService.cs",
+      "area": "Engine-only code",
+      "reason": "A native weapon hit landing on a creature (the engine's DoDamageImmunity, DoDamageResistance and DoDamageReduction, the defender's native defense reads); the CombatPipeline, DroidCombat, PowerGlovePair and TwinPistol in-engine tests cover it. It moved here from Native in P5-16b11."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatWeaponHitEffectsService.cs",
+      "area": "Engine-only code",
+      "reason": "What a landed native weapon roll triggers (CNWSCreature, CNWSObject and CNWSCombatAttackData reads, the damage-dealt event); the CombatPipeline, BareHandedAttackSkill, SingleWeapon and TwinPistolCompanionArrival in-engine tests cover it. It moved here from Native in P5-16b11."
     },
     {
       "pattern": "SWLOR.Game.Server/Domain/Social/ChatPortraitSpeakersHook.cs",

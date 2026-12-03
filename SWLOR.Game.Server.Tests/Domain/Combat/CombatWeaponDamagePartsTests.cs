@@ -65,13 +65,8 @@ public class CombatWeaponDamagePartsTests
     }
 
     [TestCaseSource(nameof(EachPart))]
-    public void A_part_has_a_GameServices_property_that_resolves_it(Type contract, Type part, Type[] services)
+    public void A_part_is_registered_as_a_singleton_beside_the_roll_parts(Type contract, Type part, Type[] services)
     {
-        var name = part.Name.Substring(0, part.Name.Length - "Service".Length);
-        var property = typeof(GameServices).GetProperty(name, BindingFlags.Public | BindingFlags.Static);
-
-        property.Should().NotBeNull();
-        property!.PropertyType.Should().Be(contract);
         File.ReadAllText(Path.Combine(FindServerFolder(), "Composition", "ServiceRegistrations.cs"))
             .Should().Contain($"services.AddSingleton<{contract.Name}, {part.Name}>();");
     }

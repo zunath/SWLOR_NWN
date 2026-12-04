@@ -374,11 +374,12 @@ def rifle_move(move, hand: str) -> np.ndarray:
     return (move + quaternion_matrix(turn).T @ move) / 2
 
 
-def rifle_bank_moves() -> dict[str, np.ndarray] | None:
-    """The per-body rifle moves the rifle hold banks were solved for, or None when the generator is absent."""
+def rifle_bank_moves(table: str = "WEAPON_MOVES") -> dict[str, np.ndarray] | None:
+    """The per-body moves the hold banks were solved for (`WEAPON_MOVES` for rifles, `PISTOL_MOVES` for the
+    one-pistol shot), or None when the generator is absent."""
     if not RIFLE_BANKS.is_file():
         return None
-    block = re.search(r"^WEAPON_MOVES = \{(.*?)^\}", RIFLE_BANKS.read_text(encoding="utf-8"), re.S | re.M)
+    block = re.search(rf"^{table} = \{{(.*?)^\}}", RIFLE_BANKS.read_text(encoding="utf-8"), re.S | re.M)
     if block is None:
         return {}
     return {body: np.array([float(x), float(y), float(z)])
@@ -399,6 +400,14 @@ def check_rifle_banks() -> list[str]:
             problems.append(f"{body}: the rifle hold bank is solved for {np.round(found * 1000, 1)} mm but the catalog "
                             f"gives {np.round(expected * 1000, 1)} mm; update WEAPON_MOVES in {RIFLE_BANKS.name} "
                             "and regenerate the banks")
+    pistol = rifle_bank_moves("PISTOL_MOVES")
+    for body in BODIES:
+        expected = bodies.get(f"{body}_handr", np.zeros(3))
+        found = pistol.get(body, np.zeros(3))
+        if np.abs(expected - found).max() > 0.0005:
+            problems.append(f"{body}: the pistol shot's support hand is solved for {np.round(found * 1000, 1)} mm but "
+                            f"the catalog gives {np.round(expected * 1000, 1)} mm; update PISTOL_MOVES in "
+                            f"{RIFLE_BANKS.name} and regenerate the banks")
     return problems
 
 

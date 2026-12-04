@@ -31,7 +31,11 @@ A held item takes one fixed move, but the rifle clips do not hold the weapon one
 
 The support hand must follow the rifle. `SWLOR_Haks/tools/GenerateRifleHoldAnimations.py` solves each body's support arm for the rifle move of that body's `Bodies` entry (`WEAPON_MOVES` in the generator). A hand with its own `Hands` entry moves the rifle a little differently, so its support palm sits off by that difference. Keying the weapon hook in those banks is not an option: it would split the shared robe `rhand` joint.
 
-When a right-hand `Bodies` entry changes, update `WEAPON_MOVES` and regenerate the banks; `check` fails while the two disagree. The steps, from `SWLOR_Haks/tools` with a full haks checkout:
+The one-pistol shot (`bowshot`, played by `PistolAnimationRemap` when the off hand is empty) holds the pistol in both hands, and the same banks re-solve its support arm: the support hand cups the firing fist where the male human's does, moved by that body's pistol move (`PISTOL_MOVES`, the right-hand `Bodies` entry itself). Without it, the narrower female shoulders carried the support hand past the fist so the forearms crossed, and the female dwarf and half-orc frames left it beside the pistol. Robe banks hold a copy of the clip keyed only where the stock clip is, so the support arm keeps those keys; between them the support hand trails the fist by up to about 1 cm during the recoil.
+
+The banks also carry each female human, elf and droid frame's left-hand torch layer (`torchl`). The layer keys the arm against the torso, and the female idle turns the torso about 23 degrees to the right, so the torch crossed in front of the body and leaned away. Their copy turns the upper arm back by the difference from the male idle torso, so standing they hold the torch at his angle.
+
+When a right-hand `Bodies` entry changes, update `WEAPON_MOVES` and `PISTOL_MOVES` and regenerate the banks; `check` fails while they disagree. The steps, from `SWLOR_Haks/tools` with a full haks checkout:
 
 ```powershell
 python GenerateRifleHoldAnimations.py --game-data "<NWN>\data"                 # writes the banks as ASCII

@@ -37,6 +37,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var owner = player.Creature;
             var droid = await Spawn(ctx, owner);
 
+            var savedWarning = GetRestartWarning();
             var now = DateTime.UtcNow;
             ServerRestart.RecordReminder(now, now.AddMinutes(30));
             try
@@ -46,7 +47,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
             finally
             {
-                ClearRestartWarning();
+                SetRestartWarning(savedWarning);
             }
 
             ctx.Assert(!IsOnCooldown(owner), "Logging out after the restart warning does not put the droid controller on cooldown");
@@ -80,7 +81,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var owner = player.Creature;
             var droid = await Spawn(ctx, owner);
 
-            // A reminder hours before the restart is not the restart warning.
+            // Start from no warning (the real reminder may have armed one), then send a reminder hours before the restart, which is not the warning.
+            var savedWarning = GetRestartWarning();
+            SetRestartWarning(DateTime.MinValue);
             var now = DateTime.UtcNow;
             ServerRestart.RecordReminder(now, now.AddHours(5));
             try
@@ -90,7 +93,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
             finally
             {
-                ClearRestartWarning();
+                SetRestartWarning(savedWarning);
             }
 
             ctx.Assert(IsOnCooldown(owner), "Relogging away from a restart puts the droid controller on cooldown");
@@ -117,10 +120,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 .GetSetMethod(true)!
                 .Invoke(null, new object[] { restarting });
 
-        private static void ClearRestartWarning() =>
-            typeof(ServerRestart)
-                .GetField("_warnedRestartUtc", BindingFlags.Static | BindingFlags.NonPublic)!
-                .SetValue(null, DateTime.MinValue);
+        private static FieldInfo RestartWarningField =>
+            typeof(ServerRestart).GetField("_warnedRestartUtc", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        private static DateTime GetRestartWarning() => (DateTime)RestartWarningField.GetValue(null)!;
+
+        private static void SetRestartWarning(DateTime warnedRestartUtc) => RestartWarningField.SetValue(null, warnedRestartUtc);
 
         private static async Task<uint> Spawn(EngineTestContext ctx, uint owner)
         {

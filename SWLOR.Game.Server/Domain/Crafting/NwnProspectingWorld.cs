@@ -11,22 +11,37 @@ using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.VisualEffect;
-using static SWLOR.Game.Server.Composition.GameServices;
-using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Domain.Crafting
 {
     /// <summary>The game-engine side of a Prospecting session. The rules it carries out are in <see cref="ProspectingLifecycle"/>.</summary>
     public sealed class NwnProspectingWorld : IProspectingWorld
     {
-        /// <summary>The one world of the process. <see cref="SWLOR.Game.Server.Domain.Crafting.ProspectingService"/> owns it.</summary>
-        public static NwnProspectingWorld Instance => GameServices.Prospecting.World;
-
+        private readonly IActivityService _activity;
         private readonly IDBService _db;
+        private readonly IGuiService _gui;
+        private readonly ILootService _loot;
+        private readonly INamedAnimationService _namedAnimation;
+        private readonly ISkillService _skill;
+        private readonly ICraftService _craft;
 
-        public NwnProspectingWorld(IDBService db)
+        /// <summary>The world <see cref="SWLOR.Game.Server.Domain.Crafting.ProspectingService"/> builds with the services it takes.</summary>
+        public NwnProspectingWorld(
+            IActivityService activity,
+            IDBService db,
+            IGuiService gui,
+            ILootService loot,
+            INamedAnimationService namedAnimation,
+            ISkillService skill,
+            ICraftService craft)
         {
+            _activity = activity;
             _db = db;
+            _gui = gui;
+            _loot = loot;
+            _namedAnimation = namedAnimation;
+            _skill = skill;
+            _craft = craft;
         }
 
         /// <summary>The local variable a node keeps its content in between sessions.</summary>
@@ -47,7 +62,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         public bool NodeExists(uint node) => GetIsObjectValid(node);
 
         public double GemChance(string lootTable) =>
-            Loot.LootTableExists(lootTable) ? ProspectingGems.GemChance(Loot.GetLootTableByName(lootTable)) : 0;
+            _loot.LootTableExists(lootTable) ? ProspectingGems.GemChance(_loot.GetLootTableByName(lootTable)) : 0;
 
         public void DestroyNode(uint node)
         {
@@ -78,7 +93,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
         public HarvestPayout ReservePayout(uint player, string lootTable, HarvestDelivery delivery, int xp)
         {
-            var table = Loot.GetLootTableByName(lootTable);
+            var table = _loot.GetLootTableByName(lootTable);
             var units = new List<string>();
             for (var roll = 0; roll < delivery.Rolls; roll++)
                 units.Add(table.GetRandomItem().Resref);
@@ -96,8 +111,8 @@ namespace SWLOR.Game.Server.Domain.Crafting
                 return new HarvestPayout(delivery, units, 0, xp);
 
             // The units and the XP are one save: a stop after it gives both at login (the units by the journal, the XP as waiting craft XP).
-            var exported = Craft.SessionWorld.ExportedSequence(player);
-            var sequence = Craft.SessionWorld.AdvanceFileSequence(player);
+            var exported = _craft.SessionWorld.ExportedSequence(player);
+            var sequence = _craft.SessionWorld.AdvanceFileSequence(player);
             HarvestReturnJournal.Record(dbPlayer, exported, sequence, units);
             if (xp > 0)
             {
@@ -141,7 +156,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
             // Additional loot tables - these adhere to standard loot table rules, and are rolled once for each unit as they always were.
             for (var roll = 0; roll < payout.Delivery.Rolls; roll++)
-                Loot.SpawnLoot(node, player, "LOOT_TABLE_");
+                _loot.SpawnLoot(node, player, "LOOT_TABLE_");
 
             if (held)
                 SendMessageToPC(player, HarvestHeldMessage);
@@ -175,7 +190,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         /// Tries to put each unit in the inventory. The ones that arrive are journaled at a new craft file sequence and the rest wait on
         /// <see cref="Player.HarvestAwaitingRoom"/>, both in <paramref name="dbPlayer"/>, which the caller saves. Returns how many arrived.
         /// </summary>
-        private static int DeliverToRecord(uint player, Player dbPlayer, IReadOnlyCollection<string> units)
+        private int DeliverToRecord(uint player, Player dbPlayer, IReadOnlyCollection<string> units)
         {
             var placed = new List<string>();
             dbPlayer.HarvestAwaitingRoom ??= new Dictionary<string, int>();
@@ -189,8 +204,8 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
             if (placed.Count > 0)
             {
-                var exported = Craft.SessionWorld.ExportedSequence(player);
-                var sequence = Craft.SessionWorld.AdvanceFileSequence(player);
+                var exported = _craft.SessionWorld.ExportedSequence(player);
+                var sequence = _craft.SessionWorld.AdvanceFileSequence(player);
                 HarvestReturnJournal.Record(dbPlayer, exported, sequence, placed);
             }
 
@@ -238,7 +253,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             if (dbPlayer == null)
                 return;
 
-            var redo = HarvestReturnJournal.TakeAtLogin(dbPlayer, Craft.SessionWorld.LoadedSequence(player));
+            var redo = HarvestReturnJournal.TakeAtLogin(dbPlayer, _craft.SessionWorld.LoadedSequence(player));
             var returned = redo?.SelectMany(unit => Enumerable.Repeat(unit.Key, unit.Value)).ToList() ?? new List<string>();
             var waiting = HarvestReturnJournal.TakeAwaiting(dbPlayer);
             if (redo == null && waiting.Count == 0)
@@ -255,7 +270,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
                 SendMessageToPC(player, HarvestHeldMessage);
         }
 
-        public int GetGatheringRank(uint player) => Skill.GetCreatureSkillRank(player, SkillType.Gathering);
+        public int GetGatheringRank(uint player) => _skill.GetCreatureSkillRank(player, SkillType.Gathering);
 
         public void GiveGatheringXp(uint player, int xp)
         {
@@ -266,7 +281,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             var dbPlayer = _db.Get<Player>(GetObjectUUID(player));
             var waiting = dbPlayer?.PendingCraftXp?.GetValueOrDefault(SkillType.Gathering) ?? 0;
             if (waiting > 0)
-                Craft.SessionWorld.AwardPendingXp(player, dbPlayer, SkillType.Gathering, waiting);
+                _craft.SessionWorld.AwardPendingXp(player, dbPlayer, SkillType.Gathering, waiting);
         }
 
         /// <summary>Whether a harvest of this creature is kept on a player record: a player character, not a DM or a possessed creature.</summary>
@@ -279,21 +294,21 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
         public void BeginSession(uint player)
         {
-            Activity.SetBusy(player, ActivityStatusType.Prospecting);
+            _activity.SetBusy(player, ActivityStatusType.Prospecting);
         }
 
         public void EndSession(uint player)
         {
             // A replacement activity may already own the player's busy state.
-            if (GetIsObjectValid(player) && Activity.GetBusyType(player) == ActivityStatusType.Prospecting)
-                Activity.ClearBusy(player);
+            if (GetIsObjectValid(player) && _activity.GetBusyType(player) == ActivityStatusType.Prospecting)
+                _activity.ClearBusy(player);
         }
 
         public void PlayWork(uint player, string actionId, float seconds)
         {
             var clip = WorkAnimation.ForProspecting(actionId);
             if (clip != null)
-                NamedAnimation.Play(player, clip);
+                _namedAnimation.Play(player, clip);
             else
                 AssignCommand(player, () => ActionPlayAnimation(Animation.LoopingGetMid, 1.0f, seconds));
             if (GetIsPC(player))
@@ -303,17 +318,17 @@ namespace SWLOR.Game.Server.Domain.Crafting
         public bool OpenWindow(uint player, ProspectingSession session)
         {
             // The result screen of the last session may still be open.
-            if (Gui.IsWindowOpen(player, GuiWindowType.Prospecting))
-                Gui.ClosePlayerWindow(player, GuiWindowType.Prospecting);
+            if (_gui.IsWindowOpen(player, GuiWindowType.Prospecting))
+                _gui.ClosePlayerWindow(player, GuiWindowType.Prospecting);
 
-            Gui.TogglePlayerWindow(player, GuiWindowType.Prospecting, new ProspectingPayload(session));
-            return Gui.IsWindowOpen(player, GuiWindowType.Prospecting);
+            _gui.TogglePlayerWindow(player, GuiWindowType.Prospecting, new ProspectingPayload(session));
+            return _gui.IsWindowOpen(player, GuiWindowType.Prospecting);
         }
 
         public void CloseWindow(uint player)
         {
-            if (Gui.IsWindowOpen(player, GuiWindowType.Prospecting))
-                Gui.ClosePlayerWindow(player, GuiWindowType.Prospecting);
+            if (_gui.IsWindowOpen(player, GuiWindowType.Prospecting))
+                _gui.ClosePlayerWindow(player, GuiWindowType.Prospecting);
         }
 
         public ProspectingPlayerState GetPlayerState(uint player, uint harvester)
@@ -326,9 +341,9 @@ namespace SWLOR.Game.Server.Domain.Crafting
                 GetIsDead(player),
                 GetIsInCombat(player),
                 GetPosition(player),
-                Gui.IsWindowOpen(player, GuiWindowType.Prospecting),
+                _gui.IsWindowOpen(player, GuiWindowType.Prospecting),
                 GetIsObjectValid(harvester) && GetItemPossessor(harvester) == player,
-                Activity.GetBusyType(player) == ActivityStatusType.Prospecting);
+                _activity.GetBusyType(player) == ActivityStatusType.Prospecting);
         }
 
         public DateTime UtcNow => DateTime.UtcNow;

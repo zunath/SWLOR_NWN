@@ -511,8 +511,6 @@ SWLOR.Game.Server/Domain/Crafting/GatheringLevels.cs | 4
 SWLOR.Game.Server/Domain/Crafting/Minigame/Circuit/CircuitPerkLines.cs | 2
 SWLOR.Game.Server/Domain/Crafting/Minigame/Forge/ForgePerkLines.cs | 2
 SWLOR.Game.Server/Domain/Crafting/Minigame/Gathering/GatheringPerkLines.cs | 2
-SWLOR.Game.Server/Domain/Crafting/NwnProspectingWorld.cs | 25
-SWLOR.Game.Server/Domain/Crafting/NwnScavengeWorld.cs | 16
 SWLOR.Game.Server/Domain/Crafting/RecipePerkRequirement.cs | 2
 SWLOR.Game.Server/Domain/Crafting/RecipeUnlockRequirement.cs | 2
 SWLOR.Game.Server/Domain/Crafting/Research/ResearchXpRules.cs | 2
@@ -538,7 +536,6 @@ SWLOR.Game.Server/Domain/Space/SpaceObjectBuilder.cs | 3
 SWLOR.Game.Server/Domain/UI/GuiViewModelBase.cs | 4
 SWLOR.Game.Server/Domain/UI/GuiWindowBuilder.cs | 7
 SWLOR.Game.Server/Domain/World/FishingFightLifecycle.cs | 2
-SWLOR.Game.Server/Domain/World/NwnFishingFightWorld.cs | 15
 SWLOR.Game.Server/Domain/World/StructureChangedAction.cs | 18
 SWLOR.Game.Server/Feature/AIDefinition/DefaultAIProfileDefinition.cs | 3
 SWLOR.Game.Server/Feature/AbilityDefinition/AbilityAreaEffects.cs | 8
@@ -752,7 +749,7 @@ SWLOR.Game.Server/Feature/ChatCommandDefinition/SpaceChatCommand.cs | 4
 SWLOR.Game.Server/Feature/ChatCommandDefinition/SystemChatCommand.cs | 10
 SWLOR.Game.Server/Feature/ChatCommandDefinition/TestBlueprintChatCommand.cs | 7
 SWLOR.Game.Server/Feature/CivilianPatrol.cs | 6
-SWLOR.Game.Server/Feature/CraftingInterruptions.cs | 6
+SWLOR.Game.Server/Feature/CraftingInterruptions.cs | 8
 SWLOR.Game.Server/Feature/CreatureDeathAnimation.cs | 3
 SWLOR.Game.Server/Feature/DMAuthorization.cs | 2
 SWLOR.Game.Server/Feature/DMToolbarWindow.cs | 18
@@ -960,7 +957,7 @@ SWLOR.Game.Server/Feature/RecipeDefinition/EspionageRecipeDefinition/TrapKitReci
 SWLOR.Game.Server/Feature/RecipeDefinition/EspionageRecipeDefinition/VenomCoatingRecipes.cs | 6
 SWLOR.Game.Server/Feature/ResearchInterruptions.cs | 4
 SWLOR.Game.Server/Feature/RoleplayXP.cs | 11
-SWLOR.Game.Server/Feature/ScavengePoint.cs | 14
+SWLOR.Game.Server/Feature/ScavengePoint.cs | 15
 SWLOR.Game.Server/Feature/ServerTasks.cs | 13
 SWLOR.Game.Server/Feature/ShipModuleDefinition/AssaultConcussionMissileModuleDefinition.cs | 14
 SWLOR.Game.Server/Feature/ShipModuleDefinition/BeamCannonModuleDefinition.cs | 12

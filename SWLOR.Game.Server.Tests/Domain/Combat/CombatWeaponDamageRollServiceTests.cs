@@ -34,8 +34,8 @@ public class CombatWeaponDamageRollServiceTests
         (typeof(ICombatWeaponDamageTargetService), typeof(CombatWeaponDamageTargetService), [
             typeof(ICombatAutoAttackEffectsService), typeof(IStatService), typeof(IStatusEffectCombatEventService),
             typeof(ICombatDamageReflectionService), typeof(ICombatDamageRollService), typeof(ICombatCreatureWeaponDamageService),
-            typeof(ICombatAttackWeaponService)]),
-        (typeof(ICombatForceConversionStanceService), typeof(CombatForceConversionStanceService), [typeof(IStatService)])
+            typeof(ICombatAttackWeaponService), typeof(ICombatQueuedWeaponAbilityService)]),
+        (typeof(ICombatForceConversionStanceService), typeof(CombatForceConversionStanceService), [typeof(IStatService), typeof(ICombatQueuedWeaponAbilityService)])
     ];
 
     private static IEnumerable<TestCaseData> EachPart() =>
@@ -196,7 +196,7 @@ public class CombatWeaponDamageRollServiceTests
         var tree = Parse("CombatWeaponDamageTargetService.cs");
         var process = tree.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.ValueText == "ProcessDamage");
         process.DescendantNodes().OfType<InvocationExpressionSyntax>().Select(call => call.Expression.ToString()).Should().ContainInOrder(
-            "UsePerkFeat.HasQueuedWeaponAbility",
+            "_queuedWeaponAbility.HasQueuedWeaponAbility",
             "_autoAttackEffects.ConsumeSuppressedAutoAttackDamageBonuses",
             "CalculateTargetSpecificDamage",
             "_attackWeapon.GetRoll",

@@ -67,11 +67,12 @@ public class ForceConversionStanceTests
                     public void ReduceFP(uint creature, int amount) { FP -= amount; Charges++; }
                 }
                 private static readonly StatDouble _stat = new();
-                private static class UsePerkFeat
+                private sealed class QueuedWeaponAbilityDouble
                 {
-                    public static bool Queued;
-                    public static bool HasQueuedWeaponAbility(uint creature, SkillType skill, int attack) => Queued;
+                    public bool Queued;
+                    public bool HasQueuedWeaponAbility(uint creature, SkillType skill, int attack) => Queued;
                 }
+                private static readonly QueuedWeaponAbilityDouble _queuedWeaponAbility = new();
                 private static readonly Dictionary<(uint, string), int> Ints = new();
                 private static readonly Dictionary<(uint, string), uint> Objects = new();
                 private static int GetLocalInt(uint actor, string key) => Ints.GetValueOrDefault((actor, key));
@@ -95,7 +96,7 @@ public class ForceConversionStanceTests
                     _stat.FP = fp;
                     _stat.FPCost = fpCost;
                     _stat.Charges = 0;
-                    UsePerkFeat.Queued = queued;
+                    _queuedWeaponAbility.Queued = queued;
                     var defender = new CNWSObject
                     {
                         m_nObjectType = (int)(creature ? ObjectType.Creature : ObjectType.Placeable)
@@ -126,7 +127,7 @@ public class ForceConversionStanceTests
                     {
                         m_nObjectType = (int)(creature ? ObjectType.Creature : ObjectType.Placeable)
                     };
-                    UsePerkFeat.Queued = queued;
+                    _queuedWeaponAbility.Queued = queued;
                     PrepareForceConversionStanceAttack(attacker, defender, SkillType.Lightsaber);
                     SettleForceConversionStanceAttack(attacker, defender, true);
                     var result = ApplyForceConversionStance(attacker, defender,

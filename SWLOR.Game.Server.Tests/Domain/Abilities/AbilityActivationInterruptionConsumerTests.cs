@@ -36,7 +36,7 @@ public class AbilityActivationInterruptionConsumerTests
     private sealed class CompanionSeam : CompanionControlService
     {
         public CompanionSeam(IEnumerable<IAbilityActivationInterruption> interruptions)
-            : base(null!, null!, null!, null!, null!, null!, null!, null!, null!, interruptions)
+            : base(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, interruptions)
         {
         }
 

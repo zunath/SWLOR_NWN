@@ -112,7 +112,7 @@ mod_enter (59)
               Validates the hands at login; the equipment has not changed.
   LoginOnly   SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.OnEnter
               Recreates the spare pistol at login; the spare stays equipped and the pairs are carried.
-  Restore     SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariables -> ClearTemporaryQueuedVariablesFor
+  Restore     SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariables -> ClearTemporaryQueuedVariablesFor
               A queued weapon ability's managed half (with the ability's callbacks) goes with the old build, so its engine half is cleared as a login clears it.
   LoginOnly   SWLOR.Game.Server.Feature.StatusEffectDefinition.RestStatusEffect.RemoveRestOnLogin
               Ends rest at login; the carried rest status stays.

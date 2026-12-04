@@ -240,7 +240,7 @@ public class AbilityFacadeAllocationTests
             Allocated(() => sink += AbilityImpactState.TryGetQueuedWeaponAttack(creature, out _) ? 1 : 0).Should().Be(0);
             Allocated(() => sink += AbilityImpactState.GetActiveWeaponTraits(creature) == null ? 1 : 0).Should().Be(0);
             Allocated(() => sink += AbilityImpactState.GetQueuedWeaponTraitAccuracy(creature)).Should().Be(0);
-            Allocated(() => UsePerkFeat.BeginWeaponAttackRoll(creature)).Should().Be(0);
+            Allocated(() => CombatQueuedWeaponAbility.BeginWeaponAttackRoll(creature)).Should().Be(0);
         }
 
         AbilityImpactState.RemoveActiveAbilityActivation(Tracked);

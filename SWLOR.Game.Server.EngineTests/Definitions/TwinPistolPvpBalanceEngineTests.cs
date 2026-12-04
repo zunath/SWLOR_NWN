@@ -459,7 +459,7 @@ public static class TwinPistolPvpBalanceEngineTests
                 "The landed companion reserves Headshot and suppresses ordinary damage");
         });
         await WaitFrames(ctx, () => AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor) is { AttributedDamage: > 0 } summary &&
-            summary.Ability == ability && !Activity.IsBusy(actor) && !UsePerkFeat.HasQueuedWeaponAbility(actor),
+            summary.Ability == ability && !Activity.IsBusy(actor) && !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor),
             "the actual activated or queued impact to complete", 4f);
         var impact = AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor);
         ctx.Assert(health > impact.AttributedDamage, "The native player target survives its complete activated payload");
@@ -598,7 +598,7 @@ public static class TwinPistolPvpBalanceEngineTests
             AssignCommand(actor, () => ClearAllActions());
             TwinPistolAbility.Cancel(actor);
             AbilityInterruption.InterruptAbilityActivation(actor);
-            UsePerkFeat.ClearQueuedAbility(actor);
+            CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
             CombatOffHandCycle.Cancel(actor);
             GameServices.CombatAttackWeapon.Clear(actor);
             PairedRangedTraits.ClearActor(actor);

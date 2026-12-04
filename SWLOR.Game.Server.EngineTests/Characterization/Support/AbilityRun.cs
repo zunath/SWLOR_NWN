@@ -129,7 +129,7 @@ public static class AbilityRun
             }
 
             var summary = AbilityImpactState.GetLastCompletedAbilityImpactSummary(caster);
-            var queued = ability.ActivationType == AbilityActivationType.Weapon && UsePerkFeat.IsWeaponAbilityQueued(caster, behaviorCase.Feat);
+            var queued = ability.ActivationType == AbilityActivationType.Weapon && CombatQueuedWeaponAbility.IsWeaponAbilityQueued(caster, behaviorCase.Feat);
             var row = new List<object>
             {
                 behaviorCase.Feat.ToString(),
@@ -154,7 +154,7 @@ public static class AbilityRun
             };
 
             if (queued)
-                UsePerkFeat.ClearQueuedAbility(caster);
+                CombatQueuedWeaponAbility.ClearQueuedAbility(caster);
             return row.ToArray();
         }
         finally

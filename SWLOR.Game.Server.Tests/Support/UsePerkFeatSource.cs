@@ -153,6 +153,17 @@ public static class UsePerkFeatSource
         Add("Domain/Creatures/AIAttackResumeService.cs", "ResumeAttack");
         Add("Domain/Abilities/AbilityInterruptionService.cs", "InterruptActivationOnDamage", "InterruptAbilityActivation");
 
+        // P5-16u3: the queued weapon ability and its dequeue.
+        Add("Domain/Combat/CombatQueuedWeaponAbilityService.cs",
+            "ActiveAbilityIdName", "ActiveAbilityFeatIdName", "ActiveAbilityEffectivePerkLevelName",
+            "ActiveAbilityWeaponIneffectiveFeedbackSuppressedName", "ActiveAbilityWeaponIneffectiveFeedbackWasHiddenName",
+            "IsWeaponAbilityQueued", "HasQueuedWeaponAbility", "TryGetQueuedWeaponAbility", "ReserveQueuedWeaponAbilityAttack",
+            "GetAttackProjectile", "BeginWeaponAttackRoll", "IsQueuedWeaponAbilityStillAvailable", "ForgetDestroyedQueuedWeaponAbility",
+            "ClearTemporaryQueuedVariables", "ClearTemporaryQueuedVariablesFor", "ClearTemporaryQueuedVariablesOnRest",
+            "ClearTemporaryQueuedVariablesOnEquip", "ClearQueuedAbility", "SuppressQueuedAbilityFeedback", "RestoreQueuedAbilityFeedback",
+            "RestoreQueuedAbilityFeedbackIfNoQueuedAbility");
+        Add("Domain/Combat/CombatWeaponAbilityDequeueService.cs", "DequeueWeaponAbility");
+
         return names.ToDictionary(
             name => name,
             name => (IReadOnlyList<string>)[Home, ..parts.GetValueOrDefault(name, [])],

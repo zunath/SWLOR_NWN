@@ -139,7 +139,7 @@ public class AuthoredCombatAnimationTests
         stop.Should().BeLessThan(death.IndexOf("EffectResurrection()", StringComparison.Ordinal),
             "subdual revives the same object immediately, so its old custom mappings must already be gone");
         var npc = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "CreatureDeathAnimation.cs"));
-        npc.Should().Contain("NamedAnimation.ClearOnDeath(creature);").And.Contain("UsePerkFeat.ClearQueuedAbility(creature);");
+        npc.Should().Contain("NamedAnimation.ClearOnDeath(creature);").And.Contain("CombatQueuedWeaponAbility.ClearQueuedAbility(creature);");
         var clearQueue = death.IndexOf("ClearQueuedAbility(player);", StringComparison.Ordinal);
         clearQueue.Should().BeGreaterThan(stop).And.BeLessThan(death.IndexOf("EffectResurrection()", StringComparison.Ordinal));
     }

@@ -32,7 +32,7 @@ public class DeathPartsStructureTests
             typeof(IDBService), typeof(INamedAnimationService), typeof(IMessagingService), typeof(IPlayerNameService),
             typeof(IStatusEffectService), typeof(IStatusEffectApplicationService), typeof(ICombatRecorderService),
             typeof(ICombatRecordDamageService), typeof(IEnumerable<ICreatureRevivedListener>), typeof(ICombatDamageTakenService),
-            typeof(IDeathRespawnService));
+            typeof(IDeathRespawnService), typeof(IEnumerable<IQueuedWeaponAbilityClearing>));
         Services(typeof(DeathRespawnService)).Select(parameter => parameter.ParameterType).Should().Equal(
             typeof(IDBService), typeof(IAreaLookup), typeof(ICityUpgradeLookup), typeof(IPlayerNameService));
     }

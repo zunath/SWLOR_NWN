@@ -193,7 +193,7 @@ public static class TwinPistolHostileDelayEngineTests
             }
             else if (winner == FeatType.Headshot1)
             {
-                await WaitFrames(ctx, () => UsePerkFeat.IsWeaponAbilityQueued(actor, winner), "the held Headshot to queue after the shared delay");
+                await WaitFrames(ctx, () => CombatQueuedWeaponAbility.IsWeaponAbilityQueued(actor, winner), "the held Headshot to queue after the shared delay");
                 ctx.Assert(AbilityImpactState.TryGetQueuedWeaponTraits(actor, out queuedTraits), "the queued Headshot captures its traits");
                 ctx.Assert(queuedTraits.ContinuesChain, "Headshot is paid within six seconds of Paired Volley, so it continues the chain");
                 ctx.AssertEqual(afterFirst - Cost(winner), Stat.GetCurrentStamina(actor), "Replay pays the queued requirement exactly once");
@@ -207,7 +207,7 @@ public static class TwinPistolHostileDelayEngineTests
             await WaitFrames(ctx, () =>
                 {
                     var landed = AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor) is { AttributedDamage: > 0 } summary &&
-                        summary.Ability == winningAbility && !UsePerkFeat.HasQueuedWeaponAbility(actor);
+                        summary.Ability == winningAbility && !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor);
                     if (landed && impactAt == DateTime.MaxValue) impactAt = DateTime.UtcNow;
                     return landed;
                 }, "the winning replay to complete one actual impact", 8f);
@@ -237,7 +237,7 @@ public static class TwinPistolHostileDelayEngineTests
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
             TwinPistolAbility.Cancel(actor);
             AbilityInterruption.InterruptAbilityActivation(actor);
-            UsePerkFeat.ClearQueuedAbility(actor);
+            CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
             CombatOffHandCycle.Cancel(actor);
             PairedRangedTraits.ClearActor(actor);
             HostileAbilityDelay.EndForTesting(actor);
@@ -272,7 +272,7 @@ public static class TwinPistolHostileDelayEngineTests
     {
         ctx.Assert(HostileAbilityDelay.GetRemainingSeconds(actor) > 0, "The second press is inside the shared hostile delay");
         ctx.Assert(!TwinPistolAbility.HasActiveActivation(actor) && !Activity.IsBusy(actor), "Held input has not captured a Twin activation");
-        ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(actor), "Held input has not captured a queued weapon activation");
+        ctx.Assert(!CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "Held input has not captured a queued weapon activation");
         ctx.AssertEqual(stamina, Stat.GetCurrentStamina(actor), "Held input spends no early stamina");
         ctx.AssertEqual(1, CadenceCharges(actor), "Held input spends no early Cadence");
         ctx.Assert(AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor) == null, "Held input resolves no early impact");

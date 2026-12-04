@@ -462,7 +462,7 @@ public static class WeaponRotationBalanceEngineTests
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
             CombatOffHandCycle.Cancel(actor);
             TwinPistolAbility.Cancel(actor);
-            UsePerkFeat.ClearQueuedAbility(actor);
+            CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
             SetLocalInt(actor, CreatureStatService.SuppressNaturalRegenVariable, 1);
             if (GetIsObjectValid(target))
             {

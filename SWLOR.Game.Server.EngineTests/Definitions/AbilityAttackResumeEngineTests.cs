@@ -65,7 +65,7 @@ public static class AbilityAttackResumeEngineTests
             await ctx.WaitUntilAsync(() => GetAttackTarget(creature) == enemy && GameServices.CombatActivity.HasRecentAttackActivity(creature, 1f),
                 15f, "autoattacks to resume on the original enemy");
             if (ability.ActivationType == AbilityActivationType.Weapon)
-                ctx.Assert(!UsePerkFeat.IsWeaponAbilityQueued(creature, feat), "the resumed swing consumed the queued ability");
+                ctx.Assert(!CombatQueuedWeaponAbility.IsWeaponAbilityQueued(creature, feat), "the resumed swing consumed the queued ability");
         }
         finally
         {

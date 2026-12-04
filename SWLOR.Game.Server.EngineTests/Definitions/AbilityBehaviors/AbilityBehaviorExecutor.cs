@@ -527,7 +527,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions.AbilityBehaviors
                     // Weapon abilities queue for the next landed hit; costs and recast apply
                     // at queue time.
                     ctx.Assert(
-                        UsePerkFeat.IsWeaponAbilityQueued(caster, behaviorCase.Feat),
+                        CombatQueuedWeaponAbility.IsWeaponAbilityQueued(caster, behaviorCase.Feat),
                         "weapon ability was not queued after activation");
 
                     AssertCosts(ctx, behaviorCase, ability, caster, fpBefore, stmBefore);
@@ -569,7 +569,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions.AbilityBehaviors
                         {
                             AssignCommand(caster, () => ActionAttack(hitTarget));
                             await ctx.WaitUntilAsync(
-                                () => !UsePerkFeat.IsWeaponAbilityQueued(caster, behaviorCase.Feat),
+                                () => !CombatQueuedWeaponAbility.IsWeaponAbilityQueued(caster, behaviorCase.Feat),
                                 EffectWaitSeconds,
                                 "the queued weapon ability to be consumed by a landed hit");
                         }

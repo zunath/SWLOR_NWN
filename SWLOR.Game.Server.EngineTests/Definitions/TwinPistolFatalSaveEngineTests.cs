@@ -156,7 +156,7 @@ public static class TwinPistolFatalSaveEngineTests
                 AssignCommand(actor, () => ClearAllActions());
                 TwinPistolAbility.Cancel(actor);
                 AbilityInterruption.InterruptAbilityActivation(actor);
-                UsePerkFeat.ClearQueuedAbility(actor);
+                CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
                 CombatOffHandCycle.Cancel(actor);
                 PairedRangedTraits.ClearActor(actor);
                 TemporaryStatModifier.Clear(actor);

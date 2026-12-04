@@ -12,14 +12,6 @@ namespace SWLOR.Game.Server.Domain.Combat
     {
         public const int NaturalSingleWeaponPercent = 20;
 
-        // Spears are two-handed despite their legacy equipment classification.
-        // Power Gloves always strike as a pair, like two katars.
-        public static bool IsSingleWeaponType(BaseItem type) =>
-            Item.OneHandedMeleeItemTypes.Contains(type) && !Item.SpearBaseItemTypes.Contains(type) &&
-            !Item.PowerGloveBaseItemTypes.Contains(type) ||
-            Item.PistolBaseItemTypes.Contains(type) ||
-            Item.ThrowingWeaponBaseItemTypes.Contains(type);
-
         public static bool ReceivesNaturalSingleWeaponBonus(uint creature) =>
             GetIsPC(creature) && !GetIsDM(creature) ||
             CompanionQuery.IsDroid(creature) && GetIsPC(GetMaster(creature)) && !GetIsDM(GetMaster(creature));

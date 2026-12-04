@@ -89,7 +89,7 @@ public static class SingleWeaponEngineTests
                     $"{resref} ability damage retains its base weapon rating at Doublehand rank {rank}");
             }
             var preview = Content.Create<ExamineItemPayload, uint>(weapon);
-            ctx.Assert(!WeaponDamage.IsSingleWeaponType(preview.ItemType), $"{resref} does not display a Single Weapon examine bonus");
+            ctx.Assert(!EquipmentPredicates.IsSingleWeaponType(preview.ItemType), $"{resref} does not display a Single Weapon examine bonus");
             DestroyObject(weapon);
             await ctx.WaitFrameAsync();
         }

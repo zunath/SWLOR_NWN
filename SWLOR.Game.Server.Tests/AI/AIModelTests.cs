@@ -627,33 +627,20 @@ public class AIModelTests
     [Test]
     public void AbilityResume_ClearsNpcCombatStateBeforeReattacking()
     {
-        var source = ReadSource("SWLOR.Game.Server", "Feature", "UsePerkFeat.cs").Replace("\r\n", "\n");
-        var resumeBody = source.Substring(
-            source.IndexOf("private static void ResumeAttack(", StringComparison.Ordinal),
-            source.IndexOf("private static void ResumeAttackAfterDelay", StringComparison.Ordinal) -
-            source.IndexOf("private static void ResumeAttack(", StringComparison.Ordinal));
-        var animationBody = source.Substring(
-            source.IndexOf("ProcessAnimationAndVisualEffects", StringComparison.Ordinal),
-            source.IndexOf("void CheckForActivationInterruption", StringComparison.Ordinal) -
-            source.IndexOf("ProcessAnimationAndVisualEffects", StringComparison.Ordinal));
-        var completeBody = source.Substring(
-            source.IndexOf("void CompleteActivation", StringComparison.Ordinal),
-            source.IndexOf("// Begin the main process", StringComparison.Ordinal) -
-            source.IndexOf("void CompleteActivation", StringComparison.Ordinal));
-        var delayedResumeBody = source.Substring(
-            source.IndexOf("private static void ResumeAttackAfterDelay", StringComparison.Ordinal),
-            source.IndexOf("/// <summary>\n        /// Breaks stealth", StringComparison.Ordinal) -
-            source.IndexOf("private static void ResumeAttackAfterDelay", StringComparison.Ordinal));
+        var resumeBody = UsePerkFeatSource.Member("ResumeAttack").Replace("\r\n", "\n");
+        var animationBody = UsePerkFeatSource.Member("ProcessAnimationAndVisualEffects").Replace("\r\n", "\n");
+        var completeBody = UsePerkFeatSource.Member("CompleteActivation").Replace("\r\n", "\n");
+        var delayedResumeBody = UsePerkFeatSource.Member("ResumeAttackAfterDelay").Replace("\r\n", "\n");
 
-        resumeBody.Should().Contain("EnmityAttack.IssueAttackCommand(activator, target, clearActions);");
-        resumeBody.Should().Contain("target = EnmityAttack.GetHighestEnmityAttackTarget(activator);");
+        resumeBody.Should().Contain("IssueAttackCommand(activator, target, clearActions);");
+        resumeBody.Should().Contain("target = GetHighestEnmityAttackTarget(activator);");
         var invisibilityGuardIndex = resumeBody.IndexOf(
-            "if (Stealth.IsInvisible(activator) || GetActionMode(activator, ActionMode.Stealth))",
+            "if (IsInvisible(activator) || GetActionMode(activator, ActionMode.Stealth))",
             StringComparison.Ordinal);
         invisibilityGuardIndex.Should().BeGreaterThan(-1,
             "resuming an attack would end invisibility or stealth the ability just granted");
         invisibilityGuardIndex.Should().BeLessThan(
-            resumeBody.IndexOf("EnmityAttack.IssueAttackCommand(activator, target, clearActions);", StringComparison.Ordinal));
+            resumeBody.IndexOf("IssueAttackCommand(activator, target, clearActions);", StringComparison.Ordinal));
         invisibilityGuardIndex.Should().BeLessThan(
             resumeBody.IndexOf("ActionAttack(target);", StringComparison.Ordinal));
         delayedResumeBody.Should().Contain("GetIsPC(activator) || GetIsPC(GetMaster(activator))");
@@ -1099,10 +1086,9 @@ public class AIModelTests
     [Test]
     public void CompanionDefensiveEventsResumeAfterBusyAbilityActivations()
     {
-        var usePerkFeat = ReadSource("SWLOR.Game.Server", "Feature", "UsePerkFeat.cs");
         var registerThreat = ExtractMethodBody(CreaturesSource.Member("RegisterDefensiveThreat"), "public void RegisterDefensiveThreat");
         var processCombatRound = ExtractMethodBody(CreaturesSource.Member("ProcessCombatRound"), "public void ProcessCombatRound");
-        var resumeAttack = ExtractMethodBody(usePerkFeat, "private static void ResumeAttack");
+        var resumeAttack = UsePerkFeatSource.Member("ResumeAttack");
         var pendingReaction = registerThreat.IndexOf("state.DefensiveReactionPending = true;", StringComparison.Ordinal);
         var processRound = registerThreat.IndexOf("ProcessCombatRound(companion, true);", StringComparison.Ordinal);
         var explicitOrderGuard = processCombatRound.IndexOf("if (IsExplicitOrderInProgress(companion))", StringComparison.Ordinal);
@@ -1112,7 +1098,7 @@ public class AIModelTests
         processRound.Should().BeGreaterThan(pendingReaction);
         explicitOrderGuard.Should().BeGreaterThanOrEqualTo(0);
         consumePending.Should().BeGreaterThan(explicitOrderGuard);
-        resumeAttack.Should().Contain("CompanionControl.TryProcessPendingDefensiveReaction(activator)");
+        resumeAttack.Should().Contain("TryProcessPendingDefensiveReaction(activator)");
     }
 
     [Test]

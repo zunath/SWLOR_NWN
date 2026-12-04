@@ -5,24 +5,38 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.NWN.API.NWScript.Enum;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Crafting
 {
     /// <summary>The game-engine side of a visit to a scavenge site. The rules it carries out are in <see cref="ScavengeLifecycle"/>.</summary>
     public sealed class NwnScavengeWorld : IScavengeWorld
     {
-        /// <summary>The one world of the process. <see cref="SWLOR.Game.Server.Domain.Crafting.ScavengeService"/> owns it.</summary>
-        public static NwnScavengeWorld Instance => Scavenge.World;
-
+        private readonly ICacheService _cache;
         private readonly IDBService _db;
+        private readonly IGuiService _gui;
+        private readonly ILootService _loot;
+        private readonly ISkillXPService _skillXP;
+        private readonly ICraftService _craft;
 
-        public NwnScavengeWorld(IDBService db)
+        /// <summary>The world <see cref="SWLOR.Game.Server.Domain.Crafting.ScavengeService"/> builds with the services it takes.</summary>
+        public NwnScavengeWorld(
+            ICacheService cache,
+            IDBService db,
+            IGuiService gui,
+            ILootService loot,
+            ISkillXPService skillXP,
+            ICraftService craft)
         {
+            _cache = cache;
             _db = db;
+            _gui = gui;
+            _loot = loot;
+            _skillXP = skillXP;
+            _craft = craft;
         }
 
         /// <summary>
@@ -60,7 +74,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
         public void GiveGatheringXp(uint player, int xp)
         {
-            SkillXP.GiveSkillXP(player, SkillType.Gathering, xp, false, false);
+            _skillXP.GiveSkillXP(player, SkillType.Gathering, xp, false, false);
         }
 
         public string CreateItem(uint site, string resref, int quantity, out int placed)
@@ -69,7 +83,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             var before = NwnQuickCraftWorld.CountComponent(site, resref);
             var item = CreateItemOnObject(resref, site, quantity);
             placed = Math.Clamp(NwnQuickCraftWorld.CountComponent(site, resref) - before, 0, quantity);
-            return GetIsObjectValid(item) ? GetName(item) : Cache.GetItemNameByResref(resref);
+            return GetIsObjectValid(item) ? GetName(item) : _cache.GetItemNameByResref(resref);
         }
 
         public void SavePendingFinds(uint player, IReadOnlyList<ScavengeFind> finds)
@@ -119,7 +133,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             var returned = dbPlayer.PendingScavengeReturnSequence;
             if (returned > 0 && dbPlayer.PendingScavengeFinds.Count > 0)
             {
-                var inFile = atLogin ? Craft.SessionWorld.LoadedSequence(player) : Craft.SessionWorld.ExportedSequence(player);
+                var inFile = atLogin ? _craft.SessionWorld.LoadedSequence(player) : _craft.SessionWorld.ExportedSequence(player);
                 if (inFile >= returned)
                 {
                     // A file already holds the delivered finds: only the stamp and the delivered portion go. Waiting finds are not covered.
@@ -150,11 +164,11 @@ namespace SWLOR.Game.Server.Domain.Crafting
             var exportable = GetIsPC(player) && !GetIsDM(player) && !GetIsDMPossessed(player);
             if (split.Delivered.Count > 0 && exportable)
             {
-                var sequence = Craft.SessionWorld.AdvanceFileSequence(player);
+                var sequence = _craft.SessionWorld.AdvanceFileSequence(player);
                 dbPlayer.PendingScavengeFinds = split.Delivered.ToDictionary(find => find.Key, find => find.Value);
                 dbPlayer.PendingScavengeReturnSequence = sequence;
                 _db.Set(dbPlayer);
-                Craft.SessionWorld.FlushCharacter(player);
+                _craft.SessionWorld.FlushCharacter(player);
             }
 
             ClearDeliveredFinds(dbPlayer);
@@ -223,7 +237,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
         public void SpawnBonusLoot(uint site, uint player)
         {
-            Loot.SpawnLoot(site, player, "LOOT_TABLE_");
+            _loot.SpawnLoot(site, player, "LOOT_TABLE_");
         }
 
         public void MarkSearched(uint site)
@@ -338,17 +352,17 @@ namespace SWLOR.Game.Server.Domain.Crafting
         public bool OpenWindow(uint player, ScavengeSession session)
         {
             // The result screen of the last visit may still be open.
-            if (Gui.IsWindowOpen(player, GuiWindowType.Search))
-                Gui.ClosePlayerWindow(player, GuiWindowType.Search);
+            if (_gui.IsWindowOpen(player, GuiWindowType.Search))
+                _gui.ClosePlayerWindow(player, GuiWindowType.Search);
 
-            Gui.TogglePlayerWindow(player, GuiWindowType.Search, new SearchPayload(session));
-            return Gui.IsWindowOpen(player, GuiWindowType.Search);
+            _gui.TogglePlayerWindow(player, GuiWindowType.Search, new SearchPayload(session));
+            return _gui.IsWindowOpen(player, GuiWindowType.Search);
         }
 
         public void CloseWindow(uint player)
         {
-            if (Gui.IsWindowOpen(player, GuiWindowType.Search))
-                Gui.ClosePlayerWindow(player, GuiWindowType.Search);
+            if (_gui.IsWindowOpen(player, GuiWindowType.Search))
+                _gui.ClosePlayerWindow(player, GuiWindowType.Search);
         }
 
         public ScavengePlayerState GetPlayerState(uint player, uint site)
@@ -360,7 +374,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
                 true,
                 GetIsDead(player),
                 GetIsInCombat(player),
-                Gui.IsWindowOpen(player, GuiWindowType.Search),
+                _gui.IsWindowOpen(player, GuiWindowType.Search),
                 GetIsObjectValid(site) ? GetDistanceBetween(player, site) : 0f,
                 GetIsObjectValid(site));
         }

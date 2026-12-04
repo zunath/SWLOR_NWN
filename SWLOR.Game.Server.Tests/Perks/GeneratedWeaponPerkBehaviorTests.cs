@@ -319,8 +319,7 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("QueuedWeaponAbilityActivationCriticalRatePercentAdjustment");
         combatSource.Should().Contain("criticalRate += _temporaryStatModifier.Consume(");
 
-        var usePerkFeatSource = File.ReadAllText(Path.Combine(
-            root.FullName, "SWLOR.Game.Server", "Feature", "UsePerkFeat.cs"));
+        var usePerkFeatSource = UsePerkFeatSource.Read();
         usePerkFeatSource.Should().Contain("ability.ActivationAction.Invoke(");
         usePerkFeatSource.Should().Contain("ClearQueuedWeaponAbilityActivationBonuses");
     }
@@ -474,20 +473,22 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().Contain("CalculateIdleSkillAbilityBonuses(activator, skillType)");
         combatSource.Should().Contain("AbilityActivationIdleHitChancePercentAdjustment");
         combatSource.Should().Contain("ClearAbilityActivationIdleBonuses(activator);");
-        var usePerkFeatSource = File.ReadAllText(Path.Combine(
-            root.FullName, "SWLOR.Game.Server", "Feature", "UsePerkFeat.cs"));
+        var usePerkFeatSource = UsePerkFeatSource.Read();
         usePerkFeatSource.Should().Contain("ClearAbilityActivationIdleSnapshots(activator);");
-        usePerkFeatSource.Should().Contain("GameServices.CombatActivity.ClearAbilityActivationIdleBonuses(activator);");
-        usePerkFeatSource.Should().Contain("GameServices.CombatQueuedAbilityBonus.ClearWeaponAbilityActivationIdleBonuses(activator);");
-        usePerkFeatSource.Should().Contain("GameServices.CombatQueuedAbilityBonus.ClearQueuedWeaponAbilityAttemptBonuses(player);");
+        usePerkFeatSource.Should().Contain("ClearAbilityActivationIdleBonuses(activator);");
+        usePerkFeatSource.Should().Contain("ClearWeaponAbilityActivationIdleBonuses(activator);");
+        usePerkFeatSource.Should().Contain("ClearQueuedWeaponAbilityAttemptBonuses(player);");
         var rejectedQueueIndex = usePerkFeatSource.IndexOf("if (!executeQueue)", StringComparison.Ordinal);
         rejectedQueueIndex.Should().BeGreaterThanOrEqualTo(0);
-        var rejectedQueueBody = usePerkFeatSource.Substring(rejectedQueueIndex, 400);
-        rejectedQueueBody.Should().Contain("GameServices.CombatQueuedAbilityBonus.ClearQueuedWeaponAbilityActivationBonuses(activator);");
-        rejectedQueueBody.Should().Contain("GameServices.CombatQueuedAbilityBonus.ClearQueuedWeaponAbilityAttemptBonuses(activator);");
+        // The block ends at its return, wherever the split puts the code.
+        var rejectedQueueBody = usePerkFeatSource.Substring(
+            rejectedQueueIndex,
+            usePerkFeatSource.IndexOf("return true;", rejectedQueueIndex, StringComparison.Ordinal) - rejectedQueueIndex);
+        rejectedQueueBody.Should().Contain("ClearQueuedWeaponAbilityActivationBonuses(activator);");
+        rejectedQueueBody.Should().Contain("ClearQueuedWeaponAbilityAttemptBonuses(activator);");
         rejectedQueueBody.Should().Contain("ClearAbilityActivationIdleSnapshots(activator);");
         var queuedUseIndex = usePerkFeatSource.IndexOf(
-            "GameServices.CombatAbilityActivation.TrackQueuedWeaponAbilityUse(activator, ability);",
+            "TrackQueuedWeaponAbilityUse(activator, ability);",
             StringComparison.Ordinal);
         var queueIndex = usePerkFeatSource.IndexOf(
             "QueueWeaponAbility(activator, target, ability, feat);",
@@ -587,9 +588,10 @@ public class GeneratedWeaponPerkBehaviorTests
     public void AttackAttemptNotifications_CoverNativeMissesAndCompletedHostileAbilities()
     {
         var root = FindRepositoryRoot();
-        var nativeSource = NativeCombatSource.AttackRoll();
+        // The attack roll names the queued weapon ability through a receiver the split changes, so it is read receiver-free.
+        var nativeSource = UsePerkFeatSource.Normalise(NativeCombatSource.AttackRoll());
         nativeSource.Should().Contain("NotifyAttackAttemptStatusEffects(");
-        nativeSource.Should().Contain("UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack)");
+        nativeSource.Should().Contain("HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack)");
         nativeSource.Should().Contain("GetAttackWeapon(attacker, pCombatRound.GetWeaponAttackType())");
         var placeableBranchIndex = nativeSource.IndexOf(
             "if (targetObject.m_nObjectType != (int)ObjectType.Creature)",
@@ -603,7 +605,7 @@ public class GeneratedWeaponPerkBehaviorTests
             placeableBranchIndex,
             StringComparison.Ordinal);
         var placeableBranch = nativeSource[placeableBranchIndex..placeableReturnIndex];
-        placeableBranch.Should().Contain("UsePerkFeat.ReserveQueuedWeaponAbilityAttack(",
+        placeableBranch.Should().Contain("ReserveQueuedWeaponAbilityAttack(",
             "queued placeable hits are finalized by AbilityImpactLifecycle.EndAbilityImpact and must not spend two charges");
         placeableNotificationIndex.Should().BeGreaterThan(placeableBranchIndex);
         placeableNotificationIndex.Should().BeLessThan(placeableReturnIndex,
@@ -1517,7 +1519,7 @@ public class GeneratedWeaponPerkBehaviorTests
         var root = FindRepositoryRoot();
         var combatSource = CombatSource.Read();
         var abilitySource = AbilitySource.Read();
-        var usePerkFeatSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "UsePerkFeat.cs"));
+        var usePerkFeatSource = UsePerkFeatSource.Read();
         var nativeAttackSource = NativeCombatSource.AttackRoll();
         var statusEffectSource = StatusEffectSource.Read();
         statusEffectSource += File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Character", "StatusEffectRules.cs"));
@@ -1592,7 +1594,7 @@ public class GeneratedWeaponPerkBehaviorTests
         combatSource.Should().NotContain("KatarIronGuardPulseDamageBonus");
         combatSource.Should().NotContain("StaffSentinelGuardCategoryId");
         combatSource.Should().Contain("StatType.AbilityUsedRangedDeflection");
-        usePerkFeatSource.Should().Contain("GameServices.CombatAbilityBonus.ApplyAbilityRecastDelayModifiers(");
+        usePerkFeatSource.Should().Contain("ApplyAbilityRecastDelayModifiers(");
         nativeAttackSource.Should().Contain("GetHitChanceAgainstSunderedTargetAdjustment(");
         nativeAttackSource.Should().Contain("GetCriticalRateAgainstSunderedTargetAdjustment(");
         statusEffectSource.Should().Contain("OutgoingControlDurationPercentAdjustment");
@@ -1731,7 +1733,7 @@ public class GeneratedWeaponPerkBehaviorTests
         feedbackIndex.Should().BeGreaterThan(staminaDrainedIndex);
         staminaDrainMethod.Should().NotContain("ColorToken.Combat($\"-{staminaDrain} STM\")");
         statusEffectSource.Should().Contain("NotifyStatusApplied(source, creature, statusEffect.Categories)");
-        usePerkFeatSource.Should().Contain("public static bool InterruptAbilityActivation(uint activator)");
+        usePerkFeatSource.Should().Contain("bool InterruptAbilityActivation(uint activator)");
         usePerkFeatSource.Should().Contain("activation.Ability.ChannelInterruptAction?.Invoke(activator)");
         combatSource.Should().Contain("StatusEffectCategory.Infection => StatusEffectKey.Infection");
         abilitySource.Should().Contain("beforeSuccessfulImpactRiders?.Invoke(target)");

@@ -704,9 +704,9 @@ public class CrossSkillPerkInteractionSafetyTests : SkillFacadeFixture
         completeDeferredCostContext.Should().Contain("state.DeferredImpactCount - 1");
         completeDeferredCostContext.Should().Contain("_abilityStaminaCosts.Remove((creature, ability))");
 
-        var usePerkFeat = Read(root, "SWLOR.Game.Server", "Feature", "UsePerkFeat.cs");
-        usePerkFeat.Should().Contain("GameServices.CombatAbilityActivation.ApplyAbilityActivatedEffects(activator, target, feat, ability, summary);");
-        usePerkFeat.Should().Contain("GameServices.CombatResources.CompleteAbilityStaminaCostContext(activator, ability);");
+        var usePerkFeat = UsePerkFeatSource.Read();
+        usePerkFeat.Should().Contain("ApplyAbilityActivatedEffects(activator, target, feat, ability, summary);");
+        usePerkFeat.Should().Contain("CompleteAbilityStaminaCostContext(activator, ability);");
         usePerkFeat.IndexOf("ApplyAbilityActivatedEffects(activator, target, feat, ability, summary)", StringComparison.Ordinal)
             .Should().BeLessThan(
                 usePerkFeat.IndexOf("CompleteAbilityStaminaCostContext(activator, ability)", StringComparison.Ordinal),

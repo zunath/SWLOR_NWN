@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Feature;
@@ -19,7 +20,9 @@ public class AbilityAttackResumeTests
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln")))
             directory = directory.Parent;
         directory.Should().NotBeNull();
-        var capture = ReadMethod(directory!, "GetResumeAttackTarget", "Feature", "UsePerkFeat.cs");
+        // The method is read receiver-free (UsePerkFeatSource drops the receivers the moves change), so the harness supplies each
+        // service call it makes as a bare function and declares the method static, which a move to a part drops.
+        var capture = "public static " + UsePerkFeatSource.WithoutModifiers(UsePerkFeatSource.Member("GetResumeAttackTarget"));
         var queuedAttackTarget = ReadMethod(directory!, "GetQueuedAttackTarget",
             "Domain", "Combat", "ActionInterruption.cs");
         var harness = $$"""
@@ -36,6 +39,9 @@ public class AbilityAttackResumeTests
                 public static bool GetIsObjectValid(uint creature) => creature != OBJECT_INVALID;
                 public static bool GetIsPC(uint creature) => Player;
                 public static bool GetIsEnemy(uint target, uint creature) => Enemy;
+                public static bool IsRegisteredCompanion(uint creature) => Companion;
+                public static uint PeekAuthorizedTarget(uint creature) => AuthorizedTarget;
+                public static uint GetHighestEnmityAttackTarget(uint creature) => ThreatTarget;
             }
             public static class NWNXLib { public static NativeObject g_pAppManager = new(); }
             public class NativeObject
@@ -50,15 +56,6 @@ public class AbilityAttackResumeTests
                 public static uint GetQueuedAttackTarget(NativeObject creature) => QueuedAttackTarget;
             }
             public class AbilityDetail { public bool IsHostileAbility { get; set; } }
-            public static class CompanionTargetAuthority
-            {
-                public static bool IsRegisteredCompanion(uint creature) => Companion;
-                public static uint PeekAuthorizedTarget(uint creature) => AuthorizedTarget;
-            }
-            public static class EnmityAttack
-            {
-                public static uint GetHighestEnmityAttackTarget(uint creature) => ThreatTarget;
-            }
             public static class ActionInterruption
             {
                 {{queuedAttackTarget}}

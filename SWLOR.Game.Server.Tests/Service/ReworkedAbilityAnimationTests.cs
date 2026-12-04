@@ -84,12 +84,8 @@ public class ReworkedAbilityAnimationTests
     [Test]
     public void ImmediateGesturePipelinesDoNotEnqueueAnimationActions()
     {
-        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln"))) directory = directory.Parent;
-        directory.Should().NotBeNull();
-        var root = directory!.FullName;
-        var activation = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server/Feature/UsePerkFeat.cs"));
-        activation.Should().MatchRegex(@"if \(ability\.UsesImmediateAuthoredAnimation\)\s*\{[^}]*NamedAnimation\.Play\(activator, authoredClip, duration,\s*equipmentRequirement: ability\.AnimationEquipmentRequirement,\s*fitToDuration: ability\.FitsAuthoredAnimationToCastWindow\);\s*\}\s*else\s*NamedAnimation\.Queue");
+        var activation = UsePerkFeatSource.Read();
+        activation.Should().MatchRegex(@"if \(ability\.UsesImmediateAuthoredAnimation\)\s*\{[^}]*Play\(activator, authoredClip, duration,\s*equipmentRequirement: ability\.AnimationEquipmentRequirement,\s*fitToDuration: ability\.FitsAuthoredAnimationToCastWindow\);\s*\}\s*else\s*Queue");
         var impact = AbilitySource.Read();
         var authoredBranch = impact[impact.IndexOf("if (authoredImpact != null)")..impact.IndexOf("if (trackedAbility?.ImmediateNativeImpactAnimationDuration")];
         authoredBranch.Should().Contain("_namedAnimation.Play(activator, authoredImpact, equipmentRequirement: trackedAbility.AnimationEquipmentRequirement)");

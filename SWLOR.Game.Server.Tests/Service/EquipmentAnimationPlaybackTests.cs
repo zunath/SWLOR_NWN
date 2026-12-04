@@ -120,13 +120,12 @@ public class EquipmentAnimationPlaybackTests
     [Test]
     public void GameplayExecutionPathsCannotBypassEquipmentAwareBindingOrPlaybackOwnership()
     {
-        var activation = Read("SWLOR.Game.Server/Feature/UsePerkFeat.cs");
-        var activationBody = activation.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Single(method => method.Identifier.Text == "PlayActivationAnimation");
+        var activationBody = UsePerkFeatSource.NodesOf<LocalFunctionStatementSyntax>().Single(method => method.Identifier.Text == "PlayActivationAnimation");
         AssertCreatureBinding(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "ActivationClip");
         AssertCreatureBinding(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "ActivationType");
-        AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Play", "ability.AnimationEquipmentRequirement");
-        AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "NamedAnimation.Queue", "ability.AnimationEquipmentRequirement");
-        var queued = activation.DescendantNodes().OfType<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "QueueWeaponAbility");
+        AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "Play", "ability.AnimationEquipmentRequirement");
+        AssertEquipmentPlayback(activationBody.DescendantNodes().OfType<InvocationExpressionSyntax>(), "Queue", "ability.AnimationEquipmentRequirement");
+        var queued = UsePerkFeatSource.NodesOf<MethodDeclarationSyntax>().Single(method => method.Identifier.Text == "QueueWeaponAbility");
         AssertCreatureBinding(queued.DescendantNodes().OfType<InvocationExpressionSyntax>(), "QueuedClip");
         var impact = AbilitySource.Nodes<MethodDeclarationSyntax>()
             .Single(method => method.Identifier.Text == "PlayCombatImpactAnimation");
@@ -155,16 +154,6 @@ public class EquipmentAnimationPlaybackTests
         foreach (var call in matches)
             call.ArgumentList.Arguments.Should().Contain(arg => arg.Expression.ToString() == requirement,
                 "restricted playback must retain ownership until completion or equipment change");
-    }
-
-    private static CompilationUnitSyntax Read(string path)
-    {
-        for (var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); directory != null; directory = directory.Parent)
-        {
-            var file = Path.Combine(directory.FullName, path);
-            if (File.Exists(file)) return CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetCompilationUnitRoot();
-        }
-        throw new FileNotFoundException(path);
     }
 
     private sealed class Runtime : INamedAnimationRuntime

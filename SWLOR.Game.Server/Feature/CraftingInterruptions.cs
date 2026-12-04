@@ -2,6 +2,7 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Crafting;
 using static SWLOR.Game.Server.Composition.GameServices;
+using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Feature
 {
@@ -27,7 +28,7 @@ namespace SWLOR.Game.Server.Feature
                 return;
 
             CraftSessions.RecoverAtLogin(player);
-            Prospecting.World.ReturnPendingHarvest(player);
+            GameServices.Prospecting.World.ReturnPendingHarvest(player);
             Scavenge.World.ReturnPendingFinds(player, atLogin: true);
         }
 

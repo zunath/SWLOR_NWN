@@ -18,7 +18,7 @@ public class SavedCharacterPlacementTests
 {
     private const BindingFlags Members = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
     private static readonly Assembly Game = typeof(SWLOR.Game.Server.Domain.Foundation.MigrationService).Assembly;
-    private static readonly Type Document = Game.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData")!;
+    private static readonly Type Document = Game.GetType("SWLOR.Game.Server.Domain.Foundation.StoredObjectData")!;
     private static readonly Type NodeType = Document.GetNestedType("Node", BindingFlags.NonPublic)!;
     private static readonly Type CharacterType = Game.GetType("SWLOR.Game.Server.Domain.Foundation.SavedCharacter")!;
     private FacadeContainer _container = null!;
@@ -36,7 +36,7 @@ public class SavedCharacterPlacementTests
             [(int)BaseItem.LargeBox] = (2, 2),
             [(int)BaseItem.Ring] = (1, 1),
         };
-        _container.Get<IMigrationService>().CharacterData.Load(sizes, new Dictionary<int, (int, int)>());
+        _container.Get<ISavedCharacterDataService>().Load(sizes, new Dictionary<int, (int, int)>());
     }
 
     [TearDown]
@@ -87,9 +87,9 @@ public class SavedCharacterPlacementTests
         Shortcut(Children(repaired, "QBList").Single()).Should().Be((2, 0, byte.MaxValue, byte.MaxValue));
     }
 
-    private static GffStruct Repair(byte[] file, out bool moved)
+    private GffStruct Repair(byte[] file, out bool moved)
     {
-        var character = Activator.CreateInstance(CharacterType, Members, null, new object?[] { file, null }, null)!;
+        var character = Activator.CreateInstance(CharacterType, Members, null, new object?[] { _container.Get<ISavedCharacterDataService>(), file, null }, null)!;
         moved = (bool)CharacterType.GetMethod("RepairPlacement", Members)!.Invoke(character, null)!;
         var saved = (byte[])CharacterType.GetMethod("Serialize", Members)!.Invoke(character, null)!;
         return GffReader.Read(saved).RootStruct;

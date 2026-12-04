@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 public sealed class BenchMigrationService : MigrationService
 {
     public BenchMigrationService(InMemoryDBService db)
-        : base(db)
+        : base(db, SavedCharacterTestData.Create())
     {
     }
 

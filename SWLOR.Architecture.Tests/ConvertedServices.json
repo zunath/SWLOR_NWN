@@ -146,6 +146,7 @@
     { "name": "ResourceRestoredEffects", "domain": "Combat" },
     { "name": "ReviveHistory", "domain": "Combat" },
     { "name": "RoleplayXPDetection", "domain": "Character" },
+    { "name": "SavedCharacterData", "domain": "Foundation" },
     { "name": "Scavenge", "domain": "Crafting", "extras": [ { "class": "ScavengeSessions" } ] },
     { "name": "ServerRestart", "domain": "Gameplay" },
     { "name": "ServerTask", "domain": "Gameplay" },

@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SWLOR.NWN.API.NWScript.Enum.Item;
+using SWLOR.Game.Server.Domain.Foundation;
+using static SWLOR.Game.Server.Domain.Foundation.StoredObjectData;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
-internal sealed partial class StoredObjectData
+internal static partial class StoredObjectMigrations
 {
     internal static bool MigrateEnzymeData(string original, out string migrated)
     {

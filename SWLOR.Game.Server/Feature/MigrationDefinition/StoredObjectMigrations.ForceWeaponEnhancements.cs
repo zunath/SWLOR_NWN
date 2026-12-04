@@ -10,10 +10,11 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.Foundation;
 using static SWLOR.Game.Server.Composition.GameServices;
+using static SWLOR.Game.Server.Domain.Foundation.StoredObjectData;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition
 {
-    internal sealed partial class StoredObjectData
+    internal static partial class StoredObjectMigrations
     {
         internal static string RemoveForceWeaponEnhancements(string data)
         {
@@ -108,12 +109,6 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
             return Migrate(root);
         }
 
-        internal static int ReadScalar(Field field) => BinaryPrimitives.ReadInt32LittleEndian(field.Data);
-        internal static string ReadVariableName(Node variable)
-        {
-            var name = variable.Fields.SingleOrDefault(x => x.Name == "Name" && x.Type == 10);
-            return name == null ? null : Encoding.UTF8.GetString(name.Data.AsSpan(4));
-        }
         private static int ReadVariableInteger(Node variable)
         {
             var type = variable.Fields.SingleOrDefault(x => x.Name == "Type");

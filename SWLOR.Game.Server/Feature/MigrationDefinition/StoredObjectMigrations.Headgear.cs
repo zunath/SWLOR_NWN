@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using SWLOR.NWN.API.NWScript.Enum.Item;
+using SWLOR.Game.Server.Domain.Foundation;
+using static SWLOR.Game.Server.Domain.Foundation.StoredObjectData;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
-internal sealed partial class StoredObjectData
+internal static partial class StoredObjectMigrations
 {
     private static bool IsLegacyHeadgear(Node item)
     {
@@ -70,12 +72,6 @@ internal sealed partial class StoredObjectData
             return changed;
         }
         return Migrate(document._root) ? document.Serialize() : data;
-    }
-
-    internal static byte[] StringData(string text)
-    {
-        var bytes = Encoding.UTF8.GetBytes(text);
-        return BitConverter.GetBytes(bytes.Length).Concat(bytes).ToArray();
     }
 
     internal static string ReadRootString(string data, string name)

@@ -12,6 +12,7 @@ using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.Formats.Gff;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -123,7 +124,7 @@ public partial class SavedDataItemSweepTests
         var assembly = typeof(EnzymeBaseItemMigration).Assembly;
         var characterType = assembly.GetType("SWLOR.Game.Server.Domain.Foundation.SavedCharacter", true)!;
         var character = Activator.CreateInstance(characterType, BindingFlags.Instance | BindingFlags.NonPublic, null,
-            new object[] { Convert.FromBase64String(file), record }, null)!;
+            new object[] { SavedCharacterTestData.Current(), Convert.FromBase64String(file), record }, null)!;
         typeof(EnzymeBaseItemMigration).GetMethod("MigrateCharacter", BindingFlags.Static | BindingFlags.NonPublic)!
             .Invoke(null, new[] { character });
         var saved = Convert.ToBase64String((byte[])characterType.GetMethod("Serialize")!.Invoke(character, null)!);

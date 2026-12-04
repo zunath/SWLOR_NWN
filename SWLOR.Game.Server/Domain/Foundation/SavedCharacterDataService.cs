@@ -1,26 +1,28 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using SWLOR.Game.Server.Feature.MigrationDefinition;
-using SWLOR.Game.Server.Domain.Combat;
-using SWLOR.Game.Server.Domain.Character;
 using NWNXLib = NWN.Native.API.NWNXLib;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
-using static SWLOR.Game.Server.Composition.GameServices;
-using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Domain.Foundation;
 
 /// <summary>
-/// Game data player migrations read while upgrading saved characters on worker threads. <see cref="Load"/>
+/// Game data player migrations read while upgrading saved characters on worker threads. <see cref="Load()"/>
 /// reads it from the 2DAs on the main thread before any character is upgraded.
 /// </summary>
-public sealed class SavedCharacterDataStore
+public sealed class SavedCharacterDataService : ISavedCharacterDataService
 {
+    private readonly ISavedEquipmentStatEffects _equipmentStatEffects;
+    private readonly ISavedCharacterCacheWarmup _cacheWarmup;
     private IReadOnlyDictionary<int, (int Width, int Height)> _inventorySizes;
     private IReadOnlyDictionary<int, (int CostTable, int Param1Table)> _propertyDefinitions;
+
+    public SavedCharacterDataService(ISavedEquipmentStatEffects equipmentStatEffects, ISavedCharacterCacheWarmup cacheWarmup)
+    {
+        _equipmentStatEffects = equipmentStatEffects;
+        _cacheWarmup = cacheWarmup;
+    }
 
     /// <summary>Inventory grid of a container item, in item cells.</summary>
     public int ContainerWidth { get; private set; } = 7;
@@ -45,7 +47,7 @@ public sealed class SavedCharacterDataStore
                 ParseTable(Get2DAString("itempropdef", "Param1ResRef", row)));
         }
         // These caches fill on first use; fill them before worker threads read them.
-        Feature.MigrationDefinition.CharacterMigration.SavedCharacterGameRules.FillCaches();
+        _cacheWarmup.FillCaches();
 
         var storage = GetObjectByTag("TEMP_ITEM_STORAGE");
         // Container items all share one inventory grid; measure it from a bag.
@@ -86,4 +88,7 @@ public sealed class SavedCharacterDataStore
             ? definition
             : throw new InvalidOperationException($"No item property definition is known for {type}.");
     }
+
+    public void ApplyEquipmentStats(SavedCharacter character, SavedItem item, ItemPropertyType type, int subtype, int amount, bool isAdding) =>
+        _equipmentStatEffects.Apply(character, item, type, subtype, amount, isAdding);
 }

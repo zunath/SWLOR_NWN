@@ -6,6 +6,7 @@ using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Quests;
 using SWLOR.Game.Server.Domain.Space;
 using SWLOR.Game.Server.Core;
+using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
@@ -28,16 +29,16 @@ internal static class StoredItemSweep
 
     private static (string Name, int Count)[] CountSections() => new[]
     {
-        ServerMigrationProgress.CountRecords<InventoryItem>(),
-        ServerMigrationProgress.CountRecords<MarketItem>(),
-        ServerMigrationProgress.CountRecords<WorldPropertyCategory>(),
-        ServerMigrationProgress.CountRecords<WorldProperty>(),
-        ServerMigrationProgress.CountRecords<ResearchJob>(),
-        ServerMigrationProgress.CountRecords<PlayerOutfit>(),
-        ServerMigrationProgress.CountRecords<DMCreature>(),
-        ServerMigrationProgress.CountRecords<PlayerShip>(),
-        ServerMigrationProgress.CountRecords<QuestContract>(),
-        ServerMigrationProgress.CountRecords<QuestContractDelivery>(),
+        Migration.CountRecords<InventoryItem>(),
+        Migration.CountRecords<MarketItem>(),
+        Migration.CountRecords<WorldPropertyCategory>(),
+        Migration.CountRecords<WorldProperty>(),
+        Migration.CountRecords<ResearchJob>(),
+        Migration.CountRecords<PlayerOutfit>(),
+        Migration.CountRecords<DMCreature>(),
+        Migration.CountRecords<PlayerShip>(),
+        Migration.CountRecords<QuestContract>(),
+        Migration.CountRecords<QuestContractDelivery>(),
     };
 
     /// <summary>Every stored item record and the fields holding its items.</summary>

@@ -27,7 +27,8 @@ namespace SWLOR.Game.Server.Tests.Feature;
 public partial class SavedDataItemSweepTests
 {
     private static readonly Assembly ServerAssembly = typeof(HeadgearSlotMigration).Assembly;
-    private static readonly Type Document = ServerAssembly.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData")!;
+    private static readonly Type Document = ServerAssembly.GetType("SWLOR.Game.Server.Domain.Foundation.StoredObjectData")!;
+    private static readonly Type Migrations = ServerAssembly.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations")!;
     private static readonly Type NodeType = Document.GetNestedType("Node", BindingFlags.NonPublic)!;
     private static readonly Type ListingType = ServerAssembly.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.RootListing")!;
 
@@ -181,7 +182,7 @@ public partial class SavedDataItemSweepTests
     public void RevisedPropertyCostTables_MatchItemPropDefAndCoverEveryCatalog()
     {
         var table = TwoDAReader.Read(Path.Combine(FindRepositoryRoot(), "SWLOR_Haks", "sw_2da", "itempropdef.2da"));
-        var costTables = (IReadOnlyDictionary<ItemPropertyType, byte>)Document
+        var costTables = (IReadOnlyDictionary<ItemPropertyType, byte>)Migrations
             .GetProperty("RevisedPropertyCostTables", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
         foreach (var (type, costTable) in costTables)
             table.GetValue((int)type, "CostTableResRef").Should().Be(costTable.ToString(), $"{type} saves its itempropdef.2da cost table");
@@ -198,9 +199,9 @@ public partial class SavedDataItemSweepTests
     public void RootIcons_FollowBaseItemIconRulesAndCoverEveryConversion()
     {
         var table = TwoDAReader.Read(Path.Combine(FindRepositoryRoot(), "SWLOR_Haks", "sw_2da", "baseitems.2da"));
-        var rootIcons = (IReadOnlyDictionary<BaseItem, string>)Document
+        var rootIcons = (IReadOnlyDictionary<BaseItem, string>)Migrations
             .GetProperty("RootIcons", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-        var simpleIcons = (IReadOnlyDictionary<(BaseItem BaseItem, int Model), string>)Document
+        var simpleIcons = (IReadOnlyDictionary<(BaseItem BaseItem, int Model), string>)Migrations
             .GetProperty("SimpleModelRootIcons", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
         // Item.GetIconResref: cloaks use iit_cloak, other types that are not simple models use DefaultIcon,
         // and simple models are named i<ItemClass>_<model>.
@@ -424,7 +425,7 @@ public partial class SavedDataItemSweepTests
         // The release migrations update artwork; earlier passes that do not are left as they shipped.
         var original = Encode(Item("droid_cpu", (BaseItem)24, 1, DroidStat(DroidStatSubType.Katar, 25), DroidStat(DroidStatSubType.Staff, 25)));
         var arguments = new object?[] { original, null, true, null, false };
-        ((bool)Document.GetMethod("MigrateStoredItemData", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, arguments)!)
+        ((bool)Migrations.GetMethod("MigrateStoredItemData", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, arguments)!)
             .Should().BeFalse();
     }
 
@@ -525,7 +526,7 @@ public partial class SavedDataItemSweepTests
         var capture = typeof(SavedDataItemSweepTests).GetMethod(nameof(Capture), BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(ListingType).Invoke(null, new object[] { sink });
         var arguments = new[] { original, null, repairHeadgear, capture, true };
-        var changed = (bool)Document.GetMethod("MigrateStoredItemData", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, arguments)!;
+        var changed = (bool)Migrations.GetMethod("MigrateStoredItemData", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, arguments)!;
         migrated = (string)arguments[1]!;
         converted = sink.Select(value => ((string)ListingType.GetProperty("IconResref")!.GetValue(value)!,
             (MarketCategoryType)ListingType.GetProperty("Category")!.GetValue(value)!)).ToList();

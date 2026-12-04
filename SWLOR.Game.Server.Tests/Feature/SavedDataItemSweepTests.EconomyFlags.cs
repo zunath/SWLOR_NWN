@@ -9,6 +9,7 @@ using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.MigrationDefinition;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWScript.Enum.Item;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -128,7 +129,7 @@ public partial class SavedDataItemSweepTests
         for (var pass = 0; pass < 3; pass++)
         {
             var character = Activator.CreateInstance(characterType, members, null,
-                new object[] { Convert.FromBase64String(current), record }, null)!;
+                new object[] { SavedCharacterTestData.Current(), Convert.FromBase64String(current), record }, null)!;
             characterType.GetProperty("AppliesRecordEffects", members)!.SetValue(character, false);
             migrationType.GetMethod("Migrate")!.Invoke(migration, new[] { character });
             var migrated = Convert.ToBase64String((byte[])characterType.GetMethod("Serialize")!.Invoke(character, null)!);

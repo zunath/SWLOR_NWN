@@ -1,8 +1,10 @@
 using SWLOR.NWN.API.NWScript.Enum.Item;
+using SWLOR.Game.Server.Domain.Foundation;
+using static SWLOR.Game.Server.Domain.Foundation.StoredObjectData;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
-internal sealed partial class StoredObjectData
+internal static partial class StoredObjectMigrations
 {
     /// <summary>
     /// Saved-data form of <see cref="RetiredAppearanceMigration"/> on one item or creature node. Nested items are the

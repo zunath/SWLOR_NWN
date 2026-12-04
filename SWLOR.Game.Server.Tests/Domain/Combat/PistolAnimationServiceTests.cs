@@ -149,8 +149,10 @@ public class PistolAnimationServiceTests
     public void The_remap_lives_in_combat_with_its_five_handlers()
     {
         typeof(PistolAnimationRemap).Namespace.Should().Be("SWLOR.Game.Server.Domain.Combat");
-        File.Exists(Path.Combine(FindRepositoryRoot(), "SWLOR.Game.Server", "Feature", "PistolAnimationRemap.cs"))
-            .Should().BeFalse();
+        var server = Path.Combine(FindRepositoryRoot(), "SWLOR.Game.Server");
+        var file = nameof(PistolAnimationRemap) + ".cs";
+        File.Exists(Path.Combine(server, "Domain", "Combat", file)).Should().BeTrue();
+        File.Exists(Path.Combine(server, "Feature", file)).Should().BeFalse();
         typeof(PistolAnimationRemap).GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Count(method => method.GetCustomAttributes<SWLOR.Game.Server.Core.NWNEventHandler>().Any())
             .Should().Be(5);

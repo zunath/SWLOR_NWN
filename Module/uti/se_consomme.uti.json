@@ -135,7 +135,7 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "se_consomme"
+    "value": "FOOD"
   },
   "TemplateResRef": {
     "type": "resref",

@@ -135,7 +135,7 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "rc_broth"
+    "value": "FOOD"
   },
   "TemplateResRef": {
     "type": "resref",

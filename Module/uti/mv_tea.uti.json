@@ -135,7 +135,7 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "mv_tea"
+    "value": "FOOD"
   },
   "TemplateResRef": {
     "type": "resref",

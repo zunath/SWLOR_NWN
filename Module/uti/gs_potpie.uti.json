@@ -135,7 +135,7 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "gs_potpie"
+    "value": "FOOD"
   },
   "TemplateResRef": {
     "type": "resref",

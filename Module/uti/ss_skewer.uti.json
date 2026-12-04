@@ -135,7 +135,7 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "ss_skewer"
+    "value": "FOOD"
   },
   "TemplateResRef": {
     "type": "resref",

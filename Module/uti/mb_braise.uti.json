@@ -166,7 +166,7 @@
   },
   "Tag": {
     "type": "cexostring",
-    "value": "mb_braise"
+    "value": "FOOD"
   },
   "TemplateResRef": {
     "type": "resref",

@@ -238,6 +238,8 @@
     { "type": "NeckAppearance", "from": "SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance", "to": "SWLOR.Game.Server.Domain.Companions" },
     { "type": "RobeAppearance", "from": "SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance", "to": "SWLOR.Game.Server.Domain.Companions" },
     { "type": "ArmorPartAppearance", "from": "SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance", "to": "SWLOR.Game.Server.Domain.Companions" },
+    { "type": "AbilityActiveActivation", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Combat" },
+    { "type": "AbilityQueuedWeaponAttack", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Combat" },
   ],
   "textExcludes": [
     "SWLOR.Game.Server/Readmes/Maintainability*",

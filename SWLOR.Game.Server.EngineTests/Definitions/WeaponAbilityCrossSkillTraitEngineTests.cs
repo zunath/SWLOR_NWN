@@ -70,8 +70,8 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
                 ClearAllActions();
                 ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
                     $"Foreign Rifle Headshot queues: {AbilityActivation.GetLastActivationDenialReason()}");
-                ctx.Assert(AbilityActivationState.TryGetQueuedWeaponTraits(actor, out traits), "the queued Headshot captures its traits");
-                ctx.AssertEqual(5, UsePerkFeat.GetQueuedWeaponTraitAccuracy(actor), "Captured Changing Angles reaches the carrier attack roll");
+                ctx.Assert(AbilityImpactState.TryGetQueuedWeaponTraits(actor, out traits), "the queued Headshot captures its traits");
+                ctx.AssertEqual(5, AbilityImpactState.GetQueuedWeaponTraitAccuracy(actor), "Captured Changing Angles reaches the carrier attack roll");
                 ctx.AssertEqual(1, traits.Snapshot.CadenceSpent, "A foreign paid weapon ability captures Cadence");
                 ctx.AssertEqual(0, State(actor).Cadence, "The captured Cadence is spent once when the queued cost is paid");
                 ctx.Assert(traits.ContinuesChain, "Headshot within six seconds of a different ability continues the chain");
@@ -83,7 +83,7 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
             ctx.AssertEqual(0, traits.TryTakeDamageBonus(weapon), "The real foreign weapon damage path claimed its Cadence budget");
             ctx.AssertEqual(before - 6 + 1, Stat.GetCurrentStamina(actor), "Headshot pays its authored cost and refunds one Cadence charge exactly once");
             ctx.AssertEqual(1, State(actor).Cadence, "Headshot's landed chain hit grants one fresh Cadence after spending the old one");
-            ctx.AssertEqual(0, UsePerkFeat.GetQueuedWeaponTraitAccuracy(actor), "The queued accuracy context clears after resolution");
+            ctx.AssertEqual(0, AbilityImpactState.GetQueuedWeaponTraitAccuracy(actor), "The queued accuracy context clears after resolution");
             ctx.SetResultDetail($"{(shield ? "Sword/shield" : "Rifle")} Lead Shot granted Cadence1/Angles5; foreign Headshot consumed both, delivered {hp - GetCurrentHitPoints(target)} DMG, paid6/refunded1, and its chained hit granted Cadence1.");
         }
         finally { Cleanup(actor); }
@@ -255,7 +255,7 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
         GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null); GameServices.CombatAbilityHit.SetAbilityHitResolutionOverride(null);
         if (!GetIsObjectValid(actor)) return;
         AssignCommand(actor, () => ClearAllActions());
-        TwinPistolAbility.Cancel(actor); UsePerkFeat.InterruptAbilityActivation(actor); UsePerkFeat.ClearQueuedAbility(actor);
+        TwinPistolAbility.Cancel(actor); AbilityInterruption.InterruptAbilityActivation(actor); UsePerkFeat.ClearQueuedAbility(actor);
         CombatOffHandCycle.Cancel(actor); PairedRangedTraits.ClearActor(actor); TemporaryStatModifier.Clear(actor);
     }
 }

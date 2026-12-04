@@ -86,11 +86,11 @@ public static class TwinPistolFatalSaveEngineTests
                         $"Final Salvo begins its normal unpaid cast: {AbilityActivation.GetLastActivationDenialReason()}");
                     ctx.Assert(TwinPistolAbility.HasActiveActivation(actor) && Activity.IsBusy(actor),
                         "A real captured Twin activation exists before the native dying event");
-                    ctx.Assert(!string.IsNullOrWhiteSpace(UsePerkFeat.GetActiveAbilityActivationId(actor)),
+                    ctx.Assert(!string.IsNullOrWhiteSpace(AbilityImpactState.GetActiveAbilityActivationId(actor)),
                         "The captured cast owns a shared activation identity");
                 }
                 else
-                    ctx.AssertEqual(string.Empty, UsePerkFeat.GetActiveAbilityActivationId(actor),
+                    ctx.AssertEqual(string.Empty, AbilityImpactState.GetActiveAbilityActivationId(actor),
                         "The ordinary fatal-save case exercises the empty activation-ID branch");
 
                 TemporaryStatModifier.Add(actor, StatType.FatalDamageTemporaryHPPercent, 20, 30f);
@@ -109,7 +109,7 @@ public static class TwinPistolFatalSaveEngineTests
             ctx.AssertEqual(1, _dyingEvents, "The real module dying hook fired exactly once");
             ctx.AssertEqual(0, _deathEvents, "The fatal-save survivor never entered committed death");
             ctx.Assert(GetIsInCombat(actor), "The living survivor remains in combat");
-            ctx.AssertEqual(string.Empty, UsePerkFeat.GetActiveAbilityActivationId(actor),
+            ctx.AssertEqual(string.Empty, AbilityImpactState.GetActiveAbilityActivationId(actor),
                 "The survivor has no active cast after deferred cancellation");
             AssertEarnedTraits(ctx, actor, target);
             ctx.AssertEqual(stamina, Stat.GetCurrentStamina(actor), "Fatal-save cleanup spends no stamina");
@@ -155,7 +155,7 @@ public static class TwinPistolFatalSaveEngineTests
             {
                 AssignCommand(actor, () => ClearAllActions());
                 TwinPistolAbility.Cancel(actor);
-                UsePerkFeat.InterruptAbilityActivation(actor);
+                AbilityInterruption.InterruptAbilityActivation(actor);
                 UsePerkFeat.ClearQueuedAbility(actor);
                 CombatOffHandCycle.Cancel(actor);
                 PairedRangedTraits.ClearActor(actor);

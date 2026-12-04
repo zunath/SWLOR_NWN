@@ -69,6 +69,8 @@ public class AbilityActivationPathTests
             services.Replace(ServiceDescriptor.Singleton(CompanionTargets()));
         });
         _scope = _facades.Install();
+        // The boot handler that gives the activation steps the Creatures part as their attack resume listener.
+        ((SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService)AIAttackResume).RegisterAttackResume();
         _engine = new FakeNWScript();
         _locals = new LocalVariables(_engine);
         _engine.SetReturnHandler("GetIsObjectValid", args => (uint)args[0]! is Caster or Target or Weapon);
@@ -201,9 +203,9 @@ public class AbilityActivationPathTests
             "RecastDelay",
             "ActivationAction",
             "SetBusy");
-        AbilityActivationState.TryGetActiveAbilityActivation(Caster, out var active).Should().BeTrue();
+        AbilityImpactState.TryGetActiveAbilityActivation(Caster, out var active).Should().BeTrue();
         active.Ability.Should().BeSameAs(_catalog[Feat]);
-        UsePerkFeat.GetActiveAbilityActivationId(Caster).Should().Be(active.ActivationId);
+        AbilityImpactState.GetActiveAbilityActivationId(Caster).Should().Be(active.ActivationId);
         _log.Clear();
 
         RunDelayed(2f);
@@ -216,7 +218,7 @@ public class AbilityActivationPathTests
             "Requirement.Pay",
             "Impact",
             "ApplyRecastDelay:12");
-        AbilityActivationState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse("the completed activation is released");
+        AbilityImpactState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse("the completed activation is released");
         AbilityImpactState.GetLastCompletedAbilityImpactSummary(Caster).Should().NotBeNull();
     }
 
@@ -233,7 +235,7 @@ public class AbilityActivationPathTests
 
         _log.Should().Equal("ClearBusy", "Requirement.Check");
         AbilityActivation.GetLastActivationDenialReason().Should().Be("Not any more.");
-        AbilityActivationState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
+        AbilityImpactState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
     }
 
     [Test]
@@ -250,7 +252,7 @@ public class AbilityActivationPathTests
         UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
 
         _log.Should().EndWith("ActivationAction");
-        AbilityActivationState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
+        AbilityImpactState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
     }
 
     [Test]
@@ -278,7 +280,7 @@ public class AbilityActivationPathTests
         RunDelayed(3f);
 
         _log.Should().Equal("ClearBusy");
-        AbilityActivationState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
+        AbilityImpactState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
     }
 
     [Test]
@@ -289,8 +291,8 @@ public class AbilityActivationPathTests
         UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
         _log.Clear();
 
-        UsePerkFeat.InterruptAbilityActivation(Caster).Should().BeTrue();
-        UsePerkFeat.InterruptAbilityActivation(Caster).Should().BeFalse("it is already released");
+        AbilityInterruption.InterruptAbilityActivation(Caster).Should().BeTrue();
+        AbilityInterruption.InterruptAbilityActivation(Caster).Should().BeFalse("it is already released");
         _log.Should().Equal("ClearBusy");
         _log.Clear();
 
@@ -307,10 +309,10 @@ public class AbilityActivationPathTests
         UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
         _log.Clear();
 
-        ((SWLOR.Game.Server.Domain.Abilities.AbilityActivationStateService)AbilityActivationState).QuiesceForReload(Array.Empty<uint>());
+        ((SWLOR.Game.Server.Domain.Abilities.AbilityInterruptionService)AbilityInterruption).QuiesceForReload(Array.Empty<uint>());
 
         _log.Should().Equal("ClearBusy");
-        AbilityActivationState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse("the new build has no activation to finish or interrupt");
+        AbilityImpactState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse("the new build has no activation to finish or interrupt");
     }
 
     [Test]
@@ -324,10 +326,10 @@ public class AbilityActivationPathTests
         _log.Should().EndWith("SetBusy", "the caster waits on the impact");
         _log.Clear();
 
-        ((SWLOR.Game.Server.Domain.Abilities.AbilityActivationStateService)AbilityActivationState).QuiesceForReload(Array.Empty<uint>());
+        ((SWLOR.Game.Server.Domain.Abilities.AbilityInterruptionService)AbilityInterruption).QuiesceForReload(Array.Empty<uint>());
 
         _log.Should().Contain("ClearBusy");
-        AbilityActivationState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
+        AbilityImpactState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
         _log.Clear();
         RunDelayed(1.5f);
         _log.Should().NotContain("Impact", "an interrupted impact never lands");
@@ -339,7 +341,7 @@ public class AbilityActivationPathTests
         _catalog[Feat] = Ability_(AbilityActivationType.Casted, delay: 2f);
         _log.Clear();
 
-        ((SWLOR.Game.Server.Domain.Abilities.AbilityActivationStateService)AbilityActivationState).QuiesceForReload(new[] { Caster });
+        ((SWLOR.Game.Server.Domain.Abilities.AbilityInterruptionService)AbilityInterruption).QuiesceForReload(new[] { Caster });
 
         _log.Should().BeEmpty("only a cast clears a busy flag; any other activity keeps its own");
     }
@@ -368,7 +370,7 @@ public class AbilityActivationPathTests
         RunDelayed(1.5f);
 
         _log.Should().Equal("Impact", "ClearBusy");
-        AbilityActivationState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
+        AbilityImpactState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
     }
 
     [Test]
@@ -391,10 +393,10 @@ public class AbilityActivationPathTests
         _log.Clear();
 
         UsePerkFeat.ReserveQueuedWeaponAbilityAttack(Caster, 0, Weapon);
-        AbilityActivationState.TryGetQueuedWeaponAttack(Caster, out var reservation).Should().BeTrue();
+        AbilityImpactState.TryGetQueuedWeaponAttack(Caster, out var reservation).Should().BeTrue();
         reservation.Weapon.Should().Be(Weapon);
         UsePerkFeat.ReserveQueuedWeaponAbilityAttack(Caster, 1, Weapon + 1);
-        AbilityActivationState.TryGetQueuedWeaponAttack(Caster, out reservation).Should().BeTrue();
+        AbilityImpactState.TryGetQueuedWeaponAttack(Caster, out reservation).Should().BeTrue();
         reservation.AttackIndex.Should().Be(0, "the first landed roll keeps its reservation");
 
         UsePerkFeat.ResolveQueuedWeaponAbilityHit(Caster, Target, Weapon + 1);
@@ -404,7 +406,7 @@ public class AbilityActivationPathTests
 
         _log.Should().Equal("Impact");
         UsePerkFeat.IsWeaponAbilityQueued(Caster, Feat).Should().BeFalse();
-        AbilityActivationState.TryGetQueuedWeaponAttack(Caster, out _).Should().BeFalse();
+        AbilityImpactState.TryGetQueuedWeaponAttack(Caster, out _).Should().BeFalse();
     }
 
     private static Location Nowhere() => EngineStructures.Create<Location>(0);

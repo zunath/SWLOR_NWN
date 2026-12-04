@@ -38,11 +38,11 @@ namespace SWLOR.Game.Server.Feature
         public static void OnDying()
         {
             var actor = GetLastPlayerDying();
-            var activationId = UsePerkFeat.GetActiveAbilityActivationId(actor);
+            var activationId = AbilityImpactState.GetActiveAbilityActivationId(actor);
             // Let fatal-damage protection settle without canceling a replacement cast.
             DelayCommand(0f, () =>
             {
-                if (!GetIsObjectValid(actor) || UsePerkFeat.GetActiveAbilityActivationId(actor) != activationId)
+                if (!GetIsObjectValid(actor) || AbilityImpactState.GetActiveAbilityActivationId(actor) != activationId)
                     return;
                 if (GetIsDead(actor) || GetCurrentHitPoints(actor) <= 0)
                     ClearCombat(actor, CombatRecordInterruptCause.Died);
@@ -82,7 +82,7 @@ namespace SWLOR.Game.Server.Feature
         {
             var actor = OBJECT_SELF;
             if (GetIsDead(actor) || GetCurrentHitPoints(actor) <= 0) ClearCombat(actor, CombatRecordInterruptCause.Died);
-            else if (!GetIsInCombat(actor) && string.IsNullOrWhiteSpace(UsePerkFeat.GetActiveAbilityActivationId(actor)) &&
+            else if (!GetIsInCombat(actor) && string.IsNullOrWhiteSpace(AbilityImpactState.GetActiveAbilityActivationId(actor)) &&
                      !UsePerkFeat.HasQueuedWeaponAbility(actor) && !TwinPistolAbility.HasActiveActivation(actor))
                 ClearCombat(actor);
             else PairedRangedTraits.Reconcile(actor);

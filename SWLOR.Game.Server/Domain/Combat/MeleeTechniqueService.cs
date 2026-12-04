@@ -32,6 +32,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectApplicationService _statusEffectApplication;
         private readonly ICombatActivityService _combatActivity;
         private readonly ICombatResourcesService _resources;
+        private readonly IAbilityImpactState _impactState;
 
         public MeleeTechniqueService(
             IStatService stat,
@@ -40,7 +41,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectService statusEffect,
             IStatusEffectApplicationService statusEffectApplication,
             ICombatActivityService combatActivity,
-            ICombatResourcesService resources)
+            ICombatResourcesService resources,
+            IAbilityImpactState impactState)
         {
             _stat = stat;
             _geometry = geometry;
@@ -49,6 +51,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication = statusEffectApplication;
             _combatActivity = combatActivity;
             _resources = resources;
+            _impactState = impactState;
         }
 
         /// <summary>One notification per completed, landed technique which paid stamina.</summary>
@@ -719,7 +722,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _geometry.GetHostileTargetsInSphere(activator, location, radius);
 
         protected virtual string GetActiveAbilityActivationId(uint activator) =>
-            UsePerkFeat.GetActiveAbilityActivationId(activator);
+            _impactState.GetActiveAbilityActivationId(activator);
 
         protected virtual int GetAbilityDMG(uint creature, uint weapon, SkillType abilitySkill) =>
             WeaponDamage.GetAbilityDMG(creature, weapon, abilitySkill);

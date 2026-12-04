@@ -1,7 +1,6 @@
-using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 
-namespace SWLOR.Game.Server.Domain.Abilities
+namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>The attack roll a queued weapon ability has claimed, and the launcher values captured with it.</summary>
     public sealed class AbilityQueuedWeaponAttack

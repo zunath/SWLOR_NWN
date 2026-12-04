@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
@@ -34,6 +36,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
         private readonly ICompanionControlStoreService _store;
         private readonly ICompanionPositioningService _positioning;
         private readonly ICompanionTargetAuthorityService _authority;
+        private readonly IAbilityActivationInterruption[] _activationInterruptions;
 
         public CompanionControlService(
             IAIActionService action,
@@ -44,7 +47,8 @@ namespace SWLOR.Game.Server.Domain.Creatures
             IStatusEffectService statusEffect,
             ICompanionControlStoreService store,
             ICompanionPositioningService positioning,
-            ICompanionTargetAuthorityService authority)
+            ICompanionTargetAuthorityService authority,
+            IEnumerable<IAbilityActivationInterruption> activationInterruptions)
         {
             _action = action;
             _decision = decision;
@@ -55,6 +59,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             _store = store;
             _positioning = positioning;
             _authority = authority;
+            _activationInterruptions = activationInterruptions.ToArray();
         }
 
         public void Initialize(uint companion, bool preserveActionQueue = false)
@@ -470,8 +475,13 @@ namespace SWLOR.Game.Server.Domain.Creatures
         protected virtual void RemoveRestStatusEffect(uint creature) =>
             _statusEffect.RemoveStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.Rest), false);
 
-        protected virtual bool InterruptAbilityActivation(uint activator) =>
-            UsePerkFeat.InterruptAbilityActivation(activator);
+        protected virtual bool InterruptAbilityActivation(uint activator)
+        {
+            var interrupted = false;
+            foreach (var interruption in _activationInterruptions)
+                interrupted |= interruption.InterruptAbilityActivation(activator);
+            return interrupted;
+        }
 
         protected virtual void DequeueWeaponAbility(uint creature) =>
             UsePerkFeat.DequeueWeaponAbility(creature, false);

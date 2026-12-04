@@ -1,9 +1,7 @@
 using System.Collections.Generic;
-using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
-using SWLOR.Game.Server.Domain.Combat;
 
-namespace SWLOR.Game.Server.Domain.Abilities
+namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>A creature's cast or channel between its start and its impact (the state <c>UsePerkFeat</c> runs on).</summary>
     public sealed class AbilityActiveActivation

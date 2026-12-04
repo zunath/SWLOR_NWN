@@ -86,5 +86,44 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         /// <summary>Whether the activator's impact is a single-target impact.</summary>
         bool IsTrackedAbilitySingleTarget(uint activator);
+
+        /// <summary>The creature's current cast or channel, if one is active (the state <c>UsePerkFeat</c> runs on).</summary>
+        bool TryGetActiveAbilityActivation(uint activator, out AbilityActiveActivation activation);
+
+        /// <summary>Records the creature's current cast or channel, replacing any earlier one.</summary>
+        void SetActiveAbilityActivation(uint activator, AbilityActiveActivation activation);
+
+        /// <summary>Forgets the creature's current cast or channel.</summary>
+        void RemoveActiveAbilityActivation(uint activator);
+
+        /// <summary>A snapshot of every creature with a current cast or channel, for the reload hook that interrupts each of them.</summary>
+        uint[] GetActiveAbilityActivators();
+
+        /// <summary>The trait snapshot captured when the creature queued its weapon ability, if any.</summary>
+        bool TryGetQueuedWeaponTraits(uint activator, out WeaponAbilityTraitActivation traits);
+
+        /// <summary>Records the trait snapshot of a queued weapon ability, replacing any earlier one.</summary>
+        void SetQueuedWeaponTraits(uint activator, WeaponAbilityTraitActivation traits);
+
+        /// <summary>Forgets the trait snapshot of the creature's queued weapon ability.</summary>
+        void RemoveQueuedWeaponTraits(uint activator);
+
+        /// <summary>The attack roll reserved for the creature's queued weapon ability, if any.</summary>
+        bool TryGetQueuedWeaponAttack(uint activator, out AbilityQueuedWeaponAttack reservation);
+
+        /// <summary>Reserves an attack roll for a queued weapon ability, unless one is already reserved.</summary>
+        void TryAddQueuedWeaponAttack(uint activator, AbilityQueuedWeaponAttack reservation);
+
+        /// <summary>Forgets the attack roll reserved for the creature's queued weapon ability.</summary>
+        void RemoveQueuedWeaponAttack(uint activator);
+
+        /// <summary>The weapon traits of the creature's current cast or channel, or null.</summary>
+        WeaponAbilityTraitActivation GetActiveWeaponTraits(uint actor);
+
+        /// <summary>The accuracy of the committed trait snapshot of the creature's queued weapon ability, or 0.</summary>
+        int GetQueuedWeaponTraitAccuracy(uint actor);
+
+        /// <summary>The id of the creature's current cast while it is started, or an empty string.</summary>
+        string GetActiveAbilityActivationId(uint activator);
     }
 }

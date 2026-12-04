@@ -89,7 +89,10 @@ namespace SWLOR.Game.Server.Composition
             // Abilities
             services.AddSingleton<IAbilityService, AbilityService>();
             services.AddSingleton<IAbilityActivationService, AbilityActivationService>();
-            services.AddSingleton<IAbilityActivationStateService, AbilityActivationStateService>();
+            services.AddSingleton<IAbilityActivationStepsService, AbilityActivationStepsService>();
+            services.AddSingleton<IAbilityInterruptionService, AbilityInterruptionService>();
+            // The same instance, seen through the port Combat owns for interrupting a cast.
+            services.AddSingleton<IAbilityActivationInterruption>(provider => provider.GetRequiredService<IAbilityInterruptionService>());
             services.AddSingleton<IAbilityAuraService, AbilityAuraService>();
             // The same instance, seen through the interface Combat owns for a creature revived in place.
             services.AddSingleton<ICreatureRevivedListener>(provider => provider.GetRequiredService<IAbilityAuraService>());
@@ -398,6 +401,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAITargetService, AITargetService>();
             services.AddSingleton<IAIDecisionService, AIDecisionService>();
             services.AddSingleton<IAIActionService, AIActionService>();
+            services.AddSingleton<IAIAttackResumeService, AIAttackResumeService>();
             services.AddSingleton<IAIProfileDescription>(provider => provider.GetRequiredService<IAIService>());
             services.AddSingleton<ICombatLeash>(provider => provider.GetRequiredService<IAIService>());
             services.AddSingleton<ICompanionControlStoreService, CompanionControlStoreService>();

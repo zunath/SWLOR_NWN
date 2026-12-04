@@ -13,7 +13,7 @@ using static SWLOR.Game.Server.Composition.GameServices;
 namespace SWLOR.Game.Server.Tests.Domain.Abilities;
 
 /// <summary>
-/// The activation and queued-attack state of <c>UsePerkFeat</c> lives on the ability activation state part: one table per subject, each
+/// The activation and queued-attack state of <c>UsePerkFeat</c> lives on the Combat ability impact store: one table per subject, each
 /// keyed by creature, and the static feature class reads and writes it through the facade.
 /// </summary>
 [TestFixture]
@@ -26,7 +26,7 @@ public class AbilityActivationStateTests
     private IDisposable _scope = null!;
     private IDisposable _engineScope = null!;
     private FakeNWScript _engine = null!;
-    private IAbilityActivationStateService _service = null!;
+    private IAbilityImpactState _service = null!;
 
     private static WeaponAbilityTraitActivation Traits(int accuracy = 4, bool committed = true) =>
         new(new PairedRangedAbilityTraitsSnapshot(Guid.Empty, true, false, 0, accuracy), 0) { IsCommitted = committed };
@@ -36,7 +36,7 @@ public class AbilityActivationStateTests
     {
         _facades = new FacadeContainer();
         _scope = _facades.Install();
-        _service = _facades.Get<IAbilityActivationStateService>();
+        _service = _facades.Get<IAbilityImpactState>();
         _engine = new FakeNWScript();
         _engineScope = NWScriptRuntime.Override(_engine);
     }
@@ -118,30 +118,90 @@ public class AbilityActivationStateTests
     {
         var traits = Traits();
 
-        UsePerkFeat.GetActiveWeaponTraits(Actor).Should().BeNull();
+        AbilityImpactState.GetActiveWeaponTraits(Actor).Should().BeNull();
 
-        AbilityActivationState.SetActiveAbilityActivation(Actor, new AbilityActiveActivation { WeaponTraits = traits });
+        AbilityImpactState.SetActiveAbilityActivation(Actor, new AbilityActiveActivation { WeaponTraits = traits });
 
-        UsePerkFeat.GetActiveWeaponTraits(Actor).Should().BeSameAs(traits);
+        AbilityImpactState.GetActiveWeaponTraits(Actor).Should().BeSameAs(traits);
     }
 
     [Test]
     public void Only_a_committed_queued_trait_gives_its_accuracy()
     {
-        UsePerkFeat.GetQueuedWeaponTraitAccuracy(Actor).Should().Be(0);
+        AbilityImpactState.GetQueuedWeaponTraitAccuracy(Actor).Should().Be(0);
 
-        AbilityActivationState.SetQueuedWeaponTraits(Actor, Traits(accuracy: 4, committed: false));
-        UsePerkFeat.GetQueuedWeaponTraitAccuracy(Actor).Should().Be(0);
+        AbilityImpactState.SetQueuedWeaponTraits(Actor, Traits(accuracy: 4, committed: false));
+        AbilityImpactState.GetQueuedWeaponTraitAccuracy(Actor).Should().Be(0);
 
-        AbilityActivationState.SetQueuedWeaponTraits(Actor, Traits(accuracy: 4));
-        UsePerkFeat.GetQueuedWeaponTraitAccuracy(Actor).Should().Be(4);
+        AbilityImpactState.SetQueuedWeaponTraits(Actor, Traits(accuracy: 4));
+        AbilityImpactState.GetQueuedWeaponTraitAccuracy(Actor).Should().Be(4);
+    }
+
+    [Test]
+    public void The_store_reads_the_active_traits_of_the_current_cast_and_null_without_one()
+    {
+        var traits = Traits();
+
+        _service.GetActiveWeaponTraits(Actor).Should().BeNull();
+
+        _service.SetActiveAbilityActivation(Actor, new AbilityActiveActivation { WeaponTraits = traits });
+
+        _service.GetActiveWeaponTraits(Actor).Should().BeSameAs(traits);
+        _service.GetActiveWeaponTraits(Bystander).Should().BeNull();
+    }
+
+    [Test]
+    public void The_store_gives_the_accuracy_of_a_committed_queued_trait_snapshot_only()
+    {
+        _service.GetQueuedWeaponTraitAccuracy(Actor).Should().Be(0);
+
+        _service.SetQueuedWeaponTraits(Actor, Traits(accuracy: 6, committed: false));
+        _service.GetQueuedWeaponTraitAccuracy(Actor).Should().Be(0);
+
+        _service.SetQueuedWeaponTraits(Actor, Traits(accuracy: 6));
+        _service.GetQueuedWeaponTraitAccuracy(Actor).Should().Be(6);
+        _service.GetQueuedWeaponTraitAccuracy(Bystander).Should().Be(0);
+    }
+
+    [Test]
+    public void The_store_gives_the_activation_id_only_while_the_cast_is_started()
+    {
+        _service.GetActiveAbilityActivationId(Actor).Should().BeEmpty("the creature has no cast");
+
+        _service.SetActiveAbilityActivation(Actor, new AbilityActiveActivation { ActivationId = "cast" });
+        _engine.SetReturn("GetLocalInt", (int)ActivationStatus.Started);
+        _service.GetActiveAbilityActivationId(Actor).Should().Be("cast");
+        _service.GetActiveAbilityActivationId(Bystander).Should().BeEmpty();
+
+        _engine.SetReturn("GetLocalInt", (int)ActivationStatus.Interrupted);
+        _service.GetActiveAbilityActivationId(Actor).Should().BeEmpty("an interrupted cast is no longer active");
+
+        _engine.SetReturn("GetLocalInt", (int)ActivationStatus.Completed);
+        _service.GetActiveAbilityActivationId(Actor).Should().BeEmpty();
+    }
+
+    [Test]
+    public void The_active_activators_are_a_snapshot_of_the_creatures_with_a_cast()
+    {
+        _service.GetActiveAbilityActivators().Should().BeEmpty();
+
+        _service.SetActiveAbilityActivation(Actor, new AbilityActiveActivation { ActivationId = "a" });
+        _service.SetActiveAbilityActivation(Bystander, new AbilityActiveActivation { ActivationId = "b" });
+        var snapshot = _service.GetActiveAbilityActivators();
+
+        snapshot.Should().BeEquivalentTo(new[] { Actor, Bystander });
+
+        _service.RemoveActiveAbilityActivation(Actor);
+
+        snapshot.Should().HaveCount(2, "a snapshot does not follow the table");
+        _service.GetActiveAbilityActivators().Should().Equal(Bystander);
     }
 
     [Test]
     public void The_next_attack_roll_ends_the_reservation_of_the_current_one()
     {
         var reservation = new AbilityQueuedWeaponAttack { AttackIndex = 1 };
-        AbilityActivationState.TryAddQueuedWeaponAttack(Actor, reservation);
+        AbilityImpactState.TryAddQueuedWeaponAttack(Actor, reservation);
 
         UsePerkFeat.BeginWeaponAttackRoll(Bystander);
         reservation.IsCurrentAttack.Should().BeTrue();
@@ -153,16 +213,16 @@ public class AbilityActivationStateTests
     [Test]
     public void A_destroyed_creature_forgets_its_trait_snapshot_and_reservation_without_touching_its_activation()
     {
-        AbilityActivationState.SetActiveAbilityActivation(Actor, new AbilityActiveActivation { ActivationId = "cast" });
-        AbilityActivationState.SetQueuedWeaponTraits(Actor, Traits());
-        AbilityActivationState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack());
+        AbilityImpactState.SetActiveAbilityActivation(Actor, new AbilityActiveActivation { ActivationId = "cast" });
+        AbilityImpactState.SetQueuedWeaponTraits(Actor, Traits());
+        AbilityImpactState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack());
         _engine.SetReturn("OBJECT_SELF", Actor);
 
         UsePerkFeat.ForgetDestroyedQueuedWeaponAbility();
 
-        AbilityActivationState.TryGetQueuedWeaponTraits(Actor, out _).Should().BeFalse();
-        AbilityActivationState.TryGetQueuedWeaponAttack(Actor, out _).Should().BeFalse();
-        AbilityActivationState.TryGetActiveAbilityActivation(Actor, out _).Should().BeTrue();
+        AbilityImpactState.TryGetQueuedWeaponTraits(Actor, out _).Should().BeFalse();
+        AbilityImpactState.TryGetQueuedWeaponAttack(Actor, out _).Should().BeFalse();
+        AbilityImpactState.TryGetActiveAbilityActivation(Actor, out _).Should().BeTrue();
     }
 
     [Test]
@@ -172,7 +232,7 @@ public class AbilityActivationStateTests
 
         UsePerkFeat.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900).Should().BeNull("nothing is reserved");
 
-        AbilityActivationState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack { Weapon = 900 });
+        AbilityImpactState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack { Weapon = 900 });
         UsePerkFeat.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900).Should().BeNull("no ability is queued");
 
         _engine.SetReturn("GetLocalString", "queued");
@@ -185,32 +245,32 @@ public class AbilityActivationStateTests
         _engine.SetReturn("GetIsObjectValid", true);
         _engine.SetReturn("GetLocalString", "queued");
         var reservation = new AbilityQueuedWeaponAttack { Weapon = 900 };
-        AbilityActivationState.TryAddQueuedWeaponAttack(Actor, reservation);
+        AbilityImpactState.TryAddQueuedWeaponAttack(Actor, reservation);
         var hit = UsePerkFeat.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900)!;
 
-        AbilityActivationState.RemoveQueuedWeaponAttack(Actor);
-        AbilityActivationState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack { Weapon = 901 });
+        AbilityImpactState.RemoveQueuedWeaponAttack(Actor);
+        AbilityImpactState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack { Weapon = 901 });
         hit();
-        AbilityActivationState.TryGetQueuedWeaponAttack(Actor, out var kept).Should().BeTrue();
+        AbilityImpactState.TryGetQueuedWeaponAttack(Actor, out var kept).Should().BeTrue();
         kept!.Weapon.Should().Be(901u, "the callback belonged to the old launcher");
 
-        AbilityActivationState.RemoveQueuedWeaponAttack(Actor);
-        AbilityActivationState.TryAddQueuedWeaponAttack(Actor, reservation);
+        AbilityImpactState.RemoveQueuedWeaponAttack(Actor);
+        AbilityImpactState.TryAddQueuedWeaponAttack(Actor, reservation);
         _engine.SetReturn("GetIsObjectValid", false);
         hit();
-        AbilityActivationState.TryGetQueuedWeaponAttack(Actor, out _).Should().BeFalse();
+        AbilityImpactState.TryGetQueuedWeaponAttack(Actor, out _).Should().BeFalse();
     }
 
     [Test]
     public void Clearing_a_queued_ability_drops_the_reservation_and_the_traits_first()
     {
-        AbilityActivationState.SetQueuedWeaponTraits(Actor, Traits());
-        AbilityActivationState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack());
+        AbilityImpactState.SetQueuedWeaponTraits(Actor, Traits());
+        AbilityImpactState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack());
 
         UsePerkFeat.ClearQueuedAbility(Actor);
 
-        AbilityActivationState.TryGetQueuedWeaponTraits(Actor, out _).Should().BeFalse();
-        AbilityActivationState.TryGetQueuedWeaponAttack(Actor, out _).Should().BeFalse();
+        AbilityImpactState.TryGetQueuedWeaponTraits(Actor, out _).Should().BeFalse();
+        AbilityImpactState.TryGetQueuedWeaponAttack(Actor, out _).Should().BeFalse();
     }
 
     [Test]

@@ -122,7 +122,7 @@ public class CombatOffHandCycleServiceTests
                 FacadeForwarder.For<IAbilityService>(), FacadeForwarder.For<IStatusEffectService>(),
                 FacadeForwarder.For<ICombatQueriesService>(), FacadeForwarder.For<ICombatResourcesService>(),
                 FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.For<IAbilityImpactLifecycleService>(), cycle,
-                FacadeForwarder.For<ICombatPairedRangedPresentationService>())
+                FacadeForwarder.For<ICombatPairedRangedPresentationService>(), Array.Empty<IAbilityActivationInterruption>())
         {
         }
 

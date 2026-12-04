@@ -97,7 +97,7 @@ namespace SWLOR.CraftSim.Legacy
 
         public static readonly SourceReference HarvestXp = new(
             "Harvest XP", GatheringLevels, 21, 24,
-            "LevelsPerTier * (Math.Max(1, tier) - 1) + FirstTierLevel", "SkillXP.GetDeltaXP(ForTier(tier) - gatheringRank)");
+            "LevelsPerTier * (Math.Max(1, tier) - 1) + FirstTierLevel", "SkillXPChart.GetDeltaXP(ForTier(tier) - gatheringRank)");
 
         // The scavenge rules live in Quick Search now, which plays today's search at the parity reference (Perception modifier 0). The
         // legacy model still takes the modifier as a parameter, so the old baseline stays reproducible; the rules it ports are checked here.
@@ -142,7 +142,7 @@ namespace SWLOR.CraftSim.Legacy
 
         public static readonly SourceReference FishingXp = new(
             "Fishing XP per bite", FishingFight, 62, 72,
-            "SkillXP.GetDeltaXP(bite.Fish.Level - bite.Rank)");
+            "SkillXPChart.GetDeltaXP(bite.Fish.Level - bite.Rank)");
 
         public static readonly IReadOnlyList<SourceReference> All = new[]
         {

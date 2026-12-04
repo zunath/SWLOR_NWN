@@ -2,7 +2,6 @@ using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Character;
-using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Native;
 using SWLOR.NWN.API.NWNX;
 using ObjectType = NWN.Native.API.ObjectType;
@@ -27,6 +26,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatCreatureAttackRollService _creatureAttackRoll;
         private readonly ICombatForceConversionStanceService _forceConversion;
         private readonly ICombatAttackWeaponService _attackWeapon;
+        private readonly ICombatQueuedWeaponAbilityService _queuedWeaponAbility;
 
         public CombatAttackRollService(
             IWeaponAttackEligibilityService weaponAttackEligibility,
@@ -37,7 +37,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectCombatEventService statusEffectCombatEvent,
             ICombatCreatureAttackRollService creatureAttackRoll,
             ICombatForceConversionStanceService forceConversion,
-            ICombatAttackWeaponService attackWeapon)
+            ICombatAttackWeaponService attackWeapon,
+            ICombatQueuedWeaponAbilityService queuedWeaponAbility)
         {
             _weaponAttackEligibility = weaponAttackEligibility;
             _skill = skill;
@@ -48,6 +49,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _creatureAttackRoll = creatureAttackRoll;
             _forceConversion = forceConversion;
             _attackWeapon = attackWeapon;
+            _queuedWeaponAbility = queuedWeaponAbility;
         }
 
         public void ResolveWeaponRoll(void* thisPtr, void* pTarget)
@@ -107,12 +109,12 @@ namespace SWLOR.Game.Server.Domain.Combat
                     ProfilerPlugin.PopPerfScope();
                     return;
                 }
-                UsePerkFeat.BeginWeaponAttackRoll(attacker.m_idSelf);
+                _queuedWeaponAbility.BeginWeaponAttackRoll(attacker.m_idSelf);
                 var weaponSkillType = weapon == null
                     ? SkillType.Invalid
                     : _skill.GetWeaponSkill(attacker.m_idSelf, weapon.m_idSelf);
                 _forceConversion.PrepareForceConversionStanceAttack(attacker, targetObject, weaponSkillType);
-                var abilitySkillType = UsePerkFeat.TryGetQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, out var queuedAbility, attacker.m_pcCombatRound.m_nCurrentAttack)
+                var abilitySkillType = _queuedWeaponAbility.TryGetQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, out var queuedAbility, attacker.m_pcCombatRound.m_nCurrentAttack)
                     ? _queries.GetAbilitySkillType(attacker.m_idSelf, queuedAbility)
                     : weaponSkillType;
                 var techniqueAccuracy = _meleeTechnique.PrepareOrdinaryAttempt(
@@ -129,9 +131,9 @@ namespace SWLOR.Game.Server.Domain.Combat
                     // Automatically hit non-creature targets.  Do not apply criticals.
                     Log.Write(LogGroup.Attack, "Placeable target.  Auto hit.");
                     pAttackData.m_nAttackResult = AttackResultAutomaticHit;
-                    if (UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, pCombatRound.m_nCurrentAttack))
+                    if (_queuedWeaponAbility.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, pCombatRound.m_nCurrentAttack))
                     {
-                        UsePerkFeat.ReserveQueuedWeaponAbilityAttack(
+                        _queuedWeaponAbility.ReserveQueuedWeaponAbilityAttack(
                             attacker.m_idSelf, pCombatRound.m_nCurrentAttack, weapon?.m_idSelf ?? OBJECT_INVALID);
                     }
                     else

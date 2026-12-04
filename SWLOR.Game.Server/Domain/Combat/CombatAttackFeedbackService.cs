@@ -2,7 +2,6 @@ using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Feature;
 using static SWLOR.Game.Server.Native.ResolveAttackRoll;
 
 namespace SWLOR.Game.Server.Domain.Combat
@@ -16,11 +15,16 @@ namespace SWLOR.Game.Server.Domain.Combat
     {
         private readonly ICombatFeedbackService _feedback;
         private readonly IPlayerNameService _playerName;
+        private readonly ICombatQueuedWeaponAbilityService _queuedWeaponAbility;
 
-        public CombatAttackFeedbackService(ICombatFeedbackService feedback, IPlayerNameService playerName)
+        public CombatAttackFeedbackService(
+            ICombatFeedbackService feedback,
+            IPlayerNameService playerName,
+            ICombatQueuedWeaponAbilityService queuedWeaponAbility)
         {
             _feedback = feedback;
             _playerName = playerName;
+            _queuedWeaponAbility = queuedWeaponAbility;
         }
 
         public void SendAttackFeedback(CNWSCreature attacker, CNWSCreature defender,
@@ -57,7 +61,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             DeflectionSource deflectionSource)
         {
             if (IsSuccessfulAttackResult(attackResultType) &&
-                UsePerkFeat.TryGetQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, out var queuedAbility, attacker.m_pcCombatRound.m_nCurrentAttack))
+                _queuedWeaponAbility.TryGetQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, out var queuedAbility, attacker.m_pcCombatRound.m_nCurrentAttack))
             {
                 return _feedback.BuildAbilityCombatLogMessage(
                     observer,

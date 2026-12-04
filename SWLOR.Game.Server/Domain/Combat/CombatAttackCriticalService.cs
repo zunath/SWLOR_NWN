@@ -2,7 +2,6 @@ using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Feature;
 using ImmunityType = NWN.Native.API.ImmunityType;
 using Random = SWLOR.Game.Server.Domain.Foundation.Random;
 using static SWLOR.Game.Server.Native.ResolveAttackRoll;
@@ -24,6 +23,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ITemporaryStatModifierService _temporaryStatModifier;
         private readonly IPlayerNameService _playerName;
         private readonly ICombatAttackCriticalRateService _criticalRate;
+        private readonly ICombatQueuedWeaponAbilityService _queuedWeaponAbility;
 
         public CombatAttackCriticalService(
             ICombatAbilityBonusService abilityBonus,
@@ -33,7 +33,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatDamageModifiersService damageModifiers,
             ITemporaryStatModifierService temporaryStatModifier,
             IPlayerNameService playerName,
-            ICombatAttackCriticalRateService criticalRate)
+            ICombatAttackCriticalRateService criticalRate,
+            ICombatQueuedWeaponAbilityService queuedWeaponAbility)
         {
             _abilityBonus = abilityBonus;
             _attackTiming = attackTiming;
@@ -43,13 +44,14 @@ namespace SWLOR.Game.Server.Domain.Combat
             _temporaryStatModifier = temporaryStatModifier;
             _playerName = playerName;
             _criticalRate = criticalRate;
+            _queuedWeaponAbility = queuedWeaponAbility;
         }
 
         public void ResolveHitResult(CNWSCreature attacker, CNWSCreature defender,
             CNWSCreatureStats attackerStats, CNWSCombatAttackData pAttackData, CNWSItem weapon,
             SkillType weaponSkillType, int autoAttackCycleCriticalRate)
         {
-            if (UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack))
+            if (_queuedWeaponAbility.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack))
             {
                 Log.Write(LogGroup.Attack, $"Queued weapon ability hit - attack result 1");
                 pAttackData.m_nAttackResult = AttackResultRegularHit;

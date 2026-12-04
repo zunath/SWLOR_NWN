@@ -25,6 +25,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ITwinPistolMasteryService _twinPistolMastery;
         private readonly ICombatPairedRangedPresentationService _pairedRangedPresentation;
         private readonly ICombatAttackWeaponService _attackWeapon;
+        private readonly ICombatQueuedWeaponAbilityService _queuedWeaponAbility;
 
         public CombatPairedRangedShotService(
             ICombatAttackRollService attackRoll,
@@ -35,7 +36,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatPointService combatPoint,
             ITwinPistolMasteryService twinPistolMastery,
             ICombatPairedRangedPresentationService pairedRangedPresentation,
-            ICombatAttackWeaponService attackWeapon)
+            ICombatAttackWeaponService attackWeapon,
+            ICombatQueuedWeaponAbilityService queuedWeaponAbility)
         {
             _attackRoll = attackRoll;
             _weaponDamageRoll = weaponDamageRoll;
@@ -46,6 +48,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _twinPistolMastery = twinPistolMastery;
             _pairedRangedPresentation = pairedRangedPresentation;
             _attackWeapon = attackWeapon;
+            _queuedWeaponAbility = queuedWeaponAbility;
         }
 
         public void ResolveCompanion(CNWSCreature creature, CNWSObject target, WeaponShotProfile profile)
@@ -72,7 +75,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var landed = ResolveAttackRoll.IsSuccessfulAttackResult(data.m_nAttackResult);
                 _pairedRangedPresentation.OnCompanionLaunch(actor, target.m_idSelf, landed);
                 if (!landed) return;
-                var queued = UsePerkFeat.HasQueuedWeaponAbility(actor, SkillType.TwinPistol, round.m_nCurrentAttack);
+                var queued = _queuedWeaponAbility.HasQueuedWeaponAbility(actor, SkillType.TwinPistol, round.m_nCurrentAttack);
                 var impactActions = new List<Action<int>>();
                 var convertedDamage = new List<Action>();
                 Func<int> resolveDamageTaken = null;

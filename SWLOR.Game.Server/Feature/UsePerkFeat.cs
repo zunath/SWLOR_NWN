@@ -18,17 +18,12 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.NWScript.Enum.VisualEffect;
 using SWLOR.Game.Server.Composition;
 using static SWLOR.Game.Server.Composition.GameServices;
+using static SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService;
 
 namespace SWLOR.Game.Server.Feature
 {
     public static class UsePerkFeat
     {
-        // Variable names for queued abilities.
-        private const string ActiveAbilityIdName = "ACTIVE_ABILITY_ID";
-        private const string ActiveAbilityFeatIdName = "ACTIVE_ABILITY_FEAT_ID";
-        private const string ActiveAbilityEffectivePerkLevelName = "ACTIVE_ABILITY_EFFECTIVE_PERK_LEVEL";
-        private const string ActiveAbilityWeaponIneffectiveFeedbackSuppressedName = "ACTIVE_ABILITY_WEAPON_INEFFECTIVE_FEEDBACK_SUPPRESSED";
-        private const string ActiveAbilityWeaponIneffectiveFeedbackWasHiddenName = "ACTIVE_ABILITY_WEAPON_INEFFECTIVE_FEEDBACK_WAS_HIDDEN";
         private const string HeldHostileAbilityPressName = "HELD_HOSTILE_ABILITY_PRESS";
 
         private static (uint Target, Location TargetLocation) ResolveAbilityTarget(
@@ -104,15 +99,6 @@ namespace SWLOR.Game.Server.Feature
                 return;
             }
             TryUseAbility(activator, target, feat, targetLocation, true);
-        }
-
-        /// <summary>
-        /// Returns true if the given weapon-activated ability is currently queued on the
-        /// creature, waiting for its next landed hit.
-        /// </summary>
-        public static bool IsWeaponAbilityQueued(uint creature, FeatType feat)
-        {
-            return GetLocalInt(creature, ActiveAbilityFeatIdName) == (int)feat;
         }
 
         public static bool TryUseAbility(
@@ -785,13 +771,13 @@ namespace SWLOR.Game.Server.Feature
             var abilityId = Guid.NewGuid().ToString();
             var resumeAttackTarget = AbilityActivationSteps.GetResumeAttackTarget(activator, target, ability);
 
-            RestoreQueuedAbilityFeedback(activator);
+            CombatQueuedWeaponAbility.RestoreQueuedAbilityFeedback(activator);
 
             // Assign local variables which will be picked up on the next weapon OnHit event by this player.
             SetLocalString(activator, ActiveAbilityIdName, abilityId);
             SetLocalInt(activator, ActiveAbilityFeatIdName, (int)feat);
             SetLocalInt(activator, ActiveAbilityEffectivePerkLevelName, ability.AbilityLevel);
-            SuppressQueuedAbilityFeedback(activator);
+            CombatQueuedWeaponAbility.SuppressQueuedAbilityFeedback(activator);
 
             QueuedAttackAnimation.Begin(activator, AbilityAnimationBinding.QueuedClip(ability, activator));
 
@@ -810,178 +796,11 @@ namespace SWLOR.Game.Server.Feature
             // Activator must attack within 30 seconds after queueing or else it wears off.
             DelayCommand(30.0f, () =>
             {
-                DequeueWeaponAbility(activator, ability.DisplaysActivationMessage, abilityId);
+                CombatWeaponAbilityDequeue.DequeueWeaponAbility(activator, ability.DisplaysActivationMessage, abilityId);
             });
 
             // Weapon abilities are queued for the next hit, so AI users need to resume attacking.
             AbilityActivationSteps.ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f);
-        }
-
-        public static void DequeueWeaponAbility(uint target, bool sendMessage = true, string expectedAbilityId = null)
-        {
-            var abilityId = GetLocalString(target, ActiveAbilityIdName);
-            if (string.IsNullOrWhiteSpace(abilityId))
-                return;
-
-            if (!string.IsNullOrWhiteSpace(expectedAbilityId) && abilityId != expectedAbilityId)
-                return;
-
-            var featId = GetLocalInt(target, ActiveAbilityFeatIdName);
-            if (featId == 0)
-            {
-                ClearQueuedAbility(target);
-                return;
-            }
-
-            var featType = (FeatType)featId;
-            if (!AbilityCatalog.IsFeatRegistered(featType))
-            {
-                ClearQueuedAbility(target);
-                return;
-            }
-
-            var abilityDetail = AbilityCatalog.GetAbilityDetail(featType);
-            ClearQueuedAbility(target);
-
-            // Readiness changes inform the actor and nearby players. The nearby helper includes the actor once.
-            if (sendMessage)
-                Messaging.SendMessageNearbyToPlayers(
-                    target,
-                    receiver => $"{PlayerName.GetDisplayName(receiver, target)} no longer has weapon ability {abilityDetail.Name} readied.");
-            else
-                PlayerFeedback.SendDiagnosticToPlayer(target, $"Your weapon ability {abilityDetail.Name} is no longer queued.");
-        }
-
-        public static bool HasQueuedWeaponAbility(uint activator)
-        {
-            return TryGetQueuedWeaponAbility(activator, out _);
-        }
-
-        public static bool HasQueuedWeaponAbility(uint activator, SkillType weaponSkillType, int? attackIndex = null)
-        {
-            return TryGetQueuedWeaponAbility(activator, weaponSkillType, out _, attackIndex);
-        }
-
-        public static bool TryGetQueuedWeaponAbility(
-            uint activator,
-            SkillType weaponSkillType,
-            out AbilityDetail ability,
-            int? attackIndex = null)
-        {
-            if (!TryGetQueuedWeaponAbility(activator, out ability) ||
-                !CombatRules.CanWeaponSkillTriggerAbility(weaponSkillType, ability.SkillType) ||
-                (attackIndex.HasValue && AbilityImpactState.TryGetQueuedWeaponAttack(activator, out var reservation) &&
-                 (!reservation.IsCurrentAttack || reservation.AttackIndex != attackIndex.Value)))
-            {
-                ability = null;
-                return false;
-            }
-
-            return true;
-        }
-
-        // Native damage for the whole batch resolves before the first item_on_hit script.
-        // Only the first landed roll may replace its auto-attack with the queued ability.
-        public static void ReserveQueuedWeaponAbilityAttack(uint activator, int attackIndex, uint weapon)
-        {
-            // Cross-trained abilities retain the real main-hand launcher even when
-            // the companion supplies the first landed roll. Freeze it before flight.
-            var paired = TwinPistolEquipment.IsActivePair(activator);
-            var damageWeapon = paired ? GetItemInSlot(InventorySlot.RightHand, activator) : weapon;
-            AbilityImpactState.TryAddQueuedWeaponAttack(activator, new AbilityQueuedWeaponAttack
-            {
-                AttackIndex = attackIndex,
-                Weapon = weapon,
-                Projectile = GetAttackProjectile(activator, weapon),
-                TriggeringWeaponDamage = paired ? WeaponDamage.GetEffectiveDMG(activator, damageWeapon) : null,
-                TriggeringWeaponDamageType = paired ? WeaponDamage.GetDamageType(damageWeapon) : null,
-            });
-        }
-
-        private static uint GetAttackProjectile(uint activator, uint weapon)
-        {
-            if (!GetIsObjectValid(weapon))
-                return OBJECT_INVALID;
-
-            // The engine delivers ranged item_on_hit through ammunition. Capture the equipped
-            // stack now so the callback still matches when firing consumes its final round.
-            var ammoType = Get2DAString("baseitems", "AmmunitionType", (int)GetBaseItemType(weapon));
-            var slot = ammoType switch
-            {
-                "1" => InventorySlot.Arrows,
-                "2" => InventorySlot.Bolts,
-                "3" => InventorySlot.Bullets,
-                _ => InventorySlot.Invalid
-            };
-            return slot == InventorySlot.Invalid ? OBJECT_INVALID : GetItemInSlot(slot, activator);
-        }
-
-        public static void BeginWeaponAttackRoll(uint activator)
-        {
-            // NWN can request damage twice for one roll (including a zero-damage ability
-            // replacement). Keep that roll reserved until the next attack actually starts.
-            // This also prevents reusing the reservation when a new round resets its index.
-            if (AbilityImpactState.TryGetQueuedWeaponAttack(activator, out var reservation))
-                reservation.IsCurrentAttack = false;
-        }
-
-        public static bool TryGetQueuedWeaponAbility(uint activator, out AbilityDetail ability)
-        {
-            if (!GetIsObjectValid(activator))
-            {
-                ability = null;
-                return false;
-            }
-
-            var abilityId = GetLocalString(activator, ActiveAbilityIdName);
-            if (string.IsNullOrWhiteSpace(abilityId))
-            {
-                ability = null;
-                return false;
-            }
-
-            var activeWeaponAbility = (FeatType)GetLocalInt(activator, ActiveAbilityFeatIdName);
-            if (!AbilityCatalog.IsFeatRegistered(activeWeaponAbility))
-            {
-                ClearQueuedAbility(activator);
-                ability = null;
-                return false;
-            }
-
-            ability = AbilityCatalog.GetAbilityDetail(activeWeaponAbility);
-            if (ability.ActivationType == AbilityActivationType.Weapon &&
-                IsQueuedWeaponAbilityStillAvailable(activator, activeWeaponAbility, ability))
-            {
-                return true;
-            }
-
-            ClearQueuedAbility(activator);
-            ability = null;
-            return false;
-        }
-
-        private static bool IsQueuedWeaponAbilityStillAvailable(
-            uint activator,
-            FeatType feat,
-            AbilityDetail ability)
-        {
-            if (!GetHasFeat(feat, activator))
-                return false;
-
-            var effectivePerkLevel =
-                ability.EffectiveLevelPerkType == PerkType.Invalid
-                    ? 1
-                    : Perk.GetPerkLevel(activator, ability.EffectiveLevelPerkType);
-            if (effectivePerkLevel <= 0 || ability.AbilityLevel > effectivePerkLevel)
-                return false;
-
-            return !PerkGrantedFeat.ShouldEnforceActiveAbilityFeatReplacement(
-                       activator,
-                       ability.EffectiveLevelPerkType) ||
-                   PerkGrantedFeat.IsCurrentActiveAbilityFeat(
-                       feat,
-                       ability.EffectiveLevelPerkType,
-                       effectivePerkLevel);
         }
 
         /// <summary>
@@ -1054,7 +873,7 @@ namespace SWLOR.Game.Server.Feature
 
             var activeAbilityEffectivePerkLevel = GetLocalInt(activator, ActiveAbilityEffectivePerkLevelName);
 
-            if (!TryGetQueuedWeaponAbility(activator, out var abilityDetail))
+            if (!CombatQueuedWeaponAbility.TryGetQueuedWeaponAbility(activator, out var abilityDetail))
                 return;
 
             var activeWeaponAbility = (FeatType)GetLocalInt(activator, ActiveAbilityFeatIdName);
@@ -1103,117 +922,8 @@ namespace SWLOR.Game.Server.Feature
                 DeleteLocalString(activator, ActiveAbilityIdName);
                 DeleteLocalInt(activator, ActiveAbilityFeatIdName);
                 DeleteLocalInt(activator, ActiveAbilityEffectivePerkLevelName);
-                DelayCommand(0.2f, () => RestoreQueuedAbilityFeedbackIfNoQueuedAbility(activator));
+                DelayCommand(0.2f, () => CombatQueuedWeaponAbility.RestoreQueuedAbilityFeedbackIfNoQueuedAbility(activator));
             }
-        }
-
-        /// <summary>
-        /// Whenever a player enters the server, any temporary variables related to ability execution
-        /// will be removed from their PC.
-        /// </summary>
-        /// <summary>
-        /// A creature destroyed before its queued weapon ability lands never reaches ClearQueuedAbility, and its
-        /// object ID may be reused; drop its queued trait snapshot and reservation without touching the object.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnObjectDestroyed)]
-        public static void ForgetDestroyedQueuedWeaponAbility()
-        {
-            var creature = OBJECT_SELF;
-            AbilityImpactState.RemoveQueuedWeaponTraits(creature);
-            AbilityImpactState.RemoveQueuedWeaponAttack(creature);
-        }
-
-        [PlayerSession(PlayerReload.Restore,
-            "A queued weapon ability's managed half (with the ability's callbacks) goes with the old build, so its engine half is cleared as a login clears it.",
-            Step = nameof(ClearTemporaryQueuedVariablesFor))]
-        [NWNEventHandler(ScriptName.OnModuleEnter)]
-        public static void ClearTemporaryQueuedVariables()
-        {
-            ClearTemporaryQueuedVariablesFor(GetEnteringObject());
-        }
-
-        /// <summary>
-        /// The work of <see cref="ClearTemporaryQueuedVariables"/> for <paramref name="player"/>: the login's handler, and a hot reload's restore step for a player who stays online.
-        /// </summary>
-        public static void ClearTemporaryQueuedVariablesFor(uint player)
-        {
-
-            ClearQueuedAbility(player);
-        }
-
-        /// <summary>
-        /// Whenever a player starts resting, clear any queued abilities.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnRestStarted)]
-        public static void ClearTemporaryQueuedVariablesOnRest()
-        {
-            ClearQueuedAbility(OBJECT_SELF);
-        }
-
-        /// <summary>
-        /// Whenever a player equips an item, clear any queued abilities.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnSWLORItemEquipValidBefore)]
-        [NWNEventHandler(ScriptName.OnItemUnequipBefore)]
-        public static void ClearTemporaryQueuedVariablesOnEquip()
-        {
-            ClearQueuedAbility(OBJECT_SELF);
-        }
-
-        /// <summary>
-        /// Clears queued ability state and animation replacements, including after death.
-        /// </summary>
-        /// <param name="player">The player to clear</param>
-        public static void ClearQueuedAbility(uint player)
-        {
-            AbilityImpactState.RemoveQueuedWeaponAttack(player);
-            AbilityImpactState.RemoveQueuedWeaponTraits(player);
-            QueuedAttackAnimation.Stop(player);
-            GameServices.CombatQueuedAbilityBonus.ClearQueuedWeaponAbilityActivationBonuses(player);
-            GameServices.CombatQueuedAbilityBonus.ClearQueuedWeaponAbilityAttemptBonuses(player);
-            var featType = (FeatType)GetLocalInt(player, ActiveAbilityFeatIdName);
-            if (AbilityCatalog.IsFeatRegistered(featType))
-            {
-                GameServices.CombatResources.CompleteAbilityStaminaCostContext(player, AbilityCatalog.GetAbilityDetail(featType));
-            }
-
-            RestoreQueuedAbilityFeedback(player);
-            DeleteLocalString(player, ActiveAbilityIdName);
-            DeleteLocalInt(player, ActiveAbilityFeatIdName);
-            DeleteLocalInt(player, ActiveAbilityEffectivePerkLevelName);
-        }
-
-        private static void SuppressQueuedAbilityFeedback(uint player)
-        {
-            if (!GetIsPC(player))
-                return;
-
-            var wasHidden = FeedbackPlugin.GetFeedbackMessageHidden(FeedbackMessageTypes.CombatWeaponNotEffective, player);
-            SetLocalInt(player, ActiveAbilityWeaponIneffectiveFeedbackSuppressedName, 1);
-            SetLocalInt(player, ActiveAbilityWeaponIneffectiveFeedbackWasHiddenName, wasHidden ? 1 : 0);
-            FeedbackPlugin.SetFeedbackMessageHidden(FeedbackMessageTypes.CombatWeaponNotEffective, true, player);
-        }
-
-        private static void RestoreQueuedAbilityFeedback(uint player)
-        {
-            if (!GetIsPC(player))
-                return;
-
-            if (GetLocalInt(player, ActiveAbilityWeaponIneffectiveFeedbackSuppressedName) == 0)
-                return;
-
-            var wasHidden = GetLocalInt(player, ActiveAbilityWeaponIneffectiveFeedbackWasHiddenName) != 0;
-            FeedbackPlugin.SetFeedbackMessageHidden(FeedbackMessageTypes.CombatWeaponNotEffective, wasHidden, player);
-            DeleteLocalInt(player, ActiveAbilityWeaponIneffectiveFeedbackSuppressedName);
-            DeleteLocalInt(player, ActiveAbilityWeaponIneffectiveFeedbackWasHiddenName);
-        }
-
-        private static void RestoreQueuedAbilityFeedbackIfNoQueuedAbility(uint player)
-        {
-            if (!string.IsNullOrWhiteSpace(GetLocalString(player, ActiveAbilityIdName)))
-                return;
-
-            RestoreQueuedAbilityFeedback(player);
         }
     }
 }

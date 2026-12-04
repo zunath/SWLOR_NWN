@@ -212,9 +212,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             return Perk.GetPerkLevel(Player, PerkType.ErraticGenius) switch
             {
-                1 => 2,
-                2 => 4,
-                3 => 8,
+                1 => 4,
+                2 => 10,
+                3 => 20,
                 _ => 0
             };
         }

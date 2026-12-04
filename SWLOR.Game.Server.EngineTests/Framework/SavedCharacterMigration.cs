@@ -153,7 +153,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
             EnsureDataLoaded();
             var copy = CopyRecord(record);
             var characterType = GameType(ServiceNamespace + "SavedCharacter");
-            var character = Activator.CreateInstance(characterType, Members, null, new object[] { file, copy }, null);
+            var character = Activator.CreateInstance(characterType, Members, null, new object[] { SavedCharacterData, file, copy }, null);
             characterType.GetProperty("AppliesRecordEffects", Members).SetValue(character, appliesRecordEffects);
             foreach (var name in migrations)
             {
@@ -260,7 +260,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
         public static int ReadFileVersion(byte[] file)
         {
             var characterType = GameType(ServiceNamespace + "SavedCharacter");
-            var character = Activator.CreateInstance(characterType, Members, null, new object[] { file, null }, null);
+            var character = Activator.CreateInstance(characterType, Members, null, new object[] { SavedCharacterData, file, null }, null);
             return (int)characterType.GetMethod("ReadInteger", Members).Invoke(character, new object[] { "PlayerFileVer" });
         }
 
@@ -268,7 +268,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
         public static byte[] WithFileVersion(byte[] file, int version)
         {
             var characterType = GameType(ServiceNamespace + "SavedCharacter");
-            var character = Activator.CreateInstance(characterType, Members, null, new object[] { file, null }, null);
+            var character = Activator.CreateInstance(characterType, Members, null, new object[] { SavedCharacterData, file, null }, null);
             characterType.GetMethod("WriteInteger", Members).Invoke(character, new object[] { "PlayerFileVer", version, 5u });
             return (byte[])characterType.GetMethod("Serialize", Members).Invoke(character, null);
         }
@@ -283,7 +283,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
         {
             var characterType = GameType(ServiceNamespace + "SavedCharacter");
             var gff = GameType(ServiceNamespace + "SavedGff");
-            object Parse() => Activator.CreateInstance(characterType, Members, null, new object[] { file, null }, null);
+            object Parse() => Activator.CreateInstance(characterType, Members, null, new object[] { SavedCharacterData, file, null }, null);
             System.Collections.IList Contents(object character)
             {
                 var carried = ((System.Collections.IEnumerable)characterType.GetProperty("Carried", Members).GetValue(character))

@@ -272,7 +272,7 @@ SWLOR.Game.Server.EngineTests/Framework/CadenceFixture.cs | 2
 SWLOR.Game.Server.EngineTests/Framework/EngineTestContext.cs | 6
 SWLOR.Game.Server.EngineTests/Framework/FullInventoryFixture.cs | 2
 SWLOR.Game.Server.EngineTests/Framework/PlayerAbilityFixture.cs | 7
-SWLOR.Game.Server.EngineTests/Framework/SavedCharacterMigration.cs | 4
+SWLOR.Game.Server.EngineTests/Framework/SavedCharacterMigration.cs | 8
 SWLOR.Game.Server.EngineTests/Framework/ViewModelTestHelper.cs | 6
 SWLOR.Game.Server.EngineTests/Framework/ViewModelTranscript.cs | 7
 SWLOR.Game.Server.EngineTests/GlobalUsings.cs | 1
@@ -517,7 +517,6 @@ SWLOR.Game.Server/Domain/Crafting/NwnScavengeWorld.cs | 16
 SWLOR.Game.Server/Domain/Crafting/RecipePerkRequirement.cs | 2
 SWLOR.Game.Server/Domain/Crafting/RecipeUnlockRequirement.cs | 2
 SWLOR.Game.Server/Domain/Crafting/Research/ResearchXpRules.cs | 2
-SWLOR.Game.Server/Domain/Foundation/SavedCharacter.cs | 1
 SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs | 23
 SWLOR.Game.Server/Domain/Quests/BeastAssistedKillObjective.cs | 2
 SWLOR.Game.Server/Domain/Quests/CapstoneProofKillObjective.cs | 2

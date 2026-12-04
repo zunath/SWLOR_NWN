@@ -103,6 +103,17 @@ public class AbilityActivationStepsBookkeepingTests
     }
 
     [Test]
+    public void The_same_checker_registered_twice_pays_the_requirements_once()
+    {
+        _harness.Steps.RegisterRequirementCheck(_harness.RequirementCheck);
+        var ability = new AbilityDetail { Requirements = new List<IAbilityActivationRequirement> { Requirement(_harness.Log) } };
+
+        _harness.Steps.ApplyRequirementEffects(Activator, Target, ability, FeatType.Flash1);
+
+        _harness.Log.Should().Equal("BeginCost", $"Pay:{Activator}", $"BeginPaid:{Activator}:{Target}");
+    }
+
+    [Test]
     public void A_cast_of_the_same_ability_commits_its_weapon_traits()
     {
         var ability = new AbilityDetail { Requirements = new List<IAbilityActivationRequirement>() };

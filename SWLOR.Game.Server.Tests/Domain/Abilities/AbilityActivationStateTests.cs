@@ -28,6 +28,8 @@ public class AbilityActivationStateTests
     private FakeNWScript _engine = null!;
     private IAbilityImpactState _service = null!;
 
+    private IAbilityImpactState AbilityImpactState => _service;
+
     private static WeaponAbilityTraitActivation Traits(int accuracy = 4, bool committed = true) =>
         new(new PairedRangedAbilityTraitsSnapshot(Guid.Empty, true, false, 0, accuracy), 0) { IsCommitted = committed };
 

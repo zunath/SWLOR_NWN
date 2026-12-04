@@ -310,9 +310,8 @@ Feature.ResearchInterruptions -> Domain/Crafting | 2
 Feature.ScavengePoint -> Domain/Crafting | 3
 Feature.SlicingTerminal -> Domain/Crafting | 1
 
-# Gameplay -> Creatures (2 edges)
+# Gameplay -> Creatures (1 edge)
 Feature.ScavengePoint -> Domain/Creatures | 1
-Feature.UsePerkFeat -> Domain/Creatures | 3
 
 # Gameplay -> Economy (1 edge)
 Feature.PlaceableScripts -> Domain/Economy | 4

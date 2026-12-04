@@ -39,6 +39,11 @@ public class AbilityActivationPathTests
     private LocalVariables _locals = null!;
     private Dictionary<FeatType, AbilityDetail> _catalog = null!;
 
+    // What the code under test calls, read from the fixture's own container (owner decision 9 of the static helper map).
+    private IAbilityImpactState AbilityImpactState => _facades.Get<IAbilityImpactState>();
+    private IAbilityInterruptionService AbilityInterruption => _facades.Get<IAbilityInterruptionService>();
+    private IAIAttackResumeService AIAttackResume => _facades.Get<IAIAttackResumeService>();
+
     private sealed class Cost : IAbilityActivationRequirement
     {
         private readonly List<string> _log;

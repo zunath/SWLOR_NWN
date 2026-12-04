@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
@@ -120,6 +121,29 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _impactState.RemoveActiveAbilityActivation(activator);
             _activationSteps.ResumeAttack(activator, activation.ResumeAttackTarget);
             return true;
+        }
+
+        // Recursive function which checks if player has moved since starting the casting.
+        public void CheckForActivationInterruption(uint activator, string activationId, Vector3 originalPosition, bool repeat = true)
+        {
+            if (!GetIsPC(activator)) return;
+
+            // Completed and externally interrupted abilities should no longer run.
+            var status = GetLocalInt(activator, activationId);
+            if (status != (int)ActivationStatus.Started) return;
+
+            var currentPosition = GetPosition(activator);
+
+            if (currentPosition.X != originalPosition.X ||
+                currentPosition.Y != originalPosition.Y ||
+                currentPosition.Z != originalPosition.Z)
+            {
+                InterruptAbilityActivation(activator, activationId, CombatRecordInterruptCause.Moved, OBJECT_INVALID);
+                return;
+            }
+
+            if (repeat)
+                DelayCommand(0.5f, () => CheckForActivationInterruption(activator, activationId, originalPosition));
         }
 
         /// <summary>

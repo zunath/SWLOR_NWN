@@ -19,6 +19,21 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Player auras and the Leadership combat point, a part of the ability service.</summary>
         public static IAbilityAuraService AbilityAura => FacadeAccessor.Resolve<IAbilityAuraService>();
 
+        /// <summary>The commit of a cast: its activation action, channel, busy state and scheduled completion, a part of the ability service.</summary>
+        public static IAbilityCastCommitService AbilityCastCommit => FacadeAccessor.Resolve<IAbilityCastCommitService>();
+
+        /// <summary>The completion of a cast: the checks that cancel it, a part of the ability service.</summary>
+        public static IAbilityCastCompletionService AbilityCastCompletion => FacadeAccessor.Resolve<IAbilityCastCompletionService>();
+
+        /// <summary>The impact of a completed cast, run now or after its impact delay, a part of the ability service.</summary>
+        public static IAbilityCastImpactService AbilityCastImpact => FacadeAccessor.Resolve<IAbilityCastImpactService>();
+
+        /// <summary>The animation, sound, effects and telegraphs of a cast, a part of the ability service.</summary>
+        public static IAbilityCastPresentationService AbilityCastPresentation => FacadeAccessor.Resolve<IAbilityCastPresentationService>();
+
+        /// <summary>The start of a cast and the entry that runs it, a part of the ability service.</summary>
+        public static IAbilityCastStartService AbilityCastStart => FacadeAccessor.Resolve<IAbilityCastStartService>();
+
         /// <summary>The catalog of ability definitions, a part of the ability service.</summary>
         public static IAbilityCatalogService AbilityCatalog => FacadeAccessor.Resolve<IAbilityCatalogService>();
 
@@ -54,6 +69,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>Begin, recurring, end and abort of each ability impact, a part of the ability service.</summary>
         public static IAbilityImpactLifecycleService AbilityImpactLifecycle => FacadeAccessor.Resolve<IAbilityImpactLifecycleService>();
+
+        /// <summary>The impact of an ability and its sound, a part of the ability service.</summary>
+        public static IAbilityImpactRunService AbilityImpactRun => FacadeAccessor.Resolve<IAbilityImpactRunService>();
 
         /// <summary>How an ability's success visual reaches its recipient, a part of the ability service.</summary>
         public static IAbilityImpactVisualService AbilityImpactVisual => FacadeAccessor.Resolve<IAbilityImpactVisualService>();

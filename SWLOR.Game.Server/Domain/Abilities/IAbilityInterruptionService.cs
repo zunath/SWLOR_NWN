@@ -1,3 +1,4 @@
+using System.Numerics;
 using SWLOR.Game.Server.Domain.Combat;
 
 namespace SWLOR.Game.Server.Domain.Abilities
@@ -10,9 +11,9 @@ namespace SWLOR.Game.Server.Domain.Abilities
     public interface IAbilityInterruptionService : IAbilityActivationInterruption
     {
         /// <summary>
-        /// Interrupts the creature's current cast or channel for a reason the caller names, preserving it in the combat record;
-        /// <paramref name="damagedBy"/> is the creature whose damage broke the cast, or invalid.
+        /// Interrupts the cast when a player has moved since it started, and checks again every half second while it runs
+        /// (<paramref name="repeat"/>); completed and externally interrupted casts are left alone.
         /// </summary>
-        bool InterruptAbilityActivation(uint activator, string expectedActivationId, CombatRecordInterruptCause cause, uint damagedBy);
+        void CheckForActivationInterruption(uint activator, string activationId, Vector3 originalPosition, bool repeat = true);
     }
 }

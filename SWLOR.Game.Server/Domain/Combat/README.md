@@ -172,7 +172,7 @@ start. Instead:
 
 Two distinct paths render a shape, and they are not interchangeable:
 
-- **Pre-cast telegraph** — drawn by `UsePerkFeat` for the length of an ability's activation
+- **Pre-cast telegraph** — drawn by the cast presentation (`AbilityCastPresentationService`) for the length of an ability's activation
   delay, or by `Ability.ApplyTelegraphedCombatImpact` when `telegraphDuration > 0`. This
   *gates* the effect: the action runs when the telegraph expires. Only use it for abilities
   the Design Bible grants a real casting time.
@@ -182,7 +182,7 @@ Two distinct paths render a shape, and they are not interchangeable:
   activation time. Duration comes from `Ability.DefaultImpactFlashDuration`.
 
 An immediate impact skips its flash only when its geometry matches a marker shown during
-activation. `UsePerkFeat` captures immutable marker geometry before the native timers expire;
+activation. The cast start (`AbilityCastStartService`) captures immutable marker geometry before the native timers expire;
 the impact compares area, shape, position, size, and direction. A moving target or changed
 radius therefore gets a fresh marker, while an unchanged area avoids a redundant redraw.
 Impacts with a separate choreography delay still flash after that delay.

@@ -3,7 +3,6 @@ using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
-using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Native;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
 using static SWLOR.Game.Server.Native.OnAIActionAttackObject;
@@ -27,6 +26,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatOffHandCycleService _offHandCycle;
         private readonly ICombatAttackMovementService _movement;
         private readonly ICombatAttackReadyService _ready;
+        private readonly IAbilityImpactState _impactState;
 
         public CombatAttackActionService(
             IPairedRangedTraitsService pairedRangedTraits,
@@ -36,7 +36,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IWeaponAttackEligibilityService weaponAttackEligibility,
             ICombatOffHandCycleService offHandCycle,
             ICombatAttackMovementService movement,
-            ICombatAttackReadyService ready)
+            ICombatAttackReadyService ready,
+            IAbilityImpactState impactState)
         {
             _pairedRangedTraits = pairedRangedTraits;
             _ordinaryAttackTraits = ordinaryAttackTraits;
@@ -46,6 +47,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _offHandCycle = offHandCycle;
             _movement = movement;
             _ready = ready;
+            _impactState = impactState;
         }
 
         public int AttackObject(void* creature, void* node)
@@ -53,7 +55,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             return ServerManager.Executor.ExecuteInScriptContext(() =>
             {
                 var pCreature = CNWSCreature.FromPointer(creature);
-                if (UsePerkFeat.SuppressesAutoAttacks(pCreature.m_idSelf)) return ACTION_IN_PROGRESS;
+                if (_impactState.SuppressesAutoAttacks(pCreature.m_idSelf)) return ACTION_IN_PROGRESS;
                 var pNode = CNWSObjectActionNode.FromPointer(node);
                 var pArea = pCreature.GetArea();
                 _pairedRangedTraits.RecordTargetChange(pCreature.m_idSelf, (uint)pNode.m_pParameter[0]);

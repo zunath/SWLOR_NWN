@@ -41,7 +41,7 @@ SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/SettingsViewModel.cs: UI conte
 SWLOR.Game.Server/Feature/MigrationDefinition/FurnitureRenameMigration.cs: Foundation content -> UI content | 1
 SWLOR.Game.Server/Feature/MigrationDefinition/LootStatRevisionMigration.cs: Foundation content -> Gameplay content | 1
 SWLOR.Game.Server/Feature/MigrationDefinition/RetiredAppearanceMigration.cs: Foundation content -> Character content | 1
-SWLOR.Game.Server/Feature/MigrationDefinition/StoredObjectData.FurnitureRenames.cs: Foundation content -> UI content | 1
+SWLOR.Game.Server/Feature/MigrationDefinition/StoredObjectMigrations.FurnitureRenames.cs: Foundation content -> UI content | 1
 SWLOR.Game.Server/Feature/PerkDefinition/ArmorPerkDefinition.cs: Character content -> Gameplay content | 1
 SWLOR.Game.Server/Feature/PerkDefinition/DevicesGrenadierPerkDefinition.cs: Character content -> Abilities content | 1
 SWLOR.Game.Server/Feature/PerkDefinition/LeadershipVanguardCommandPerkDefinition.cs: Character content -> Abilities content | 1

@@ -16,7 +16,7 @@
       "services": [
         "DB", "Cache", "Messaging", "BackgroundJob", "Migration", "Authorization",
         "Conversation", "ConversationMenu", "Snippet", "PlayerFeedback", "ObjectVisibility",
-        "Walkmesh", "TileMagic", "AnimationPlayer", "NamedAnimation", "Animation", "Attribute", "TimeZone"
+        "Walkmesh", "TileMagic", "AnimationPlayer", "NamedAnimation", "Animation", "Attribute", "TimeZone", "SavedCharacterData"
       ],
       "featureFolders": [
         "MigrationDefinition", "SnippetDefinition", "DialogDefinition"

@@ -1,0 +1,622 @@
+== instant
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DelayCommand(0, <delegate>)
+GetLocalInt(911, "<id>")
+GetCurrentHitPoints(911)
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+DeleteLocalInt(911, "<id>")
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetMaster(911)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetIsPC(911)
+GetIsPC(911)
+GetMaster(911)
+GetIsPC(2130706432)
+GetIsObjectValid(2130706432)
+DelayCommand(0.1, <delegate>)
+GetIsObjectValid(912)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+SetBusy
+ClearBusy
+CustomValidation
+IsOnRecastDelay
+Impact
+ApplyRecastDelay:12
+== casted two seconds
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+GetIsPC(911)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DelayCommand(2, <delegate>)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+GetCurrentHitPoints(911)
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+DeleteLocalInt(911, "<id>")
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetMaster(911)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetIsPC(911)
+GetIsPC(911)
+GetMaster(911)
+GetIsPC(2130706432)
+GetIsObjectValid(2130706432)
+DelayCommand(0.1, <delegate>)
+GetIsObjectValid(912)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+SetBusy
+ClearBusy
+CustomValidation
+IsOnRecastDelay
+Impact
+ApplyRecastDelay:12
+== channelled three seconds
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+GetIsPC(911)
+GetIsPC(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetMaster(911)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DelayCommand(3, <delegate>)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+GetCurrentHitPoints(911)
+DeleteLocalInt(911, "<id>")
+GetIsObjectValid(911)
+GetCurrentHitPoints(911)
+GetIsObjectValid(2130706432)
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+Impact
+ApplyRecastDelay:12
+SetBusy
+ClearBusy
+== activation action declines (a stance toggled off)
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+DeleteLocalInt(911, "<id>")
+GetIsObjectValid(911)
+GetCurrentHitPoints(911)
+GetIsObjectValid(2130706432)
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+== delayed impact
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DelayCommand(0, <delegate>)
+GetLocalInt(911, "<id>")
+GetCurrentHitPoints(911)
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+DelayCommand(1.5, <delegate>)
+GetLocalInt(911, "<id>")
+GetIsObjectValid(911)
+GetCurrentHitPoints(911)
+DeleteLocalInt(911, "<id>")
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetMaster(911)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetIsPC(911)
+GetIsPC(911)
+GetMaster(911)
+GetIsPC(2130706432)
+GetIsObjectValid(2130706432)
+DelayCommand(0.1, <delegate>)
+GetIsObjectValid(912)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+SetBusy
+ClearBusy
+CustomValidation
+IsOnRecastDelay
+ApplyRecastDelay:12
+SetBusy
+Impact
+ClearBusy
+== delayed impact whose target moved away
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DelayCommand(0, <delegate>)
+GetLocalInt(911, "<id>")
+GetCurrentHitPoints(911)
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+DelayCommand(1.5, <delegate>)
+GetLocalInt(911, "<id>")
+GetIsObjectValid(911)
+GetCurrentHitPoints(911)
+DeleteLocalInt(911, "<id>")
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetMaster(911)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetIsPC(911)
+GetIsPC(911)
+GetMaster(911)
+GetIsPC(2130706432)
+GetIsObjectValid(2130706432)
+DelayCommand(0.1, <delegate>)
+GetIsObjectValid(912)
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+SetBusy
+ClearBusy
+CustomValidation
+IsOnRecastDelay
+ApplyRecastDelay:12
+SetBusy
+Impact
+ClearBusy
+== delayed impact released before it lands
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DelayCommand(0, <delegate>)
+GetLocalInt(911, "<id>")
+GetCurrentHitPoints(911)
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+DelayCommand(1.5, <delegate>)
+GetLocalInt(911, "<id>")
+RemoveEffectByTag(911, ["ACTIVATION_VFX"])
+GetIsPC(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+SendMessageToPC(911, "'s ability has been interrupted.")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+SetLocalInt(911, "<id>", 2)
+GetIsPC(911)
+GetIsObjectValid(911)
+GetCurrentHitPoints(911)
+GetIsObjectValid(2130706432)
+DeleteLocalInt(911, "<id>")
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+SetBusy
+ClearBusy
+CustomValidation
+IsOnRecastDelay
+ApplyRecastDelay:12
+SetBusy
+ClearBusy
+== interrupted mid-cast
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+GetIsPC(911)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DelayCommand(2, <delegate>)
+GetLocalInt(911, "<id>")
+RemoveEffectByTag(911, ["ACTIVATION_VFX"])
+GetIsPC(911)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+SendMessageToPC(911, "'s ability has been interrupted.")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+SetLocalInt(911, "<id>", 2)
+GetIsPC(911)
+GetIsObjectValid(911)
+GetCurrentHitPoints(911)
+GetIsObjectValid(2130706432)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DeleteLocalInt(911, "<id>")
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+SetBusy
+ClearBusy
+== refused at completion
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+GetIsPC(911)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DelayCommand(2, <delegate>)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+GetCurrentHitPoints(911)
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+SendMessageToPC(911, "Not any more.")
+DeleteLocalInt(911, "<id>")
+GetIsObjectValid(911)
+GetCurrentHitPoints(911)
+GetIsObjectValid(2130706432)
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+SetBusy
+ClearBusy
+== caster died during the cast
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+GetIsPC(911)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DelayCommand(2, <delegate>)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+GetCurrentHitPoints(911)
+GetIsPC(911)
+DeleteLocalInt(911, "<id>")
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+SetBusy
+ClearBusy
+== hostile ability of a companion whose target is no longer authorized
+GetIsPC(911)
+GetCurrentHitPoints(911)
+GetCommandable(911)
+GetLocalInt(911, "HELD_HOSTILE_ABILITY_PRESS")
+SetLocalInt(911, "HELD_HOSTILE_ABILITY_PRESS", 1)
+GetIsDM(911)
+GetLocalString(911, "HOSTILE_ABILITY_READY_AT")
+SetLocalString(911, "HOSTILE_ABILITY_READY_AT", "<time>")
+GetIsObjectValid(912)
+GetIsObjectValid(911)
+GetIsPC(911)
+GetName(911, False)
+GetIsObjectValid(912)
+GetIsPC(912)
+GetName(912, False)
+SendMessageToPC(911, " readies Probe on .")
+GetNearestCreature(PlayerCharacter, 1, 911, 1, -1, -1, -1, -1)
+GetIsObjectValid(2130706432)
+GetIsObjectValid(911)
+GetPosition(911)
+GetActionMode(911, Stealth)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(912)
+AssignCommand(911, <delegate>)
+GetIsObjectValid(911)
+GetIsPC(911)
+SetLocalInt(911, "<id>", 1)
+GetIsPC(911)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+DelayCommand(2, <delegate>)
+GetIsPC(911)
+GetLocalInt(911, "<id>")
+GetCurrentHitPoints(911)
+DeleteLocalInt(911, "<id>")
+GetIsObjectValid(911)
+GetCurrentHitPoints(911)
+GetIsObjectValid(2130706432)
+-- neighbours
+CustomValidation
+IsOnRecastDelay
+ActivationDelay
+RecastDelay
+ActivationAction
+SetBusy
+ClearBusy

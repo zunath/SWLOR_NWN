@@ -1,17 +1,12 @@
-using SWLOR.Game.Server.Entity;
-
 namespace SWLOR.Game.Server.Domain.Character
 {
+    /// <summary>
+    /// A requirement of a perk level. The rule keeps its values; the checks (met or not, the requirement text) are the
+    /// checker's: <see cref="IPerkService.CheckRequirements(IPerkRequirement, uint)"/> and
+    /// <see cref="IPerkService.GetRequirementText"/>.
+    /// </summary>
     public interface IPerkRequirement
     {
-        string CheckRequirements(uint player);
-
-        /// <summary>
-        /// Checks the requirement against a player's record and active beast instead of the live character,
-        /// for saved characters upgraded outside the engine. Returns the same message as the live check.
-        /// </summary>
-        string CheckRequirements(Player dbPlayer, Beast activeBeast);
-        string RequirementText { get; }
         PerkRequirementCategory Category { get; }
     }
 

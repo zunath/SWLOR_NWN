@@ -41,7 +41,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
 
         private const int ItemsPerPage = 30;
 
-        public static (PerkRowStatus status, GuiColor color, string iconResref, string tooltip) GetPerkRowStatus(IPerksHost host, PerkDetail detail, int rank, int unallocatedSP)
+        public (PerkRowStatus status, GuiColor color, string iconResref, string tooltip) GetPerkRowStatus(IPerksHost host, PerkDetail detail, int rank, int unallocatedSP)
         {
             var nextUpgrade = detail.PerkLevels.ContainsKey(rank + 1)
                 ? detail.PerkLevels[rank + 1]
@@ -57,7 +57,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
             var gatingError = string.Empty;
             foreach (var req in nextUpgrade.Requirements)
             {
-                var error = req.CheckRequirements(host.Player);
+                var error = Perk.CheckRequirements(req, host.Player);
                 if (!string.IsNullOrWhiteSpace(error))
                 {
                     gatingRequirement = req;
@@ -70,7 +70,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
             if (gatingRequirement != null)
             {
                 var lockedDetail = PerkRequirementCategoryResolver.GetDetail(gatingRequirement.Category);
-                var tooltip = $"Locked - {lockedDetail.Name}: {gatingRequirement.RequirementText}. {gatingError}";
+                var tooltip = $"Locked - {lockedDetail.Name}: {Perk.GetRequirementText(gatingRequirement)}. {gatingError}";
                 return (PerkRowStatus.Locked, GuiColor.Grey, lockedDetail.IconResrefLocked, tooltip);
             }
 
@@ -362,7 +362,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
                 .Max();
         }
 
-        public static (bool meetsRequirements,
+        public (bool meetsRequirements,
             GuiBindingList<string> texts,
             GuiBindingList<GuiColor> colors,
             GuiBindingList<string> icons,
@@ -385,10 +385,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
             {
                 foreach (var req in nextUpgrade.Requirements)
                 {
-                    requirements.Add(req.RequirementText);
+                    requirements.Add(Perk.GetRequirementText(req));
 
                     var categoryDetail = PerkRequirementCategoryResolver.GetDetail(req.Category);
-                    var error = req.CheckRequirements(host.Player);
+                    var error = Perk.CheckRequirements(req, host.Player);
                     var met = string.IsNullOrWhiteSpace(error);
 
                     // Show the red locked icon when the requirement is not met.
@@ -397,12 +397,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
                     if (met)
                     {
                         requirementColors.Add(GuiColor.Green);
-                        requirementTooltips.Add($"{categoryDetail.Name}: {req.RequirementText} - met.");
+                        requirementTooltips.Add($"{categoryDetail.Name}: {Perk.GetRequirementText(req)} - met.");
                     }
                     else
                     {
                         requirementColors.Add(GuiColor.Red);
-                        requirementTooltips.Add($"{categoryDetail.Name}: {req.RequirementText} - {error}");
+                        requirementTooltips.Add($"{categoryDetail.Name}: {Perk.GetRequirementText(req)} - {error}");
                         meetsRequirements = false;
                     }
                 }

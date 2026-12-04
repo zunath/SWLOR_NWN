@@ -57,5 +57,13 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// When a player clicks a "DNA Extract" object, they get a message stating to use the extractor item on it.
         /// </summary>
         void UseExtractDNAObject();
+
+        /// <summary>
+        /// Evaluates a mutation requirement against a specific incubation job. Returns an empty string when it is met,
+        /// otherwise a player-facing explanation of why it was not. Throws <see cref="System.ArgumentOutOfRangeException"/> for a
+        /// rule type no case handles. The description of a requirement is the static
+        /// <see cref="BeastIncubationService.GetRequirementDescription"/>.
+        /// </summary>
+        string CheckRequirements(IMutationRequirement requirement, IncubationJob job);
     }
 }

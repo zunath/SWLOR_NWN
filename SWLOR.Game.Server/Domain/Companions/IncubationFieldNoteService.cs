@@ -189,7 +189,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                     continue;
                 }
 
-                var description = requirement.GetRequirementDescription();
+                var description = GetRequirementDescription(requirement);
                 if (!string.IsNullOrWhiteSpace(description))
                     parts.Add(description);
             }
@@ -197,6 +197,14 @@ namespace SWLOR.Game.Server.Domain.Companions
             return parts.Count == 0
                 ? new List<string> { "No special requirements" }
                 : parts;
+        }
+
+        /// <summary>
+        /// A requirement's description. The original call into the mutation checker, on its own so a unit test can answer it.
+        /// </summary>
+        protected virtual string GetRequirementDescription(IMutationRequirement requirement)
+        {
+            return BeastIncubationService.GetRequirementDescription(requirement);
         }
 
         /// <summary>

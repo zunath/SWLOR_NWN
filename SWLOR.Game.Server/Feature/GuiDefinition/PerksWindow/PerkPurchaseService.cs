@@ -71,7 +71,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
 
             foreach (var req in nextUpgrade.Requirements)
             {
-                if (!string.IsNullOrWhiteSpace(req.CheckRequirements(host.Player)))
+                if (!string.IsNullOrWhiteSpace(Perk.CheckRequirements(req, host.Player)))
                 {
                     return;
                 }

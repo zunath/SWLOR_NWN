@@ -80,16 +80,7 @@ public class AbilityImpactAnimationAuditTests : SWLOR.Game.Server.Tests.Support.
     [Test]
     public void ActivationAnimationOverwrite_UsesExplicitThrowPreservingPlayback()
     {
-        var root = FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "UsePerkFeat.cs")).Replace("\r\n", "\n");
-        var processAnimationBody = source.Substring(
-            source.IndexOf("List<string> ProcessAnimationAndVisualEffects", StringComparison.Ordinal),
-            source.IndexOf("// Force out of stealth", StringComparison.Ordinal) -
-            source.IndexOf("List<string> ProcessAnimationAndVisualEffects", StringComparison.Ordinal));
+        var processAnimationBody = UsePerkFeatSource.Member("ProcessAnimationAndVisualEffects").Replace("\r\n", "\n");
 
         var helperCall = System.Text.RegularExpressions.Regex.Match(
             processAnimationBody,

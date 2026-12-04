@@ -6581,17 +6581,17 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/TwinPistolEquipmentValidation.cs",
-    "Line": 91,
+    "Line": 76,
     "Member": "Revalidate",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(observer, ColorToken.Red(!string.IsNullOrEmpty(mainError) ? mainError : companionError))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/TwinPistolEquipmentValidation.cs",
-    "Line": 140,
+    "Line": 125,
     "Member": "ReturnEquippedItem",
     "Delivery": "Retained",
-    "Call": "SendMessageToPC(Droid.IsDroid(creature) ? GetMaster(creature) : creature, ColorToken.Red(GetUnusableEquipmentError(creature)))"
+    "Call": "SendMessageToPC(Droid.IsDroid(creature) ? GetMaster(creature) : creature, ColorToken.Red(TwinPistolEquipmentErrors.GetUnusableEquipmentError(creature)))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",

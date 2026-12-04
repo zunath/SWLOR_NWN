@@ -304,13 +304,13 @@ public class CombatDamageTests
 
         var root = FindRepositoryRoot();
         var abilitySource = AbilitySource.Read();
-        var usePerkFeatSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "UsePerkFeat.cs"));
+        var usePerkFeatSource = UsePerkFeatSource.Read();
 
         abilitySource.Should().NotContain("HasEquippedWeaponForAbilitySkill");
         abilitySource.Should().NotContain("You must equip a {skillName} weapon to use this ability.");
         abilitySource.Should().Contain("!HasEquippedWeaponForAbility(activator)");
         abilitySource.Should().Contain("You must equip a weapon to use this ability.");
-        usePerkFeatSource.Should().Contain("GameServices.CombatQueries.CanItemTriggerWeaponAbility(item, abilityDetail.SkillType)");
+        usePerkFeatSource.Should().Contain("CanItemTriggerWeaponAbility(item, abilityDetail.SkillType)");
         usePerkFeatSource.Should().Contain("CombatRules.CanWeaponSkillTriggerAbility(weaponSkillType, ability.SkillType)");
     }
 
@@ -360,9 +360,9 @@ public class CombatDamageTests
         var root = FindRepositoryRoot();
         var abilitySource = AbilitySource.Read();
         var combatSource = CombatSource.Read();
-        var usePerkFeatSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "UsePerkFeat.cs"));
+        var usePerkFeatSource = UsePerkFeatSource.Read();
 
-        usePerkFeatSource.Should().Contain("AbilityImpactLifecycle.BeginAbilityImpact(activator, abilityDetail, triggeringWeapon: item,");
+        usePerkFeatSource.Should().Contain("BeginAbilityImpact(activator, abilityDetail, triggeringWeapon: item,");
         usePerkFeatSource.Should().Contain("triggeringWeaponDamage: reservation?.TriggeringWeaponDamage");
         abilitySource.Should().Contain("trackedImpact.TriggeringWeaponDamage = triggeringWeaponDamage ?? (GetIsObjectValid(triggeringWeapon)");
         abilitySource.Should().Contain("? GetAbilityDMG(activator, triggeringWeapon, ability.SkillType)");
@@ -556,11 +556,7 @@ public class CombatDamageTests
         var root = FindRepositoryRoot();
         var combatSource = CombatSource.Read();
         var abilitySource = WeaponAbilitySource.Read();
-        var usePerkFeatSource = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "UsePerkFeat.cs"));
+        var usePerkFeatSource = UsePerkFeatSource.Read();
         var trackCompleted = ExtractMethod(combatSource, "public static void TrackCombatAbilityUse(uint activator, AbilityDetail ability)");
         trackCompleted.Should().Contain("if (!ability.IsHostileAbility)");
         trackCompleted.Should().Contain("return;");
@@ -570,7 +566,7 @@ public class CombatDamageTests
             "QueueWeaponAbility(activator, target, ability, feat);",
             StringComparison.Ordinal);
         var queueActivityIndex = usePerkFeatSource.IndexOf(
-            "GameServices.CombatAbilityActivation.TrackQueuedWeaponAbilityUse(activator, ability);",
+            "TrackQueuedWeaponAbilityUse(activator, ability);",
             StringComparison.Ordinal);
         activationIndex.Should().BeGreaterThanOrEqualTo(0);
         queueActivityIndex.Should().BeGreaterThan(queueIndex,
@@ -692,27 +688,27 @@ public class CombatDamageTests
         var root = FindRepositoryRoot();
         var abilitySource = AbilitySource.Read();
         var combatSource = CombatSource.Read();
-        var usePerkFeatSource = File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "UsePerkFeat.cs"));
-        var damageRollSource = NativeCombatSource.DamageRoll();
-        var attackRollSource = NativeCombatSource.AttackRoll();
+        var usePerkFeatSource = UsePerkFeatSource.Read();
+        var damageRollSource = UsePerkFeatSource.Normalise(NativeCombatSource.DamageRoll());
+        var attackRollSource = UsePerkFeatSource.Normalise(NativeCombatSource.AttackRoll());
 
         usePerkFeatSource.Should().Contain("Weapon abilities are queued for the next time the activator's attack lands on an enemy.");
         usePerkFeatSource.Should().Contain("ProcessQueuedWeaponAbility()");
-        usePerkFeatSource.Should().Contain("AbilityImpactLifecycle.BeginAbilityImpact(activator, abilityDetail, triggeringWeapon: item,");
+        usePerkFeatSource.Should().Contain("BeginAbilityImpact(activator, abilityDetail, triggeringWeapon: item,");
         usePerkFeatSource.Should().Contain("triggeringWeaponDamageType: reservation?.TriggeringWeaponDamageType");
-        usePerkFeatSource.Should().Contain("public static bool HasQueuedWeaponAbility(uint activator)");
-        usePerkFeatSource.Should().Contain("public static bool HasQueuedWeaponAbility(uint activator, SkillType weaponSkillType, int? attackIndex = null)");
-        usePerkFeatSource.Should().Contain("public static bool TryGetQueuedWeaponAbility(uint activator, out AbilityDetail ability)");
+        usePerkFeatSource.Should().Contain("bool HasQueuedWeaponAbility(uint activator)");
+        usePerkFeatSource.Should().Contain("bool HasQueuedWeaponAbility(uint activator, SkillType weaponSkillType, int? attackIndex = null)");
+        usePerkFeatSource.Should().Contain("bool TryGetQueuedWeaponAbility(uint activator, out AbilityDetail ability)");
         usePerkFeatSource.Should().Contain("var abilityId = GetLocalString(activator, ActiveAbilityIdName);");
         usePerkFeatSource.Should().Contain("if (string.IsNullOrWhiteSpace(abilityId))");
-        usePerkFeatSource.Should().Contain("ability = AbilityCatalog.GetAbilityDetail(activeWeaponAbility);");
+        usePerkFeatSource.Should().Contain("ability = GetAbilityDetail(activeWeaponAbility);");
         usePerkFeatSource.Should().Contain("SuppressQueuedAbilityFeedback(activator);");
         usePerkFeatSource.Should().Contain("FeedbackPlugin.SetFeedbackMessageHidden(FeedbackMessageTypes.CombatWeaponNotEffective, true, player);");
         usePerkFeatSource.Should().Contain("DequeueWeaponAbility(activator, ability.DisplaysActivationMessage, abilityId);");
         usePerkFeatSource.Should().Contain("if (!string.IsNullOrWhiteSpace(expectedAbilityId) && abilityId != expectedAbilityId)");
-        usePerkFeatSource.Should().Contain("if (!AbilityCatalog.IsFeatRegistered(featType))");
+        usePerkFeatSource.Should().Contain("if (!IsFeatRegistered(featType))");
         usePerkFeatSource.Should().Contain("DelayCommand(0.2f, () => RestoreQueuedAbilityFeedbackIfNoQueuedAbility(activator));");
-        usePerkFeatSource.Should().Contain("private static void RestoreQueuedAbilityFeedbackIfNoQueuedAbility(uint player)");
+        usePerkFeatSource.Should().Contain("void RestoreQueuedAbilityFeedbackIfNoQueuedAbility(uint player)");
         usePerkFeatSource.Should().Contain("FeedbackPlugin.SetFeedbackMessageHidden(FeedbackMessageTypes.CombatWeaponNotEffective, wasHidden, player);");
         usePerkFeatSource.Should().Contain("if (ability.ActivationType == AbilityActivationType.Weapon)");
         usePerkFeatSource.Should().Contain("ability = null;");
@@ -733,10 +729,10 @@ public class CombatDamageTests
         preparedAutoAttackCleanupBody.Should().Contain("StatType.CurrentAutoAttackDamageBonus");
         preparedAutoAttackCleanupBody.Should().Contain("ConsumeNextSkillAutoAttackDamageBonus(attacker, skillType);");
         preparedAutoAttackCleanupBody.Should().Contain("StatType.NextAutoAttackDamageBonus");
-        damageRollSource.Should().Contain("UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, skillType, attacker.m_pcCombatRound.m_nCurrentAttack)");
+        damageRollSource.Should().Contain("HasQueuedWeaponAbility(attacker.m_idSelf, skillType, attacker.m_pcCombatRound.m_nCurrentAttack)");
         damageRollSource.Should().Contain("ConsumeSuppressedAutoAttackDamageBonuses(attacker.m_idSelf, skillType);");
         var queuedAbilitySuppressionIndex = damageRollSource.IndexOf(
-            "UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, skillType, attacker.m_pcCombatRound.m_nCurrentAttack)",
+            "HasQueuedWeaponAbility(attacker.m_idSelf, skillType, attacker.m_pcCombatRound.m_nCurrentAttack)",
             StringComparison.Ordinal);
         var queuedAbilityCleanupIndex = damageRollSource.IndexOf(
             "ConsumeSuppressedAutoAttackDamageBonuses(attacker.m_idSelf, skillType);",
@@ -763,12 +759,12 @@ public class CombatDamageTests
         abilitySource.Should().MatchRegex(@"if \(shouldResolveHit\)\s*SendCombatImpactResultMessage");
         attackRollSource.Should().Contain("string BuildAttackFeedbackMessage");
         attackRollSource.Should().Contain("IsSuccessfulAttackResult(attackResultType)");
-        attackRollSource.Should().Contain("UsePerkFeat.TryGetQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, out var queuedAbility, attacker.m_pcCombatRound.m_nCurrentAttack)");
+        attackRollSource.Should().Contain("TryGetQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, out var queuedAbility, attacker.m_pcCombatRound.m_nCurrentAttack)");
         attackRollSource.Should().Contain("BuildAbilityCombatLogMessage(");
         attackRollSource.Should().Contain("queuedAbility.Name");
         attackRollSource.Should().Contain("BuildCombatLogMessageNative(");
         var queuedWeaponHitBranchIndex = attackRollSource.IndexOf(
-            "if (UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack))",
+            "if (HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack))",
             StringComparison.Ordinal);
         var nativeCriticalPreparationIndex = attackRollSource.IndexOf(
             "var criticalStat = attackerStats.GetDEXStat();",

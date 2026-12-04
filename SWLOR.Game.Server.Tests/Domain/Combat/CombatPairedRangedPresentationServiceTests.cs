@@ -294,7 +294,7 @@ public class CombatPairedRangedPresentationServiceTests
         Text("Domain", "Combat", "CombatPairedRangedShotService.cs").Should().Contain("_pairedRangedPresentation.OnCompanionLaunch(")
             .And.Contain("PairedRangedPresentation.FlightSeconds(");
         Text("Domain", "Abilities", "TwinPistolAbilityService.cs").Should().Contain("_pairedRangedPresentation.OnAbilityWeaponLaunch(");
-        Text("Feature", "PistolAnimationRemap.cs").Should().Contain("CombatPairedRangedPresentation.Prepare(creature);")
+        Text("Domain", "Combat", "PistolAnimationRemap.cs").Should().Contain("CombatPairedRangedPresentation.Prepare(creature);")
             .And.Contain("CombatPairedRangedPresentation.Release(creature);");
         Text("Feature", "TwinPistolCombatLifecycle.cs").Should().Contain("CombatPairedRangedPresentation.Release(actor);");
         var native = Text("Native", "PairedRangedPresentation.cs");

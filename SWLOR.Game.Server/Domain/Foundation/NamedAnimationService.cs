@@ -16,9 +16,11 @@ namespace SWLOR.Game.Server.Domain.Foundation
     {
         private const string PlaybackTokenVariable = "_NAMED_ANIMATION_PLAYBACK";
         private readonly NamedAnimationPlayback _playback;
+        private readonly IExplicitThrowAnimation _explicitThrow;
 
-        public NamedAnimationService()
+        public NamedAnimationService(IExplicitThrowAnimation explicitThrow)
         {
+            _explicitThrow = explicitThrow;
             _playback = new NamedAnimationPlayback(new NativeRuntime(), ReleaseIdlePose);
         }
 
@@ -104,7 +106,7 @@ namespace SWLOR.Game.Server.Domain.Foundation
                     if (!_playback.IsCurrent(creature, token)) return;
                     try
                     {
-                        PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
+                        _explicitThrow.PlayAnimationPreservingExplicitThrow(
                             creature, animation, speed, 0f, immediate: true, releaseAuthoredPose: false);
                     }
                     catch

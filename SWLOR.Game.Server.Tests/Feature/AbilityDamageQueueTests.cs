@@ -91,20 +91,12 @@ public class AbilityDamageQueueTests
     [Test]
     public void CompletedCastedAbilities_ApplyImpactBeforeDelayedAttackResume()
     {
-        var root = FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "UsePerkFeat.cs")).Replace("\r\n", "\n");
-        var completeBody = source.Substring(
-            source.IndexOf("void CompleteActivation", StringComparison.Ordinal),
-            source.IndexOf("// Begin the main process", StringComparison.Ordinal) -
-            source.IndexOf("void CompleteActivation", StringComparison.Ordinal));
+        var source = UsePerkFeatSource.Read().Replace("\r\n", "\n");
+        var completeBody = UsePerkFeatSource.Member("CompleteActivation").Replace("\r\n", "\n");
 
-        source.Should().Contain("private static void ResumeAttack(uint activator, uint target, bool clearActions = true)");
-        source.Should().Contain("EnmityAttack.IssueAttackCommand(activator, target, clearActions);");
-        source.Should().Contain("private static void ResumeAttackAfterDelay(uint activator, uint target, float delay, bool clearActions = true)");
+        source.Should().Contain("void ResumeAttack(uint activator, uint target, bool clearActions = true)");
+        source.Should().Contain("IssueAttackCommand(activator, target, clearActions);");
+        source.Should().Contain("void ResumeAttackAfterDelay(uint activator, uint target, float delay, bool clearActions = true)");
         source.Should().Contain("DelayCommand(delay, () =>");
         var impactIndex = completeBody.IndexOf("ExecuteAbilityImpact(", StringComparison.Ordinal);
         var resumeIndex = completeBody.IndexOf("ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f)", StringComparison.Ordinal);
@@ -117,48 +109,35 @@ public class AbilityDamageQueueTests
     [Test]
     public void ChoreographedImpacts_ResolveBeforeBusyStateAndAttackResumeAreReleased()
     {
-        var root = FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "UsePerkFeat.cs")).Replace("\r\n", "\n");
-        var completeBody = source.Substring(
-            source.IndexOf("void CompleteActivation", StringComparison.Ordinal),
-            source.IndexOf("// Begin the main process", StringComparison.Ordinal) -
-            source.IndexOf("void CompleteActivation", StringComparison.Ordinal));
-        var delayedBranch = completeBody.Substring(
-            completeBody.IndexOf("if (ability.ImpactDelay > 0f)", StringComparison.Ordinal),
-            completeBody.IndexOf("else\n                {", StringComparison.Ordinal) -
-            completeBody.IndexOf("if (ability.ImpactDelay > 0f)", StringComparison.Ordinal));
+        var completeBody = UsePerkFeatSource.Member("CompleteActivation").Replace("\r\n", "\n");
+        var delayedStart = completeBody.IndexOf("if (ability.ImpactDelay > 0f)", StringComparison.Ordinal);
+        // The else of the delayed branch: the move changes its indentation, so it is found by shape, after the branch starts.
+        var immediateElse = System.Text.RegularExpressions.Regex.Match(completeBody[delayedStart..], @"\n\s*else\s*\{");
+        var delayedBranch = completeBody.Substring(delayedStart, immediateElse.Index);
 
-        delayedBranch.Should().Contain("Activity.SetBusy(activator, ActivityStatusType.AbilityActivation);");
+        delayedBranch.Should().Contain("SetBusy(activator, ActivityStatusType.AbilityActivation);");
         delayedBranch.Should().Contain("DelayCommand(ability.ImpactDelay, () =>");
         delayedBranch.Should().Contain("pendingActivation.ActivationId != activationId");
         delayedBranch.Should().Contain("GetLocalInt(activator, activationId) != (int)ActivationStatus.Started");
         delayedBranch.IndexOf("IsDelayedImpactTargetValid(activator, target, targetLocation, ability)", StringComparison.Ordinal)
             .Should().BeLessThan(delayedBranch.IndexOf("ResolveImpact();", StringComparison.Ordinal));
         delayedBranch.IndexOf("ResolveImpact();", StringComparison.Ordinal)
-            .Should().BeLessThan(delayedBranch.IndexOf("Activity.ClearBusy(activator);", StringComparison.Ordinal));
+            .Should().BeLessThan(delayedBranch.IndexOf("ClearBusy(activator);", StringComparison.Ordinal));
 
-        File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Abilities", "AbilityActiveActivation.cs"))
+        File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", "Domain", "Abilities", "AbilityActiveActivation.cs"))
             .Should().Contain("public bool IsAwaitingImpact { get; set; }");
-        source.Should().Contain("if (activation.IsAwaitingImpact)\n                GameServices.CombatResources.CompleteAbilityStaminaCostContext(activator, activation.Ability);");
+        // A needle that spans lines is compared with its whitespace flattened: a move changes the indentation.
+        UsePerkFeatSource.Flatten(UsePerkFeatSource.Read()).Should().Contain(UsePerkFeatSource.Flatten(
+            "if (activation.IsAwaitingImpact)\n                CompleteAbilityStaminaCostContext(activator, activation.Ability);"));
 
-        var delayedTargetValidation = source.Substring(
-            source.IndexOf("private static bool IsDelayedImpactTargetValid", StringComparison.Ordinal),
-            source.IndexOf("private static void ResumeAttackAfterDelay", StringComparison.Ordinal) -
-            source.IndexOf("private static bool IsDelayedImpactTargetValid", StringComparison.Ordinal));
+        var delayedTargetValidation = UsePerkFeatSource.Member("IsDelayedImpactTargetValid").Replace("\r\n", "\n");
         delayedTargetValidation.Should().Contain("!LineOfSightObject(activator, target)");
         delayedTargetValidation.Should().Contain("!LineOfSightVector(GetPosition(activator), GetPosition(target))");
         delayedTargetValidation.Should().NotContain("ability.MaxRange",
             "range is checked at activation; a target leaving range during a leap must not cancel the paid impact");
         delayedTargetValidation.Should().Contain("!GetIsReactionTypeHostile(target, activator)");
 
-        var resolveImpact = completeBody.Substring(
-            completeBody.IndexOf("void ResolveImpact()", StringComparison.Ordinal),
-            completeBody.IndexOf("if (ability.ImpactDelay > 0f)", StringComparison.Ordinal) -
-            completeBody.IndexOf("void ResolveImpact()", StringComparison.Ordinal));
+        var resolveImpact = UsePerkFeatSource.Member("ResolveImpact").Replace("\r\n", "\n");
         var executeImpactIndex = resolveImpact.IndexOf("ExecuteAbilityImpact(", StringComparison.Ordinal);
         var delayedResumeIndex = resolveImpact.IndexOf(
             "ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f)",
@@ -257,21 +236,11 @@ public class AbilityDamageQueueTests
     [Test]
     public void FailedAbilityImpacts_AbortTrackedStateForCastAndQueuedPaths()
     {
-        var root = FindRepositoryRoot();
         var abilitySource = AbilitySource.Read().Replace("\r\n", "\n");
-        var usePerkFeatSource = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "UsePerkFeat.cs")).Replace("\r\n", "\n");
-        var castImpactBody = usePerkFeatSource.Substring(
-            usePerkFeatSource.IndexOf("private static void ExecuteAbilityImpact(", StringComparison.Ordinal),
-            usePerkFeatSource.IndexOf("/// Handles casting abilities.", StringComparison.Ordinal) -
-            usePerkFeatSource.IndexOf("private static void ExecuteAbilityImpact(", StringComparison.Ordinal));
-        var queuedImpactBody = usePerkFeatSource.Substring(
-            usePerkFeatSource.IndexOf("public static void ProcessQueuedWeaponAbility()", StringComparison.Ordinal),
-            usePerkFeatSource.IndexOf("/// Whenever a player enters the server", StringComparison.Ordinal) -
-            usePerkFeatSource.IndexOf("public static void ProcessQueuedWeaponAbility()", StringComparison.Ordinal));
+        var castImpactBody = UsePerkFeatSource.Member("ExecuteAbilityImpact").Replace("\r\n", "\n");
+        var queuedImpactBody = UsePerkFeatSource.Members(
+            "ProcessQueuedWeaponAbility", "ResolveQueuedWeaponAbilityHit", "CaptureQueuedWeaponAbilityHit",
+            "ResolveQueuedWeaponAbilityHitCore", "ForgetDestroyedQueuedWeaponAbility").Replace("\r\n", "\n");
         // The abort is the impact lifecycle's since the ability split.
         var abortImpactBody = AbilitySource.Members("AbortAbilityImpact").Replace("\r\n", "\n");
 
@@ -282,41 +251,33 @@ public class AbilityDamageQueueTests
         castImpactBody.Should().Contain("var impactEnded = false;");
         castImpactBody.Should().Contain("impactEnded = true;");
         castImpactBody.Should().Contain("if (!impactEnded)");
-        castImpactBody.Should().Contain("AbilityImpactLifecycle.AbortAbilityImpact(activator);");
+        castImpactBody.Should().Contain("AbortAbilityImpact(activator);");
         queuedImpactBody.Should().Contain("var impactEnded = false;");
         queuedImpactBody.Should().Contain("impactEnded = true;");
         queuedImpactBody.Should().Contain("if (!impactEnded)");
-        queuedImpactBody.Should().Contain("AbilityImpactLifecycle.AbortAbilityImpact(activator);");
+        queuedImpactBody.Should().Contain("AbortAbilityImpact(activator);");
     }
 
     [Test]
     public void QueuedWeaponAbilities_AreRevalidatedBeforeAttackAndImpact()
     {
-        var root = FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "UsePerkFeat.cs")).Replace("\r\n", "\n");
-        var queuedLookupBody = source.Substring(
-            source.IndexOf("public static bool TryGetQueuedWeaponAbility(uint activator, out AbilityDetail ability)", StringComparison.Ordinal),
-            source.IndexOf("private static List<string> DisplayActivationTargetingTelegraphs", StringComparison.Ordinal) -
-            source.IndexOf("public static bool TryGetQueuedWeaponAbility(uint activator, out AbilityDetail ability)", StringComparison.Ordinal));
-        var queuedImpactBody = source.Substring(
-            source.IndexOf("public static void ProcessQueuedWeaponAbility()", StringComparison.Ordinal),
-            source.IndexOf("/// Whenever a player enters the server", StringComparison.Ordinal) -
-            source.IndexOf("public static void ProcessQueuedWeaponAbility()", StringComparison.Ordinal));
+        var queuedLookupBody = (
+            UsePerkFeatSource.Overload("TryGetQueuedWeaponAbility", "bool TryGetQueuedWeaponAbility(uint activator, out AbilityDetail ability)") +
+            "\n" + UsePerkFeatSource.Member("IsQueuedWeaponAbilityStillAvailable")).Replace("\r\n", "\n");
+        var queuedImpactBody = UsePerkFeatSource.Members(
+            "ProcessQueuedWeaponAbility", "ResolveQueuedWeaponAbilityHit", "CaptureQueuedWeaponAbilityHit",
+            "ResolveQueuedWeaponAbilityHitCore", "ForgetDestroyedQueuedWeaponAbility").Replace("\r\n", "\n");
 
         queuedLookupBody.Should().Contain("IsQueuedWeaponAbilityStillAvailable(activator, activeWeaponAbility, ability)");
         queuedLookupBody.Should().Contain("GetHasFeat(feat, activator)");
-        queuedLookupBody.Should().Contain("Perk.GetPerkLevel(activator, ability.EffectiveLevelPerkType)");
+        queuedLookupBody.Should().Contain("GetPerkLevel(activator, ability.EffectiveLevelPerkType)");
         queuedLookupBody.Should().Contain("ability.AbilityLevel > effectivePerkLevel");
-        queuedLookupBody.Should().Contain("PerkGrantedFeat.ShouldEnforceActiveAbilityFeatReplacement(");
-        queuedLookupBody.Should().Contain("PerkGrantedFeat.IsCurrentActiveAbilityFeat(");
+        queuedLookupBody.Should().Contain("ShouldEnforceActiveAbilityFeatReplacement(");
+        queuedLookupBody.Should().Contain("IsCurrentActiveAbilityFeat(");
         queuedLookupBody.Should().Contain("ClearQueuedAbility(activator);");
         queuedImpactBody.Should().Contain("if (!TryGetQueuedWeaponAbility(activator, out var abilityDetail))");
         queuedImpactBody.IndexOf("TryGetQueuedWeaponAbility", StringComparison.Ordinal)
-            .Should().BeLessThan(queuedImpactBody.IndexOf("AbilityImpactLifecycle.BeginAbilityImpact", StringComparison.Ordinal));
+            .Should().BeLessThan(queuedImpactBody.IndexOf("BeginAbilityImpact", StringComparison.Ordinal));
     }
 
     [Test]

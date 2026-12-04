@@ -15,15 +15,16 @@ public class DestroyedOwnerCleanupTests
     // pattern names the old and the new one: the off-hand cycle part takes the paired ranged cycle's calls and the presentation part
     // the presentation's.
     [TestCase("Feature/OrdinaryAttackCombatLifecycle.cs", @"OrdinaryAttackTraits\.ForgetDestroyed\(OBJECT_SELF\)")]
-    [TestCase("Feature/UsePerkFeat.cs", @"AbilityActivationState\.RemoveQueuedWeaponTraits\(creature\);",
-        @"AbilityActivationState\.RemoveQueuedWeaponAttack\(creature\);")]
+    [TestCase("Feature/UsePerkFeat.cs", @"RemoveQueuedWeaponTraits\(creature\);", @"RemoveQueuedWeaponAttack\(creature\);")]
     [TestCase("Feature/TwinPistolCombatLifecycle.cs", @"PairedRangedTraits\.ForgetDestroyed\(actor\);", @"TwinPistolAbility\.ForgetDestroyed\(actor\);",
         @"(?:PairedRangedAttackCycle|CombatOffHandCycle)\.ForgetDestroyed\(actor\);",
         @"(?:PairedRangedPresentation|CombatPairedRangedPresentation)\.Release\(actor\);")]
     public void OwnerKeyedStateIsDroppedWhenTheOwnerIsDestroyed(string file, params string[] expected)
     {
-        var source = File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", file))
-            .Replace("\r\n", "\n");
+        // The ability handler is read by member (receivers dropped, wherever the split puts it); the others by file.
+        var source = file == "Feature/UsePerkFeat.cs"
+            ? UsePerkFeatSource.Member("ForgetDestroyedQueuedWeaponAbility").Replace("\r\n", "\n")
+            : File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", file)).Replace("\r\n", "\n");
         var start = source.IndexOf("[NWNEventHandler(ScriptName.OnObjectDestroyed)]", StringComparison.Ordinal);
         start.Should().BeGreaterThanOrEqualTo(0, $"{file} needs an OnObjectDestroyed handler");
         var end = source.IndexOf("\n    }", start + 1, StringComparison.Ordinal);

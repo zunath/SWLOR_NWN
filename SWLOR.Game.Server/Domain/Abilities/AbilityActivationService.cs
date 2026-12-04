@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
     /// denial (or empty), the checks of the target are part 7 (<see cref="IAbilityTargetCheckService"/>), and
     /// <see cref="CanUseAbility"/> runs them in the original order, so the first failing check and its message do not change.
     /// The space mode read goes through <see cref="ISpaceModeQuery"/>, which Space implements. Calls into other services and
-    /// into <c>TwinPistolEquipmentValidation</c> sit behind <c>protected virtual</c> methods whose bodies are the original
+    /// into <c>TwinPistolEquipmentErrors</c> sit behind <c>protected virtual</c> methods whose bodies are the original
     /// calls, so a unit test can answer them.
     /// </summary>
     public class AbilityActivationService : IAbilityActivationService
@@ -190,7 +190,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             return string.Empty;
         }
 
-        protected virtual string GetUnusableEquipmentError(uint creature) => TwinPistolEquipmentValidation.GetUnusableEquipmentError(creature);
+        protected virtual string GetUnusableEquipmentError(uint creature) => TwinPistolEquipmentErrors.GetUnusableEquipmentError(creature);
 
         protected virtual bool IsPlayerInSpaceMode(uint player) => _spaceMode.IsPlayerInSpaceMode(player);
 

@@ -1,0 +1,764 @@
+# Maintainability Refactor: UsePerkFeat Split (P5-16u part map)
+
+The plan for splitting `Feature/UsePerkFeat.cs`, the static content class that runs every ability activation: P5-16 in
+[MaintainabilityRefactorPhase5.md](MaintainabilityRefactorPhase5.md) (Items: "Every type and method over the limits that no split covers"), with
+the members logic calls placed as the [logic-to-content map](MaintainabilityRefactorLogicToContent.md) asks (section "`Feature.UsePerkFeat` (19
+lines, P5-16)", D13), the activation state the [ability split](MaintainabilityRefactorAbilitySplit.md) left in Abilities ("If P5-16 moves
+`UsePerkFeat` into logic, the part moves with it") and the queued hit callers the [native hooks map](MaintainabilityRefactorNativeHooks.md) moved
+into Combat parts ("P5-16's `UsePerkFeat` split rewrites the `UsePerkFeat.X` call sites in the parts"). Status lives in
+[MaintainabilityRefactorStatus.md](MaintainabilityRefactorStatus.md) (row P5-16). The format follows the native hooks map. This file goes away at
+cutover.
+
+Measured on `feature/maintainability-refactor` at `cfe3de8a78` (2026-12-03, after P5-16b14, P5-12f1, P5-12f2 and P5-12r) with `wc -l`, a scan of
+member spans (doc comments and attributes included), the Phase 5 baselines (`LogicToContent.txt`, `StaticLookups.txt`, `StaticState.txt`,
+`LargeTypes.txt`, `LongMethods.txt`, `ServicesPerType.txt`, `UpwardEdges.txt`, `DomainCycles.txt`, `CrossDomainEdges.txt`,
+`EdgesIntoCoreAndPlatform.txt`), the handler manifest and its snapshots, a name search of every project for callers, and a scan of the container's
+constructor graph (`ServiceRegistrations`, `ContentRegistrations` and `NativeSinkRegistrations` with their aliases; plain parameters and
+`IEnumerable<T>` resolved to their registrations, `Lazy<>` left out) with every planned part and caller edge of this map added: it finds no
+construction cycle, and it finds the loops of "Cycles" when their steps are left out. Master facts come from `origin/master` at
+`4805cf6aac`. Nothing was built for the measurements; the architecture tests were run once at the end to show this guide changes no baseline. Part
+sizes and service counts are projections (about 10%); each PR re-measures.
+
+## Decisions
+
+Settled under the refactor's standing rules (the owner delegated maintainability decisions). Change only on a finding in review.
+
+- **D1. Homes follow who reads the code and what the code names.** What Combat reads and can live in Combat goes to Combat: the activation and
+  queued-attack state, the reads of the active cast, and the queued weapon ability (its queries, its attack-roll reservation, its clearing and its
+  handlers). The rest goes to Abilities: the use entry, the cast, the weapon queue, the shared steps, and two pieces Combat calls but that name
+  Abilities code, so they cannot live in Combat: the interruption (`AbilityAnimationBinding`, the attack resume) and the queued hit's impact
+  (`AbilityImpactLifecycle`, `MimicryWitness`); Combat reaches those two through Combat-owned ports (D5). The attack resume goes to Creatures, the
+  lowest domain at or above what it names (`CompanionControl`). Content keeps what only content calls (D9). No logic caller names a type above it,
+  so no upward edge appears (target 4).
+- **D2. The activation state joins the Combat ability state store.** `AbilityActivationStateService` (68 lines, 0 services, three `Runtime`
+  dictionaries) folds into `AbilityImpactStore` behind `IAbilityImpactState`, the Combat-owned store the ability split created. This is the store
+  the domain order planned ("impact queries and activation and queued attack state are pushed into a Combat-owned store", section 7), and the
+  holders that read the active cast already hold it or have room: `TwinPistolAbilityService` sits at 10 services and holds `IAbilityImpactState`,
+  so its two reads add nothing. The store also takes the four reads that touch only the store and the cast's local status marker
+  (`GetActiveWeaponTraits`, `GetQueuedWeaponTraitAccuracy` beside the impact store's `GetWeaponTraitAccuracy`, `GetActiveAbilityActivationId`,
+  `SuppressesAutoAttacks`) and one new snapshot member for the reload hook (`GetActiveAbilityActivators`). The store keeps 0 services.
+  `IAbilityActivationStateService`, its class and the `GameServices.AbilityActivationState` property are deleted; the members keep their names.
+- **D3. Abilities parts, each with one job.** The interruption, the shared activation steps, the cast (five parts, D10), the impact run, the
+  weapon queue and its use step, the queued hit and the use entry are parts of `Ability` (`ConvertedServices.json` extras), named
+  `Ability<Job>Service` behind `IAbility<Job>Service`, each at or under 10 services and 1,000 lines ("Homes").
+- **D4. The attack resume is a Creatures part behind an Abilities notice.** `ResumeAttack` calls `CompanionControl.TryProcessPendingDefensiveReaction`
+  and `ResumeModePosition`; companion control in turn reaches the cast through the AI (`AIActionService.TryUseAbility`) and interrupts casts. Every
+  edge of that loop but one returns a value the caller uses; the resume is the one notice (void). So `ResumeAttack` moves to the Creatures part
+  `AIAttackResumeService`, which implements the Abilities-owned `IAbilityAttackResumeListener` and registers itself with the shared steps part from a
+  `Rerun` boot handler (supply rule 3: the lower domain announces and asks nothing). The steps part keeps the list and its `ResumeAttack` loops over
+  it, as `StatusEffectService` does for its melee listeners; an empty list throws (`RequireMeleeListeners`, the P5-5d precedent).
+- **D5. Combat reaches Abilities code only through Combat-owned ports.** Three interfaces are declared in `Domain/Combat` and implemented by Abilities
+  parts, whose own interfaces extend them (the `ILeadershipWeaponHitRecording` precedent of P5-16b D6; the call text binds to the lower member):
+  `IAbilityActivationInterruption` (the interruption part), `IQueuedWeaponAbilityHitListener` (the queued hit part) and `IQueuedWeaponAbilityClearing`
+  (implemented by the Combat queued weapon ability part, for `DeathService`, D6). Combat code names none of the Abilities types. The companion checks
+  of the cast go through Combat's existing `ICompanionTargetQuery`, which gains `IsHostileAbilityTargetAuthorized` (the declaration moves there from
+  `ICompanionTargetAuthorityService`, which extends it; the implementation does not change).
+- **D6. Callers at the limit use the listener form for notices.** Five callers would pass 10 services, and each calls a member whose result it
+  discards: four sit at 10 (`CombatDamageTakenEffectsService` with `InterruptActivationOnDamage`, `TwinPistolAbilityService` with
+  `InterruptAbilityActivation`, `CombatOffHandCycleService` with `ResolveQueuedWeaponAbilityHit`, `DeathService` with `ClearQueuedAbility`), and
+  `CompanionControlService` sits at 9 and needs two parts (`InterruptAbilityActivation`, and the dequeue part, which it takes directly). Each takes `IEnumerable<T>` of the
+  Combat port, copied to an array once, and loops over it at the old call site: the `ICreatureRevivedListener` form, which `ServicesPerType.txt` does
+  not count (P5-3c's `DeathService` listeners; P5-12's `IPlayerDeathListener`). One implementer is registered, so the call happens once, at the same
+  place. A seam that returns the result keeps its signature and returns the `|=` of the calls. The one value-returning call at a full caller,
+  `AIActionService.TryUseAbility`, gets an overflow cut instead (D8).
+- **D7. No construction cycle, no deferred resolution.** No `Lazy<>`, `Func<>`, `IServiceProvider` or late lookup is added. The two loops the
+  explicit dependencies expose are broken by two boot registrations ("Cycles"): the attack resume (D4) and the queued hit's impact, which the Combat
+  queued weapon ability part announces to the queued hit part (a notice: `ResolveQueuedWeaponAbilityHitCore` returns nothing). The queued hit part
+  registers from a `Rerun` boot handler. A third loop (quick cast) is broken by moving code (D8).
+- **D8. Two hand steps outside `UsePerkFeat`.** (1) `QuickCastService.TryCast` and its three seams move to the use part: `QuickCastService` is reached
+  by `MimicryService` and `PerkGrantedFeatService`, which the use part reaches through the activation checks, so `QuickCastService` cannot take the
+  use part (rule 2 of the supply rule: split so the provider does not need the owner). `IQuickCastService` loses `TryCast` and makes `GetSettings`
+  public. (2) `AIActionService` is at 10 and needs the use part for `TryUseAbility`: its one `IWalkmeshService` use, the random walk case of
+  `ExecuteAction`, moves into `AIService` (which already holds `IWalkmeshService` and `GetAIFlag`) as `IAIService.RandomWalk(uint creature)`, so
+  `AIActionService` stays at 10.
+- **D9. Content keeps what only content calls.** `Feature/UsePerkFeat.cs` keeps the `UseFeat` handler (`feat_use_bef`: the quick cast alias, the
+  performance mode feats and the ability path; it names Social's `Performance`, so content is its home) and `InterruptAbilityActivationFromHit`
+  (called only by `PounceAbilityDefinition`, `InnateAbility` and `WeaponAbilityHitRiders`; `WeaponAbilityHitRiders` is a content singleton at 10
+  services, so a lookup there would push it to 11). Both reach the moved code through `GameServices` properties until P5-14 converts the class.
+- **D10. Moved code stays verbatim except the named rewrites** ("Named rewrites"): receivers, `static` dropped, visibility raised where another part
+  calls a member, local functions of `ActivateAbility` turned into methods that take what they captured as parameters (same names, so the body tokens
+  do not change), four contiguous cuts, the store's new snapshot member, the three listener loops, the resume and hit registrations and the two hand
+  steps of D8. No method takes a record of the cast's values: plain parameters keep every body token-identical. Every moved body is compared token by
+  token ("Tests").
+- **D11. Handlers move onto their parts and keep their events and positions.** Five handler methods (six manifest lines) move to the Combat queued
+  weapon ability part and the queued hit part; each manifest line is renamed in place and `tools/Refactor/HandlerRenames.txt` gains
+  `SWLOR.Game.Server.Feature.UsePerkFeat.<Method> SWLOR.Game.Server.Domain.<Domain>.<Part>.<Method>`. The two new `Rerun` registration handlers stand
+  right after `AbilityCatalogService.CacheData` (the first line of `mod_cache_bef`) and extend the existing split line
+  `SWLOR.Game.Server.Service.Ability.CacheData SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData` (the form of the
+  `Service.StatusEffect.CacheData` line), so parity places them where master's handler stands. `UseFeat` does not move.
+- **D12. State and reload.** `UsePerkFeat` holds no static state. The three dictionaries keep `[ReloadState(ReloadStateKind.Runtime)]` in their new
+  class; none is carried, so `ReloadCarryHistory.txt` and `ReloadAdoption.txt` do not change and no `[ReloadCarriedFrom]` is needed. The
+  `[ReloadHook(Quiesce)]` that interrupts every cast moves to the interruption part (it calls the interruption, which the store cannot reach); hooks
+  run by order, then class full name, and `SWLOR.Game.Server.Domain.Abilities.AbilityInterruptionService` still sorts before every other quiesce
+  hook (`Domain.Combat.CombatPairedRangedPresentationService`, `Domain.Combat.StealthService`, `Domain.Items`, `Domain.World`, `Feature`), as
+  `Domain.Abilities.AbilityActivationStateService` does today. The two registration lists are `[ReloadState(ReloadStateKind.Runtime)]` and filled
+  by `Rerun` handlers, so a reload fills them in the new build (the `StealthService` listener form).
+- **D13. Call text and the sync.** Every new part gets a `GameServices` property of its name (`ConvertedServiceContainerTests`); content, engine
+  tests and unconverted callers write `<Property>.<Member>` with the old member name. `tools/Refactor/RemovedFacades.json` gains a `UsePerkFeat`
+  entry (P5-12 D6: the bare name of a type master keeps outside `Service/`) that lists each moved public member under its new owner, so the sync
+  rewrites master's `UsePerkFeat.<member>` callers; members it does not list (`UseFeat`, `InterruptAbilityActivationFromHit`) keep their text.
+  The `Ability` entry's `AbilityActivationState` owner becomes `AbilityImpactState`. The engine characterization table label
+  `"UsePerkFeat.TryUseAbility"` (`AbilityScenarios.cs`) stays: it is snapshot text, and target 6 keeps the snapshots unchanged.
+- **D14. Coverage floors do not change.** The moved code runs under the engine fake today (`AbilityActivationPathTests`, `AbilityDamageQueueTests`,
+  `AbilityActivationStateTests`), so it counts in `Domain/Abilities` (floor 95) and `Domain/Combat` (floor 96). Each PR runs `check_coverage.py`
+  and adds fake-engine unit tests for moved members its existing tests do not reach. No `areaFiles` entry is expected: this split moves no
+  native-pointer code (the native hooks map's D12 is for that).
+- **D15. Order.** A PR runs only when no in-flight item owns a file it edits ("Order", "Conflicts"). In flight now: P5-12f3 (the prospecting,
+  scavenge and fishing worlds; no shared file) and P5-2o (`PistolAnimationRemap` and `TwinPistolEquipmentErrors` into Combat; it owns
+  `CombatAttackActionService.cs`, `NamedAnimationService.cs`, `AbilityActivationService.cs`, `AbilityService.cs` and the files that name
+  `PistolAnimationRemap`). The cast PR moves the code that calls `PistolAnimationRemap` and edits `CombatAttackActionService.cs`, so it waits for
+  P5-2o; nothing else does.
+
+## What the code is
+
+`Feature/UsePerkFeat.cs`: 1,689 lines (1,477 non-blank), one `public static class` in `SWLOR.Game.Server.Feature` (domain Gameplay content),
+62 members: 55 methods, 6 constants and 1 private nested enum. 35 services by lookup (`ServicesPerType.txt`), 174 lookup uses
+(`StaticLookups.txt`). Handlers (6 methods, 7 manifest lines): `UseFeat` (`feat_use_bef`, line 582 of `ScriptHandlerOrder.txt`),
+`ProcessQueuedWeaponAbility` (`item_on_hit`, 656), `ForgetDestroyedQueuedWeaponAbility` (`object_destroyed`, 945),
+`ClearTemporaryQueuedVariables` (`mod_enter`, 804; `[PlayerSession(Restore)]`, step `ClearTemporaryQueuedVariablesFor`),
+`ClearTemporaryQueuedVariablesOnRest` (`rest_started`, 1101), `ClearTemporaryQueuedVariablesOnEquip` (`item_eqp_bef` 631 and `item_uneqp_bef`
+681). No boot handler, no static field, no `[ReloadState]` field. Its state lives in `Domain/Abilities/AbilityActivationStateService.cs` (68 lines:
+`_activeAbilityActivations`, `_queuedWeaponTraits`, `_queuedWeaponAttacks`, all `Runtime`, and the quiesce hook) and in creature locals.
+
+### Members
+
+Lines are the span with doc comments and attributes. "Uses" names the `GameServices` properties a member reads directly (statics in italics are
+static classes without a lookup). PR is the PR that moves it.
+
+| Lines | Member | Uses | Callers outside the file | Home | PR |
+|---|---|---|---|---|---|
+| 26-32 | `ActivationStatus` (private enum) | - | - | `Domain/Combat/ActivationStatus.cs` (public) | u2 |
+| 35-39 | the five queued local names (`ActiveAbilityIdName` to `ActiveAbilityWeaponIneffectiveFeedbackWasHiddenName`) | - | - | `CombatQueuedWeaponAbilityService` (public const) | u3 |
+| 40 | `HeldHostileAbilityPressName` | - | - | `AbilityUseService` (private const) | u6 |
+| 42-43 | `GetActiveWeaponTraits` | AbilityActivationState | `TwinPistolAbilityService` | `AbilityImpactStore` | u2 |
+| 45-46 | `GetQueuedWeaponTraitAccuracy` | AbilityActivationState | `CombatAttackAccuracyService` | `AbilityImpactStore` | u2 |
+| 48-74 | `GetResumeAttackTarget` | CompanionTargetAuthority, EnmityAttack; *ActionInterruption* | - | `AbilityActivationStepsService` | u2 |
+| 76-90 | `ResolveAbilityTarget` | - | - | `AbilityUseService` | u6 |
+| 92-134 | `ResumeAttack` | CompanionControl, CompanionTargetAuthority, EnmityAttack, Stealth | - | `AIAttackResumeService` (Creatures) | u2 |
+| 136-144 | `InterruptActivationOnDamage` | AbilityActivationState | `CombatDamageTakenEffectsService` | `AbilityInterruptionService` | u2 |
+| 146-152 | `InterruptAbilityActivation(uint)` | - | `AbilityActivationStateService`, `CompanionControlService` | `AbilityInterruptionService` | u2 |
+| 154-157 | `GetActiveAbilityActivationId` | AbilityActivationState | `TwinPistolAbilityService`, `MeleeTechniqueService`, `TwinPistolCombatLifecycle` (content, 3) | `AbilityImpactStore` | u2 |
+| 159-162 | `SuppressesAutoAttacks` | AbilityActivationState | `CombatAttackActionService` | `AbilityImpactStore` | u5 |
+| 164-165 | `InterruptAbilityActivation(uint, string)` | - | tests | `AbilityInterruptionService` | u2 |
+| 167-170 | `InterruptAbilityActivation(uint, string, cause)` | - | `TwinPistolAbilityService` | `AbilityInterruptionService` | u2 |
+| 172-218 | `InterruptAbilityActivation(uint, string, cause, uint)` (private) | AbilityActivationState, CombatRecorder, CombatRecordAbility, Messaging, PlayerName, Activity, CombatResources, NamedAnimation; *AbilityAnimationBinding*, *Log* | - | `AbilityInterruptionService` (private) | u2 |
+| 220-230 | `InterruptAbilityActivationFromHit` | Messaging | content (3) | stays | - |
+| 232-236 | `ClearAbilityActivationIdleSnapshots` | CombatActivity, CombatQueuedAbilityBonus | - | `AbilityActivationStepsService` | u2 |
+| 238-245 | `ClearActiveAbilityActivation` | AbilityActivationState | - | `AbilityActivationStepsService` | u2 |
+| 247-291 | `IsDelayedImpactTargetValid` | CompanionTargetAuthority | - | `AbilityActivationStepsService` | u2 |
+| 293-309 | `ResumeAttackAfterDelay` | CompanionTargetAuthority | - | `AbilityActivationStepsService` | u2 |
+| 311-328 | `HandleStealthBreaking` | CombatActivity | - | `AbilityActivationStepsService` | u2 |
+| 330-370 | `UseFeat` (handler) | QuickCast, Performance; *QuickCastFeatMap* | engine | stays | - |
+| 372-379 | `IsWeaponAbilityQueued` | - | tests, engine | `CombatQueuedWeaponAbilityService` | u3 |
+| 381-470 | `TryUseAbility` | AbilityCatalog, Perk, AbilityActivation, CombatQueuedAbilityBonus, Messaging, PlayerName, CombatAbilityActivation, CombatRecorder, CombatRecordAbility | `QuickCastService`, `AIActionService`, `ExtraHotbarsService`, tests, engine (91 sites) | `AbilityUseService`; lines 415-436 to `AbilityWeaponUseService` | u6; u4 |
+| 472-506 | `HoldForHostileAbilityDelay` | *HostileAbilityDelay* | - | `AbilityUseService` | u6 |
+| 508-526 | `ApplyRequirementEffects` | CombatRecordAbility, MeleeTechnique, AbilityActivationState, PairedRangedTraits | - | `AbilityActivationStepsService` | u2 |
+| 528-558 | `PlayAbilitySound` | Stealth | - | `AbilityImpactRunService` | u5 |
+| 560-606 | `ExecuteAbilityImpact` | CombatRecorder, AbilityImpactLifecycle, CombatRecordAbility, CombatAbilityActivation, CombatAbilityHitRiders, MimicryWitness, CombatResources, MeleeTechnique | - | `AbilityImpactRunService` | u5 |
+| 609-1050 | `ActivateAbility` (432 lines from its declaration) | 18 services (below) | - | five cast parts and the interruption part | u5 |
+| 1052-1101 | `QueueWeaponAbility` | CombatRecorder, CombatRecordAbility, AbilityActivationState, QueuedAttackAnimation, PairedRangedTraits, CombatAbilityBonus, Recast; *AbilityAnimationBinding* | - | `AbilityWeaponQueueService` | u4 |
+| 1103-1136 | `DequeueWeaponAbility` | AbilityCatalog, Messaging, PlayerName, PlayerFeedback | `CompanionControlService` | `CombatWeaponAbilityDequeueService` | u3 |
+| 1138-1141 | `HasQueuedWeaponAbility(uint)` | - | `TwinPistolCombatLifecycle` (content), tests, engine | `CombatQueuedWeaponAbilityService` | u3 |
+| 1143-1146 | `HasQueuedWeaponAbility(uint, SkillType, int?)` | - | attack critical, defense (2), roll, settlement, force conversion, damage target, paired shot parts | `CombatQueuedWeaponAbilityService` | u3 |
+| 1148-1164 | `TryGetQueuedWeaponAbility(uint, SkillType, out, int?)` | AbilityActivationState; *CombatRules* | attack roll, feedback parts | `CombatQueuedWeaponAbilityService` | u3 |
+| 1166-1182 | `ReserveQueuedWeaponAbilityAttack` | TwinPistolEquipment, AbilityActivationState; *WeaponDamage* | attack roll, settlement parts | `CombatQueuedWeaponAbilityService` | u3 |
+| 1184-1200 | `GetAttackProjectile` | - | - | `CombatQueuedWeaponAbilityService` (private) | u3 |
+| 1202-1209 | `BeginWeaponAttackRoll` | AbilityActivationState | attack roll part | `CombatQueuedWeaponAbilityService` | u3 |
+| 1211-1244 | `TryGetQueuedWeaponAbility(uint, out)` | AbilityCatalog | tests, engine | `CombatQueuedWeaponAbilityService` | u3 |
+| 1246-1268 | `IsQueuedWeaponAbilityStillAvailable` | Perk, PerkGrantedFeat | - | `CombatQueuedWeaponAbilityService` (private) | u3 |
+| 1270-1304 | `DisplayActivationTargetingTelegraphs` | - | - | `AbilityActivationStepsService` | u2 |
+| 1306-1398 | `AddActivationTargetingTelegraph` | Telegraph; *CombatImpactShapeGeometry* | - | `AbilityActivationStepsService` (private) | u2 |
+| 1400-1409 | `CancelActivationTargetingTelegraphs` | Telegraph | - | `AbilityActivationStepsService` | u2 |
+| 1411-1455 | `ResolveActivationTargetingPosition`, `ResolveActivationTargetingDestination`, `ResolveActivationTargetingRotation` | - | - | `AbilityActivationStepsService` (private) | u2 |
+| 1457-1464 | `ProcessQueuedWeaponAbility` (handler) | - | tests | `AbilityQueuedWeaponHitService` | u4 |
+| 1466-1468 | `ResolveQueuedWeaponAbilityHit` | - | `CombatOffHandCycleService`, tests, engine | `AbilityQueuedWeaponHitService` | u4 |
+| 1470-1498 | `CaptureQueuedWeaponAbilityHit` | AbilityActivationState | `CombatPairedRangedShotService`, tests | `CombatQueuedWeaponAbilityService` | u4 |
+| 1500-1578 | `ResolveQueuedWeaponAbilityHitCore` | AbilityActivationState, CombatQueries, CombatRecorder, CombatRecordAbility, AbilityImpactLifecycle, CombatAbilityActivation, CombatAbilityHitRiders, MimicryWitness, CombatResources, QueuedAttackAnimation | - | `AbilityQueuedWeaponHitService`; lines 1569-1576 to `CombatQueuedWeaponAbilityService.CompleteQueuedWeaponAbilityHit` | u4 |
+| 1580-1594 | `ForgetDestroyedQueuedWeaponAbility` (handler) | AbilityActivationState | tests | `CombatQueuedWeaponAbilityService` | u3 |
+| 1596-1612 | `ClearTemporaryQueuedVariables` (handler), `ClearTemporaryQueuedVariablesFor` | - | - | `CombatQueuedWeaponAbilityService` | u3 |
+| 1614-1631 | `ClearTemporaryQueuedVariablesOnRest`, `ClearTemporaryQueuedVariablesOnEquip` (handlers) | - | - | `CombatQueuedWeaponAbilityService` | u3 |
+| 1633-1654 | `ClearQueuedAbility` | AbilityActivationState, QueuedAttackAnimation, CombatQueuedAbilityBonus, AbilityCatalog, CombatResources | `DeathService`, `CreatureDeathAnimation` (content), tests, engine | `CombatQueuedWeaponAbilityService` | u3 |
+| 1656-1687 | `SuppressQueuedAbilityFeedback`, `RestoreQueuedAbilityFeedback`, `RestoreQueuedAbilityFeedbackIfNoQueuedAbility` | - (`FeedbackPlugin`) | - | `CombatQueuedWeaponAbilityService` | u3 |
+
+`ActivateAbility`'s 18 services: CombatAttackTiming, Stat, CombatAbilityBonus, NamedAnimation, Stealth, Telegraph, PairedRangedTraits,
+AbilityActivationState, CombatRecorder, CombatRecordAbility, MeleeTechnique, Recast, Activity, CompanionTargetAuthority, Perk, AbilityActivation,
+EnmityAttack, CombatResources; and the statics `AbilityAnimationBinding`, `PistolAnimationRemap` (content until P5-2o), `BiowarePosition`. Its
+pieces (lines, of the 442 with the doc comment): `weaponTraits` declaration 626; `CalculateActivationDelay` 627-643; `ProcessAnimationAndVisualEffects`
+645-766 with the nested `PlayActivationAnimation` 648-719; `CheckForActivationInterruption` 768-789; `CompleteActivation` 791-958 with the nested
+`CancelActivation` 802-810 and `ResolveImpact` 874-900; the main body 960-1049.
+
+### Callers and baseline lines
+
+| Kind | Files | Members called |
+|---|---:|---|
+| Logic, Abilities | 3 | `AbilityActivationStateService` (the reload seam), `QuickCastService` (`TryUseAbility`), `TwinPistolAbilityService` (`GetActiveAbilityActivationId`, `GetActiveWeaponTraits`, `InterruptAbilityActivation`) |
+| Logic, Combat | 14 | the eight attack parts (accuracy, action, critical, defense, feedback, roll, settlement, damage target), the force conversion, off-hand cycle and paired shot parts, `CombatDamageTakenEffectsService`, `DeathService` (seam), `MeleeTechniqueService` |
+| Logic, Creatures | 2 | `AIActionService` (`TryUseAbility`), `CompanionControlService` (`InterruptAbilityActivation`, `DequeueWeaponAbility`) |
+| Logic, Social | 1 | `ExtraHotbarsService` (`TryUseAbility`) |
+| Content | 5 | `PounceAbilityDefinition`, `InnateAbility`, `WeaponAbilityHitRiders` (`InterruptAbilityActivationFromHit`); `CreatureDeathAnimation` (`ClearQueuedAbility`); `TwinPistolCombatLifecycle` (`GetActiveAbilityActivationId` 3, `HasQueuedWeaponAbility`) |
+| Unit tests | 27 | 11 call members (`TryUseAbility` 9, `HasQueuedWeaponAbility` 7, `GetQueuedWeaponTraitAccuracy` 4, `CaptureQueuedWeaponAbilityHit` 4, ...); 17 read the file by path (`AIModelTests`, `AbilityAttackResumeTests`, `AbilityDamageQueueTests`, `AbilityImpactAnimationAuditTests`, `AbilityLineOfSightTests`, `ActiveAttackTargetAbilityTests`, `DestroyedOwnerCleanupTests`, `PistolAnimationRemapTests`, `PlayerFacingNameBroadcastTests`, `CrossSkillPerkInteractionSafetyTests`, `ForceSensitiveEspionageTests`, `GeneratedWeaponPerkBehaviorTests`, `CombatDamageTests`, `EquipmentAnimationPlaybackTests`, `PlayerMessageAuditTests`, `ReworkedAbilityAnimationTests`, `TelegraphTests`) |
+| Engine tests | 51 | 167 call sites in 50 files: `TryUseAbility` 91, `HasQueuedWeaponAbility` 25, `GetActiveAbilityActivationId` 13, `ClearQueuedAbility` 12, `InterruptAbilityActivation` 12, `IsWeaponAbilityQueued` 7, `TryGetQueuedWeaponAbility` 3, `GetQueuedWeaponTraitAccuracy` 2, `BeginWeaponAttackRoll` 1, `ResolveQueuedWeaponAbilityHit` 1; `AbilityActivationEngineTests` also uses `typeof(UsePerkFeat).Assembly` (the class stays); `GlobalUsings.cs` names it in a comment |
+| Architecture tests | 3 | synthetic fixtures that use the name as text; unchanged |
+| CombatSim | 1 | a comment in `Data/AbilityCatalog.cs`; unchanged |
+
+Baseline lines the split owns: `LogicToContent.txt` 20 (`-> Feature.UsePerkFeat | 1` from the 20 logic files above; the P5-2 map counted 19 at
+`8a6b2df206`, P5-16b10 split one into two), `StaticLookups.txt` 1 (`Feature/UsePerkFeat.cs | 174`), `LargeTypes.txt` 1 (`Feature.UsePerkFeat |
+1689`), `LongMethods.txt` 1 (`Feature.UsePerkFeat.ActivateAbility | 432`), `ServicesPerType.txt` 1 (`Feature.UsePerkFeat | 35`), `StaticState.txt`
+0, `UpwardEdges.txt` 0, `DomainCycles.txt` 0. Edge records: `CrossDomainEdges.txt` `Domain/Abilities`, `Domain/Combat`, `Domain/Creatures`,
+`Domain/Social -> Feature.UsePerkFeat` and the five `Feature.UsePerkFeat -> Domain/*` lines; `EdgesIntoCoreAndPlatform.txt` three
+`Feature.UsePerkFeat ->` lines. `PlayerMessageAudit.json` holds 7 rows keyed by the file (the interrupt, `UseFeat`, three `TryUseAbility` messages,
+two `DequeueWeaponAbility` messages).
+
+## Homes
+
+### Parts
+
+Abilities parts are in `Domain/Abilities/`, Combat parts in `Domain/Combat/`, the Creatures part in `Domain/Creatures/`; each is a `public class`
+behind its own interface in the same folder, listed in `ConvertedServices.json` as a part (extra) of `Ability`, `Combat` or `AI` (sorted), with a
+`GameServices` property of its name in `GameServices.<Domain>.cs` (D13). No new name starts with a longer service name of its domain, so
+`UnitClassifier` counts each as a part of `Ability`, `Combat` or `AI`. Services are the `GameServices` property names; parts named by their short
+name are the parts of this table.
+
+| Part (PR) | From | Public members (interface) | Lines | Services |
+|---|---|---|---:|---|
+| `AbilityImpactStore` (existing, u2 and u5) | `AbilityActivationStateService` (all; the hook to the interruption part); `GetActiveWeaponTraits`, `GetQueuedWeaponTraitAccuracy`, `GetActiveAbilityActivationId` (u2), `SuppressesAutoAttacks` (u5) | the nine store members (`TryGetActiveAbilityActivation`, `SetActiveAbilityActivation`, `RemoveActiveAbilityActivation`, `TryGetQueuedWeaponTraits`, `SetQueuedWeaponTraits`, `RemoveQueuedWeaponTraits`, `TryGetQueuedWeaponAttack`, `TryAddQueuedWeaponAttack`, `RemoveQueuedWeaponAttack`), `GetActiveAbilityActivators` (new: `_activeAbilityActivations.Keys.ToArray()`), the four reads | 188 -> 245 | 0 |
+| `CombatQueuedWeaponAbilityService` (u3, u4) | the five queued constants; `IsWeaponAbilityQueued`, both `HasQueuedWeaponAbility`, both `TryGetQueuedWeaponAbility`, `IsQueuedWeaponAbilityStillAvailable`, `ReserveQueuedWeaponAbilityAttack`, `GetAttackProjectile`, `BeginWeaponAttackRoll`, `ClearQueuedAbility`, the three feedback members, the four queued handlers and `ClearTemporaryQueuedVariablesFor` (u3); `CaptureQueuedWeaponAbilityHit`, cut Q (`CompleteQueuedWeaponAbilityHit`), the hit listener list (u4) | `IsWeaponAbilityQueued`, `HasQueuedWeaponAbility` (2), `TryGetQueuedWeaponAbility` (2), `ReserveQueuedWeaponAbilityAttack`, `BeginWeaponAttackRoll`, `ClearQueuedAbility` (from `IQueuedWeaponAbilityClearing`), `SuppressQueuedAbilityFeedback`, `RestoreQueuedAbilityFeedback`, `RestoreQueuedAbilityFeedbackIfNoQueuedAbility` (u3 only, while content's hit core calls it), `ClearTemporaryQueuedVariablesFor`, `CaptureQueuedWeaponAbilityHit`, `CompleteQueuedWeaponAbilityHit`, `RegisterQueuedWeaponAbilityHitListener` (u4); handlers on the instance | 330 | 8: AbilityImpactState, AbilityCatalog, Perk, PerkGrantedFeat, TwinPistolEquipment, QueuedAttackAnimation, CombatQueuedAbilityBonus, CombatResources |
+| `CombatWeaponAbilityDequeueService` (u3) | `DequeueWeaponAbility` | `DequeueWeaponAbility` | 60 | 5: AbilityCatalog, CombatQueuedWeaponAbility, Messaging, PlayerName, PlayerFeedback |
+| `AbilityActivationStepsService` (u2) | `ClearAbilityActivationIdleSnapshots`, `ClearActiveAbilityActivation`, `IsDelayedImpactTargetValid`, `ResumeAttackAfterDelay`, `HandleStealthBreaking`, `GetResumeAttackTarget`, `ApplyRequirementEffects`, the six telegraph members; the resume list (new) | `ClearAbilityActivationIdleSnapshots`, `ClearActiveAbilityActivation`, `IsDelayedImpactTargetValid`, `ResumeAttackAfterDelay`, `ResumeAttack` (the loop over the listeners), `RegisterAttackResumeListener`, `HandleStealthBreaking`, `GetResumeAttackTarget`, `ApplyRequirementEffects`, `DisplayActivationTargetingTelegraphs`, `CancelActivationTargetingTelegraphs` | 400 | 9: CombatActivity, CombatQueuedAbilityBonus, AbilityImpactState, Telegraph, CompanionTargetAuthority (typed `ICompanionTargetQuery`), EnmityAttack, CombatRecordAbility, MeleeTechnique, PairedRangedTraits |
+| `AIAttackResumeService` (u2, Creatures, part of `AI`) | `ResumeAttack` | `ResumeAttack` (from `IAbilityAttackResumeListener`); the handler `RegisterAttackResume` (`mod_cache_bef`, `Rerun`) on the instance | 80 | 5: CompanionControl, CompanionTargetAuthority, EnmityAttack, Stealth, AbilityActivationSteps |
+| `AbilityInterruptionService` (u2, u5) | `InterruptActivationOnDamage`, the four `InterruptAbilityActivation` overloads, the quiesce hook and its seam (u2); `CheckForActivationInterruption` (u5) | `InterruptActivationOnDamage`, `InterruptAbilityActivation` (3 public overloads; from `IAbilityActivationInterruption`), the four-argument `InterruptAbilityActivation(uint, string, CombatRecordInterruptCause, uint)` (public on `IAbilityInterruptionService` from u2: content's `CheckForActivationInterruption` calls it until u5), `CheckForActivationInterruption` (u5); `QuiesceForReload` on the instance | 170 | 9: AbilityImpactState, CombatRecorder, CombatRecordAbility, Messaging, PlayerName, Activity, CombatResources, NamedAnimation, AbilityActivationSteps |
+| `AbilityImpactRunService` (u5) | `PlayAbilitySound`, `ExecuteAbilityImpact` | both | 130 | 9: CombatRecorder, Stealth, AbilityImpactLifecycle, CombatRecordAbility, CombatAbilityActivation, CombatAbilityHitRiders, MimicryWitness, CombatResources, MeleeTechnique |
+| `AbilityCastPresentationService` (u5) | `ProcessAnimationAndVisualEffects` with its nested `PlayActivationAnimation` | `List<string> ProcessAnimationAndVisualEffects(uint activator, uint target, AbilityDetail ability, Location targetLocation, float delay)` | 160 | 4: NamedAnimation, Stealth, AbilityActivationSteps, AbilityImpactRun |
+| `AbilityCastStartService` (u5) | `ActivateAbility`'s declaration, line 626 and lines 960-982 (cut C1); `CalculateActivationDelay` | `ActivateAbility(uint activator, uint target, FeatType feat, AbilityDetail ability, Location targetLocation)` | 120 | 10: CombatAttackTiming, Stat, CombatAbilityBonus, AbilityActivationSteps, AbilityCastPresentation, Telegraph, PairedRangedTraits, AbilityImpactState, AbilityInterruption, AbilityCastCommit |
+| `AbilityCastCommitService` (u5) | lines 984-1049 (cut C1) | `CommitActivation` (13 parameters: `activator, target, feat, ability, targetLocation, weaponTraits, activationId, activationDelay, recastDelay, position, resumeAttackTarget, activationTelegraphIds, activationAreaTelegraphs`) | 130 | 9: CombatRecorder, CombatRecordAbility, AbilityActivationSteps, MeleeTechnique, AbilityImpactRun, Recast, Activity, AbilityInterruption, AbilityCastCompletion |
+| `AbilityCastCompletionService` (u5) | `CompleteActivation` lines 791-872 without `CancelActivation` (cut C2) | `CompleteActivation` (11 parameters: `activator, target, feat, ability, targetLocation, weaponTraits`, then its own five) | 135 | 9: AbilityActivationSteps, Activity, CombatRecorder, CombatRecordAbility, NamedAnimation, CompanionTargetAuthority (`ICompanionTargetQuery`), Perk, AbilityActivation, AbilityCastImpact |
+| `AbilityCastImpactService` (u5) | `CompleteActivation` lines 874-957 (cut C2) with the nested `ResolveImpact`; `CancelActivation` | `ResolveActivationImpact` (the same 11 parameters), `CancelActivation(uint activator, string activationId, List<string> activationTelegraphIds, uint resumeAttackTarget, bool resumeAttack)` | 150 | 9: AbilityActivationSteps, AbilityImpactRun, EnmityAttack, AbilityImpactState, CombatResources, Recast, Activity, CombatRecorder, CombatRecordAbility |
+| `AbilityQueuedWeaponHitService` (u4) | `ProcessQueuedWeaponAbility`, `ResolveQueuedWeaponAbilityHit`, `ResolveQueuedWeaponAbilityHitCore` without lines 1569-1576 (cut Q) | `ResolveQueuedWeaponAbilityHit`, `ResolveQueuedWeaponAbilityHitCore` (from `IQueuedWeaponAbilityHitListener`); the handlers `ProcessQueuedWeaponAbility` (`item_on_hit`) and `RegisterQueuedWeaponAbilityHits` (`mod_cache_bef`, `Rerun`) on the instance | 150 | 10: AbilityImpactState, CombatQueuedWeaponAbility, CombatQueries, AbilityActivationSteps, CombatRecorder, CombatRecordAbility, AbilityImpactLifecycle, CombatAbilityActivation, CombatAbilityHitRiders, MimicryWitness |
+| `AbilityWeaponQueueService` (u4) | `QueueWeaponAbility` | `QueueWeaponAbility` | 100 | 10: CombatRecorder, CombatRecordAbility, AbilityImpactState, AbilityActivationSteps, CombatQueuedWeaponAbility, CombatWeaponAbilityDequeue, QueuedAttackAnimation, PairedRangedTraits, CombatAbilityBonus, Recast |
+| `AbilityWeaponUseService` (u4) | `TryUseAbility` lines 415-436 (cut U) | `bool QueueReadiedWeaponAbility(uint activator, uint target, FeatType feat, Location targetLocation, AbilityDetail ability)` | 65 | 6: CombatQueuedAbilityBonus, AbilityActivationSteps, Messaging, PlayerName, AbilityWeaponQueue, CombatAbilityActivation |
+| `AbilityUseService` (u6) | `TryUseAbility` (the rest), `HoldForHostileAbilityDelay`, `ResolveAbilityTarget`, `HeldHostileAbilityPressName`; from `QuickCastService`: `TryCast` and the seams `HasCastingBlockingEffect`, `GetQueuedAttackTarget`, `UseAbility` | `TryUseAbility`, `TryCast` | 240 | 10: AbilityCatalog, Perk, AbilityActivation, CombatRecorder, CombatRecordAbility, Messaging, PlayerName, AbilityWeaponUse, AbilityCastStart, QuickCast |
+
+Nothing is over 1,000 lines; the largest part is the steps part (about 400). Four parts sit at 10 services (cast start, queued hit, weapon queue,
+use); each has a named fallback (Risks). Later P5-12 additions (D9 of that map's limits): the steps part gains the ability requirement checker in
+P5-12h (9 -> 10), the queued weapon ability part gains `IWeaponDamageService` in P5-12o (8 -> 9), the cast presentation part gains
+`IPistolAnimationService` in P5-12o's fold (4 -> 5).
+
+### Ports and other new types
+
+- **`Domain/Combat/IAbilityActivationInterruption.cs`** (u2): `bool InterruptActivationOnDamage(uint creature, uint damagedBy);`,
+  `bool InterruptAbilityActivation(uint activator);`, `bool InterruptAbilityActivation(uint activator, string expectedActivationId);`,
+  `bool InterruptAbilityActivation(uint activator, string expectedActivationId, CombatRecordInterruptCause cause);`. `IAbilityInterruptionService`
+  extends it; `ServiceRegistrations` aliases it (`services.AddSingleton<IAbilityActivationInterruption>(provider =>
+  provider.GetRequiredService<IAbilityInterruptionService>());`, the `ILeadershipWeaponHitRecording` form).
+- **`Domain/Combat/IQueuedWeaponAbilityHitListener.cs`** (u4): `void ResolveQueuedWeaponAbilityHit(uint activator, uint target, uint item);`,
+  `void ResolveQueuedWeaponAbilityHitCore(uint activator, uint target, uint item, string expectedAbilityId, AbilityQueuedWeaponAttack
+  expectedReservation, Action beforeImpact);`. `IAbilityQueuedWeaponHitService` extends it; aliased the same way.
+- **`Domain/Combat/IQueuedWeaponAbilityClearing.cs`** (u3): `void ClearQueuedAbility(uint player);`. `ICombatQueuedWeaponAbilityService` extends
+  it; aliased the same way.
+- **`Domain/Abilities/IAbilityAttackResumeListener.cs`** (u2): `void ResumeAttack(uint activator, uint target, bool clearActions = true);`.
+  `IAIAttackResumeService` extends it. Not registered as a service of its own: the Creatures part registers its instance with the steps part.
+- **`Domain/Combat/ActivationStatus.cs`** (u2): the enum, public, its four members and values unchanged.
+- **Type moves** (u2, `tools/Refactor/DomainOrderTypeMoves.json`, the type move tool): `AbilityActiveActivation` and `AbilityQueuedWeaponAttack`
+  from `Domain/Abilities` to `Domain/Combat` (whole files; the store and the Combat ports name them). Master has neither type (P5-3 made them on the
+  branch), so no master code moves with them.
+- **`ICompanionTargetQuery`** (u2): gains `bool IsHostileAbilityTargetAuthorized(uint companion, AbilityDetail ability, uint selectedTarget);`, the
+  declaration moved from `ICompanionTargetAuthorityService` (which extends the port, so its callers keep their text).
+- **`IQuickCastService`** (u6): loses `TryCast`; gains `PlayerSettings GetSettings(uint player);` (the private member made public).
+- **`IAIService`** (u6): gains `void RandomWalk(uint creature);` (D8).
+
+### What stays in `Feature/UsePerkFeat.cs`
+
+The `UseFeat` handler and `InterruptAbilityActivationFromHit` (D9), about 80 lines with the usings. After u6 they call `AbilityUse.TryCast`,
+`AbilityUse.TryUseAbility`, `GameServices.Performance.IsModeFeat`, `GameServices.Performance.HandleInput`, `AbilityInterruption.InterruptAbilityActivation`
+and `Messaging.FloatTextNearbyToPlayers`: 4 services and 6 lookup uses. Its `ServicesPerType.txt`, `LargeTypes.txt` and `LongMethods.txt` lines go;
+its `StaticLookups.txt` line stays at 6 for P5-14.
+
+### How `ActivateAbility` splits
+
+The method is 432 lines because four local functions live inside it. Each becomes a method of the part that owns its step, taking the values it
+captured as leading parameters in the order `activator, target, feat, ability, targetLocation, weaponTraits` (those it uses), then its own
+parameters. `weaponTraits` is assigned once (line 971) before any captured use, so passing it by value gives every reader the same object.
+
+| Piece | Lines | Home | Method lines |
+|---|---|---|---:|
+| `CalculateActivationDelay` | 627-643 | cast start (private) | 20 |
+| the start of the main body (activation id, delay, recast, position, resume target, presentation, geometry, traits, status marker, state, movement check) and the call that hands over | 626, 960-982 | cast start `ActivateAbility` (cut C1) | 45 |
+| `ProcessAnimationAndVisualEffects` with `PlayActivationAnimation` | 645-766 | cast presentation | 125 |
+| `CheckForActivationInterruption` | 768-789 | interruption part | 25 |
+| the rest of the main body (activation action, toggle-off, technique hold, record, timing bar, channel, synchronous interruption check, busy, completion schedule) | 984-1049 | cast commit `CommitActivation` (cut C1) | 80 |
+| `CompleteActivation` up to the stealth break, then the hand-over | 791-801, 811-872 | cast completion `CompleteActivation` (cut C2) | 90 |
+| `CancelActivation` | 802-810 | cast impact | 12 |
+| `ResolveImpact` and the impact-delay branch | 874-957 | cast impact `ResolveActivationImpact` (cut C2) | 95 |
+
+Every piece is under 150 lines; `LongMethods.txt` loses the line. The order of statements does not change: cut C1 ends `ActivateAbility` with
+`_castCommit.CommitActivation(...)` where line 984 began, and cut C2 ends `CompleteActivation` with `_castImpact.ResolveActivationImpact(...)` where
+line 874 began. No piece calls a piece of a higher layer (the part graph in "Dependencies").
+
+## Dependencies
+
+Checked against the order (bottom to top: Platform, Foundation, Character, UI, Gameplay, Items, Administration, Combat, Abilities, Creatures,
+Crafting, World, Companions, Quests, Space, Economy, Social; content above all logic).
+
+| New or moved | Domain | Uses (highest) | Callers (lowest) |
+|---|---|---|---|
+| `AbilityImpactStore` additions, `ActivationStatus`, the two moved types, the three Combat ports | Combat | Combat, Character | the Combat attack parts, `MeleeTechniqueService` |
+| `CombatQueuedWeaponAbilityService`, `CombatWeaponAbilityDequeueService` | Combat | Combat (`TwinPistolEquipment`, `QueuedAttackAnimation`, `CombatQueuedAbilityBonus`, `CombatResources`), Character (`IAbilityCatalog`, `Perk`, `PerkGrantedFeat`, `PlayerName`), Foundation | the Combat attack parts, `DeathService` (listener), Abilities parts, `CompanionControlService`, content |
+| The twelve Abilities parts, `IAbilityAttackResumeListener` | Abilities | Abilities, Combat (the ports, `ICompanionTargetQuery`, `EnmityAttack`, ...), Character, Foundation | each other, Combat (through the ports), `TwinPistolAbilityService`, Creatures, Social, content |
+| `AIAttackResumeService` | Creatures | Creatures (`CompanionControl`, `CompanionTargetAuthority`), Abilities (the steps part), Combat | the steps part, through its registered list (no constructor edge) |
+| `AIService.RandomWalk`, `QuickCastService` change | Creatures, Abilities | unchanged | `AIActionService`; the use part |
+
+**Upward edges.** None added: Combat code names only Combat ports, the steps part names its own listener, and the Creatures part names Abilities
+(down). `UpwardEdges.txt` holds no `UsePerkFeat` line and gains none. **Domain cycles.** No new pair: nothing in Combat names Abilities, and nothing
+in Abilities names Creatures. `DomainCycles.txt` is not expected to change (its `Abilities <-> Combat` line has other sources); each PR regenerates
+and states the result. **Logic to content.** The 20 lines go (u2 5, u3 9, u4 2, u5 1, u6 3) and none is added: no logic file names
+`Feature.UsePerkFeat` or another content type after its PR.
+
+**Part graph (no cycle).** Bottom to top: the store; the queued weapon ability part; the dequeue part; the steps part; the interruption part, the impact
+run; the cast presentation, the queued hit part, the weapon queue; the weapon use step, the cast impact; the cast completion; the cast commit; the cast
+start; the use part. The Creatures part sits on the steps part and companion control; the steps part reaches it only through the list.
+
+### Cycles
+
+The constructor graph with the planned edges shows three loops. Each has a step; with the steps the graph has none.
+
+| Loop | Where | Step | PR |
+|---|---|---|---|
+| Attack resume and companion control | `ResumeAttack` calls `CompanionControl` (`TryProcessPendingDefensiveReaction`, `ResumeModePosition`); `CompanionControlService` takes `AIActionService`, whose `TryUseAbility` reaches the cast and the resume; `CompanionControlService` also interrupts casts, and the interruption resumes the attack | supply rule 3 (D4): `ResumeAttack` moves to `AIAttackResumeService`, which registers with the steps part from `RegisterAttackResume` (`[BootPhase(BootReload.Rerun)]`, `mod_cache_bef`); the steps part's `ResumeAttack` calls `RequireAttackResumeListeners()` and loops the list | u2 |
+| The queued hit and the queued state | `CaptureQueuedWeaponAbilityHit` (Combat, the paired shot part needs it with `HasQueuedWeaponAbility` from one service) returns a closure that runs `ResolveQueuedWeaponAbilityHitCore` (Abilities); the core calls `TryGetQueuedWeaponAbility` and the teardown in the Combat part | supply rule 3: the Combat part keeps a `Runtime` list of `IQueuedWeaponAbilityHitListener`, filled by `AbilityQueuedWeaponHitService.RegisterQueuedWeaponAbilityHits` (`Rerun`, `mod_cache_bef`); the closure calls `RequireHitListeners()` and loops it. The core is a notice (void) | u4 |
+| Quick cast and the use entry | `QuickCastService.TryCast` calls `TryUseAbility`; the use entry's activation checks reach `PerkGrantedFeatService` and `MimicryService`, which take `IQuickCastService` | rule 2: `TryCast` and its three seams move to the use part, which takes `IQuickCastService`; `QuickCastService` no longer reaches the use entry | u6 |
+
+Also checked, no cycle: every caller at its new edges (the attack parts and `MeleeTechniqueService` to the store or the queued part; the five listener
+consumers of D6 to their implementers; `AIActionService` and `ExtraHotbarsService` to the use part; `CompanionControlService` to the dequeue part).
+The interruption part reaches none of `CombatDamageTakenEffectsService`, `TwinPistolAbilityService` or `CompanionControlService`, and the queued
+hit part does not reach `CombatOffHandCycleService`, so the listener form adds no loop.
+
+### Limits
+
+The callers of moved members, with their services before and after (constructor services; the listener form is not counted, D6):
+
+| Caller | Now | After | How | PR |
+|---|---:|---:|---|---|
+| `CombatAttackAccuracyService` | 7 | 8 | takes `IAbilityImpactState` | u2 |
+| `MeleeTechniqueService` | 7 | 8 | takes `IAbilityImpactState` | u2 |
+| `TwinPistolAbilityService` | 10 | 10 | its reads go to the `IAbilityImpactState` it holds; the interrupt through `IEnumerable<IAbilityActivationInterruption>` | u2 |
+| `CombatDamageTakenEffectsService` | 10 | 10 | `IEnumerable<IAbilityActivationInterruption>` | u2 |
+| `CompanionControlService` | 9 | 10 | the interrupt through `IEnumerable<IAbilityActivationInterruption>` (u2); takes the dequeue part (u3) | u2, u3 |
+| `CombatAttackCriticalService`, `CombatAttackDefenseService` | 8 | 9 | take the queued part | u3 |
+| `CombatAttackFeedbackService`, `CombatForceConversionStanceService`, `CombatWeaponDamageTargetService` | 2, 1, 7 | 3, 2, 8 | take the queued part | u3 |
+| `CombatAttackRollService`, `CombatAttackSettlementService` | 9 | 10 | take the queued part (every member they call is on it) | u3 |
+| `CombatPairedRangedShotService` | 9 | 10 | takes the queued part for `HasQueuedWeaponAbility` (u3) and `CaptureQueuedWeaponAbilityHit` (u4) | u3, u4 |
+| `DeathService` | 10 | 10 | `IEnumerable<IQueuedWeaponAbilityClearing>` | u3 |
+| `CombatOffHandCycleService` | 10 | 10 | `IEnumerable<IQueuedWeaponAbilityHitListener>` | u4 |
+| `CombatAttackActionService` | 8 | 9 | takes `IAbilityImpactState` | u5 |
+| `AIActionService` | 10 | 10 | loses `IWalkmeshService` (D8), takes the use part | u6 |
+| `ExtraHotbarsService` | 7 | 8 | takes the use part (`TryUseAbility`, `TryCast`) | u6 |
+| `QuickCastService` | 2 | 2 | loses `TryCast` and its seams | u6 |
+| `TwinPistolCombatLifecycle` (content) | 8 | 10 | lookups `AbilityImpactState` (u2), `CombatQueuedWeaponAbility` (u3) | u2, u3 |
+| `CreatureDeathAnimation` (content) | 2 | 3 | lookup `CombatQueuedWeaponAbility` | u3 |
+
+No `ServicesPerType.txt` or `LargeTypes.txt` line is added. Two holders P5-12 grows later stay inside the limit: `MeleeTechniqueService` 8 -> 10
+(P5-12m `TemporaryHitPointEffects`, P5-12o `WeaponDamage`) and `CombatAttackActionService` 9 -> 10 (P5-12o `TwinPistolEquipmentErrors`).
+
+## How a moved body reaches its code
+
+- **Thread and timing.** Every body runs on the engine thread at the same moment as before: the activation still starts in the feat event or the
+  caller's call, the completion in the same `DelayCommand`, the queued hit in `item_on_hit` or the caller's call. The listener loops and the two
+  registered lists call their one member at the old call site, with the same arguments. The closures that read a static service now capture `this`
+  in the closure object they already allocate; the local functions that became methods capture the same values as parameters.
+- **Services.** Each part takes its services through its constructor (`DependencyInjection.md`); no moved body uses `GameServices`. The receiver
+  of a moved call becomes the injected field named after the property in camel case (`_combatRecorder`, `_impactState`, `_queuedWeaponAbility`,
+  `_activationSteps`, ...). The queued local names are read bare in the Abilities parts and the dequeue part through `using static
+  SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService;` (the P5-16b9 form for constants).
+- **Hot paths.** The attack roll parts call the queued part once or twice per swing; a static content call becomes an interface call on a field,
+  with no allocation. The store reads stay allocation free (`AbilityFacadeAllocationTests` pins them under their new receivers).
+- **Hot reload.** Every part is built by each generation's container and dies with it. The quiesce hook moves (D12); the two lists refill from
+  `Rerun` handlers; the `ClearTemporaryQueuedVariables` restore step runs on the queued part for players who stay online. Delayed actions of the
+  old build are dropped as today (`HotReload.md`, "What a reload keeps and loses": casts are interrupted at quiescence, queued abilities are
+  cleared by the restore step).
+
+## Named rewrites
+
+Every difference the token comparison may report, by PR. Anything else is a defect.
+
+- **Everywhere:** the receiver of a service call (`GameServices.X.` or `X.` under `using static GameServices`) becomes the injected field; a call
+  to a member that moved to another part gains that part's field; a call to a member of the same part loses its receiver. `static` is dropped,
+  `private` becomes `public` where another part calls the member (the table's interface members). The moved files carry no `using static
+  SWLOR.Game.Server.Composition.GameServices;`. Content keeps calling through properties: `UsePerkFeat.<member>` becomes `<Property>.<member>`.
+- **u2:** the nine store members move into `AbilityImpactStore` and `IAbilityImpactState` verbatim; `GetActiveAbilityActivators()` is new.
+  `QuiesceForReload`'s loop source `_activeAbilityActivations.Keys.ToArray()` becomes `_impactState.GetActiveAbilityActivators()`, and
+  `InterruptActivationForReload`'s body `UsePerkFeat.InterruptAbilityActivation(activator)` becomes `InterruptAbilityActivation(activator)`. The
+  steps part's `ResumeAttack` is new (`RequireAttackResumeListeners(); foreach (var listener in _attackResumeListeners)
+  listener.ResumeAttack(activator, target, clearActions);`), with `RegisterAttackResumeListener` (the `Contains` check of `StealthService`) and
+  `RequireAttackResumeListeners` (throws `InvalidOperationException("No attack resume listener is registered with the activation steps.")`);
+  the old `ResumeAttack` body moves to `AIAttackResumeService` verbatim. `ICompanionTargetQuery` gains `IsHostileAbilityTargetAuthorized` (D5).
+  Callers: `TwinPistolAbilityService`'s two read seams `UsePerkFeat.` -> `_impactState.` and its interrupt seam body becomes `var interrupted =
+  false; foreach (var interruption in _activationInterruptions) interrupted |= interruption.InterruptAbilityActivation(actor, activationId, cause);
+  return interrupted;`; `CompanionControlService.InterruptAbilityActivation` the same form with `(activator)`; `CombatDamageTakenEffectsService`'s
+  `Feature.UsePerkFeat.InterruptActivationOnDamage(defender, attacker);` becomes the loop `foreach (var interruption in _activationInterruptions)
+  interruption.InterruptActivationOnDamage(defender, attacker);`; `MeleeTechniqueService` and `CombatAttackAccuracyService` `UsePerkFeat.` ->
+  `_impactState.`. Each listener consumer takes `IEnumerable<IAbilityActivationInterruption> activationInterruptions` last in its constructor
+  and keeps `_activationInterruptions = activationInterruptions.ToArray();`. Content: the members left in `UsePerkFeat.cs` call
+  `AbilityActivationSteps.`, `AbilityInterruption.` and `AbilityImpactState.` (for `AbilityActivationState.`); its `CheckForActivationInterruption`
+  calls `AbilityInterruption.InterruptAbilityActivation(activator, activationId, CombatRecordInterruptCause.Moved, OBJECT_INVALID)` until u5;
+  `ActivationStatus` resolves to the Combat enum through the file's existing `using SWLOR.Game.Server.Domain.Combat;`; `TwinPistolCombatLifecycle`
+  `UsePerkFeat.GetActiveAbilityActivationId(` -> `AbilityImpactState.GetActiveAbilityActivationId(` (3 sites).
+- **u3:** the queued members move verbatim; `SuppressQueuedAbilityFeedback`, `RestoreQueuedAbilityFeedback` and
+  `RestoreQueuedAbilityFeedbackIfNoQueuedAbility` become public (content's `QueueWeaponAbility` and hit core call them until u4). Callers: the
+  attack parts `UsePerkFeat.X(` -> `_queuedWeaponAbility.X(`; `DeathService.ClearQueuedAbility`'s body becomes `foreach (var clearing in
+  _queuedAbilityClearings) clearing.ClearQueuedAbility(player);` with `IEnumerable<IQueuedWeaponAbilityClearing>`; `CompanionControlService`'s
+  `UsePerkFeat.DequeueWeaponAbility(creature, false)` -> `_weaponAbilityDequeue.DequeueWeaponAbility(creature, false)`; content
+  `CreatureDeathAnimation` and `TwinPistolCombatLifecycle` -> `CombatQueuedWeaponAbility.`; `UsePerkFeat.cs` gains `using static
+  SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService;` so its remaining code reads the constants bare.
+- **u4:** **cut Q:** lines 1569-1576 of the hit core's `finally` (the stamina context, the two store removals, `QueuedAttackAnimation.Stop`, the
+  three `Delete*` calls and the delayed feedback restore) move unchanged into `CombatQueuedWeaponAbilityService.CompleteQueuedWeaponAbilityHit(uint
+  activator, AbilityDetail abilityDetail)`; the `finally` ends with `_queuedWeaponAbility.CompleteQueuedWeaponAbilityHit(activator,
+  abilityDetail);` after the abort. `CaptureQueuedWeaponAbilityHit`'s closure line `ResolveQueuedWeaponAbilityHitCore(activator, target, item,
+  abilityId, reservation, beforeImpact);` becomes `RequireHitListeners(); foreach (var listener in _hitListeners)
+  listener.ResolveQueuedWeaponAbilityHitCore(activator, target, item, abilityId, reservation, beforeImpact);`. The hit core becomes public.
+  **Cut U:** lines 415-436 of `TryUseAbility` move unchanged into `AbilityWeaponUseService.QueueReadiedWeaponAbility`, which returns `true` as the
+  block did; content's `TryUseAbility` ends the block with `return AbilityWeaponUse.QueueReadiedWeaponAbility(activator, target, feat, targetLocation,
+  ability);`. `QueueWeaponAbility`'s `DequeueWeaponAbility(` -> `_weaponAbilityDequeue.DequeueWeaponAbility(`. Callers:
+  `CombatOffHandCycleService`'s `UsePerkFeat.ResolveQueuedWeaponAbilityHit(attacker, pending.Target, glove);` becomes the loop over
+  `_queuedHitListeners`; `CombatPairedRangedShotService`'s `UsePerkFeat.CaptureQueuedWeaponAbilityHit(` -> `_queuedWeaponAbility.`.
+  `RestoreQueuedAbilityFeedbackIfNoQueuedAbility` leaves the interface (only the queued part calls it now).
+- **u5:** `ActivateAbility`'s local functions become methods (section "How `ActivateAbility` splits"): each call gains the captured arguments
+  (`CalculateActivationDelay()` -> `CalculateActivationDelay(activator, target, ability)`, `ProcessAnimationAndVisualEffects(activationDelay)` ->
+  `_castPresentation.ProcessAnimationAndVisualEffects(activator, target, ability, targetLocation, activationDelay)`,
+  `CheckForActivationInterruption(activationId, position)` -> `_interruption.CheckForActivationInterruption(activator, activationId, position)`, the
+  recursive call inside it gains `activator`, `CancelActivation(false)` -> `_castImpact.CancelActivation(activator, activationId,
+  activationTelegraphIds, resumeAttackTarget, false)`, `CompleteActivation(...)` -> `_castCompletion.CompleteActivation(activator, target, feat,
+  ability, targetLocation, weaponTraits, ...)`). **Cut C1** at line 984, **cut C2** at line 874 (above). The `PlayActivationAnimation` doc
+  comment inside a method keeps its `///` text. Callers: `CombatAttackActionService`'s `UsePerkFeat.SuppressesAutoAttacks(` -> `_impactState.`;
+  content's `TryUseAbility` `ActivateAbility(activator, target, feat, ability, targetLocation);` -> `AbilityCastStart.ActivateAbility(...)`.
+- **u6:** `TryUseAbility`, `HoldForHostileAbilityDelay` and `ResolveAbilityTarget` move verbatim. From `QuickCastService`: `TryCast`'s
+  `GetSettings(`, `GetOriginalFeat(`, `KnowsFeat(` and `IsEnabled(` -> `_quickCast.`; the seam `UseAbility`'s body `UsePerkFeat.TryUseAbility(player,
+  target, feat, GetLocation(target))` -> `TryUseAbility(player, target, feat, GetLocation(target))`; `HasCastingBlockingEffect` and
+  `GetQueuedAttackTarget` unchanged. `AIActionService`'s `RandomWalk` case body `AssignCommand(context.Self, () => { ClearAllActions();
+  _walkmesh.ActionRandomWalkInBounds(_ai.GetAIFlag(context.Self).HasFlag(AIFlag.ReturnHome)); });` moves into `AIService.RandomWalk(uint creature)`
+  with `context.Self` -> `creature` and `_ai.GetAIFlag(` -> `GetAIFlag(`; the case becomes `_ai.RandomWalk(context.Self);`. Callers:
+  `AIActionService` and `ExtraHotbarsService` `UsePerkFeat.TryUseAbility(` -> `_abilityUse.TryUseAbility(`, `ExtraHotbarsService`
+  `_quickCast.TryCast(` -> `_abilityUse.TryCast(`; content `UseFeat` `QuickCast.TryCast(` -> `AbilityUse.TryCast(` and `TryUseAbility(` ->
+  `AbilityUse.TryUseAbility(`; engine tests `UsePerkFeat.TryUseAbility(` -> `AbilityUse.TryUseAbility(` (91 sites, by script).
+
+## Tests
+
+- **Source readers.** 17 test files read `UsePerkFeat.cs` by path ("Callers"), plus `AbilitySource`'s file list (`AbilityActivationStateService.cs`).
+  **P5-16u1** adds `UsePerkFeatSource` (Tests/Support, the model is P5-12b's `StaticHelperSource` and P5-16b1's `NativeCombatSource`): a homes
+  table with one key per `UsePerkFeat` member, each home `Feature/UsePerkFeat.cs` today; it finds a member in any of its homes (a local function
+  of `ActivateAbility` by its name, wherever it is), and drops the receivers the moves change in code only (`UsePerkFeat.`, the new properties'
+  names, `GameServices.`, the injected fields of this map). Every needle in the 16 files it edits is rewritten receiver-free and shown to match at the
+  base. Later PRs add the part files to the homes of the members they move and edit no needle. `PistolAnimationRemapTests.cs` is the one
+  exception: while P5-2o runs it is that item's file, so u1 leaves it and u5 repoints its one `UsePerkFeat.cs` read. Before it starts, u1 checks
+  P5-2o's open diff; if P5-2o edits another of the 16 files (`AbilityImpactAnimationAuditTests.cs` and `ReworkedAbilityAnimationTests.cs` hold
+  `PistolAnimationRemap` needles), u1 leaves that file as well and u5 repoints it.
+- **Unit tests that call moved members** follow the receivers in the PR that moves the member, with fixture properties of the same name read from
+  the container (P5-12 D5, owner decision 9): `AbilityActivationPathTests`, `AbilityActivationStateTests` (its store tests go to the store, its hook
+  test to the interruption part), `AbilityDamageQueueTests`, `AbilityFacadeAllocationTests` (the pins keep their zero under `AbilityImpactState.`
+  and `CombatQueuedWeaponAbility.`), `CombatDamageTests`, `GeneratedWeaponPerkBehaviorTests`, `ForceConversionStanceTests` (its harness declares
+  the queued part's name), `TelegraphTests`, `AIModelTests`, `WeaponDeflectionTests`, `DestroyedOwnerCleanupTests`. The doubles that answer the
+  seams of `TwinPistolAbilityService`, `CompanionControlService`, `DeathService` and `QuickCastService` keep their seam signatures; the
+  `QuickCastService` double's three seams move to the use part's double. `AbilityBench` builds the real store and parts.
+- **New tests.** u2: the store's three reads and `GetActiveAbilityActivators` (u5 adds `SuppressesAutoAttacks`); the steps part's resume list (one listener called once with the same
+  arguments, an empty list throws); the interruption part's hook; the listener consumers call their one implementer once. u3: the queued part's
+  handlers and the `IQueuedWeaponAbilityClearing` consumer. u4: the hit list (an empty list throws), cut Q's order, the cut U block returns `true`.
+  u5: each cast method's order of calls against the base (a call-order transcript of the cast through the engine fake, recorded at the base). u6:
+  `AIService.RandomWalk`, `TryCast` on the use part. `ConvertedServiceContainerTests` lists each new part with its `GameServices` property (its
+  `Combat_lists_its_sixty_six_parts...` count becomes sixty-eight in u3; `Ability` and `AI` have no count test).
+- **Coverage** (D14): `check_coverage.py` per PR; `Domain/Abilities` 95, `Domain/Combat` 96, `Domain/Creatures` 93, `Feature` 67 unchanged.
+
+**Per PR** (build once with `-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly`, then `dotnet test <project> --no-build --filter`):
+
+- **Unit filters** (`FullyQualifiedName~`), always: `UsePerkFeatSource`, `AbilitySource`, `ConvertedService`, `LazyDependencyCycle`,
+  `ScriptHandlerOrder`, `BootHandlerClassification`, `PlayerSessionClassification`, `HandlerRename`, `ReloadHooks`, `ReloadStateCarrier`,
+  `ReloadAdoption`, `ReloadDigest`, `ClockSeamSourceGuard`, `PlayerMessageAudit`, `GameServicesAllocation`, `AbilityFacadeAllocation`;
+  `SWLOR.Architecture.Tests` with the baselines regenerated (`SWLOR_UPDATE_SNAPSHOTS=1`, every changed line explained);
+  `SWLOR.Game.Server.CharacterizationTests` with no expectation changed. Per PR as well: u1 every reader file above; u2 `AbilityActivation`,
+  `AbilityAttackResume`, `AbilityLineOfSight`, `ActiveAttackTargetAbility`, `TwinPistolAbility`, `CompanionControl`, `CombatDamageTaken`,
+  `MeleeTechnique`, `CombatAttack`, `Telegraph`, `PlayerFacingNameBroadcast`; u3 `AbilityActivation`, `AbilityDamageQueue`, `CombatAttack`,
+  `CombatDamage`, `ForceConversionStance`, `WeaponDeflection`, `GeneratedWeaponPerkBehavior`, `CrossSkillPerkInteractionSafety`, `Death`,
+  `CompanionControl`, `DestroyedOwnerCleanup`, `CombatPairedRanged`; u4 `AbilityActivation`, `AbilityDamageQueue`, `CombatOffHandCycle`,
+  `CombatPairedRanged`, `TwinPistol`, `PowerGlove`, `DestroyedOwnerCleanup`; u5 `AbilityActivation`, `AbilityImpactAnimationAudit`,
+  `ReworkedAbilityAnimation`, `EquipmentAnimationPlayback`, `AuthoredCombatAnimation`, `PistolAnimationRemap`, `Telegraph`, `AbilityLineOfSight`,
+  `ForceSensitiveEspionage`, `CombatAttack`; u6 `AbilityActivation`, `QuickCast`, `ExtraHotbars`, `AIModel`, `AIAction`, `AIService`,
+  `HostileAbilityDelay`, `BeastmasterCombatUpgrade`. A filter that matches no test is reported in the PR, not dropped.
+- **Roslyn token comparison** of every moved member, old against new, with modifiers, receivers and the namespace ignored (the P5-7 and P5-16b
+  form); every difference is a row of "Named rewrites".
+- **CombatSim** on u2 to u6: `team-fight`, `twin-pistol-barrage`, `twin-pistol-crossfire` and `solo-boss` (seed 1, 50 runs, Markdown and JSON) and
+  the ability table (`abilities`), built at the base and at the head: all nine files byte-identical. u1 changes no production code and skips it.
+- **Engine tests, base against head** (both entries, `-Entry host` and `-Entry native`; the same module and haks; per-test outcomes identical),
+  by category. Ability activation: `Ability`, `AbilityBehavior`, `TelegraphedAbility`, `ForceLeap`, `Slam`, `HostileAbilityDelay`. Queued weapon
+  abilities: `WeaponAbilityDamageType`, `WeaponCrossSkill`, `TwinPistol`, `TwinPistolCompanionArrival`, `DualWield`, `DoubleWeapon`,
+  `PowerGlovePair`, `MeleeTechnique`. Interruption: `TwinPistolCancellation`, `TwinPistolFocusedBurst`, `Revive`, `AbilityAttackResume`. Quick
+  cast: `QuickCast`, `MimicryLoadouts`. Characterization: every `Characterization` scenario (the ability tables run the real pipeline), none
+  changed.
+
+| PR | Engine categories |
+|---|---|
+| u2 | interruption, ability activation, `MeleeTechnique`, `DroidCombat` (companion control), characterization |
+| u3 | queued weapon abilities, `Death`, `DroidCombat`, `Ability`, `AbilityBehavior`, characterization |
+| u4 | queued weapon abilities, `AbilityBehavior`, characterization |
+| u5 | ability activation, interruption, `MeleeTechnique`, `StatusEffect`, characterization |
+| u6 | ability activation, quick cast, `TwinPistolHostileDelay`, `TankEnmity`, `DroidCombat`, characterization |
+
+- **Hot reload check** (`scripts/run-hot-reload-check.sh --reloads 2`, then `--engine-filter HotReloadPlayers --reloads 2`) on u2 (the quiesce hook
+  moves, the three dictionaries change class, the resume registration), u3 (the restore step and four handlers move) and u4 (the `item_on_hit`
+  handler and the hit registration). u1, u5 and u6 move no handler or reload state and skip it with that reason.
+- **Client evidence**, one NWN client at the base and at the head, same module, haks, character and steps, no waivers (the owner rule); a second
+  client where a scene needs an observer. Message kinds and counts match; random numbers are compared by range. u1 has no in-game surface and
+  says so in the handoff.
+
+| PR | Client scene |
+|---|---|
+| u2 | An interruption by damage: Resuscitation I cast on a downed player (a second client, or a headless player as the P5-2h driver built one) and broken by an NPC hit ("...'s ability has been interrupted.", the timing bar stops, the caster is free). An interruption by movement: Force Lightning I started, then a step (the same message). Interrupting Sweep I landing on a casting NPC ("Interrupted!" floats). The attack resuming after a cast mid-fight, for the player and for a companion; a companion's cast stopped by an explicit order. Focused Burst cancelled by moving. A dev-stack reload during a cast (the caster is free afterwards, and the next cast resumes its attack). |
+| u3 | Rending Strike I queued ("... queues Rending Strike I for the next attack.") and landing on the next hit, with the attack log's critical and defense lines; a second queue left to expire after 30 seconds ("... no longer has weapon ability Rending Strike I readied."); a queued ability cleared by an equipment change, by resting, by death and by a relog; a companion's queued ability dequeued when its abilities are disabled ("Abilities disabled; basic attacks only."); a twin pistol weapon ability reserved on the right roll. |
+| u4 | Queued weapon abilities landing: melee (Rending Strike I), ranged through the ammunition's on-hit, the twin pistol companion shot on arrival, a Power Glove pair's off-hand roll; a weapon ability whose activation action refuses it (bonuses cleared, nothing queued). |
+| u5 | A cast with its delay bar: Force Lightning I (timing bar, target telegraph, cast animation, sound, impact). A concentration ability: Shield Wall I (the channel's effects at once, released when the channel ends, ended early when the channel is interrupted). A delayed impact: Force Leap landing on a target that moves away mid-leap. A stance toggled off (the activation ends at once: no timing bar, the attack resumes). A cast refused at completion because a requirement failed during the cast (the denial, nothing spent). |
+| u6 | A feat used from the hotbar (Force Lightning I on a target). Quick cast: Provoke I through its automatic-targeting alias against the current enemy, and without one ("Attack a living enemy first to use current-enemy targeting."). The refusal messages: an unknown alias ("You do not know this ability."), a recast or resource denial, the hostile ability delay holding a second press until 0.5 seconds pass. An NPC using an ability in combat; an NPC's random walk; an ability used from an extra hotbar. |
+
+## Order
+
+One pull request per row; one Sonnet agent builds and proves each (the P5-16b PRs are the yardstick: 95 to 800 moved lines). Lines are member lines
+moved.
+
+| PR | Contents | Lines | Other files touched | Waits for |
+|---|---|---:|---|---|
+| P5-16u0 | This guide; the Phase 5 row and the README link it | 0 | `Readmes` | - |
+| P5-16u1 | Test groundwork: `UsePerkFeatSource`, 16 of the 17 readers repointed receiver-free (not `PistolAnimationRemapTests.cs`). No production code | 0 | tests only | u0 |
+| P5-16u2 | The store fold (D2) and three of the four store reads (`SuppressesAutoAttacks` moves in u5 with its caller); `ActivationStatus`; the two type moves; the steps part; the attack resume part with its registration; the interruption part with the hook; `IAbilityActivationInterruption`, `IAbilityAttackResumeListener`, `ICompanionTargetQuery`'s member | 500 | `AbilityImpactStore.cs`, `IAbilityImpactState.cs`, `ICompanionTargetQuery.cs`, `ICompanionTargetAuthorityService.cs`, `TwinPistolAbilityService.cs`, `CompanionControlService.cs`, `CombatDamageTakenEffectsService.cs`, `MeleeTechniqueService.cs`, `CombatAttackAccuracyService.cs`, `Feature/TwinPistolCombatLifecycle.cs`; deletes `AbilityActivationStateService.cs`, `IAbilityActivationStateService.cs` | u1 |
+| P5-16u3 | The queued weapon ability part (state, queries, reservation, clearing, feedback, four handlers), the dequeue part, `IQueuedWeaponAbilityClearing` | 270 | the seven attack parts (critical, defense, feedback, roll, settlement, force conversion, damage target), `CombatPairedRangedShotService.cs`, `DeathService.cs`, `CompanionControlService.cs`, `Feature/CreatureDeathAnimation.cs`, `Feature/TwinPistolCombatLifecycle.cs` | u2 |
+| P5-16u4 | The queued hit part with its registration; capture and cut Q on the queued part; the weapon queue part; the weapon use step (cut U); `IQueuedWeaponAbilityHitListener` | 190 | `CombatOffHandCycleService.cs`, `CombatPairedRangedShotService.cs` | u3 |
+| P5-16u5 | The cast: impact run, presentation, start, commit, completion and impact parts; `CheckForActivationInterruption` to the interruption part; `SuppressesAutoAttacks` to the store | 525 | `AbilityInterruptionService.cs`, `AbilityImpactStore.cs`, `IAbilityImpactState.cs`, `CombatAttackActionService.cs`, `PistolAnimationRemapTests.cs` | u2; P5-2o |
+| P5-16u6 | The use part (`TryUseAbility`, the hostile delay hold, `TryCast` from quick cast); the random walk into `AIService`; close-out (this guide's Progress, the README line, stale comments in this map's files) | 180 | `QuickCastService.cs`, `IQuickCastService.cs`, `AIActionService.cs`, `AIService.cs`, `IAIService.cs`, `ExtraHotbarsService.cs`, 50 engine test files (by script) | u4, u5 |
+
+Every PR edits `Feature/UsePerkFeat.cs` (it deletes what it moves), `ServiceRegistrations.cs`, `GameServices.<Domain>.cs`, `ConvertedServices.json`,
+`RemovedFacades.json`, the `UsePerkFeatSource` homes table and the baselines; u2 to u4 also `ScriptHandlerOrder.txt`, `HandlerRenames.txt` and the
+classification snapshots; u2, u3, u4 and u6 `PlayerMessageAudit.json` rows; engine and unit test files follow the members each moves.
+
+**Parallel lanes** (at most three agents; two never on the same files; every PR rebases and regenerates the baselines; the shared registration files
+`ServiceRegistrations.cs`, `GameServices.*.cs`, `ConvertedServices.json`, `RemovedFacades.json`, `HandlerRenames.txt`, `ScriptHandlerOrder.txt`,
+the homes table and the test container setup take appends only; `UsePerkFeat.cs` is edited in disjoint member ranges, the form P5-7 used for its
+four scripted edits of this file):
+
+- **Now:** u1, beside P5-2o and P5-12f3 (no shared file; the reader files P5-2o may touch are left to u5, "Tests").
+- **Then:** u2 alone (it creates the store fold and the steps part every later PR uses).
+- **After u2:** u3, and u5 once P5-2o has merged; they share no code file but `UsePerkFeat.cs` (u3 the queued members, u5 `ActivateAbility`,
+  `ExecuteAbilityImpact`, `PlayAbilitySound` and `SuppressesAutoAttacks`). P5-12h may run beside them: after u2 its one `UsePerkFeat` call is in
+  the steps part, which no later PR of this map edits.
+- **After u3:** u4 (it may overlap u5: u4 edits `TryUseAbility` lines 415-436, u5 line 462).
+- **Last:** u6 after u4 and u5.
+
+With three agents: u1; u2; u3 and u5 (and P5-12h); u4; u6. **Unblocks:** P5-12h after u2 (it edits `AbilityActivationStepsService.cs` in place of
+`UsePerkFeat.cs`); P5-12e after u3 (`DeathService`'s seam is the listener loop); P5-12o after u3 and u5 (its `WeaponDamage` conversion edits the queued
+part and its `PistolAnimationRemap` fold the presentation part, in place of `UsePerkFeat.cs`) and after P5-16's other lines ("Conflicts").
+
+### Baseline lines each PR changes
+
+- **`LogicToContent.txt`** (20 lines, none added): u2 `AbilityActivationStateService.cs` (the file goes), `TwinPistolAbilityService.cs`,
+  `CombatDamageTakenEffectsService.cs` (its `UsePerkFeat` line; its `StatusEffectDefinition` line is P5-2's), `MeleeTechniqueService.cs`,
+  `CombatAttackAccuracyService.cs`; u3 `CombatAttackCriticalService.cs`, `CombatAttackDefenseService.cs`, `CombatAttackFeedbackService.cs`,
+  `CombatAttackRollService.cs`, `CombatAttackSettlementService.cs`, `CombatForceConversionStanceService.cs`, `CombatWeaponDamageTargetService.cs`,
+  `DeathService.cs`, `CompanionControlService.cs`; u4 `CombatPairedRangedShotService.cs`, `CombatOffHandCycleService.cs`; u5
+  `CombatAttackActionService.cs` (its `TwinPistolEquipmentValidation` line is P5-2o's); u6 `QuickCastService.cs`, `AIActionService.cs`,
+  `ExtraHotbarsService.cs`.
+- **`StaticLookups.txt`:** `Feature/UsePerkFeat.cs` 174 is expected to shrink in every PR (the calls between members that stay and members that
+  moved become property calls, but the moved members take more lookups with them), to 6 after u6; each PR states its count. Lines grow where content
+  and engine tests switch from a static content call to a property: `TwinPistolCombatLifecycle.cs` +3 (u2) and +1 (u3); `CreatureDeathAnimation.cs`
+  +1 (u3); the engine test files by their sites (u2 `InterruptAbilityActivation` 12 and `GetActiveAbilityActivationId` 13 and
+  `GetQueuedWeaponTraitAccuracy` 2; u3 `HasQueuedWeaponAbility` 25, `ClearQueuedAbility` 12, `IsWeaponAbilityQueued` 7,
+  `TryGetQueuedWeaponAbility` 3, `BeginWeaponAttackRoll` 1; u4 `ResolveQueuedWeaponAbilityHit` 1; u6 `TryUseAbility` 91), each file listed in its
+  PR. Unit tests gain none (fixture properties). No `Domain/` line appears.
+- **`LargeTypes.txt`:** `Feature.UsePerkFeat` 1689 shrinks in u2 and goes in whichever of u3 and u5 lands first (the file falls under 1,000
+  lines); the other does not touch it. No line added (`AbilityImpactStore` about 245, the largest part about 400).
+- **`LongMethods.txt`:** u5 removes `Feature.UsePerkFeat.ActivateAbility | 432`. No line added.
+- **`ServicesPerType.txt`:** `Feature.UsePerkFeat` 35 does not grow (u2 drops `CompanionControl` and `CombatActivity` and adds the steps and
+  interruption parts: 35; about 34 after u3, 30 after u4, 12 after u3 to u5) and goes in u6 (4); each PR states its count. No line added: no part
+  over 10, and every caller at or under 10 ("Limits").
+- **`UpwardEdges.txt`, `DomainCycles.txt`, `StaticState.txt`, `DeferredResolution.txt`:** no change expected; each PR regenerates and states it.
+- **`CrossDomainEdges.txt`, `EdgesIntoCoreAndPlatform.txt`:** the `Domain/Abilities`, `Domain/Combat`, `Domain/Creatures` and `Domain/Social ->
+  Feature.UsePerkFeat` edges go with their last caller (u6, u5, u6, u6); the `Feature.UsePerkFeat ->` lines lose members; new edges into the parts
+  appear only where a domain did not reach the other before. Regenerate, keep only real edge changes, put back count-only changes, and explain each
+  line (the P5-16b14 practice).
+- **Snapshots and lists:** `ScriptHandlerOrder.txt` (u2 one new line after `AbilityCatalogService.CacheData`; u3 five lines renamed in place:
+  `item_eqp_bef`, `item_uneqp_bef`, `mod_enter`, `object_destroyed`, `rest_started`; u4 `item_on_hit` renamed in place and one new line after the
+  u2 line); `HandlerRenames.txt` (u2 and u4 extend the `Service.Ability.CacheData` line; u3 four lines, u4 one); `BootHandlerClassification.txt` (u2
+  and u4, one `Rerun` line each); `PlayerSessionClassification.txt` (u3, the restore line changes class); `ReloadAdoption.txt` and
+  `ReloadCarryHistory.txt` unchanged; `PlayerMessageAudit.json` (u2 the interrupt row to `AbilityInterruptionService.cs`; u3 the two dequeue rows to
+  `CombatWeaponAbilityDequeueService.cs`; u4 the queue message row to `AbilityWeaponUseService.cs`; u6 the two "readies" rows to
+  `AbilityUseService.cs`; each row's `Call` text names the injected fields; the `UseFeat` row stays); `CoverageFloors.json` unchanged;
+  `DomainOrderTypeMoves.json` (u2, two entries); `DebtReport.md` regenerated with each.
+
+## Conflicts
+
+**With in-flight and queued items.**
+
+- **P5-2o (in flight).** It owns `CombatAttackActionService.cs`, `NamedAnimationService.cs`, `AbilityActivationService.cs`, `AbilityService.cs` and
+  the move of `PistolAnimationRemap` into `Domain.Combat`. u5 waits for it: it edits `CombatAttackActionService.cs`, and moving
+  `ProcessAnimationAndVisualEffects` into `Domain/Abilities` before the move would add a `Domain/Abilities -> Feature.PistolAnimationRemap` line. No
+  other PR of this map edits a P5-2o file. P5-2o's type move does not edit `UsePerkFeat.cs` (it imports `Domain.Combat` already).
+- **P5-12f3 (in flight).** No shared file.
+- **P5-12e** (`DeathService`). It waited for this split because it rewrites the file whose `ClearQueuedAbility` seam u3 changes; it runs after u3,
+  and its own `IPlayerDeathListener` is a second listener list beside `_queuedAbilityClearings`. `DeathService` stays at 10 under e's plan
+  (`DeathDyingService` takes `ICombatDamageTakenService`; `PlayerTemporaryEffectsService` joins).
+- **P5-12h** (requirement checkers). Its one `UsePerkFeat.cs` call (`req.AfterActivationAction`, today line 521) is in
+  `AbilityActivationStepsService.ApplyRequirementEffects` after u2; h edits that file instead, and the steps part goes from 9 to 10 services. No
+  later PR of this map edits the steps part, so h may run beside u3 to u6.
+- **P5-12o.** Its "`UsePerkFeat.cs` +1 lookup line" becomes constructor parameters: the queued part takes `IWeaponDamageService`
+  (`ReserveQueuedWeaponAbilityAttack`'s two `WeaponDamage` calls; 8 -> 9) and the cast presentation part `IPistolAnimationService` (the fold; 4 ->
+  5). o also waits for P5-16's `AbilityImpactLifecycleService` line (11 services), which is not part of this split (the P5-16 lines this split does
+  not own: `AbilityDamageInputService` 13, `AbilityDamageStageService` 11, `AbilityImpactLifecycleService` 11,
+  `HeavyVibrobladeActiveAbilityDefinitionBase` 12). Finding for P5-12o: its `CombatShotProfileService` goes to `TwinPistolAbilityService`, which sits
+  at 10 before and after this split, so o needs an overflow step there that its limits table does not list.
+- **P5-12m, P5-12n** (`CombatDamageTakenEffectsService`). u2 adds the interruption listener list to that file; m and n come after this split and cut
+  their parts from the other members. The listener list stays in the stay-part.
+- **P5-14.** The two members left in `UsePerkFeat.cs` keep their lookups for the content waves; the content and engine-test lookups this map adds
+  (D13) are converted with their waves (C8 for the ability definitions, C9 for engine tests). `WeaponAbilityHitRiders` keeps its static
+  `UsePerkFeat.InterruptAbilityActivationFromHit` call (the weapon ability map's question 3 gives it to that part's later conversion).
+- **P5-15.** No `Lazy<>` is added or removed. The two registrations are rule 3 notices made at boot (its guard checks that); the listener form is
+  constructor injection.
+- **P5-16 (other lines).** The remaining P5-16 work (`WeaponAbilityProfile`, the static content state, the Ability part lines above,
+  `ShipManagementViewModel` after the space revamp) touches none of this map's files except through scripted receivers; the P5-16 row records them.
+- **Within P5-16u.** "Order" serializes the shared code files (`CompanionControlService.cs`: u2, u3; `CombatPairedRangedShotService.cs`: u3, u4;
+  `AbilityInterruptionService.cs`: u2, u5; the store: u2, u5; `TwinPistolCombatLifecycle.cs`: u2, u3).
+
+**With master.** Master holds `Feature/UsePerkFeat.cs` (1,706 lines, the same members with master's call text) and the activation state inside
+`Service/Ability.cs`. Commits since 2026-10-01 to `UsePerkFeat.cs`: 41; since 2026-11-01: 3 (#2873, #3249, #3599), all synced (the last sync,
+`e56baac1cc`, contains #3599). No master freeze is needed; every edit is ported by the table below.
+
+## Master porting
+
+From the PR that moves a member, the daily sync ports master's edits to it by hand into the file this table names, with a Port log row in the
+status file's form: `| <master sha> (#<PR>) | Feature/UsePerkFeat.cs (<member or region>) | Domain/<Domain>/<Part>.cs (<member>) | #<sync PR> |`.
+Master's callers of a moved public member are rewritten by `Apply-FacadeRemoval.ps1` from the `UsePerkFeat` entry of `RemovedFacades.json` (D13);
+a master logic file that calls one is ported by hand as for every converted service.
+
+| Master member or region (`Feature/UsePerkFeat.cs`) | Branch file after P5-16u |
+|---|---|
+| `ActivationStatus` | `Domain/Combat/ActivationStatus.cs` |
+| the five queued local names; `HeldHostileAbilityPressName` | `CombatQueuedWeaponAbilityService`; `AbilityUseService` |
+| `GetActiveWeaponTraits`, `GetQueuedWeaponTraitAccuracy`, `GetActiveAbilityActivationId`, `SuppressesAutoAttacks` | `AbilityImpactStore` |
+| `GetResumeAttackTarget`, `ResumeAttackAfterDelay`, `ClearAbilityActivationIdleSnapshots`, `ClearActiveAbilityActivation`, `IsDelayedImpactTargetValid`, `HandleStealthBreaking`, `ApplyRequirementEffects`, the telegraph members | `AbilityActivationStepsService` |
+| `ResumeAttack` | `Domain/Creatures/AIAttackResumeService.cs` |
+| `InterruptActivationOnDamage`, the four `InterruptAbilityActivation` | `AbilityInterruptionService` |
+| `UseFeat`, `InterruptAbilityActivationFromHit` | `Feature/UsePerkFeat.cs` (unchanged; merges as today) |
+| `TryUseAbility` (all but the weapon block), `HoldForHostileAbilityDelay`, `ResolveAbilityTarget` | `AbilityUseService` |
+| `TryUseAbility`: the weapon block after the hostile delay hold | `AbilityWeaponUseService.QueueReadiedWeaponAbility` |
+| `QueueWeaponAbility` | `AbilityWeaponQueueService` |
+| `DequeueWeaponAbility` | `CombatWeaponAbilityDequeueService` |
+| `PlayAbilitySound`, `ExecuteAbilityImpact` | `AbilityImpactRunService` |
+| `ActivateAbility`: `CalculateActivationDelay`; the main body to the movement check | `AbilityCastStartService` |
+| `ActivateAbility`: `ProcessAnimationAndVisualEffects`, `PlayActivationAnimation` | `AbilityCastPresentationService` |
+| `ActivateAbility`: `CheckForActivationInterruption` | `AbilityInterruptionService` |
+| `ActivateAbility`: the main body from the activation action to the completion schedule | `AbilityCastCommitService.CommitActivation` |
+| `ActivateAbility`: `CompleteActivation` to the stealth break | `AbilityCastCompletionService.CompleteActivation` |
+| `ActivateAbility`: `CancelActivation`; `ResolveImpact` and the impact-delay branch | `AbilityCastImpactService` (`CancelActivation`, `ResolveActivationImpact`) |
+| `IsWeaponAbilityQueued`, both `HasQueuedWeaponAbility`, both `TryGetQueuedWeaponAbility`, `IsQueuedWeaponAbilityStillAvailable`, `ReserveQueuedWeaponAbilityAttack`, `GetAttackProjectile`, `BeginWeaponAttackRoll`, `CaptureQueuedWeaponAbilityHit`, `ClearQueuedAbility`, the three feedback members, `ForgetDestroyedQueuedWeaponAbility`, the three `ClearTemporaryQueuedVariables*` handlers and `ClearTemporaryQueuedVariablesFor` | `CombatQueuedWeaponAbilityService` |
+| `ResolveQueuedWeaponAbilityHitCore`: the `finally` block's state teardown; the rest | `CombatQueuedWeaponAbilityService.CompleteQueuedWeaponAbilityHit`; `AbilityQueuedWeaponHitService` |
+| `ProcessQueuedWeaponAbility`, `ResolveQueuedWeaponAbilityHit` | `AbilityQueuedWeaponHitService` |
+| (`Service/Ability.cs`) the activation and queued-attack dictionaries and their nine members | `AbilityImpactStore` |
+| (`Service/QuickCast.cs`) `TryCast` and its three seams | `AbilityUseService` |
+| (`Service/AIService/NPCAI.cs`) `ExecuteAction`'s random walk case | `AIService.RandomWalk` (the branch's case already passes the return-home flag) |
+
+A master edit inside `ActivateAbility` maps by the piece it touches (the table of "How `ActivateAbility` splits"); one that crosses a cut is ported
+to both sides at the same statements, and the next PR's token comparison shows the ported lines.
+
+## Settled questions
+
+1. **Where the activation state goes:** into the Combat ability state store (D2), not a second Combat service, because `TwinPistolAbilityService`
+   reads it at 10 services through the store it holds.
+2. **Interruption in Abilities, reached by Combat through a port** (D5): it uses `AbilityAnimationBinding` and the attack resume, and its one Combat
+   caller discards its result.
+3. **The attack resume in Creatures behind a boot registration** (D4): the only notice in the companion control loop.
+4. **The queued weapon ability in Combat, its impact in Abilities** (D1, "Cycles"): the attack parts read the queue per swing; the impact needs the
+   lifecycle and Mimicry.
+5. **Callers at 10:** the listener form for the five notices (D6), one overflow cut for the one query (D8).
+6. **Quick cast:** `TryCast` moves to the use part (D8), not a registration.
+7. **What content keeps:** `UseFeat` and `InterruptAbilityActivationFromHit` (D9).
+8. **`ActivateAbility`:** split at its local functions and two cuts, with plain parameters (D10).
+9. **Handlers and the hook:** moved onto their parts, positions kept, the hook still first (D11, D12).
+
+## Open questions for the owner
+
+None. No decision here changes player-visible behaviour or stored data: every moved body is token-identical apart from the named rewrites, the
+cuts keep every call and draw in order, the listener loops and the registered lists call their one implementer at the old call site, the creature
+local names do not change, handlers keep their events and positions, and the characterization label stays.
+
+## Risks
+
+- **Parts at 10 services.** The cast start, the queued hit part, the weapon queue and the use part. Fallbacks, each a contiguous move: the cast
+  start hands `CalculateActivationDelay` (CombatAttackTiming, Stat) to the presentation part and calls it there for the delay (cast start 8,
+  presentation 6); the queued hit core's checks before `beforeImpact` (the reservation match, the armor check and `CanItemTriggerWeaponAbility`)
+  move to the queued part as one member (queued part 9 with CombatQueries, queued hit part 8); the weapon queue's expiry timer reaches the dequeue
+  through `IEnumerable` of a Combat dequeue port (the D6 form; weapon queue 9); the use part's `TryCast` and its seams go to a quick cast part of
+  their own (`QuickCastCastService`: QuickCast, AbilityCatalog, AbilityUse; the use part 9). Callers at
+  10 after this map (`CombatAttackRollService`, `CombatAttackSettlementService`, `CombatPairedRangedShotService`, `CompanionControlService`,
+  `AIActionService`, `TwinPistolCombatLifecycle`): a reviewer regenerates `ServicesPerType.txt` in u2 to u6 to confirm none appears.
+- **The listener form.** Five callers use `IEnumerable<T>` to call one implementer (D6). It is the accepted form today; if P5-15's final guards
+  count it, those callers need the overflow cuts P5-12 plans for three of them (m, n, e, o) and two of their own.
+- **Order of effects in the cuts and the loops.** Cut C1, C2, Q and U are contiguous runs moved whole; the loops call one implementer. The
+  call-order transcript of u5 and the engine characterization show the outcomes unchanged; an empty registered list throws instead of skipping.
+- **Closures.** Local functions that became methods can change how many closure objects a cast allocates (no allocation pin covers the cast
+  path). u5 reports the allocations of one cast at the base and the head with the allocation helper of `GameServicesAllocationTests`; an increase
+  is a finding to fix, not to accept.
+- **Engine test churn.** 167 call sites in 50 engine test files change receiver, 91 of them in u6; the rewrite is scripted and the engine runs on
+  both entries prove it. The characterization label must not change (D13).
+- **Coverage.** `Domain/Combat` (96) and `Domain/Abilities` (95) floors are high; each PR measures before it opens (D14).
+- **Master edits during the chain.** `ActivateAbility` maps to five parts; a sync between u2 and u6 ports by piece, and the master table is the map.
+
+## Progress
+
+P5-16u0: this guide (2026-12-03). P5-16u1: the test groundwork, `UsePerkFeatSource` and 16 of the 17 readers repointed receiver-free (2026-12-03, "P5-16u1 as built" below).
+
+### P5-16u1 as built (2026-12-03)
+
+Tests only; no production file changed. Every later P5-16u PR runs the reader files below unchanged: none edits a needle or a reader test. What a PR may still touch is `UsePerkFeatSource.Homes`
+(it adds the part files a move creates to the end of the lists of the members that move, and `path#Name` entries for a cut that becomes a method of its own) and `UsePerkFeatSource.SplitReceivers`
+(only if a part is named differently from the map). **No in-game surface:** the PR changes no production code, so no CombatSim run, engine test, hot reload check or client run applies (this guide's
+"Tests" section skips them for u1); the handoff says so.
+
+- **Reader** (`Tests/Support/UsePerkFeatReader.cs`, instance, given a repository folder, a table of homes and the receiver names, so its tests run on a small folder; `Tests/Support/UsePerkFeatSource.cs`,
+  the static entry with the real table `Homes`, 64 keys: the 57 member names of the class (the enum and the six constants included; overloads are one key) and the seven local functions of
+  `ActivateAbility`). A home is a file that holds the code of a member: `Feature/UsePerkFeat.cs` for every key today, later the parts of "Homes"; a home that does not exist is skipped. `Read()` (every
+  home, in table order), `Member(name)`, `Members(names)`, `Overload(name, declaration)` (one overload of a name, by the start of its declaration without modifiers), `DeclarationsOf(name)` (the syntax
+  nodes, for a test that looks at the calls inside), `HomeOf(name)`, `Require(needles)`, `NodesOf<T>()`, `Paths()`, `Keys()`, `HomesOf(name)`, `Normalise`, `Flatten` and `WithoutModifiers`. `Member`
+  finds a method, a local function of the cast (by its name, wherever it is), a constructor, property, field or enum in the homes of its key; overloads read together; a member the split cuts across
+  two parts reads as its pieces in the order of the homes (the table lists both files under the one key; a part that holds a cut under another name is listed as `path#Name`). `Normalise` drops the
+  receivers the moves change from the code (never from a string, a character or a comment): `UsePerkFeat.`, a `GameServices` property (`GameServices.X.`, or `X.` under `using static`; the names come
+  from the type by reflection and `SplitReceivers` adds the 15 parts' properties, `AbilityImpactState` and the removed `AbilityActivationState`), the same with a `Service` suffix, and the injected
+  field of a part (`_x.`, in camel case, with and without the domain word the part leaves out: `AbilityImpactState` is held as `_impactState`, `CombatQueuedWeaponAbility` as `_queuedWeaponAbility`,
+  `AIAttackResume` as `_aiAttackResume` or `_attackResume`). Nothing else is rewritten. `Flatten` reads every run of whitespace as one space for a needle that spans lines, and `WithoutModifiers`
+  leaves out `public`, `private`, `static` and the like from a declaration needle: a move drops `static` and raises `private`, and a move changes the indentation.
+- **Needles** (the old test names and the meaning of every assertion are kept; a needle lost a receiver, never a member name or the code it checks): 49 receiver-free needles and 7 declaration needles
+  without modifiers, and each shown to match at the base because the test reads the receiver-free text and passes. `AIModelTests` 5, `AbilityDamageQueueTests` 10 and 2 declarations (one needle that
+  spans lines is flattened), `AbilityLineOfSightTests` 2, `ActiveAttackTargetAbilityTests` 1, `DestroyedOwnerCleanupTests` 2 (the ability handler is read by `Member`, the other two files as before),
+  `PlayerFacingNameBroadcastTests` 1 (the ability code is searched for `SendMessageNearbyToPlayers`; the other files keep their two receivers), `CrossSkillPerkInteractionSafetyTests` 2,
+  `ForceSensitiveEspionageTests` 2 (one flattened), `GeneratedWeaponPerkBehaviorTests` 9 and 1 declaration, `CombatDamageTests` 10 and 4, `EquipmentAnimationPlaybackTests` 2 (`"Play"` and `"Queue"` in
+  place of `"NamedAnimation.Play"` and `"NamedAnimation.Queue"` on the invocation), `PlayerMessageAuditTests` 1, `ReworkedAbilityAnimationTests` 1 (a pattern), `TelegraphTests` 1;
+  `AbilityImpactAnimationAuditTests` and `AbilityAttackResumeTests` had none to change (the first keeps its `AbilityAnimationBinding` pattern, a static class that stays). Every read of
+  `Feature/UsePerkFeat.cs` by path in these 16 files (25 sites) goes through the reader, and a text that is not the ability file but names an ability receiver is read through
+  `UsePerkFeatSource.Normalise` (the attack roll and damage roll texts of `CombatDamageTests` and `GeneratedWeaponPerkBehaviorTests`, whose `UsePerkFeat.HasQueuedWeaponAbility(`,
+  `UsePerkFeat.TryGetQueuedWeaponAbility(` and `UsePerkFeat.ReserveQueuedWeaponAbilityAttack(` needles u3 changes to `_queuedWeaponAbility.`). The text between two member declarations that
+  tests cut with `IndexOf` of a modifier, a doc comment or a comment (`// Begin the main process`, `/// Handles casting abilities.`) is now the member itself, so a move of a neighbour does not move the
+  slice: `Member("CompleteActivation")`, `Member("ResolveImpact")`, `Member("ProcessAnimationAndVisualEffects")`, `Member("ExecuteAbilityImpact")`, `Member("ResumeAttack")`,
+  `Member("ResumeAttackAfterDelay")`, `Member("IsDelayedImpactTargetValid")`, `Members("TryUseAbility", "HoldForHostileAbilityDelay")`, `Overload("TryGetQueuedWeaponAbility", ...)` and the queued hit
+  members. The block after `if (!executeQueue)` ends at its `return true;` in place of a fixed 400 characters, and the else of the delayed impact branch is found by its shape, so neither depends on
+  indentation or receiver length. `AbilityAttackResumeTests` compiles the text of `GetResumeAttackTarget` into a harness: it reads it receiver-free through `Member`, declares it `static`, and the
+  harness supplies `IsRegisteredCompanion`, `PeekAuthorizedTarget` and `GetHighestEnmityAttackTarget` as bare functions in place of two static classes. `EquipmentAnimationPlaybackTests` read the file
+  with its own parser helper, which is removed.
+- **New tests** (`Tests/Service/UsePerkFeatSourceTests.cs`, 45 cases): a member is found in the file it is declared in today, in the part it moved to, a local function of the cast is found by name in the
+  file and as a method of a part, a member cut across two parts reads as both pieces in order, a `path#Name` home holds the member under another name, overloads read together and one is found by its
+  declaration, a field, an enum and a property are members, a missing member and an unlisted member are errors, a missing home is skipped and the homes read once in order, a needle that matches nothing
+  fails with the needle; the receivers: 14 forms dropped (`UsePerkFeat.`, `GameServices.X.`, `X.`, `XService.`, `_x.`, `_impactState.`, `_attackResume.` and the others), 10 texts that stay as they are
+  (strings, comments, `Other.X.`, `xX.`, `XRules.`, `attacker._x.`, a file name, `AbilityAnimationBinding.`), a call before and after a move reading the same, nodes and declarations with the
+  receivers dropped, `Flatten` and `WithoutModifiers`; the table: every member and local function of the real file has a key and every key is found, the first home of each key is the file itself, and
+  the real source reads the cast with its receivers dropped.
+- **Left to u5:** `PistolAnimationRemapTests.cs` (its one `UsePerkFeat.cs` read; P5-2o owns it). P5-2o's open diff against the feature branch was empty when u1 started and again before its last push, so
+  no other reader file was left to it.
+- **Findings for later PRs** (nothing changed for them here). `CombatWeaponDamageRollServiceTests` is not one of the 17 readers, but its `The_target_damage_keeps_the_order_of_its_calls...` test lists the call
+  `"UsePerkFeat.HasQueuedWeaponAbility"`, which u3 changes (`_queuedWeaponAbility.HasQueuedWeaponAbility`), so u3 edits it. `AbilityDamageQueueTests` reads `Domain/Abilities/AbilityActiveActivation.cs`
+  by path, which u2's type move relocates (the type move tool or u2 repoints it). `PlayerMessageAuditTests.AbilityStateChanges_RemainVisibleToNearbyPlayers` counts three
+  `SendMessageNearbyToPlayers` calls in `TryUseAbility`: u4 adds `Domain/Abilities/AbilityWeaponUseService.cs#QueueReadiedWeaponAbility` to the homes of `TryUseAbility`, and u5 lists the cast parts
+  under `CompleteActivation`, `ResolveImpact`, `CancelActivation` and the others. `ForceConversionStanceTests` compiles the force conversion part into a harness that declares a static class
+  `UsePerkFeat`, which u3 changes with the part (listed in "Tests"). `AbilitySource.PartFiles` still names `AbilityActivationStateService.cs` (u2 changes it, as this guide says).
+- **Verification.** `dotnet build SWLOR.Game.Server.Tests` once with `-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly`, then `dotnet test --no-build`: the 16 reader files by class name plus `UsePerkFeatSource`,
+  `AbilitySource`, `StaticHelperSource`, `NativeCombatSource`, `PlayerMessageAudit` and `ClockSeamSourceGuard`; `SWLOR.Architecture.Tests` (300 passed, no baseline changed) and
+  `SWLOR.Game.Server.CharacterizationTests` (148 passed, no expectation changed). The unfiltered run of `SWLOR.Game.Server.Tests` is in the handoff.

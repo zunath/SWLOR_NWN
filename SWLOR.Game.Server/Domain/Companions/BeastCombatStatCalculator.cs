@@ -1,8 +1,8 @@
 using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWScript.Enum;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
@@ -25,7 +25,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
         public static int CalculateAttack(BeastDetail detail, BeastLevel level, Beast beast)
         {
-            return CombatRating.GetAttack(
+            return StatRules.GetAttack(
                 beast.Level,
                 level.Stats[detail.DamageStat],
                 CalculateAttackBonus(level, beast));
@@ -33,7 +33,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
         public static int CalculateAccuracy(BeastDetail detail, BeastLevel level, Beast beast)
         {
-            return CombatRating.GetAccuracy(
+            return StatRules.GetAccuracy(
                 beast.Level,
                 level.Stats[detail.AccuracyStat],
                 CalculateAccuracyBonus(level, beast));
@@ -41,7 +41,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
         public static int CalculateEvasion(BeastLevel level, Beast beast)
         {
-            return CombatRating.GetEvasion(
+            return StatRules.GetEvasion(
                 beast.Level,
                 level.Stats[AbilityType.Agility],
                 CalculateEvasionBonus(level, beast));
@@ -49,7 +49,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
         public static int CalculateDefense(BeastLevel level, Beast beast, CombatDamageType damageType)
         {
-            return CombatRating.CalculateDefense(
+            return StatRules.CalculateDefense(
                 level.Stats[damageType.GetDefenseAbilityType()],
                 beast.Level,
                 BeastResistanceCalculatorService.CalculateDefenseBonus(level, beast, damageType));

@@ -1,6 +1,7 @@
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Combat;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.Game.Server.Tests.Support;
 
@@ -69,7 +70,7 @@ public class SingleWeaponDamageTests
     [TestCase(BaseItem.Rifle, false)]
     [TestCase(BaseItem.CreatureSlashWeapon, false)]
     public void Eligibility_UsesPhysicalEquipmentCategories(BaseItem type, bool expected)
-        => WeaponDamage.IsSingleWeaponType(type).Should().Be(expected);
+        => EquipmentPredicates.IsSingleWeaponType(type).Should().Be(expected);
 
     [Test]
     public void Description_DistinguishesBaseRatingFromViewerBonus()
@@ -88,7 +89,7 @@ public class SingleWeaponDamageTests
     {
         WeaponDamage.PowerGloveGripDescription.Should().Contain("Dual Wield perk applies")
             .And.Contain("Single Weapon and Doublehand bonuses do not apply");
-        WeaponDamage.IsSingleWeaponType(BaseItem.PowerGlove).Should().BeFalse(
+        EquipmentPredicates.IsSingleWeaponType(BaseItem.PowerGlove).Should().BeFalse(
             "the examine text must match the Single Weapon eligibility rule");
     }
 

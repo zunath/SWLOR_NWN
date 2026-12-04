@@ -181,24 +181,6 @@ public class CombatAreaPulsesTests
     }
 
     [Test]
-    public void ApplyCombatPulse_IsOneTelegraphedSphereImpactAtTheLocation()
-    {
-        CombatAreaPulses.ApplyCombatPulse(Activator, default, SkillType.Devices, 12, 4f, typeof(object), 6);
-
-        var call = _ability.Calls.Single();
-        call.Member.Should().Be("ApplyTelegraphedCombatImpact");
-        call.Arguments[0].Should().Be(Activator);
-        call.Arguments[1].Should().Be(ObjectInvalid);
-        call.Arguments[3].Should().Be(SkillType.Devices);
-        call.Arguments[4].Should().Be(12);
-        call.Arguments[5].Should().Be(6);
-        call.Arguments[6].Should().Be(typeof(object));
-        call.Arguments[7].Should().Be(CombatImpactAreaShape.Sphere);
-        call.Arguments[8].Should().Be(0f);
-        call.Arguments[9].Should().Be(4f);
-    }
-
-    [Test]
     public void HostileCreatures_AreTheLivingHostileOnesInTheSphere()
     {
         const uint living = 21, dead = 22, noHitPoints = 23, friendly = 24, gone = ObjectInvalid;

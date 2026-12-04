@@ -5,7 +5,6 @@ using SWLOR.Game.Server.Domain.Crafting.Minigame.Prospecting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Search;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Crafting.Minigame.Gathering;
 
@@ -73,6 +72,6 @@ public static class GatheringPerkLines
     private static void Add(Dictionary<StatType, int> totals, StatType stat, int value)
     {
         totals.TryGetValue(stat, out var current);
-        totals[stat] = Stat.AggregateStatAdjustment(stat, current, value);
+        totals[stat] = StatRules.AggregateStatAdjustment(stat, current, value);
     }
 }

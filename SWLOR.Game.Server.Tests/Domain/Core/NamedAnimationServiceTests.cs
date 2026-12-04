@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript;
@@ -51,7 +52,7 @@ public class NamedAnimationServiceTests
         _engine.SetReturnHandler("GetItemInSlot", arguments =>
             _rifleInHand && (InventorySlot)arguments[0]! == InventorySlot.RightHand ? Rifle : Invalid);
         _engine.SetReturnHandler("GetBaseItemType", _ => _weaponType);
-        _service = new NamedAnimationService();
+        _service = new NamedAnimationService(new PistolAnimationService());
     }
 
     [TearDown]
@@ -100,7 +101,7 @@ public class NamedAnimationServiceTests
     {
         _engine.ClearCalls();
 
-        _ = new NamedAnimationService();
+        _ = new NamedAnimationService(new PistolAnimationService());
 
         _engine.Calls.Should().BeEmpty();
     }

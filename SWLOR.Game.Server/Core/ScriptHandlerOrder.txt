@@ -408,7 +408,7 @@ crea_rndend_aft
 
 crea_spawn_aft
   action      SWLOR.Game.Server.Domain.Creatures.AICreatureEventService.CreatureSpawn
-  action      SWLOR.Game.Server.Feature.PistolAnimationRemap.OnCreatureSpawn
+  action      SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnCreatureSpawn
   action      SWLOR.Game.Server.Feature.TrapDefinition.SpawnLarvaeOnSlugDeath.MessageOnDeath
   action      SWLOR.Game.Server.Domain.Companions.TintMapService.OnCreatureSpawn
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.HornFit.OnSpawn
@@ -638,7 +638,7 @@ item_eqpval_aft
   action      SWLOR.Game.Server.Feature.EquipmentStats.RefreshCombatReadinessAfterEquipmentChange
   action      SWLOR.Game.Server.Feature.EquipmentStats.RefreshMaxHPAfterEquipmentChange
   action      SWLOR.Game.Server.Feature.EquipmentStats.RefreshEquipmentRecordsAfterEquipmentChange
-  action      SWLOR.Game.Server.Feature.PistolAnimationRemap.OnItemEquip
+  action      SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnItemEquip
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.AfterEquip
   action      SWLOR.Game.Server.Feature.TwinPistolEquipmentValidation.OnEquipmentChanged
   action      SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.AfterEquip
@@ -661,7 +661,7 @@ item_uneqp_aft
   action      SWLOR.Game.Server.Feature.EquipmentStats.RefreshCombatReadinessAfterEquipmentChange
   action      SWLOR.Game.Server.Feature.EquipmentStats.RefreshMaxHPAfterEquipmentChange
   action      SWLOR.Game.Server.Feature.EquipmentStats.RefreshEquipmentRecordsAfterEquipmentChange
-  action      SWLOR.Game.Server.Feature.PistolAnimationRemap.OnItemUnequip
+  action      SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnItemUnequip
   action      SWLOR.Game.Server.Feature.PistolBaseItemCompatibility.OnItemUnequip
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.AfterUnequip
   action      SWLOR.Game.Server.Feature.TwinPistolEquipmentValidation.OnEquipmentChanged
@@ -898,7 +898,7 @@ mod_respawn
   action      SWLOR.Game.Server.Domain.Combat.DeathService.OnPlayerRespawn
   action      SWLOR.Game.Server.Feature.CraftingInterruptions.GrantPendingXpOnRespawn
   action      SWLOR.Game.Server.Feature.Grip.OnRespawn
-  action      SWLOR.Game.Server.Feature.PistolAnimationRemap.OnPlayerRespawn
+  action      SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnPlayerRespawn
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnRespawn
   action      SWLOR.Game.Server.Feature.ScavengePoint.ReturnPendingSearchFindsOnRespawn
   action      SWLOR.Game.Server.Feature.TwinPistolEquipmentValidation.OnRespawn
@@ -1107,7 +1107,7 @@ rest_trg_exit
   action      SWLOR.Game.Server.Feature.PlayerRest.ExitRestTrigger
 
 safe_proj_bef
-  action      SWLOR.Game.Server.Feature.PistolAnimationRemap.OnWeaponProjectileCreated
+  action      SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnWeaponProjectileCreated
 
 scav_closed
   action      SWLOR.Game.Server.Feature.ScavengePoint.OnClosed

@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Items;
+using SWLOR.Game.Server.Domain.Foundation;
+using static SWLOR.Game.Server.Domain.Foundation.StoredObjectData;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
-internal sealed partial class StoredObjectData
+internal static partial class StoredObjectMigrations
 {
     /// <summary>Saved-data rule of <see cref="StaleEconomyFlagMigration"/> for one stored item or creature.</summary>
     internal static bool MigrateStaleEconomyFlagData(string original, out string migrated)

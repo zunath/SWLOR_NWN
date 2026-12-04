@@ -28,7 +28,7 @@ public class PlayerMigrationTests
     private static MigrationService NewMigrationService()
     {
         var db = new InMemoryDBService();
-        return new MigrationService(db);
+        return new MigrationService(db, SavedCharacterTestData.Create());
     }
 
     private static Player Record(int version, int tokens = RebuildTokens)

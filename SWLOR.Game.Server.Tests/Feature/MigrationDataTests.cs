@@ -104,7 +104,7 @@ public class MigrationDataTests
     {
         var baseline = Game.Server.Domain.Foundation.MigrationService.RetiredServerMigrationVersion;
         var db = new Tests.Support.InMemoryDBService();
-        var service = new Game.Server.Domain.Foundation.MigrationService(db);
+        var service = new Game.Server.Domain.Foundation.MigrationService(db, Tests.Support.SavedCharacterTestData.Create());
         ServerConfiguration Resolve(ServerConfiguration stored) => service.ResolveConfiguration(stored!);
 
         baseline.Should().Be(ReleasedServerVersion, "every server migration production has run is retired");

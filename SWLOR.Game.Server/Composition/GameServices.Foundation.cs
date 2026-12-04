@@ -34,6 +34,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The server and saved-character migrations (the static facade <c>Migration</c> until it was removed).</summary>
         public static IMigrationService Migration => FacadeAccessor.Resolve<IMigrationService>();
 
+        /// <summary>The game data the saved-character migrations read and the record effects they apply (the static class <c>SavedCharacterData</c> until it was removed).</summary>
+        public static ISavedCharacterDataService SavedCharacterData => FacadeAccessor.Resolve<ISavedCharacterDataService>();
+
         /// <summary>Plays installed named animations (the static facade <c>NamedAnimation</c> until it was removed).</summary>
         public static INamedAnimationService NamedAnimation => FacadeAccessor.Resolve<INamedAnimationService>();
 

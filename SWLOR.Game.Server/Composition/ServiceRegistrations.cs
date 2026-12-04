@@ -59,6 +59,9 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.IWeaponAppearanceCatalog, SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponAppearanceCatalog>();
             // The capstone proofs the Quests proof service registers when it is built.
             services.AddSingleton<SWLOR.Game.Server.Domain.Quests.ICapstoneProofCatalog, SWLOR.Game.Server.Feature.QuestDefinition.CapstoneProofCatalog>();
+            // The saved-character stat rules and cache warm-up, which Foundation's saved-character data service calls.
+            services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.ISavedEquipmentStatEffects, SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration.SavedEquipmentStatEffects>();
+            services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.ISavedCharacterCacheWarmup, SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration.SavedCharacterGameRules>();
             services.AddSingleton<SWLOR.Game.Server.Domain.UI.IExamineItemWindowOpener, SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemWindowOpener>();
             // The power glove, horn and weapon hand fits the Character services seat after an equip, a colour refresh or a performance.
             services.AddSingleton<SWLOR.Game.Server.Domain.Character.IAppearanceFits, SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.AppearanceFits>();
@@ -76,6 +79,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IConversationService, ConversationService>();
             services.AddSingleton<IMessagingService, MessagingService>();
             services.AddSingleton<IMigrationService, MigrationService>();
+            services.AddSingleton<ISavedCharacterDataService, SavedCharacterDataService>();
             services.AddSingleton<INamedAnimationService, NamedAnimationService>();
             services.AddSingleton<IObjectVisibilityService, ObjectVisibilityService>();
             services.AddSingleton<IPlayerFeedbackService, PlayerFeedbackService>();

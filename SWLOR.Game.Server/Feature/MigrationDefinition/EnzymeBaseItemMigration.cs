@@ -35,7 +35,7 @@ public static class EnzymeBaseItemMigration
 
 
     public static bool MigrateSavedObject(string original, out string migrated) =>
-        StoredObjectData.MigrateEnzymeData(original, out migrated);
+        StoredObjectMigrations.MigrateEnzymeData(original, out migrated);
 
     /// <summary>
     /// Updates enzyme sizes, building icons, Gaderffii looks and retired appearances on the character and its carried,
@@ -45,12 +45,12 @@ public static class EnzymeBaseItemMigration
     {
         var visited = new HashSet<StoredObjectData.Node>();
         // A character saved in space has its ship's appearance; its head belongs to the species on its record.
-        StoredObjectData.MigrateRetiredAppearances(character.Root, false,
+        StoredObjectMigrations.MigrateRetiredAppearances(character.Root, false,
             RetiredAppearanceMigration.SpeciesAppearance(character.ReadInteger("Appearance_Type"), character.Record));
-        StoredObjectData.MigrateEnzymeNode(character.Root, false, visited);
+        StoredObjectMigrations.MigrateEnzymeNode(character.Root, false, visited);
         // Items waiting in overflow storage hang off the character separately from its inventory lists.
         foreach (var item in character.Carried.Concat(character.Equipped))
-            StoredObjectData.MigrateEnzymeNode(item.Node, true, visited);
+            StoredObjectMigrations.MigrateEnzymeNode(item.Node, true, visited);
     }
 
     /// <summary>True for an enzyme still on its 2x2 base item; <paramref name="model"/> is its new appearance.</summary>

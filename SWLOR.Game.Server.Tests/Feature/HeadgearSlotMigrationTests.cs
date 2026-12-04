@@ -275,7 +275,7 @@ public class HeadgearSlotMigrationTests
     }
 
     // Build raw GFF fixtures with the established writer and inspect with the independent formats reader.
-    private static readonly Type Document = typeof(HeadgearSlotMigration).Assembly.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData")!;
+    private static readonly Type Document = typeof(HeadgearSlotMigration).Assembly.GetType("SWLOR.Game.Server.Domain.Foundation.StoredObjectData")!;
     private static readonly Type NodeType = Document.GetNestedType("Node", BindingFlags.NonPublic)!;
     private static object Node(uint type, params object[] fields)
     {

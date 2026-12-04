@@ -3,10 +3,12 @@ using System.Linq;
 using System.Text;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
+using SWLOR.Game.Server.Domain.Foundation;
+using static SWLOR.Game.Server.Domain.Foundation.StoredObjectData;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
-internal sealed partial class StoredObjectData
+internal static partial class StoredObjectMigrations
 {
     internal static (InventorySlot Previous, InventorySlot Target)? GetEquipmentSlotCorrection(string data)
     {

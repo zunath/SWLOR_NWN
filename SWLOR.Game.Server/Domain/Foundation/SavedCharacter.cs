@@ -5,27 +5,26 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature.MigrationDefinition;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
-using Node = SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData.Node;
-using Field = SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData.Field;
-using static SWLOR.Game.Server.Composition.GameServices;
+using Node = SWLOR.Game.Server.Domain.Foundation.StoredObjectData.Node;
+using Field = SWLOR.Game.Server.Domain.Foundation.StoredObjectData.Field;
 
 namespace SWLOR.Game.Server.Domain.Foundation;
 
 /// <summary>
 /// A saved character file (.bic) and its player record, upgraded together outside the engine at boot.
 /// Player migrations change both through this object on worker threads, so nothing here calls NWScript,
-/// NWNX, the engine or the database: lookups come from <see cref="SavedCharacterData"/>.
+/// NWNX, the engine or the database: lookups come from <see cref="ISavedCharacterDataService"/>.
 /// </summary>
-internal sealed class SavedCharacter
+public sealed class SavedCharacter
 {
     /// <summary>Inventory grid of a character, in item cells: six pages of six rows, and no item spans two pages.</summary>
     internal const int InventoryWidth = 10;
     internal const int InventoryHeight = 36;
     internal const int InventoryPageHeight = 6;
 
+    private readonly ISavedCharacterDataService _characterData;
     private readonly StoredObjectData _file;
     /// <summary>
     /// Items that had no room, held apart from the file until the upgrade ends. Later migrations still convert
@@ -33,8 +32,9 @@ internal sealed class SavedCharacter
     /// </summary>
     private readonly Field _overflowList = StoredObjectData.MakeField(15, "OverflowList", children: new List<Node>());
 
-    internal SavedCharacter(byte[] data, Player record)
+    internal SavedCharacter(ISavedCharacterDataService characterData, byte[] data, Player record)
     {
+        _characterData = characterData;
         _file = new StoredObjectData(data);
         if (_file.FileType != "BIC ")
             throw new InvalidDataException($"Unsupported character file type '{_file.FileType}'.");
@@ -52,7 +52,7 @@ internal sealed class SavedCharacter
     public bool AppliesRecordEffects { get; internal set; } = true;
 
     /// <summary>Items that had no room in the character's inventory, as overflow storage keeps them.</summary>
-    public IReadOnlyList<SavedOverflowItem> Overflow => _overflowList.Children.Select(SavedOverflowItem.From).ToList();
+    public IReadOnlyList<SavedOverflowItem> Overflow => _overflowList.Children.Select(node => SavedOverflowItem.From(_characterData, node)).ToList();
 
     /// <summary>Messages for the player about changes they should know of, delivered at their next login.</summary>
     public List<string> Notices { get; } = new();
@@ -242,7 +242,7 @@ internal sealed class SavedCharacter
         get
         {
             var list = SavedGff.List(Root, "Equip_ItemList", false);
-            return list == null ? Enumerable.Empty<SavedItem>() : list.Children.ToArray().Select(node => new SavedItem(node, list, null));
+            return list == null ? Enumerable.Empty<SavedItem>() : list.Children.ToArray().Select(node => new SavedItem(_characterData, node, list, null));
         }
     }
 
@@ -254,8 +254,8 @@ internal sealed class SavedCharacter
         get
         {
             var list = SavedGff.List(Root, "ItemList", false);
-            var carried = list == null ? Enumerable.Empty<SavedItem>() : list.Children.ToArray().Select(node => new SavedItem(node, list, null));
-            return carried.Concat(_overflowList.Children.ToArray().Select(node => new SavedItem(node, _overflowList, null)));
+            var carried = list == null ? Enumerable.Empty<SavedItem>() : list.Children.ToArray().Select(node => new SavedItem(_characterData, node, list, null));
+            return carried.Concat(_overflowList.Children.ToArray().Select(node => new SavedItem(_characterData, node, _overflowList, null)));
         }
     }
 
@@ -311,7 +311,7 @@ internal sealed class SavedCharacter
     }
 
     /// <summary>The current position of an item node: equipped, carried, or inside a carried container.</summary>
-    public SavedItem Locate(Node node) =>
+    internal SavedItem Locate(Node node) =>
         Equipped.Concat(CarriedRecursive).FirstOrDefault(item => ReferenceEquals(item.Node, node));
 
     /// <summary>Equips a carried item into an empty slot, along with its quickbar buttons.</summary>
@@ -328,14 +328,14 @@ internal sealed class SavedCharacter
         item.Node.Type = 1u << (int)slot;
         var list = SavedGff.List(Root, "Equip_ItemList", true);
         list.Children.Add(item.Node);
-        return new SavedItem(item.Node, list, null);
+        return new SavedItem(_characterData, item.Node, list, null);
     }
 
     /// <summary>
     /// Places an item node in the first inventory cell range that fits it, scanning rows top to bottom as the
     /// engine's repository does, or keeps it for overflow storage. Returns false when it went to overflow storage.
     /// </summary>
-    public bool AddToInventory(Node item)
+    internal bool AddToInventory(Node item)
     {
         var list = SavedGff.List(Root, "ItemList", true);
         if (Place(list, InventoryWidth, InventoryHeight, item, InventoryPageHeight))
@@ -349,18 +349,18 @@ internal sealed class SavedCharacter
     /// the item stays within one page of <paramref name="pageHeight"/> rows (the whole grid by default); false
     /// when none fits.
     /// </summary>
-    internal static bool Place(Field list, int width, int height, Node item, int pageHeight = 0)
+    internal bool Place(Field list, int width, int height, Node item, int pageHeight = 0)
     {
         if (pageHeight <= 0)
             pageHeight = height;
         item.Fields.RemoveAll(x => x.Name is "Repos_PosX" or "Repos_Posy");
-        var size = SavedCharacterData.GetInventorySize(StoredObjectData.ReadBaseItem(item));
+        var size = _characterData.GetInventorySize(StoredObjectData.ReadBaseItem(item));
         var occupied = new bool[width, height];
         foreach (var carried in list.Children)
         {
             var x = StoredObjectData.ReadInteger(carried, "Repos_PosX");
             var y = StoredObjectData.ReadInteger(carried, "Repos_Posy");
-            var cells = SavedCharacterData.GetInventorySize(StoredObjectData.ReadBaseItem(carried));
+            var cells = _characterData.GetInventorySize(StoredObjectData.ReadBaseItem(carried));
             for (var dx = 0; dx < cells.Width; dx++)
             for (var dy = 0; dy < cells.Height; dy++)
                 if (x + dx < width && y + dy < height)
@@ -398,20 +398,20 @@ internal sealed class SavedCharacter
         if (inventory == null)
             return false;
         var moved = false;
-        foreach (var bag in inventory.Children.ToArray().Select(node => new SavedItem(node, inventory, null)))
+        foreach (var bag in inventory.Children.ToArray().Select(node => new SavedItem(_characterData, node, inventory, null)))
         {
             var list = SavedGff.List(bag.Node, "ItemList", false);
             if (list == null)
                 continue;
-            var misplaced = Misplaced(list, SavedCharacterData.ContainerWidth, SavedCharacterData.ContainerHeight, 0);
+            var misplaced = Misplaced(list, _characterData.ContainerWidth, _characterData.ContainerHeight, 0);
             if (misplaced.Count == 0)
                 continue;
-            var references = misplaced.ToDictionary(node => node, node => QuickBarReferences(new SavedItem(node, list, bag)).ToList());
+            var references = misplaced.ToDictionary(node => node, node => QuickBarReferences(new SavedItem(_characterData, node, list, bag)).ToList());
             list.Children.RemoveAll(misplaced.Contains);
             var (bagX, bagY) = (StoredObjectData.ReadInteger(bag.Node, "Repos_PosX"), StoredObjectData.ReadInteger(bag.Node, "Repos_Posy"));
             foreach (var node in misplaced)
             {
-                var inBag = Place(list, SavedCharacterData.ContainerWidth, SavedCharacterData.ContainerHeight, node);
+                var inBag = Place(list, _characterData.ContainerWidth, _characterData.ContainerHeight, node);
                 var kept = inBag || AddToInventory(node);
                 var (x, y) = (StoredObjectData.ReadInteger(node, "Repos_PosX"), StoredObjectData.ReadInteger(node, "Repos_Posy"));
                 foreach (var button in references[node])
@@ -433,11 +433,11 @@ internal sealed class SavedCharacter
         // moves. Every misplaced item leaves before any is placed, so none blocks the cells another one needs.
         var moves = misplacedCarried.Select(node =>
         {
-            var item = new SavedItem(node, inventory, null);
+            var item = new SavedItem(_characterData, node, inventory, null);
             var contents = SavedGff.List(node, "ItemList", false);
             var contentButtons = contents == null
                 ? new List<(Node Content, List<Node> Buttons)>()
-                : contents.Children.Select(child => (child, QuickBarReferences(new SavedItem(child, contents, item)).ToList())).ToList();
+                : contents.Children.Select(child => (child, QuickBarReferences(new SavedItem(_characterData, child, contents, item)).ToList())).ToList();
             return (Node: node, Buttons: QuickBarReferences(item).ToList(), Secondary: SecondaryQuickBarReferences(item).ToList(), Contents: contentButtons);
         }).ToList();
         inventory.Children.RemoveAll(misplacedCarried.Contains);
@@ -476,7 +476,7 @@ internal sealed class SavedCharacter
     }
 
     /// <summary>Items whose cells run past the grid (or a page of it) or overlap an item earlier in the list.</summary>
-    private static List<Node> Misplaced(Field list, int width, int height, int pageHeight)
+    private List<Node> Misplaced(Field list, int width, int height, int pageHeight)
     {
         if (pageHeight <= 0)
             pageHeight = height;
@@ -486,7 +486,7 @@ internal sealed class SavedCharacter
         {
             var x = StoredObjectData.ReadInteger(node, "Repos_PosX");
             var y = StoredObjectData.ReadInteger(node, "Repos_Posy");
-            var size = SavedCharacterData.GetInventorySize(StoredObjectData.ReadBaseItem(node));
+            var size = _characterData.GetInventorySize(StoredObjectData.ReadBaseItem(node));
             var fits = x >= 0 && y >= 0 && x + size.Width <= width && y + size.Height <= height && y % pageHeight + size.Height <= pageHeight;
             for (var dx = 0; dx < size.Width && fits; dx++)
             for (var dy = 0; dy < size.Height && fits; dy++)
@@ -517,7 +517,7 @@ internal sealed class SavedCharacter
     {
         if (!AppliesRecordEffects) return;
         foreach (var property in item.Properties)
-            Feature.MigrationDefinition.CharacterMigration.SavedEquipmentStatEffects.Apply(this, item, property.Type, property.Subtype, property.CostValue, isAdding);
+            _characterData.ApplyEquipmentStats(this, item, property.Type, property.Subtype, property.CostValue, isAdding);
     }
 
     /// <summary>Adds or removes one amount of a stat for an equipped item, as <see cref="Feature.EquipmentStats.ApplyStatAmount"/> does.</summary>
@@ -525,7 +525,7 @@ internal sealed class SavedCharacter
     {
         if (!AppliesRecordEffects || amount <= 0) return;
         for (var copy = 0; copy < PowerGloveStatCopies.For(item.BaseItem); copy++)
-            Feature.MigrationDefinition.CharacterMigration.SavedEquipmentStatEffects.Apply(this, item, type, subtype, amount, isAdding);
+            _characterData.ApplyEquipmentStats(this, item, type, subtype, amount, isAdding);
     }
 
     /// <summary>Saved-data <see cref="Domain.Character.IStatService.RefreshCombatReadinessEquipment"/>: the record holds the equipped total.</summary>
@@ -627,10 +627,10 @@ internal sealed class SavedCharacter
 }
 
 /// <summary>A saved quickbar slot: its object type and first integer parameter (a feat for feat slots).</summary>
-internal readonly record struct SavedQuickBarSlot(SWLOR.Game.Server.Core.NWNX.Enum.QuickBarSlotType Type, int IntParameter);
+public readonly record struct SavedQuickBarSlot(SWLOR.Game.Server.Core.NWNX.Enum.QuickBarSlotType Type, int IntParameter);
 
 /// <summary>An item a saved-character upgrade could not keep in the character's inventory.</summary>
-internal sealed class SavedOverflowItem
+public sealed class SavedOverflowItem
 {
     /// <summary>The item as a standalone UTI, base64 encoded as <c>ObjectPlugin.Serialize</c> writes items.</summary>
     public string Data { get; init; }
@@ -639,9 +639,9 @@ internal sealed class SavedOverflowItem
     public string Tag { get; init; }
     public int Quantity { get; init; }
 
-    internal static SavedOverflowItem From(Node item)
+    internal static SavedOverflowItem From(ISavedCharacterDataService characterData, Node item)
     {
-        var saved = new SavedItem(item, null, null);
+        var saved = new SavedItem(characterData, item, null, null);
         return new SavedOverflowItem
         {
             Data = StoredObjectData.ItemToUti(item),

@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Domain.Economy;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -259,7 +260,7 @@ public class CraftingPerkConversionMigrationTests
 
     private static object LoadCharacter(byte[] file) =>
         Activator.CreateInstance(SavedCharacterType,
-            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, new object?[] { file, null }, null)!;
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, new object?[] { SavedCharacterTestData.Current(), file, null }, null)!;
 
     private static string FindRepositoryRoot()
     {

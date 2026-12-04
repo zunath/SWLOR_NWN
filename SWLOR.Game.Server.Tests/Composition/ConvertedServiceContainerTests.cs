@@ -201,6 +201,8 @@ public class ConvertedServiceContainerTests
             // The native hooks: the bodies of the native sinks that the domain owning the behavior holds, which the sink takes by
             // its constructor (NativeSinkRegistrations); they are no services of the game, so no GameServices property.
             .Concat(new[] { "IChatPortraitSpeakersHook", "IClientJsonUtf8GuardHook", "IPlayerCreationHook", "IPlayerFileCheckpointHook", "IProgFxCoatEffectHook", "IQuickbarFeatLoadingHook" })
+            // The saved-character stat rules and cache warm-up Foundation owns, which the migration content answers (the saved-character data service calls them).
+            .Concat(new[] { "ISavedEquipmentStatEffects", "ISavedCharacterCacheWarmup" })
             // The Leadership weapon hit port Combat owns, which the ability aura service answers (the aura service is the service).
             .Concat(new[] { "ILeadershipWeaponHitRecording" })
             // The activation interruption port Combat owns, which the ability interruption service answers (the interruption service is the service).

@@ -4,7 +4,6 @@ using System.Linq;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Core;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Foundation;
 
@@ -42,9 +41,6 @@ public sealed class ServerMigrationProgress
         _elapsed = elapsed;
         _write($"Migration #{_version}: {_total} records across {_sections.Count} sections to scan.");
     }
-
-    public static (string Name, int Count) CountRecords<T>() where T : EntityBase
-        => (typeof(T).Name, checked((int)DB.SearchCount(new DBQuery<T>())));
 
     public int BeginSection<T>() where T : EntityBase
     {

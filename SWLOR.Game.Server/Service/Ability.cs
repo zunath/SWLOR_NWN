@@ -2575,8 +2575,8 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Fires a blaster bolt from the shooter at the targets this impact visited, on each shot beat of its authored
-        /// pistol clip, whatever weapon is held and whether or not the shot hit.
+        /// Fires a blaster bolt from the shooter at each target this impact rolled against, on each shot beat of its
+        /// authored pistol clip, whatever weapon is held. A missed target gets the miss variant of the bolt.
         /// </summary>
         private static void FireAuthoredShotBolts(uint activator, TrackedAbilityImpact impact)
         {
@@ -2585,8 +2585,8 @@ namespace SWLOR.Game.Server.Service
                 return;
 
             var area = GetArea(activator);
-            var targets = impact.Summary.ImpactedTargets.Where(target => target != activator).ToList();
-            foreach (var (seconds, target) in AnimationService.AuthoredShotBeats.Volley(beats, targets))
+            var shots = impact.ShotTargets.Where(shot => shot.Target != activator).ToList();
+            foreach (var (seconds, (target, hit)) in AnimationService.AuthoredShotBeats.Volley(beats, shots))
             {
                 AssignCommand(GetModule(), () => DelayCommand(seconds, () =>
                 {
@@ -2594,9 +2594,9 @@ namespace SWLOR.Game.Server.Service
                         !GetIsObjectValid(target) || GetArea(target) != area)
                         return;
 
-                    // A MIRV projectile leaves the effect's creator.
+                    // A MIRV projectile leaves the effect's creator; a missed shot flies past the target.
                     AssignCommand(activator, () => ApplyEffectToObject(
-                        DurationType.Instant, EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2), target));
+                        DurationType.Instant, EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2, nMissEffect: !hit), target));
                 }));
             }
         }
@@ -2967,8 +2967,11 @@ namespace SWLOR.Game.Server.Service
                 if (awardsCombatPoints)
                     CombatPoint.AddCombatPoint(activator, target, skillType, 1);
                 ApplyMissedHostileAbilityEnmity(activator, target);
+                trackedImpact?.RecordShot(target, false);
                 return 0;
             }
+
+            trackedImpact?.RecordShot(target, true);
 
             if (shouldResolveHit)
                 SendCombatImpactResultMessage(activator, target, trackedImpact?.Ability, 1, hitRate);
@@ -4146,6 +4149,21 @@ namespace SWLOR.Game.Server.Service
                     Summary.IsAreaAbility = true;
                     Summary.IsSingleTargetAbility = false;
                 }
+            }
+
+            /// <summary>
+            /// Every target a hit roll was made against, in order, and whether any roll hit it. Unlike the impacted
+            /// targets, misses are kept so a missed shot still visibly fires.
+            /// </summary>
+            public List<(uint Target, bool Hit)> ShotTargets { get; } = new();
+
+            public void RecordShot(uint target, bool hit)
+            {
+                var index = ShotTargets.FindIndex(shot => shot.Target == target);
+                if (index < 0)
+                    ShotTargets.Add((target, hit));
+                else if (hit)
+                    ShotTargets[index] = (target, true);
             }
 
             public void RecordCriticalHit()

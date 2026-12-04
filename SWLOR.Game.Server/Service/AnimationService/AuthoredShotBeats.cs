@@ -30,9 +30,9 @@ public static class AuthoredShotBeats
     /// Pairs each beat with a target in turn. Every target receives at least one bolt: targets beyond the
     /// last beat are fired at on that beat.
     /// </summary>
-    public static IReadOnlyList<(float Seconds, uint Target)> Volley(IReadOnlyList<float> beats, IReadOnlyList<uint> targets)
+    public static IReadOnlyList<(float Seconds, T Target)> Volley<T>(IReadOnlyList<float> beats, IReadOnlyList<T> targets)
     {
-        var volley = new List<(float, uint)>();
+        var volley = new List<(float, T)>();
         if (beats == null || beats.Count == 0 || targets == null || targets.Count == 0) return volley;
         var shots = Math.Max(beats.Count, targets.Count);
         for (var shot = 0; shot < shots; shot++)

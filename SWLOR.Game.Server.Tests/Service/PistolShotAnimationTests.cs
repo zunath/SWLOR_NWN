@@ -98,6 +98,18 @@ public class PistolShotAnimationTests
     }
 
     [Test]
+    public void MissedShotsStillFireABolt()
+    {
+        var ability = File.ReadAllText(Path.Combine(RepositoryRoot(), "SWLOR.Game.Server/Service/Ability.cs"));
+        var miss = ability.IndexOf("ApplyMissedHostileAbilityEnmity(activator, target);");
+        miss.Should().BePositive();
+        ability[miss..ability.IndexOf("return 0;", miss)].Should().Contain("trackedImpact?.RecordShot(target, false);");
+        ability.Should().Contain("EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2, nMissEffect: !hit)");
+        AuthoredShotBeats.Volley(new[] { .38f, .7f }, new[] { (7u, false) })
+            .Should().Equal((.38f, (7u, false)), (.7f, (7u, false)));
+    }
+
+    [Test]
     public void RifleShotIsTheNativeRifleAttack()
     {
         AbilityAnimationBinding.RifleShot.Name.Should().Be("xbowshot");

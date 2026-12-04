@@ -16,8 +16,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             StatGroup.Stats[StatType.DamageEnmityPercentAdjustment] = 100;
             StatGroup.Stats[StatType.EnmityPercentAdjustment] = 30;
             StatGroup.Stats[StatType.MobilityResistance] = 20;
+            // Attack % also applies to Force Attack, so this one value is the whole Attack and Force Attack penalty.
             StatGroup.Stats[StatType.AttackPercentAdjustment] = -15;
-            StatGroup.Stats[StatType.ForceAttackPercentAdjustment] = -15;
         }
     }
 }

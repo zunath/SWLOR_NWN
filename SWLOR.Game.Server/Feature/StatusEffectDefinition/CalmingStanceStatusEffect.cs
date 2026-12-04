@@ -14,8 +14,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         public CalmingStanceStatusEffect()
         {
+            // Attack % also applies to Force Attack, so this one value is the whole Attack and Force Attack penalty.
             StatGroup.Stats[StatType.AttackPercentAdjustment] = -40;
-            StatGroup.Stats[StatType.ForceAttackPercentAdjustment] = -40;
             StatGroup.Stats[StatType.PhysicalDefensePercentAdjustment] = -40;
             StatGroup.Stats[StatType.ForceDefensePercentAdjustment] = -40;
         }

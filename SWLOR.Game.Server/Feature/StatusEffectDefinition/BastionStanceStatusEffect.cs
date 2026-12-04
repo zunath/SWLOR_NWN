@@ -12,8 +12,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         public BastionStanceStatusEffect()
         {
             StatGroup.Stats[StatType.DamageEnmityPercentAdjustment] = 100;
+            // Attack % also applies to Force Attack, so this one value is the whole Attack and Force Attack penalty.
             StatGroup.Stats[StatType.AttackPercentAdjustment] = -20;
-            StatGroup.Stats[StatType.ForceAttackPercentAdjustment] = -20;
             StatGroup.Stats[StatType.PhysicalDefensePercentAdjustment] = 15;
             StatGroup.Stats[StatType.ForceDefensePercentAdjustment] = 15;
             StatGroup.Stats[StatType.EnmityPercentAdjustment] = 20;

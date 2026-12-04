@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AbilityService;
+using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.Game.Server.Service.StatService;
 using SWLOR.Game.Server.Service.StatusEffectService;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -252,6 +253,21 @@ public class StanceStatusEffectTests
             .Which
             .Should()
             .BeOfType<TestStanceBStatusEffect>();
+    }
+
+    // Bible: each stance lists one shared Attack and Force Attack penalty. General Attack % already
+    // applies to Force Attack, so a separate Force-only penalty would count it twice.
+    [TestCase(typeof(BastionStanceStatusEffect), -20)]
+    [TestCase(typeof(ConduitStanceStatusEffect), -10)]
+    [TestCase(typeof(ImmovableStanceStatusEffect), -15)]
+    [TestCase(typeof(ImpenetrableGuardStatusEffect), -20)]
+    [TestCase(typeof(CalmingStanceStatusEffect), -40)]
+    public void StancePenalty_AppliesOnceToAttackAndForceAttack(Type statusEffectType, int expectedPenalty)
+    {
+        AddActiveEffect(Player, (IStatusEffect)Activator.CreateInstance(statusEffectType)!);
+
+        Stat.GetAttackPercentAdjustment(Player, SkillType.Vibroblade).Should().Be(expectedPenalty);
+        Stat.GetAttackPercentAdjustment(Player, SkillType.Force).Should().Be(expectedPenalty);
     }
 
     private static void AddActiveEffect(uint creature, IStatusEffect statusEffect)

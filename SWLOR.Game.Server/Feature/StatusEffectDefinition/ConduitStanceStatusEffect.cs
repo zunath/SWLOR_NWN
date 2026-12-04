@@ -18,8 +18,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             StatGroup.Stats[StatType.AbilityStaminaCostFPRestorePercent] = 40;
             StatGroup.Stats[StatType.AbilityFPCostStaminaRestorePercentSkillType] = (int)SkillType.Force;
             StatGroup.Stats[StatType.AbilityFPCostStaminaRestorePercent] = 40;
+            // Attack % also applies to Force Attack, so this one value is the whole Attack and Force Attack penalty.
             StatGroup.Stats[StatType.AttackPercentAdjustment] = -10;
-            StatGroup.Stats[StatType.ForceAttackPercentAdjustment] = -10;
         }
     }
 }

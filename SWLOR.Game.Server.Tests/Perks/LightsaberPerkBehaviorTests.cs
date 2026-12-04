@@ -339,7 +339,8 @@ public class LightsaberPerkBehaviorTests
         immovable.StatGroup.Stats[StatType.EnmityPercentAdjustment].Should().Be(30);
         immovable.StatGroup.Stats[StatType.MobilityResistance].Should().Be(20);
         immovable.StatGroup.Stats[StatType.AttackPercentAdjustment].Should().Be(-15);
-        immovable.StatGroup.Stats[StatType.ForceAttackPercentAdjustment].Should().Be(-15);
+        immovable.StatGroup.Stats[StatType.ForceAttackPercentAdjustment].Should().Be(0,
+            "Attack % already applies to Force Attack, so a Force-only penalty would double it");
     }
 
     private static void AssertPerkStat(StatType statType, string valueExpression)

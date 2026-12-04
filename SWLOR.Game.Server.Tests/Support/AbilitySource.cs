@@ -36,10 +36,9 @@ public static class AbilitySource
         "SWLOR.Game.Server/Domain/Combat/PendingDamageEffect.cs",
         "SWLOR.Game.Server/Domain/Combat/CombatImpactGeometryService.cs",
         "SWLOR.Game.Server/Domain/Combat/CombatAbilityMagnitudeService.cs",
-        // The auras, the temporary immunities and the activation state.
+        // The auras and the temporary immunities (the activation state moved into the impact state store).
         "SWLOR.Game.Server/Domain/Abilities/AbilityAuraService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityImmunityService.cs",
-        "SWLOR.Game.Server/Domain/Abilities/AbilityActivationStateService.cs",
         // The activation checks and the target checks.
         "SWLOR.Game.Server/Domain/Abilities/AbilityActivationService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityTargetCheckService.cs",
@@ -65,7 +64,7 @@ public static class AbilitySource
     public static readonly IReadOnlySet<string> PartInterfaces = new HashSet<string>(StringComparer.Ordinal)
     {
         "IAbilityCatalog", "IAbilityCatalogService", "IAbilityImpactState", "ICombatImpactGeometryService", "ICombatAbilityMagnitudeService",
-        "IAbilityAuraService", "IAbilityImmunityService", "IAbilityActivationStateService", "IAbilityActivationService",
+        "IAbilityAuraService", "IAbilityImmunityService", "IAbilityActivationService",
         "IAbilityTargetCheckService", "IAbilityImpactMessageService", "IAbilityDarkForceService", "IAbilityDamageDeliveryService",
         "IAbilityStatusApplicationService", "IAbilityDamageInputService", "IAbilityDamageStageService", "IAbilityImpactLifecycleService",
         "IAbilityHitRollService", "IAbilityTargetImpactService", "IAbilityHostileImpactService", "IAbilityImpactVisualService"

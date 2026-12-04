@@ -30,6 +30,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ITemporaryStatModifierService _temporaryStatModifier;
         private readonly ICombatRecorderService _combatRecorder;
         private readonly ICombatDefenseMemoryService _defenseMemory;
+        private readonly IAbilityActivationInterruption[] _activationInterruptions;
 
         public CombatDamageTakenEffectsService(
             ICombatResourcesService resources,
@@ -41,7 +42,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectApplicationService statusEffectApplication,
             ITemporaryStatModifierService temporaryStatModifier,
             ICombatRecorderService combatRecorder,
-            ICombatDefenseMemoryService defenseMemory)
+            ICombatDefenseMemoryService defenseMemory,
+            IEnumerable<IAbilityActivationInterruption> activationInterruptions)
         {
             _resources = resources;
             _attackTiming = attackTiming;
@@ -53,6 +55,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _temporaryStatModifier = temporaryStatModifier;
             _combatRecorder = combatRecorder;
             _defenseMemory = defenseMemory;
+            _activationInterruptions = activationInterruptions.ToArray();
         }
 
         [NWNEventHandler(ScriptName.OnCreatureDamagedAfter)]
@@ -71,7 +74,8 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
 
             // A lethal hit interrupts too: subdual can stand the caster back up before the cast would finish.
-            Feature.UsePerkFeat.InterruptActivationOnDamage(defender, attacker);
+            foreach (var interruption in _activationInterruptions)
+                interruption.InterruptActivationOnDamage(defender, attacker);
             if (GetIsDead(defender))
                 return;
 

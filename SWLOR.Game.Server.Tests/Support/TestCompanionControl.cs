@@ -50,7 +50,7 @@ public sealed partial class TestCompanionControl : CompanionControlService
         TestCompanionControlStoreService store,
         TestCompanionPositioningService positioning,
         TestCompanionTargetAuthorityService authority)
-        : base(action, decision, ai, FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<IPlayerNameService>(), FacadeForwarder.For<IStatusEffectService>(), store, positioning, authority)
+        : base(action, decision, ai, FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<IPlayerNameService>(), FacadeForwarder.For<IStatusEffectService>(), store, positioning, authority, Array.Empty<IAbilityActivationInterruption>())
     {
         State = state;
         Store = store;

@@ -75,7 +75,7 @@ public static class TwinPistolHostileDelayEngineTests
                 Press(ctx, actor, actor, FeatType.AkimboStance);
                 ctx.Assert(HostileAbilityDelay.GetRemainingSeconds(actor) > 0,
                     "The stance starts inside the original hostile delay");
-                ctx.Assert(Activity.IsBusy(actor) && !string.IsNullOrWhiteSpace(UsePerkFeat.GetActiveAbilityActivationId(actor)),
+                ctx.Assert(Activity.IsBusy(actor) && !string.IsNullOrWhiteSpace(AbilityImpactState.GetActiveAbilityActivationId(actor)),
                     "The nonhostile stance begins its real cast immediately");
                 ctx.Assert(StatusEffect.GetStatusEffect<AkimboStanceStatusEffect>(actor) == null,
                     "Starting the stance cast does not apply its status early");
@@ -89,7 +89,7 @@ public static class TwinPistolHostileDelayEngineTests
         finally
         {
             if (writer != null && CombatRecorder.IsRecording) CombatRecorder.Stop("Twin stance hostile delay regression", out _);
-            UsePerkFeat.InterruptAbilityActivation(actor);
+            AbilityInterruption.InterruptAbilityActivation(actor);
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
             CombatOffHandCycle.Cancel(actor);
             HostileAbilityDelay.EndForTesting(actor);
@@ -194,7 +194,7 @@ public static class TwinPistolHostileDelayEngineTests
             else if (winner == FeatType.Headshot1)
             {
                 await WaitFrames(ctx, () => UsePerkFeat.IsWeaponAbilityQueued(actor, winner), "the held Headshot to queue after the shared delay");
-                ctx.Assert(AbilityActivationState.TryGetQueuedWeaponTraits(actor, out queuedTraits), "the queued Headshot captures its traits");
+                ctx.Assert(AbilityImpactState.TryGetQueuedWeaponTraits(actor, out queuedTraits), "the queued Headshot captures its traits");
                 ctx.Assert(queuedTraits.ContinuesChain, "Headshot is paid within six seconds of Paired Volley, so it continues the chain");
                 ctx.AssertEqual(afterFirst - Cost(winner), Stat.GetCurrentStamina(actor), "Replay pays the queued requirement exactly once");
                 // Any hostile weapon ability that costs STM spends all Cadence when its cost is paid.
@@ -236,7 +236,7 @@ public static class TwinPistolHostileDelayEngineTests
             if (writer != null && CombatRecorder.IsRecording) CombatRecorder.Stop("Twin hostile delay regression", out _);
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
             TwinPistolAbility.Cancel(actor);
-            UsePerkFeat.InterruptAbilityActivation(actor);
+            AbilityInterruption.InterruptAbilityActivation(actor);
             UsePerkFeat.ClearQueuedAbility(actor);
             CombatOffHandCycle.Cancel(actor);
             PairedRangedTraits.ClearActor(actor);

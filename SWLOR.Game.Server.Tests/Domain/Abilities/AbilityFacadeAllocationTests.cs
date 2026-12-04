@@ -42,7 +42,7 @@ public class AbilityFacadeAllocationTests
     private IDisposable _installed = null!;
 
     /// <summary>
-    /// The container's ability service and its parts (catalog, impact state store, magnitude, activation, aura, immunity, activation state,
+    /// The container's ability service and its parts (catalog, impact state store, magnitude, activation, aura, immunity,
     /// the damage parts, the lifecycle, the per-target parts and the visual part) are the bench's, whose calls into unconverted code answer from its own
     /// tables without allocating, so a count here is the accessor and the instance and nothing behind them.
     /// </summary>
@@ -58,7 +58,6 @@ public class AbilityFacadeAllocationTests
             services.Replace(ServiceDescriptor.Singleton<ICombatAbilityMagnitudeService>(_world.Magnitude));
             services.Replace(ServiceDescriptor.Singleton<IAbilityAuraService>(_world.Aura));
             services.Replace(ServiceDescriptor.Singleton<IAbilityImmunityService>(_world.Immunity));
-            services.Replace(ServiceDescriptor.Singleton<IAbilityActivationStateService>(_world.ActivationState));
             services.Replace(ServiceDescriptor.Singleton<IAbilityActivationService>(_world.Activation));
             services.Replace(ServiceDescriptor.Singleton<IAbilityImpactMessageService>(_world.ImpactMessage));
             services.Replace(ServiceDescriptor.Singleton<IAbilityDarkForceService>(_world.DarkForce));
@@ -222,31 +221,31 @@ public class AbilityFacadeAllocationTests
         GC.KeepAlive(sink);
     }
 
-    // The reads of IAbilityActivationStateService (GameServices.AbilityActivationState) (Readmes/MaintainabilityRefactorAbilitySplit.md, "Every member").
+    // The activation reads of IAbilityImpactState (GameServices.AbilityImpactState) (Readmes/MaintainabilityRefactorAbilitySplit.md, "Every member").
     [Test]
     public void The_activation_and_queued_attack_reads_allocate_nothing()
     {
         var active = new AbilityActiveActivation { ActivationId = "id", Ability = Force };
         var traits = new WeaponAbilityTraitActivation(new PairedRangedAbilityTraitsSnapshot(Guid.Empty, true, true, 1, 3), 5) { IsCommitted = true };
         var reservation = new AbilityQueuedWeaponAttack { AttackIndex = 1, Weapon = 800 };
-        AbilityActivationState.SetActiveAbilityActivation(Tracked, active);
-        AbilityActivationState.SetQueuedWeaponTraits(Tracked, traits);
-        AbilityActivationState.TryAddQueuedWeaponAttack(Tracked, reservation);
+        AbilityImpactState.SetActiveAbilityActivation(Tracked, active);
+        AbilityImpactState.SetQueuedWeaponTraits(Tracked, traits);
+        AbilityImpactState.TryAddQueuedWeaponAttack(Tracked, reservation);
         var sink = 0;
 
         foreach (var creature in new[] { Tracked, Untracked })
         {
-            Allocated(() => sink += AbilityActivationState.TryGetActiveAbilityActivation(creature, out _) ? 1 : 0).Should().Be(0);
-            Allocated(() => sink += AbilityActivationState.TryGetQueuedWeaponTraits(creature, out _) ? 1 : 0).Should().Be(0);
-            Allocated(() => sink += AbilityActivationState.TryGetQueuedWeaponAttack(creature, out _) ? 1 : 0).Should().Be(0);
-            Allocated(() => sink += UsePerkFeat.GetActiveWeaponTraits(creature) == null ? 1 : 0).Should().Be(0);
-            Allocated(() => sink += UsePerkFeat.GetQueuedWeaponTraitAccuracy(creature)).Should().Be(0);
+            Allocated(() => sink += AbilityImpactState.TryGetActiveAbilityActivation(creature, out _) ? 1 : 0).Should().Be(0);
+            Allocated(() => sink += AbilityImpactState.TryGetQueuedWeaponTraits(creature, out _) ? 1 : 0).Should().Be(0);
+            Allocated(() => sink += AbilityImpactState.TryGetQueuedWeaponAttack(creature, out _) ? 1 : 0).Should().Be(0);
+            Allocated(() => sink += AbilityImpactState.GetActiveWeaponTraits(creature) == null ? 1 : 0).Should().Be(0);
+            Allocated(() => sink += AbilityImpactState.GetQueuedWeaponTraitAccuracy(creature)).Should().Be(0);
             Allocated(() => UsePerkFeat.BeginWeaponAttackRoll(creature)).Should().Be(0);
         }
 
-        AbilityActivationState.RemoveActiveAbilityActivation(Tracked);
-        AbilityActivationState.RemoveQueuedWeaponTraits(Tracked);
-        AbilityActivationState.RemoveQueuedWeaponAttack(Tracked);
+        AbilityImpactState.RemoveActiveAbilityActivation(Tracked);
+        AbilityImpactState.RemoveQueuedWeaponTraits(Tracked);
+        AbilityImpactState.RemoveQueuedWeaponAttack(Tracked);
         GC.KeepAlive(sink);
     }
 

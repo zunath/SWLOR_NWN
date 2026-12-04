@@ -105,7 +105,6 @@ public sealed partial class AbilityBench : IDisposable
         var combatPoints = CombatPoints();
         Aura = new TestAbilityAuraService(this, statusEffects, statusApplications, StatusCatalog(), Party(), combatPoints);
         Immunity = new AbilityImmunityService(statusEffects);
-        ActivationState = new AbilityActivationStateService();
         var meleeTechnique = MeleeTechnique();
         TargetCheck = new AbilityTargetCheckService(Geometry, meleeTechnique, Recast(), PlayerFeedback());
         Activation = new TestAbilityActivationService(this, Catalog, Mimicry(), Activity(), TargetCheck);
@@ -201,9 +200,6 @@ public sealed partial class AbilityBench : IDisposable
 
     /// <summary>The temporary immunities (part 19, <c>IAbilityImmunityService</c>): the real part over the status effect stand-in.</summary>
     public AbilityImmunityService Immunity { get; }
-
-    /// <summary>The activation and queued-attack state (part 20, <c>IAbilityActivationStateService</c>): the real part, which takes no service.</summary>
-    public AbilityActivationStateService ActivationState { get; }
 
     /// <summary>Everything the service did outside itself, in order.</summary>
     public List<string> Log { get; } = new();

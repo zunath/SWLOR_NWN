@@ -52,6 +52,11 @@ public sealed class WeaponAbilityTraceBench : IDisposable
             .Script(nameof(IStatusEffectCatalogService.CreateStatusEffect), args => Activator.CreateInstance((Type)args[0]!));
         ConfigureEngine();
         _bench.Leaf<IAbilityImpactState>().Script(nameof(IActiveAbilityImpact.GetActiveAbilityImpactSummary), _ => _scenario.NoSummary ? null : Summary());
+        // The activation state lives in the impact store: no creature of a trace is casting, as when the base read the state from its own
+        // empty service, which the trace never recorded.
+        _bench.Leaf<IAbilityImpactState>()
+            .Script(nameof(IAbilityImpactState.TryGetActiveAbilityActivation), _ => false)
+            .Silence(nameof(IAbilityImpactState.TryGetActiveAbilityActivation));
     }
 
     private const uint ObjectInvalid = 0x7F000000;

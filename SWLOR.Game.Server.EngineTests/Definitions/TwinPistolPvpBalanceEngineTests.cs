@@ -597,7 +597,7 @@ public static class TwinPistolPvpBalanceEngineTests
         {
             AssignCommand(actor, () => ClearAllActions());
             TwinPistolAbility.Cancel(actor);
-            UsePerkFeat.InterruptAbilityActivation(actor);
+            AbilityInterruption.InterruptAbilityActivation(actor);
             UsePerkFeat.ClearQueuedAbility(actor);
             CombatOffHandCycle.Cancel(actor);
             GameServices.CombatAttackWeapon.Clear(actor);

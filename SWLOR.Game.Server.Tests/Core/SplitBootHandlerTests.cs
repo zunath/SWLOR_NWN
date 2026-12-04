@@ -45,6 +45,8 @@ public class SplitBootHandlerTests
         "SWLOR.Game.Server.Service.Perk.CacheData",
         // Companions: the droid instruction rules register with the companion lookup out of Droid.CacheData.
         "SWLOR.Game.Server.Service.Droid.CacheData",
+        // UsePerkFeat split (P5-16u2): the attack resume listener registers with the activation steps out of Ability.CacheData.
+        "SWLOR.Game.Server.Service.Ability.CacheData",
     };
 
     private static IReadOnlyList<string[]> Splits()

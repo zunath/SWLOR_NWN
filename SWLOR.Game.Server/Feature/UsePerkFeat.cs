@@ -23,14 +23,6 @@ namespace SWLOR.Game.Server.Feature
 {
     public static class UsePerkFeat
     {
-        private enum ActivationStatus
-        {
-            Invalid = 0,
-            Started = 1,
-            Interrupted = 2,
-            Completed = 3
-        }
-
         // Variable names for queued abilities.
         private const string ActiveAbilityIdName = "ACTIVE_ABILITY_ID";
         private const string ActiveAbilityFeatIdName = "ACTIVE_ABILITY_FEAT_ID";
@@ -38,40 +30,6 @@ namespace SWLOR.Game.Server.Feature
         private const string ActiveAbilityWeaponIneffectiveFeedbackSuppressedName = "ACTIVE_ABILITY_WEAPON_INEFFECTIVE_FEEDBACK_SUPPRESSED";
         private const string ActiveAbilityWeaponIneffectiveFeedbackWasHiddenName = "ACTIVE_ABILITY_WEAPON_INEFFECTIVE_FEEDBACK_WAS_HIDDEN";
         private const string HeldHostileAbilityPressName = "HELD_HOSTILE_ABILITY_PRESS";
-
-        public static WeaponAbilityTraitActivation GetActiveWeaponTraits(uint actor) =>
-            AbilityActivationState.TryGetActiveAbilityActivation(actor, out var active) ? active.WeaponTraits : null;
-
-        public static int GetQueuedWeaponTraitAccuracy(uint actor) =>
-            AbilityActivationState.TryGetQueuedWeaponTraits(actor, out var traits) && traits.IsCommitted ? traits.Snapshot.AccuracyAdjustment : 0;
-
-        private static uint GetResumeAttackTarget(uint activator, uint target, AbilityDetail ability)
-        {
-            if (CompanionTargetAuthority.IsRegisteredCompanion(activator))
-                return CompanionTargetAuthority.PeekAuthorizedTarget(activator);
-
-            // Check the queue before activation clears it; a canceled attack can retain its target.
-            var attackTarget = ActionInterruption.GetQueuedAttackTarget(activator);
-            if (GetIsObjectValid(attackTarget))
-                return attackTarget;
-
-            if (!GetIsPC(activator))
-            {
-                var enmityTarget = EnmityAttack.GetHighestEnmityAttackTarget(activator);
-                if (GetIsObjectValid(enmityTarget))
-                    return enmityTarget;
-
-                if (ability.IsHostileAbility &&
-                    GetIsObjectValid(target) &&
-                    target != activator &&
-                    GetIsEnemy(target, activator))
-                {
-                    return target;
-                }
-            }
-
-            return OBJECT_INVALID;
-        }
 
         private static (uint Target, Location TargetLocation) ResolveAbilityTarget(
             uint activator,
@@ -89,242 +47,21 @@ namespace SWLOR.Game.Server.Feature
             return (attackTarget, GetLocation(attackTarget));
         }
 
-        private static void ResumeAttack(uint activator, uint target, bool clearActions = true)
-        {
-            if (!GetIsObjectValid(activator) ||
-                GetCurrentHitPoints(activator) <= 0)
-            {
-                return;
-            }
-
-            if (CompanionControl.TryProcessPendingDefensiveReaction(activator))
-                return;
-
-            if (CompanionTargetAuthority.IsRegisteredCompanion(activator) &&
-                (!GetIsObjectValid(target) ||
-                 CompanionTargetAuthority.PeekAuthorizedTarget(activator) != target))
-            {
-                CompanionControl.ResumeModePosition(activator);
-                return;
-            }
-
-            if (!GetIsPC(activator) && !GetIsPC(GetMaster(activator)))
-                target = EnmityAttack.GetHighestEnmityAttackTarget(activator);
-
-            if (!GetIsObjectValid(target) ||
-                GetCurrentHitPoints(target) <= 0 ||
-                GetArea(activator) != GetArea(target))
-                return;
-
-            // Attacking ends invisibility and stealth. An activator that is hidden once its ability
-            // resolves, such as from Ghost Protocol, keeps it instead of swinging again.
-            if (Stealth.IsInvisible(activator) || GetActionMode(activator, ActionMode.Stealth))
-                return;
-
-            if (!GetIsPC(activator))
-            {
-                EnmityAttack.IssueAttackCommand(activator, target, clearActions);
-                return;
-            }
-
-            AssignCommand(activator, () =>
-            {
-                ActionAttack(target);
-            });
-        }
-
-        /// <summary>
-        /// Interrupts the creature's cast when taking damage breaks that ability; other casts continue.
-        /// </summary>
-        public static bool InterruptActivationOnDamage(uint creature, uint damagedBy)
-        {
-            return AbilityActivationState.TryGetActiveAbilityActivation(creature, out var activation) &&
-                   activation.Ability.IsInterruptedByDamage &&
-                   InterruptAbilityActivation(creature, activation.ActivationId, CombatRecordInterruptCause.Damage, damagedBy);
-        }
-
-        /// <summary>
-        /// Interrupts the creature's current cast or channel, if one is active.
-        /// </summary>
-        public static bool InterruptAbilityActivation(uint activator)
-        {
-            return InterruptAbilityActivation(activator, null, CombatRecordInterruptCause.Other, OBJECT_INVALID);
-        }
-
-        public static string GetActiveAbilityActivationId(uint activator) =>
-            AbilityActivationState.TryGetActiveAbilityActivation(activator, out var activation) &&
-            GetLocalInt(activator, activation.ActivationId) == (int)ActivationStatus.Started
-                ? activation.ActivationId : string.Empty;
-
         public static bool SuppressesAutoAttacks(uint activator) =>
-            AbilityActivationState.TryGetActiveAbilityActivation(activator, out var activation) &&
+            AbilityImpactState.TryGetActiveAbilityActivation(activator, out var activation) &&
             activation.Ability.SuppressesAutoAttacks &&
             GetLocalInt(activator, activation.ActivationId) == (int)ActivationStatus.Started;
-
-        public static bool InterruptAbilityActivation(uint activator, string expectedActivationId) =>
-            InterruptAbilityActivation(activator, expectedActivationId, CombatRecordInterruptCause.Other);
-
-        /// <summary>Cancels only the captured activation, preserving its interruption cause.</summary>
-        public static bool InterruptAbilityActivation(
-            uint activator, string expectedActivationId, CombatRecordInterruptCause cause) =>
-            InterruptAbilityActivation(activator, expectedActivationId, cause, OBJECT_INVALID);
-
-        private static bool InterruptAbilityActivation(
-            uint activator, string expectedActivationId, CombatRecordInterruptCause cause, uint damagedBy)
-        {
-            if (!AbilityActivationState.TryGetActiveAbilityActivation(activator, out var activation) ||
-                !string.IsNullOrWhiteSpace(expectedActivationId) &&
-                activation.ActivationId != expectedActivationId ||
-                GetLocalInt(activator, activation.ActivationId) != (int)ActivationStatus.Started)
-            {
-                return false;
-            }
-
-            if (CombatRecorder.IsRecording)
-                CombatRecordAbility.RecordAbilityInterrupted(activator, activation.Ability, cause, damagedBy);
-
-            Log.WriteStructured(
-                LogGroup.Server,
-                "Ability activation interrupted: Activator={Activator} ActivationId={ActivationId} Ability={Ability} IsChanneled={IsChanneled}",
-                activator,
-                activation.ActivationId,
-                activation.Ability.Name,
-                activation.Ability.IsChanneled);
-
-            RemoveEffectByTag(activator, "ACTIVATION_VFX");
-            CancelActivationTargetingTelegraphs(activation.TelegraphIds);
-            if (GetIsPC(activator))
-                PlayerPlugin.StopGuiTimingBar(activator, string.Empty);
-
-            Messaging.SendMessageNearbyToPlayers(
-                activator,
-                receiver => $"{PlayerName.GetDisplayName(receiver, activator)}'s ability has been interrupted.");
-            SetLocalInt(activator, activation.ActivationId, (int)ActivationStatus.Interrupted);
-            Activity.ClearBusy(activator);
-            ClearAbilityActivationIdleSnapshots(activator);
-
-            if (activation.Ability.IsChanneled)
-                activation.Ability.ChannelInterruptAction?.Invoke(activator);
-
-            if (activation.IsAwaitingImpact)
-                GameServices.CombatResources.CompleteAbilityStaminaCostContext(activator, activation.Ability);
-
-            if (AbilityAnimationBinding.ActivationClip(activation.Ability, GetIsPC(activator)) != null)
-                NamedAnimation.Stop(activator, cancelQueuedAnimation: true);
-
-            AbilityActivationState.RemoveActiveAbilityActivation(activator);
-            ResumeAttack(activator, activation.ResumeAttackTarget);
-            return true;
-        }
 
         /// <summary>
         /// Interrupts a cast or channel because an interrupting attack hit its creature, and shows nearby players it worked.
         /// </summary>
         public static bool InterruptAbilityActivationFromHit(uint target)
         {
-            if (!InterruptAbilityActivation(target))
+            if (!AbilityInterruption.InterruptAbilityActivation(target))
                 return false;
 
             Messaging.FloatTextNearbyToPlayers(target, ColorToken.Combat("Interrupted!"));
             return true;
-        }
-
-        private static void ClearAbilityActivationIdleSnapshots(uint activator)
-        {
-            GameServices.CombatActivity.ClearAbilityActivationIdleBonuses(activator);
-            GameServices.CombatQueuedAbilityBonus.ClearWeaponAbilityActivationIdleBonuses(activator);
-        }
-
-        private static void ClearActiveAbilityActivation(uint activator, string activationId)
-        {
-            if (AbilityActivationState.TryGetActiveAbilityActivation(activator, out var activation) &&
-                activation.ActivationId == activationId)
-            {
-                AbilityActivationState.RemoveActiveAbilityActivation(activator);
-            }
-        }
-
-        private static bool IsDelayedImpactTargetValid(
-            uint activator,
-            uint target,
-            Location targetLocation,
-            AbilityDetail ability)
-        {
-            if (!GetIsObjectValid(activator) || GetCurrentHitPoints(activator) <= 0)
-                return false;
-
-            // MaxRange was enforced when the ability activated and its cost and recast are
-            // already spent. A target that moves away during the impact delay (a leap's
-            // animation) must not cancel the committed impact.
-            if (ability.RequiresTarget)
-            {
-                if (!GetIsObjectValid(target) ||
-                    GetCurrentHitPoints(target) <= 0 ||
-                    GetArea(activator) != GetArea(target) ||
-                    !LineOfSightObject(activator, target) ||
-                    !LineOfSightVector(GetPosition(activator), GetPosition(target)))
-                {
-                    return false;
-                }
-
-                if (ability.IsHostileAbility &&
-                    !GetIsReactionTypeHostile(target, activator))
-                {
-                    return false;
-                }
-            }
-
-            if (ability.RequiresLocationTarget &&
-                GetAreaFromLocation(targetLocation) != GetArea(activator))
-            {
-                return false;
-            }
-
-            if (ability.IsHostileAbility &&
-                CompanionTargetAuthority.IsRegisteredCompanion(activator) &&
-                !CompanionTargetAuthority.IsHostileAbilityTargetAuthorized(activator, ability, target))
-            {
-                return false;
-            }
-
-            return true;
-        }
-
-        private static void ResumeAttackAfterDelay(uint activator, uint target, float delay, bool clearActions = true)
-        {
-            // Autonomous NPCs reacquire their highest-enmity target inside ResumeAttack. Schedule
-            // the callback even when the target saved before the cast has since become invalid.
-            var isPlayerControlled = GetIsPC(activator) || GetIsPC(GetMaster(activator));
-            if (!GetIsObjectValid(target) &&
-                isPlayerControlled &&
-                !CompanionTargetAuthority.IsRegisteredCompanion(activator))
-            {
-                return;
-            }
-
-            DelayCommand(delay, () =>
-            {
-                ResumeAttack(activator, target, clearActions);
-            });
-        }
-
-        /// <summary>
-        /// Breaks stealth and invisibility effects if the ability is configured to do so.
-        /// </summary>
-        /// <param name="activator">The creature using the ability</param>
-        /// <param name="ability">The ability details</param>
-        private static void HandleStealthBreaking(uint activator, AbilityDetail ability)
-        {
-            if (!ability.BreaksStealth) return;
-
-            GameServices.CombatActivity.TrackStealthOpeningWindow(activator);
-
-            // If activator is in stealth mode, force them out of stealth mode.
-            if (GetActionMode(activator, ActionMode.Stealth))
-                SetActionMode(activator, ActionMode.Stealth, false);
-
-            // Remove invisibility effects (stealth generator)
-            RemoveEffect(activator, EffectTypeScript.Invisibility, EffectTypeScript.ImprovedInvisibility);
         }
 
         /// <summary>
@@ -423,7 +160,7 @@ namespace SWLOR.Game.Server.Feature
                     {
                         GameServices.CombatQueuedAbilityBonus.ClearQueuedWeaponAbilityActivationBonuses(activator);
                         GameServices.CombatQueuedAbilityBonus.ClearQueuedWeaponAbilityAttemptBonuses(activator);
-                        ClearAbilityActivationIdleSnapshots(activator);
+                        AbilityActivationSteps.ClearAbilityActivationIdleSnapshots(activator);
                         return true;
                     }
 
@@ -503,26 +240,6 @@ namespace SWLOR.Game.Server.Feature
                     TryUseAbility(activator, target, feat, targetLocation);
             }));
             return true;
-        }
-
-        /// <summary>
-        /// Applies effects to the activator for each requirement.
-        /// Depending on the ability type, this may be called before or after the ability has finished.
-        /// </summary>
-        /// <param name="activator">The activator of the ability.</param>
-        /// <param name="target">The selected target for the paid activation.</param>
-        /// <param name="ability">The ability details</param>
-        /// <param name="feat">The feat being activated</param>
-        private static void ApplyRequirementEffects(uint activator, uint target, AbilityDetail ability, FeatType feat)
-        {
-            using var recordedCost = CombatRecordAbility.BeginAbilityCost(activator, ability, feat);
-            foreach (var req in ability.Requirements)
-            {
-                req.AfterActivationAction(activator, ability);
-            }
-            MeleeTechnique.BeginPaidActivation(activator, target, ability);
-            if (AbilityActivationState.TryGetActiveAbilityActivation(activator, out var activation) && activation.Ability == ability)
-                PairedRangedTraits.CommitWeaponAbility(activator, ability, activation.WeaponTraits);
         }
 
         private static void PlayAbilitySound(uint activator, string soundResref)
@@ -762,7 +479,7 @@ namespace SWLOR.Game.Server.Feature
                     PlayActivationAnimation(animationLength);
                 }
 
-                return DisplayActivationTargetingTelegraphs(activator, target, targetLocation, ability, delay);
+                return AbilityActivationSteps.DisplayActivationTargetingTelegraphs(activator, target, targetLocation, ability, delay);
             }
 
             // Recursive function which checks if player has moved since starting the casting.
@@ -780,7 +497,7 @@ namespace SWLOR.Game.Server.Feature
                     currentPosition.Y != originalPosition.Y ||
                     currentPosition.Z != originalPosition.Z)
                 {
-                    InterruptAbilityActivation(activator, activationId, CombatRecordInterruptCause.Moved, OBJECT_INVALID);
+                    AbilityInterruption.InterruptAbilityActivation(activator, activationId, CombatRecordInterruptCause.Moved, OBJECT_INVALID);
                     return;
                 }
 
@@ -801,12 +518,12 @@ namespace SWLOR.Game.Server.Feature
             {
                 void CancelActivation(bool resumeAttack)
                 {
-                    ClearActiveAbilityActivation(activator, activationId);
+                    AbilityActivationSteps.ClearActiveAbilityActivation(activator, activationId);
                     DeleteLocalInt(activator, activationId);
-                    CancelActivationTargetingTelegraphs(activationTelegraphIds);
+                    AbilityActivationSteps.CancelActivationTargetingTelegraphs(activationTelegraphIds);
 
                     if (resumeAttack)
-                        ResumeAttack(activator, resumeAttackTarget);
+                        AbilityActivationSteps.ResumeAttack(activator, resumeAttackTarget);
                 }
 
                 // Interrupted activations were already fully released (busy cleared, channel effects
@@ -814,7 +531,7 @@ namespace SWLOR.Game.Server.Feature
                 // may have started a new activation since - don't clear that one's busy state.
                 if (GetLocalInt(activator, activationId) == (int)ActivationStatus.Interrupted)
                 {
-                    ClearActiveAbilityActivation(activator, activationId);
+                    AbilityActivationSteps.ClearActiveAbilityActivation(activator, activationId);
                     DeleteLocalInt(activator, activationId);
                     return;
                 }
@@ -829,7 +546,7 @@ namespace SWLOR.Game.Server.Feature
                         CombatRecordAbility.RecordAbilityInterrupted(activator, ability, CombatRecordInterruptCause.Died);
                     if (AbilityAnimationBinding.ActivationClip(ability, GetIsPC(activator)) != null)
                         NamedAnimation.Stop(activator);
-                    ClearAbilityActivationIdleSnapshots(activator);
+                    AbilityActivationSteps.ClearAbilityActivationIdleSnapshots(activator);
                     CancelActivation(false);
                     return;
                 }
@@ -838,7 +555,7 @@ namespace SWLOR.Game.Server.Feature
                 // started; completing the channel only releases the activator.
                 if (ability.IsChanneled)
                 {
-                    ClearAbilityActivationIdleSnapshots(activator);
+                    AbilityActivationSteps.ClearAbilityActivationIdleSnapshots(activator);
                     CancelActivation(true);
                     return;
                 }
@@ -849,7 +566,7 @@ namespace SWLOR.Game.Server.Feature
                 {
                     if (CombatRecorder.IsRecording)
                         CombatRecordAbility.RecordAbilityInterrupted(activator, ability, CombatRecordInterruptCause.Other);
-                    ClearAbilityActivationIdleSnapshots(activator);
+                    AbilityActivationSteps.ClearAbilityActivationIdleSnapshots(activator);
                     CancelActivation(true);
                     return;
                 }
@@ -863,13 +580,13 @@ namespace SWLOR.Game.Server.Feature
                 {
                     if (CombatRecorder.IsRecording)
                         CombatRecordAbility.RecordAbilityDenied(activator, target, ability, feat, AbilityActivation.GetLastActivationDenialReason(), true);
-                    ClearAbilityActivationIdleSnapshots(activator);
+                    AbilityActivationSteps.ClearAbilityActivationIdleSnapshots(activator);
                     CancelActivation(true);
                     return;
                 }
 
-                ApplyRequirementEffects(activator, target, ability, feat);
-                HandleStealthBreaking(activator, ability);
+                AbilityActivationSteps.ApplyRequirementEffects(activator, target, ability, feat);
+                AbilityActivationSteps.HandleStealthBreaking(activator, ability);
 
                 /// <summary>
                 /// Executes the validated impact and resumes combat, reusing activation
@@ -888,9 +605,9 @@ namespace SWLOR.Game.Server.Feature
                     // after the authored clip, so it cannot erase the animation at impact.
                     if (AbilityAnimationBinding.ActivationClip(ability, activator) != null && !GetIsPC(activator))
                         AssignCommand(activator, () => ActionDoCommand(() =>
-                            ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f)));
+                            AbilityActivationSteps.ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f)));
                     else
-                        ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f);
+                        AbilityActivationSteps.ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f);
 
                     // If this is an attack make the NPC react.
                     if (GetIsObjectValid(target) && target != activator)
@@ -901,14 +618,14 @@ namespace SWLOR.Game.Server.Feature
 
                 if (ability.ImpactDelay > 0f)
                 {
-                    if (!AbilityActivationState.TryGetActiveAbilityActivation(activator, out var delayedActivation) ||
+                    if (!AbilityImpactState.TryGetActiveAbilityActivation(activator, out var delayedActivation) ||
                         delayedActivation.ActivationId != activationId)
                     {
-                        ClearAbilityActivationIdleSnapshots(activator);
+                        AbilityActivationSteps.ClearAbilityActivationIdleSnapshots(activator);
                         DeleteLocalInt(activator, activationId);
-                        CancelActivationTargetingTelegraphs(activationTelegraphIds);
+                        AbilityActivationSteps.CancelActivationTargetingTelegraphs(activationTelegraphIds);
                         GameServices.CombatResources.CompleteAbilityStaminaCostContext(activator, ability);
-                        ResumeAttack(activator, resumeAttackTarget);
+                        AbilityActivationSteps.ResumeAttack(activator, resumeAttackTarget);
                         return;
                     }
 
@@ -917,7 +634,7 @@ namespace SWLOR.Game.Server.Feature
                     Activity.SetBusy(activator, ActivityStatusType.AbilityActivation);
                     DelayCommand(ability.ImpactDelay, () =>
                     {
-                        if (!AbilityActivationState.TryGetActiveAbilityActivation(activator, out var pendingActivation) ||
+                        if (!AbilityImpactState.TryGetActiveAbilityActivation(activator, out var pendingActivation) ||
                             pendingActivation.ActivationId != activationId ||
                             GetLocalInt(activator, activationId) != (int)ActivationStatus.Started)
                         {
@@ -927,16 +644,16 @@ namespace SWLOR.Game.Server.Feature
 
                         try
                         {
-                            if (!IsDelayedImpactTargetValid(activator, target, targetLocation, ability))
+                            if (!AbilityActivationSteps.IsDelayedImpactTargetValid(activator, target, targetLocation, ability))
                             {
                                 if (CombatRecorder.IsRecording)
                                     CombatRecordAbility.RecordAbilityInterrupted(activator, ability, GetCurrentHitPoints(activator) <= 0
                                         ? CombatRecordInterruptCause.Died
                                         : CombatRecordInterruptCause.Other);
-                                ClearAbilityActivationIdleSnapshots(activator);
+                                AbilityActivationSteps.ClearAbilityActivationIdleSnapshots(activator);
                                 CancelActivation(false);
                                 GameServices.CombatResources.CompleteAbilityStaminaCostContext(activator, ability);
-                                ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f);
+                                AbilityActivationSteps.ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f);
                                 return;
                             }
 
@@ -965,12 +682,12 @@ namespace SWLOR.Game.Server.Feature
                 ability,
                 ability.RecastDelay?.Invoke(activator) ?? 0f);
             var position = GetPosition(activator);
-            var resumeAttackTarget = GetResumeAttackTarget(activator, target, ability);
+            var resumeAttackTarget = AbilityActivationSteps.GetResumeAttackTarget(activator, target, ability);
             var activationTelegraphIds = ProcessAnimationAndVisualEffects(activationDelay);
             var activationAreaTelegraphs = Telegraph.CaptureGeometry(activationTelegraphIds);
             weaponTraits = PairedRangedTraits.CaptureWeaponAbility(activator, ability);
             SetLocalInt(activator, activationId, (int)ActivationStatus.Started);
-            AbilityActivationState.SetActiveAbilityActivation(activator, new AbilityActiveActivation
+            AbilityImpactState.SetActiveAbilityActivation(activator, new AbilityActiveActivation
             {
                 ActivationId = activationId,
                 Ability = ability,
@@ -990,11 +707,11 @@ namespace SWLOR.Game.Server.Feature
                 // Turning a toggled stance off ends the activation but is still a use.
                 if (CombatRecorder.IsRecording && CombatRecordAbility.TakeToggleDeactivation(activator))
                     CombatRecordAbility.RecordAbilityCast(activator, target, targetLocation, ability, feat, 0f, isToggleOff: true);
-                ClearAbilityActivationIdleSnapshots(activator);
-                ClearActiveAbilityActivation(activator, activationId);
+                AbilityActivationSteps.ClearAbilityActivationIdleSnapshots(activator);
+                AbilityActivationSteps.ClearActiveAbilityActivation(activator, activationId);
                 DeleteLocalInt(activator, activationId);
-                CancelActivationTargetingTelegraphs(activationTelegraphIds);
-                ResumeAttack(activator, resumeAttackTarget);
+                AbilityActivationSteps.CancelActivationTargetingTelegraphs(activationTelegraphIds);
+                AbilityActivationSteps.ResumeAttack(activator, resumeAttackTarget);
                 return;
             }
 
@@ -1016,8 +733,8 @@ namespace SWLOR.Game.Server.Feature
             // channel interrupt action but does not refund the recast delay.
             if (ability.IsChanneled)
             {
-                ApplyRequirementEffects(activator, target, ability, feat);
-                HandleStealthBreaking(activator, ability);
+                AbilityActivationSteps.ApplyRequirementEffects(activator, target, ability, feat);
+                AbilityActivationSteps.HandleStealthBreaking(activator, ability);
                 ExecuteAbilityImpact(
                     activator,
                     target,
@@ -1031,7 +748,7 @@ namespace SWLOR.Game.Server.Feature
             // A synchronous interruption already released the activation; only its marker remains.
             if (GetLocalInt(activator, activationId) != (int)ActivationStatus.Started)
             {
-                ClearActiveAbilityActivation(activator, activationId);
+                AbilityActivationSteps.ClearActiveAbilityActivation(activator, activationId);
                 DeleteLocalInt(activator, activationId);
                 return;
             }
@@ -1063,10 +780,10 @@ namespace SWLOR.Game.Server.Feature
             if (CombatRecorder.IsRecording)
                 CombatRecordAbility.RecordAbilityQueued(activator, target, ability, feat);
 
-            AbilityActivationState.RemoveQueuedWeaponAttack(activator);
-            AbilityActivationState.RemoveQueuedWeaponTraits(activator);
+            AbilityImpactState.RemoveQueuedWeaponAttack(activator);
+            AbilityImpactState.RemoveQueuedWeaponTraits(activator);
             var abilityId = Guid.NewGuid().ToString();
-            var resumeAttackTarget = GetResumeAttackTarget(activator, target, ability);
+            var resumeAttackTarget = AbilityActivationSteps.GetResumeAttackTarget(activator, target, ability);
 
             RestoreQueuedAbilityFeedback(activator);
 
@@ -1079,9 +796,9 @@ namespace SWLOR.Game.Server.Feature
             QueuedAttackAnimation.Begin(activator, AbilityAnimationBinding.QueuedClip(ability, activator));
 
             var weaponTraits = PairedRangedTraits.CaptureWeaponAbility(activator, ability);
-            if (weaponTraits != null) AbilityActivationState.SetQueuedWeaponTraits(activator, weaponTraits);
+            if (weaponTraits != null) AbilityImpactState.SetQueuedWeaponTraits(activator, weaponTraits);
 
-            ApplyRequirementEffects(activator, target, ability, feat);
+            AbilityActivationSteps.ApplyRequirementEffects(activator, target, ability, feat);
             PairedRangedTraits.CommitWeaponAbility(activator, ability, weaponTraits);
 
             var abilityRecastDelay = GameServices.CombatAbilityBonus.ApplyAbilityRecastDelayModifiers(
@@ -1097,7 +814,7 @@ namespace SWLOR.Game.Server.Feature
             });
 
             // Weapon abilities are queued for the next hit, so AI users need to resume attacking.
-            ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f);
+            AbilityActivationSteps.ResumeAttackAfterDelay(activator, resumeAttackTarget, 0.1f);
         }
 
         public static void DequeueWeaponAbility(uint target, bool sendMessage = true, string expectedAbilityId = null)
@@ -1153,7 +870,7 @@ namespace SWLOR.Game.Server.Feature
         {
             if (!TryGetQueuedWeaponAbility(activator, out ability) ||
                 !CombatRules.CanWeaponSkillTriggerAbility(weaponSkillType, ability.SkillType) ||
-                (attackIndex.HasValue && AbilityActivationState.TryGetQueuedWeaponAttack(activator, out var reservation) &&
+                (attackIndex.HasValue && AbilityImpactState.TryGetQueuedWeaponAttack(activator, out var reservation) &&
                  (!reservation.IsCurrentAttack || reservation.AttackIndex != attackIndex.Value)))
             {
                 ability = null;
@@ -1171,7 +888,7 @@ namespace SWLOR.Game.Server.Feature
             // the companion supplies the first landed roll. Freeze it before flight.
             var paired = TwinPistolEquipment.IsActivePair(activator);
             var damageWeapon = paired ? GetItemInSlot(InventorySlot.RightHand, activator) : weapon;
-            AbilityActivationState.TryAddQueuedWeaponAttack(activator, new AbilityQueuedWeaponAttack
+            AbilityImpactState.TryAddQueuedWeaponAttack(activator, new AbilityQueuedWeaponAttack
             {
                 AttackIndex = attackIndex,
                 Weapon = weapon,
@@ -1204,7 +921,7 @@ namespace SWLOR.Game.Server.Feature
             // NWN can request damage twice for one roll (including a zero-damage ability
             // replacement). Keep that roll reserved until the next attack actually starts.
             // This also prevents reusing the reservation when a new round resets its index.
-            if (AbilityActivationState.TryGetQueuedWeaponAttack(activator, out var reservation))
+            if (AbilityImpactState.TryGetQueuedWeaponAttack(activator, out var reservation))
                 reservation.IsCurrentAttack = false;
         }
 
@@ -1267,193 +984,6 @@ namespace SWLOR.Game.Server.Feature
                        effectivePerkLevel);
         }
 
-        private static List<string> DisplayActivationTargetingTelegraphs(
-            uint activator,
-            uint target,
-            Location targetLocation,
-            AbilityDetail ability,
-            float activationDelay)
-        {
-            var telegraphIds = new List<string>();
-
-            if (activationDelay <= 0f)
-                return telegraphIds;
-
-            AddActivationTargetingTelegraph(
-                telegraphIds,
-                activator,
-                target,
-                targetLocation,
-                ability,
-                ability.Targeting,
-                activationDelay);
-
-            foreach (var targeting in ability.AdditionalActivationTargeting)
-            {
-                AddActivationTargetingTelegraph(
-                    telegraphIds,
-                    activator,
-                    target,
-                    targetLocation,
-                    ability,
-                    targeting,
-                    activationDelay);
-            }
-
-            return telegraphIds;
-        }
-
-        private static void AddActivationTargetingTelegraph(
-            List<string> telegraphIds,
-            uint activator,
-            uint target,
-            Location targetLocation,
-            AbilityDetail ability,
-            AbilityTargetingDetail targeting,
-            float activationDelay)
-        {
-            if (targeting == null)
-                return;
-
-            var sizeX = targeting.ResolveSizeX(activator, true);
-            var sizeY = targeting.ResolveSizeY();
-
-            if (sizeX <= 0f || sizeY < 0f)
-                return;
-
-            var position = ResolveActivationTargetingPosition(activator, target, targetLocation, targeting);
-            var rotation = ResolveActivationTargetingRotation(activator, target, targetLocation);
-            var isHostile = ability.IsHostileAbility || targeting.Flags.HasFlag(AbilityTargetingFlags.HarmsEnemies);
-            var telegraphId = string.Empty;
-
-            switch (targeting.Shape)
-            {
-                case AbilityTargetingShapeType.Sphere:
-                case AbilityTargetingShapeType.HSphere:
-                    telegraphId = Telegraph.CreateSphereTelegraph(
-                        activator,
-                        position,
-                        sizeX,
-                        activationDelay,
-                        isHostile,
-                        null);
-                    break;
-                case AbilityTargetingShapeType.Rect:
-                {
-                    var originOnSelf = targeting.Flags.HasFlag(AbilityTargetingFlags.OriginOnSelf);
-                    var backOffsetOrigin = originOnSelf &&
-                                           targeting.Flags.HasFlag(AbilityTargetingFlags.BackOffsetOrigin);
-                    var origin = CombatImpactShapeGeometry.ResolveOrigin(
-                        position,
-                        rotation,
-                        CombatImpactAreaShape.Line,
-                        backOffsetOrigin);
-                    var length = CombatImpactShapeGeometry.ResolveLength(
-                        CombatImpactAreaShape.Line,
-                        sizeX,
-                        backOffsetOrigin);
-                    telegraphId = Telegraph.CreateLineTelegraph(
-                        activator,
-                        origin,
-                        rotation,
-                        length,
-                        sizeY,
-                        activationDelay,
-                        isHostile,
-                        null);
-                    break;
-                }
-                case AbilityTargetingShapeType.Cone:
-                {
-                    var originOnSelf = targeting.Flags.HasFlag(AbilityTargetingFlags.OriginOnSelf);
-                    var backOffsetOrigin = originOnSelf &&
-                                           targeting.Flags.HasFlag(AbilityTargetingFlags.BackOffsetOrigin);
-                    var origin = CombatImpactShapeGeometry.ResolveOrigin(
-                        position,
-                        rotation,
-                        CombatImpactAreaShape.Cone,
-                        backOffsetOrigin);
-                    var length = CombatImpactShapeGeometry.ResolveLength(
-                        CombatImpactAreaShape.Cone,
-                        sizeX,
-                        backOffsetOrigin);
-                    telegraphId = Telegraph.CreateConeTelegraph(
-                        activator,
-                        origin,
-                        rotation,
-                        length,
-                        sizeY,
-                        activationDelay,
-                        isHostile,
-                        null);
-                    break;
-                }
-                case AbilityTargetingShapeType.None:
-                default:
-                    return;
-            }
-
-            if (!string.IsNullOrWhiteSpace(telegraphId))
-                telegraphIds.Add(telegraphId);
-        }
-
-        private static void CancelActivationTargetingTelegraphs(List<string> telegraphIds)
-        {
-            foreach (var telegraphId in telegraphIds)
-            {
-                if (string.IsNullOrWhiteSpace(telegraphId))
-                    continue;
-
-                Telegraph.CancelTelegraph(telegraphId);
-            }
-        }
-
-        private static Vector3 ResolveActivationTargetingPosition(
-            uint activator,
-            uint target,
-            Location targetLocation,
-            AbilityTargetingDetail targeting)
-        {
-            if (targeting.Flags.HasFlag(AbilityTargetingFlags.OriginOnSelf))
-                return GetPosition(activator);
-
-            if (GetIsObjectValid(target))
-                return GetPosition(target);
-
-            return GetIsObjectValid(GetAreaFromLocation(targetLocation))
-                ? GetPositionFromLocation(targetLocation)
-                : GetPosition(activator);
-        }
-
-        private static Vector3 ResolveActivationTargetingDestination(
-            uint activator,
-            uint target,
-            Location targetLocation)
-        {
-            if (GetIsObjectValid(target))
-                return GetPosition(target);
-
-            return GetIsObjectValid(GetAreaFromLocation(targetLocation))
-                ? GetPositionFromLocation(targetLocation)
-                : GetPosition(activator);
-        }
-
-        private static float ResolveActivationTargetingRotation(
-            uint activator,
-            uint target,
-            Location targetLocation)
-        {
-            var origin = GetPosition(activator);
-            var destination = ResolveActivationTargetingDestination(activator, target, targetLocation);
-            var deltaX = destination.X - origin.X;
-            var deltaY = destination.Y - origin.Y;
-
-            if (Math.Abs(deltaX) <= 0.01f && Math.Abs(deltaY) <= 0.01f)
-                return GetFacing(activator) * ((float)Math.PI / 180f);
-
-            return (float)Math.Atan2(deltaY, deltaX);
-        }
-
         /// <summary>
         /// When a player's weapon hits a target, if an ability is queued, that ability will be executed.
         /// </summary>
@@ -1471,17 +1001,17 @@ namespace SWLOR.Game.Server.Feature
         public static Action CaptureQueuedWeaponAbilityHit(uint activator, uint target, uint item, Action beforeImpact = null)
         {
             if (!GetIsObjectValid(activator) ||
-                !AbilityActivationState.TryGetQueuedWeaponAttack(activator, out var reservation)) return null;
+                !AbilityImpactState.TryGetQueuedWeaponAttack(activator, out var reservation)) return null;
             var abilityId = GetLocalString(activator, ActiveAbilityIdName);
             if (string.IsNullOrWhiteSpace(abilityId)) return null;
             var launchArea = GetArea(activator);
             return () =>
             {
-                if (!AbilityActivationState.TryGetQueuedWeaponAttack(activator, out var currentReservation) ||
+                if (!AbilityImpactState.TryGetQueuedWeaponAttack(activator, out var currentReservation) ||
                     !ReferenceEquals(currentReservation, reservation)) return;
                 if (!GetIsObjectValid(activator))
                 {
-                    AbilityActivationState.RemoveQueuedWeaponAttack(activator);
+                    AbilityImpactState.RemoveQueuedWeaponAttack(activator);
                     return;
                 }
                 if (GetLocalString(activator, ActiveAbilityIdName) != abilityId) return;
@@ -1490,7 +1020,7 @@ namespace SWLOR.Game.Server.Feature
                 {
                     // The readied ability remains available after a discarded projectile,
                     // but its old launcher must not reserve every later attack.
-                    AbilityActivationState.RemoveQueuedWeaponAttack(activator);
+                    AbilityImpactState.RemoveQueuedWeaponAttack(activator);
                     return;
                 }
                 ResolveQueuedWeaponAbilityHitCore(activator, target, item, abilityId, reservation, beforeImpact);
@@ -1506,9 +1036,9 @@ namespace SWLOR.Game.Server.Feature
             var targetLocation = GetLocation(target);
 
             if (expectedReservation != null &&
-                (!AbilityActivationState.TryGetQueuedWeaponAttack(activator, out var currentReservation) ||
+                (!AbilityImpactState.TryGetQueuedWeaponAttack(activator, out var currentReservation) ||
                  !ReferenceEquals(currentReservation, expectedReservation))) return;
-            if (AbilityActivationState.TryGetQueuedWeaponAttack(activator, out var reservation))
+            if (AbilityImpactState.TryGetQueuedWeaponAttack(activator, out var reservation))
             {
                 if (reservation.Weapon != item &&
                     (reservation.Projectile == OBJECT_INVALID || reservation.Projectile != item))
@@ -1532,12 +1062,12 @@ namespace SWLOR.Game.Server.Feature
                 return;
 
             beforeImpact?.Invoke();
-            HandleStealthBreaking(activator, abilityDetail);
+            AbilityActivationSteps.HandleStealthBreaking(activator, abilityDetail);
             var impactEnded = false;
             using var recorderAttribution = CombatRecorder.BeginAbilityAttribution(activator, abilityDetail, activeWeaponAbility);
             try
             {
-                AbilityActivationState.TryGetQueuedWeaponTraits(activator, out var weaponTraits);
+                AbilityImpactState.TryGetQueuedWeaponTraits(activator, out var weaponTraits);
                 // Ranged item_on_hit arrives through ammunition. The reserved attack
                 // weapon, rather than that projectile, owns this activation's budget.
                 if (weaponTraits != null && reservation != null)
@@ -1567,8 +1097,8 @@ namespace SWLOR.Game.Server.Feature
                 }
 
                 GameServices.CombatResources.CompleteAbilityStaminaCostContext(activator, abilityDetail);
-                AbilityActivationState.RemoveQueuedWeaponAttack(activator);
-                AbilityActivationState.RemoveQueuedWeaponTraits(activator);
+                AbilityImpactState.RemoveQueuedWeaponAttack(activator);
+                AbilityImpactState.RemoveQueuedWeaponTraits(activator);
                 QueuedAttackAnimation.Stop(activator);
                 DeleteLocalString(activator, ActiveAbilityIdName);
                 DeleteLocalInt(activator, ActiveAbilityFeatIdName);
@@ -1589,8 +1119,8 @@ namespace SWLOR.Game.Server.Feature
         public static void ForgetDestroyedQueuedWeaponAbility()
         {
             var creature = OBJECT_SELF;
-            AbilityActivationState.RemoveQueuedWeaponTraits(creature);
-            AbilityActivationState.RemoveQueuedWeaponAttack(creature);
+            AbilityImpactState.RemoveQueuedWeaponTraits(creature);
+            AbilityImpactState.RemoveQueuedWeaponAttack(creature);
         }
 
         [PlayerSession(PlayerReload.Restore,
@@ -1636,8 +1166,8 @@ namespace SWLOR.Game.Server.Feature
         /// <param name="player">The player to clear</param>
         public static void ClearQueuedAbility(uint player)
         {
-            AbilityActivationState.RemoveQueuedWeaponAttack(player);
-            AbilityActivationState.RemoveQueuedWeaponTraits(player);
+            AbilityImpactState.RemoveQueuedWeaponAttack(player);
+            AbilityImpactState.RemoveQueuedWeaponTraits(player);
             QueuedAttackAnimation.Stop(player);
             GameServices.CombatQueuedAbilityBonus.ClearQueuedWeaponAbilityActivationBonuses(player);
             GameServices.CombatQueuedAbilityBonus.ClearQueuedWeaponAbilityAttemptBonuses(player);

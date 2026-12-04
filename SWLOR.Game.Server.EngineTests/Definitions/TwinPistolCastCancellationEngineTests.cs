@@ -134,7 +134,7 @@ public static class TwinPistolCastCancellationEngineTests
                     : GetIsDead(actor)), 1f,
                 "the native death/dying event to release the cast before its two-second deadline");
             ctx.Assert(!TwinPistolAbility.HasActiveActivation(actor), "The native event releases the captured Twin activation");
-            ctx.AssertEqual(string.Empty, UsePerkFeat.GetActiveAbilityActivationId(actor),
+            ctx.AssertEqual(string.Empty, AbilityImpactState.GetActiveAbilityActivationId(actor),
                 "The native event removes the exact shared activation");
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
@@ -244,7 +244,7 @@ public static class TwinPistolCastCancellationEngineTests
             {
                 SwapToRifle(ctx, actor, main, companion, replacement);
                 ctx.Assert(!TwinPistolAbility.HasActiveActivation(actor) && !Activity.IsBusy(actor), "The actual equipment event interrupts its captured cast");
-                ctx.AssertEqual(string.Empty, UsePerkFeat.GetActiveAbilityActivationId(actor), "The canceled shared activation is removed");
+                ctx.AssertEqual(string.Empty, AbilityImpactState.GetActiveAbilityActivationId(actor), "The canceled shared activation is removed");
                 ctx.AssertEqual(3, StatusEffect.GetStatusEffect<CadenceStatusEffect>(actor)?.Charges ?? 0, "Swapping preserves the unspent captured Cadence");
                 ctx.AssertEqual(5, PairedRangedTraits.GetOrdinaryDamagePercentAdjustment(actor, target), "Swapping preserves the repeated-target counter");
                 ctx.Assert(StatusEffect.GetStatusEffect<AkimboStanceStatusEffect>(actor) != null, "Swapping preserves the cross-trained stance");
@@ -277,21 +277,21 @@ public static class TwinPistolCastCancellationEngineTests
             {
                 ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
                     $"The first cast starts: {AbilityActivation.GetLastActivationDenialReason()}");
-                var oldId = UsePerkFeat.GetActiveAbilityActivationId(actor);
+                var oldId = AbilityImpactState.GetActiveAbilityActivationId(actor);
                 ctx.Assert(!string.IsNullOrWhiteSpace(oldId), "The Twin capture has a real shared identity");
-                ctx.Assert(UsePerkFeat.InterruptAbilityActivation(actor), "A generic interruption cancels the first shared cast");
+                ctx.Assert(AbilityInterruption.InterruptAbilityActivation(actor), "A generic interruption cancels the first shared cast");
                 ctx.Assert(!TwinPistolAbility.HasActiveActivation(actor), "A stale capture is not an active cast");
                 ctx.Assert(UsePerkFeat.TryUseAbility(actor, actor, FeatType.WatchfulPresence1, GetLocation(actor)),
                     $"The unrelated two-second cast starts: {AbilityActivation.GetLastActivationDenialReason()}");
-                var newId = UsePerkFeat.GetActiveAbilityActivationId(actor);
+                var newId = AbilityImpactState.GetActiveAbilityActivationId(actor);
                 ctx.Assert(!string.IsNullOrWhiteSpace(newId) && newId != oldId, "The later cast owns a distinct identity");
-                ctx.Assert(!UsePerkFeat.InterruptAbilityActivation(actor, oldId, CombatRecordInterruptCause.Died),
+                ctx.Assert(!AbilityInterruption.InterruptAbilityActivation(actor, oldId, CombatRecordInterruptCause.Died),
                     "A stale death cancellation cannot interrupt the newer shared activation");
                 TwinPistolAbility.Cancel(actor, CombatRecordInterruptCause.Died);
-                ctx.AssertEqual(newId, UsePerkFeat.GetActiveAbilityActivationId(actor),
+                ctx.AssertEqual(newId, AbilityImpactState.GetActiveAbilityActivationId(actor),
                     "Death cleanup of the stale Twin capture preserves the unrelated activation");
                 SwapToRifle(ctx, actor, main, companion, replacement);
-                ctx.AssertEqual(newId, UsePerkFeat.GetActiveAbilityActivationId(actor), "Stale equipment cleanup does not interrupt the later cast");
+                ctx.AssertEqual(newId, AbilityImpactState.GetActiveAbilityActivationId(actor), "Stale equipment cleanup does not interrupt the later cast");
                 ctx.Assert(Activity.IsBusy(actor), "The unrelated cast remains busy");
             });
             await ctx.WaitUntilAsync(() => !Activity.IsBusy(actor) &&
@@ -379,7 +379,7 @@ public static class TwinPistolCastCancellationEngineTests
         if (!GetIsObjectValid(actor)) return;
         AssignCommand(actor, () => ClearAllActions());
         TwinPistolAbility.Cancel(actor);
-        UsePerkFeat.InterruptAbilityActivation(actor);
+        AbilityInterruption.InterruptAbilityActivation(actor);
         UsePerkFeat.ClearQueuedAbility(actor);
         CombatOffHandCycle.Cancel(actor);
         PairedRangedTraits.ClearActor(actor);

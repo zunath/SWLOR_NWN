@@ -205,6 +205,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "ISavedEquipmentStatEffects", "ISavedCharacterCacheWarmup" })
             // The Leadership weapon hit port Combat owns, which the ability aura service answers (the aura service is the service).
             .Concat(new[] { "ILeadershipWeaponHitRecording" })
+            // The activation interruption port Combat owns, which the ability interruption service answers (the interruption service is the service).
+            .Concat(new[] { "IAbilityActivationInterruption" })
             .ToArray();
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);

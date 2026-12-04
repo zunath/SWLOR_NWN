@@ -124,7 +124,7 @@ public class AbilityDamageQueueTests
         delayedBranch.IndexOf("ResolveImpact();", StringComparison.Ordinal)
             .Should().BeLessThan(delayedBranch.IndexOf("ClearBusy(activator);", StringComparison.Ordinal));
 
-        File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", "Domain", "Abilities", "AbilityActiveActivation.cs"))
+        File.ReadAllText(Path.Combine(FindRepositoryRoot().FullName, "SWLOR.Game.Server", "Domain", "Combat", "AbilityActiveActivation.cs"))
             .Should().Contain("public bool IsAwaitingImpact { get; set; }");
         // A needle that spans lines is compared with its whitespace flattened: a move changes the indentation.
         UsePerkFeatSource.Flatten(UsePerkFeatSource.Read()).Should().Contain(UsePerkFeatSource.Flatten(

@@ -41,7 +41,7 @@ public class CombatAttackRollServiceTests
             typeof(ICombatAbilityHitService), typeof(ICombatDamageReflectionService), typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatAttackAccuracyService), typeof(CombatAttackAccuracyService), [
             typeof(ICombatQueriesService), typeof(ICombatRatingService), typeof(IStatService), typeof(IMeleeTechniqueService),
-            typeof(ICombatDamageModifiersService), typeof(IItemService), typeof(ICombatAttackWeaponService)]),
+            typeof(ICombatDamageModifiersService), typeof(IItemService), typeof(ICombatAttackWeaponService), typeof(IAbilityImpactState)]),
         (typeof(ICombatAttackDefenseService), typeof(CombatAttackDefenseService), [
             typeof(ICombatRatingService), typeof(ICombatRateModifiersService), typeof(ICombatDamageTakenService),
             typeof(ICombatDeflectionReactionService), typeof(ICombatAttackFeedbackService), typeof(ICombatSuppressionService),

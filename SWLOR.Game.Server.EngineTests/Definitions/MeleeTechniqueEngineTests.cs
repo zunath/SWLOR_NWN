@@ -977,7 +977,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 var stamina = await StartPerfectFormNearFinishExpiry(ctx, caster, target);
                 await ctx.DelaySecondsAsync(1.5f);
-                ctx.Assert(!string.IsNullOrEmpty(UsePerkFeat.GetActiveAbilityActivationId(caster)), "the two-second cast is still in progress");
+                ctx.Assert(!string.IsNullOrEmpty(AbilityImpactState.GetActiveAbilityActivationId(caster)), "the two-second cast is still in progress");
                 ctx.AssertEqual(MeleeTechniqueStage.None, MeleeTechnique.GetSetupStage(caster, target), "the live four-second Finish has run out under the cast");
                 await ctx.WaitUntilAsync(() => AbilityImpactState.GetLastCompletedAbilityImpactSummary(caster)?.Ability == perfect,
                     4f, "Perfect Form to complete its actual activation");
@@ -1007,7 +1007,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 var stamina = await StartPerfectFormNearFinishExpiry(ctx, caster, target);
                 await ctx.DelaySecondsAsync(0.3f);
-                ctx.Assert(UsePerkFeat.InterruptAbilityActivation(caster), "the cast in progress is interrupted");
+                ctx.Assert(AbilityInterruption.InterruptAbilityActivation(caster), "the cast in progress is interrupted");
                 await ctx.DelaySecondsAsync(1.2f);
                 ctx.AssertEqual(MeleeTechniqueStage.None, MeleeTechnique.GetSetupStage(caster, target), "Finish expires on its own schedule after the interruption");
                 ctx.AssertEqual(stamina, Stat.GetCurrentStamina(caster), "the interrupted cast spends no STM");

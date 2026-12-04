@@ -35,6 +35,13 @@
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                activator,\n                receiver => BuildAbilityNoTargetCombatLogMessage(\n                    receiver,\n                    activator,\n                    ability.Name),\n                60f)"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Abilities/AbilityInterruptionService.cs",
+    "Line": 104,
+    "Member": "InterruptAbilityActivation",
+    "Delivery": "Retained",
+    "Call": "_messaging.SendMessageNearbyToPlayers(\n                activator,\n                receiver => $\"{_playerName.GetDisplayName(receiver, activator)}'s ability has been interrupted.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Abilities/MimicryLoadoutService.cs",
     "Line": 191,
     "Member": "EquipTechnique",
@@ -484,7 +491,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs",
-    "Line": 311,
+    "Line": 315,
     "Member": "ApplyLowHPGuardEffect",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(\"Guardian Reflexes\"), guardRecipient, false)"
@@ -1149,7 +1156,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Foundation/MigrationService.cs",
-    "Line": 302,
+    "Line": 305,
     "Member": "DeliverUpgradeNotices",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, notice)"
@@ -6595,49 +6602,42 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 199,
-    "Member": "InterruptAbilityActivation",
-    "Delivery": "Retained",
-    "Call": "Messaging.SendMessageNearbyToPlayers(\n                activator,\n                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)}'s ability has been interrupted.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 360,
+    "Line": 97,
     "Member": "UseFeat",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 431,
+    "Line": 168,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                            activator,\n                            receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} queues {ability.Name} for the next attack.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 450,
+    "Line": 187,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {PlayerName.GetDisplayName(receiver, target)}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 457,
+    "Line": 194,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 1131,
+    "Line": 848,
     "Member": "DequeueWeaponAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                    target,\n                    receiver => $\"{PlayerName.GetDisplayName(receiver, target)} no longer has weapon ability {abilityDetail.Name} readied.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 1135,
+    "Line": 852,
     "Member": "DequeueWeaponAbility",
     "Delivery": "Testing only",
     "Call": "PlayerFeedback.SendDiagnosticToPlayer(target, $\"Your weapon ability {abilityDetail.Name} is no longer queued.\")"

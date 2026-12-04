@@ -49,6 +49,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatDamageModifiersService _damageModifiers;
         private readonly IItemService _item;
         private readonly ICombatAttackWeaponService _attackWeapon;
+        private readonly IAbilityImpactState _impactState;
 
         public CombatAttackAccuracyService(
             ICombatQueriesService queries,
@@ -57,7 +58,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IMeleeTechniqueService meleeTechnique,
             ICombatDamageModifiersService damageModifiers,
             IItemService item,
-            ICombatAttackWeaponService attackWeapon)
+            ICombatAttackWeaponService attackWeapon,
+            IAbilityImpactState impactState)
         {
             _queries = queries;
             _rating = rating;
@@ -66,6 +68,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _damageModifiers = damageModifiers;
             _item = item;
             _attackWeapon = attackWeapon;
+            _impactState = impactState;
         }
 
         public int GetAttackerAccuracy(CNWSCreature attacker, CNWSCreature defender, CNWSObject targetObject,
@@ -86,7 +89,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (shot.Ordinary)
                 attackerAccuracy += shot.Bonuses.AccuracyAdjustment;
             else
-                attackerAccuracy += UsePerkFeat.GetQueuedWeaponTraitAccuracy(attacker.m_idSelf);
+                attackerAccuracy += _impactState.GetQueuedWeaponTraitAccuracy(attacker.m_idSelf);
             attackerAccuracy = _damageModifiers.ApplyStatusSourceAccuracyModifiers(
                 attacker.m_idSelf,
                 defender.m_idSelf,

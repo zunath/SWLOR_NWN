@@ -49,6 +49,7 @@ public abstract class CombatDamageTakenTestBase
     protected CombatGuardedHitEffectsService _guardedEffects = null!;
     protected TestGuardRetaliation _retaliation = null!;
     protected CombatDamageTakenEffectsService _effects = null!;
+    protected readonly RecordingAbilityInterruption _interruption = new();
     protected CombatDamageReflectionService _reflection = null!;
     protected CombatDefenseMemoryService _defenseMemory = null!;
     protected DateTime _now;
@@ -365,7 +366,7 @@ public abstract class CombatDamageTakenTestBase
         var playerName = ScriptedProxy.Create<IPlayerNameService>(out var playerNameCalls);
         playerNameCalls.On(nameof(IPlayerNameService.GetColoredDisplayName), args => $"<{args[0]}:{args[1]}>");
 
-        _effects = new CombatDamageTakenEffectsService(resources, timing, activity, triggeredDamage, stat, statusEffect, statusApplication, temporary, recorder, _defenseMemory);
+        _effects = new CombatDamageTakenEffectsService(resources, timing, activity, triggeredDamage, stat, statusEffect, statusApplication, temporary, recorder, _defenseMemory, new[] { _interruption });
         _reflection = new CombatDamageReflectionService(queries, resources, triggeredDamage, stat, statusApplication, recorder, messaging, playerName);
         var taken = new CombatDamageTakenService(queries, resources, stat, statusEffect, recorder, recordDamage, pvp, enmity);
         _guardedEffects = new CombatGuardedHitEffectsService(queries, timing, stat, temporary, _defenseMemory);

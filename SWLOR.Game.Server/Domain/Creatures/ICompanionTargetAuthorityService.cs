@@ -14,8 +14,6 @@ namespace SWLOR.Game.Server.Domain.Creatures
 
         uint ResolveHostileAbilityTarget(uint companion, AbilityDetail ability, uint authorizedTarget, uint selectedTarget);
 
-        bool IsHostileAbilityTargetAuthorized(uint companion, AbilityDetail ability, uint selectedTarget);
-
         void StartTracking(CompanionControlState state, uint companion, uint target);
 
         bool IsValidHostileTarget(uint companion, uint target);

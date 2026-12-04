@@ -160,7 +160,7 @@ public static class TwinPistolFocusedBurstEngineTests
                 // All damage has landed at 1.2 seconds. Stop the remaining hold before
                 // ordinary attacks resume, so a new auto-attack cannot spend the fresh arms.
                 ClearAllActions();
-                UsePerkFeat.InterruptAbilityActivation(actor);
+                AbilityInterruption.InterruptAbilityActivation(actor);
             });
             EndObservation();
             ctx.AssertEqual(6, Impacts.Count, "The captured bonus applies to three pairs of native damage portions");
@@ -206,7 +206,7 @@ public static class TwinPistolFocusedBurstEngineTests
             });
             await WaitFrames(ctx, () => GetIsDead(actor), "first-volley reflected damage to cause actual native death");
             ctx.Assert(!Activity.IsBusy(actor), "Channel startup cannot mark the already interrupted dead actor busy again");
-            ctx.AssertEqual(string.Empty, UsePerkFeat.GetActiveAbilityActivationId(actor),
+            ctx.AssertEqual(string.Empty, AbilityImpactState.GetActiveAbilityActivationId(actor),
                 "First-impact death releases the exact shared activation before startup returns");
             ctx.Assert(!TwinPistolAbility.HasActiveActivation(actor), "Reflection death releases the captured channel");
             var impactsAtDeath = Impacts.Count;
@@ -361,7 +361,7 @@ public static class TwinPistolFocusedBurstEngineTests
             ctx.AssertEqual(stamina - Cost(), Stat.GetCurrentStamina(actor), "Interruption refunds none of the already paid channel cost");
             ctx.Assert(OnRecast(actor), "Interruption retains the channel's paid cooldown");
             ctx.Assert(!TwinPistolAbility.HasActiveActivation(actor), "Interruption releases the captured activation");
-            ctx.AssertEqual(string.Empty, UsePerkFeat.GetActiveAbilityActivationId(actor), "The shared pipeline retains no interrupted activation identity");
+            ctx.AssertEqual(string.Empty, AbilityImpactState.GetActiveAbilityActivationId(actor), "The shared pipeline retains no interrupted activation identity");
             ctx.SetResultDetail($"Native {interruption}: one paired volley delivered {Impacts.Sum(impact => impact.Damage)} DMG; two later volleys discarded; cost and cooldown retained.");
         }
         finally
@@ -469,7 +469,7 @@ public static class TwinPistolFocusedBurstEngineTests
         if (!GetIsObjectValid(actor)) return;
         AssignCommand(actor, () => ClearAllActions());
         TwinPistolAbility.Cancel(actor);
-        UsePerkFeat.InterruptAbilityActivation(actor);
+        AbilityInterruption.InterruptAbilityActivation(actor);
         UsePerkFeat.ClearQueuedAbility(actor);
         CombatOffHandCycle.Cancel(actor);
         PairedRangedTraits.ClearActor(actor);

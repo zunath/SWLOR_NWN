@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -20,6 +21,12 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly Dictionary<uint, AbilityImpactTracker> _trackedAbilityImpacts = new();
         [ReloadState(ReloadStateKind.Runtime)]
         private readonly Dictionary<uint, AbilityImpactSummary> _lastCompletedImpactSummaries = new();
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly Dictionary<uint, AbilityActiveActivation> _activeAbilityActivations = new();
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly Dictionary<uint, WeaponAbilityTraitActivation> _queuedWeaponTraits = new();
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly Dictionary<uint, AbilityQueuedWeaponAttack> _queuedWeaponAttacks = new();
 
         /// <summary>Starts tracking an impact for the activator, replacing the one it tracks.</summary>
         public void Track(uint activator, AbilityImpactTracker impact)
@@ -184,5 +191,42 @@ namespace SWLOR.Game.Server.Domain.Combat
             var impact = GetTrackedAbilityImpact(activator);
             return impact?.Summary.IsSingleTargetAbility ?? false;
         }
+
+        public bool TryGetActiveAbilityActivation(uint activator, out AbilityActiveActivation activation) =>
+            _activeAbilityActivations.TryGetValue(activator, out activation);
+
+        public void SetActiveAbilityActivation(uint activator, AbilityActiveActivation activation) =>
+            _activeAbilityActivations[activator] = activation;
+
+        public void RemoveActiveAbilityActivation(uint activator) => _activeAbilityActivations.Remove(activator);
+
+        public uint[] GetActiveAbilityActivators() => _activeAbilityActivations.Keys.ToArray();
+
+        public bool TryGetQueuedWeaponTraits(uint activator, out WeaponAbilityTraitActivation traits) =>
+            _queuedWeaponTraits.TryGetValue(activator, out traits);
+
+        public void SetQueuedWeaponTraits(uint activator, WeaponAbilityTraitActivation traits) =>
+            _queuedWeaponTraits[activator] = traits;
+
+        public void RemoveQueuedWeaponTraits(uint activator) => _queuedWeaponTraits.Remove(activator);
+
+        public bool TryGetQueuedWeaponAttack(uint activator, out AbilityQueuedWeaponAttack reservation) =>
+            _queuedWeaponAttacks.TryGetValue(activator, out reservation);
+
+        public void TryAddQueuedWeaponAttack(uint activator, AbilityQueuedWeaponAttack reservation) =>
+            _queuedWeaponAttacks.TryAdd(activator, reservation);
+
+        public void RemoveQueuedWeaponAttack(uint activator) => _queuedWeaponAttacks.Remove(activator);
+
+        public WeaponAbilityTraitActivation GetActiveWeaponTraits(uint actor) =>
+            TryGetActiveAbilityActivation(actor, out var active) ? active.WeaponTraits : null;
+
+        public int GetQueuedWeaponTraitAccuracy(uint actor) =>
+            TryGetQueuedWeaponTraits(actor, out var traits) && traits.IsCommitted ? traits.Snapshot.AccuracyAdjustment : 0;
+
+        public string GetActiveAbilityActivationId(uint activator) =>
+            TryGetActiveAbilityActivation(activator, out var activation) &&
+            GetLocalInt(activator, activation.ActivationId) == (int)ActivationStatus.Started
+                ? activation.ActivationId : string.Empty;
     }
 }

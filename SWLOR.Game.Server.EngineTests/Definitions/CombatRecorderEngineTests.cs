@@ -107,7 +107,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.ExecuteInCreatureContextAsync(healer, () =>
                 {
                     using var control = CombatRecorder.BeginAbilityFeatAttribution(healer, FeatType.Benevolence1);
-                    interrupted = UsePerkFeat.InterruptAbilityActivation(attacker);
+                    interrupted = AbilityInterruption.InterruptAbilityActivation(attacker);
                 });
                 ctx.Assert(interrupted, "the attacker's Benevolence cast is interrupted");
 

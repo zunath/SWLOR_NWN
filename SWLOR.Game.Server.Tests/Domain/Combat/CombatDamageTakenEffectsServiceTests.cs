@@ -41,6 +41,16 @@ public class CombatDamageTakenEffectsServiceTests : CombatDamageTakenTestBase
     }
 
     [Test]
+    public void DamageTakenInterruptsTheDefendersCastOnceThroughTheInterruptionPortAndOnlyForAValidDefenderWithDamage()
+    {
+        _interruption.Calls.Clear();
+
+        _effects.ApplyDamageTakenEffects(Defender, Attacker, 12);
+
+        _interruption.Calls.Should().Equal($"OnDamage {Defender} {Attacker}");
+    }
+
+    [Test]
     public void DamageTakenRunsItsRidersInOrderAndEntersCombatAgainstAHostileDamager()
     {
         _hostile.Add((Attacker, Defender));

@@ -1,3 +1,5 @@
+using SWLOR.Game.Server.Domain.Character;
+
 namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
@@ -12,5 +14,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         uint PeekAuthorizedTarget(uint companion);
 
         bool CanIssueAttackCommand(uint companion, uint target);
+
+        bool IsHostileAbilityTargetAuthorized(uint companion, AbilityDetail ability, uint selectedTarget);
     }
 }

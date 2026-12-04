@@ -25,6 +25,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The profile engine's actions: scoring, targeting, the checks and the execution.</summary>
         public static IAIActionService AIAction => FacadeAccessor.Resolve<IAIActionService>();
 
+        /// <summary>The attack resume after a cast, registered with the ability activation steps as their listener.</summary>
+        public static IAIAttackResumeService AIAttackResume => FacadeAccessor.Resolve<IAIAttackResumeService>();
+
         /// <summary>The mode, orders and abilities of a controlled companion (the static class <c>CompanionControl</c> until it was removed).</summary>
         public static ICompanionControlService CompanionControl => FacadeAccessor.Resolve<ICompanionControlService>();
 

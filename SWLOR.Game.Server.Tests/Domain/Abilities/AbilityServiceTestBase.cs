@@ -45,7 +45,6 @@ public abstract class AbilityServiceTestBase
     protected TestAbilityDamageStageService DamageStage => Bench.DamageStage;
     protected TestAbilityStatusApplicationService StatusApplication => Bench.StatusApplication;
     protected AbilityImmunityService Immunity => Bench.Immunity;
-    protected AbilityActivationStateService ActivationState => Bench.ActivationState;
 
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();

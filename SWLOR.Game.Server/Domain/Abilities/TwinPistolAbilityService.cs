@@ -35,6 +35,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly ICombatResourcesService _resources;
         private readonly ICombatOffHandCycleService _offHandCycle;
         private readonly ICombatPairedRangedPresentationService _pairedRangedPresentation;
+        private readonly IAbilityActivationInterruption[] _activationInterruptions;
 
         public TwinPistolAbilityService(
             IPairedRangedTraitsService traits,
@@ -46,7 +47,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
             IAbilityImpactState impactState,
             IAbilityImpactLifecycleService lifecycle,
             ICombatOffHandCycleService offHandCycle,
-            ICombatPairedRangedPresentationService pairedRangedPresentation)
+            ICombatPairedRangedPresentationService pairedRangedPresentation,
+            IEnumerable<IAbilityActivationInterruption> activationInterruptions)
         {
             _traits = traits;
             _mastery = mastery;
@@ -58,6 +60,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _lifecycle = lifecycle;
             _offHandCycle = offHandCycle;
             _pairedRangedPresentation = pairedRangedPresentation;
+            _activationInterruptions = activationInterruptions.ToArray();
         }
 
         public bool HasActiveActivation(uint actor) =>
@@ -271,14 +274,19 @@ namespace SWLOR.Game.Server.Domain.Abilities
             GetDistanceBetween(actor, target) <= range && LineOfSightObject(actor, target);
 
         /// <summary>The unconverted <c>UsePerkFeat</c> activation registry.</summary>
-        protected virtual string GetActiveAbilityActivationId(uint actor) => UsePerkFeat.GetActiveAbilityActivationId(actor);
+        protected virtual string GetActiveAbilityActivationId(uint actor) => _impactState.GetActiveAbilityActivationId(actor);
 
         /// <summary>The unconverted <c>UsePerkFeat</c> activation registry.</summary>
-        protected virtual WeaponAbilityTraitActivation GetActiveWeaponTraits(uint actor) => UsePerkFeat.GetActiveWeaponTraits(actor);
+        protected virtual WeaponAbilityTraitActivation GetActiveWeaponTraits(uint actor) => _impactState.GetActiveWeaponTraits(actor);
 
         /// <summary>The unconverted <c>UsePerkFeat</c> activation registry.</summary>
-        protected virtual bool InterruptAbilityActivation(uint actor, string activationId, CombatRecordInterruptCause cause) =>
-            UsePerkFeat.InterruptAbilityActivation(actor, activationId, cause);
+        protected virtual bool InterruptAbilityActivation(uint actor, string activationId, CombatRecordInterruptCause cause)
+        {
+            var interrupted = false;
+            foreach (var interruption in _activationInterruptions)
+                interrupted |= interruption.InterruptAbilityActivation(actor, activationId, cause);
+            return interrupted;
+        }
 
         /// <summary>The unconverted <c>Combat</c> service.</summary>
         protected virtual bool CanItemTriggerWeaponAbility(uint item) =>

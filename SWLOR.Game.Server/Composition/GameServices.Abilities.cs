@@ -10,8 +10,11 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The activation checks and the last denial, a part of the ability service.</summary>
         public static IAbilityActivationService AbilityActivation => FacadeAccessor.Resolve<IAbilityActivationService>();
 
-        /// <summary>The activation and queued-attack state <c>UsePerkFeat</c> runs on, a part of the ability service.</summary>
-        public static IAbilityActivationStateService AbilityActivationState => FacadeAccessor.Resolve<IAbilityActivationStateService>();
+        /// <summary>The steps every ability activation shares, a part of the ability service.</summary>
+        public static IAbilityActivationStepsService AbilityActivationSteps => FacadeAccessor.Resolve<IAbilityActivationStepsService>();
+
+        /// <summary>The interruption of a cast or channel, a part of the ability service.</summary>
+        public static IAbilityInterruptionService AbilityInterruption => FacadeAccessor.Resolve<IAbilityInterruptionService>();
 
         /// <summary>Player auras and the Leadership combat point, a part of the ability service.</summary>
         public static IAbilityAuraService AbilityAura => FacadeAccessor.Resolve<IAbilityAuraService>();

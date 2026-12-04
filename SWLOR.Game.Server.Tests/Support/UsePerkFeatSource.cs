@@ -134,7 +134,29 @@ public static class UsePerkFeatSource
             "RestoreQueuedAbilityFeedbackIfNoQueuedAbility"
         ];
 
-        return names.ToDictionary(name => name, _ => (IReadOnlyList<string>)[Home], StringComparer.Ordinal);
+        // The part files each pull request of the split adds to the end of a list: the files a moved member lives in.
+        var parts = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        void Add(string path, params string[] members)
+        {
+            foreach (var member in members)
+                parts[member] = [..parts.GetValueOrDefault(member, []), path];
+        }
+
+        // P5-16u2: the activation state reads, the shared steps, the resume and the interruption.
+        Add("Domain/Combat/ActivationStatus.cs", "ActivationStatus");
+        Add("Domain/Combat/AbilityImpactStore.cs", "GetActiveWeaponTraits", "GetQueuedWeaponTraitAccuracy", "GetActiveAbilityActivationId");
+        Add("Domain/Abilities/AbilityActivationStepsService.cs",
+            "GetResumeAttackTarget", "ClearAbilityActivationIdleSnapshots", "ClearActiveAbilityActivation", "IsDelayedImpactTargetValid",
+            "ResumeAttackAfterDelay", "HandleStealthBreaking", "ApplyRequirementEffects", "DisplayActivationTargetingTelegraphs",
+            "AddActivationTargetingTelegraph", "CancelActivationTargetingTelegraphs", "ResolveActivationTargetingPosition",
+            "ResolveActivationTargetingDestination", "ResolveActivationTargetingRotation");
+        Add("Domain/Creatures/AIAttackResumeService.cs", "ResumeAttack");
+        Add("Domain/Abilities/AbilityInterruptionService.cs", "InterruptActivationOnDamage", "InterruptAbilityActivation");
+
+        return names.ToDictionary(
+            name => name,
+            name => (IReadOnlyList<string>)[Home, ..parts.GetValueOrDefault(name, [])],
+            StringComparer.Ordinal);
     }
 
     // Every property of GameServices is a receiver the moves change: code that moves into a part reads through the field the part

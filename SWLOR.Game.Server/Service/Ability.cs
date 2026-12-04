@@ -2574,6 +2574,54 @@ namespace SWLOR.Game.Server.Service
                    Math.Abs(rotatedY) <= width * 0.5f;
         }
 
+        /// <summary>
+        /// Fires a blaster bolt from the shooter at the targets this impact visited, on each shot beat of its authored
+        /// pistol clip, whatever weapon is held and whether or not the shot hit.
+        /// </summary>
+        private static void FireAuthoredShotBolts(uint activator, TrackedAbilityImpact impact)
+        {
+            var beats = AnimationService.AuthoredShotBeats.For(impact?.Ability.AuthoredImpactAnimation);
+            if (beats.Count == 0)
+                return;
+
+            var area = GetArea(activator);
+            var targets = impact.Summary.ImpactedTargets.Where(target => target != activator).ToList();
+            foreach (var (seconds, target) in AnimationService.AuthoredShotBeats.Volley(beats, targets))
+            {
+                AssignCommand(GetModule(), () => DelayCommand(seconds, () =>
+                {
+                    if (!GetIsObjectValid(activator) || GetIsDead(activator) || GetArea(activator) != area ||
+                        !GetIsObjectValid(target) || GetArea(target) != area)
+                        return;
+
+                    // A MIRV projectile leaves the effect's creator.
+                    AssignCommand(activator, () => ApplyEffectToObject(
+                        DurationType.Instant, EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2), target));
+                }));
+            }
+        }
+
+        /// <summary>
+        /// A player's pistol shot used without a pistol: a rifle fires its own native shot, and a melee weapon or bare
+        /// hands play the mismatched-grip cast gesture, instead of the native Point Pistol pose.
+        /// </summary>
+        private static bool TryPlayPistolShotFallback(uint activator, AbilityDetail ability)
+        {
+            var fallback = AnimationService.AbilityAnimationBinding.ShotFallback(ability, activator);
+            if (fallback == AnimationService.PistolShotFallback.None)
+                return false;
+
+            if (fallback == AnimationService.PistolShotFallback.RifleShot &&
+                NamedAnimation.Play(activator, AnimationService.AbilityAnimationBinding.RifleShot,
+                    equipmentRequirement: AnimationService.AnimationEquipmentRequirement.Rifle) != null)
+                return true;
+
+            var gestureSeconds = ability.AuthoredImpactAnimation.Duration;
+            AssignCommand(activator, () => PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
+                activator, Animation.CastOutAnimation, 1f, gestureSeconds, immediate: true));
+            return true;
+        }
+
         /// <summary>Plays the current ability's declared impact gesture independently of target outcomes.</summary>
         public static void PlayAbilityImpactAnimation(uint activator) =>
             PlayCombatImpactAnimation(activator, Animation.Invalid);
@@ -2583,13 +2631,16 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         private static void PlayCombatImpactAnimation(uint activator, Animation impactAnimation)
         {
-            var trackedAbility = GetTrackedAbilityImpact(activator)?.Ability;
+            var trackedImpact = GetTrackedAbilityImpact(activator);
+            var trackedAbility = trackedImpact?.Ability;
 
             // Queued weapon abilities resolve inside the engine's landed auto-attack. Playing a
             // scripted impact animation here would enqueue a second swing after the real hit,
             // which becomes especially visible after a lethal attack has already killed its target.
             if (trackedAbility?.ActivationType == AbilityActivationType.Weapon)
                 return;
+
+            FireAuthoredShotBolts(activator, trackedImpact);
 
             var animation = impactAnimation == Animation.Invalid
                 ? trackedAbility?.ImpactAnimationType ?? Animation.Invalid
@@ -2606,6 +2657,9 @@ namespace SWLOR.Game.Server.Service
                 NamedAnimation.Play(activator, authoredImpact, equipmentRequirement: trackedAbility.AnimationEquipmentRequirement);
                 return;
             }
+
+            if (TryPlayPistolShotFallback(activator, trackedAbility))
+                return;
 
             // Native impact carriers must not reuse a preceding named clip's replacements.
             NamedAnimation.ReleaseForNativePlayback(activator);

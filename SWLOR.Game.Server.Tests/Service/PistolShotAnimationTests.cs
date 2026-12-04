@@ -1,0 +1,113 @@
+using System.Text.Json;
+using FluentAssertions;
+using NUnit.Framework;
+using SWLOR.Game.Server.Feature.AbilityDefinition;
+using SWLOR.Game.Server.Service.AbilityService;
+using SWLOR.Game.Server.Service.AnimationService;
+using SWLOR.NWN.API.NWScript.Enum;
+
+namespace SWLOR.Game.Server.Tests.Service;
+
+public class PistolShotAnimationTests
+{
+    private static Dictionary<FeatType, AbilityDetail> BuildCategory(string category)
+    {
+        var entries = ActiveAbilityAnimationCatalog.Entries.Where(entry => entry.Category == category).ToList();
+        var feats = entries.SelectMany(entry => entry.Feats).ToHashSet();
+        var abilities = typeof(IAbilityListDefinition).Assembly.GetTypes()
+            .Where(type => type.IsClass && !type.IsAbstract && typeof(IAbilityListDefinition).IsAssignableFrom(type))
+            .SelectMany(type => ((IAbilityListDefinition)Activator.CreateInstance(type)!).BuildAbilities())
+            .Where(pair => feats.Contains(pair.Key))
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        AbilityAnimationBinding.Apply(abilities, entries);
+        return abilities;
+    }
+
+    private static IEnumerable<AbilityDetail> PistolShots() =>
+        BuildCategory("Pistol").Values.Where(ability => ability.AuthoredImpactAnimation != null);
+
+    [Test]
+    public void EveryPistolShotFiresOnItsAuthoredBeats()
+    {
+        var shots = PistolShots().ToList();
+        shots.Select(ability => ability.AuthoredImpactAnimation.Name).Distinct()
+            .Should().BeEquivalentTo(AuthoredShotBeats.ClipNames);
+        foreach (var ability in shots)
+            AuthoredShotBeats.For(ability.AuthoredImpactAnimation).Should().NotBeEmpty(ability.Name);
+    }
+
+    [Test]
+    public void PistolStancesFireNoBolts()
+    {
+        BuildCategory("Pistol").Values.Where(ability => ability.UsesImmediateAuthoredAnimation)
+            .Should().NotBeEmpty()
+            .And.OnlyContain(ability => AuthoredShotBeats.For(ability.AuthoredAnimation).Count == 0);
+    }
+
+    [Test]
+    public void ShotBeatsMatchTheRecoilBeatsOfTheirChoreography()
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "design/animations/pistol/choreographies.json")));
+        var choreographies = document.RootElement.EnumerateArray().ToDictionary(motion => motion.GetProperty("Id").GetString()!);
+        foreach (var entry in ActiveAbilityAnimationCatalog.Entries.Where(entry => AuthoredShotBeats.ClipNames.Contains(entry.Clip.Name)))
+        {
+            var firing = choreographies[entry.Id].GetProperty("Beats").EnumerateArray()
+                .Where(beat => beat.GetProperty("Label").GetString()!.Contains("recoil", StringComparison.OrdinalIgnoreCase) ||
+                               beat.GetProperty("Label").GetString()!.EndsWith(" shot", StringComparison.OrdinalIgnoreCase))
+                .Select(beat => (float)beat.GetProperty("Time").GetDouble())
+                .ToList();
+            foreach (var beat in AuthoredShotBeats.For(entry.Clip))
+                firing.Should().Contain(time => Math.Abs(time - beat) < 0.001f, $"{entry.Id} fires at {beat}s");
+        }
+    }
+
+    [Test]
+    public void VolleyFiresEveryBeatAndReachesEveryTarget()
+    {
+        AuthoredShotBeats.Volley(new[] { .38f, .75f, 1.15f }, new uint[] { 7 })
+            .Should().Equal((.38f, 7u), (.75f, 7u), (1.15f, 7u));
+        AuthoredShotBeats.Volley(new[] { .42f, .8f }, new uint[] { 1, 2, 3 })
+            .Should().Equal((.42f, 1u), (.8f, 2u), (.8f, 3u));
+        AuthoredShotBeats.Volley(new[] { .67f }, Array.Empty<uint>()).Should().BeEmpty();
+        AuthoredShotBeats.Volley(Array.Empty<float>(), new uint[] { 1 }).Should().BeEmpty();
+    }
+
+    [Test]
+    public void APlayerPistolShotWithoutAPistolPlaysTheHeldWeaponsOwnMotion()
+    {
+        foreach (var shot in PistolShots())
+        {
+            AbilityAnimationBinding.ShotFallback(shot, true, false, AnimationWeaponHold.Rifle).Should().Be(PistolShotFallback.RifleShot, shot.Name);
+            AbilityAnimationBinding.ShotFallback(shot, true, false, AnimationWeaponHold.None).Should().Be(PistolShotFallback.CastGesture, shot.Name);
+            AbilityAnimationBinding.ShotFallback(shot, true, false, AnimationWeaponHold.Shoulder).Should().Be(PistolShotFallback.CastGesture, shot.Name);
+            AbilityAnimationBinding.ShotFallback(shot, true, true, AnimationWeaponHold.None).Should().Be(PistolShotFallback.None, "a pistol keeps its authored clip");
+            AbilityAnimationBinding.ShotFallback(shot, false, false, AnimationWeaponHold.Rifle).Should().Be(PistolShotFallback.None, "NPCs keep their native impact");
+        }
+    }
+
+    [Test]
+    [TestCase("Rifle")]
+    [TestCase("Twin Pistol")]
+    public void OtherRangedImpactsKeepTheirFallback(string category)
+    {
+        foreach (var ability in BuildCategory(category).Values.Where(ability => ability.AuthoredImpactAnimation != null))
+        {
+            AbilityAnimationBinding.ShotFallback(ability, true, false, AnimationWeaponHold.None).Should().Be(PistolShotFallback.None, ability.Name);
+            AuthoredShotBeats.For(ability.AuthoredImpactAnimation).Should().BeEmpty(ability.Name);
+        }
+    }
+
+    [Test]
+    public void RifleShotIsTheNativeRifleAttack()
+    {
+        AbilityAnimationBinding.RifleShot.Name.Should().Be("xbowshot");
+        AbilityAnimationBinding.RifleShot.Duration.Should().Be(1f);
+    }
+
+    private static string RepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); directory != null; directory = directory.Parent)
+            if (File.Exists(Path.Combine(directory.FullName, "design/animations/active-abilities.json"))) return directory.FullName;
+        throw new DirectoryNotFoundException("Could not locate the animation manifest.");
+    }
+}

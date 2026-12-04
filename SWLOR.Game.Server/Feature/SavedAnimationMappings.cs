@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Native;
 using SWLOR.NWN.API.NWScript.Enum;
 using NWNXLib = NWN.Native.API.NWNXLib;

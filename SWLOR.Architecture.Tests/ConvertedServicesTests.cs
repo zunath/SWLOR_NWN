@@ -87,10 +87,13 @@ public class ConvertedServicesTests
     /// manifest); it stays here until its code is converted.
     /// <c>ArmorAppearanceCatalog</c> and <c>ArmorPartAppearance</c> are static classes that left the content namespace whole with their constant
     /// tables (the catalog of armor parts a body shows, and the model name parts); they stay here until their code is converted.
+    /// <c>PistolAnimationRemap</c> is a static class that left the content namespace whole with its five event handlers (each keeps its
+    /// name, event and place in the manifest); <c>PistolAnimationService</c> only forwards to it, and P5-12o folds the static code into the service.
     /// </summary>
     private static readonly string[] StaticHelpersMovedOutOfService =
     [
         "SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects",
+        "SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap",
         "SWLOR.Game.Server.Domain.Combat.RecastTimestamp",
         "SWLOR.Game.Server.Domain.Companions.ArmorPartAppearance",
         "SWLOR.Game.Server.Domain.Foundation.ColorToken",

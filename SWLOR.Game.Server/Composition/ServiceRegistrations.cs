@@ -191,6 +191,9 @@ namespace SWLOR.Game.Server.Composition
             // The same instance, seen through the interface Character owns for the active impact.
             services.AddSingleton<IActiveAbilityImpact>(provider => provider.GetRequiredService<IAbilityImpactState>());
             services.AddSingleton<IBattleGridService, BattleGridService>();
+            services.AddSingleton<IPistolAnimationService, PistolAnimationService>();
+            // The same instance, seen through the explicit throw play the native animation previews of Foundation ask for.
+            services.AddSingleton<IExplicitThrowAnimation>(provider => provider.GetRequiredService<IPistolAnimationService>());
             services.AddSingleton<ICombatAbilityActivationService, CombatAbilityActivationService>();
             services.AddSingleton<ICombatAbilityBonusService, CombatAbilityBonusService>();
             services.AddSingleton<ICombatQueuedAbilityBonusService, CombatQueuedAbilityBonusService>();

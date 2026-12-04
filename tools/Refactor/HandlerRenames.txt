@@ -435,3 +435,8 @@ SWLOR.Game.Server.Native.PairedRangedPresentation.OnCreatureDeath SWLOR.Game.Ser
 SWLOR.Game.Server.Native.PairedRangedPresentation.OnPlayerDeath SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnPlayerDeath
 SWLOR.Game.Server.Native.PairedRangedPresentation.RemoveAbandonedAnchors SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.RemoveAbandonedAnchors
 SWLOR.Game.Server.Native.WeaponAttackAnimation.ClearInactive SWLOR.Game.Server.Domain.Combat.CombatSwingAnimationService.ClearInactive
+SWLOR.Game.Server.Feature.PistolAnimationRemap.OnCreatureSpawn SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnCreatureSpawn
+SWLOR.Game.Server.Feature.PistolAnimationRemap.OnItemEquip SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnItemEquip
+SWLOR.Game.Server.Feature.PistolAnimationRemap.OnItemUnequip SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnItemUnequip
+SWLOR.Game.Server.Feature.PistolAnimationRemap.OnPlayerRespawn SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnPlayerRespawn
+SWLOR.Game.Server.Feature.PistolAnimationRemap.OnWeaponProjectileCreated SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnWeaponProjectileCreated

@@ -492,7 +492,9 @@ SWLOR.Game.Server/Domain/Character/TemporaryHitPointEffects.cs | 15
 SWLOR.Game.Server/Domain/Combat/AbilityEffectScaling.cs | 10
 SWLOR.Game.Server/Domain/Combat/AbilityTargeting.cs | 3
 SWLOR.Game.Server/Domain/Combat/LeadershipCommandScaling.cs | 4
+SWLOR.Game.Server/Domain/Combat/PistolAnimationRemap.cs | 8
 SWLOR.Game.Server/Domain/Combat/ReviveRules.cs | 13
+SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentErrors.cs | 6
 SWLOR.Game.Server/Domain/Combat/WeaponAttackTiming.cs | 13
 SWLOR.Game.Server/Domain/Combat/WeaponDamage.cs | 10
 SWLOR.Game.Server/Domain/Combat/WeaponImpactProfile.cs | 4
@@ -907,7 +909,6 @@ SWLOR.Game.Server/Feature/PersistentHitPoints.cs | 4
 SWLOR.Game.Server/Feature/PersistentLocation.cs | 7
 SWLOR.Game.Server/Feature/PersistentMapPin.cs | 10
 SWLOR.Game.Server/Feature/PersistentMapProgression.cs | 6
-SWLOR.Game.Server/Feature/PistolAnimationRemap.cs | 8
 SWLOR.Game.Server/Feature/PlayerAccountRecord.cs | 3
 SWLOR.Game.Server/Feature/PlayerInitialization.cs | 21
 SWLOR.Game.Server/Feature/PlayerRest.cs | 4
@@ -1055,7 +1056,7 @@ SWLOR.Game.Server/Feature/TrapDefinition/PitfallTrap.cs | 2
 SWLOR.Game.Server/Feature/TrapDefinition/QionSlugDeath.cs | 2
 SWLOR.Game.Server/Feature/TrashCan.cs | 3
 SWLOR.Game.Server/Feature/TwinPistolCombatLifecycle.cs | 23
-SWLOR.Game.Server/Feature/TwinPistolEquipmentValidation.cs | 29
+SWLOR.Game.Server/Feature/TwinPistolEquipmentValidation.cs | 24
 SWLOR.Game.Server/Feature/TwinPistolPairLifecycle.cs | 26
 SWLOR.Game.Server/Feature/UnarmedMastery.cs | 5
 SWLOR.Game.Server/Feature/UnarmedTechniqueProfile.cs | 2

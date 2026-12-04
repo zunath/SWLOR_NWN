@@ -1,7 +1,4 @@
-using System.Reflection;
 using FluentAssertions;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Combat;
@@ -16,7 +13,7 @@ namespace SWLOR.Game.Server.Tests.Domain.Abilities;
 
 /// <summary>
 /// The pulse timing, the scheduled pulses and the hostile scan that the area abilities and the trap kits share. The engine is
-/// a recording fake whose delayed commands the tests run by hand, and the ability service is a recorder.
+/// a recording fake whose delayed commands the tests run by hand.
 /// </summary>
 [TestFixture]
 public class CombatAreaPulsesTests
@@ -27,22 +24,10 @@ public class CombatAreaPulsesTests
 
     private readonly List<IDisposable> _scopes = new();
     private FakeNWScript _engine = null!;
-    private AbilityRecorder _ability = null!;
     private readonly Dictionary<uint, int> _hitPoints = new();
     private readonly HashSet<uint> _dead = new();
     private readonly HashSet<uint> _hostile = new();
     private bool _areaValid;
-
-    public class AbilityRecorder : DispatchProxy
-    {
-        public List<(string Member, object?[] Arguments)> Calls { get; } = new();
-
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-        {
-            Calls.Add((targetMethod!.Name, args ?? Array.Empty<object?>()));
-            return targetMethod.ReturnType == typeof(int) ? 0 : null;
-        }
-    }
 
     [SetUp]
     public void SetUp()
@@ -59,13 +44,6 @@ public class CombatAreaPulsesTests
         _engine.SetReturnHandler("GetIsDead", args => _dead.Contains((uint)args[0]!));
         _engine.SetReturnHandler("GetIsReactionTypeHostile", args => _hostile.Contains((uint)args[0]!));
         _scopes.Add(NWScriptRuntime.Override(_engine));
-
-        var proxy = DispatchProxy.Create<IAbilityService, AbilityRecorder>();
-        _ability = (AbilityRecorder)(object)proxy;
-        var container = new FacadeContainer(services =>
-            services.Replace(ServiceDescriptor.Singleton(typeof(IAbilityService), proxy)));
-        _scopes.Add(container);
-        _scopes.Add(container.Install());
     }
 
     [TearDown]

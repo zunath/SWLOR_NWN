@@ -8,11 +8,19 @@ namespace SWLOR.Game.Server.Domain.Items
 {
     public static class EquipmentPredicates
     {
+        // Spears are two-handed despite their legacy equipment classification.
+        // Power Gloves always strike as a pair, like two katars.
+        public static bool IsSingleWeaponType(BaseItem type) =>
+            Item.OneHandedMeleeItemTypes.Contains(type) && !Item.SpearBaseItemTypes.Contains(type) &&
+            !Item.PowerGloveBaseItemTypes.Contains(type) ||
+            Item.PistolBaseItemTypes.Contains(type) ||
+            Item.ThrowingWeaponBaseItemTypes.Contains(type);
+
         public static bool HasSingleWeapon(uint creature)
         {
             var weapon = GetItemInSlot(InventorySlot.RightHand, creature);
             var offHand = GetItemInSlot(InventorySlot.LeftHand, creature);
-            return GetIsObjectValid(weapon) && WeaponDamage.IsSingleWeaponType(GetBaseItemType(weapon)) &&
+            return GetIsObjectValid(weapon) && IsSingleWeaponType(GetBaseItemType(weapon)) &&
                    !GetIsObjectValid(offHand);
         }
 

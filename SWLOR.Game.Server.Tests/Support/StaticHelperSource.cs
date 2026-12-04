@@ -98,7 +98,7 @@ public static class StaticHelperSource
             ["CapstoneProofKillObjective.cs"] = ["Domain/Quests/CapstoneProofKillObjective.cs"],
             ["CircuitPerkLines.cs"] = ["Domain/Crafting/Minigame/Circuit/CircuitPerkLines.cs"],
             ["CircuitStyles.cs"] = ["Domain/Crafting/Minigame/Circuit/CircuitStyles.cs", "Domain/Crafting/Minigame/Circuit/CircuitStylesService.cs"],
-            ["CombatAreaPulses.cs"] = ["Domain/Abilities/CombatAreaPulses.cs"],
+            ["CombatAreaPulses.cs"] = ["Domain/Abilities/CombatAreaPulses.cs", "Domain/Abilities/AbilityService.cs"],
             ["CombatObjective.cs"] = ["Domain/Quests/CombatObjective.cs"],
             ["CombatRecordAbilityCostScope.cs"] = ["Domain/Combat/CombatRecordAbilityCostScope.cs"],
             ["CombatRecordAttributionScope.cs"] = ["Domain/Foundation/CombatRecordAttributionScope.cs"],
@@ -187,7 +187,7 @@ public static class StaticHelperSource
             ["TwinPistolEquipmentValidation.cs"] = ["Feature/TwinPistolEquipmentValidation.cs", "Domain/Combat/TwinPistolEquipmentErrors.cs"],
             ["TwinPistolTrialObjective.cs"] = ["Domain/Quests/TwinPistolTrialObjective.cs"],
             ["WeaponAttackTiming.cs"] = ["Domain/Combat/WeaponAttackTiming.cs"],
-            ["WeaponDamage.cs"] = ["Domain/Combat/WeaponDamage.cs"],
+            ["WeaponDamage.cs"] = ["Domain/Combat/WeaponDamage.cs", "Domain/Items/EquipmentPredicates.cs"],
             ["WeaponImpactProfile.cs"] = ["Domain/Combat/WeaponImpactProfile.cs"],
             ["WeaponShotProfile.cs"] = ["Domain/Combat/WeaponShotProfile.cs"]
         };

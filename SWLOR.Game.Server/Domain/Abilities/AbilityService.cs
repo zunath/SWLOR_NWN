@@ -367,6 +367,40 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 trackedImpact);
         }
 
+        public void ApplyCombatPulse(
+            uint activator,
+            Location location,
+            SkillType skillType,
+            int baseDamage,
+            float radius,
+            Type statusEffect = null,
+            int statusDurationSeconds = 0,
+            CombatDamageType damageType = CombatDamageType.Physical,
+            VisualEffect targetVisualEffect = VisualEffect.None,
+            VisualEffect areaVisualEffect = VisualEffect.None,
+            bool alwaysApplyAreaVisualEffect = true,
+            Action<uint> afterSuccessfulHit = null,
+            AbilityType combatImpactDamageAbility = AbilityType.Invalid)
+        {
+            ApplyTelegraphedCombatImpact(
+                activator,
+                OBJECT_INVALID,
+                location,
+                skillType,
+                baseDamage,
+                statusDurationSeconds,
+                statusEffect,
+                CombatImpactAreaShape.Sphere,
+                0f,
+                radius,
+                damageType: damageType,
+                targetVisualEffect: targetVisualEffect,
+                areaVisualEffect: areaVisualEffect,
+                alwaysApplyAreaVisualEffect: alwaysApplyAreaVisualEffect,
+                afterSuccessfulHit: afterSuccessfulHit,
+                combatImpactDamageAbility: combatImpactDamageAbility);
+        }
+
         /// <summary>
         /// The delayed half of <see cref="ApplyTelegraphedCombatImpact"/>: draws the telegraph, whose action applies the impact to
         /// the hostile creatures inside it when it resolves, and defers the cast's stamina cost until then.

@@ -4,7 +4,6 @@ using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Crafting.Minigame.Line;
 using SWLOR.Game.Server.Domain.Character;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.World
 {
@@ -69,7 +68,7 @@ namespace SWLOR.Game.Server.Domain.World
             // The fight pays today's XP for the bite times the multiplier of the fish's level band, which keeps the XP per hour at
             // today's (the CraftSim XP-rate gate). Today's XP is paid now, caught or not. The rest is paid when the fight ends on its own, in proportion
             // to how long it lasted, so a fight abandoned at once to cast again earns no more than the old catch roll did.
-            var baseXp = SkillXP.GetDeltaXP(bite.Fish.Level - bite.Rank);
+            var baseXp = SkillXPChart.GetDeltaXP(bite.Fish.Level - bite.Rank);
             var fightXp = CraftMinigameXpService.ScaleBaseXp(baseXp, CraftMinigameXpService.MultiplierFor(CraftMinigameType.Line, bite.Fish.Level));
             var xp = Math.Min(baseXp, fightXp);
 

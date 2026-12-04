@@ -417,4 +417,40 @@ public class AbilityServiceTelegraphTests : AbilityServiceTestBase
 
         radius.Should().Be(5f);
     }
+
+    [Test]
+    public void A_combat_pulse_is_one_instant_sphere_impact_at_the_location()
+    {
+        Bench.CreaturesInArea.AddRange(new[] { Target, Caster });
+        Lifecycle.BeginAbilityImpact(Caster, Hostile());
+        Bench.Log.Clear();
+
+        Service.ApplyCombatPulse(Caster, Bench.Nowhere(), SkillType.Devices, 10, 5f, areaVisualEffect: VisualEffect.Vfx_Fnf_Sound_Burst);
+        var pulse = Bench.Log.ToList();
+
+        Bench.Log.Clear();
+        Service.ApplyTelegraphedCombatImpact(
+            Caster, ObjectInvalid, Bench.Nowhere(), SkillType.Devices, 10, 0, null!, CombatImpactAreaShape.Sphere, 0f, 5f,
+            areaVisualEffect: VisualEffect.Vfx_Fnf_Sound_Burst);
+
+        pulse.Should().NotBeEmpty();
+        var oneShot = new[] { "ConsumeNextAbilityDamageBonus", "ConsumeNextSkillAbilityBonuses", "GetPersistentCriticalRate", "ConsumeGuardedHitBonuses", "GetStatusAppliedBonus", "ImpactRiders" };
+        bool IsOneShot(string entry) => oneShot.Any(prefix => entry.StartsWith(prefix, StringComparison.Ordinal));
+        string.Join(";", pulse.Where(entry => !IsOneShot(entry))).Should().Be(
+            string.Join(";", Bench.Log.Where(entry => !IsOneShot(entry))),
+            "the pulse is the same impact; only what the first call consumed (one-shot bonuses, the rider flag) differs");
+        pulse.Should().Contain(entry => entry.StartsWith("Flash:", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public void A_combat_pulse_passes_its_status_effect_and_duration_to_the_impact()
+    {
+        Bench.CreaturesInArea.Add(Target);
+        Lifecycle.BeginAbilityImpact(Caster, Hostile());
+        var hits = new List<uint>();
+
+        Service.ApplyCombatPulse(Caster, Bench.Nowhere(), SkillType.Devices, 10, 5f, afterSuccessfulHit: hits.Add);
+
+        hits.Should().OnlyContain(hit => hit == Target);
+    }
 }

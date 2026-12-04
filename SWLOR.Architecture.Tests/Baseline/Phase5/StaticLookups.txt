@@ -473,9 +473,6 @@ SWLOR.Game.Server/Composition/NativeHookAccess.cs | 1
 SWLOR.Game.Server/Domain/Abilities/AbilityRequirementFP.cs | 9
 SWLOR.Game.Server/Domain/Abilities/AbilityRequirementItem.cs | 4
 SWLOR.Game.Server/Domain/Abilities/AbilityRequirementStamina.cs | 18
-SWLOR.Game.Server/Domain/Abilities/CombatAreaPulses.cs | 2
-SWLOR.Game.Server/Domain/Character/AbilityDetail.cs | 1
-SWLOR.Game.Server/Domain/Character/CreatureStatusEffect.cs | 4
 SWLOR.Game.Server/Domain/Character/PerkRequirementBeastLevel.cs | 3
 SWLOR.Game.Server/Domain/Character/PerkRequirementBeastRole.cs | 6
 SWLOR.Game.Server/Domain/Character/PerkRequirementCannotHavePerk.cs | 4
@@ -487,7 +484,6 @@ SWLOR.Game.Server/Domain/Character/PerkRequirementUnlock.cs | 2
 SWLOR.Game.Server/Domain/Character/PlayerTemporaryEffects.cs | 6
 SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs | 2
 SWLOR.Game.Server/Domain/Character/StatusEffectBase.cs | 11
-SWLOR.Game.Server/Domain/Character/StatusEffectSelectors.cs | 2
 SWLOR.Game.Server/Domain/Character/TemporaryHitPointEffects.cs | 15
 SWLOR.Game.Server/Domain/Combat/AbilityEffectScaling.cs | 10
 SWLOR.Game.Server/Domain/Combat/AbilityTargeting.cs | 3
@@ -496,10 +492,9 @@ SWLOR.Game.Server/Domain/Combat/PistolAnimationRemap.cs | 8
 SWLOR.Game.Server/Domain/Combat/ReviveRules.cs | 13
 SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentErrors.cs | 6
 SWLOR.Game.Server/Domain/Combat/WeaponAttackTiming.cs | 13
-SWLOR.Game.Server/Domain/Combat/WeaponDamage.cs | 10
+SWLOR.Game.Server/Domain/Combat/WeaponDamage.cs | 5
 SWLOR.Game.Server/Domain/Combat/WeaponImpactProfile.cs | 4
 SWLOR.Game.Server/Domain/Combat/WeaponShotProfile.cs | 3
-SWLOR.Game.Server/Domain/Companions/BeastCombatStatCalculator.cs | 5
 SWLOR.Game.Server/Domain/Companions/EquippedItemAppearance.cs | 5
 SWLOR.Game.Server/Domain/Companions/HelmetModelRenderer.cs | 9
 SWLOR.Game.Server/Domain/Companions/MutationRequirementDayOfWeek.cs | 2
@@ -507,18 +502,13 @@ SWLOR.Game.Server/Domain/Companions/NeckModelRenderer.cs | 6
 SWLOR.Game.Server/Domain/Companions/PartSkinModelRenderer.cs | 8
 SWLOR.Game.Server/Domain/Companions/ShoulderModelRenderer.cs | 7
 SWLOR.Game.Server/Domain/Companions/TintMapMaterialRegistry.cs | 5
-SWLOR.Game.Server/Domain/Crafting/GatheringLevels.cs | 4
-SWLOR.Game.Server/Domain/Crafting/Minigame/Circuit/CircuitPerkLines.cs | 2
-SWLOR.Game.Server/Domain/Crafting/Minigame/Forge/ForgePerkLines.cs | 2
-SWLOR.Game.Server/Domain/Crafting/Minigame/Gathering/GatheringPerkLines.cs | 2
 SWLOR.Game.Server/Domain/Crafting/RecipePerkRequirement.cs | 2
 SWLOR.Game.Server/Domain/Crafting/RecipeUnlockRequirement.cs | 2
-SWLOR.Game.Server/Domain/Crafting/Research/ResearchXpRules.cs | 2
 SWLOR.Game.Server/Domain/Foundation/SavedCharacter.cs | 1
 SWLOR.Game.Server/Domain/Foundation/SavedCharacterData.cs | 8
 SWLOR.Game.Server/Domain/Foundation/SavedCharacterDataStore.cs | 1
 SWLOR.Game.Server/Domain/Foundation/ServerMigrationProgress.cs | 2
-SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs | 23
+SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs | 28
 SWLOR.Game.Server/Domain/Quests/BeastAssistedKillObjective.cs | 2
 SWLOR.Game.Server/Domain/Quests/CapstoneProofKillObjective.cs | 2
 SWLOR.Game.Server/Domain/Quests/CombatObjective.cs | 8
@@ -535,7 +525,6 @@ SWLOR.Game.Server/Domain/Quests/TwinPistolTrialObjective.cs | 2
 SWLOR.Game.Server/Domain/Space/SpaceObjectBuilder.cs | 3
 SWLOR.Game.Server/Domain/UI/GuiViewModelBase.cs | 4
 SWLOR.Game.Server/Domain/UI/GuiWindowBuilder.cs | 7
-SWLOR.Game.Server/Domain/World/FishingFightLifecycle.cs | 2
 SWLOR.Game.Server/Domain/World/StructureChangedAction.cs | 18
 SWLOR.Game.Server/Feature/AIDefinition/DefaultAIProfileDefinition.cs | 3
 SWLOR.Game.Server/Feature/AbilityDefinition/AbilityAreaEffects.cs | 8

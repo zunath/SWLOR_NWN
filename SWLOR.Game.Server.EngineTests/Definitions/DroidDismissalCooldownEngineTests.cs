@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using System.Threading.Tasks;
 using SWLOR.Game.Server.Core;
@@ -29,6 +30,28 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.Assert(!IsOnCooldown(owner), "Entering space does not put the droid controller on cooldown");
         }
 
+        [EngineTest("Logging out after the restart warning leaves no controller cooldown", Category = "DroidCooldown", TimeoutSeconds = 60f)]
+        public static async Task LogoutAfterRestartWarningLeavesNoCooldown(EngineTestContext ctx)
+        {
+            using var player = await PlayerAbilityFixture.CreateAsync(ctx, 4f);
+            var owner = player.Creature;
+            var droid = await Spawn(ctx, owner);
+
+            var now = DateTime.UtcNow;
+            ServerRestart.RecordReminder(now, now.AddMinutes(30));
+            try
+            {
+                await ctx.ExecuteInCreatureContextAsync(owner, () => Droid.DespawnForLogout(owner));
+                await ctx.WaitUntilAsync(() => !GetIsObjectValid(droid), 5f, "the droid to be put away on logout");
+            }
+            finally
+            {
+                ClearRestartWarning();
+            }
+
+            ctx.Assert(!IsOnCooldown(owner), "Logging out after the restart warning does not put the droid controller on cooldown");
+        }
+
         [EngineTest("A planned restart booting the player leaves no controller cooldown", Category = "DroidCooldown", TimeoutSeconds = 60f)]
         public static async Task PlannedRestartLeavesNoCooldown(EngineTestContext ctx)
         {
@@ -39,8 +62,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             SetRestarting(true);
             try
             {
-                // Booting a player makes the engine remove its associates, which raises the same event as a dismissal.
-                await ctx.ExecuteInCreatureContextAsync(owner, () => RemoveHenchman(owner, droid));
+                await ctx.ExecuteInCreatureContextAsync(owner, () => Droid.DespawnForLogout(owner));
                 await ctx.WaitUntilAsync(() => !GetIsObjectValid(droid), 5f, "the droid to be put away by the restart");
             }
             finally
@@ -49,6 +71,29 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
 
             ctx.Assert(!IsOnCooldown(owner), "A planned restart does not put the droid controller on cooldown");
+        }
+
+        [EngineTest("A plain logout puts the controller on cooldown", Category = "DroidCooldown", TimeoutSeconds = 60f)]
+        public static async Task PlainLogoutAppliesCooldown(EngineTestContext ctx)
+        {
+            using var player = await PlayerAbilityFixture.CreateAsync(ctx, 4f);
+            var owner = player.Creature;
+            var droid = await Spawn(ctx, owner);
+
+            // A reminder hours before the restart is not the restart warning.
+            var now = DateTime.UtcNow;
+            ServerRestart.RecordReminder(now, now.AddHours(5));
+            try
+            {
+                await ctx.ExecuteInCreatureContextAsync(owner, () => Droid.DespawnForLogout(owner));
+                await ctx.WaitUntilAsync(() => !GetIsObjectValid(droid), 5f, "the droid to be put away on logout");
+            }
+            finally
+            {
+                ClearRestartWarning();
+            }
+
+            ctx.Assert(IsOnCooldown(owner), "Relogging away from a restart puts the droid controller on cooldown");
         }
 
         [EngineTest("Dismissing the droid from the party puts the controller on cooldown", Category = "DroidCooldown", TimeoutSeconds = 60f)]
@@ -71,6 +116,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 .GetProperty(nameof(ServerRestart.IsRestarting), BindingFlags.Static | BindingFlags.Public)!
                 .GetSetMethod(true)!
                 .Invoke(null, new object[] { restarting });
+
+        private static void ClearRestartWarning() =>
+            typeof(ServerRestart)
+                .GetField("_warnedRestartUtc", BindingFlags.Static | BindingFlags.NonPublic)!
+                .SetValue(null, DateTime.MinValue);
 
         private static async Task<uint> Spawn(EngineTestContext ctx, uint owner)
         {

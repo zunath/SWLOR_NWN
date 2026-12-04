@@ -1156,7 +1156,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Foundation/MigrationService.cs",
-    "Line": 302,
+    "Line": 305,
     "Member": "DeliverUpgradeNotices",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, notice)"

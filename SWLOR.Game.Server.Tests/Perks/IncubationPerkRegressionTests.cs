@@ -47,9 +47,9 @@ public class IncubationPerkRegressionTests
             perks[PerkType.ErraticGenius],
             "Erratic Genius",
             FeatType.ErraticGeniusTrait,
-            (2, 20, "Increases the mutation chance by 2%."),
-            (3, 30, "Increases the mutation chance by 4%."),
-            (3, 40, "Increases the mutation chance by 8%."));
+            (2, 20, "Increases the mutation chance by 4%."),
+            (3, 30, "Increases the mutation chance by 10%."),
+            (3, 40, "Increases the mutation chance by 20%."));
 
         AssertPerk(
             perks[PerkType.IncubationManagement],
@@ -104,9 +104,9 @@ public class IncubationPerkRegressionTests
         var startJob = ExtractMethod(incubator, "private void StartJob(IncubationJob job)");
         var projectedChance = ExtractMethod(incubator, "private int GetProjectedMutationChance(IncubationJob job, bool hasPendingStage)");
 
-        bonus.Should().Contain("1 => 2,");
-        bonus.Should().Contain("2 => 4,");
-        bonus.Should().Contain("3 => 8,");
+        bonus.Should().Contain("1 => 4,");
+        bonus.Should().Contain("2 => 10,");
+        bonus.Should().Contain("3 => 20,");
         // Erratic Genius applies only while the job has not started (no job yet, or stage 0).
         startJob.Should().Contain("GetProjectedMutationChance(job.CurrentStage <= 0 ? null : job");
         projectedChance.Should().Contain("job == null && IsErraticGeniusChecked ? GetErraticGeniusBonus() * 10 : 0");

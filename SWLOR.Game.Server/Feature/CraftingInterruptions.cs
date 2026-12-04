@@ -2,6 +2,7 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.Crafting;
 using static SWLOR.Game.Server.Composition.GameServices;
+using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Feature
 {
@@ -27,8 +28,8 @@ namespace SWLOR.Game.Server.Feature
                 return;
 
             CraftSessions.RecoverAtLogin(player);
-            NwnProspectingWorld.Instance.ReturnPendingHarvest(player);
-            NwnScavengeWorld.Instance.ReturnPendingFinds(player, atLogin: true);
+            GameServices.Prospecting.World.ReturnPendingHarvest(player);
+            Scavenge.World.ReturnPendingFinds(player, atLogin: true);
         }
 
         [NWNEventHandler(ScriptName.OnModuleDeath)]

@@ -119,6 +119,22 @@ namespace SWLOR.Game.Server.Domain.Abilities
             bool useUnscaledDamage = false,
             Action<TelegraphGeometry> onGeometryResolved = null);
 
+        /// <summary>A telegraphed sphere impact at a location that hits its radius once (the trap pulse).</summary>
+        void ApplyCombatPulse(
+            uint activator,
+            Location location,
+            SkillType skillType,
+            int baseDamage,
+            float radius,
+            Type statusEffect = null,
+            int statusDurationSeconds = 0,
+            CombatDamageType damageType = CombatDamageType.Physical,
+            VisualEffect targetVisualEffect = VisualEffect.None,
+            VisualEffect areaVisualEffect = VisualEffect.None,
+            bool alwaysApplyAreaVisualEffect = true,
+            Action<uint> afterSuccessfulHit = null,
+            AbilityType combatImpactDamageAbility = AbilityType.Invalid);
+
         /// <summary>Plays the current ability's declared impact gesture independently of target outcomes.</summary>
         void PlayAbilityImpactAnimation(uint activator);
     }

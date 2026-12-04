@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Character;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Character
 {
@@ -26,7 +25,7 @@ namespace SWLOR.Game.Server.Domain.Character
 
                 // Non-additive stats cannot be maintained as a running sum. Recompute them from
                 // the active set so removing one effect reveals the next active value correctly.
-                if (Stat.GetStatTypeAggregation(type) != StatTypeAggregation.Additive)
+                if (StatRules.GetStatTypeAggregation(type) != StatTypeAggregation.Additive)
                 {
                     RecomputeNonAdditiveStat(type);
                     continue;
@@ -89,7 +88,7 @@ namespace SWLOR.Game.Server.Domain.Character
                 if (value == 0)
                     continue;
 
-                if (Stat.GetStatTypeAggregation(type) != StatTypeAggregation.Additive)
+                if (StatRules.GetStatTypeAggregation(type) != StatTypeAggregation.Additive)
                 {
                     RecomputeNonAdditiveStat(type);
                     continue;
@@ -172,7 +171,7 @@ namespace SWLOR.Game.Server.Domain.Character
             foreach (var effect in _allActiveEffects)
             {
                 if (effect.StatGroup.Stats.TryGetValue(type, out var value))
-                    combined = Stat.AggregateStatAdjustment(type, combined, value);
+                    combined = StatRules.AggregateStatAdjustment(type, combined, value);
             }
 
             StatGroup.Stats[type] = combined;

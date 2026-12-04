@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Character;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Character
 {
@@ -49,7 +48,7 @@ namespace SWLOR.Game.Server.Domain.Character
 
             return effect.StatGroup.Abilities.Any(x => x.Value > 0) ||
                    effect.StatGroup.Resists.Any(x => x.Value > 0) ||
-                   effect.StatGroup.Stats.Any(x => Stat.IsBeneficialStatAdjustment(x.Key, x.Value));
+                   effect.StatGroup.Stats.Any(x => StatRules.IsBeneficialStatAdjustment(x.Key, x.Value));
         }
     }
 }

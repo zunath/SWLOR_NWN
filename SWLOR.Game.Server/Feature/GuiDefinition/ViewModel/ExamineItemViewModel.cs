@@ -86,7 +86,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return string.Empty;
             if (_payload.ItemType == BaseItem.PowerGlove)
                 return WeaponDamage.PowerGloveGripDescription;
-            if (!WeaponDamage.IsSingleWeaponType(_payload.ItemType))
+            if (!EquipmentPredicates.IsSingleWeaponType(_payload.ItemType))
                 return string.Empty;
 
             var details = WeaponDamage.BuildSingleWeaponDescription(_payload.ItemDMG,

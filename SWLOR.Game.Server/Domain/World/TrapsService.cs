@@ -356,7 +356,7 @@ namespace SWLOR.Game.Server.Domain.World
             VisualEffect triggerVisualEffect)
         {
             using var recorderAttribution = _combatRecorder.BeginTrapAttribution(record.Owner, record.PlacedBy);
-            CombatAreaPulses.ApplyCombatPulse(
+            _ability.ApplyCombatPulse(
                 record.Owner,
                 record.Location,
                 SkillType.Espionage,

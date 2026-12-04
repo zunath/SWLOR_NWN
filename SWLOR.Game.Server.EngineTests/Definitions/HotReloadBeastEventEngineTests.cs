@@ -98,8 +98,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             foreach (var script in new[] { ScriptName.OnModuleCacheBefore, ScriptName.OnCombatPointXPDistribute })
             {
                 var own = Handlers(script, "BeastMasteryService");
-                ctx.AssertEqual(1, own.Count, $"exactly one BeastMasteryService handler is registered for {script}");
-                ctx.Assert(ReferenceEquals(own[0].Action.Target, BeastMastery), $"the {script} handler is bound to this build's instance");
+                // The module cache script holds the catalog handler and the registration of the beast role check with the perk service.
+                var expected = script == ScriptName.OnModuleCacheBefore ? 2 : 1;
+                ctx.AssertEqual(expected, own.Count, $"exactly {expected} BeastMasteryService handler(s) registered for {script}");
+                ctx.Assert(own.All(handler => ReferenceEquals(handler.Action.Target, BeastMastery)), $"the {script} handlers are bound to this build's instance");
             }
 
             var creature = ctx.SpawnCreature("civilian");

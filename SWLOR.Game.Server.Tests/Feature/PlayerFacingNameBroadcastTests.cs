@@ -23,9 +23,13 @@ public class PlayerFacingNameBroadcastTests
 
         foreach (var path in paths)
         {
-            var source = File.ReadAllText(path);
-            var rawNameBroadcastInvocations = ExtractInvocations(source, "Messaging.SendMessageNearbyToPlayers")
-                .Concat(ExtractInvocations(source, "_messaging.SendMessageNearbyToPlayers"))
+            // The ability code is read wherever the split puts it, receivers dropped; the other files keep their receivers.
+            var isAbilityCode = Path.GetFileName(path) == "UsePerkFeat.cs";
+            var source = isAbilityCode ? UsePerkFeatSource.Read() : File.ReadAllText(path);
+            var rawNameBroadcastInvocations = (isAbilityCode
+                    ? ExtractInvocations(source, "SendMessageNearbyToPlayers")
+                    : ExtractInvocations(source, "Messaging.SendMessageNearbyToPlayers")
+                        .Concat(ExtractInvocations(source, "_messaging.SendMessageNearbyToPlayers")).ToList())
                 .Where(invocation => invocation.Text.Contains("GetName("))
                 .Select(invocation => $"{Path.GetFileName(path)}:{GetLineNumber(source, invocation.StartIndex)}")
                 .ToList();

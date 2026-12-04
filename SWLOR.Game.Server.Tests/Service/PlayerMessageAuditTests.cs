@@ -246,14 +246,14 @@ public class PlayerMessageAuditTests
     [TestCase("DequeueWeaponAbility", 1)]
     public void AbilityStateChanges_RemainVisibleToNearbyPlayers(string member, int expectedMessages)
     {
-        var file = Path.Combine(FindRepositoryRoot(), "SWLOR.Game.Server", "Feature", "UsePerkFeat.cs");
-        var calls = ReadCalls(file).Where(call => call.Ancestors().OfType<MethodDeclarationSyntax>()
-            .First().Identifier.ValueText == member).ToArray();
+        // The member is read wherever the split puts it, receivers dropped.
+        var calls = UsePerkFeatSource.DeclarationsOf(member)
+            .SelectMany(declaration => declaration.DescendantNodes().OfType<InvocationExpressionSyntax>()).ToArray();
         var messages = calls.Where(call => MethodName(call) == "SendMessageNearbyToPlayers").ToArray();
         messages.Should().HaveCount(expectedMessages, "readiness and interruption are useful gameplay state changes");
         foreach (var message in messages)
         {
-            message.ToString().Should().Contain("PlayerName.GetDisplayName(receiver,");
+            message.ToString().Should().Contain("GetDisplayName(receiver,");
             message.Ancestors().OfType<IfStatementSyntax>().Should()
                 .NotContain(statement => statement.Condition.ToString().Contains("DiagnosticsEnabled"));
         }

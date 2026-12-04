@@ -299,9 +299,10 @@ public class ForceSensitiveEspionageTests
         stealth.Should().Contain("SilenceLightsaberWhileHidden(creature);");
         stealth.Should().Contain("RestoreLightsaberAfterHidden(creature);");
 
-        var usePerkFeat = ReadSource("Feature", "UsePerkFeat.cs");
-        usePerkFeat.Should().Contain("if (Stealth.IsConcealed(activator))\n                return;", "ability sounds reach only the hidden activator");
-        usePerkFeat.Should().Contain("ability.ActivationVisualEffect != VisualEffect.None && !Stealth.IsConcealed(activator)");
+        // Read receiver-free, with the whitespace flattened: a move to a part changes the receiver and the indentation.
+        var usePerkFeat = UsePerkFeatSource.Flatten(UsePerkFeatSource.Read());
+        usePerkFeat.Should().Contain(UsePerkFeatSource.Flatten("if (IsConcealed(activator))\n                return;"), "ability sounds reach only the hidden activator");
+        usePerkFeat.Should().Contain("ability.ActivationVisualEffect != VisualEffect.None && !IsConcealed(activator)");
 
         var ability = AbilitySource.Read().Replace("\r\n", "\n");
         ability.Should().Contain("if (_stealth.IsConcealed(recipient))\n            {\n                ShowVisualEffectToPlayer(recipient, recipient, visuals.Effect);");

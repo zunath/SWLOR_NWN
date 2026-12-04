@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -8,23 +9,12 @@ public class ActiveAttackTargetAbilityTests
     [Test]
     public void ActiveAttackTargetAbilities_ResolveCurrentAttackTargetBeforeValidation()
     {
-        var root = FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "UsePerkFeat.cs")).Replace("\r\n", "\n");
-        var tryUseBody = source.Substring(
-            source.IndexOf("public static bool TryUseAbility", StringComparison.Ordinal),
-            source.IndexOf("/// <summary>\n        /// Applies effects to the activator", StringComparison.Ordinal) -
-            source.IndexOf("public static bool TryUseAbility", StringComparison.Ordinal));
-        var resolverBody = source.Substring(
-            source.IndexOf("private static (uint Target, Location TargetLocation) ResolveAbilityTarget", StringComparison.Ordinal),
-            source.IndexOf("private static void ResumeAttack", StringComparison.Ordinal) -
-            source.IndexOf("private static (uint Target, Location TargetLocation) ResolveAbilityTarget", StringComparison.Ordinal));
+        // The use entry is TryUseAbility through HoldForHostileAbilityDelay, the order the file holds them in.
+        var tryUseBody = UsePerkFeatSource.Members("TryUseAbility", "HoldForHostileAbilityDelay").Replace("\r\n", "\n");
+        var resolverBody = UsePerkFeatSource.Member("ResolveAbilityTarget").Replace("\r\n", "\n");
 
         var resolveIndex = tryUseBody.IndexOf("ResolveAbilityTarget(", StringComparison.Ordinal);
-        var canUseIndex = tryUseBody.IndexOf("AbilityActivation.CanUseAbility", StringComparison.Ordinal);
+        var canUseIndex = tryUseBody.IndexOf("CanUseAbility", StringComparison.Ordinal);
 
         resolveIndex.Should().BeGreaterThanOrEqualTo(0);
         canUseIndex.Should().BeGreaterThanOrEqualTo(0);

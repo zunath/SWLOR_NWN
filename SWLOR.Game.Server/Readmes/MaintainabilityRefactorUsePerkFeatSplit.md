@@ -706,4 +706,59 @@ local names do not change, handlers keep their events and positions, and the cha
 
 ## Progress
 
-P5-16u0: this guide (2026-12-03).
+P5-16u0: this guide (2026-12-03). P5-16u1: the test groundwork, `UsePerkFeatSource` and 16 of the 17 readers repointed receiver-free (2026-12-03, "P5-16u1 as built" below).
+
+### P5-16u1 as built (2026-12-03)
+
+Tests only; no production file changed. Every later P5-16u PR runs the reader files below unchanged: none edits a needle or a reader test. What a PR may still touch is `UsePerkFeatSource.Homes`
+(it adds the part files a move creates to the end of the lists of the members that move, and `path#Name` entries for a cut that becomes a method of its own) and `UsePerkFeatSource.SplitReceivers`
+(only if a part is named differently from the map). **No in-game surface:** the PR changes no production code, so no CombatSim run, engine test, hot reload check or client run applies (this guide's
+"Tests" section skips them for u1); the handoff says so.
+
+- **Reader** (`Tests/Support/UsePerkFeatReader.cs`, instance, given a repository folder, a table of homes and the receiver names, so its tests run on a small folder; `Tests/Support/UsePerkFeatSource.cs`,
+  the static entry with the real table `Homes`, 64 keys: the 57 member names of the class (the enum and the six constants included; overloads are one key) and the seven local functions of
+  `ActivateAbility`). A home is a file that holds the code of a member: `Feature/UsePerkFeat.cs` for every key today, later the parts of "Homes"; a home that does not exist is skipped. `Read()` (every
+  home, in table order), `Member(name)`, `Members(names)`, `Overload(name, declaration)` (one overload of a name, by the start of its declaration without modifiers), `DeclarationsOf(name)` (the syntax
+  nodes, for a test that looks at the calls inside), `HomeOf(name)`, `Require(needles)`, `NodesOf<T>()`, `Paths()`, `Keys()`, `HomesOf(name)`, `Normalise`, `Flatten` and `WithoutModifiers`. `Member`
+  finds a method, a local function of the cast (by its name, wherever it is), a constructor, property, field or enum in the homes of its key; overloads read together; a member the split cuts across
+  two parts reads as its pieces in the order of the homes (the table lists both files under the one key; a part that holds a cut under another name is listed as `path#Name`). `Normalise` drops the
+  receivers the moves change from the code (never from a string, a character or a comment): `UsePerkFeat.`, a `GameServices` property (`GameServices.X.`, or `X.` under `using static`; the names come
+  from the type by reflection and `SplitReceivers` adds the 15 parts' properties, `AbilityImpactState` and the removed `AbilityActivationState`), the same with a `Service` suffix, and the injected
+  field of a part (`_x.`, in camel case, with and without the domain word the part leaves out: `AbilityImpactState` is held as `_impactState`, `CombatQueuedWeaponAbility` as `_queuedWeaponAbility`,
+  `AIAttackResume` as `_aiAttackResume` or `_attackResume`). Nothing else is rewritten. `Flatten` reads every run of whitespace as one space for a needle that spans lines, and `WithoutModifiers`
+  leaves out `public`, `private`, `static` and the like from a declaration needle: a move drops `static` and raises `private`, and a move changes the indentation.
+- **Needles** (the old test names and the meaning of every assertion are kept; a needle lost a receiver, never a member name or the code it checks): 49 receiver-free needles and 7 declaration needles
+  without modifiers, and each shown to match at the base because the test reads the receiver-free text and passes. `AIModelTests` 5, `AbilityDamageQueueTests` 10 and 2 declarations (one needle that
+  spans lines is flattened), `AbilityLineOfSightTests` 2, `ActiveAttackTargetAbilityTests` 1, `DestroyedOwnerCleanupTests` 2 (the ability handler is read by `Member`, the other two files as before),
+  `PlayerFacingNameBroadcastTests` 1 (the ability code is searched for `SendMessageNearbyToPlayers`; the other files keep their two receivers), `CrossSkillPerkInteractionSafetyTests` 2,
+  `ForceSensitiveEspionageTests` 2 (one flattened), `GeneratedWeaponPerkBehaviorTests` 9 and 1 declaration, `CombatDamageTests` 10 and 4, `EquipmentAnimationPlaybackTests` 2 (`"Play"` and `"Queue"` in
+  place of `"NamedAnimation.Play"` and `"NamedAnimation.Queue"` on the invocation), `PlayerMessageAuditTests` 1, `ReworkedAbilityAnimationTests` 1 (a pattern), `TelegraphTests` 1;
+  `AbilityImpactAnimationAuditTests` and `AbilityAttackResumeTests` had none to change (the first keeps its `AbilityAnimationBinding` pattern, a static class that stays). Every read of
+  `Feature/UsePerkFeat.cs` by path in these 16 files (25 sites) goes through the reader, and a text that is not the ability file but names an ability receiver is read through
+  `UsePerkFeatSource.Normalise` (the attack roll and damage roll texts of `CombatDamageTests` and `GeneratedWeaponPerkBehaviorTests`, whose `UsePerkFeat.HasQueuedWeaponAbility(`,
+  `UsePerkFeat.TryGetQueuedWeaponAbility(` and `UsePerkFeat.ReserveQueuedWeaponAbilityAttack(` needles u3 changes to `_queuedWeaponAbility.`). The text between two member declarations that
+  tests cut with `IndexOf` of a modifier, a doc comment or a comment (`// Begin the main process`, `/// Handles casting abilities.`) is now the member itself, so a move of a neighbour does not move the
+  slice: `Member("CompleteActivation")`, `Member("ResolveImpact")`, `Member("ProcessAnimationAndVisualEffects")`, `Member("ExecuteAbilityImpact")`, `Member("ResumeAttack")`,
+  `Member("ResumeAttackAfterDelay")`, `Member("IsDelayedImpactTargetValid")`, `Members("TryUseAbility", "HoldForHostileAbilityDelay")`, `Overload("TryGetQueuedWeaponAbility", ...)` and the queued hit
+  members. The block after `if (!executeQueue)` ends at its `return true;` in place of a fixed 400 characters, and the else of the delayed impact branch is found by its shape, so neither depends on
+  indentation or receiver length. `AbilityAttackResumeTests` compiles the text of `GetResumeAttackTarget` into a harness: it reads it receiver-free through `Member`, declares it `static`, and the
+  harness supplies `IsRegisteredCompanion`, `PeekAuthorizedTarget` and `GetHighestEnmityAttackTarget` as bare functions in place of two static classes. `EquipmentAnimationPlaybackTests` read the file
+  with its own parser helper, which is removed.
+- **New tests** (`Tests/Service/UsePerkFeatSourceTests.cs`, 45 cases): a member is found in the file it is declared in today, in the part it moved to, a local function of the cast is found by name in the
+  file and as a method of a part, a member cut across two parts reads as both pieces in order, a `path#Name` home holds the member under another name, overloads read together and one is found by its
+  declaration, a field, an enum and a property are members, a missing member and an unlisted member are errors, a missing home is skipped and the homes read once in order, a needle that matches nothing
+  fails with the needle; the receivers: 14 forms dropped (`UsePerkFeat.`, `GameServices.X.`, `X.`, `XService.`, `_x.`, `_impactState.`, `_attackResume.` and the others), 10 texts that stay as they are
+  (strings, comments, `Other.X.`, `xX.`, `XRules.`, `attacker._x.`, a file name, `AbilityAnimationBinding.`), a call before and after a move reading the same, nodes and declarations with the
+  receivers dropped, `Flatten` and `WithoutModifiers`; the table: every member and local function of the real file has a key and every key is found, the first home of each key is the file itself, and
+  the real source reads the cast with its receivers dropped.
+- **Left to u5:** `PistolAnimationRemapTests.cs` (its one `UsePerkFeat.cs` read; P5-2o owns it). P5-2o's open diff against the feature branch was empty when u1 started and again before its last push, so
+  no other reader file was left to it.
+- **Findings for later PRs** (nothing changed for them here). `CombatWeaponDamageRollServiceTests` is not one of the 17 readers, but its `The_target_damage_keeps_the_order_of_its_calls...` test lists the call
+  `"UsePerkFeat.HasQueuedWeaponAbility"`, which u3 changes (`_queuedWeaponAbility.HasQueuedWeaponAbility`), so u3 edits it. `AbilityDamageQueueTests` reads `Domain/Abilities/AbilityActiveActivation.cs`
+  by path, which u2's type move relocates (the type move tool or u2 repoints it). `PlayerMessageAuditTests.AbilityStateChanges_RemainVisibleToNearbyPlayers` counts three
+  `SendMessageNearbyToPlayers` calls in `TryUseAbility`: u4 adds `Domain/Abilities/AbilityWeaponUseService.cs#QueueReadiedWeaponAbility` to the homes of `TryUseAbility`, and u5 lists the cast parts
+  under `CompleteActivation`, `ResolveImpact`, `CancelActivation` and the others. `ForceConversionStanceTests` compiles the force conversion part into a harness that declares a static class
+  `UsePerkFeat`, which u3 changes with the part (listed in "Tests"). `AbilitySource.PartFiles` still names `AbilityActivationStateService.cs` (u2 changes it, as this guide says).
+- **Verification.** `dotnet build SWLOR.Game.Server.Tests` once with `-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly`, then `dotnet test --no-build`: the 16 reader files by class name plus `UsePerkFeatSource`,
+  `AbilitySource`, `StaticHelperSource`, `NativeCombatSource`, `PlayerMessageAudit` and `ClockSeamSourceGuard`; `SWLOR.Architecture.Tests` (300 passed, no baseline changed) and
+  `SWLOR.Game.Server.CharacterizationTests` (148 passed, no expectation changed). The unfiltered run of `SWLOR.Game.Server.Tests` is in the handoff.

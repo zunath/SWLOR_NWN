@@ -47,26 +47,17 @@ public class AbilityLineOfSightTests
     [Test]
     public void CastedAbilityCompletion_RevalidatesLineOfSightBeforeCostsImpactAndRecast()
     {
-        var root = FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "UsePerkFeat.cs")).Replace("\r\n", "\n");
-        var completeBody = source.Substring(
-            source.IndexOf("void CompleteActivation", StringComparison.Ordinal),
-            source.IndexOf("// Begin the main process", StringComparison.Ordinal) -
-            source.IndexOf("void CompleteActivation", StringComparison.Ordinal));
+        var completeBody = UsePerkFeatSource.Member("CompleteActivation").Replace("\r\n", "\n");
 
         var canUseIndex = completeBody.IndexOf(
-            "if (!AbilityActivation.CanUseAbility(activator, target, feat, effectivePerkLevel, targetLocation))",
+            "if (!CanUseAbility(activator, target, feat, effectivePerkLevel, targetLocation))",
             StringComparison.Ordinal);
         var costIndex = completeBody.IndexOf("ApplyRequirementEffects(activator, target, ability, feat);", StringComparison.Ordinal);
         var impactIndex = completeBody.IndexOf(
             "ExecuteAbilityImpact(",
             StringComparison.Ordinal);
         var recastIndex = completeBody.IndexOf(
-            "Recast.ApplyRecastDelay(activator, ability.RecastGroup, abilityRecastDelay);",
+            "ApplyRecastDelay(activator, ability.RecastGroup, abilityRecastDelay);",
             StringComparison.Ordinal);
 
         canUseIndex.Should().BeGreaterThanOrEqualTo(0);

@@ -273,14 +273,12 @@ public class TelegraphTests
     [Test]
     public void AbilityActivation_CapturesDisplayedGeometryBeforeTheTelegraphExpires()
     {
-        var source = File.ReadAllText(ResolveRepositoryPath(
-            "SWLOR.Game.Server",
-            "Feature",
-            "UsePerkFeat.cs"));
+        var source = UsePerkFeatSource.Read();
 
-        source.Should().Contain("Telegraph.CaptureGeometry(activationTelegraphIds)");
+        source.Should().Contain("CaptureGeometry(activationTelegraphIds)");
         source.Should().Contain("activationAreaTelegraphs: activationAreaTelegraphs");
-        var impactBody = ExtractBlockBody(source, source.IndexOf("void ResolveImpact()", StringComparison.Ordinal));
+        var resolveImpact = UsePerkFeatSource.Member("ResolveImpact");
+        var impactBody = ExtractBlockBody(resolveImpact, resolveImpact.IndexOf("void ResolveImpact()", StringComparison.Ordinal));
         impactBody.Should().Contain("activationAreaTelegraphs",
             "the warned footprint must survive until damage resolves");
         impactBody.Should().NotContain("ImpactDelay",

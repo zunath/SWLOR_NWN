@@ -27,16 +27,16 @@ public static class AuthoredShotBeats
         clip != null && Beats.TryGetValue(clip.Name, out var beats) ? beats : Array.Empty<float>();
 
     /// <summary>
-    /// Pairs each beat with a target in turn. Every target receives at least one bolt: targets beyond the
-    /// last beat are fired at on that beat.
+    /// The shots fired on one beat. Shot n fires on beat n, cycling through the shots when there are more beats than
+    /// shots; shots beyond the last beat all fire on it, so every shot is seen.
     /// </summary>
-    public static IReadOnlyList<(float Seconds, T Target)> Volley<T>(IReadOnlyList<float> beats, IReadOnlyList<T> targets)
+    public static IReadOnlyList<T> ShotsOnBeat<T>(int beat, int beatCount, IReadOnlyList<T> shots)
     {
-        var volley = new List<(float, T)>();
-        if (beats == null || beats.Count == 0 || targets == null || targets.Count == 0) return volley;
-        var shots = Math.Max(beats.Count, targets.Count);
-        for (var shot = 0; shot < shots; shot++)
-            volley.Add((beats[Math.Min(shot, beats.Count - 1)], targets[shot % targets.Count]));
-        return volley;
+        if (shots == null || shots.Count == 0 || beat < 0 || beat >= beatCount) return Array.Empty<T>();
+        if (beat < beatCount - 1) return new[] { shots[beat % shots.Count] };
+        var fired = new List<T>();
+        for (var shot = beat; shot < Math.Max(beatCount, shots.Count); shot++)
+            fired.Add(shots[shot % shots.Count]);
+        return fired;
     }
 }

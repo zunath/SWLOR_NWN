@@ -62,14 +62,16 @@ public class PistolShotAnimationTests
     }
 
     [Test]
-    public void VolleyFiresEveryBeatAndReachesEveryTarget()
+    public void EveryBeatFiresAndEveryShotIsSeen()
     {
-        AuthoredShotBeats.Volley(new[] { .38f, .75f, 1.15f }, new uint[] { 7 })
-            .Should().Equal((.38f, 7u), (.75f, 7u), (1.15f, 7u));
-        AuthoredShotBeats.Volley(new[] { .42f, .8f }, new uint[] { 1, 2, 3 })
-            .Should().Equal((.42f, 1u), (.8f, 2u), (.8f, 3u));
-        AuthoredShotBeats.Volley(new[] { .67f }, Array.Empty<uint>()).Should().BeEmpty();
-        AuthoredShotBeats.Volley(Array.Empty<float>(), new uint[] { 1 }).Should().BeEmpty();
+        uint[] Fired(int beatCount, params uint[] shots) =>
+            Enumerable.Range(0, beatCount).SelectMany(beat => AuthoredShotBeats.ShotsOnBeat(beat, beatCount, shots)).ToArray();
+        Fired(3, 7).Should().Equal(7u, 7u, 7u);
+        Fired(2, 1, 2).Should().Equal(1u, 2u);
+        Fired(2, 1, 2, 3).Should().Equal(1u, 2u, 3u);
+        AuthoredShotBeats.ShotsOnBeat(1, 2, new uint[] { 1, 2, 3 }).Should().Equal(2u, 3u);
+        Fired(1).Should().BeEmpty();
+        AuthoredShotBeats.ShotsOnBeat(0, 0, new uint[] { 1 }).Should().BeEmpty();
     }
 
     [Test]
@@ -105,8 +107,11 @@ public class PistolShotAnimationTests
         miss.Should().BePositive();
         ability[miss..ability.IndexOf("return 0;", miss)].Should().Contain("trackedImpact?.RecordShot(target, false);");
         ability.Should().Contain("EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2, nMissEffect: !hit)");
-        AuthoredShotBeats.Volley(new[] { .38f, .7f }, new[] { (7u, false) })
-            .Should().Equal((.38f, (7u, false)), (.7f, (7u, false)));
+        // Double Shot rolls twice at one target; each beat shows its own roll.
+        var rolls = new[] { (7u, true), (7u, false) };
+        AuthoredShotBeats.ShotsOnBeat(0, 2, rolls).Should().Equal((7u, true));
+        AuthoredShotBeats.ShotsOnBeat(1, 2, rolls).Should().Equal((7u, false));
+        ability.Should().Contain("public void RecordShot(uint target, bool hit) => ShotTargets.Add((target, hit));");
     }
 
     [Test]

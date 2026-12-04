@@ -2585,18 +2585,25 @@ namespace SWLOR.Game.Server.Service
                 return;
 
             var area = GetArea(activator);
-            var shots = impact.ShotTargets.Where(shot => shot.Target != activator).ToList();
-            foreach (var (seconds, (target, hit)) in AnimationService.AuthoredShotBeats.Volley(beats, shots))
+            for (var beat = 0; beat < beats.Count; beat++)
             {
-                AssignCommand(GetModule(), () => DelayCommand(seconds, () =>
+                var beatIndex = beat;
+                // Every roll of the impact has resolved by the first beat, so each beat shows its own roll's result.
+                AssignCommand(GetModule(), () => DelayCommand(beats[beatIndex], () =>
                 {
-                    if (!GetIsObjectValid(activator) || GetIsDead(activator) || GetArea(activator) != area ||
-                        !GetIsObjectValid(target) || GetArea(target) != area)
+                    if (!GetIsObjectValid(activator) || GetIsDead(activator) || GetArea(activator) != area)
                         return;
 
-                    // A MIRV projectile leaves the effect's creator; a missed shot flies past the target.
-                    AssignCommand(activator, () => ApplyEffectToObject(
-                        DurationType.Instant, EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2, nMissEffect: !hit), target));
+                    var shots = impact.ShotTargets.Where(shot => shot.Target != activator).ToList();
+                    foreach (var (target, hit) in AnimationService.AuthoredShotBeats.ShotsOnBeat(beatIndex, beats.Count, shots))
+                    {
+                        if (!GetIsObjectValid(target) || GetArea(target) != area)
+                            continue;
+
+                        // A MIRV projectile leaves the effect's creator; a missed shot flies past the target.
+                        AssignCommand(activator, () => ApplyEffectToObject(
+                            DurationType.Instant, EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2, nMissEffect: !hit), target));
+                    }
                 }));
             }
         }
@@ -4152,19 +4159,12 @@ namespace SWLOR.Game.Server.Service
             }
 
             /// <summary>
-            /// Every target a hit roll was made against, in order, and whether any roll hit it. Unlike the impacted
-            /// targets, misses are kept so a missed shot still visibly fires.
+            /// Every hit roll this impact made, in order, with its result. Unlike the impacted targets, misses are kept
+            /// so a missed shot still visibly fires, and repeated rolls at one target (Double Shot) stay separate.
             /// </summary>
             public List<(uint Target, bool Hit)> ShotTargets { get; } = new();
 
-            public void RecordShot(uint target, bool hit)
-            {
-                var index = ShotTargets.FindIndex(shot => shot.Target == target);
-                if (index < 0)
-                    ShotTargets.Add((target, hit));
-                else if (hit)
-                    ShotTargets[index] = (target, true);
-            }
+            public void RecordShot(uint target, bool hit) => ShotTargets.Add((target, hit));
 
             public void RecordCriticalHit()
             {

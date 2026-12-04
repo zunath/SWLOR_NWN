@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AbilityService;
+using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.Game.Server.Service.StatService;
 using SWLOR.Game.Server.Service.StatusEffectService;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -44,6 +45,17 @@ public class StanceStatusEffectTests
         tracker.Remove(tracker.GetAllEffects().Single(effect => effect is DefensiveStanceStatusEffect));
         Stat.GetStatAdjustmentExcludingTemporaryModifiers(Player, StatType.DamageEnmityPercentAdjustment).Should().Be(0);
         Stat.GetStatAdjustmentExcludingTemporaryModifiers(Player, StatType.EnmityPercentAdjustment).Should().Be(25);
+    }
+
+    [Test]
+    public void DefensiveStance_ReducesAttackAndForceAttackByTwentyPercent()
+    {
+        AddActiveEffect(Player, new DefensiveStanceStatusEffect());
+
+        // Bible Vibroblade/Bulwark Defensive Stance: -20% Attack and -20% Force Attack.
+        Stat.GetAttackPercentAdjustment(Player, SkillType.Vibroblade).Should().Be(-20);
+        Stat.GetAttackPercentAdjustment(Player, SkillType.Force).Should().Be(-20,
+            "general Attack % already applies to Force Attack, so the stance must not add a second Force-only penalty");
     }
 
     [Test]

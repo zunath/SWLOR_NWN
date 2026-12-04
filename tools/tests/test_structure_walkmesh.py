@@ -280,6 +280,24 @@ class StructureWalkmeshTests(unittest.TestCase):
                 # Odd crossings to a point far outside: the centre at walking height is inside the collision.
                 self.assertEqual(crossings(vertices, faces, (0.0, 0.0, 0.5), (300.123, 271.789, 0.5)) % 2, 1)
 
+    def test_mandalorian_pillar_inscriptions_stand_outside_the_pillar_collision(self):
+        # Clicking an invisible object walks the player to it; inside a pillar's collision it cannot be reached.
+        area = json.loads((ROOT / "Module/git/sol_mandaloriani.git.json").read_text(encoding="cp1252"))
+        placeables = area["Placeable List"]["value"]
+        pillars = [p for p in placeables if p["Appearance"]["value"] == 30020]
+        inscriptions = [p for p in placeables if p["Appearance"]["value"] == 479 and p["Useable"]["value"] == 1
+                        and abs(p["Z"]["value"] - 7.0) < 0.01]
+        self.assertEqual(len(inscriptions), 6)
+        vertices, faces, _ = mesh("swc_col_exar02")
+        for obj in inscriptions:
+            pillar = min(pillars, key=lambda p: math.hypot(p["X"]["value"] - obj["X"]["value"], p["Y"]["value"] - obj["Y"]["value"]))
+            angle = pillar["Bearing"]["value"]
+            dx, dy = obj["X"]["value"] - pillar["X"]["value"], obj["Y"]["value"] - pillar["Y"]["value"]
+            local = (dx * math.cos(angle) + dy * math.sin(angle), -dx * math.sin(angle) + dy * math.cos(angle))
+            with self.subTest(inscription=(obj["X"]["value"], obj["Y"]["value"])):
+                self.assertLess(math.hypot(*local), 1.5, "the inscription stays at its pillar")
+                self.assertEqual(crossings(vertices, faces, (*local, 0.2), (*local, 100.0)), 0)
+
     def test_north_district_warehouse_door_sits_at_building_13s_entrance(self):
         area = json.loads((ROOT / "Module/git/tat_anc_northdis.git.json").read_text(encoding="cp1252"))
         door = next(d for d in area["Door List"]["value"] if d["Tag"]["value"] == "anchor_qn_entrepot")

@@ -7,20 +7,20 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,053 | 12,844 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,051 | 12,792 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 4 | 7,676 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 6 | 101 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 28 | 34 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 22 | 28 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 13 | 43 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 113 | 207 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 36 | 65 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
-- 1,053 files, 12,844 uses: 779 using directives and 12,065 uses in code (7,312 in a static context).
-- SWLOR.Game.Server: 591 file(s), 5,112 use(s) (Feature/ 522, Domain/ 68, Composition/ 1).
+- 1,051 files, 12,792 uses: 777 using directives and 12,015 uses in code (7,311 in a static context).
+- SWLOR.Game.Server: 589 file(s), 5,060 use(s) (Feature/ 521, Domain/ 67, Composition/ 1).
 - SWLOR.Game.Server.EngineTests: 244 file(s), 5,523 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,051 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -32,10 +32,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,144 (1,521 in a static context).
-- Content (Feature/) types that use it: 520. Static classes: 59. Instance classes that use it from a static member: 195 (152 only from static members).
+- Content (Feature/) uses in code: 4,135 (1,512 in a static context).
+- Content (Feature/) types that use it: 519. Static classes: 58. Instance classes that use it from a static member: 195 (152 only from static members).
 
-Largest 15 of 1,053 (all in `StaticLookups.txt`):
+Largest 15 of 1,051 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -131,21 +131,18 @@ Largest 15 of 19 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 26 logic files name content: 28 file-to-content-unit lines, 34 named content types, 13 unit edges.
-- Unit edges from Domain/ into another domain's content: 11. From Platform/Native and Platform/NativeSinks: 1. From other Platform areas: 0.
+- 21 logic files name content: 22 file-to-content-unit lines, 28 named content types, 7 unit edges.
+- Unit edges from Domain/ into another domain's content: 6. From Platform/Native and Platform/NativeSinks: 0. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 3.
 
-Largest 15 of 28 (all in `LogicToContent.txt`):
+Largest 15 of 22 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server/Domain/Foundation/SavedCharacter.cs -> Feature/MigrationDefinition` | 4 | same domain: SavedEquipmentStatEffects, StoredObjectData, Field, Node |
 | `SWLOR.Game.Server/Domain/Foundation/SavedItem.cs -> Feature/MigrationDefinition` | 3 | same domain: StoredObjectData, Field, Node |
 | `SWLOR.Game.Server/Domain/Foundation/ConversationService.cs -> Feature/GuiDefinition` | 2 | Foundation -> UI: ConversationPayload, ConversationViewModel |
-| `SWLOR.Game.Server/Domain/Abilities/AbilityActivationService.cs -> Feature.TwinPistolEquipmentValidation` | 1 | Abilities -> Gameplay: TwinPistolEquipmentValidation |
-| `SWLOR.Game.Server/Domain/Abilities/AbilityService.cs -> Feature.PistolAnimationRemap` | 1 | Abilities -> Gameplay: PistolAnimationRemap |
 | `SWLOR.Game.Server/Domain/Abilities/QuickCastService.cs -> Feature.UsePerkFeat` | 1 | Abilities -> Gameplay: UsePerkFeat |
-| `SWLOR.Game.Server/Domain/Combat/CombatAttackActionService.cs -> Feature.TwinPistolEquipmentValidation` | 1 | Combat -> Gameplay: TwinPistolEquipmentValidation |
 | `SWLOR.Game.Server/Domain/Combat/CombatAttackActionService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 | `SWLOR.Game.Server/Domain/Combat/CombatAttackCriticalService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 | `SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
@@ -154,12 +151,15 @@ Largest 15 of 28 (all in `LogicToContent.txt`):
 | `SWLOR.Game.Server/Domain/Combat/CombatAttackSettlementService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 | `SWLOR.Game.Server/Domain/Combat/CombatAttackSettlementService.cs -> Feature/StatusEffectDefinition` | 1 | Combat -> Character: EmbattledStatusEffect |
 | `SWLOR.Game.Server/Domain/Combat/CombatDamageReflectionService.cs -> Feature/StatusEffectDefinition` | 1 | Combat -> Character: EmbattledStatusEffect |
+| `SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature/StatusEffectDefinition` | 1 | Combat -> Character: EmbattledStatusEffect |
+| `SWLOR.Game.Server/Domain/Combat/CombatForceConversionStanceService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
+| `SWLOR.Game.Server/Domain/Combat/CombatOffHandCycleService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 
 ## 7. Domain cycles
 
 - 13 pairs of domains depend on each other: 9 between logic (2 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 1 domains, Platform with 1.
-- Members both ways: 1,424.
+- Members both ways: 1,433.
 
 Largest 13 of 13 (all in `DomainCycles.txt`):
 
@@ -171,11 +171,11 @@ Largest 13 of 13 (all in `DomainCycles.txt`):
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
-| `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 312 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
+| `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 313 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
 | `Character <-> Companions` | 2 | Character -> Companions: 1 edge(s), 2 member(s); Companions -> Character: 1 edge(s), 188 member(s) |
 | `Character <-> Quests` | 2 | Character -> Quests: 1 edge(s), 2 member(s); Quests -> Character: 1 edge(s), 31 member(s) |
-| `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 53 member(s); Items -> Combat: 1 edge(s), 8 member(s) |
-| `Crafting <-> Items` | 2 | Crafting -> Items: 1 edge(s), 29 member(s); Items -> Crafting: 1 edge(s), 3 member(s) |
+| `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 55 member(s); Items -> Combat: 1 edge(s), 8 member(s) |
+| `Crafting <-> Items` | 2 | Crafting -> Items: 1 edge(s), 35 member(s); Items -> Crafting: 1 edge(s), 3 member(s) |
 | `Economy <-> Quests` | 2 | Economy -> Quests: 1 edge(s), 14 member(s); Quests -> Economy: 1 edge(s), 4 member(s) |
 | `Space <-> World` | 2 | Space -> World: 1 edge(s), 12 member(s); World -> Space: 1 edge(s), 1 member(s) |
 

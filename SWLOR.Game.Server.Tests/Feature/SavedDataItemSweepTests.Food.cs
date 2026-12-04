@@ -5,7 +5,7 @@ using FluentAssertions;
 using Newtonsoft.Json;
 using NUnit.Framework;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature.MigrationDefinition;
+using SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.NWScript.Enum.Item.Property;
 using SWLOR.NWN.Formats.Gff;
@@ -42,9 +42,9 @@ public partial class SavedDataItemSweepTests
         var original = Encode(Food("ae_broth", "ae_broth", ItemActivation(),
             FoodBonus(FoodItemPropertySubType.STMRegen, 3), FoodBonus(FoodItemPropertySubType.HP, 10)));
 
-        NextReleaseItemMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
+        _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
         var root = Read(migrated);
-        Value(root, "Tag").Should().Be(FoodItemMigration.FoodTag);
+        Value(root, "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
         (Value(root, "UUID"), Int(root, "Charges")).Should().Be(("ae_broth-copy", 1));
         Properties(root).Should().Equal(
             Saved(ItemPropertyType.CastSpell, 335, 13),
@@ -53,7 +53,7 @@ public partial class SavedDataItemSweepTests
             Saved(FoodItemPropertySubType.FPRegen, 1));
         Children(root, "PropertiesList").Select(property => property.Type).Should().Equal(0u, 1u, 2u, 3u);
 
-        NextReleaseItemMigration.MigrateSavedObject(migrated, out var rerun).Should().BeFalse("the copy is already tagged FOOD");
+        _32_NextReleaseServerMigration.MigrateSavedObject(migrated, out var rerun).Should().BeFalse("the copy is already tagged FOOD");
         rerun.Should().BeSameAs(migrated);
     }
 
@@ -62,7 +62,7 @@ public partial class SavedDataItemSweepTests
     {
         var original = Encode(Food("bl_chowder", "bl_chowder", ItemActivation(), FoodBonus(FoodItemPropertySubType.STMRegen, 1)));
 
-        NextReleaseItemMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
+        _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
         var root = Read(migrated);
         Properties(root).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.HPRegen, 3));
         var added = Children(root, "PropertiesList").Last();
@@ -75,9 +75,9 @@ public partial class SavedDataItemSweepTests
     {
         var original = Encode(Food("mv_tea", "mv_tea", ItemActivation(), FoodBonus(FoodItemPropertySubType.STMRegen, 4)));
 
-        NextReleaseItemMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
+        _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
         var root = Read(migrated);
-        Value(root, "Tag").Should().Be(FoodItemMigration.FoodTag);
+        Value(root, "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
         Properties(root).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.STMRegen, 4));
     }
 
@@ -86,37 +86,37 @@ public partial class SavedDataItemSweepTests
     [TestCase("zoni_broth")]
     public void FoodRepair_LeavesCopiesMadeAfterTheFix(string resref)
     {
-        var original = Encode(Food(resref, FoodItemMigration.FoodTag, ItemActivation(), FoodBonus(FoodItemPropertySubType.STMRegen, 2)));
+        var original = Encode(Food(resref, _32_NextReleaseServerMigration.FoodTag, ItemActivation(), FoodBonus(FoodItemPropertySubType.STMRegen, 2)));
 
-        NextReleaseItemMigration.MigrateSavedObject(original, out var migrated).Should().BeFalse();
+        _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeFalse();
         migrated.Should().BeSameAs(original);
     }
 
     [Test]
     public void FoodRepair_TurnsDathomirPiePropertiesIntoFoodBonuses()
     {
-        var original = Encode(Food("dathomir_pie", FoodItemMigration.FoodTag, ItemActivation(),
+        var original = Encode(Food("dathomir_pie", _32_NextReleaseServerMigration.FoodTag, ItemActivation(),
             Property(ItemPropertyType.FoodEnhancement, 64, 45, 10, param1Value: 0),
             Property(ItemPropertyType.FoodEnhancement, 29, 45, 5, param1Value: 0),
             FoodBonus(FoodItemPropertySubType.HPRegen, 2)));
 
-        NextReleaseItemMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
+        _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
         Properties(Read(migrated)).Should().Equal(
             Saved(ItemPropertyType.CastSpell, 335, 13),
             Saved(FoodItemPropertySubType.HPRegen, 6),
             Saved(FoodItemPropertySubType.ResistancePoison, 15));
-        NextReleaseItemMigration.MigrateSavedObject(migrated, out _).Should().BeFalse();
+        _32_NextReleaseServerMigration.MigrateSavedObject(migrated, out _).Should().BeFalse();
     }
 
     [Test]
     public void FoodRepair_TurnsFlapjackForceAttackIntoAnAttackBonus()
     {
-        var original = Encode(Food("dan_flapjack", FoodItemMigration.FoodTag, ItemActivation(),
+        var original = Encode(Food("dan_flapjack", _32_NextReleaseServerMigration.FoodTag, ItemActivation(),
             Property(ItemPropertyType.ForceAttack, 0, 45, 15, param1Value: 0)));
 
-        NextReleaseItemMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
+        _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
         Properties(Read(migrated)).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.Attack, 10));
-        NextReleaseItemMigration.MigrateSavedObject(migrated, out _).Should().BeFalse();
+        _32_NextReleaseServerMigration.MigrateSavedObject(migrated, out _).Should().BeFalse();
     }
 
     [Test]
@@ -126,11 +126,11 @@ public partial class SavedDataItemSweepTests
             FoodBonus(FoodItemPropertySubType.STMRegen, 1))));
         var player = new Player { HeldCraftItems = new() { Encode(bag) } };
 
-        NextReleaseItemMigration.MigrateCraftItems(player).Should().BeTrue();
+        _32_NextReleaseServerMigration.MigrateCraftItems(player).Should().BeTrue();
         var dish = Children(Read(player.HeldCraftItems[0]), "ItemList").Single();
-        Value(dish, "Tag").Should().Be(FoodItemMigration.FoodTag);
+        Value(dish, "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
         Properties(dish).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.STM, 15));
-        NextReleaseItemMigration.MigrateCraftItems(player).Should().BeFalse();
+        _32_NextReleaseServerMigration.MigrateCraftItems(player).Should().BeFalse();
     }
 
     [Test]
@@ -159,10 +159,10 @@ public partial class SavedDataItemSweepTests
             else migrated.Should().Be(current);
             current = migrated;
             var items = Children(Read(current), "ItemList").ToList();
-            Value(items[0], "Tag").Should().Be(FoodItemMigration.FoodTag);
+            Value(items[0], "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
             Properties(items[0]).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.HP, 30));
             var bagged = Children(items[1], "ItemList").Single();
-            Value(bagged, "Tag").Should().Be(FoodItemMigration.FoodTag);
+            Value(bagged, "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
             Properties(bagged).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.HP, 20));
             JsonConvert.SerializeObject(record).Should().Be(beforeRecord);
         }
@@ -175,18 +175,18 @@ public partial class SavedDataItemSweepTests
     [Test]
     public void FoodRepair_CurrentBonusesMatchTheBlueprints()
     {
-        foreach (var (resref, repair) in FoodItemMigration.RepairedDishes)
+        foreach (var (resref, repair) in _32_NextReleaseServerMigration.FoodRepairs)
         {
             using var uti = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindRepositoryRoot(), "Module", "uti", resref + ".uti.json")));
             var root = uti.RootElement;
-            root.GetProperty("Tag").GetProperty("value").GetString().Should().Be(FoodItemMigration.FoodTag, resref);
+            root.GetProperty("Tag").GetProperty("value").GetString().Should().Be(_32_NextReleaseServerMigration.FoodTag, resref);
             var bonuses = root.GetProperty("PropertiesList").GetProperty("value").EnumerateArray()
                 .Where(property => property.GetProperty("PropertyName").GetProperty("value").GetInt32() == (int)ItemPropertyType.FoodBonus)
-                .Select(property => new FoodRepairProperty(ItemPropertyType.FoodBonus,
+                .Select(property => new _32_NextReleaseServerMigration.FoodProperty(ItemPropertyType.FoodBonus,
                     property.GetProperty("Subtype").GetProperty("value").GetInt32(),
                     property.GetProperty("CostValue").GetProperty("value").GetInt32()))
                 .ToList();
-            if (repair.Previous.Count == 0)
+            if (repair.Previous.Length == 0)
                 repair.Current.Should().BeEmpty(resref);
             else
                 bonuses.Should().BeEquivalentTo(repair.Current, resref);

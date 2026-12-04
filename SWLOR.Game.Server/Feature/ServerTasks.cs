@@ -30,7 +30,7 @@ namespace SWLOR.Game.Server.Feature
         public static void ProcessAutoRestart()
         {
             var now = DateTime.UtcNow.TimeOfDay;
-            var restartRange = RestartTime.Add(new TimeSpan(0, 0, 0, 30));
+            var restartRange = RestartTime.Add(ServerRestart.AutomatedRestartWindow);
 
             // Current time is within 30 seconds of the specified restart time.
             if ((now > RestartTime) && (now < restartRange))

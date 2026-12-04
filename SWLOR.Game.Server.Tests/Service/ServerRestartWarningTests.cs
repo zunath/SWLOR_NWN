@@ -33,12 +33,12 @@ public class ServerRestartWarningTests
     }
 
     [Test]
-    public void ReminderWithinTheLastHour_IsNearRestartUntilTheRestart()
+    public void ReminderWithinTheLastHour_IsNearRestartUntilTheRestartWindowCloses()
     {
         ServerRestart.RecordReminder(Restart.AddMinutes(-58), Restart);
 
         ServerRestart.IsNearRestart(Restart.AddMinutes(-30)).Should().BeTrue();
-        ServerRestart.IsNearRestart(Restart.AddSeconds(-1)).Should().BeTrue();
+        ServerRestart.IsNearRestart(Restart.AddSeconds(20)).Should().BeTrue("the heartbeat that boots everyone may not have run yet");
         ServerRestart.IsNearRestart(Restart.AddMinutes(1)).Should().BeFalse("a restart that never happened does not stay armed");
     }
 }

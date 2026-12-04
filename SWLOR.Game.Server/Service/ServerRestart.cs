@@ -12,6 +12,11 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static readonly TimeSpan WarningLeadTime = TimeSpan.FromHours(1);
 
+        /// <summary>
+        /// The automated restart starts on the first heartbeat within this long after its scheduled time.
+        /// </summary>
+        public static readonly TimeSpan AutomatedRestartWindow = TimeSpan.FromSeconds(30);
+
         private static DateTime _warnedRestartUtc = DateTime.MinValue;
 
         /// <summary>
@@ -29,9 +34,10 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// True once the restart warning has gone out and the restart has not passed yet, or while a planned restart is booting players.
+        /// True once the restart warning has gone out until the automated restart window closes, or while a planned restart is booting players.
         /// </summary>
-        public static bool IsNearRestart(DateTime nowUtc) => IsRestarting || nowUtc < _warnedRestartUtc;
+        public static bool IsNearRestart(DateTime nowUtc) =>
+            IsRestarting || (_warnedRestartUtc != DateTime.MinValue && nowUtc < _warnedRestartUtc + AutomatedRestartWindow);
 
         public static void BootAllPlayers(string message)
         {

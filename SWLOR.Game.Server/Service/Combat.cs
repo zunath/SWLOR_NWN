@@ -637,6 +637,10 @@ namespace SWLOR.Game.Server.Service
             else if (isLandedAttack)
                 PvpCombat.RecordHit(attacker, defender);
 
+            // Before the damage lands, so a blow that kills a duelist already finds the duel voided and protected.
+            if (isLandedAttack)
+                Duels.RecordDamage(defender, attacker);
+
             var leadershipPhysicalAdjustment = !typedLeadershipReductionAlreadyApplied &&
                                                damageType.IsPhysicalDamageType()
                 ? GetLeadershipPhysicalDamageTakenPercentAdjustment(defender)
@@ -4049,6 +4053,13 @@ namespace SWLOR.Game.Server.Service
             var attackerName = PlayerName.GetColoredDisplayName(observer, attacker);
             return ColorToken.Combat($"{defenderName}'s Critical Ward negates {attackerName}'s critical hit.");
         }
+
+        /// <summary>
+        /// Critical Ward's cooldown on the ground and in space: 16 s, reduced by 0.5 s per point of Might above 10, to
+        /// a minimum of 12 s (reached at 18 Might).
+        /// </summary>
+        public static int CriticalWardCooldownMilliseconds(int might) =>
+            Math.Max(12000, 16000 - Math.Max(0, might - 10) * 500);
 
         /// <summary>
         /// Retrieves the percentage of damage a successful Guard removes from an incoming hit,
@@ -11806,7 +11817,8 @@ namespace SWLOR.Game.Server.Service
 
         private static ResistanceType GetResistanceTypeFromStat(int value)
         {
-            return value > 0 && Enum.IsDefined(typeof(ResistanceType), value)
+            return value > 0 && Enum.IsDefined(typeof(ResistanceType), value) &&
+                   Resistance.IsValidResistanceType((ResistanceType)value)
                 ? (ResistanceType)value
                 : ResistanceType.Invalid;
         }
@@ -12429,7 +12441,8 @@ namespace SWLOR.Game.Server.Service
                 var playerId = GetObjectUUID(creature);
                 var dbPlayer = DB.Get<Player>(playerId);
 
-                var pcSkill = dbPlayer.Skills[skill];
+                // An astromech's abilities act as Staff and Rifle; the rank behind them is Armaments.
+                var pcSkill = dbPlayer.Skills[SkillBodyFrames.GetTrainedSkill(skill, dbPlayer.BodyFrame)];
                 level = pcSkill.Rank;
             }
 

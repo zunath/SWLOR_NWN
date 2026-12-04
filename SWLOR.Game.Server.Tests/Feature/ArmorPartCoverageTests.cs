@@ -122,6 +122,11 @@ public class ArmorPartCoverageTests
                 var body = $"p{gender}{races[(int)type]}0";
                 foreach (var (part, _) in Slots.Where(slot => slot.Part != AppearanceArmor.Neck))
                 {
+                    // The astromech's one torso style is its plating number, which draws nothing and carries the
+                    // plating's icon; its torso has no part to take off (ArmorPartAppearanceTests).
+                    if (type == AppearanceType.Astromech && part == AppearanceArmor.Torso)
+                        continue;
+
                     var styles = ArmorAppearanceCatalog.GetStyles(definition!, part);
                     var offered = part == AppearanceArmor.Robe
                         ? RobeAppearance.FilterStyles(styles, _ => string.Empty, _ => false)

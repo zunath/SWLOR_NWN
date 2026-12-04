@@ -1,4 +1,7 @@
 using FluentAssertions;
+using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Items;
+using SWLOR.Game.Server.Domain.UI;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Crafting;
@@ -52,7 +55,9 @@ public class ProspectingSessionsServiceTests : SkillFacadeFixture
         _world = new FakeProspectingWorld();
         _world.Charges[Harvester] = 50;
         _world.SaveNode(NodeId, Node(40, "").Serialize());
-        _prospecting = new ProspectingService(new InMemoryDBService());
+        _prospecting = new ProspectingService(
+            FacadeForwarder.For<IActivityService>(), new InMemoryDBService(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ILootService>(),
+            FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ICraftService>());
         _sessions = new TestSessions(_prospecting, _world);
     }
 

@@ -23,7 +23,7 @@ namespace SWLOR.Game.Server.Feature
             DelayCommand(1f, () =>
             {
                 if (GetIsObjectValid(player))
-                    NwnScavengeWorld.Instance.ReturnPendingFinds(player);
+                    Scavenge.World.ReturnPendingFinds(player);
             });
         }
 

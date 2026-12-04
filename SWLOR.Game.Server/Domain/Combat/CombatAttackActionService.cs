@@ -109,7 +109,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     return ACTION_FAILED;
                 }
 
-                var equipmentError = TwinPistolEquipmentValidation.GetUnusableEquipmentError(pCreature.m_idSelf);
+                var equipmentError = TwinPistolEquipmentErrors.GetUnusableEquipmentError(pCreature.m_idSelf);
                 if (!string.IsNullOrEmpty(equipmentError))
                 {
                     _offHandCycle.Cancel(pCreature.m_idSelf);

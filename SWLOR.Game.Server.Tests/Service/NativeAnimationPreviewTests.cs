@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Feature.AbilityDefinition.Armor;
 using SWLOR.Game.Server.Feature.AbilityDefinition.Devices;
@@ -117,7 +118,7 @@ public class NativeAnimationPreviewTests
         var builder = new AbilityBuilder().Create(FeatType.ThrowLightsaber1, SWLOR.Game.Server.Domain.Foundation.PerkType.ThrowLightsaber);
         Action configure = () => builder.UsesNativeAnimationPreview(Animation.SaberThrow, 3.833f, speed);
         configure.Should().Throw<ArgumentOutOfRangeException>();
-        Action preview = () => new NamedAnimationService().PlayNativePreview(0, Animation.SaberThrow, speed);
+        Action preview = () => new NamedAnimationService(new PistolAnimationService()).PlayNativePreview(0, Animation.SaberThrow, speed);
         preview.Should().Throw<ArgumentOutOfRangeException>();
     }
 

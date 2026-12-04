@@ -26,9 +26,7 @@ Feature/AbilityDefinition -> Domain/Companions | 11
 # Abilities -> Creatures (1 edge)
 Feature/AbilityDefinition -> Domain/Creatures | 36
 
-# Abilities -> Gameplay (4 edges)
-Domain/Abilities -> Feature.PistolAnimationRemap | 1
-Domain/Abilities -> Feature.TwinPistolEquipmentValidation | 1
+# Abilities -> Gameplay (2 edges)
 Domain/Abilities -> Feature.UsePerkFeat | 5
 Feature/AbilityDefinition -> Feature.UsePerkFeat | 3
 
@@ -101,8 +99,7 @@ Domain/Combat -> Domain/Administration | 7
 Domain/Combat -> Domain/Character | 1273
 Domain/Combat -> Feature/StatusEffectDefinition | 3
 
-# Combat -> Gameplay (2 edges)
-Domain/Combat -> Feature.TwinPistolEquipmentValidation | 1
+# Combat -> Gameplay (1 edge)
 Domain/Combat -> Feature.UsePerkFeat | 15
 
 # Combat -> Items (1 edge)
@@ -212,8 +209,7 @@ Feature/MigrationDefinition -> Domain/Companions | 22
 Feature/DialogDefinition -> Domain/Economy | 10
 Feature/MigrationDefinition -> Domain/Economy | 2
 
-# Foundation -> Gameplay (3 edges)
-Domain/Foundation -> Feature.PistolAnimationRemap | 1
+# Foundation -> Gameplay (2 edges)
 Feature/MigrationDefinition -> Feature.EquipmentStats | 1
 Feature/SnippetDefinition -> Feature.PlaceableScripts | 4
 
@@ -251,7 +247,7 @@ Feature.DMToolbarWindow -> Domain/Administration | 6
 Feature.RoleplayXP -> Domain/Administration | 1
 Feature.ServerTasks -> Domain/Administration | 1
 
-# Gameplay -> Character (27 edges)
+# Gameplay -> Character (25 edges)
 Domain/Gameplay -> Domain/Character | 3
 Feature.AchievementProgression -> Domain/Character | 6
 Feature.Auditing -> Domain/Character | 3
@@ -264,7 +260,6 @@ Feature.EquipmentStats -> Domain/Character | 9
 Feature.Grip -> Domain/Character | 1
 Feature.NaturalRegeneration -> Domain/Character | 2
 Feature.OrdinaryAttackCombatLifecycle -> Domain/Character | 1
-Feature.PistolAnimationRemap -> Domain/Character | 3
 Feature.PlaceableScripts -> Domain/Character | 3
 Feature.PlayerInitialization -> Domain/Character | 5
 Feature.PlayerRest -> Domain/Character | 1
@@ -273,7 +268,6 @@ Feature.RoleplayXP -> Domain/Character | 6
 Feature.ScavengePoint -> Domain/Character | 1
 Feature.TlkOverrides -> Domain/Character | 2
 Feature.TwinPistolCombatLifecycle -> Domain/Character | 1
-Feature.TwinPistolEquipmentValidation -> Domain/Character | 1
 Feature.UnarmedMastery -> Domain/Character | 3
 Feature.UnarmedTechniqueProfile -> Domain/Character | 2
 Feature.UnarmedTechniqueProfile -> Feature/StatusEffectDefinition | 1
@@ -287,10 +281,10 @@ Feature.Grip -> Domain/Combat | 1
 Feature.KatarAnimationRemap -> Domain/Combat | 2
 Feature.NaturalRegeneration -> Domain/Combat | 1
 Feature.OrdinaryAttackCombatLifecycle -> Domain/Combat | 7
-Feature.PistolAnimationRemap -> Domain/Combat | 1
 Feature.PlaceableScripts -> Domain/Combat | 4
 Feature.PlayerStatusWindow -> Domain/Combat | 1
 Feature.PowerGlovePairLifecycle -> Domain/Combat | 15
+Feature.SavedAnimationMappings -> Domain/Combat | 2
 Feature.TwinPistolCombatLifecycle -> Domain/Combat | 5
 Feature.TwinPistolEquipmentValidation -> Domain/Combat | 7
 Feature.TwinPistolPairLifecycle -> Domain/Combat | 8
@@ -316,13 +310,12 @@ Feature.ScavengePoint -> Domain/Creatures | 1
 # Gameplay -> Economy (1 edge)
 Feature.PlaceableScripts -> Domain/Economy | 4
 
-# Gameplay -> Items (14 edges)
+# Gameplay -> Items (13 edges)
 Feature.EquipmentRestrictions -> Domain/Items | 4
 Feature.EquipmentStats -> Domain/Items | 1
 Feature.KatarAnimationRemap -> Domain/Items | 4
 Feature.MiniMaps -> Domain/Items | 1
 Feature.PersistentMapProgression -> Domain/Items | 1
-Feature.PistolAnimationRemap -> Domain/Items | 1
 Feature.PlaceableScripts -> Domain/Items | 5
 Feature.PowerGlovePairLifecycle -> Domain/Items | 1
 Feature.ProceduralTreasure -> Domain/Items | 1

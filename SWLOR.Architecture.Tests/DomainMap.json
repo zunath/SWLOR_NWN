@@ -36,7 +36,7 @@
         "Telegraph", "Targeting", "QueuedAttackAnimation",
         "WeaponAttackEligibility", "WeaponDelay", "OrdinaryAttackTraits",
         "PairedRangedTraits", "MeleeTechnique", "TwinPistolEquipment",
-        "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathRespawn", "Poisons", "BattleGrid",
+        "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathRespawn", "Poisons", "BattleGrid", "PistolAnimation",
         "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory"
       ],
       "featureFolders": []

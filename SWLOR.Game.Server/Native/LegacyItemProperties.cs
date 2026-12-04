@@ -4,7 +4,6 @@ using NWN.Native.API;
 using SWLOR.Game.Contracts;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
-using SWLOR.Game.Server.Feature.MigrationDefinition;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using BaseItem = SWLOR.NWN.API.NWScript.Enum.Item.BaseItem;
 
@@ -51,6 +50,15 @@ public static unsafe class LegacyItemProperties
     internal static bool TryGetLegacyDamageBonus(ushort costValue, out int damage) =>
         DamageBonusAmountByRow.TryGetValue(costValue, out damage);
 
+    /// <summary>Converts a native damage bonus to a fixed rating using its mean dice result.</summary>
+    public static int CalculateLegacyDamageBonus(int dice, int die)
+    {
+        if (dice < 0 || die <= 0)
+            return 0;
+        var amount = dice == 0 ? die : dice * ((double)die + 1) / 2;
+        return (int)Math.Min(int.MaxValue, Math.Round(amount, MidpointRounding.AwayFromZero));
+    }
+
     private static void CacheDamageBonusAmounts()
     {
         DamageBonusAmountByRow.Clear();
@@ -60,7 +68,7 @@ public static unsafe class LegacyItemProperties
                 !int.TryParse(Get2DAString("iprp_damagecost", "Die", row), out var die))
                 continue;
 
-            DamageBonusAmountByRow[(ushort)row] = Math.Min(100, SaberRecalibration.CalculateLegacyDamageBonus(dice, die));
+            DamageBonusAmountByRow[(ushort)row] = Math.Min(100, CalculateLegacyDamageBonus(dice, die));
         }
     }
 

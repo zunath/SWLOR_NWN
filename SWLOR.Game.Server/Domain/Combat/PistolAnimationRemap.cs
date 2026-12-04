@@ -6,7 +6,7 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
 using static SWLOR.Game.Server.Composition.GameServices;
 
-namespace SWLOR.Game.Server.Feature
+namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// Restores the former pistol attack animation while retaining the native sling base item
@@ -26,7 +26,7 @@ namespace SWLOR.Game.Server.Feature
 
         /// <summary>
         /// Synchronizes a player creature's pistol animation when it enters the module, run by
-        /// <see cref="SavedAnimationMappings"/> after it clears the mappings the character brought back.
+        /// <c>SavedAnimationMappings</c> after it clears the mappings the character brought back.
         /// </summary>
         public static void SynchronizeOnLogin(uint player)
         {

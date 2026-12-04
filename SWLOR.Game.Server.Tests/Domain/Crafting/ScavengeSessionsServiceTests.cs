@@ -1,5 +1,8 @@
 using System.Linq;
 using FluentAssertions;
+using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.UI;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
@@ -52,7 +55,9 @@ public class ScavengeSessionsServiceTests
     {
         _engine = new PlayerEngine();
         _world = new FakeScavengeWorld();
-        _scavenge = new ScavengeService(new InMemoryDBService());
+        _scavenge = new ScavengeService(
+            FacadeForwarder.For<ICacheService>(), new InMemoryDBService(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ILootService>(),
+            FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftService>());
         _sessions = new TestSessions(_scavenge, _world);
     }
 

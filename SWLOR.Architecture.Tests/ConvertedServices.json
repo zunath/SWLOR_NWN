@@ -119,6 +119,7 @@
     { "name": "PerkGrantedFeat", "domain": "Character" },
     { "name": "PerkRefund", "domain": "Character" },
     { "name": "PerkStatBonus", "domain": "Character" },
+    { "name": "PistolAnimation", "domain": "Combat" },
     { "name": "Planet", "domain": "World" },
     { "name": "PlayerDescriptor", "domain": "Character" },
     { "name": "PlayerFeedback", "domain": "Foundation" },

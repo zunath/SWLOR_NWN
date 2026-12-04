@@ -98,7 +98,7 @@ Domain/Economy -> Platform/Enumeration | 34
 Domain/Economy -> Platform/Core | 16
 Domain/Economy -> Platform/Extension | 8
 
-# Foundation -> Platform (12 edges)
+# Foundation -> Platform (13 edges)
 Domain/Foundation -> Platform/Composition | 7
 Domain/Foundation -> Platform/Core | 71
 Domain/Foundation -> Platform/Extension | 8
@@ -108,11 +108,12 @@ Feature/DialogDefinition -> Platform/Core | 4
 Feature/MigrationDefinition -> Platform/Composition | 26
 Feature/MigrationDefinition -> Platform/Core | 6
 Feature/MigrationDefinition -> Platform/Extension | 1
+Feature/MigrationDefinition -> Platform/Native | 1
 Feature/SnippetDefinition -> Platform/Composition | 20
 Feature/SnippetDefinition -> Platform/Core | 26
 Platform/Entity -> Platform/Core | 1
 
-# Gameplay -> Foundation (53 edges)
+# Gameplay -> Foundation (52 edges)
 Feature.AchievementProgression -> Domain/Foundation | 7
 Feature.AchievementProgression -> Platform/Entity | 6
 Feature.AreaConfiguration -> Domain/Foundation | 1
@@ -145,7 +146,6 @@ Feature.PersistentMapPin -> Domain/Foundation | 4
 Feature.PersistentMapPin -> Platform/Entity | 6
 Feature.PersistentMapProgression -> Domain/Foundation | 3
 Feature.PersistentMapProgression -> Platform/Entity | 2
-Feature.PistolAnimationRemap -> Domain/Foundation | 3
 Feature.PlaceableScripts -> Domain/Foundation | 8
 Feature.PlayerAccountRecord -> Domain/Foundation | 1
 Feature.PlayerAccountRecord -> Platform/Entity | 1
@@ -167,7 +167,7 @@ Feature.UsePerkFeat -> Domain/Foundation | 12
 Feature/EquipmentStatActions -> Domain/Foundation | 20
 Feature/EquipmentStatActions -> Platform/Entity | 20
 
-# Gameplay -> Platform (120 edges)
+# Gameplay -> Platform (118 edges)
 Domain/Gameplay -> Platform/Core | 1
 Domain/Gameplay -> Platform/Root | 4
 Feature.AchievementProgression -> Platform/Composition | 7
@@ -235,8 +235,6 @@ Feature.PersistentMapPin -> Platform/Composition | 4
 Feature.PersistentMapPin -> Platform/Core | 4
 Feature.PersistentMapProgression -> Platform/Composition | 3
 Feature.PersistentMapProgression -> Platform/Core | 2
-Feature.PistolAnimationRemap -> Platform/Composition | 5
-Feature.PistolAnimationRemap -> Platform/Core | 6
 Feature.PistolBaseItemCompatibility -> Platform/Core | 1
 Feature.PlaceableScripts -> Platform/Core | 6
 Feature.PlayerAccountRecord -> Platform/Composition | 1
@@ -304,9 +302,6 @@ Domain/Items -> Platform/Extension | 2
 Feature/ItemDefinition -> Platform/Composition | 34
 Feature/ItemDefinition -> Platform/Core | 8
 Feature/LootTableDefinition -> Platform/Core | 1
-
-# Platform -> Foundation (1 edge)
-Platform/Native -> Feature/MigrationDefinition | 1
 
 # Quests -> Foundation (5 edges)
 Domain/Quests -> Domain/Foundation | 150

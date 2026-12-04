@@ -7,6 +7,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The DM battle grids of the areas (the facade <c>Service.BattleGrid</c> until it was removed).</summary>
         public static IBattleGridService BattleGrid => FacadeAccessor.Resolve<IBattleGridService>();
 
+        /// <summary>The explicit throw play that keeps the pistol animation remap suspended, for callers that cannot name <c>PistolAnimationRemap</c>.</summary>
+        public static IPistolAnimationService PistolAnimation => FacadeAccessor.Resolve<IPistolAnimationService>();
+
         /// <summary>The ability impacts in progress and the last completed summary of each activator (<c>IAbilityImpactState</c>).</summary>
         public static IAbilityImpactState AbilityImpactState => FacadeAccessor.Resolve<IAbilityImpactState>();
 

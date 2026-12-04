@@ -1,3 +1,5 @@
+using SWLOR.Game.Server.Native;
+
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
 /// <summary>
@@ -14,12 +16,7 @@ public static class SaberRecalibration
     public const int DamagePerRemainingEnhancementSlot = 4;
 
     /// <summary>Converts a native damage bonus to a fixed rating using its mean dice result.</summary>
-    public static int CalculateLegacyDamageBonus(int dice, int die)
-    {
-        if (dice < 0 || die <= 0)
-            return 0;
-        var amount = dice == 0 ? die : dice * ((double)die + 1) / 2;
-        return (int)Math.Min(int.MaxValue, Math.Round(amount, MidpointRounding.AwayFromZero));
-    }
+    public static int CalculateLegacyDamageBonus(int dice, int die) =>
+        LegacyItemProperties.CalculateLegacyDamageBonus(dice, die);
 
 }

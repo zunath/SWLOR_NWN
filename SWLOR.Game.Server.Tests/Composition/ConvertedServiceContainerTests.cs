@@ -188,6 +188,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IExamineItemWindowOpener" })
             // The worn item's look Items owns, which the item appearance refresh service answers: the same instance, no service of its own.
             .Concat(new[] { "IEquippedItemAppearance" })
+            // The explicit throw play Foundation owns, which the pistol animation service answers: the same instance, no service of its own.
+            .Concat(new[] { "IExplicitThrowAnimation" })
             // The fits Character owns, which the appearance fit content answers.
             .Concat(new[] { "IAppearanceFits" })
             // Where the droid instruction rules register with the companion lookup at boot (it is built before the perks the rules read): the lookup's own instance, registered under its class so the alias does not depend on a cast of the lookup interface.

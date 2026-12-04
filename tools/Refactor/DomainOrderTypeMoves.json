@@ -228,6 +228,7 @@
     { "type": "DMActions", "from": "SWLOR.Game.Server.Feature", "to": "SWLOR.Game.Server.Domain.Administration" },
     { "type": "LightsaberAudio", "from": "SWLOR.Game.Server.Feature", "to": "SWLOR.Game.Server.Domain.Combat" },
     { "type": "PlayerTemporaryEffects", "from": "SWLOR.Game.Server.Feature", "to": "SWLOR.Game.Server.Domain.Character" },
+    { "type": "PistolAnimationRemap", "from": "SWLOR.Game.Server.Feature", "to": "SWLOR.Game.Server.Domain.Combat" },
     { "type": "TemporaryHitPointEffects", "from": "SWLOR.Game.Server.Feature.AbilityDefinition", "to": "SWLOR.Game.Server.Domain.Character" },
     { "type": "ArmorAppearanceCatalog", "from": "SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance", "to": "SWLOR.Game.Server.Domain.Items" },
     { "type": "IArmorAppearanceDefinition", "from": "SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance", "to": "SWLOR.Game.Server.Domain.Items" },

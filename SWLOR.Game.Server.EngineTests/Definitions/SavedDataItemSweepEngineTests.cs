@@ -394,10 +394,11 @@ public static partial class MigrationEngineTests
     /// </summary>
     private static string StampFormerName(string data, string newName, string oldName)
     {
-        var document = SavedDataSweepAssembly.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData");
+        var document = SavedDataSweepAssembly.GetType("SWLOR.Game.Server.Domain.Foundation.StoredObjectData");
+        var migrations = SavedDataSweepAssembly.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations");
         var flags = BindingFlags.Public | BindingFlags.NonPublic;
         var saved = Activator.CreateInstance(document, flags | BindingFlags.Instance, null, new object[] { Convert.FromBase64String(data) }, null);
-        var replace = document.GetMethod("ReplaceLocalizedText", flags | BindingFlags.Static);
+        var replace = migrations.GetMethod("ReplaceLocalizedText", flags | BindingFlags.Static);
         Func<string, string> toOld = text => text.Replace(newName, oldName, StringComparison.Ordinal);
         // Every saved item, including those a saved creature carries.
         void Stamp(object node)

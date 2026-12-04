@@ -4,12 +4,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text;
-using SWLOR.Game.Server.Feature.MigrationDefinition;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.Game.Server.Core.Bioware;
-using Node = SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData.Node;
-using Field = SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData.Field;
+using Node = SWLOR.Game.Server.Domain.Foundation.StoredObjectData.Node;
+using Field = SWLOR.Game.Server.Domain.Foundation.StoredObjectData.Field;
 
 namespace SWLOR.Game.Server.Domain.Foundation;
 
@@ -17,10 +16,13 @@ namespace SWLOR.Game.Server.Domain.Foundation;
 /// An item saved inside a character file: equipped, carried, or inside a carried container.
 /// Edits change the saved GFF directly and are written the way the engine saves them.
 /// </summary>
-internal sealed class SavedItem
+public sealed class SavedItem
 {
-    internal SavedItem(Node node, Field list, SavedItem container)
+    private readonly ISavedCharacterDataService _characterData;
+
+    internal SavedItem(ISavedCharacterDataService characterData, Node node, Field list, SavedItem container)
     {
+        _characterData = characterData;
         Node = node;
         List = list;
         Container = container;
@@ -62,7 +64,7 @@ internal sealed class SavedItem
     /// <summary>Items inside this container, in saved order.</summary>
     public IEnumerable<SavedItem> Contents =>
         Node.Fields.Where(x => x.Name == "ItemList" && x.Type == 15)
-            .SelectMany(list => list.Children.ToArray().Select(child => new SavedItem(child, list, this)));
+            .SelectMany(list => list.Children.ToArray().Select(child => new SavedItem(_characterData, child, list, this)));
 
     public int SimpleModel
     {
@@ -116,7 +118,7 @@ internal sealed class SavedItem
     /// </summary>
     public SavedItemProperty AddProperty(ItemPropertyType type, int subtype, int costValue, int param1Value = -1)
     {
-        var definition = SavedCharacterData.GetPropertyDefinition(type);
+        var definition = _characterData.GetPropertyDefinition(type);
         var list = PropertyList;
         if (list == null)
         {
@@ -229,12 +231,14 @@ internal sealed class SavedItem
 /// </summary>
 internal sealed class SavedItemDocument
 {
+    private readonly ISavedCharacterDataService _characterData;
     private readonly StoredObjectData _document;
 
-    public SavedItemDocument(string data)
+    public SavedItemDocument(ISavedCharacterDataService characterData, string data)
     {
+        _characterData = characterData;
         _document = new StoredObjectData(Convert.FromBase64String(data));
-        Root = new SavedItem(_document.Root, null, null);
+        Root = new SavedItem(characterData, _document.Root, null, null);
     }
 
     public SavedItem Root { get; }
@@ -252,12 +256,12 @@ internal sealed class SavedItemDocument
     /// <paramref name="migrated"/> holds the re-serialized item, otherwise the original data. Creature data and
     /// empty values are left alone.
     /// </summary>
-    public static bool Migrate(string data, Func<SavedItemDocument, bool> migrate, out string migrated)
+    public static bool Migrate(ISavedCharacterDataService characterData, string data, Func<SavedItemDocument, bool> migrate, out string migrated)
     {
         migrated = data;
         if (string.IsNullOrWhiteSpace(data) || StoredObjectData.IsCreatureData(data))
             return false;
-        var document = new SavedItemDocument(data);
+        var document = new SavedItemDocument(characterData, data);
         if (!migrate(document))
             return false;
         migrated = document.Serialize();
@@ -266,7 +270,7 @@ internal sealed class SavedItemDocument
 }
 
 /// <summary>A permanent item property saved in an item's PropertiesList.</summary>
-internal sealed class SavedItemProperty
+public sealed class SavedItemProperty
 {
     internal SavedItemProperty(Node node) => Node = node;
 

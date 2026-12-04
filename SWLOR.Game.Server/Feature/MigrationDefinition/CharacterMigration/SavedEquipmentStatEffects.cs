@@ -4,7 +4,6 @@ using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration;
 
@@ -13,9 +12,20 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration;
 /// counted on the character's record. Each case mirrors the matching EquipmentStats handler. It reads the game's
 /// stat rules, so it is content that the saved character (Foundation) calls.
 /// </summary>
-internal static class SavedEquipmentStatEffects
+internal sealed class SavedEquipmentStatEffects : ISavedEquipmentStatEffects
 {
-    public static void Apply(SavedCharacter character, SavedItem item, ItemPropertyType type, int subtype, int amount, bool isAdding)
+    private IItemService Item { get; }
+    private IResistanceService Resistance { get; }
+    private IStatRecordService StatRecord { get; }
+
+    public SavedEquipmentStatEffects(IItemService item, IResistanceService resistance, IStatRecordService statRecord)
+    {
+        Item = item;
+        Resistance = resistance;
+        StatRecord = statRecord;
+    }
+
+    public void Apply(SavedCharacter character, SavedItem item, ItemPropertyType type, int subtype, int amount, bool isAdding)
     {
         var record = character.Record;
         var signed = isAdding ? amount : -amount;

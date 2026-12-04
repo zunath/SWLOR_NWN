@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 using System.Linq;
 using System.Text;
 
-namespace SWLOR.Game.Server.Feature.MigrationDefinition;
+namespace SWLOR.Game.Server.Domain.Foundation;
 
 /// <summary>Saved-character helpers for items moved out of a character file.</summary>
 internal sealed partial class StoredObjectData

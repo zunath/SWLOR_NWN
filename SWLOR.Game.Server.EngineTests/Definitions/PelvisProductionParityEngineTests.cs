@@ -19,7 +19,7 @@ public static partial class MigrationEngineTests
         var directory = Environment.GetEnvironmentVariable("SWLOR_PELVIS_CORPUS_DIRECTORY");
         if (string.IsNullOrEmpty(directory))
             ctx.Skip("Supply an isolated private directory of copied character files to compare production pelvis items.");
-        var dataType = typeof(PelvisAppearanceMigration).Assembly.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData");
+        var dataType = typeof(PelvisAppearanceMigration).Assembly.GetType("SWLOR.Game.Server.Domain.Foundation.StoredObjectData");
         object Parse(byte[] data) => Activator.CreateInstance(dataType,
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance, null, new object[] { data }, null);
         object Root(object document) => dataType.GetProperty("Root", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(document);

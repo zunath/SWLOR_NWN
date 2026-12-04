@@ -13,7 +13,7 @@ public class IntegrationMigrationService : MigrationService
 
     /// <param name="migrations">The server migrations to run instead of the ones the assemblies hold.</param>
     public IntegrationMigrationService(IDBService db, IEnumerable<IServerMigration>? migrations = null)
-        : base(db)
+        : base(db, new SavedCharacterDataService(new NoEquipmentStatEffects(), new NoCacheWarmup()))
     {
         _migrations = migrations;
     }
@@ -30,4 +30,18 @@ public class IntegrationMigrationService : MigrationService
     protected override bool RunVaultUpgrade() => true;
 
     protected override bool SaveServerCharacter(uint player) => true;
+
+    private sealed class NoEquipmentStatEffects : ISavedEquipmentStatEffects
+    {
+        public void Apply(SavedCharacter character, SavedItem item, SWLOR.NWN.API.NWScript.Enum.Item.ItemPropertyType type, int subtype, int amount, bool isAdding)
+        {
+        }
+    }
+
+    private sealed class NoCacheWarmup : ISavedCharacterCacheWarmup
+    {
+        public void FillCaches()
+        {
+        }
+    }
 }

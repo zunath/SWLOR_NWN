@@ -113,7 +113,7 @@ public static class HeadgearSlotMigration
         // Player BIC equipment must be repaired on login, with its DB record
         // loaded, so native unequip can remove the counted contribution once.
         if (string.IsNullOrWhiteSpace(original) || StoredObjectData.IsCreatureData(original)) return false;
-        migrated = StoredObjectData.RepairHeadgearSlots(original);
+        migrated = StoredObjectMigrations.RepairHeadgearSlots(original);
         return migrated != original;
     }
 
@@ -142,8 +142,8 @@ public static class HeadgearSlotMigration
                 // Capture the legacy root before conversion; nested gear must
                 // not move its containing bag out of an equipment slot.
                 var originalItem = (string)entry.Value;
-                var chestHeadgear = repairHeadgear && StoredObjectData.IsLegacyHeadgearRoot(originalItem);
-                var correction = repairHeadgear ? StoredObjectData.GetEquipmentSlotCorrection(originalItem) : null;
+                var chestHeadgear = repairHeadgear && StoredObjectMigrations.IsLegacyHeadgearRoot(originalItem);
+                var correction = repairHeadgear ? StoredObjectMigrations.GetEquipmentSlotCorrection(originalItem) : null;
                 var previousSlot = chestHeadgear ? InventorySlot.Chest : correction?.Previous ?? InventorySlot.Arms;
                 var targetSlot = chestHeadgear ? InventorySlot.Head : correction?.Target ?? previousSlot;
                 var moveSlot = targetSlot != previousSlot &&
@@ -160,12 +160,12 @@ public static class HeadgearSlotMigration
                         inventory = new JObject();
                         droid["Inventory"] = inventory;
                     }
-                    var id = StoredObjectData.ReadRootString(migrated, "DROID_ITEM_ID");
+                    var id = StoredObjectMigrations.ReadRootString(migrated, "DROID_ITEM_ID");
                     if (string.IsNullOrWhiteSpace(id) || inventory.Property(id) != null ||
                         inventory.Property(Droid.GetPendingItemRestoreKey(targetSlot, id)) != null)
                     {
                         id = Guid.NewGuid().ToString();
-                        migrated = StoredObjectData.SetRootString(migrated, "DROID_ITEM_ID", id);
+                        migrated = StoredObjectMigrations.SetRootString(migrated, "DROID_ITEM_ID", id);
                     }
                     var restoreKey = Droid.GetPendingItemRestoreKey(targetSlot, id);
                     inventory[restoreKey] = migrated;

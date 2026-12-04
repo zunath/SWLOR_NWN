@@ -4,10 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
+using SWLOR.Game.Server.Domain.Foundation;
+using static SWLOR.Game.Server.Domain.Foundation.StoredObjectData;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
-internal sealed partial class StoredObjectData
+internal static partial class StoredObjectMigrations
 {
     private static readonly string[] RenamedTextFields = { "LocalizedName", "DescIdentified", "Description" };
 

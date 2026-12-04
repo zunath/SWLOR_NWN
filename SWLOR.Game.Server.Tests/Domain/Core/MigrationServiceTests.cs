@@ -220,7 +220,7 @@ public class MigrationServiceTests
         Environment.SetEnvironmentVariable("SWLOR_SERVERVAULT_DIRECTORY", Path.Combine(Path.GetTempPath(), "mr-p2-c6-missing-vault-" + Guid.NewGuid()));
         try
         {
-            new MigrationService(_db).UpgradeServerVault().Should().BeTrue();
+            new MigrationService(_db, SavedCharacterTestData.Create()).UpgradeServerVault().Should().BeTrue();
         }
         finally
         {
@@ -233,7 +233,7 @@ public class MigrationServiceTests
     {
         _db.With(new ServerConfiguration { CharacterFileVersion = CharacterMigrations.LatestVersion });
 
-        new MigrationService(_db).UpgradeServerVault().Should().BeTrue();
+        new MigrationService(_db, SavedCharacterTestData.Create()).UpgradeServerVault().Should().BeTrue();
 
         _db.Saved.Should().BeEmpty();
     }

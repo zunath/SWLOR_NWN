@@ -34,5 +34,5 @@ internal sealed class SavedDataStoredItemConverter : IStoredItemConverter
     public static readonly SavedDataStoredItemConverter Instance = new();
 
     public bool MigrateStoredObjectData(string original, out string migrated, bool repairHeadgear, Action<RootListing> rootChanged)
-        => StoredObjectData.MigrateStoredItemData(original, out migrated, repairHeadgear, rootChanged);
+        => StoredObjectMigrations.MigrateStoredItemData(original, out migrated, repairHeadgear, rootChanged);
 }

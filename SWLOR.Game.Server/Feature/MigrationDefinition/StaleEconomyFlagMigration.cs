@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.Quests;
 using SWLOR.Game.Server.Domain.Space;
 using SWLOR.Game.Server.Entity;
+using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
@@ -32,31 +33,31 @@ public static class StaleEconomyFlagMigration
 
     /// <summary>Removes the flag from a stored item or creature (base64 GFF), including nested and droid items.</summary>
     public static bool MigrateSavedObject(string original, out string migrated) =>
-        StoredObjectData.MigrateStaleEconomyFlagData(original, out migrated);
+        StoredObjectMigrations.MigrateStaleEconomyFlagData(original, out migrated);
 
     /// <summary>Removes the flag from the character's carried, worn, nested and overflow-bound items.</summary>
     internal static void MigrateCharacter(SavedCharacter character)
     {
         var visited = new HashSet<StoredObjectData.Node>();
         foreach (var item in character.Carried.Concat(character.Equipped))
-            StoredObjectData.RemoveStaleEconomyFlags(item.Node, true, visited);
+            StoredObjectMigrations.RemoveStaleEconomyFlags(item.Node, true, visited);
     }
 
     /// <summary>Removes the flag from every stored item and from the items players' craft records hold.</summary>
     internal static void MigrateStoredItems(int version)
     {
         var progress = new ServerMigrationProgress(version,
-            ServerMigrationProgress.CountRecords<InventoryItem>(),
-            ServerMigrationProgress.CountRecords<MarketItem>(),
-            ServerMigrationProgress.CountRecords<WorldPropertyCategory>(),
-            ServerMigrationProgress.CountRecords<WorldProperty>(),
-            ServerMigrationProgress.CountRecords<ResearchJob>(),
-            ServerMigrationProgress.CountRecords<DMCreature>(),
-            ServerMigrationProgress.CountRecords<PlayerShip>(),
-            ServerMigrationProgress.CountRecords<QuestContract>(),
-            ServerMigrationProgress.CountRecords<QuestContractDelivery>(),
-            ServerMigrationProgress.CountRecords<OverflowItem>(),
-            ServerMigrationProgress.CountRecords<Player>());
+            Migration.CountRecords<InventoryItem>(),
+            Migration.CountRecords<MarketItem>(),
+            Migration.CountRecords<WorldPropertyCategory>(),
+            Migration.CountRecords<WorldProperty>(),
+            Migration.CountRecords<ResearchJob>(),
+            Migration.CountRecords<DMCreature>(),
+            Migration.CountRecords<PlayerShip>(),
+            Migration.CountRecords<QuestContract>(),
+            Migration.CountRecords<QuestContractDelivery>(),
+            Migration.CountRecords<OverflowItem>(),
+            Migration.CountRecords<Player>());
         var pass = new ParallelStoredItemPass(progress);
         var changed = 0;
         changed += pass.Process<InventoryItem>(item => Migrate(item.Data, value => item.Data = value));

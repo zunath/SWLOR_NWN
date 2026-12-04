@@ -4,9 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using SWLOR.Game.Server.Domain.Foundation;
 
-namespace SWLOR.Game.Server.Feature.MigrationDefinition
+namespace SWLOR.Game.Server.Domain.Foundation
 {
     /// <summary>
     /// Reads and edits saved object fields without instantiating native objects. Native loading
@@ -19,15 +18,15 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
     {
         internal const string IdentityMarkerPrefix = "MIGRATION_IDENTITY_";
         internal const string EquipmentMarkerPrefix = "MIGRATION_EQUIPMENT_";
-        private readonly byte[] _header;
-        private readonly Node _root;
+        internal readonly byte[] _header;
+        internal readonly Node _root;
         private string _equipmentMarker;
         private readonly Dictionary<int, Node> _savedEquipment = new();
         private string _identityMarker;
         private readonly Dictionary<int, Field> _savedIdentities = new();
         internal Node Root => _root;
         internal string FileType => Encoding.ASCII.GetString(_header, 0, 4);
-        private bool IsCreature => Encoding.ASCII.GetString(_header, 0, 4) is "BIC " or "UTC ";
+        internal bool IsCreature => Encoding.ASCII.GetString(_header, 0, 4) is "BIC " or "UTC ";
 
         internal sealed class Node
         {
@@ -394,7 +393,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
         /// <summary>
         /// Writes the edited GFF graph while retaining untouched scalar payloads and shared structure references.
         /// </summary>
-        private string Serialize() => Convert.ToBase64String(SerializeBytes());
+        internal string Serialize() => Convert.ToBase64String(SerializeBytes());
 
         /// <summary>The edited GFF as file bytes.</summary>
         internal byte[] SerializeBytes()

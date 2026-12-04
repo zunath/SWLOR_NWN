@@ -256,7 +256,7 @@ public class ForceWeaponEnhancementMigrationTests
 
     // Fixtures use the existing raw GFF writer; assertions read with the independent formats library.
     private static readonly Type Document = typeof(ForceWeaponEnhancementMigration).Assembly
-        .GetType("SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData")!;
+        .GetType("SWLOR.Game.Server.Domain.Foundation.StoredObjectData")!;
     private static readonly Type NodeType = Document.GetNestedType("Node", BindingFlags.NonPublic)!;
     private static readonly Type FieldType = Document.GetNestedType("Field", BindingFlags.NonPublic)!;
     private static object Node(uint type, params object[] fields)

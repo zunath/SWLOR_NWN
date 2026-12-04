@@ -2,6 +2,7 @@
 using System.Reflection;
 using System.Text;
 using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Feature;
 
@@ -49,7 +50,7 @@ internal static class CharacterMigrations
     public static Upgraded? Upgrade(byte[] file, Player record)
     {
         var result = GameType(ServiceNamespace + "CharacterFileUpgrade").GetMethod("Upgrade", Members)!
-            .Invoke(null, new object?[] { file, record, null, null });
+            .Invoke(null, new object?[] { SavedCharacterTestData.Current(), file, record, null, null });
         return result == null
             ? null
             : new Upgraded((byte[])result.GetType().GetProperty("File")!.GetValue(result)!, (Player)result.GetType().GetProperty("Record")!.GetValue(result)!);
@@ -59,7 +60,7 @@ internal static class CharacterMigrations
     public static int ReadFileVersion(byte[] file)
     {
         var characterType = GameType(ServiceNamespace + "SavedCharacter");
-        var character = Activator.CreateInstance(characterType, Members, null, new object?[] { file, null }, null)!;
+        var character = Activator.CreateInstance(characterType, Members, null, new object?[] { null, file, null }, null)!;
         return (int)characterType.GetMethod("ReadInteger", Members)!.Invoke(character, new object[] { "PlayerFileVer" })!;
     }
 }
@@ -68,7 +69,7 @@ internal static class CharacterMigrations
 internal static class SavedCharacterFile
 {
     private static readonly Type Document = typeof(SWLOR.Game.Server.Domain.Foundation.MigrationService).Assembly
-        .GetType("SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectData")!;
+        .GetType("SWLOR.Game.Server.Domain.Foundation.StoredObjectData")!;
     private static readonly Type NodeType = Document.GetNestedType("Node", BindingFlags.NonPublic)!;
 
     /// <summary>A character with no class, items or quickbar, holding the given migration checkpoint (0 for none).</summary>

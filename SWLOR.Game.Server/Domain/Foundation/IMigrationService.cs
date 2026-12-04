@@ -11,8 +11,8 @@ namespace SWLOR.Game.Server.Domain.Foundation
     /// </summary>
     public interface IMigrationService
     {
-        /// <summary>The game data the saved-character migrations read (the static <c>SavedCharacterData</c> reads it here).</summary>
-        SavedCharacterDataStore CharacterData { get; }
+        /// <summary>The record count of an entity type, as a migration's progress section.</summary>
+        (string Name, int Count) CountRecords<T>() where T : EntityBase;
 
         /// <summary>
         /// Resolves the stored server configuration, loads the server migrations and runs those that execute after the

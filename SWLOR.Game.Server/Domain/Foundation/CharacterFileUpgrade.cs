@@ -9,7 +9,6 @@ using NWN.Native.API;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Extension;
-using SWLOR.Game.Server.Feature.MigrationDefinition;
 using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Core;
 
@@ -88,15 +87,15 @@ internal static class CharacterFileUpgrade
     /// The record's version before this boot upgraded another file that shares it; a file without a checkpoint is
     /// judged by it rather than by the record the other file already advanced.
     /// </param>
-    internal static CharacterUpgradeResult Upgrade(byte[] file, Player record, Beast activeBeast = null, int? recordVersionBeforeUpgrade = null) =>
-        UpgradeWith(Migrations, file, record, activeBeast, recordVersionBeforeUpgrade);
+    internal static CharacterUpgradeResult Upgrade(ISavedCharacterDataService characterData, byte[] file, Player record, Beast activeBeast = null, int? recordVersionBeforeUpgrade = null) =>
+        UpgradeWith(characterData, Migrations, file, record, activeBeast, recordVersionBeforeUpgrade);
 
     /// <summary><see cref="Upgrade"/> with the migrations the caller already loaded.</summary>
-    internal static CharacterUpgradeResult UpgradeWith(IReadOnlyList<ICharacterMigration> migrations, byte[] file, Player record,
+    internal static CharacterUpgradeResult UpgradeWith(ISavedCharacterDataService characterData, IReadOnlyList<ICharacterMigration> migrations, byte[] file, Player record,
         Beast activeBeast = null, int? recordVersionBeforeUpgrade = null)
     {
         var latestVersion = LatestVersionOf(migrations);
-        var character = new SavedCharacter(file, record) { ActiveBeast = activeBeast };
+        var character = new SavedCharacter(characterData, file, record) { ActiveBeast = activeBeast };
         var recordVersion = recordVersionBeforeUpgrade ?? record.Version;
         var fileVersion = ResolveFileVersion(ReadFileVersion(character), recordVersion);
         var start = Math.Min(record.Version, fileVersion);
@@ -152,7 +151,7 @@ internal static class CharacterFileUpgrade
     /// Upgrades every character file in the server vault. Returns false when any character could not be
     /// upgraded; those keep their saved state and are tried again at the next boot.
     /// </summary>
-    internal static bool UpgradeServerVault(IDBService db, IReadOnlyList<ICharacterMigration> migrations, SavedCharacterDataStore characterData)
+    internal static bool UpgradeServerVault(IDBService db, IReadOnlyList<ICharacterMigration> migrations, ISavedCharacterDataService characterData)
     {
         var latestVersion = LatestVersionOf(migrations);
         var config = db.Get<ServerConfiguration>("SWLOR_CONFIG");
@@ -186,7 +185,7 @@ internal static class CharacterFileUpgrade
             var deferred = new List<string>();
             foreach (var batch in queue.Chunk(BatchSize))
             {
-                UpgradeBatch(db, migrations, batch, vault, backupDirectory, seen, deferred, counts, recordVersions);
+                UpgradeBatch(db, characterData, migrations, batch, vault, backupDirectory, seen, deferred, counts, recordVersions);
                 Log.Write(LogGroup.Migration, $"Character upgrade: {counts.Done}/{files.Length} files ({counts.Upgraded} upgraded, " +
                     $"{counts.Current} current, {counts.Skipped} without an initialized record, {counts.Refused} too old, {counts.Failed} failed) in {stopwatch.Elapsed:hh\\:mm\\:ss}.", true);
             }
@@ -209,11 +208,11 @@ internal static class CharacterFileUpgrade
 
     private const int BatchSize = 500;
 
-    private static void UpgradeBatch(IDBService db, IReadOnlyList<ICharacterMigration> migrations, string[] batch, string vault, string backupDirectory, HashSet<string> seen,
+    private static void UpgradeBatch(IDBService db, ISavedCharacterDataService characterData, IReadOnlyList<ICharacterMigration> migrations, string[] batch, string vault, string backupDirectory, HashSet<string> seen,
         List<string> deferred, UpgradeCounts counts, Dictionary<string, int> recordVersions)
     {
         var pending = new CharacterFile[batch.Length];
-        Parallel.For(0, batch.Length, index => pending[index] = CharacterFile.Read(batch[index]));
+        Parallel.For(0, batch.Length, index => pending[index] = CharacterFile.Read(characterData, batch[index]));
 
         // DB is not thread-safe: load records here and give each conversion its own copy.
         foreach (var character in pending)
@@ -251,7 +250,7 @@ internal static class CharacterFileUpgrade
                 character.ActiveBeast = db.Get<Beast>(record.ActiveBeastId);
         }
 
-        Parallel.For(0, pending.Length, index => pending[index].Convert(migrations));
+        Parallel.For(0, pending.Length, index => pending[index].Convert(characterData, migrations));
 
         foreach (var character in pending)
         {
@@ -450,18 +449,18 @@ internal static class CharacterFileUpgrade
             return false;
         }
 
-        public static CharacterFile Read(string path)
+        public static CharacterFile Read(ISavedCharacterDataService characterData, string path)
         {
             try
             {
                 var data = ServerVaultFile.ReadAllBytes(path);
-                var character = new SavedCharacter(data, null);
+                var character = new SavedCharacter(characterData, data, null);
                 var pending = PendingPath(path);
                 var hasPending = ServerVaultFile.Exists(pending);
                 var pendingVersion = 0;
                 if (hasPending)
                 {
-                    try { pendingVersion = ReadFileVersion(new SavedCharacter(ServerVaultFile.ReadAllBytes(pending), null)); }
+                    try { pendingVersion = ReadFileVersion(new SavedCharacter(characterData, ServerVaultFile.ReadAllBytes(pending), null)); }
                     catch (Exception) { pendingVersion = 0; }
                 }
                 return new CharacterFile
@@ -482,13 +481,13 @@ internal static class CharacterFileUpgrade
 
         public void Fail(Exception ex) => Error = ex.ToString();
 
-        public void Convert(IReadOnlyList<ICharacterMigration> migrations)
+        public void Convert(ISavedCharacterDataService characterData, IReadOnlyList<ICharacterMigration> migrations)
         {
             if (Error != null || Record == null)
                 return;
             try
             {
-                Result = UpgradeWith(migrations, Data, Record, ActiveBeast, RecordVersionBeforeUpgrade);
+                Result = UpgradeWith(characterData, migrations, Data, Record, ActiveBeast, RecordVersionBeforeUpgrade);
             }
             catch (UnsupportedCharacterVersionException ex)
             {

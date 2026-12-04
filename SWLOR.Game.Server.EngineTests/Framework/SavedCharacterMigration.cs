@@ -116,10 +116,10 @@ namespace SWLOR.Game.Server.EngineTests.Framework
         /// <summary>Loads the game data saved-character migrations read. Main thread only; runs inside an engine script.</summary>
         public static void EnsureDataLoaded()
         {
-            var data = GameType(ServiceNamespace + "SavedCharacterData");
-            if ((bool)data.GetProperty("IsLoaded", Members).GetValue(null))
+            var data = SavedCharacterData;
+            if (data.IsLoaded)
                 return;
-            data.GetMethod("Load", Members, null, Type.EmptyTypes, null).Invoke(null, null);
+            data.Load();
         }
 
         /// <summary>The newest character migration version, the version a fully upgraded character holds.</summary>
@@ -181,7 +181,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
             EnsureDataLoaded();
             var copy = CopyRecord(record);
             var result = GameType(ServiceNamespace + "CharacterFileUpgrade").GetMethod("Upgrade", Members)
-                .Invoke(null, new object[] { file, copy, null, null });
+                .Invoke(null, new object[] { SavedCharacterData, file, copy, null, null });
             if (result == null)
                 return null;
             var type = result.GetType();

@@ -10,6 +10,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Creature;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.NWNX;
+using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
@@ -22,7 +23,7 @@ public static class PelvisAppearanceMigration
     internal static readonly TintMapLayerType[] MaterialLayers = { TintMapLayerType.Cloth1, TintMapLayerType.Cloth2, TintMapLayerType.Leather1 };
 
     public static bool MigrateSavedObject(string original, out string migrated) =>
-        StoredObjectData.MigratePelvisData(original, out migrated);
+        StoredObjectMigrations.MigratePelvisData(original, out migrated);
 
 
     internal static TintMapLayerType DestinationLayer(TintMapLayerType layer) => layer switch

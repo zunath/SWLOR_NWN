@@ -95,7 +95,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
         /// creature state, stack sizes, and every unrelated raw GFF field.
         /// </summary>
         public static string MigrateSerializedObject(string data) =>
-            string.IsNullOrWhiteSpace(data) ? data : StoredObjectData.RemoveForceWeaponEnhancements(data);
+            string.IsNullOrWhiteSpace(data) ? data : StoredObjectMigrations.RemoveForceWeaponEnhancements(data);
 
         public static bool MigrateObject(uint obj) => MigrateObject(obj, new HashSet<uint>());
 

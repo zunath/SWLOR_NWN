@@ -115,7 +115,7 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
     /// </summary>
     private void MoveTunicListingsToArmor()
     {
-        var progress = new ServerMigrationProgress(Version, ServerMigrationProgress.CountRecords<MarketItem>());
+        var progress = new ServerMigrationProgress(Version, Migration.CountRecords<MarketItem>());
         new ParallelStoredItemPass(progress).Process<MarketItem>(MoveTunicToArmor);
         ReindexTunicSearchEntries();
     }

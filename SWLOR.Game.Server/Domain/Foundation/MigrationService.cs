@@ -30,19 +30,22 @@ namespace SWLOR.Game.Server.Domain.Foundation
         public const string PlayerFileVersionVariable = "PLAYER_MIGRATION_VERSION";
 
         private readonly IDBService _db;
+        private readonly ISavedCharacterDataService _characterData;
         private readonly Lazy<IReadOnlyList<ICharacterMigration>> _characterMigrations;
         private int _currentMigrationVersion;
         private ServerMigrationState _serverMigrationState = new(0);
         private readonly Dictionary<int, IServerMigration> _serverMigrationsPostDatabase = new();
         private readonly Dictionary<int, IServerMigration> _serverMigrationsPostCache = new();
 
-        public MigrationService(IDBService db)
+        public MigrationService(IDBService db, ISavedCharacterDataService characterData)
         {
             _db = db;
+            _characterData = characterData;
             _characterMigrations = new Lazy<IReadOnlyList<ICharacterMigration>>(LoadCharacterMigrations);
         }
 
-        public SavedCharacterDataStore CharacterData { get; } = new();
+        public (string Name, int Count) CountRecords<T>() where T : EntityBase
+            => (typeof(T).Name, checked((int)_db.SearchCount(new DBQuery<T>())));
 
         [BootPhase(BootReload.BootOnly, NothingToAdopt = "Nothing reads the migration state after boot, and the host's schema gate refuses a build that needs a server migration.")]
         [NWNEventHandler(ScriptName.OnDatabaseLoaded)]
@@ -128,7 +131,7 @@ namespace SWLOR.Game.Server.Domain.Foundation
         /// <summary>The pass over the server vault, which reads the vault folder and the game's 2DAs.</summary>
         protected virtual bool RunVaultUpgrade()
         {
-            return CharacterFileUpgrade.UpgradeServerVault(_db, _characterMigrations.Value, CharacterData);
+            return CharacterFileUpgrade.UpgradeServerVault(_db, _characterMigrations.Value, _characterData);
         }
 
         /// <summary>Finds and creates every character migration, in version order.</summary>

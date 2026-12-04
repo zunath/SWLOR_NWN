@@ -99,7 +99,7 @@
     { "name": "Loot", "domain": "Items" },
     { "name": "MeleeTechnique", "domain": "Combat" },
     { "name": "Messaging", "domain": "Foundation" },
-    { "name": "Migration", "domain": "Foundation" },
+    { "name": "Migration", "domain": "Foundation", "extras": [ { "class": "SavedCharacterData" } ] },
     { "name": "Mimicry", "domain": "Abilities" },
     { "name": "MimicryLoadout", "domain": "Abilities" },
     { "name": "MimicryTraitStats", "domain": "Character" },

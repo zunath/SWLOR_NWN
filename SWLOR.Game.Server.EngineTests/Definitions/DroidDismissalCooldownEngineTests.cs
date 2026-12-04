@@ -1,0 +1,103 @@
+using System.Reflection;
+using System.Threading.Tasks;
+using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.EngineTests.Framework;
+using SWLOR.Game.Server.Service.AbilityService;
+using SWLOR.Game.Server.Service.DroidService;
+using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.NWN.API.NWScript.Enum.Item;
+using SWLOR.NWN.API.NWScript.Enum.Item.Property;
+
+namespace SWLOR.Game.Server.EngineTests.Definitions
+{
+    /// <summary>
+    /// A droid the player dismisses puts its controller on cooldown. A droid the server puts away does not.
+    /// </summary>
+    public static class DroidDismissalCooldownEngineTests
+    {
+        [EngineTest("Entering space puts the droid away without a controller cooldown", Category = "DroidCooldown", TimeoutSeconds = 60f)]
+        public static async Task SpaceEntryLeavesNoCooldown(EngineTestContext ctx)
+        {
+            using var player = await PlayerAbilityFixture.CreateAsync(ctx, 4f);
+            var owner = player.Creature;
+            var droid = await Spawn(ctx, owner);
+
+            await ctx.ExecuteInCreatureContextAsync(owner, () => ExecuteScript(ScriptName.OnSpaceEnter, owner));
+            await ctx.WaitUntilAsync(() => !GetIsObjectValid(droid), 5f, "the droid to be put away on space entry");
+
+            ctx.Assert(!GetIsObjectValid(Droid.GetDroid(owner)), "The player has no active droid after entering space");
+            ctx.Assert(!IsOnCooldown(owner), "Entering space does not put the droid controller on cooldown");
+        }
+
+        [EngineTest("A planned restart booting the player leaves no controller cooldown", Category = "DroidCooldown", TimeoutSeconds = 60f)]
+        public static async Task PlannedRestartLeavesNoCooldown(EngineTestContext ctx)
+        {
+            using var player = await PlayerAbilityFixture.CreateAsync(ctx, 4f);
+            var owner = player.Creature;
+            var droid = await Spawn(ctx, owner);
+
+            SetRestarting(true);
+            try
+            {
+                // Booting a player makes the engine remove its associates, which raises the same event as a dismissal.
+                await ctx.ExecuteInCreatureContextAsync(owner, () => RemoveHenchman(owner, droid));
+                await ctx.WaitUntilAsync(() => !GetIsObjectValid(droid), 5f, "the droid to be put away by the restart");
+            }
+            finally
+            {
+                SetRestarting(false);
+            }
+
+            ctx.Assert(!IsOnCooldown(owner), "A planned restart does not put the droid controller on cooldown");
+        }
+
+        [EngineTest("Dismissing the droid from the party puts the controller on cooldown", Category = "DroidCooldown", TimeoutSeconds = 60f)]
+        public static async Task PlayerDismissalAppliesCooldown(EngineTestContext ctx)
+        {
+            using var player = await PlayerAbilityFixture.CreateAsync(ctx, 4f);
+            var owner = player.Creature;
+            var droid = await Spawn(ctx, owner);
+
+            await ctx.ExecuteInCreatureContextAsync(owner, () => RemoveHenchman(owner, droid));
+            await ctx.WaitUntilAsync(() => !GetIsObjectValid(droid), 5f, "the droid to be dismissed");
+
+            ctx.Assert(IsOnCooldown(owner), "A dismissal the player chose puts the droid controller on cooldown");
+        }
+
+        private static bool IsOnCooldown(uint owner) => Recast.IsOnRecastDelay(owner, RecastGroup.DroidController).Item1;
+
+        private static void SetRestarting(bool restarting) =>
+            typeof(ServerRestart)
+                .GetProperty(nameof(ServerRestart.IsRestarting), BindingFlags.Static | BindingFlags.Public)!
+                .GetSetMethod(true)!
+                .Invoke(null, new object[] { restarting });
+
+        private static async Task<uint> Spawn(EngineTestContext ctx, uint owner)
+        {
+            ctx.Assert(!IsOnCooldown(owner), "The fixture starts with the droid controller off cooldown");
+
+            var controller = OBJECT_INVALID;
+            var droid = OBJECT_INVALID;
+            await ctx.ExecuteInCreatureContextAsync(owner, () =>
+            {
+                controller = CreateItemOnObject(Droid.DroidControlItemResref, owner);
+                ctx.Assert(GetIsObjectValid(controller), "The controller exists");
+                foreach (var stat in new[] { DroidStatSubType.MGT, DroidStatSubType.PER, DroidStatSubType.VIT,
+                             DroidStatSubType.WIL, DroidStatSubType.AGI, DroidStatSubType.SOC })
+                    AddItemProperty(DurationType.Permanent, ItemPropertyCustom(ItemPropertyType.DroidStat, (int)stat, 20), controller);
+                AddItemProperty(DurationType.Permanent, ItemPropertyCustom(ItemPropertyType.DroidStat, (int)DroidStatSubType.HP, 200), controller);
+            });
+            await ctx.WaitFrameAsync();
+
+            await ctx.ExecuteInCreatureContextAsync(owner, () =>
+            {
+                Droid.SpawnDroid(owner, controller);
+                droid = Droid.GetDroid(owner);
+                ctx.Track(droid);
+            });
+            ctx.Assert(GetIsObjectValid(droid), "The droid spawned");
+            await ctx.DelaySecondsAsync(0.5f);
+            return droid;
+        }
+    }
+}

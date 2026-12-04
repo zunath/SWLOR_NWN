@@ -983,14 +983,24 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// When a player enters space or forcefully removes a droid from the party, the droid gets despawned.
+        /// When a player enters space, the droid gets despawned. The player did not choose this, so the controller does not go on cooldown.
         /// </summary>
         [NWNEventHandler(ScriptName.OnSpaceEnter)]
+        public static void DespawnForSpace()
+        {
+            var player = OBJECT_SELF;
+            DespawnDroid(player, applyRecastDelay: false);
+        }
+
+        /// <summary>
+        /// When a player removes a droid from the party, the droid gets despawned and the controller goes on cooldown.
+        /// The engine also removes associates when it boots a player, so a planned restart does not cost the cooldown.
+        /// </summary>
         [NWNEventHandler(ScriptName.OnAssociateRemoveBefore)]
         public static void RemoveAssociate()
         {
             var player = OBJECT_SELF;
-            DespawnDroid(player);
+            DespawnDroid(player, applyRecastDelay: !ServerRestart.IsRestarting);
         }
 
         private static string GetDroidItemId(uint item)

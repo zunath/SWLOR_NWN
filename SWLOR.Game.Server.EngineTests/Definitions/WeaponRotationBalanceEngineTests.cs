@@ -185,11 +185,11 @@ public static class WeaponRotationBalanceEngineTests
             ctx.AssertEqual(0, Perk.GetPerkLevel(actor, excluded), "The equal-investment build owns only its selected handling purchase");
             foreach (var requirement in Perk.GetPerkDetails(handling).PerkLevels.Values.SelectMany(level => level.Requirements)
                          .OfType<PerkRequirementMustHavePerk>())
-                ctx.Assert(string.IsNullOrEmpty(requirement.CheckRequirements(actor)), "The build satisfies the handling purchase's prerequisites");
+                ctx.Assert(string.IsNullOrEmpty(Perk.CheckRequirements(requirement, actor)), "The build satisfies the handling purchase's prerequisites");
         }
         foreach (var requirement in line.SelectMany(perk => perk.PerkLevels.Values)
                      .SelectMany(level => level.Requirements).OfType<PerkRequirementQuest>())
-            ctx.Assert(string.IsNullOrEmpty(requirement.CheckRequirements(actor)), "The complete build owns its actual mastery unlock");
+            ctx.Assert(string.IsNullOrEmpty(Perk.CheckRequirements(requirement, actor)), "The complete build owns its actual mastery unlock");
         await ctx.ExecuteInCreatureContextAsync(actor, () =>
         {
             SetEventScript(actor, EventScript.Creature_OnHeartbeat, "");

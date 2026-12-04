@@ -68,8 +68,7 @@ public class UnarmedProgressionTests
             foreach (var level in levels)
             foreach (var requirement in level.Requirements.OfType<PerkRequirementMustHavePerk>())
             {
-                var prerequisite = (PerkType)typeof(PerkRequirementMustHavePerk)
-                    .GetField("_mustHavePerkType", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(requirement)!;
+                var prerequisite = requirement.MustHavePerkType;
                 var requiredPerk = perks[prerequisite];
                 Assert.That(requiredPerk.Category, Is.EqualTo(category), "A line must never require a purchase in the other line.");
                 Assert.That(requiredPerk.PerkLevels[1].Requirements.OfType<PerkRequirementSkill>().Single().RequiredRank,

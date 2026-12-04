@@ -65,6 +65,7 @@ public sealed class AbilityStepsHarness : IDisposable
 
         Steps = new AbilityActivationStepsService(
             activity, queued, ImpactState, telegraph, companions, enmity, recordAbility, melee, paired);
+        Steps.RegisterRequirementCheck(new ScriptedAbilityRequirementCheck());
         Listener = new RecordingListener(Log);
         Steps.RegisterAttackResumeListener(Listener);
     }

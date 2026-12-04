@@ -8,7 +8,6 @@ using SWLOR.Game.Server.Feature.ChatCommandDefinition;
 using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.Game.Server.Core;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -21,6 +20,9 @@ public class IncubationTestToolsTests
     // The weekday overrides are state of the beast mastery instance, which the facade resolves from a container.
     private FacadeContainer _facades = null!;
     private IDisposable _facadeScope = null!;
+
+    // What the code under test calls, read from the fixture's own container (owner decision 9 of the static helper map).
+    private IBeastIncubationService BeastIncubation => _facades.Get<IBeastIncubationService>();
 
     [OneTimeSetUp]
     public void BuildFacades() => _facades = new FacadeContainer();
@@ -61,13 +63,13 @@ public class IncubationTestToolsTests
         var mine = new IncubationJob { PlayerId = PlayerId };
         var other = new IncubationJob { PlayerId = "someone-else" };
 
-        requirement.CheckRequirements(mine).Should().NotBeEmpty();
+        BeastIncubation.CheckRequirements(requirement, mine).Should().NotBeEmpty();
 
         BeastIncubation.SetIncubationDayOverride(PlayerId, day);
 
         BeastIncubation.GetIncubationServerDay(PlayerId).Should().Be(day);
-        requirement.CheckRequirements(mine).Should().BeEmpty();
-        requirement.CheckRequirements(other).Should().NotBeEmpty();
+        BeastIncubation.CheckRequirements(requirement, mine).Should().BeEmpty();
+        BeastIncubation.CheckRequirements(requirement, other).Should().NotBeEmpty();
 
         BeastIncubation.ClearIncubationDayOverride(PlayerId);
         BeastIncubation.GetIncubationServerDay(PlayerId).Should().Be(DateTime.UtcNow.DayOfWeek);

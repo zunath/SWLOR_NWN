@@ -2463,12 +2463,12 @@ public class CombatUpgradeBibleSyncTests : SkillFacadeFixture
         {
             PerkRequirementSkill skill => $"{skill.Type} {skill.RequiredRank}",
             PerkRequirementQuest quest => $"Quest {quest.QuestId}",
-            PerkRequirementBeastLevel => $"Beast Level {typeof(PerkRequirementBeastLevel).GetField("_requiredLevel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(requirement)}",
-            PerkRequirementBeastRole => $"Beast Role {typeof(PerkRequirementBeastRole).GetField("_requiredRole", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(requirement)}",
-            PerkRequirementCharacterType => $"Character Type {typeof(PerkRequirementCharacterType).GetField("_requiredCharacterType", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(requirement)}",
-            PerkRequirementMustHavePerk => $"Must Have Perk {typeof(PerkRequirementMustHavePerk).GetField("_mustHavePerkType", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(requirement)} level {typeof(PerkRequirementMustHavePerk).GetField("_mustHavePerkLevel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(requirement)}",
-            PerkRequirementCannotHavePerk => $"Cannot Have Perk {typeof(PerkRequirementCannotHavePerk).GetField("_cannotHavePerkType", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(requirement)}",
-            PerkRequirementUnlock => $"Unlock {typeof(PerkRequirementUnlock).GetField("_perkType", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(requirement)}",
+            PerkRequirementBeastLevel beastLevel => $"Beast Level {beastLevel.RequiredLevel}",
+            PerkRequirementBeastRole beastRole => $"Beast Role {beastRole.RequiredRole}",
+            PerkRequirementCharacterType characterType => $"Character Type {characterType.RequiredCharacterType}",
+            PerkRequirementMustHavePerk mustHave => $"Must Have Perk {mustHave.MustHavePerkType} level {mustHave.MustHavePerkLevel}",
+            PerkRequirementCannotHavePerk cannotHave => $"Cannot Have Perk {cannotHave.CannotHavePerkType}",
+            PerkRequirementUnlock unlock => $"Unlock {unlock.PerkType}",
             _ => requirement.GetType().Name
         };
     }
@@ -3034,18 +3034,14 @@ public class CombatUpgradeBibleSyncTests : SkillFacadeFixture
     {
         return level.Requirements
             .OfType<PerkRequirementBeastLevel>()
-            .Any(x => (int)typeof(PerkRequirementBeastLevel)
-                .GetField("_requiredLevel", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .GetValue(x)! == beastLevel);
+            .Any(x => x.RequiredLevel == beastLevel);
     }
 
     private static bool HasBeastRoleRequirement(PerkLevel level, BeastRoleType role)
     {
         return level.Requirements
             .OfType<PerkRequirementBeastRole>()
-            .Any(x => typeof(PerkRequirementBeastRole)
-                .GetField("_requiredRole", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .GetValue(x)!
+            .Any(x => x.RequiredRole
                 .Equals(role));
     }
 
@@ -3053,9 +3049,7 @@ public class CombatUpgradeBibleSyncTests : SkillFacadeFixture
     {
         return level.Requirements
             .OfType<PerkRequirementCharacterType>()
-            .Any(x => typeof(PerkRequirementCharacterType)
-                .GetField("_requiredCharacterType", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .GetValue(x)!
+            .Any(x => x.RequiredCharacterType
                 .Equals(characterType));
     }
 

@@ -18,12 +18,14 @@ db_loaded (1)
 mod_content_chg (1)
   BootOnly    SWLOR.Game.Server.Domain.Foundation.WalkmeshService.LoadWalkmeshes
 
-mod_cache_bef (54)
+mod_cache_bef (58)
   Rerun       SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume
+  Rerun       SWLOR.Game.Server.Domain.Abilities.AbilityRequirementCheckService.RegisterRequirementCheck
   Rerun       SWLOR.Game.Server.Domain.Character.AchievementService.LoadAchievements
   Rerun       SWLOR.Game.Server.Domain.World.AreaService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Companions.BeastMasteryService.CacheData
+  Rerun       SWLOR.Game.Server.Domain.Companions.BeastMasteryService.RegisterPerkRequirementCheck
   Rerun       SWLOR.Game.Server.Domain.Foundation.CacheService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Social.ChatCommandService.OnModuleLoad
   Rerun       SWLOR.Game.Server.Domain.Combat.CombatDamageCatalogService.LoadDamageTypes
@@ -48,10 +50,12 @@ mod_cache_bef (54)
   Rerun       SWLOR.Game.Server.Domain.Economy.PlayerMarketService.CacheData
   Rerun       SWLOR.Game.Server.Domain.World.PropertyService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Quests.QuestService.CacheData
+  Rerun       SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck
   Rerun       SWLOR.Game.Server.Domain.Combat.RecastService.CacheRecastGroups
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.LoadMappings
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.CacheXPChartData
+  Rerun       SWLOR.Game.Server.Domain.Character.SkillService.RegisterPerkRequirementCheck
   Rerun       SWLOR.Game.Server.Domain.Foundation.SnippetService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Space.SpaceService.LoadSpaceSystem
   Rerun       SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService.LoadSpawnTables
@@ -153,5 +157,5 @@ app_shutdown (2)
 == TOTALS ==
 BootOnly    19
 NativeHook  16
-Rerun       94
+Rerun       98
 Retire      2

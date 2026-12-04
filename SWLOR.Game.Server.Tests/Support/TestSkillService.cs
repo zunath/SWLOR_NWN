@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 public sealed partial class TestSkillService : SkillService
 {
     public TestSkillService(IDBService db, IGuiService gui, IPlayerFeedbackService feedback, ITwinPistolEquipmentService twin)
-        : base(db, twin, ScriptedProxy.Create<ICompanionLookup>(out _))
+        : base(db, twin, ScriptedProxy.Create<ICompanionLookup>(out _), ScriptedProxy.Create<IPerkService>(out _))
     {
         Rank = new SkillRankService(db, this);
         XP = new TestSkillXPService(db, gui, feedback, this, Rank);
@@ -23,7 +23,7 @@ public sealed partial class TestSkillService : SkillService
 
     /// <summary>The service with every seam at its default body (the original calls), for the test that proves each one runs without a server.</summary>
     public static SkillService CreateWithDefaultSeams(IDBService db) =>
-        new(db, ScriptedProxy.Create<ITwinPistolEquipmentService>(out _), ScriptedProxy.Create<ICompanionLookup>(out _));
+        new(db, ScriptedProxy.Create<ITwinPistolEquipmentService>(out _), ScriptedProxy.Create<ICompanionLookup>(out _), ScriptedProxy.Create<IPerkService>(out _));
 
     /// <summary>The catalog tables, the chart reads and the weapon skill mappings (the stay-part).</summary>
     public TestSkillService Catalog => this;

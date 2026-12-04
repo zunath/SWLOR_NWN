@@ -127,9 +127,7 @@ public class FabricationPerkLineTests
     {
         static PerkType[] Excluded(PerkDetail detail) =>
             detail.PerkLevels.Values.SelectMany(level => level.Requirements.OfType<PerkRequirementCannotHavePerk>())
-                .Select(requirement => (PerkType)typeof(PerkRequirementCannotHavePerk)
-                    .GetField("_cannotHavePerkType", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                    .GetValue(requirement)!)
+                .Select(requirement => requirement.CannotHavePerkType)
                 .Distinct()
                 .ToArray();
 

@@ -85,7 +85,7 @@ public class StaminaRecoveryEngineTests : WeaponActiveAbilityDefinitionBase
             var ability = AbilityCatalog.GetAbilityDetail(FeatType.DoubleShot3);
             ctx.Assert(Recast.IsOnRecastDelay(caster, ability.RecastGroup).Item1, "a missed attempt retains its cooldown");
             Stat.ReduceStamina(caster, Stat.GetCurrentStamina(caster) - 9);
-            ctx.Assert(!string.IsNullOrWhiteSpace(ability.Requirements.OfType<AbilityRequirementStamina>().Single().CheckRequirements(caster, ability)), "nine stamina cannot fund the next ten-stamina cast");
+            ctx.Assert(!string.IsNullOrWhiteSpace(AbilityRequirementCheck.CheckRequirements(ability.Requirements.OfType<AbilityRequirementStamina>().Single(), caster, ability)), "nine stamina cannot fund the next ten-stamina cast");
         }
         finally
         {
@@ -197,7 +197,7 @@ public class StaminaRecoveryEngineTests : WeaponActiveAbilityDefinitionBase
             await ctx.ExecuteInCreatureContextAsync(player, () =>
             {
                 ctx.SetResources(player, 100, 25);
-                ability.Requirements.OfType<AbilityRequirementStamina>().Single().AfterActivationAction(player, ability);
+                AbilityRequirementCheck.AfterActivationAction(ability.Requirements.OfType<AbilityRequirementStamina>().Single(), player, ability);
                 AbilityImpactLifecycle.BeginAbilityImpact(player, ability);
                 AbilityImpactSummary summary;
                 try { ability.ImpactAction(player, targets[0], 2, GetLocation(player)); }

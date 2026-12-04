@@ -105,6 +105,9 @@ public class DefinitionBuilderCharacterizationTests
         Snapshot.Verify("Loot", "LootTableBuilder", table);
     }
 
+    // The text of a recipe requirement is the crafting instance's; it reads no service, so none is given.
+    private static readonly CraftService RequirementTexts = new(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
+
     private static string Describe(Dictionary<RecipeType, RecipeDetail> recipes)
     {
         return string.Join(" | ", recipes.Select(entry =>
@@ -113,7 +116,7 @@ public class DefinitionBuilderCharacterizationTests
             return $"{entry.Key}: {recipe.Skill}/{recipe.Category}/level {recipe.Level}/limit {DefinitionCell.Text(recipe.PracticeRankLimit)}/x{recipe.Quantity}/" +
                    $"{DefinitionCell.Text(recipe.Resref)}/active {DefinitionCell.Text(recipe.IsActive)}/{recipe.EnhancementType} {recipe.EnhancementSlots}/" +
                    $"cost {DefinitionCell.Text(recipe.ResearchCostModifier)}/components [{string.Join(", ", recipe.Components.Select(c => $"{c.Key} x{c.Value}"))}]/" +
-                   $"requirements [{string.Join(", ", recipe.Requirements.Select(r => r.GetType().Name + " " + r.RequirementText))}]/effects [{string.Join(", ", recipe.EffectLines)}]";
+                   $"requirements [{string.Join(", ", recipe.Requirements.Select(r => r.GetType().Name + " " + RequirementTexts.GetRecipeRequirementText(r)))}]/effects [{string.Join(", ", recipe.EffectLines)}]";
         }));
     }
 

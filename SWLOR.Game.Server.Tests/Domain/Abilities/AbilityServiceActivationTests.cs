@@ -18,17 +18,6 @@ public class AbilityServiceActivationTests : AbilityServiceTestBase
 {
     private const FeatType Feat = FeatType.Flash1;
 
-    private sealed class Requirement : IAbilityActivationRequirement
-    {
-        public string Error { get; set; } = string.Empty;
-
-        public string CheckRequirements(uint player, AbilityDetail ability = null!) => Error;
-
-        public void AfterActivationAction(uint player, AbilityDetail ability = null!)
-        {
-        }
-    }
-
     [Test]
     public void The_catalog_is_empty_until_the_definitions_are_cached()
     {
@@ -81,7 +70,7 @@ public class AbilityServiceActivationTests : AbilityServiceTestBase
     [Test]
     public void The_checks_run_in_order_and_the_first_failure_is_the_refusal()
     {
-        var requirement = new Requirement { Error = "Requirement failed." };
+        var requirement = new ScriptedAbilityRequirement { Error = "Requirement failed." };
         string customError = "Custom failed.";
         var ability = new AbilityDetail
         {

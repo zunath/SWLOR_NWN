@@ -22,7 +22,7 @@ public class CraftTests : SkillFacadeFixture
         Assert.That(_craft.GetRequiredSkillRankForRecipe(recipe), Is.Zero);
         Assert.That(recipe.Requirements, Has.Count.EqualTo(1));
         Assert.That(recipe.Requirements[0], Is.TypeOf<RecipePerkRequirement>());
-        Assert.That(recipe.Requirements[0].RequirementText, Is.EqualTo("Requires Poisoncraft 1."));
+        Assert.That(_craft.GetRecipeRequirementText(recipe.Requirements[0]), Is.EqualTo("Requires Poisoncraft 1."));
     }
 
     [Test]

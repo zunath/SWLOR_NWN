@@ -261,6 +261,25 @@ public class QuestObjectiveServiceTests
         _service.GetCurrentStateText(objective, Player, QuestId).Should().Be("Fire the trial rounds. {COMPLETE}");
     }
 
+    // ---- a quest state
+
+    [Test]
+    public void A_quest_state_is_complete_when_the_objective_service_says_every_objective_is()
+    {
+        var state = new QuestStateDetail();
+        state.AddObjective(new CollectItemObjective(Resref, 1));
+        state.AddObjective(new KillTargetObjective(FrogGroup, 1));
+        _service.Initialize(state.GetObjectives().First(), Player, QuestId);
+        _service.Initialize(state.GetObjectives().Last(), Player, QuestId);
+
+        state.IsComplete(_service, Player, QuestId).Should().BeFalse();
+        _service.Advance(state.GetObjectives().First(), Player, QuestId);
+        state.IsComplete(_service, Player, QuestId).Should().BeFalse("the kill step is still open");
+        _service.Advance(state.GetObjectives().Last(), Player, QuestId);
+        state.IsComplete(_service, Player, QuestId).Should().BeTrue();
+        new QuestStateDetail().IsComplete(_service, Player, QuestId).Should().BeTrue("a state with no objective is complete");
+    }
+
     // ---- the family
 
     [Test]

@@ -82,9 +82,7 @@ public class ConvertedServicesTests
     /// The static helpers that moved out of the namespace <c>Service</c> into their domain namespaces, which hold static
     /// state or a boot handler on purpose: <c>Random</c>, <c>Log</c> and <c>FrameProfiler</c> stay static (the facade removal
     /// plan), and the rest keep a constant table or a flag. The rules never reached them while each was a unit of its own in
-    /// <c>Service</c>; a line goes when its type no longer breaks a rule (the list is kept tight). <c>PlayerTemporaryEffects</c>
-    /// is a static class that left the content namespace whole with its event handlers (each handler keeps its name, event and place in the
-    /// manifest); it stays here until its code is converted.
+    /// <c>Service</c>; a line goes when its type no longer breaks a rule (the list is kept tight).
     /// <c>ArmorAppearanceCatalog</c> and <c>ArmorPartAppearance</c> are static classes that left the content namespace whole with their constant
     /// tables (the catalog of armor parts a body shows, and the model name parts); they stay here until their code is converted.
     /// <c>PistolAnimationRemap</c> is a static class that left the content namespace whole with its five event handlers (each keeps its
@@ -92,7 +90,6 @@ public class ConvertedServicesTests
     /// </summary>
     private static readonly string[] StaticHelpersMovedOutOfService =
     [
-        "SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects",
         "SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap",
         "SWLOR.Game.Server.Domain.Combat.RecastTimestamp",
         "SWLOR.Game.Server.Domain.Companions.ArmorPartAppearance",

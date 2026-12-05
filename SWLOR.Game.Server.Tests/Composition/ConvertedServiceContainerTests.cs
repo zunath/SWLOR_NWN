@@ -209,6 +209,10 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IAbilityActivationInterruption" })
             // The queued weapon ability clearing port Combat owns, which the queued weapon ability part answers (the part is the service).
             .Concat(new[] { "IQueuedWeaponAbilityClearing" })
+            // The player death listener port Combat owns, which the revive rules answer (the revive rules are the service).
+            .Concat(new[] { "IPlayerDeathListener" })
+            // The style restore port Character owns, which the crafting style effects answer (the style effects are the service).
+            .Concat(new[] { "ICraftStyleRestore" })
             .ToArray();
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);

@@ -51,7 +51,7 @@ SWLOR.Game.Server.EngineTests/Definitions/AfkNameEngineTests.cs | 68
 SWLOR.Game.Server.EngineTests/Definitions/AllySupportCombatPointEngineTests.cs | 24
 SWLOR.Game.Server.EngineTests/Definitions/AngerShieldEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/AppearanceEditorDmEngineTests.cs | 7
-SWLOR.Game.Server.EngineTests/Definitions/AppearanceEditorEngineTests.cs | 19
+SWLOR.Game.Server.EngineTests/Definitions/AppearanceEditorEngineTests.cs | 20
 SWLOR.Game.Server.EngineTests/Definitions/AppliedEffectsEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/AutomaticTargetingOwnershipEngineTests.cs | 32
 SWLOR.Game.Server.EngineTests/Definitions/BaggedSupplyRequirementEngineTests.cs | 6
@@ -72,7 +72,7 @@ SWLOR.Game.Server.EngineTests/Definitions/CooldownFeedbackEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/CraftCollisionEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/CraftDeliveryEngineTests.cs | 10
 SWLOR.Game.Server.EngineTests/Definitions/CraftEnhancementMergeEngineTests.cs | 4
-SWLOR.Game.Server.EngineTests/Definitions/CraftingStyleSelectionEngineTests.cs | 31
+SWLOR.Game.Server.EngineTests/Definitions/CraftingStyleSelectionEngineTests.cs | 32
 SWLOR.Game.Server.EngineTests/Definitions/CraftingStyleStatusEngineTests.cs | 48
 SWLOR.Game.Server.EngineTests/Definitions/CreepingTerrorAreaEngineTests.cs | 12
 SWLOR.Game.Server.EngineTests/Definitions/DMLimboEnmityEngineTests.cs | 11
@@ -119,6 +119,7 @@ SWLOR.Game.Server.EngineTests/Definitions/HotReloadItemAppearanceEngineTests.cs 
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadMimicryWitnessEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadPlayerEffectsEngineTests.cs | 3
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadPlayersEngineTests.cs | 8
+SWLOR.Game.Server.EngineTests/Definitions/HotReloadReviveHistoryEngineTests.cs | 6
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadSpawnsEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/IncubatorCompleteJobEngineTests.cs | 6
 SWLOR.Game.Server.EngineTests/Definitions/InvisibilityEngagementEngineTests.cs | 11
@@ -196,7 +197,7 @@ SWLOR.Game.Server.EngineTests/Definitions/RareEliteWeaponEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/RareLootStatRevisionEngineTests.cs | 3
 SWLOR.Game.Server.EngineTests/Definitions/RepeatedTargetDamageEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/ResearchExperimentEngineTests.cs | 12
-SWLOR.Game.Server.EngineTests/Definitions/ReviveRulesEngineTests.cs | 10
+SWLOR.Game.Server.EngineTests/Definitions/ReviveRulesEngineTests.cs | 12
 SWLOR.Game.Server.EngineTests/Definitions/RifleIdleReadinessEngineTests.cs | 50
 SWLOR.Game.Server.EngineTests/Definitions/RoleplayXPLoggingEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/SaberWardConversionEngineTests.cs | 5
@@ -214,7 +215,7 @@ SWLOR.Game.Server.EngineTests/Definitions/ShuttleTicketChargeEngineTests.cs | 6
 SWLOR.Game.Server.EngineTests/Definitions/ShuttleTicketEngineTests.cs | 29
 SWLOR.Game.Server.EngineTests/Definitions/SingleWeaponEngineTests.cs | 13
 SWLOR.Game.Server.EngineTests/Definitions/SlamActivationEngineTests.cs | 30
-SWLOR.Game.Server.EngineTests/Definitions/SmitheryStyleSelectionEngineTests.cs | 31
+SWLOR.Game.Server.EngineTests/Definitions/SmitheryStyleSelectionEngineTests.cs | 32
 SWLOR.Game.Server.EngineTests/Definitions/SniperStanceEngineTests.cs | 7
 SWLOR.Game.Server.EngineTests/Definitions/SpaceModuleRangeEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/SpaceNPCShipLeashEngineTests.cs | 11
@@ -470,7 +471,6 @@ SWLOR.Game.Server.Tests/Support/AbilityCache.cs | 2
 SWLOR.Game.Server.Tests/Support/CommunicationBench.cs | 3
 SWLOR.Game.Server.Tests/Support/SavedCharacterTestData.cs | 1
 SWLOR.Game.Server/Composition/NativeHookAccess.cs | 1
-SWLOR.Game.Server/Domain/Character/PlayerTemporaryEffects.cs | 6
 SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs | 2
 SWLOR.Game.Server/Domain/Character/StatusEffectBase.cs | 11
 SWLOR.Game.Server/Domain/Character/TemporaryHitPointEffects.cs | 15
@@ -478,7 +478,6 @@ SWLOR.Game.Server/Domain/Combat/AbilityEffectScaling.cs | 10
 SWLOR.Game.Server/Domain/Combat/AbilityTargeting.cs | 3
 SWLOR.Game.Server/Domain/Combat/LeadershipCommandScaling.cs | 4
 SWLOR.Game.Server/Domain/Combat/PistolAnimationRemap.cs | 8
-SWLOR.Game.Server/Domain/Combat/ReviveRules.cs | 13
 SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentErrors.cs | 6
 SWLOR.Game.Server/Domain/Combat/WeaponAttackTiming.cs | 13
 SWLOR.Game.Server/Domain/Combat/WeaponDamage.cs | 5
@@ -545,7 +544,7 @@ SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/PsychicCryAbilityDefinit
 SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/RampageAbilityDefinition.cs | 3
 SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/RampartHideAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/RendingClawAbilityDefinition.cs | 4
-SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/ReviveBeastAbilityDefinition.cs | 33
+SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/ReviveBeastAbilityDefinition.cs | 34
 SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/RewardAbilityDefinition.cs | 9
 SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/SoothePetAbilityDefinition.cs | 8
 SWLOR.Game.Server/Feature/AbilityDefinition/Beastmaster/TameAbilityDefinition.cs | 17
@@ -593,7 +592,7 @@ SWLOR.Game.Server/Feature/AbilityDefinition/FirstAid/InfusionAbilityDefinition.c
 SWLOR.Game.Server/Feature/AbilityDefinition/FirstAid/KoltoMistAbilityDefinition.cs | 4
 SWLOR.Game.Server/Feature/AbilityDefinition/FirstAid/MedKitAbilityDefinition.cs | 5
 SWLOR.Game.Server/Feature/AbilityDefinition/FirstAid/PainSuppressantAbilityDefinition.cs | 5
-SWLOR.Game.Server/Feature/AbilityDefinition/FirstAid/ResuscitationAbilityDefinition.cs | 12
+SWLOR.Game.Server/Feature/AbilityDefinition/FirstAid/ResuscitationAbilityDefinition.cs | 17
 SWLOR.Game.Server/Feature/AbilityDefinition/FirstAid/ShieldingAbilityDefinition.cs | 7
 SWLOR.Game.Server/Feature/AbilityDefinition/FirstAid/TreatmentKitAbilityDefinition.cs | 15
 SWLOR.Game.Server/Feature/AbilityDefinition/Force/BenevolenceAbilityDefinition.cs | 3
@@ -710,7 +709,7 @@ SWLOR.Game.Server/Feature/ChatCommandDefinition/DMShipChatCommand.cs | 16
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs | 5
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DMToolsChatCommand.cs | 7
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DMVariableChatCommand.cs | 1
-SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs | 9
+SWLOR.Game.Server/Feature/ChatCommandDefinition/DMWorldChatCommand.cs | 10
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DebuggingChatCommand.cs | 11
 SWLOR.Game.Server/Feature/ChatCommandDefinition/DiceChatCommand.cs | 4
 SWLOR.Game.Server/Feature/ChatCommandDefinition/EventChatCommand.cs | 4

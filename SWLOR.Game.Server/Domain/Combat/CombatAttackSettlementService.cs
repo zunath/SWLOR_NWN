@@ -3,7 +3,6 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Native;
 using static SWLOR.Game.Server.Native.ResolveAttackRoll;
 
@@ -27,6 +26,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatActivityService _activity;
         private readonly ICombatForceConversionStanceService _forceConversion;
         private readonly ICombatAttackWeaponService _attackWeapon;
+        private readonly ICombatQueuedWeaponAbilityService _queuedWeaponAbility;
 
         public CombatAttackSettlementService(
             ICombatDamageTakenEffectsService damageTakenEffects,
@@ -37,7 +37,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatAttackCriticalService critical,
             ICombatActivityService activity,
             ICombatForceConversionStanceService forceConversion,
-            ICombatAttackWeaponService attackWeapon)
+            ICombatAttackWeaponService attackWeapon,
+            ICombatQueuedWeaponAbilityService queuedWeaponAbility)
         {
             _damageTakenEffects = damageTakenEffects;
             _recorder = recorder;
@@ -48,6 +49,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _activity = activity;
             _forceConversion = forceConversion;
             _attackWeapon = attackWeapon;
+            _queuedWeaponAbility = queuedWeaponAbility;
         }
 
         public void ApplyRollResult(CNWSCreature attacker, CNWSCreature defender, CNWSCreatureStats attackerStats,
@@ -117,7 +119,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             // or deflection never starts the queued ability, so notify it here instead.
             var queuedWeaponAbilityWillResolve =
                 IsSuccessfulAttackResult(pAttackData.m_nAttackResult) &&
-                UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack);
+                _queuedWeaponAbility.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack);
             if (!queuedWeaponAbilityWillResolve && !shot.Ordinary)
             {
                 // An avoided roll did not consume the readied ability. It still
@@ -127,7 +129,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
             if (queuedWeaponAbilityWillResolve)
             {
-                UsePerkFeat.ReserveQueuedWeaponAbilityAttack(
+                _queuedWeaponAbility.ReserveQueuedWeaponAbilityAttack(
                     attacker.m_idSelf, pCombatRound.m_nCurrentAttack, weapon?.m_idSelf ?? OBJECT_INVALID);
                 _queuedAbilityBonus.StoreQueuedWeaponAbilityCriticalRateBonus(
                     attacker.m_idSelf,

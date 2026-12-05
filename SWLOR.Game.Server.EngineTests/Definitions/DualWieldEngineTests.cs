@@ -252,7 +252,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ActionAttack(target);
                 });
                 await ctx.WaitUntilAsync(() => _itemHits.Contains(off), 5f, "the delayed off-hand item hit");
-                ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "The main-hand item hit consumed the queued ability");
+                ctx.Assert(!CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), "The main-hand item hit consumed the queued ability");
                 ctx.AssertEqual(1, _itemHits.Count(weapon => weapon == main), "The main hand delivers one item hit");
                 ctx.AssertEqual(1, _itemHits.Count(weapon => weapon == off), "The off hand delivers one later item hit");
                 ctx.AssertEqual(1, _hits.Count(hit => hit.Weapon == off && hit.Type == CombatDamageType.Poison),
@@ -650,7 +650,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ResolveCycle(attacker, target, 6);
                 ctx.AssertEqual(5, active.RemainingAttacks, "Five ordinary rolls spend charges before the queued impact callback");
             });
-            await ctx.WaitUntilAsync(() => !UsePerkFeat.HasQueuedWeaponAbility(attacker), 5f, "the queued placeable hit to consume");
+            await ctx.WaitUntilAsync(() => !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), 5f, "the queued placeable hit to consume");
             var remaining = (LimitedHasteStatusEffect)StatusEffect.GetStatusEffect(attacker, typeof(LimitedHasteStatusEffect));
             ctx.AssertEqual(4, remaining.RemainingAttacks, "The queued impact spends the sixth and final batch charge");
             AssignCommand(attacker, () => ClearAllActions());
@@ -689,10 +689,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.SetNPCPerkLevel(attacker, PerkType.Headshot, 1);
                     CreaturePlugin.AddFeat(attacker, FeatType.Headshot1);
                     ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, FeatType.Headshot1, GetLocation(target)), "Headshot queues");
-                    ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(attacker), "Headshot is pending before attacking");
+                    ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), "Headshot is pending before attacking");
                     ActionAttack(target);
                 });
-                await ctx.WaitUntilAsync(() => !UsePerkFeat.HasQueuedWeaponAbility(attacker), 15f, "Headshot to consume through its projectile");
+                await ctx.WaitUntilAsync(() => !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), 15f, "Headshot to consume through its projectile");
                 ctx.Assert(_itemHits.Contains(ammunition), "Equipped ammunition delivered item_on_hit");
             }
             finally
@@ -886,12 +886,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.SetNPCPerkLevel(attacker, PerkType.PathogenStrike, 1);
                     CreaturePlugin.AddFeat(attacker, FeatType.PathogenStrike1);
                     ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, FeatType.PathogenStrike1, GetLocation(target)), "Pathogen Strike queues through normal activation");
-                    ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(attacker), "Pathogen Strike is waiting for a landed hit");
+                    ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), "Pathogen Strike is waiting for a landed hit");
                     ResolveCycle(attacker, target, 6);
                     ctx.AssertEqual(3, _hits.Count(hit => hit.Weapon == off && hit.Type == CombatDamageType.Poison), "All off-hand rolls still deal ordinary poison hits");
                     ctx.AssertEqual(2, _hits.Count(hit => hit.Weapon == main), "Only the first main-hand auto-attack is replaced");
                 });
-                await ctx.WaitUntilAsync(() => !UsePerkFeat.HasQueuedWeaponAbility(attacker), 5f, "the queued ability to consume once");
+                await ctx.WaitUntilAsync(() => !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), 5f, "the queued ability to consume once");
             }
             finally
             {

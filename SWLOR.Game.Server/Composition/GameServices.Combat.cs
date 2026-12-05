@@ -34,6 +34,12 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The queued ability bonuses of combat (opening auto-attack, queued weapon ability and idle activation bonuses), a part of combat.</summary>
         public static ICombatQueuedAbilityBonusService CombatQueuedAbilityBonus => FacadeAccessor.Resolve<ICombatQueuedAbilityBonusService>();
 
+        /// <summary>The queued weapon ability of a creature: its queries, its attack roll reservation, its clearing and the feedback it hides, a part of combat.</summary>
+        public static ICombatQueuedWeaponAbilityService CombatQueuedWeaponAbility => FacadeAccessor.Resolve<ICombatQueuedWeaponAbilityService>();
+
+        /// <summary>Removes a creature's queued weapon ability and tells it and nearby players, a part of combat.</summary>
+        public static ICombatWeaponAbilityDequeueService CombatWeaponAbilityDequeue => FacadeAccessor.Resolve<ICombatWeaponAbilityDequeueService>();
+
         /// <summary>The ability hit roll of combat, a part of combat.</summary>
         public static ICombatAbilityHitService CombatAbilityHit => FacadeAccessor.Resolve<ICombatAbilityHitService>();
 

@@ -403,10 +403,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.SetNPCPerkLevel(actor, PerkType.Headshot, 1);
                     CreaturePlugin.AddFeat(actor, FeatType.Headshot1);
                     ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)), "Cross-trained Headshot queues through the normal feat pipeline");
-                    ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(actor), "The replacement waits for a landed weapon roll");
+                    ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "The replacement waits for a landed weapon roll");
                     ActionAttack(target);
                 });
-                await ctx.WaitUntilAsync(() => !UsePerkFeat.HasQueuedWeaponAbility(actor), 10f, "one queued ability consumption");
+                await ctx.WaitUntilAsync(() => !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), 10f, "one queued ability consumption");
                 await ctx.WaitUntilAsync(() => Hits.Any(x => x.Weapon == companion), 4f, "the remaining ordinary companion roll");
                 var summary = GameServices.AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor);
                 ctx.Assert(summary != null && summary.SkillType == SkillType.Rifle && summary.AttributedDamage > 0,
@@ -467,11 +467,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ActionAttack(target);
                 });
                 await ctx.WaitUntilAsync(() => native.m_pcCombatRound.m_nCurrentAttack != initial, 6f, "the queued main-hand miss");
-                ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(actor), "A miss leaves the queued replacement readied");
+                ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "A miss leaves the queued replacement readied");
                 ctx.AssertEqual(5, StatusEffect.GetStatusEffect<TwinSunsStatusEffect>(actor)?.Attempts ?? 0,
                     "The ordinary miss consumes one attempted-shot charge while leaving the replacement queued");
                 GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(true);
-                await ctx.WaitUntilAsync(() => !UsePerkFeat.HasQueuedWeaponAbility(actor), 4f, "the companion consumes the queued replacement once");
+                await ctx.WaitUntilAsync(() => !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), 4f, "the companion consumes the queued replacement once");
                 var summary = GameServices.AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor);
                 ctx.Assert(summary != null && summary.SkillType == SkillType.Rifle && summary.AttributedDamage > 0,
                     "The companion-triggered activation retains the purchased Rifle ability identity");

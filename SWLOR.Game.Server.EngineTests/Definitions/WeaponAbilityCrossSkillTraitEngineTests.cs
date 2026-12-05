@@ -255,7 +255,7 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
         GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null); GameServices.CombatAbilityHit.SetAbilityHitResolutionOverride(null);
         if (!GetIsObjectValid(actor)) return;
         AssignCommand(actor, () => ClearAllActions());
-        TwinPistolAbility.Cancel(actor); AbilityInterruption.InterruptAbilityActivation(actor); UsePerkFeat.ClearQueuedAbility(actor);
+        TwinPistolAbility.Cancel(actor); AbilityInterruption.InterruptAbilityActivation(actor); CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
         CombatOffHandCycle.Cancel(actor); PairedRangedTraits.ClearActor(actor); TemporaryStatModifier.Clear(actor);
     }
 }

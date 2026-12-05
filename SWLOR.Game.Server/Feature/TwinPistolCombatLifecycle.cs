@@ -83,7 +83,7 @@ namespace SWLOR.Game.Server.Feature
             var actor = OBJECT_SELF;
             if (GetIsDead(actor) || GetCurrentHitPoints(actor) <= 0) ClearCombat(actor, CombatRecordInterruptCause.Died);
             else if (!GetIsInCombat(actor) && string.IsNullOrWhiteSpace(AbilityImpactState.GetActiveAbilityActivationId(actor)) &&
-                     !UsePerkFeat.HasQueuedWeaponAbility(actor) && !TwinPistolAbility.HasActiveActivation(actor))
+                     !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor) && !TwinPistolAbility.HasActiveActivation(actor))
                 ClearCombat(actor);
             else PairedRangedTraits.Reconcile(actor);
         }

@@ -42,6 +42,7 @@ public class AbilityActivationPathTests
     // What the code under test calls, read from the fixture's own container (owner decision 9 of the static helper map).
     private IAbilityImpactState AbilityImpactState => _facades.Get<IAbilityImpactState>();
     private IAbilityInterruptionService AbilityInterruption => _facades.Get<IAbilityInterruptionService>();
+    private ICombatQueuedWeaponAbilityService CombatQueuedWeaponAbility => _facades.Get<ICombatQueuedWeaponAbilityService>();
     private IAIAttackResumeService AIAttackResume => _facades.Get<IAIAttackResumeService>();
 
     // The cost is a scripted requirement read through the fake of the checker's interface, which the container is given below.
@@ -388,13 +389,13 @@ public class AbilityActivationPathTests
             "Requirement.Pay",
             "RecastDelay",
             "ApplyRecastDelay:12");
-        UsePerkFeat.IsWeaponAbilityQueued(Caster, Feat).Should().BeTrue();
+        CombatQueuedWeaponAbility.IsWeaponAbilityQueued(Caster, Feat).Should().BeTrue();
         _log.Clear();
 
-        UsePerkFeat.ReserveQueuedWeaponAbilityAttack(Caster, 0, Weapon);
+        CombatQueuedWeaponAbility.ReserveQueuedWeaponAbilityAttack(Caster, 0, Weapon);
         AbilityImpactState.TryGetQueuedWeaponAttack(Caster, out var reservation).Should().BeTrue();
         reservation.Weapon.Should().Be(Weapon);
-        UsePerkFeat.ReserveQueuedWeaponAbilityAttack(Caster, 1, Weapon + 1);
+        CombatQueuedWeaponAbility.ReserveQueuedWeaponAbilityAttack(Caster, 1, Weapon + 1);
         AbilityImpactState.TryGetQueuedWeaponAttack(Caster, out reservation).Should().BeTrue();
         reservation.AttackIndex.Should().Be(0, "the first landed roll keeps its reservation");
 
@@ -404,7 +405,7 @@ public class AbilityActivationPathTests
         UsePerkFeat.ResolveQueuedWeaponAbilityHit(Caster, Target, Weapon);
 
         _log.Should().Equal("Impact");
-        UsePerkFeat.IsWeaponAbilityQueued(Caster, Feat).Should().BeFalse();
+        CombatQueuedWeaponAbility.IsWeaponAbilityQueued(Caster, Feat).Should().BeFalse();
         AbilityImpactState.TryGetQueuedWeaponAttack(Caster, out _).Should().BeFalse();
     }
 

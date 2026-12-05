@@ -233,7 +233,7 @@ public static class TwinPistolCompanionArrivalEngineTests
                 GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(false);
                 native.ResolveAttackRoll(defender);
                 ctx.AssertEqual(4, native.m_pcCombatRound.GetAttack(0).m_nAttackResult, "The real main launcher misses before the companion launches");
-                ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(actor), "The main miss leaves Headshot readied");
+                ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "The main miss leaves Headshot readied");
                 capturedMainDamage = WeaponDamage.GetEffectiveDMG(actor, main);
                 GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(true);
                 flight = Launch(ctx, actor, target, companion);
@@ -243,7 +243,7 @@ public static class TwinPistolCompanionArrivalEngineTests
                     "Only the main miss consumes an ordinary attempt; the queued companion does not");
                 AssignCommand(GetModule(), () => DelayCommand(flight / 2f, () =>
                 {
-                    sampledQueued = UsePerkFeat.HasQueuedWeaponAbility(actor);
+                    sampledQueued = CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor);
                     sampledSummary = AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor) != null;
                     sampledHealth = GetCurrentHitPoints(target);
                     sampledLeadership = Points(actor, target, SkillType.Leadership);
@@ -265,7 +265,7 @@ public static class TwinPistolCompanionArrivalEngineTests
                     native.m_pcCombatRound.GetAttack(1).m_bRangedAttack = 1;
                     native.ResolveAttackRoll(NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(nextTarget).AsNWSObject());
                 }
-                else if (outcome == "reset") UsePerkFeat.ClearQueuedAbility(actor);
+                else if (outcome == "reset") CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
                 else if (outcome == "gear") CreaturePlugin.RunUnequip(actor, main);
                 else DiscardTarget(ctx, actor, target, outcome, departure, flight);
             });
@@ -287,7 +287,7 @@ public static class TwinPistolCompanionArrivalEngineTests
                 ctx.AssertEqual(capturedMainDamage, summary.TriggeringWeaponDamage ?? -1, "Arrival retains the launch-captured main gun damage");
                 ctx.AssertEqual(CombatDamageType.Physical, summary.TriggeringWeaponDamageType ?? CombatDamageType.Force,
                     "Arrival retains the main gun type despite its in-flight Fire mutation");
-                ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(actor), "Arrival consumes the captured queue once");
+                ctx.Assert(!CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "Arrival consumes the captured queue once");
                 ctx.AssertEqual(3, Points(actor, target, SkillType.Rifle), "One queued impact awards its original skill contribution once");
                 ctx.AssertEqual(1, Points(actor, target, SkillType.Leadership), "The arriving queued hit grants Leadership once");
                 ctx.AssertEqual(42, GetLocalInt(target, "RARE_BONUS_CHANCE"), "The arriving queued hit marks its loot bonus");
@@ -304,25 +304,25 @@ public static class TwinPistolCompanionArrivalEngineTests
                 ctx.AssertEqual(0, GetLocalInt(target, "RARE_BONUS_CHANCE"), "The old projectile marks no loot bonus");
                 if (outcome == "replacement")
                 {
-                    ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(actor), "The replacement remains readied after the old arrival");
+                    ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "The replacement remains readied after the old arrival");
                     ctx.AssertEqual(0, Points(actor, nextTarget, SkillType.Rifle), "The old arrival cannot credit the newer reservation's target");
                 }
                 else if (outcome is "death" or "area")
                 {
-                    ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(actor), "A discarded projectile leaves the original paid ability readied");
+                    ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "A discarded projectile leaves the original paid ability readied");
                     await ctx.ExecuteInCreatureContextAsync(actor, () =>
                     {
-                        UsePerkFeat.BeginWeaponAttackRoll(actor);
-                        ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(actor, SkillType.TwinPistol, 0),
+                        CombatQueuedWeaponAbility.BeginWeaponAttackRoll(actor);
+                        ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor, SkillType.TwinPistol, 0),
                             "Discard releases the captured reservation instead of blocking every later queued roll");
                         Launch(ctx, actor, nextTarget, companion);
                     });
                     await WaitFrames(ctx, () => AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor)?.AttributedDamage > 0,
                         "the next valid companion projectile to consume the retained queue");
-                    ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(actor), "The next valid hit consumes the retained queue");
+                    ctx.Assert(!CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "The next valid hit consumes the retained queue");
                     ctx.AssertEqual(paidStamina, Stat.GetCurrentStamina(actor), "Retrying the retained queue charges no additional stamina");
                 }
-                else ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(actor), "Explicit cancellation leaves no old queue readied");
+                else ctx.Assert(!CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "Explicit cancellation leaves no old queue readied");
             }
         }
         finally
@@ -503,7 +503,7 @@ public static class TwinPistolCompanionArrivalEngineTests
         if (GetIsObjectValid(actor))
         {
             AssignCommand(actor, () => ClearAllActions());
-            UsePerkFeat.ClearQueuedAbility(actor);
+            CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
             CombatOffHandCycle.Cancel(actor);
             PairedRangedTraits.ClearActor(actor);
             OrdinaryAttackTraits.ClearActor(actor);

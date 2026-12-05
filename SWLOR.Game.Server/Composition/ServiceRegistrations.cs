@@ -211,6 +211,10 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatAbilityActivationService, CombatAbilityActivationService>();
             services.AddSingleton<ICombatAbilityBonusService, CombatAbilityBonusService>();
             services.AddSingleton<ICombatQueuedAbilityBonusService, CombatQueuedAbilityBonusService>();
+            services.AddSingleton<ICombatQueuedWeaponAbilityService, CombatQueuedWeaponAbilityService>();
+            // The same instance, seen through the port Combat owns for clearing a queued weapon ability.
+            services.AddSingleton<IQueuedWeaponAbilityClearing>(provider => provider.GetRequiredService<ICombatQueuedWeaponAbilityService>());
+            services.AddSingleton<ICombatWeaponAbilityDequeueService, CombatWeaponAbilityDequeueService>();
             services.AddSingleton<ICombatAbilityCostEffectsService, CombatAbilityCostEffectsService>();
             services.AddSingleton<ICombatAbilityDefenseEffectsService, CombatAbilityDefenseEffectsService>();
             services.AddSingleton<ICombatAbilityHitService, CombatAbilityHitService>();

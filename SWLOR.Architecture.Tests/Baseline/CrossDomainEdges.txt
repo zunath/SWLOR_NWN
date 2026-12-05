@@ -270,7 +270,8 @@ Feature.UnarmedTechniqueProfile -> Feature/StatusEffectDefinition | 1
 Feature.UsePerkFeat -> Domain/Character | 24
 Feature/EquipmentStatActions -> Domain/Character | 20
 
-# Gameplay -> Combat (17 edges)
+# Gameplay -> Combat (18 edges)
+Feature.CreatureDeathAnimation -> Domain/Combat | 1
 Feature.EquipmentRestrictions -> Domain/Combat | 3
 Feature.EquipmentStats -> Domain/Combat | 2
 Feature.Grip -> Domain/Combat | 1

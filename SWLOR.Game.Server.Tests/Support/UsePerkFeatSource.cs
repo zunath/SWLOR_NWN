@@ -142,7 +142,7 @@ public static class UsePerkFeatSource
                 parts[member] = [..parts.GetValueOrDefault(member, []), path];
         }
 
-        // P5-16u2: the activation state reads, the shared steps, the resume and the interruption.
+        // The activation state reads, the shared steps, the resume and the interruption.
         Add("Domain/Combat/ActivationStatus.cs", "ActivationStatus");
         Add("Domain/Combat/AbilityImpactStore.cs", "GetActiveWeaponTraits", "GetQueuedWeaponTraitAccuracy", "GetActiveAbilityActivationId");
         Add("Domain/Abilities/AbilityActivationStepsService.cs",
@@ -153,7 +153,17 @@ public static class UsePerkFeatSource
         Add("Domain/Creatures/AIAttackResumeService.cs", "ResumeAttack");
         Add("Domain/Abilities/AbilityInterruptionService.cs", "InterruptActivationOnDamage", "InterruptAbilityActivation");
 
-        // P5-16u5: the cast, its impact run and the one store read. The cast splits at its local functions and two cuts: the start
+        // The queued weapon ability and its dequeue.
+        Add("Domain/Combat/CombatQueuedWeaponAbilityService.cs",
+            "ActiveAbilityIdName", "ActiveAbilityFeatIdName", "ActiveAbilityEffectivePerkLevelName",
+            "ActiveAbilityWeaponIneffectiveFeedbackSuppressedName", "ActiveAbilityWeaponIneffectiveFeedbackWasHiddenName",
+            "IsWeaponAbilityQueued", "HasQueuedWeaponAbility", "TryGetQueuedWeaponAbility", "ReserveQueuedWeaponAbilityAttack",
+            "GetAttackProjectile", "BeginWeaponAttackRoll", "IsQueuedWeaponAbilityStillAvailable", "ForgetDestroyedQueuedWeaponAbility",
+            "ClearTemporaryQueuedVariables", "ClearTemporaryQueuedVariablesFor", "ClearTemporaryQueuedVariablesOnRest",
+            "ClearTemporaryQueuedVariablesOnEquip", "ClearQueuedAbility", "SuppressQueuedAbilityFeedback", "RestoreQueuedAbilityFeedback",
+            "RestoreQueuedAbilityFeedbackIfNoQueuedAbility");
+        Add("Domain/Combat/CombatWeaponAbilityDequeueService.cs", "DequeueWeaponAbility");
+        // The cast, its impact run and the one store read. The cast splits at its local functions and two cuts: the start
         // and the commit hold ActivateAbility (the commit as a method of its own), the completion and the impact hold
         // CompleteActivation (the impact as a method of its own, with ResolveImpact and CancelActivation inside it).
         Add("Domain/Combat/AbilityImpactStore.cs", "SuppressesAutoAttacks");

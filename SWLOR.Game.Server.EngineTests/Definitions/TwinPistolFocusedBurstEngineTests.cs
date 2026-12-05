@@ -470,7 +470,7 @@ public static class TwinPistolFocusedBurstEngineTests
         AssignCommand(actor, () => ClearAllActions());
         TwinPistolAbility.Cancel(actor);
         AbilityInterruption.InterruptAbilityActivation(actor);
-        UsePerkFeat.ClearQueuedAbility(actor);
+        CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
         CombatOffHandCycle.Cancel(actor);
         PairedRangedTraits.ClearActor(actor);
         OrdinaryAttackTraits.ClearActor(actor);

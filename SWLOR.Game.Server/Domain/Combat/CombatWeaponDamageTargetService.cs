@@ -1,7 +1,6 @@
 using NWN.Native.API;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Native;
 using SWLOR.NWN.API.NWNX;
 using ObjectType = NWN.Native.API.ObjectType;
@@ -23,6 +22,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatDamageRollService _damageRoll;
         private readonly ICombatCreatureWeaponDamageService _creatureWeaponDamage;
         private readonly ICombatAttackWeaponService _attackWeapon;
+        private readonly ICombatQueuedWeaponAbilityService _queuedWeaponAbility;
 
         public CombatWeaponDamageTargetService(
             ICombatAutoAttackEffectsService autoAttackEffects,
@@ -31,7 +31,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatDamageReflectionService damageReflection,
             ICombatDamageRollService damageRoll,
             ICombatCreatureWeaponDamageService creatureWeaponDamage,
-            ICombatAttackWeaponService attackWeapon)
+            ICombatAttackWeaponService attackWeapon,
+            ICombatQueuedWeaponAbilityService queuedWeaponAbility)
         {
             _autoAttackEffects = autoAttackEffects;
             _stat = stat;
@@ -40,6 +41,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _damageRoll = damageRoll;
             _creatureWeaponDamage = creatureWeaponDamage;
             _attackWeapon = attackWeapon;
+            _queuedWeaponAbility = queuedWeaponAbility;
         }
 
         public int ProcessDamage(void* pTarget, CNWSCreature attacker,
@@ -53,7 +55,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             effectiveCritical = critical;
             totalDamage = 0;
 
-            if (UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, skillType, attacker.m_pcCombatRound.m_nCurrentAttack))
+            if (_queuedWeaponAbility.HasQueuedWeaponAbility(attacker.m_idSelf, skillType, attacker.m_pcCombatRound.m_nCurrentAttack))
             {
                 _autoAttackEffects.ConsumeSuppressedAutoAttackDamageBonuses(attacker.m_idSelf, skillType);
                 return physicalDamage;

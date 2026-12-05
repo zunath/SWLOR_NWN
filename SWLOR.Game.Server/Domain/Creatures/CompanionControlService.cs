@@ -36,6 +36,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
         private readonly ICompanionControlStoreService _store;
         private readonly ICompanionPositioningService _positioning;
         private readonly ICompanionTargetAuthorityService _authority;
+        private readonly ICombatWeaponAbilityDequeueService _weaponAbilityDequeue;
         private readonly IAbilityActivationInterruption[] _activationInterruptions;
 
         public CompanionControlService(
@@ -48,6 +49,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             ICompanionControlStoreService store,
             ICompanionPositioningService positioning,
             ICompanionTargetAuthorityService authority,
+            ICombatWeaponAbilityDequeueService weaponAbilityDequeue,
             IEnumerable<IAbilityActivationInterruption> activationInterruptions)
         {
             _action = action;
@@ -59,6 +61,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             _store = store;
             _positioning = positioning;
             _authority = authority;
+            _weaponAbilityDequeue = weaponAbilityDequeue;
             _activationInterruptions = activationInterruptions.ToArray();
         }
 
@@ -484,7 +487,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
         }
 
         protected virtual void DequeueWeaponAbility(uint creature) =>
-            UsePerkFeat.DequeueWeaponAbility(creature, false);
+            _weaponAbilityDequeue.DequeueWeaponAbility(creature, false);
 
         protected virtual string GetDisplayName(uint observer, uint target) =>
             _playerName.GetDisplayName(observer, target);

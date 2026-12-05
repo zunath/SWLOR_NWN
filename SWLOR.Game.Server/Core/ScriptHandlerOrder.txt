@@ -633,7 +633,7 @@ item_eqp_bef
   action      SWLOR.Game.Server.Feature.EquipmentRestrictions.ApplyEquipTriggers
   action      SWLOR.Game.Server.Feature.EquipmentStats.ApplyStats
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.PlayerEquipItem
-  action      SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnEquip
+  action      SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariablesOnEquip
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.HornFit.OnEquipBefore
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveFit.OnEquipBefore
 
@@ -683,7 +683,7 @@ item_uneqp_bef
   action      SWLOR.Game.Server.Feature.EquipmentRestrictions.ApplyUnequipTriggers
   action      SWLOR.Game.Server.Feature.EquipmentStats.RemoveStats
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.PlayerUnequipItem
-  action      SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnEquip
+  action      SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariablesOnEquip
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.HornFit.OnUnequipBefore
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveFit.OnUnequipBefore
 
@@ -806,7 +806,7 @@ mod_enter
   action      SWLOR.Game.Server.Feature.ServerTasks.WelcomeMessage
   action      SWLOR.Game.Server.Feature.TwinPistolEquipmentValidation.OnEnter
   action      SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.OnEnter
-  action      SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariables
+  action      SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariables
   action      SWLOR.Game.Server.Feature.StatusEffectDefinition.RestStatusEffect.RemoveRestOnLogin
   action      SWLOR.Game.Server.Domain.Companions.TintMapService.OnModuleEnter
   action      SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.HornFit.OnModuleEnter
@@ -947,7 +947,7 @@ object_destroyed
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.OnDestroyed
   action      SWLOR.Game.Server.Feature.TwinPistolEquipmentValidation.OnDestroyed
   action      SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.OnDestroyed
-  action      SWLOR.Game.Server.Feature.UsePerkFeat.ForgetDestroyedQueuedWeaponAbility
+  action      SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ForgetDestroyedQueuedWeaponAbility
 
 on_nwnx_chat
   action      SWLOR.Game.Server.Domain.Social.ChatCommandService.HandleChatMessage
@@ -1103,7 +1103,7 @@ research_term
   action      SWLOR.Game.Server.Domain.Crafting.CraftDeviceService.UseResearchTerminal
 
 rest_started
-  action      SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnRest
+  action      SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariablesOnRest
 
 rest_trg_enter
   action      SWLOR.Game.Server.Feature.PlayerRest.EnterRestTrigger

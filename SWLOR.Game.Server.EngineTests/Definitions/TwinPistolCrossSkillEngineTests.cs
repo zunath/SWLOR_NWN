@@ -83,7 +83,7 @@ public static class TwinPistolCrossSkillEngineTests
                         $"The existing queued weapon ability accepts its damageable target: {AbilityActivation.GetLastActivationDenialReason()}");
                     ActionAttack(target);
                 });
-                await ctx.WaitUntilAsync(() => !UsePerkFeat.HasQueuedWeaponAbility(actor) &&
+                await ctx.WaitUntilAsync(() => !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor) &&
                     AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor) != null, 8f, "the native item-hit callback to resolve the queued replacement");
                 await ctx.ExecuteInCreatureContextAsync(actor, () => ClearAllActions());
                 CombatOffHandCycle.Cancel(actor);

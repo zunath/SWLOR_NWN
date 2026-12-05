@@ -33,6 +33,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatRecorderService _combatRecorder;
         private readonly ICombatRecordDamageService _combatRecordDamage;
         private readonly ICreatureRevivedListener[] _revivedListeners;
+        private readonly IQueuedWeaponAbilityClearing[] _queuedAbilityClearings;
         private readonly ICombatDamageTakenService _damageTaken;
         private readonly IDeathRespawnService _respawn;
 
@@ -47,7 +48,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatRecordDamageService combatRecordDamage,
             IEnumerable<ICreatureRevivedListener> revivedListeners,
             ICombatDamageTakenService damageTaken,
-            IDeathRespawnService respawn)
+            IDeathRespawnService respawn,
+            IEnumerable<IQueuedWeaponAbilityClearing> queuedAbilityClearings)
         {
             _db = db;
             _namedAnimation = namedAnimation;
@@ -60,6 +62,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _revivedListeners = revivedListeners.ToArray();
             _damageTaken = damageTaken;
             _respawn = respawn;
+            _queuedAbilityClearings = queuedAbilityClearings.ToArray();
         }
 
         [NWNEventHandler(ScriptName.OnModuleDying)]
@@ -192,7 +195,11 @@ namespace SWLOR.Game.Server.Domain.Combat
         protected virtual bool TryPreventFatalDamageAndGrantTemporaryHP(uint defender, int damage, bool restoreToOneHP) =>
             _damageTaken.TryPreventFatalDamageAndGrantTemporaryHP(defender, damage, restoreToOneHP);
 
-        protected virtual void ClearQueuedAbility(uint player) => Feature.UsePerkFeat.ClearQueuedAbility(player);
+        protected virtual void ClearQueuedAbility(uint player)
+        {
+            foreach (var clearing in _queuedAbilityClearings)
+                clearing.ClearQueuedAbility(player);
+        }
 
         protected virtual void RecordPlayerDeath(uint deceased, uint killer) =>
             ReviveRules.RecordPlayerDeath(deceased, killer);

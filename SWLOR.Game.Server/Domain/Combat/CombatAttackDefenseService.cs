@@ -3,7 +3,6 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Feature;
 using AttackType = SWLOR.Game.Server.Enumeration.AttackType;
 using Random = SWLOR.Game.Server.Domain.Foundation.Random;
 
@@ -25,6 +24,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatSuppressionService _suppression;
         private readonly ICombatAbilityHitAdjustmentService _abilityHitAdjustment;
         private readonly ICombatQueuedAbilityBonusService _queuedAbilityBonus;
+        private readonly ICombatQueuedWeaponAbilityService _queuedWeaponAbility;
 
         public CombatAttackDefenseService(
             ICombatRatingService rating,
@@ -34,7 +34,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatAttackFeedbackService feedback,
             ICombatSuppressionService suppression,
             ICombatAbilityHitAdjustmentService abilityHitAdjustment,
-            ICombatQueuedAbilityBonusService queuedAbilityBonus)
+            ICombatQueuedAbilityBonusService queuedAbilityBonus,
+            ICombatQueuedWeaponAbilityService queuedWeaponAbility)
         {
             _rating = rating;
             _rateModifiers = rateModifiers;
@@ -44,6 +45,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _suppression = suppression;
             _abilityHitAdjustment = abilityHitAdjustment;
             _queuedAbilityBonus = queuedAbilityBonus;
+            _queuedWeaponAbility = queuedWeaponAbility;
         }
 
         public int GetDefenderEvasion(CNWSCreature attacker, CNWSCreature defender, SkillType abilitySkillType)
@@ -61,7 +63,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             SkillType weaponSkillType, SkillType abilitySkillType, AbilityDetail queuedAbility)
         {
             var queuedWeaponAbilityLongRangeHitChanceAdjustment =
-                UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack)
+                _queuedWeaponAbility.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack)
                     ? _suppression.GetRangedAbilityLongRangeHitChanceAdjustment(
                         attacker.m_idSelf,
                         defender.m_idSelf,
@@ -92,7 +94,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (!isHit ||
                 weaponSkillType == SkillType.Invalid ||
                 !_damageTaken.IsHostileAttackSource(defender.m_idSelf, attacker.m_idSelf) ||
-                UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack))
+                _queuedWeaponAbility.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack))
                 return DeflectionSource.None;
 
             var (source, deflectChance) = GetDeflectionChance(defender, attackType);

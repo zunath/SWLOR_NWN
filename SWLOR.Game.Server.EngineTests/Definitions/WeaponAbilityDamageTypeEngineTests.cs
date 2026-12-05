@@ -171,7 +171,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.Assert(UsePerkFeat.TryUseAbility(caster, target, FeatType.PathogenStrike1, GetLocation(target)), "Pathogen Strike queues");
                     ActionAttack(target);
                 });
-                await ctx.WaitUntilAsync(() => !UsePerkFeat.HasQueuedWeaponAbility(caster), 20f, "Pathogen Strike to consume on a landed hit");
+                await ctx.WaitUntilAsync(() => !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(caster), 20f, "Pathogen Strike to consume on a landed hit");
                 await ctx.ExecuteInCreatureContextAsync(caster, () => ClearAllActions());
                 await ctx.WaitUntilAsync(() => _damage[CombatDamageType.Fire] > 0, 5f, "Fire damage to land");
                 await ctx.WaitFrameAsync();

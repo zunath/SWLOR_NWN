@@ -1,7 +1,6 @@
 using NWN.Native.API;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Native;
 using ObjectType = NWN.Native.API.ObjectType;
 
@@ -18,10 +17,14 @@ namespace SWLOR.Game.Server.Domain.Combat
         private const string ForceConversionAttackTarget = "FORCE_CONVERSION_ATTACK_TARGET";
 
         private readonly IStatService _stat;
+        private readonly ICombatQueuedWeaponAbilityService _queuedWeaponAbility;
 
-        public CombatForceConversionStanceService(IStatService stat)
+        public CombatForceConversionStanceService(
+            IStatService stat,
+            ICombatQueuedWeaponAbilityService queuedWeaponAbility)
         {
             _stat = stat;
+            _queuedWeaponAbility = queuedWeaponAbility;
         }
 
         // Decide at the attack-roll boundary; SettleForceConversionStanceAttack pays once the result
@@ -43,7 +46,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
 
             // Weapon abilities apply their own combat impact and suppress the auto-attack; do not convert/charge them.
-            if (UsePerkFeat.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack))
+            if (_queuedWeaponAbility.HasQueuedWeaponAbility(attacker.m_idSelf, weaponSkillType, attacker.m_pcCombatRound.m_nCurrentAttack))
                 return;
 
             // Not enough FP to pay the upkeep: the swing stays its normal type and no FP is spent.

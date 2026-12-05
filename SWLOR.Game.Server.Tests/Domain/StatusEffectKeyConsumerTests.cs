@@ -176,7 +176,7 @@ public class StatusEffectKeyConsumerTests
     private sealed class TestCompanionControl : CompanionControlService
     {
         public TestCompanionControl(IStatusEffectService statusEffect)
-            : base(null!, null!, null!, null!, null!, statusEffect, null!, null!, null!, Array.Empty<IAbilityActivationInterruption>())
+            : base(null!, null!, null!, null!, null!, statusEffect, null!, null!, null!, null!, Array.Empty<IAbilityActivationInterruption>())
         {
         }
 

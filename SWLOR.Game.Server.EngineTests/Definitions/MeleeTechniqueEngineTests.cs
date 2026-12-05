@@ -602,12 +602,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), deliveryTarget, 30f);
                     await ctx.ExecuteInCreatureContextAsync(caster, () =>
                         ctx.Assert(UsePerkFeat.TryUseAbility(caster, caster, FeatType.SoulStrike1, GetLocation(caster)), "Soul Strike queues while idle"));
-                    ctx.Assert(UsePerkFeat.IsWeaponAbilityQueued(caster, FeatType.SoulStrike1), "queued delivery is pending before the opener");
+                    ctx.Assert(CombatQueuedWeaponAbility.IsWeaponAbilityQueued(caster, FeatType.SoulStrike1), "queued delivery is pending before the opener");
                     await Cast(ctx, caster, target, FeatType.Jab4);
                     AssignCommand(caster, () => ClearAllActions());
                     ctx.AssertEqual(16, MeleeTechnique.GetPendingWeavePower(caster, target), "the landed opener arms an ordinary-attempt weave");
-                    ctx.Assert(UsePerkFeat.IsWeaponAbilityQueued(caster, FeatType.SoulStrike1), "the casted opener leaves the older queued delivery pending");
-                    ctx.Assert(UsePerkFeat.TryGetQueuedWeaponAbility(caster, SkillType.Unarmed, out var queuedAbility) &&
+                    ctx.Assert(CombatQueuedWeaponAbility.IsWeaponAbilityQueued(caster, FeatType.SoulStrike1), "the casted opener leaves the older queued delivery pending");
+                    ctx.Assert(CombatQueuedWeaponAbility.TryGetQueuedWeaponAbility(caster, SkillType.Unarmed, out var queuedAbility) &&
                                queuedAbility == AbilityCatalog.GetAbilityDetail(FeatType.SoulStrike1),
                         "the native resolver accepts the owned cross-skill queue before taking the attack roll");
                     ctx.Assert(!GameServices.CombatActivity.HasRecentAttackActivity(caster, 60f), "the fixture has not taken a native attack roll yet");
@@ -617,7 +617,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     {
                         // ResolveAttackRoll calls this boundary before resolving hits or misses.
                         // NativeMissedWeave separately covers delivery through a real missed native roll.
-                        ctx.Assert(UsePerkFeat.TryGetQueuedWeaponAbility(caster, SkillType.Unarmed,
+                        ctx.Assert(CombatQueuedWeaponAbility.TryGetQueuedWeaponAbility(caster, SkillType.Unarmed,
                             out var delivery, attackIndex), "the native hook's queued resolver accepts this attempt");
                         ctx.AssertEqual(0, MeleeTechnique.PrepareOrdinaryAttempt(caster, deliveryTarget,
                             SkillType.Unarmed, delivery != null, attackIndex),
@@ -628,14 +628,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                             SkillType.Unarmed, attackIndex, true),
                             "the excluded queued attempt cannot receive ordinary weave power even if it lands");
                     });
-                    ctx.Assert(UsePerkFeat.TryGetQueuedWeaponAbility(caster, SkillType.Unarmed, out _),
+                    ctx.Assert(CombatQueuedWeaponAbility.TryGetQueuedWeaponAbility(caster, SkillType.Unarmed, out _),
                         "attempt validation preserves the valid queued ability for its eventual landed delivery");
                     ctx.AssertEqual(hitPoints, GetCurrentHitPoints(deliveryTarget), "attempt validation cannot create a hit");
                     ctx.AssertEqual(sameTarget ? MeleeTechniqueStage.Opening : MeleeTechniqueStage.None,
                         MeleeTechnique.GetSetupStage(caster, target), "queued target validation follows the hook's defender");
                     ctx.AssertEqual(sameTarget ? 16 : 0, MeleeTechnique.GetPendingWeavePower(caster, target),
                         "same-target queued attempts preserve the ordinary weave; target transfer clears it");
-                    UsePerkFeat.ClearQueuedAbility(caster);
+                    CombatQueuedWeaponAbility.ClearQueuedAbility(caster);
                 }
             }
             finally { GameServices.CombatAbilityHit.SetAbilityHitResolutionOverride(null); GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null); }

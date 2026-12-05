@@ -49,7 +49,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     CreaturePlugin.AddFeat(attacker, FeatType.ForceSheath1);
                     ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, FeatType.ForceSheath1, GetLocation(target)),
                         "Force Sheath queues through normal activation");
-                    ctx.Assert(UsePerkFeat.HasQueuedWeaponAbility(attacker), "The ability waits for a landed weapon hit");
+                    ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), "The ability waits for a landed weapon hit");
                     ActionAttack(target);
                 });
                 await ctx.WaitUntilAsync(() => _itemHits.Count >= 2, 6f, "both staggered ends' item hits");
@@ -58,7 +58,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert((_itemHits[1].Time - _itemHits[0].Time).TotalMilliseconds >= 1000,
                     "The second callback waits for the first end's complete swing");
                 ctx.AssertEqual(1, impactCount, "Only one end invokes the queued ability's real damage payload");
-                ctx.Assert(!UsePerkFeat.HasQueuedWeaponAbility(attacker), "The first end consumes the queued ability");
+                ctx.Assert(!CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), "The first end consumes the queued ability");
                 var summary = AbilityImpactState.GetLastCompletedAbilityImpactSummary(attacker);
                 ctx.Assert(summary != null && summary.ImpactedTargetCount == 1 && summary.AttributedDamage > 0,
                     "The consumed ability actually damages its selected target");
@@ -70,7 +70,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             finally
             {
                 ability.ImpactAction = originalImpact;
-                UsePerkFeat.ClearQueuedAbility(attacker);
+                CombatQueuedWeaponAbility.ClearQueuedAbility(attacker);
                 AbilityImpactState.ClearLastCompletedAbilityImpactSummary(attacker);
                 Stop(attacker);
                 ResetObservation();

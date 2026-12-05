@@ -381,7 +381,7 @@ activation through `UsePerkFeat.TryUseAbility`:
   route through the corpse/loot pipeline and leave non-destroyable bodies between cases.
   Case-level skips are surfaced in the tree test's result message (and therefore the JSON
   report), not just the log.
-- **Weapon** (queued-on-hit) abilities assert queue state (`UsePerkFeat.IsWeaponAbilityQueued`),
+- **Weapon** (queued-on-hit) abilities assert queue state (`CombatQueuedWeaponAbility.IsWeaponAbilityQueued`),
   costs (applied at queue time), and recast - then LAND the queued hit: the executor flips the
   auto-attack override to forced hits for just this attack, orders `ActionAttack` at the target
   (spawning a temporary hostile dummy for self-target queued cases), and requires the queue slot

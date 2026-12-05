@@ -30,6 +30,7 @@ public class AbilityActivationStateTests
     private IAbilityImpactState _service = null!;
 
     private IAbilityImpactState AbilityImpactState => _service;
+    private ICombatQueuedWeaponAbilityService CombatQueuedWeaponAbility => _facades.Get<ICombatQueuedWeaponAbilityService>();
 
     private static WeaponAbilityTraitActivation Traits(int accuracy = 4, bool committed = true) =>
         new(new PairedRangedAbilityTraitsSnapshot(Guid.Empty, true, false, 0, accuracy), 0) { IsCommitted = committed };
@@ -225,10 +226,10 @@ public class AbilityActivationStateTests
         var reservation = new AbilityQueuedWeaponAttack { AttackIndex = 1 };
         AbilityImpactState.TryAddQueuedWeaponAttack(Actor, reservation);
 
-        UsePerkFeat.BeginWeaponAttackRoll(Bystander);
+        CombatQueuedWeaponAbility.BeginWeaponAttackRoll(Bystander);
         reservation.IsCurrentAttack.Should().BeTrue();
 
-        UsePerkFeat.BeginWeaponAttackRoll(Actor);
+        CombatQueuedWeaponAbility.BeginWeaponAttackRoll(Actor);
         reservation.IsCurrentAttack.Should().BeFalse();
     }
 
@@ -240,7 +241,7 @@ public class AbilityActivationStateTests
         AbilityImpactState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack());
         _engine.SetReturn("OBJECT_SELF", Actor);
 
-        UsePerkFeat.ForgetDestroyedQueuedWeaponAbility();
+        ((CombatQueuedWeaponAbilityService)CombatQueuedWeaponAbility).ForgetDestroyedQueuedWeaponAbility();
 
         AbilityImpactState.TryGetQueuedWeaponTraits(Actor, out _).Should().BeFalse();
         AbilityImpactState.TryGetQueuedWeaponAttack(Actor, out _).Should().BeFalse();
@@ -289,7 +290,7 @@ public class AbilityActivationStateTests
         AbilityImpactState.SetQueuedWeaponTraits(Actor, Traits());
         AbilityImpactState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack());
 
-        UsePerkFeat.ClearQueuedAbility(Actor);
+        CombatQueuedWeaponAbility.ClearQueuedAbility(Actor);
 
         AbilityImpactState.TryGetQueuedWeaponTraits(Actor, out _).Should().BeFalse();
         AbilityImpactState.TryGetQueuedWeaponAttack(Actor, out _).Should().BeFalse();

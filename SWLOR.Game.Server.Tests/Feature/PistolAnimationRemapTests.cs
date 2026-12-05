@@ -217,12 +217,8 @@ public class PistolAnimationRemapTests
     [Test]
     public void ExplicitThrows_ArePreservedAcrossSharedAnimationPipelines()
     {
-        var root = FindRepositoryRoot();
-        var activationSource = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "UsePerkFeat.cs"));
+        // The cast presentation, wherever the UsePerkFeat split puts it (the reader drops the receivers the moves change).
+        var activationSource = UsePerkFeatSource.Member("ProcessAnimationAndVisualEffects");
         var impactSource = AbilitySource.Read();
 
         activationSource.Should().Contain(

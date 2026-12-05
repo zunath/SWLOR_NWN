@@ -82,3 +82,6 @@ SWLOR.Game.Server/Docker/*.patch text eol=lf
 # The character and companion service transcripts and fixtures are compared byte for byte and are written with LF.
 /SWLOR.Game.Server.Tests/Fixtures/CharacterTranscripts/*.txt -text
 /SWLOR.Game.Server.Tests/Fixtures/CompanionTranscripts/*.txt -text
+
+# The cast transcript is compared byte for byte and is written with LF.
+/SWLOR.Game.Server.Tests/Fixtures/CastTranscripts/*.txt -text

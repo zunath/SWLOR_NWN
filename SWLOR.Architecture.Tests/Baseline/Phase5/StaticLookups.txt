@@ -1028,7 +1028,7 @@ SWLOR.Game.Server/Feature/TwinPistolEquipmentValidation.cs | 24
 SWLOR.Game.Server/Feature/TwinPistolPairLifecycle.cs | 26
 SWLOR.Game.Server/Feature/UnarmedMastery.cs | 5
 SWLOR.Game.Server/Feature/UnarmedTechniqueProfile.cs | 2
-SWLOR.Game.Server/Feature/UsePerkFeat.cs | 169
+SWLOR.Game.Server/Feature/UsePerkFeat.cs | 86
 SWLOR.Toolset.Tests/FishingAnimationTests.cs | 2
 SWLOR.Toolset/Editors/Creatures/CreatureEditorViewModel.cs | 1
 SWLOR.Toolset/Workspace/BlueprintPreviewRenderer.cs | 1

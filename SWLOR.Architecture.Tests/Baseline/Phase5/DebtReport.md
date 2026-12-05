@@ -7,20 +7,20 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,022 | 12,704 uses | none: GameServices and FacadeAccessor deleted |
-| 2. Large types | `LargeTypes.txt` | 4 | 7,676 lines | none over 1,000 lines |
-| 3. Long methods | `LongMethods.txt` | 6 | 1,915 lines | none over 150 lines (400 for layout) |
-| 4. Services per type | `ServicesPerType.txt` | 6 | 101 services | none over 10 services |
+| 1. Static service lookup | `StaticLookups.txt` | 1,022 | 12,621 uses | none: GameServices and FacadeAccessor deleted |
+| 2. Large types | `LargeTypes.txt` | 3 | 6,457 lines | none over 1,000 lines |
+| 3. Long methods | `LongMethods.txt` | 5 | 1,483 lines | none over 150 lines (400 for layout) |
+| 4. Services per type | `ServicesPerType.txt` | 6 | 93 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 19 | 20 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 18 | 19 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 11 | 39 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 113 | 206 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 34 | 60 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
-- 1,022 files, 12,704 uses: 747 using directives and 11,957 uses in code (7,302 in a static context).
-- SWLOR.Game.Server: 560 file(s), 4,952 use(s) (Feature/ 521, Domain/ 38, Composition/ 1).
+- 1,022 files, 12,621 uses: 747 using directives and 11,874 uses in code (7,219 in a static context).
+- SWLOR.Game.Server: 560 file(s), 4,869 use(s) (Feature/ 521, Domain/ 38, Composition/ 1).
 - SWLOR.Game.Server.EngineTests: 244 file(s), 5,544 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,046 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -32,7 +32,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,135 (1,509 in a static context).
+- Content (Feature/) uses in code: 4,052 (1,426 in a static context).
 - Content (Feature/) types that use it: 519. Static classes: 59. Instance classes that use it from a static member: 194 (151 only from static members).
 
 Largest 15 of 1,022 (all in `StaticLookups.txt`):
@@ -43,7 +43,6 @@ Largest 15 of 1,022 (all in `StaticLookups.txt`):
 | `SWLOR.Game.Server.EngineTests/Definitions/MeleeTechniqueEngineTests.cs` | 295 | 295 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/PerkTrackerRegressionEngineTests.cs` | 245 | 245 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatPerkRegressionEngineTests.cs` | 208 | 208 in a static context, 0 import(s) |
-| `SWLOR.Game.Server/Feature/UsePerkFeat.cs` | 169 | 168 in a static context, 1 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatHealingBudgetEngineTests.cs` | 139 | 139 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatRecorderEngineTests.cs` | 128 | 128 in a static context, 0 import(s) |
 | `SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ShipManagementViewModel.cs` | 115 | 0 in a static context, 1 import(s) |
@@ -54,33 +53,32 @@ Largest 15 of 1,022 (all in `StaticLookups.txt`):
 | `SWLOR.Game.Server.EngineTests/Definitions/TankEnmityEngineTests.cs` | 98 | 98 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/TwinPistolPvpBalanceEngineTests.cs` | 97 | 97 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.Tests/Perks/GeneratedWeaponPerkBehaviorTests.cs` | 91 | 3 in a static context, 1 import(s) |
+| `SWLOR.Game.Server/Feature/UsePerkFeat.cs` | 86 | 85 in a static context, 1 import(s) |
 
 ## 2. Large types
 
-- 4 types over 1,000 lines, 7,676 lines in all.
+- 3 types over 1,000 lines, 6,457 lines in all.
 - Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
-Largest 4 of 4 (all in `LargeTypes.txt`):
+Largest 3 of 3 (all in `LargeTypes.txt`):
 
 | Entry | Lines | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.Domain.Space.SpaceService` | 2,771 | SpaceService.cs |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel` | 2,081 | ShipManagementViewModel.cs |
 | `SWLOR.Game.Server.Domain.Items.ItemService` | 1,605 | ItemService.cs |
-| `SWLOR.Game.Server.Feature.UsePerkFeat` | 1,219 | UsePerkFeat.cs |
 
 ## 3. Long methods
 
-- 5 methods over 150 lines and 1 GUI layout methods over 400.
+- 4 methods over 150 lines and 1 GUI layout methods over 400.
 - Exempt and over the limit: 84 (content data 78, data catalog member 6).
 
-Largest 6 of 6 (all in `LongMethods.txt`):
+Largest 5 of 5 (all in `LongMethods.txt`):
 
 | Entry | Lines | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel.LoadShip` | 532 | ShipManagementViewModel.cs |
-| `SWLOR.Game.Server.Feature.UsePerkFeat.ActivateAbility` | 432 | UsePerkFeat.cs |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ShipManagementDefinition.BuildWindow` | 414 | layout, ShipManagementDefinition.cs |
 | `SWLOR.Game.Server.Feature.DialogDefinition.StarportDockDialog.MainPageInit` | 193 | StarportDockDialog.cs |
 | `SWLOR.Game.Server.Domain.Items.ItemService.UseItem` | 189 | ItemService.cs |
@@ -95,7 +93,7 @@ Largest 6 of 6 (all in `ServicesPerType.txt`):
 
 | Entry | Services | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server.Feature.UsePerkFeat` | 35 | constructor 0, lookup 35 |
+| `SWLOR.Game.Server.Feature.UsePerkFeat` | 27 | constructor 0, lookup 27 |
 | `SWLOR.Game.Server.Domain.Space.SpaceService` | 19 | constructor 19, lookup 0 |
 | `SWLOR.Game.Server.Domain.Abilities.AbilityDamageInputService` | 13 | constructor 13, lookup 0 |
 | `SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade.HeavyVibrobladeActiveAbilityDefinitionBase` | 12 | constructor 0, lookup 12 |
@@ -131,17 +129,16 @@ Largest 15 of 19 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 18 logic files name content: 19 file-to-content-unit lines, 20 named content types, 6 unit edges.
+- 17 logic files name content: 18 file-to-content-unit lines, 19 named content types, 6 unit edges.
 - Unit edges from Domain/ into another domain's content: 6. From Platform/Native and Platform/NativeSinks: 0. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 0.
 
-Largest 15 of 19 (all in `LogicToContent.txt`):
+Largest 15 of 18 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server/Domain/Foundation/ConversationService.cs -> Feature/GuiDefinition` | 2 | Foundation -> UI: ConversationPayload, ConversationViewModel |
 | `SWLOR.Game.Server/Domain/Abilities/QuickCastService.cs -> Feature.UsePerkFeat` | 1 | Abilities -> Gameplay: UsePerkFeat |
-| `SWLOR.Game.Server/Domain/Combat/CombatAttackActionService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 | `SWLOR.Game.Server/Domain/Combat/CombatAttackCriticalService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 | `SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 | `SWLOR.Game.Server/Domain/Combat/CombatAttackFeedbackService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
@@ -154,12 +151,13 @@ Largest 15 of 19 (all in `LogicToContent.txt`):
 | `SWLOR.Game.Server/Domain/Combat/CombatOffHandCycleService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 | `SWLOR.Game.Server/Domain/Combat/CombatPairedRangedShotService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 | `SWLOR.Game.Server/Domain/Combat/CombatWeaponDamageTargetService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
+| `SWLOR.Game.Server/Domain/Combat/DeathService.cs -> Feature.UsePerkFeat` | 1 | Combat -> Gameplay: UsePerkFeat |
 
 ## 7. Domain cycles
 
 - 11 pairs of domains depend on each other: 7 between logic (2 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 1 domains, Platform with 1.
-- Members both ways: 1,198.
+- Members both ways: 1,241.
 
 Largest 11 of 11 (all in `DomainCycles.txt`):
 
@@ -171,7 +169,7 @@ Largest 11 of 11 (all in `DomainCycles.txt`):
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
-| `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 319 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
+| `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 362 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
 | `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 54 member(s); Items -> Combat: 1 edge(s), 7 member(s) |
 | `Crafting <-> Items` | 2 | Crafting -> Items: 1 edge(s), 35 member(s); Items -> Crafting: 1 edge(s), 3 member(s) |
 | `Economy <-> Quests` | 2 | Economy -> Quests: 1 edge(s), 14 member(s); Quests -> Economy: 1 edge(s), 4 member(s) |

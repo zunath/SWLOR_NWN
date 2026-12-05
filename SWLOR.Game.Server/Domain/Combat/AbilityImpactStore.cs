@@ -228,5 +228,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             TryGetActiveAbilityActivation(activator, out var activation) &&
             GetLocalInt(activator, activation.ActivationId) == (int)ActivationStatus.Started
                 ? activation.ActivationId : string.Empty;
+
+        public bool SuppressesAutoAttacks(uint activator) =>
+            TryGetActiveAbilityActivation(activator, out var activation) &&
+            activation.Ability.SuppressesAutoAttacks &&
+            GetLocalInt(activator, activation.ActivationId) == (int)ActivationStatus.Started;
     }
 }

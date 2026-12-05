@@ -125,5 +125,8 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         /// <summary>The id of the creature's current cast while it is started, or an empty string.</summary>
         string GetActiveAbilityActivationId(uint activator);
+
+        /// <summary>Whether the creature's current cast, still started, stops its auto-attacks.</summary>
+        bool SuppressesAutoAttacks(uint activator);
     }
 }

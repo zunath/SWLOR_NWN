@@ -153,6 +153,19 @@ public static class UsePerkFeatSource
         Add("Domain/Creatures/AIAttackResumeService.cs", "ResumeAttack");
         Add("Domain/Abilities/AbilityInterruptionService.cs", "InterruptActivationOnDamage", "InterruptAbilityActivation");
 
+        // P5-16u5: the cast, its impact run and the one store read. The cast splits at its local functions and two cuts: the start
+        // and the commit hold ActivateAbility (the commit as a method of its own), the completion and the impact hold
+        // CompleteActivation (the impact as a method of its own, with ResolveImpact and CancelActivation inside it).
+        Add("Domain/Combat/AbilityImpactStore.cs", "SuppressesAutoAttacks");
+        Add("Domain/Abilities/AbilityImpactRunService.cs", "PlayAbilitySound", "ExecuteAbilityImpact");
+        Add("Domain/Abilities/AbilityCastStartService.cs", "ActivateAbility", "CalculateActivationDelay");
+        Add("Domain/Abilities/AbilityCastCommitService.cs#CommitActivation", "ActivateAbility");
+        Add("Domain/Abilities/AbilityCastPresentationService.cs", "ProcessAnimationAndVisualEffects", "PlayActivationAnimation");
+        Add("Domain/Abilities/AbilityInterruptionService.cs", "CheckForActivationInterruption");
+        Add("Domain/Abilities/AbilityCastCompletionService.cs", "CompleteActivation");
+        Add("Domain/Abilities/AbilityCastImpactService.cs#ResolveActivationImpact", "CompleteActivation");
+        Add("Domain/Abilities/AbilityCastImpactService.cs", "CancelActivation", "ResolveImpact");
+
         return names.ToDictionary(
             name => name,
             name => (IReadOnlyList<string>)[Home, ..parts.GetValueOrDefault(name, [])],

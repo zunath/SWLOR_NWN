@@ -102,6 +102,11 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICreatureRevivedListener>(provider => provider.GetRequiredService<IAbilityAuraService>());
             // The same instance, seen through the port Combat owns for a weapon hit's Leadership combat point.
             services.AddSingleton<ILeadershipWeaponHitRecording>(provider => provider.GetRequiredService<IAbilityAuraService>());
+            services.AddSingleton<IAbilityCastCommitService, AbilityCastCommitService>();
+            services.AddSingleton<IAbilityCastCompletionService, AbilityCastCompletionService>();
+            services.AddSingleton<IAbilityCastImpactService, AbilityCastImpactService>();
+            services.AddSingleton<IAbilityCastPresentationService, AbilityCastPresentationService>();
+            services.AddSingleton<IAbilityCastStartService, AbilityCastStartService>();
             services.AddSingleton<IAbilityCatalogService, AbilityCatalogService>();
             // The same instance, seen through the interface Character owns for the domains below Abilities.
             services.AddSingleton<IAbilityCatalog>(provider => provider.GetRequiredService<IAbilityCatalogService>());
@@ -115,6 +120,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAbilityImmunityService, AbilityImmunityService>();
             services.AddSingleton<IAbilityImpactLifecycleService, AbilityImpactLifecycleService>();
             services.AddSingleton<IAbilityImpactMessageService, AbilityImpactMessageService>();
+            services.AddSingleton<IAbilityImpactRunService, AbilityImpactRunService>();
             services.AddSingleton<IAbilityImpactVisualService, AbilityImpactVisualService>();
             services.AddSingleton<IAbilityRequirementCheckService, AbilityRequirementCheckService>();
             services.AddSingleton<IAbilityStatusApplicationService, AbilityStatusApplicationService>();

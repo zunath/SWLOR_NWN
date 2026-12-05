@@ -185,9 +185,20 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
             await ctx.DelaySecondsAsync(6f);
             // A bandit attacks about once per 6-second round, so a single 3-second snapshot can fall
-            // between swings. Wait up to one more round for both to show a fresh swing at the tank.
+            // between swings, and two enemies' swings need not line up. Within one more round, each
+            // enemy must show its own fresh swing while targeting the tank.
+            var stillAttacking = new HashSet<uint>();
             await ctx.WaitUntilAsync(
-                () => enemies.All(enemy => GetAttackTarget(enemy) == tank && Combat.HasRecentAttackActivity(enemy, 3f)),
+                () =>
+                {
+                    foreach (var enemy in enemies)
+                    {
+                        if (GetAttackTarget(enemy) == tank && Combat.HasRecentAttackActivity(enemy, 3f))
+                            stillAttacking.Add(enemy);
+                    }
+
+                    return stillAttacking.Count == enemies.Length;
+                },
                 7f,
                 "Both enemies continue attacking the area taunter");
             var first = Enmity.GetEnmityTable(enemies[0])[tank];

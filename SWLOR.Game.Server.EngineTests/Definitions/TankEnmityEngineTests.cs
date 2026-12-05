@@ -159,7 +159,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ApplyEffectToObject(DurationType.Temporary, EffectTemporaryHitpoints(5000), tank, 120f);
             ApplyEffectToObject(DurationType.Temporary, EffectCutsceneImmobilize(), tank, 120f);
             var rival = Spawn(ctx, 0f, 6f);
-            var enemies = new[] { Spawn(ctx, 0f, 2f), Spawn(ctx, 0f, 2.5f) };
+            // Side by side, not one behind the other: the rear enemy of a single-file pair can stall behind
+            // the front one with an AttackObject action that never gets an attack target.
+            var enemies = new[] { Spawn(ctx, -1.5f, 2f), Spawn(ctx, 1.5f, 2f) };
             foreach (var enemy in enemies)
             {
                 ctx.MakeHostile(enemy);
@@ -182,7 +184,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(Enmity.GetEnmityTable(enemy)[tank] > 100000, "Each deficit is recovered independently");
             }
             await ctx.DelaySecondsAsync(6f);
-            ctx.Assert(enemies.All(enemy => GetAttackTarget(enemy) == tank && Combat.HasRecentAttackActivity(enemy, 3f)),
+            // A bandit attacks about once per 6-second round, so a single 3-second snapshot can fall
+            // between swings. Wait up to one more round for both to show a fresh swing at the tank.
+            await ctx.WaitUntilAsync(
+                () => enemies.All(enemy => GetAttackTarget(enemy) == tank && Combat.HasRecentAttackActivity(enemy, 3f)),
+                7f,
                 "Both enemies continue attacking the area taunter");
             var first = Enmity.GetEnmityTable(enemies[0])[tank];
             ctx.Assert(Enmity.TryTaunt(tank, enemies[0], 400), "Repeated taunt succeeds");

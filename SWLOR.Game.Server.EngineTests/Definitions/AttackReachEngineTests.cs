@@ -22,7 +22,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private const string VibroknifeResref = "nw_wswdg001";
         private const string RifleResref = "b_rifle";
         private const int TemporaryHP = 1000;
-        private const float MeleeDecoyNorth = 1.2f;
+        // Within melee reach behind the attacker, off its path to the target.
+        private const float MeleeDecoyNorth = -1.2f;
         private const float MeleeTargetNorth = 12f;
         // Beyond any ranged weapon's maximum attack range.
         private const float RangedTargetNorth = 100f;
@@ -38,15 +39,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             await ctx.WaitFrameAsync();
             await ctx.EquipItemAsync(attacker, VibroknifeResref, InventorySlot.RightHand);
-            // A new combat target is chosen from the enemies the attacker perceives, and perception
-            // only updates above the VeryLow AI level in an area without players.
-            SetAILevel(attacker, AILevel.High);
-            await WaitOrFailAsync(ctx,
-                () => GetObjectSeen(decoy, attacker),
-                15f,
-                "the attacker to see the enemy beside it",
-                () => Describe(attacker, target, decoy));
-            SetAILevel(attacker, AILevel.VeryLow);
+            await SeeDecoyAsync(ctx, attacker, target, decoy);
 
             await OrderAttackAgainAsync(ctx, attacker, target, decoy);
             await WaitOrFailAsync(ctx,
@@ -91,12 +84,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var decoy = arena.Spawn(ActorResref, MeleeDecoyNorth, 270f);
             var target = arena.Spawn(ActorResref, MeleeTargetNorth, 270f);
             Prepare(ctx, attacker, decoy, target);
-            Unroot(attacker);
 
             await ctx.WaitFrameAsync();
             await ctx.EquipItemAsync(attacker, VibroknifeResref, InventorySlot.RightHand);
+            // With the decoy perceived, a wrong trip into the can't-reach branch would switch to it.
+            await SeeDecoyAsync(ctx, attacker, target, decoy);
+            Unroot(attacker);
 
-            AssignCommand(attacker, () => ActionAttack(target));
+            AssignCommand(attacker, () => { ClearAllActions(); ActionAttack(target); });
             var deadline = DateTime.UtcNow.AddSeconds(30);
             while (!(GetAttackTarget(attacker) == target && Combat.HasRecentAttackActivity(attacker, 3f)))
             {
@@ -133,6 +128,22 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 if (GetEffectTag(effect) == RootTag)
                     RemoveEffect(creature, effect);
             }
+        }
+
+        /// <summary>
+        /// A new combat target is chosen from the enemies the attacker perceives, and perception only
+        /// updates above the VeryLow AI level in an area without players. Raises the attacker's AI
+        /// level until it sees the decoy, then lowers it again.
+        /// </summary>
+        private static async Task SeeDecoyAsync(EngineTestContext ctx, uint attacker, uint target, uint decoy)
+        {
+            SetAILevel(attacker, AILevel.High);
+            await WaitOrFailAsync(ctx,
+                () => GetObjectSeen(decoy, attacker),
+                15f,
+                "the attacker to see the enemy beside it",
+                () => Describe(attacker, target, decoy));
+            SetAILevel(attacker, AILevel.VeryLow);
         }
 
         /// <summary>

@@ -253,13 +253,13 @@ public class AbilityActivationStateTests
     {
         _engine.SetReturn("GetIsObjectValid", true);
 
-        UsePerkFeat.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900).Should().BeNull("nothing is reserved");
+        CombatQueuedWeaponAbility.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900).Should().BeNull("nothing is reserved");
 
         AbilityImpactState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack { Weapon = 900 });
-        UsePerkFeat.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900).Should().BeNull("no ability is queued");
+        CombatQueuedWeaponAbility.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900).Should().BeNull("no ability is queued");
 
         _engine.SetReturn("GetLocalString", "queued");
-        UsePerkFeat.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900).Should().NotBeNull();
+        CombatQueuedWeaponAbility.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900).Should().NotBeNull();
     }
 
     [Test]
@@ -269,7 +269,7 @@ public class AbilityActivationStateTests
         _engine.SetReturn("GetLocalString", "queued");
         var reservation = new AbilityQueuedWeaponAttack { Weapon = 900 };
         AbilityImpactState.TryAddQueuedWeaponAttack(Actor, reservation);
-        var hit = UsePerkFeat.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900)!;
+        var hit = CombatQueuedWeaponAbility.CaptureQueuedWeaponAbilityHit(Actor, Bystander, 900)!;
 
         AbilityImpactState.RemoveQueuedWeaponAttack(Actor);
         AbilityImpactState.TryAddQueuedWeaponAttack(Actor, new AbilityQueuedWeaponAttack { Weapon = 901 });

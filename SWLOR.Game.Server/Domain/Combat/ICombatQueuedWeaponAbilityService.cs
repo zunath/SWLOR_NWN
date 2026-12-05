@@ -39,6 +39,13 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         void RestoreQueuedAbilityFeedback(uint player);
 
-        void RestoreQueuedAbilityFeedbackIfNoQueuedAbility(uint player);
+        /// <summary>Gives the part the listener that resolves a captured hit; the queued hit part registers itself from a boot handler.</summary>
+        void RegisterQueuedWeaponAbilityHitListener(IQueuedWeaponAbilityHitListener listener);
+
+        /// <summary>Captures one launched replacement without allowing its arrival to consume a later queue.</summary>
+        Action CaptureQueuedWeaponAbilityHit(uint activator, uint target, uint item, Action beforeImpact = null);
+
+        /// <summary>The state teardown at the end of a queued weapon ability's hit, whether or not the impact ran.</summary>
+        void CompleteQueuedWeaponAbilityHit(uint activator, AbilityDetail abilityDetail);
     }
 }

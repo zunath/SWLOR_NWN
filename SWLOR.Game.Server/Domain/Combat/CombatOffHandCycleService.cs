@@ -1,10 +1,10 @@
 using System.Collections.Generic;
+using System.Linq;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
-using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Native;
 using ItemPropertyType = SWLOR.NWN.API.NWScript.Enum.Item.ItemPropertyType;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
@@ -47,6 +47,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatPairedRangedShotService _pairedRangedShot;
         private readonly ICombatSwingAnimationService _swingAnimation;
         private readonly ICombatPairedRangedPresentationService _pairedRangedPresentation;
+        private readonly IQueuedWeaponAbilityHitListener[] _queuedHitListeners;
 
         public CombatOffHandCycleService(
             IStatusEffectCombatEventService statusEffectCombatEvent,
@@ -58,7 +59,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ITwinPistolEquipmentService twinPistolEquipment,
             ICombatPairedRangedShotService pairedRangedShot,
             ICombatSwingAnimationService swingAnimation,
-            ICombatPairedRangedPresentationService pairedRangedPresentation)
+            ICombatPairedRangedPresentationService pairedRangedPresentation,
+            IEnumerable<IQueuedWeaponAbilityHitListener> queuedHitListeners)
         {
             _statusEffectCombatEvent = statusEffectCombatEvent;
             _powerGloveEquipment = powerGloveEquipment;
@@ -70,6 +72,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _pairedRangedShot = pairedRangedShot;
             _swingAnimation = swingAnimation;
             _pairedRangedPresentation = pairedRangedPresentation;
+            _queuedHitListeners = queuedHitListeners.ToArray();
         }
 
         /// <summary>Starts both hands on one time gate, resolving each when its swing begins.</summary>
@@ -162,7 +165,8 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _combatPoint.RecordWeaponAttackPoint(attacker, pending.Target, glove, _skill.GetWeaponSkill(attacker, glove));
                 _abilityAura.RecordLeadershipWeaponHit(attacker, pending.Target);
                 _loot.RecordWeaponHitFindBonuses(attacker, pending.Target);
-                UsePerkFeat.ResolveQueuedWeaponAbilityHit(attacker, pending.Target, glove);
+                foreach (var listener in _queuedHitListeners)
+                    listener.ResolveQueuedWeaponAbilityHit(attacker, pending.Target, glove);
             }
         }
 

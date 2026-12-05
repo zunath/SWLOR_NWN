@@ -209,6 +209,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IAbilityActivationInterruption" })
             // The queued weapon ability clearing port Combat owns, which the queued weapon ability part answers (the part is the service).
             .Concat(new[] { "IQueuedWeaponAbilityClearing" })
+            // The queued weapon ability hit port Combat owns, which the queued hit part answers (the part is the service).
+            .Concat(new[] { "IQueuedWeaponAbilityHitListener" })
             .ToArray();
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);

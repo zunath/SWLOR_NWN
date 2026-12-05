@@ -95,7 +95,7 @@ SWLOR.Game.Server.Service.Ability.AddLeadershipCombatPoint SWLOR.Game.Server.Dom
 SWLOR.Game.Server.Service.Ability.ApplyAuraAOE SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ApplyAuraAOE
 SWLOR.Game.Server.Service.Ability.AuraEnter SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.AuraEnter
 SWLOR.Game.Server.Service.Ability.AuraExit SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.AuraExit
-SWLOR.Game.Server.Service.Ability.CacheData SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume SWLOR.Game.Server.Domain.Abilities.AbilityRequirementCheckService.RegisterRequirementCheck
+SWLOR.Game.Server.Service.Ability.CacheData SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume SWLOR.Game.Server.Domain.Abilities.AbilityQueuedWeaponHitService.RegisterQueuedWeaponAbilityHits SWLOR.Game.Server.Domain.Abilities.AbilityRequirementCheckService.RegisterRequirementCheck
 SWLOR.Game.Server.Service.Ability.ClearAurasOnDeath SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnDeath
 SWLOR.Game.Server.Service.Ability.ClearAurasOnExit SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnExit
 SWLOR.Game.Server.Service.Ability.ClearAurasOnSpaceEntry SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnSpaceEntry
@@ -444,3 +444,4 @@ SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariables SWLOR.Game.S
 SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnEquip SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariablesOnEquip
 SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnRest SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariablesOnRest
 SWLOR.Game.Server.Feature.UsePerkFeat.ForgetDestroyedQueuedWeaponAbility SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ForgetDestroyedQueuedWeaponAbility
+SWLOR.Game.Server.Feature.UsePerkFeat.ProcessQueuedWeaponAbility SWLOR.Game.Server.Domain.Abilities.AbilityQueuedWeaponHitService.ProcessQueuedWeaponAbility

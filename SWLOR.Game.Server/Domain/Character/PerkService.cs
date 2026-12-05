@@ -50,6 +50,11 @@ namespace SWLOR.Game.Server.Domain.Character
         private readonly Dictionary<PerkType, Dictionary<int, int>> _perkLevelTiers = new();
         private readonly Dictionary<SkillType, List<PerkType>> _perksWithSkillRequirement = new();
 
+        // The checks of the rules that need a service above Character, by category. They are service instances, so a reload
+        // rebuilds the table through the boot handlers that register them.
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly Dictionary<PerkRequirementCategory, IPerkRequirementCheck> _requirementChecks = new();
+
         private readonly IDBService _db;
         private readonly ICompanionLookup _companions;
 
@@ -542,7 +547,7 @@ namespace SWLOR.Game.Server.Domain.Character
                 var meetsRequirements = true;
                 foreach (var req in detail.Requirements)
                 {
-                    if (!string.IsNullOrWhiteSpace(req.CheckRequirements(player)))
+                    if (!string.IsNullOrWhiteSpace(CheckRequirements(req, player)))
                     {
                         meetsRequirements = false;
                         break;
@@ -600,7 +605,7 @@ namespace SWLOR.Game.Server.Domain.Character
 
                 foreach (var req in detail.Requirements)
                 {
-                    if (string.IsNullOrWhiteSpace(req.CheckRequirements(player)))
+                    if (string.IsNullOrWhiteSpace(CheckRequirements(req, player)))
                         return level;
                 }
             }
@@ -630,6 +635,220 @@ namespace SWLOR.Game.Server.Domain.Character
             _db.Set(dbPlayer);
         }
 
+
+        /// <summary>
+        /// Registers the check of a rule that needs a service this one cannot take (the beast role, the quest and the skill rank: the
+        /// beast and quest services take this one, and the skill service reaches this one through the twin pistol equipment and the
+        /// item service). The table holds service instances, so a reload rebuilds it through the boot handler that registers each check.
+        /// </summary>
+        public void RegisterRequirementCheck(IPerkRequirementCheck check)
+        {
+            _requirementChecks[check.Category] = check;
+        }
+
+        private IPerkRequirementCheck GetRequirementCheck(IPerkRequirement requirement)
+        {
+            if (_requirementChecks.TryGetValue(requirement.Category, out var check))
+                return check;
+
+            throw new InvalidOperationException($"No perk requirement check is registered for {requirement.Category}.");
+        }
+
+        /// <summary>
+        /// Checks a perk requirement against the live character. Returns an empty string when it is met, otherwise the
+        /// message the player reads. Each case is the old <c>CheckRequirements(uint)</c> of that rule type.
+        /// </summary>
+        public virtual string CheckRequirements(IPerkRequirement requirement, uint player)
+        {
+            switch (requirement)
+            {
+                case PerkRequirementBeastLevel beastLevel:
+                    return CheckBeastLevelRequirement(beastLevel, player);
+                case PerkRequirementBeastRole beastRole:
+                    return CheckBeastRoleRequirement(beastRole, player);
+                case PerkRequirementCannotHavePerk cannotHavePerk:
+                    return CheckCannotHavePerkRequirement(cannotHavePerk, player);
+                case PerkRequirementCharacterType characterType:
+                    return CheckCharacterTypeRequirement(characterType, player);
+                case PerkRequirementMustHavePerk mustHavePerk:
+                    return CheckMustHavePerkRequirement(mustHavePerk, player);
+                case PerkRequirementQuest quest:
+                    return CheckQuestRequirement(quest, player);
+                case PerkRequirementSkill skill:
+                    return CheckSkillRequirement(skill, player);
+                case PerkRequirementUnlock unlock:
+                    return CheckUnlockRequirement(unlock, player);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(requirement), requirement?.GetType().Name, "No check handles this perk requirement.");
+            }
+        }
+
+        /// <summary>
+        /// Checks a perk requirement against a player's record and active beast instead of the live character, for saved
+        /// characters upgraded outside the engine. Returns the same message as the live check.
+        /// </summary>
+        public string CheckRequirements(IPerkRequirement requirement, Player dbPlayer, Beast activeBeast)
+        {
+            switch (requirement)
+            {
+                case PerkRequirementBeastLevel beastLevel:
+                    return CheckBeastLevelRequirement(beastLevel, dbPlayer, activeBeast);
+                case PerkRequirementBeastRole:
+                case PerkRequirementQuest:
+                case PerkRequirementSkill:
+                    return GetRequirementCheck(requirement).CheckRequirements(requirement, dbPlayer, activeBeast);
+                case PerkRequirementCannotHavePerk cannotHavePerk:
+                    return CheckCannotHavePerkRequirement(cannotHavePerk, dbPlayer, activeBeast);
+                case PerkRequirementCharacterType characterType:
+                    return CheckCharacterTypeRequirement(characterType, dbPlayer, activeBeast);
+                case PerkRequirementMustHavePerk mustHavePerk:
+                    return CheckMustHavePerkRequirement(mustHavePerk, dbPlayer, activeBeast);
+                case PerkRequirementUnlock unlock:
+                    return CheckUnlockRequirement(unlock, dbPlayer, activeBeast);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(requirement), requirement?.GetType().Name, "No check handles this perk requirement.");
+            }
+        }
+
+        /// <summary>The text a perk requirement shows in the Perks window.</summary>
+        public string GetRequirementText(IPerkRequirement requirement)
+        {
+            switch (requirement)
+            {
+                case PerkRequirementBeastLevel beastLevel:
+                    return GetBeastLevelRequirementText(beastLevel);
+                case PerkRequirementBeastRole:
+                case PerkRequirementQuest:
+                case PerkRequirementSkill:
+                    return GetRequirementCheck(requirement).GetRequirementText(requirement);
+                case PerkRequirementCannotHavePerk cannotHavePerk:
+                    return GetCannotHavePerkRequirementText(cannotHavePerk);
+                case PerkRequirementCharacterType characterType:
+                    return GetCharacterTypeRequirementText(characterType);
+                case PerkRequirementMustHavePerk mustHavePerk:
+                    return GetMustHavePerkRequirementText(mustHavePerk);
+                case PerkRequirementUnlock:
+                    return GetUnlockRequirementText();
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(requirement), requirement?.GetType().Name, "No check handles this perk requirement.");
+            }
+        }
+
+        private string CheckBeastLevelRequirement(PerkRequirementBeastLevel requirement, uint player)
+        {
+            var dbPlayer = _db.Get<Player>(GetObjectUUID(player));
+            var dbBeast = string.IsNullOrWhiteSpace(dbPlayer?.ActiveBeastId) ? null : _db.Get<Beast>(dbPlayer.ActiveBeastId);
+            return CheckRequirements(requirement, dbPlayer, dbBeast);
+        }
+
+        private string CheckBeastLevelRequirement(PerkRequirementBeastLevel requirement, Player dbPlayer, Beast dbBeast)
+        {
+            if (dbPlayer == null || string.IsNullOrWhiteSpace(dbPlayer.ActiveBeastId))
+                return "You do not have a beast tamed.";
+
+            if (dbBeast == null)
+                return "You do not have a beast tamed.";
+
+            if (dbBeast.Level < requirement.RequiredLevel)
+                return $"Your beast's level is too low. (Its level is {dbBeast.Level} versus required level {requirement.RequiredLevel})";
+
+            return string.Empty;
+        }
+
+        private string GetBeastLevelRequirementText(PerkRequirementBeastLevel requirement) => $"Beast Level {requirement.RequiredLevel}";
+
+        private string CheckBeastRoleRequirement(PerkRequirementBeastRole requirement, uint player)
+        {
+            var dbPlayer = _db.Get<Player>(GetObjectUUID(player));
+            var dbBeast = string.IsNullOrWhiteSpace(dbPlayer?.ActiveBeastId) ? null : _db.Get<Beast>(dbPlayer.ActiveBeastId);
+            return CheckRequirements(requirement, dbPlayer, dbBeast);
+        }
+
+        private string CheckCannotHavePerkRequirement(PerkRequirementCannotHavePerk requirement, uint player) =>
+            requirement.CannotHavePerkType == PerkType.Invalid ? string.Empty : CheckRequirements(requirement, _db.Get<Player>(GetObjectUUID(player)), null);
+
+        private string CheckCannotHavePerkRequirement(PerkRequirementCannotHavePerk requirement, Player dbPlayer, Beast activeBeast)
+        {
+            if (requirement.CannotHavePerkType == PerkType.Invalid)
+                return string.Empty;
+
+            var perkDetail = GetPerkDetails(requirement.CannotHavePerkType);
+
+            if (dbPlayer.Perks.ContainsKey(requirement.CannotHavePerkType) &&
+                dbPlayer.Perks[requirement.CannotHavePerkType] > 0)
+                return $"You cannot have perk: {perkDetail.Name}";
+
+            return string.Empty;
+        }
+
+        private string GetCannotHavePerkRequirementText(PerkRequirementCannotHavePerk requirement)
+        {
+            var perkDetail = GetPerkDetails(requirement.CannotHavePerkType);
+            return $"Cannot have perk: {perkDetail.Name}";
+        }
+
+        private string CheckCharacterTypeRequirement(PerkRequirementCharacterType requirement, uint player) => CheckRequirements(requirement, _db.Get<Player>(GetObjectUUID(player)), null);
+
+        private string CheckCharacterTypeRequirement(PerkRequirementCharacterType requirement, Player dbPlayer, Beast activeBeast)
+        {
+            if (dbPlayer.CharacterType != requirement.RequiredCharacterType)
+            {
+                return $"Only {requirement.RequiredCharacterType} character types may access this perk.";
+            }
+
+            return string.Empty;
+        }
+
+        private string GetCharacterTypeRequirementText(PerkRequirementCharacterType requirement) => $"Character Type: {GetCharacterType(requirement.RequiredCharacterType).Name}";
+
+        private string CheckMustHavePerkRequirement(PerkRequirementMustHavePerk requirement, uint player)
+        {
+            if (requirement.MustHavePerkType == PerkType.Invalid)
+                return string.Empty;
+
+            var perkDetail = GetPerkDetails(requirement.MustHavePerkType);
+            var playerId = GetObjectUUID(player);
+            var dbPlayer = _db.Get<Player>(playerId);
+
+            if (!dbPlayer.Perks.ContainsKey(requirement.MustHavePerkType) || GetPerkLevel(player, requirement.MustHavePerkType) < requirement.MustHavePerkLevel)
+               return $"You must have perk {perkDetail.Name} at level {requirement.MustHavePerkLevel}.";
+
+            return string.Empty;
+        }
+
+        /// <summary>A player's perk level is the level recorded for the perk.</summary>
+        private string CheckMustHavePerkRequirement(PerkRequirementMustHavePerk requirement, Player dbPlayer, Beast activeBeast)
+        {
+            if (requirement.MustHavePerkType == PerkType.Invalid)
+                return string.Empty;
+
+            var perkDetail = GetPerkDetails(requirement.MustHavePerkType);
+            if (!dbPlayer.Perks.TryGetValue(requirement.MustHavePerkType, out var level) || level < requirement.MustHavePerkLevel)
+               return $"You must have perk {perkDetail.Name} at level {requirement.MustHavePerkLevel}.";
+
+            return string.Empty;
+        }
+
+        private string GetMustHavePerkRequirementText(PerkRequirementMustHavePerk requirement)
+        {
+            var perkDetail = GetPerkDetails(requirement.MustHavePerkType);
+            return $"Must have perk {perkDetail.Name} at level {requirement.MustHavePerkLevel}.";
+        }
+
+        private string CheckQuestRequirement(PerkRequirementQuest requirement, uint player) => CheckRequirements(requirement, _db.Get<Player>(GetObjectUUID(player)), null);
+
+        private string CheckSkillRequirement(PerkRequirementSkill requirement, uint player) => CheckRequirements(requirement, _db.Get<Player>(GetObjectUUID(player)), null);
+
+        private string CheckUnlockRequirement(PerkRequirementUnlock requirement, uint player) => CheckRequirements(requirement, _db.Get<Player>(GetObjectUUID(player)), null);
+
+        private string CheckUnlockRequirement(PerkRequirementUnlock requirement, Player dbPlayer, Beast activeBeast)
+        {
+            return !dbPlayer.UnlockedPerks.ContainsKey(requirement.PerkType)
+                ? "Perk has not been unlocked yet."
+                : string.Empty;
+        }
+
+        private string GetUnlockRequirementText() => "Perk must be unlocked.";
 
         /// <summary>The perk list definitions of every loaded assembly, found lazily as the cache builds.</summary>
         protected virtual IEnumerable<Type> GetPerkListDefinitionTypes()

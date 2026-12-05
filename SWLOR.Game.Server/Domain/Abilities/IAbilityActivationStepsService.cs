@@ -35,6 +35,12 @@ namespace SWLOR.Game.Server.Domain.Abilities
         /// </summary>
         void RegisterAttackResumeListener(IAbilityAttackResumeListener listener);
 
+        /// <summary>
+        /// Registers who pays the activation requirements. The checker registers itself from a boot handler, because it reaches the
+        /// combat services that reach the activation, which reaches these steps; a reload rebuilds the instance, so the handler runs again.
+        /// </summary>
+        void RegisterRequirementCheck(IAbilityRequirementCheckService check);
+
         /// <summary>Breaks stealth and invisibility effects if the ability is configured to do so.</summary>
         void HandleStealthBreaking(uint activator, AbilityDetail ability);
 

@@ -211,5 +211,14 @@ namespace SWLOR.Game.Server.Domain.Crafting
         /// <param name="reductionBonus">The % reduction towards credit cost to research</param>
         /// <returns>The number of seconds to wait before the blueprint is researched to the next level.</returns>
         int CalculateBlueprintResearchSeconds(RecipeType recipe, int blueprintLevel, int reductionBonus);
+
+        /// <summary>
+        /// Checks a recipe requirement for a player. Returns an empty string when it is met, otherwise the message the player
+        /// reads. Throws <see cref="System.ArgumentOutOfRangeException"/> for a rule type no case handles.
+        /// </summary>
+        string CheckRecipeRequirement(IRecipeRequirement requirement, uint player);
+
+        /// <summary>The text a recipe requirement shows in the recipe details.</summary>
+        string GetRecipeRequirementText(IRecipeRequirement requirement);
     }
 }

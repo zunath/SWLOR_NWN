@@ -38,6 +38,7 @@ public class CraftServiceTests
     private ScriptedProxy _itemScript = null!;
     private CraftService _service = null!;
     private FacadeContainer _facades = null!;
+    private readonly Dictionary<PerkType, int> _perkLevels = new();
 
     [OneTimeSetUp]
     public void LoadTheSkills()
@@ -68,7 +69,10 @@ public class CraftServiceTests
         _db = new InMemoryDBService();
         var cache = ScriptedProxy.Create<ICacheService>(out _cacheScript);
         var item = ScriptedProxy.Create<IItemService>(out _itemScript);
-        _service = new CraftService(cache, _db, item, new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>());
+        _perkLevels.Clear();
+        var perk = ScriptedProxy.Create<IPerkService>(out var perkScript);
+        perkScript.On("GetPerkLevel", args => _perkLevels.GetValueOrDefault((PerkType)args[1]!));
+        _service = new CraftService(cache, _db, item, new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>(), perk);
     }
 
     [TearDown]
@@ -122,7 +126,7 @@ public class CraftServiceTests
             ScriptedProxy.Create<ICacheService>(out _),
             _db,
             ScriptedProxy.Create<IItemService>(out _),
-            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>());
+            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>(), FacadeForwarder.For<IPerkService>());
 
         other.RecipeExists(RecipeType.VenomCoating1).Should().BeFalse();
         _service.RecipeExists(RecipeType.VenomCoating1).Should().BeTrue();
@@ -135,7 +139,7 @@ public class CraftServiceTests
             ScriptedProxy.Create<ICacheService>(out _),
             _db,
             ScriptedProxy.Create<IItemService>(out _),
-            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>());
+            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>(), FacadeForwarder.For<IPerkService>());
 
         _service.SessionWorld.Should().NotBeNull().And.BeSameAs(_service.SessionWorld).And.NotBeSameAs(other.SessionWorld);
         _service.QuickCraftWorld.Should().NotBeNull().And.BeSameAs(_service.QuickCraftWorld).And.NotBeSameAs(other.QuickCraftWorld);
@@ -301,7 +305,7 @@ public class CraftServiceTests
             ScriptedProxy.Create<ICacheService>(out _),
             _db,
             ScriptedProxy.Create<IItemService>(out _),
-            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), reader);
+            new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), reader, FacadeForwarder.For<IPerkService>());
         var recipe = new RecipeDetail();
 
         craft.ReadEnhancement(77u, recipe).Should().BeSameAs(reading);
@@ -350,19 +354,13 @@ public class CraftServiceTests
 
     // ---- requirements
 
-    private sealed class FixedRequirement : IRecipeRequirement
+    // A perk requirement the scripted perk service meets (the player has the perk at the level) or fails (it has no level).
+    private RecipePerkRequirement PerkRequirement(string name, bool met)
     {
-        private readonly string _failure;
-
-        public FixedRequirement(string text, string failure)
-        {
-            RequirementText = text;
-            _failure = failure;
-        }
-
-        public string RequirementText { get; }
-
-        public string CheckRequirements(uint player) => _failure;
+        var perkType = met ? PerkType.DNAManipulation : PerkType.IncubationManagement;
+        _perkLevels[PerkType.DNAManipulation] = 1;
+        _perkLevels[PerkType.IncubationManagement] = 0;
+        return new RecipePerkRequirement(perkType, 1, name);
     }
 
     private void GivePlayerRank(SkillType skill, int rank)
@@ -376,7 +374,7 @@ public class CraftServiceTests
     public void CanPlayerCraftRecipe_is_true_when_the_rank_is_high_enough_and_every_requirement_passes()
     {
         var recipe = AddRecipe(RecipeType.VenomCoating1, level: 10);
-        recipe.Requirements.Add(new FixedRequirement("ok", string.Empty));
+        recipe.Requirements.Add(PerkRequirement("Luck", true));
         GivePlayerRank(recipe.Skill, 7);
 
         _service.CanPlayerCraftRecipe(PlayerObject, RecipeType.VenomCoating1).Should().BeTrue();
@@ -395,8 +393,8 @@ public class CraftServiceTests
     public void CanPlayerCraftRecipe_is_false_when_a_requirement_fails()
     {
         var recipe = AddRecipe(RecipeType.VenomCoating1, level: 3);
-        recipe.Requirements.Add(new FixedRequirement("ok", string.Empty));
-        recipe.Requirements.Add(new FixedRequirement("no", "Missing."));
+        recipe.Requirements.Add(PerkRequirement("Luck", true));
+        recipe.Requirements.Add(PerkRequirement("Skill", false));
         GivePlayerRank(recipe.Skill, 7);
 
         _service.CanPlayerCraftRecipe(PlayerObject, RecipeType.VenomCoating1).Should().BeFalse();
@@ -428,7 +426,7 @@ public class CraftServiceTests
         recipe.Components["comp_a"] = 2;
         recipe.EffectLines.Add("Poisons the target.");
         recipe.PracticeRankLimit = 15;
-        recipe.Requirements.Add(new FixedRequirement("Needs luck.", "Missing."));
+        recipe.Requirements.Add(PerkRequirement("Luck", false));
         _cacheScript.On("GetItemNameByResref", args => "Component A");
         _itemScript.On("BuildItemPropertyList", args => new SWLOR.Game.Server.Domain.UI.GuiBindingList<string> { "+1 Stuff" });
 
@@ -436,7 +434,7 @@ public class CraftServiceTests
 
         lines.Should().ContainInOrder(
             "[COMPONENTS]", "2x Component A", string.Empty,
-            "[REQUIREMENTS]", $"{Skill.GetSkillDetails(SkillType.Fabrication).Name} rank 0", $"Trains {Skill.GetSkillDetails(SkillType.Fabrication).Name} up to rank 15", "Needs luck.", string.Empty,
+            "[REQUIREMENTS]", $"{Skill.GetSkillDetails(SkillType.Fabrication).Name} rank 0", $"Trains {Skill.GetSkillDetails(SkillType.Fabrication).Name} up to rank 15", "Requires Luck 1.", string.Empty,
             "[EFFECT]", "Poisons the target.", string.Empty,
             "[PROPERTIES]", "+1 Stuff", string.Empty);
         lines.Should().NotContain("[BLUEPRINT]");
@@ -482,13 +480,13 @@ public class CraftServiceTests
     public void BuildRecipeDetail_colours_a_failed_requirement_red()
     {
         var recipe = AddRecipe(RecipeType.VenomCoating1, level: 3);
-        recipe.Requirements.Add(new FixedRequirement("Needs luck.", "Missing."));
+        recipe.Requirements.Add(PerkRequirement("Luck", false));
         _cacheScript.On("GetItemNameByResref", args => "x");
         _itemScript.On("BuildItemPropertyList", args => new SWLOR.Game.Server.Domain.UI.GuiBindingList<string>());
 
         var (lines, colors) = _service.BuildRecipeDetail(PlayerObject, RecipeType.VenomCoating1, null);
 
-        var index = lines.ToList().IndexOf("Needs luck.");
+        var index = lines.ToList().IndexOf("Requires Luck 1.");
         colors[index].Should().BeEquivalentTo(SWLOR.Game.Server.Domain.UI.Component.GuiColor.Red);
     }
 

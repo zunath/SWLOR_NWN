@@ -460,7 +460,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 bool CanBuy(PerkDetail detail, int rank) => GetIsObjectValid(_target) &&
                     detail.PerkLevels.TryGetValue(rank + 1, out var next) && dbPlayer.UnallocatedSP >= next.Price &&
-                    next.Requirements.All(requirement => string.IsNullOrWhiteSpace(requirement.CheckRequirements(_target)));
+                    next.Requirements.All(requirement => string.IsNullOrWhiteSpace(Perk.CheckRequirements(requirement, _target)));
 
                 var perks = DMPlayerExamineListFilter.Perks(Perk.GetAllPerks(),
                     dbPlayer.Perks, SelectedPerkCategoryId, PerkSearchText, SelectedPerkStatusId,

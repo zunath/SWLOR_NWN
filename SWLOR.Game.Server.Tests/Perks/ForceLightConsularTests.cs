@@ -569,9 +569,7 @@ public class ForceLightConsularTests
             .ContainSingle()
             .Which;
 
-        typeof(PerkRequirementCharacterType)
-            .GetField("_requiredCharacterType", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(requirement)
+        requirement.RequiredCharacterType
             .Should()
             .Be(characterType);
     }

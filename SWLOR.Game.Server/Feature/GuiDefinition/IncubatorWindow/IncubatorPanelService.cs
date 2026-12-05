@@ -255,6 +255,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
 
             var beast = BeastMastery.GetBeastDetail(host.Session.DnaType);
             var projection = IncubationProjection.Create(
+                BeastIncubation,
                 job,
                 hasPendingStage && !string.IsNullOrWhiteSpace(host.Session.LyaseItem) ? host.Session.LyaseColor : EnzymeColorType.Invalid,
                 hasPendingStage && !string.IsNullOrWhiteSpace(host.Session.IsomeraseItem) ? host.Session.IsomeraseColor : EnzymeColorType.Invalid,
@@ -312,7 +313,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             if (job != null && IncubatorJobCalculator.IsJobComplete(job, now))
             {
                 var beast = BeastMastery.GetBeastDetail(job.BeastDNAType);
-                var outcomes = IncubationProjection.GetOutcomes(beast, job, host.IsMutationAllowed);
+                var outcomes = IncubationProjection.GetOutcomes(BeastIncubation, beast, job, host.IsMutationAllowed);
                 foreach (var outcome in outcomes)
                 {
                     var known = outcome.Type == job.BeastDNAType ||

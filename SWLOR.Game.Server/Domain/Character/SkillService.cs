@@ -24,21 +24,24 @@ namespace SWLOR.Game.Server.Domain.Character
     /// the facade <c>Skill</c>, moved here unchanged. The event handlers run on the container's instance, and static
     /// callers reach it through <c>GameServices.Skill</c>.
     /// </summary>
-    public class SkillService : ISkillService
+    public class SkillService : ISkillService, IPerkRequirementCheck
     {
         private readonly IDBService _db;
         private readonly ITwinPistolPairQuery _twinPistolEquipment;
 
         private readonly ICompanionLookup _companions;
+        private readonly IPerkService _perk;
 
         public SkillService(
             IDBService db,
             ITwinPistolPairQuery twinPistolEquipment,
-            ICompanionLookup companions)
+            ICompanionLookup companions,
+            IPerkService perk)
         {
             _companions = companions;
             _db = db;
             _twinPistolEquipment = twinPistolEquipment;
+            _perk = perk;
         }
 
         /// <summary>
@@ -409,6 +412,45 @@ namespace SWLOR.Game.Server.Domain.Character
         public SkillAttribute GetSkillDetails(SkillType skillType)
         {
             return _allSkills[skillType];
+        }
+
+        /// <summary>
+        /// The skill rank requirement of a perk needs the skill catalog, which the perk service cannot take (this service reaches it
+        /// through the twin pistol equipment and the item service), so the perk service reaches it through this registered check. A reload
+        /// rebuilds the perk service's table, so the boot handler that registers the check runs again.
+        /// </summary>
+        [BootPhase(BootReload.Rerun)]
+        [NWNEventHandler(ScriptName.OnModuleCacheBefore)]
+        public void RegisterPerkRequirementCheck()
+        {
+            _perk.RegisterRequirementCheck(this);
+        }
+
+        PerkRequirementCategory IPerkRequirementCheck.Category => PerkRequirementCategory.Skill;
+
+        string IPerkRequirementCheck.CheckRequirements(IPerkRequirement perkRequirement, Player dbPlayer, Beast activeBeast)
+        {
+            var requirement = AsSkillRequirement(perkRequirement);
+            var skill = dbPlayer.Skills[requirement.Type];
+            var rank = skill.Rank;
+
+            if (rank >= requirement.RequiredRank)
+                return string.Empty;
+
+            return $"Your skill rank is too low. (Your rank is {rank} versus required rank {requirement.RequiredRank})";
+        }
+
+        string IPerkRequirementCheck.GetRequirementText(IPerkRequirement perkRequirement)
+        {
+            var requirement = AsSkillRequirement(perkRequirement);
+            var skillDetails = GetSkillDetails(requirement.Type);
+            return $"{skillDetails.Name} rank {requirement.RequiredRank}";
+        }
+
+        private static PerkRequirementSkill AsSkillRequirement(IPerkRequirement perkRequirement)
+        {
+            return perkRequirement as PerkRequirementSkill
+                ?? throw new ArgumentOutOfRangeException(nameof(perkRequirement), perkRequirement?.GetType().Name, "The skill check answers only a skill requirement.");
         }
 
         /// <summary>

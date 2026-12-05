@@ -53,6 +53,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         private readonly ISkillXPService _skillXP;
         private readonly ICraftRankMilestonesService _craftRankMilestones;
         private readonly ICraftEnhancementReaderService _craftEnhancementReader;
+        private readonly IPerkService _perk;
 
         public CraftService(
             ICacheService cache,
@@ -63,7 +64,8 @@ namespace SWLOR.Game.Server.Domain.Crafting
             ISkillXPService skillXP,
             ICraftRankMilestonesService craftRankMilestones,
             INamedAnimationService namedAnimation,
-            ICraftEnhancementReaderService craftEnhancementReader)
+            ICraftEnhancementReaderService craftEnhancementReader,
+            IPerkService perk)
         {
             _cache = cache;
             _db = db;
@@ -73,6 +75,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             _skillXP = skillXP;
             _craftRankMilestones = craftRankMilestones;
             _craftEnhancementReader = craftEnhancementReader;
+            _perk = perk;
             SessionWorld = new NwnCraftSessionWorld(enhancement, db, item, namedAnimation, skillXP, craftEnhancementReader, this);
             QuickCraftWorld = new NwnQuickCraftWorld(this);
         }
@@ -482,8 +485,8 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
             foreach (var req in detail.Requirements)
             {
-                recipeDetails.Add(req.RequirementText);
-                recipeDetailColors.Add(dbPlayer != null && string.IsNullOrWhiteSpace(req.CheckRequirements(player))
+                recipeDetails.Add(GetRecipeRequirementText(req));
+                recipeDetailColors.Add(dbPlayer != null && string.IsNullOrWhiteSpace(CheckRecipeRequirement(req, player))
                     ? GuiColor.Green
                     : GuiColor.Red);
             }
@@ -581,7 +584,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
             foreach (var requirement in recipe.Requirements)
             {
-                if (!string.IsNullOrWhiteSpace(requirement.CheckRequirements(player)))
+                if (!string.IsNullOrWhiteSpace(CheckRecipeRequirement(requirement, player)))
                 {
                     return false;
                 }
@@ -812,5 +815,56 @@ namespace SWLOR.Game.Server.Domain.Crafting
                 enhancementProgressPenalty,
                 perkStats);
         }
+
+        /// <inheritdoc />
+        public string CheckRecipeRequirement(IRecipeRequirement requirement, uint player)
+        {
+            switch (requirement)
+            {
+                case RecipePerkRequirement perk:
+                    return CheckPerkRecipeRequirement(perk, player);
+                case RecipeUnlockRequirement unlock:
+                    return CheckUnlockRecipeRequirement(unlock, player);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(requirement), requirement?.GetType().Name, "No check handles this recipe requirement.");
+            }
+        }
+
+        /// <inheritdoc />
+        public string GetRecipeRequirementText(IRecipeRequirement requirement)
+        {
+            switch (requirement)
+            {
+                case RecipePerkRequirement perk:
+                    return GetPerkRecipeRequirementText(perk);
+                case RecipeUnlockRequirement:
+                    return GetUnlockRecipeRequirementText();
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(requirement), requirement?.GetType().Name, "No check handles this recipe requirement.");
+            }
+        }
+
+        private string CheckPerkRecipeRequirement(RecipePerkRequirement requirement, uint player)
+        {
+            if (_perk.GetPerkLevel(player, requirement.PerkType) < requirement.RequiredLevel)
+                return GetRecipeRequirementText(requirement);
+
+            return string.Empty;
+        }
+
+        private string GetPerkRecipeRequirementText(RecipePerkRequirement requirement) => $"Requires {requirement.PerkName} {requirement.RequiredLevel}.";
+
+        private string CheckUnlockRecipeRequirement(RecipeUnlockRequirement requirement, uint player)
+        {
+            var playerId = GetObjectUUID(player);
+            var dbPlayer = _db.Get<Player>(playerId);
+
+            if (!dbPlayer.UnlockedRecipes.ContainsKey(requirement.Recipe))
+                return "Recipe must be learned.";
+
+            return string.Empty;
+        }
+
+        private string GetUnlockRecipeRequirementText() => "Recipe must be learned.";
     }
 }

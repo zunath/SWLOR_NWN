@@ -25,5 +25,11 @@ namespace SWLOR.Game.Server.Domain.Abilities
             AbilityDetail ability,
             int effectivePerkLevel,
             Location targetLocation);
+
+        /// <summary>
+        /// Registers who checks the activation requirements. The checker registers itself from a boot handler, because it reaches the
+        /// combat services that reach the activation, which reaches these checks; a reload rebuilds the instance, so the handler runs again.
+        /// </summary>
+        void RegisterRequirementCheck(IAbilityRequirementCheckService check);
     }
 }

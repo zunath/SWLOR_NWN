@@ -96,6 +96,8 @@ public sealed class PerkBench : IDisposable
             });
 
         Service = new TestPerkService(this, Db, BeastMastery);
+        // The skill rank requirement is answered by the skill service's registered check, so the bench builds the real one.
+        new SkillService(Db, ScriptedProxy.Create<ITwinPistolPairQuery>(out _), BeastMastery, Service).RegisterPerkRequirementCheck();
         StatBonus = new TestPerkStatBonusService(this, Service, BeastMastery);
         Feats = new TestPerkGrantedFeatService(this, Db, QuickCast, BeastMastery, Service);
         Refund = new TestPerkRefundService(this, Db, QuickCast, StatusEffects, Service, Feats);
@@ -235,11 +237,8 @@ public sealed class ScriptedPerkRequirement : IPerkRequirement
         Category = category;
     }
 
-    public string CheckRequirements(uint player) => _check(player);
-
-    public string CheckRequirements(Entity.Player dbPlayer, Beast activeBeast) => _check(0);
-
-    public string RequirementText => "scripted";
+    /// <summary>The scripted answer, read by <see cref="TestPerkService"/>'s check.</summary>
+    public string Check(uint player) => _check(player);
 
     public PerkRequirementCategory Category { get; }
 }

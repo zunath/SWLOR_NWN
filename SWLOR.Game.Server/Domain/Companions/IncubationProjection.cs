@@ -75,12 +75,14 @@ namespace SWLOR.Game.Server.Domain.Companions
             { IncubationStatType.DisruptionResistancePurity, ResistanceType.Disruption },
         }.ToFrozenDictionary();
 
+        private readonly IBeastIncubationService _beastIncubation;
         private readonly IncubationJob _baseJob;
         private readonly IncubationJob _projectedJob;
         private readonly int _openStages;
 
-        private IncubationProjection(IncubationJob baseJob, IncubationJob projectedJob, int openStages)
+        private IncubationProjection(IBeastIncubationService beastIncubation, IncubationJob baseJob, IncubationJob projectedJob, int openStages)
         {
+            _beastIncubation = beastIncubation;
             _baseJob = baseJob;
             _projectedJob = projectedJob;
             _openStages = openStages;
@@ -97,6 +99,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// incubator's slots for the next stage.
         /// </summary>
         public static IncubationProjection Create(
+            IBeastIncubationService beastIncubation,
             IncubationJob job,
             EnzymeColorType pendingLyase,
             EnzymeColorType pendingIsomerase,
@@ -116,7 +119,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             }
 
             var openStages = Math.Max(0, NumberOfStages - (job?.CurrentStage ?? 0));
-            return new IncubationProjection(baseJob, projected, openStages);
+            return new IncubationProjection(beastIncubation, baseJob, projected, openStages);
         }
 
         private static IncubationJob CopyColors(IncubationJob job)
@@ -168,8 +171,8 @@ namespace SWLOR.Game.Server.Domain.Companions
                         lines.Add(new MutationRequirementLine($"Complete {day.DescribeDays(true)} (UTC)", dayMet, true));
                         break;
                     default:
-                        var met = string.IsNullOrWhiteSpace(requirement.CheckRequirements(_projectedJob));
-                        lines.Add(new MutationRequirementLine(requirement.GetRequirementDescription(), met, false));
+                        var met = string.IsNullOrWhiteSpace(_beastIncubation.CheckRequirements(requirement, _projectedJob));
+                        lines.Add(new MutationRequirementLine(BeastIncubationService.GetRequirementDescription(requirement), met, false));
                         otherUnmet |= !met;
                         break;
                 }
@@ -217,11 +220,11 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// <summary>
         /// The mutations a finished job qualifies for, judged at the current server time.
         /// </summary>
-        public static List<MutationDetail> GetEligibleMutations(BeastDetail beast, IncubationJob job)
+        public static List<MutationDetail> GetEligibleMutations(IBeastIncubationService beastIncubation, BeastDetail beast, IncubationJob job)
         {
             return beast.PossibleMutations
                 .Where(mutation => mutation.Requirements.All(requirement =>
-                    string.IsNullOrWhiteSpace(requirement.CheckRequirements(job))))
+                    string.IsNullOrWhiteSpace(beastIncubation.CheckRequirements(requirement, job))))
                 .ToList();
         }
 
@@ -229,10 +232,10 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// The chance of each possible result if the job is completed now: each eligible mutation's share of the
         /// mutation chance by weight, and the DNA's own beast for the rest.
         /// </summary>
-        public static List<IncubationOutcome> GetOutcomes(BeastDetail beast, IncubationJob job, bool mutationAllowed)
+        public static List<IncubationOutcome> GetOutcomes(IBeastIncubationService beastIncubation, BeastDetail beast, IncubationJob job, bool mutationAllowed)
         {
             var outcomes = new List<IncubationOutcome>();
-            var eligible = mutationAllowed ? GetEligibleMutations(beast, job) : new List<MutationDetail>();
+            var eligible = mutationAllowed ? GetEligibleMutations(beastIncubation, beast, job) : new List<MutationDetail>();
             var totalWeight = eligible.Sum(x => Math.Max(0, x.Weight));
             var chance = Math.Clamp(job.MutationChance, 0, 1000) / 10f;
 

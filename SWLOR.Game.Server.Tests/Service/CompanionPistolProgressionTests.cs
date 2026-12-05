@@ -73,7 +73,10 @@ public class CompanionPistolProgressionTests
                 .Should().Be((source.Skill, source.Level, source.EnhancementType, source.EnhancementSlots,
                     source.ResearchCostModifier, source.PracticeRankLimit, source.IsActive));
             pair.Components.Should().BeEquivalentTo(source.Components.ToDictionary(p => p.Key, p => p.Value * 2));
-            pair.Requirements.Should().BeEquivalentTo(source.Requirements);
+            // The rule types keep only their values, so the two lists are compared by the type and the values of each rule.
+            pair.Requirements.Select(requirement => requirement.GetType()).Should().Equal(source.Requirements.Select(requirement => requirement.GetType()));
+            System.Text.Json.JsonSerializer.Serialize(pair.Requirements.Cast<object>().ToList())
+                .Should().Be(System.Text.Json.JsonSerializer.Serialize(source.Requirements.Cast<object>().ToList()));
         }
     }
 

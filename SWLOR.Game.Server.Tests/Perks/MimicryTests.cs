@@ -1228,9 +1228,7 @@ public class MimicryTests
             .ContainSingle()
             .Which;
 
-        typeof(PerkRequirementMustHavePerk)
-            .GetField("_mustHavePerkType", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(requirement)
+        requirement.MustHavePerkType
             .Should()
             .Be(requiredPerk);
     }

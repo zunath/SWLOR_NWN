@@ -133,7 +133,7 @@ public class ReactionRecipeTests
     }
 
     private static IEnumerable<string> RequirementTexts(RecipeType type) =>
-        Recipe(type).Requirements.OfType<RecipePerkRequirement>().Select(requirement => requirement.RequirementText);
+        Recipe(type).Requirements.OfType<RecipePerkRequirement>().Select(requirement => CraftServices.Create().GetRecipeRequirementText(requirement));
 
     [TestCaseSource(nameof(EveryRecipe))]
     public void EspionageXpStaysTiedToEspionageRankThroughPracticeXp(RecipeType type)

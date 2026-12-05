@@ -140,8 +140,8 @@ public class ForceSensitiveEspionageTests
         // Both capstones enter stealth, so both need the Stealth perk that stealth entry checks.
         var level = BuildEspionagePerks()[perkType].PerkLevels[1];
         var mustHave = level.Requirements.OfType<PerkRequirementMustHavePerk>().Single();
-        GetField<PerkType>(mustHave, "_mustHavePerkType").Should().Be(PerkType.Stealth);
-        GetField<int>(mustHave, "_mustHavePerkLevel").Should().Be(1);
+        mustHave.MustHavePerkType.Should().Be(PerkType.Stealth);
+        mustHave.MustHavePerkLevel.Should().Be(1);
         level.GrantedFeats.Should().Equal(feat);
     }
 
@@ -161,7 +161,7 @@ public class ForceSensitiveEspionageTests
             perkRequirements.Should().NotBeEmpty("Force Sensitive characters must not be able to craft Espionage items");
             foreach (var requirement in perkRequirements)
             {
-                var perkType = GetField<PerkType>(requirement, "_perkType");
+                var perkType = requirement.PerkType;
                 perks[perkType].Category.Should().Be(PerkCategoryType.EspionageSaboteur);
             }
         }
@@ -463,7 +463,7 @@ public class ForceSensitiveEspionageTests
     private static List<CharacterType> GetCharacterTypes(PerkLevel level)
     {
         return level.Requirements.OfType<PerkRequirementCharacterType>()
-            .Select(requirement => GetField<CharacterType>(requirement, "_requiredCharacterType"))
+            .Select(requirement => requirement.RequiredCharacterType)
             .ToList();
     }
 
@@ -474,11 +474,6 @@ public class ForceSensitiveEspionageTests
             .Select(requirement => requirement.RequiredRank)
             .DefaultIfEmpty(0)
             .Single();
-    }
-
-    private static T GetField<T>(object instance, string name)
-    {
-        return (T)instance.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(instance)!;
     }
 
     private static Dictionary<PerkType, PerkDetail> BuildEspionagePerks()

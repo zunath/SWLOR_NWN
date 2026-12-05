@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// </summary>
 public static class CraftServices
 {
-    public static CraftService Create(IDBService? db = null) => new(
+    public static CraftService Create(IDBService? db = null, IPerkService? perk = null) => new(
         ScriptedProxy.Create<ICacheService>(out _),
         db ?? new InMemoryDBService(),
         ScriptedProxy.Create<IItemService>(out _),
@@ -23,7 +23,8 @@ public static class CraftServices
         FacadeForwarder.For<ISkillXPService>(),
         FacadeForwarder.For<ICraftRankMilestonesService>(),
         FacadeForwarder.For<INamedAnimationService>(),
-        FacadeForwarder.For<ICraftEnhancementReaderService>());
+        FacadeForwarder.For<ICraftEnhancementReaderService>(),
+        perk ?? FacadeForwarder.For<IPerkService>());
 
     /// <summary>The enhancement item property builders, whose resistance encoding reaches the installed container.</summary>
     public static CraftEnhancementPropertyService CreateEnhancementProperties() => new(FacadeForwarder.For<IResistanceService>());

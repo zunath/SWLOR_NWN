@@ -21,7 +21,7 @@ namespace SWLOR.Game.Server.Domain.Quests
     /// <c>GameServices.Quest</c>. The quest
     /// caches are this instance's own state; the boot handler (<c>CacheData</c>) fills them.
     /// </summary>
-    public class QuestService : IQuestService
+    public class QuestService : IQuestService, IPerkRequirementCheck
     {
         private const string ActiveItemCollectorVariable = "ACTIVE_QUEST_COLLECTOR";
         private const string ItemCollectorResref = "qst_item_collect";
@@ -236,6 +236,47 @@ namespace SWLOR.Game.Server.Domain.Quests
         public QuestDetail GetQuestByIdOrDefault(string questId)
         {
             return _quests.TryGetValue(questId, out var quest) ? quest : null;
+        }
+
+        /// <summary>
+        /// The quest requirement of a perk needs the quest registry, so the perk service reaches it through this registered check (the
+        /// perk service cannot take this service). A reload rebuilds the perk service's table, so the boot handler that registers the
+        /// check runs again.
+        /// </summary>
+        [BootPhase(BootReload.Rerun)]
+        [NWNEventHandler(ScriptName.OnModuleCacheBefore)]
+        public void RegisterPerkRequirementCheck()
+        {
+            _perk.RegisterRequirementCheck(this);
+        }
+
+        PerkRequirementCategory IPerkRequirementCheck.Category => PerkRequirementCategory.Quest;
+
+        string IPerkRequirementCheck.CheckRequirements(IPerkRequirement perkRequirement, Player dbPlayer, Entity.Beast activeBeast)
+        {
+            var requirement = AsQuestRequirement(perkRequirement);
+            var quest = GetQuestById(requirement.QuestId);
+            var error = $"You have not completed the quest '{quest.Name}'.";
+
+            if (!dbPlayer.Quests.ContainsKey(requirement.QuestId)) return error;
+
+            var playerQuest = dbPlayer.Quests[requirement.QuestId];
+            if (playerQuest.TimesCompleted <= 0) return error;
+
+            return string.Empty;
+        }
+
+        string IPerkRequirementCheck.GetRequirementText(IPerkRequirement perkRequirement)
+        {
+            var requirement = AsQuestRequirement(perkRequirement);
+            var quest = GetQuestById(requirement.QuestId);
+            return $"Quest: {quest.Name} Completed";
+        }
+
+        private static PerkRequirementQuest AsQuestRequirement(IPerkRequirement perkRequirement)
+        {
+            return perkRequirement as PerkRequirementQuest
+                ?? throw new ArgumentOutOfRangeException(nameof(perkRequirement), perkRequirement?.GetType().Name, "The quest check answers only a quest requirement.");
         }
 
         /// <summary>

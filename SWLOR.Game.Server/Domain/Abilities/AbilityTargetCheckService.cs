@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -19,6 +21,11 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IRecastService _recast;
         private readonly IPlayerFeedbackService _playerFeedback;
 
+        // The checker of the activation requirements. It is a service instance that registers itself from a boot handler (the checker
+        // reaches the combat services that reach the activation, which reaches this part), so a reload rebuilds the list through that handler.
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IAbilityRequirementCheckService> _requirementChecks = new();
+
         public AbilityTargetCheckService(
             ICombatImpactGeometryService geometry,
             IMeleeTechniqueService meleeTechnique,
@@ -29,6 +36,20 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _meleeTechnique = meleeTechnique;
             _recast = recast;
             _playerFeedback = playerFeedback;
+        }
+
+        public void RegisterRequirementCheck(IAbilityRequirementCheckService check)
+        {
+            if (!_requirementChecks.Contains(check))
+                _requirementChecks.Add(check);
+        }
+
+        private IAbilityRequirementCheckService RequireRequirementCheck()
+        {
+            if (_requirementChecks.Count == 0)
+                throw new InvalidOperationException("No requirement check is registered with the target checks.");
+
+            return _requirementChecks[0];
         }
 
         public string ValidateLineOfSight(uint activator, uint target, AbilityDetail ability)
@@ -99,7 +120,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
 
             foreach (var req in ability.Requirements)
             {
-                var requirementError = req.CheckRequirements(activator, ability);
+                var requirementError = RequireRequirementCheck().CheckRequirements(req, activator, ability);
                 if (!string.IsNullOrWhiteSpace(requirementError))
                 {
                     return requirementError;

@@ -147,7 +147,7 @@ public class IncubationFieldNoteTests
             {
                 foreach (var requirement in mutation.Requirements)
                 {
-                    requirement.GetRequirementDescription().Should().NotBeNullOrWhiteSpace(
+                    BeastIncubationService.GetRequirementDescription(requirement).Should().NotBeNullOrWhiteSpace(
                         $"{requirement.GetType().Name} on {source} -> {mutation.Type} must produce a field-note description");
                 }
             }

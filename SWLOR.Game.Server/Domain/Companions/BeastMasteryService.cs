@@ -29,7 +29,7 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// filled by the module cache handler; the order and the number of random rolls are what they were. The event
     /// handlers run on the container's instance; static callers reach it through <c>GameServices.BeastMastery</c>.
     /// </summary>
-    public class BeastMasteryService : IBeastMasteryService
+    public class BeastMasteryService : IBeastMasteryService, IPerkRequirementCheck
     {
         private readonly Dictionary<BeastType, BeastDetail> _beasts = new();
         private readonly Dictionary<BeastRoleType, BeastRoleAttribute> _beastRoles = new();
@@ -171,6 +171,53 @@ namespace SWLOR.Game.Server.Domain.Companions
         public BeastRoleAttribute GetBeastRoleDetail(BeastRoleType type)
         {
             return _beastRoles[type];
+        }
+
+        /// <summary>
+        /// The beast role requirement of a perk needs the beast catalog, so the perk service reaches it through this registered check
+        /// (the perk service cannot take this service, which takes the perk service). A reload rebuilds the perk service's table, so the
+        /// boot handler that registers the check runs again.
+        /// </summary>
+        [BootPhase(BootReload.Rerun)]
+        [NWNEventHandler(ScriptName.OnModuleCacheBefore)]
+        public void RegisterPerkRequirementCheck()
+        {
+            _perk.RegisterRequirementCheck(this);
+        }
+
+        PerkRequirementCategory IPerkRequirementCheck.Category => PerkRequirementCategory.BeastRole;
+
+        string IPerkRequirementCheck.CheckRequirements(IPerkRequirement perkRequirement, Entity.Player dbPlayer, Beast dbBeast)
+        {
+            var requirement = AsBeastRoleRequirement(perkRequirement);
+            var roleDetail = GetBeastRoleDetail(requirement.RequiredRole);
+
+            if (dbPlayer == null || string.IsNullOrWhiteSpace(dbPlayer.ActiveBeastId))
+                return "You do not have a beast tamed.";
+
+            if (dbBeast == null)
+                return "You do not have a beast tamed.";
+
+            var beastDetail = GetBeastDetail(dbBeast.Type);
+            if (beastDetail.Role != requirement.RequiredRole)
+            {
+                return $"Your beast must be of the following role type: {roleDetail.Name}";
+            }
+
+            return string.Empty;
+        }
+
+        string IPerkRequirementCheck.GetRequirementText(IPerkRequirement perkRequirement)
+        {
+            var requirement = AsBeastRoleRequirement(perkRequirement);
+            var roleDetail = GetBeastRoleDetail(requirement.RequiredRole);
+            return $"Beast Role: {roleDetail.Name}";
+        }
+
+        private static PerkRequirementBeastRole AsBeastRoleRequirement(IPerkRequirement perkRequirement)
+        {
+            return perkRequirement as PerkRequirementBeastRole
+                ?? throw new ArgumentOutOfRangeException(nameof(perkRequirement), perkRequirement?.GetType().Name, "The beast role check answers only a beast role requirement.");
         }
 
         public string GetBeastId(uint beast)

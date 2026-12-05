@@ -3659,15 +3659,15 @@ namespace SWLOR.Game.Server.Service
 
         private static int ApplyNPCAbilitySourceAttackModifiers(uint activator, SkillType skillType, int attack)
         {
-            var adjustment = Stat.GetStatAdjustment(activator, StatType.AttackPercentAdjustment);
-            if (skillType == SkillType.Force)
-            {
-                adjustment += Stat.GetStatAdjustment(activator, StatType.ForceAttackPercentAdjustment);
-            }
+            var adjustment = Stat.GetAttackPercentAdjustment(activator, skillType);
 
-            adjustment += GetHighFPAndStaminaAttackAdjustment(activator);
-            adjustment += Combat.GetNearbyStatusTargetAttackAdjustment(activator);
-            adjustment += Combat.GetLowHPAttackAdjustment(activator);
+            // These conditional bonuses are worded as Attack, so they skip Force attacks.
+            if (skillType != SkillType.Force)
+            {
+                adjustment += GetHighFPAndStaminaAttackAdjustment(activator);
+                adjustment += Combat.GetNearbyStatusTargetAttackAdjustment(activator);
+                adjustment += Combat.GetLowHPAttackAdjustment(activator);
+            }
 
             return Math.Max(1, ApplyPercentAdjustment(attack, adjustment));
         }

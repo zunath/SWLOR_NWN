@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Domain.Character;
 using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.IntegrationTests.Support;
@@ -11,10 +12,15 @@ public static class ServerCaches
     /// <summary>Registers the skill definitions, as <c>Skill.CacheData</c> does at boot.</summary>
     public static void EnsureSkills() => Skill.CacheData();
 
-    /// <summary>Registers the perk definitions, as <c>Perk.CacheData</c> does at boot (it needs the skill definitions too).</summary>
+    /// <summary>
+    /// Registers the perk definitions, as <c>Perk.CacheData</c> does at boot (it needs the skill definitions too), and the
+    /// skill, beast role and quest requirement checks that the same boot step registers with the rebuilt perk table.
+    /// </summary>
     public static void EnsurePerks()
     {
         EnsureSkills();
         Perk.CacheData();
+        foreach (var check in new object[] { Skill, BeastMastery, Quest }.Cast<IPerkRequirementCheck>())
+            Perk.RegisterRequirementCheck(check);
     }
 }

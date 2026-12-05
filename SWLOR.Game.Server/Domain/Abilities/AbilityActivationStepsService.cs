@@ -33,6 +33,11 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IMeleeTechniqueService _meleeTechnique;
         private readonly IPairedRangedTraitsService _pairedRangedTraits;
 
+        // The checker of the activation requirements, registered by its boot handler (it reaches the combat services that reach the
+        // activation, which reaches these steps), so a reload rebuilds the list through that handler.
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IAbilityRequirementCheckService> _requirementChecks = new();
+
         public AbilityActivationStepsService(
             ICombatActivityService combatActivity,
             ICombatQueuedAbilityBonusService combatQueuedAbilityBonus,
@@ -53,6 +58,20 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _combatRecordAbility = combatRecordAbility;
             _meleeTechnique = meleeTechnique;
             _pairedRangedTraits = pairedRangedTraits;
+        }
+
+        public void RegisterRequirementCheck(IAbilityRequirementCheckService check)
+        {
+            if (!_requirementChecks.Contains(check))
+                _requirementChecks.Add(check);
+        }
+
+        private IAbilityRequirementCheckService RequireRequirementCheck()
+        {
+            if (_requirementChecks.Count == 0)
+                throw new InvalidOperationException("No requirement check is registered with the activation steps.");
+
+            return _requirementChecks[0];
         }
 
         public void RegisterAttackResumeListener(IAbilityAttackResumeListener listener)
@@ -213,7 +232,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             using var recordedCost = _combatRecordAbility.BeginAbilityCost(activator, ability, feat);
             foreach (var req in ability.Requirements)
             {
-                req.AfterActivationAction(activator, ability);
+                RequireRequirementCheck().AfterActivationAction(req, activator, ability);
             }
             _meleeTechnique.BeginPaidActivation(activator, target, ability);
             if (_impactState.TryGetActiveAbilityActivation(activator, out var activation) && activation.Ability == ability)

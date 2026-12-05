@@ -107,6 +107,7 @@ public sealed partial class AbilityBench : IDisposable
         Immunity = new AbilityImmunityService(statusEffects);
         var meleeTechnique = MeleeTechnique();
         TargetCheck = new AbilityTargetCheckService(Geometry, meleeTechnique, Recast(), PlayerFeedback());
+        TargetCheck.RegisterRequirementCheck(new ScriptedAbilityRequirementCheck());
         Activation = new TestAbilityActivationService(this, Catalog, Mimicry(), Activity(), TargetCheck);
         var resistance = Resistance();
         var enmity = Enmity();

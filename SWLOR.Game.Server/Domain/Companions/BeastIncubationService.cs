@@ -123,7 +123,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             // Random.Next(1000) returns 0-999, so a chance of N (tenths of a percent) succeeds N times in 1000.
             if (Random.Next(1000) < job.MutationChance)
             {
-                var possibleMutations = IncubationProjection.GetEligibleMutations(beast, job);
+                var possibleMutations = IncubationProjection.GetEligibleMutations(this, beast, job);
 
                 if (possibleMutations.Count > 0)
                 {
@@ -296,6 +296,102 @@ namespace SWLOR.Game.Server.Domain.Companions
         protected virtual void TogglePlayerWindow(uint player, GuiWindowType windowType, GuiPayloadBase payload, uint tetherObject)
         {
             _gui.TogglePlayerWindow(player, windowType, payload, tetherObject);
+        }
+
+        /// <inheritdoc />
+        public string CheckRequirements(IMutationRequirement requirement, IncubationJob job)
+        {
+            switch (requirement)
+            {
+                case MutationRequirementDayOfWeek dayOfWeek:
+                    return CheckDayOfWeekRequirement(dayOfWeek, job);
+                case MutationRequirementEnzyme enzyme:
+                    return CheckEnzymeRequirement(enzyme, job);
+                case MutationRequirementMinimumChance minimumChance:
+                    return CheckMinimumChanceRequirement(minimumChance, job);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(requirement), requirement?.GetType().Name, "No check handles this mutation requirement.");
+            }
+        }
+
+        /// <summary>
+        /// Describes a mutation requirement in the abstract, independent of any job. Consumed by incubation field notes so players
+        /// can see what a mutation needs. It reads no service, so it is static (the field note service cannot take this service,
+        /// which takes it).
+        /// </summary>
+        public static string GetRequirementDescription(IMutationRequirement requirement)
+        {
+            switch (requirement)
+            {
+                case MutationRequirementDayOfWeek dayOfWeek:
+                    return GetDayOfWeekRequirementDescription(dayOfWeek);
+                case MutationRequirementEnzyme enzyme:
+                    return GetEnzymeRequirementDescription(enzyme);
+                case MutationRequirementMinimumChance minimumChance:
+                    return GetMinimumChanceRequirementDescription(minimumChance);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(requirement), requirement?.GetType().Name, "No check handles this mutation requirement.");
+            }
+        }
+
+        private string CheckDayOfWeekRequirement(MutationRequirementDayOfWeek requirement, IncubationJob job)
+        {
+            var today = GetIncubationServerDay(job?.PlayerId);
+
+            if (!requirement.IsMetOn(today))
+            {
+                return $"Must be completed on {requirement.DescribeDays()} (server time, UTC). Today is {today}.";
+            }
+
+            return string.Empty;
+        }
+
+        private static string GetDayOfWeekRequirementDescription(MutationRequirementDayOfWeek requirement)
+        {
+            return $"Only on {requirement.DescribeDays()} (server time, UTC)";
+        }
+
+        private static string CheckEnzymeRequirement(MutationRequirementEnzyme requirement, IncubationJob job)
+        {
+            foreach (var (color, count) in requirement.LyaseEnzymeColors)
+            {
+                if (job.LyaseColors[color] < count)
+                    return $"Required {color} lyase enzymes: {count}. This job only has: {job.LyaseColors[color]}.";
+            }
+            foreach (var (color, count) in requirement.IsomeraseEnzymeColors)
+            {
+                if (job.IsomeraseColors[color] < count)
+                    return $"Required {color} isomerase enzymes: {count}. This job only has: {job.IsomeraseColors[color]}.";
+            }
+            foreach (var (color, count) in requirement.HydrolaseEnzymeColors)
+            {
+                if (job.HydrolaseColors[color] < count)
+                    return $"Required {color} hydrolase enzymes: {count}. This job only has: {job.HydrolaseColors[color]}.";
+            }
+
+            return string.Empty;
+        }
+
+        private static string GetEnzymeRequirementDescription(MutationRequirementEnzyme requirement)
+        {
+            var parts = requirement.GetEnzymeDescriptions();
+            return parts.Count == 0 ? string.Empty : string.Join(", ", parts);
+        }
+
+        private static string CheckMinimumChanceRequirement(MutationRequirementMinimumChance requirement, IncubationJob job)
+        {
+            var jobChance = job.MutationChance / 10;
+            if (jobChance < requirement.MinimumChanceRequired)
+            {
+                return $"Minimum chance not met. Required: {requirement.MinimumChanceRequired}, you have: {job.MutationChance}.";
+            }
+
+            return string.Empty;
+        }
+
+        private static string GetMinimumChanceRequirementDescription(MutationRequirementMinimumChance requirement)
+        {
+            return $"Mutation chance at least {requirement.MinimumChanceRequired}%";
         }
 
     }

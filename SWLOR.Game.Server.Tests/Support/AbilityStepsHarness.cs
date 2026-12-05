@@ -65,6 +65,7 @@ public sealed class AbilityStepsHarness : IDisposable
 
         Steps = new AbilityActivationStepsService(
             activity, queued, ImpactState, telegraph, companions, enmity, recordAbility, melee, paired);
+        Steps.RegisterRequirementCheck(RequirementCheck);
         Listener = new RecordingListener(Log);
         Steps.RegisterAttackResumeListener(Listener);
     }
@@ -72,6 +73,7 @@ public sealed class AbilityStepsHarness : IDisposable
     public FakeNWScript Engine { get; }
     public AbilityImpactStore ImpactState { get; } = new();
     public AbilityActivationStepsService Steps { get; }
+    public ScriptedAbilityRequirementCheck RequirementCheck { get; } = new();
     public RecordingListener Listener { get; }
     public List<string> Log { get; } = new();
     public HashSet<uint> Companions { get; } = new();

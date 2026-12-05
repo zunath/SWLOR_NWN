@@ -23,4 +23,10 @@ public sealed partial class TestPerkService : PerkService
     {
         _bench = bench;
     }
+
+    /// <summary>A scripted requirement answers its message; every other rule type is the real check.</summary>
+    public override string CheckRequirements(IPerkRequirement requirement, uint player) =>
+        requirement is ScriptedPerkRequirement scripted
+            ? scripted.Check(player)
+            : base.CheckRequirements(requirement, player);
 }

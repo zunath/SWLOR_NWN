@@ -82,6 +82,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The targeting overrides that update the client's targeting data (the facade <c>Service.AbilityTargetingCache</c> until it was removed).</summary>
         public static IAbilityTargetingCacheService AbilityTargetingCache => FacadeAccessor.Resolve<IAbilityTargetingCacheService>();
 
+        /// <summary>The checks of an ability's activation requirements (FP, stamina, item cost), a part of the ability service.</summary>
+        public static IAbilityRequirementCheckService AbilityRequirementCheck => FacadeAccessor.Resolve<IAbilityRequirementCheckService>();
+
         /// <summary>The per-target resolution of a hostile ability impact, a part of the ability service.</summary>
         public static IAbilityTargetImpactService AbilityTargetImpact => FacadeAccessor.Resolve<IAbilityTargetImpactService>();
 

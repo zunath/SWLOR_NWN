@@ -202,7 +202,7 @@ public static class UnarmedMasteryEngineTests
             });
             await context.ExecuteInCreatureContextAsync(other.Creature,
                 () => context.Assert(Quest.AcceptQuest(other.Creature, trainer, questId), "Another fighter independently accepts the same trial."));
-            context.Assert(!string.IsNullOrEmpty(gate.CheckRequirements(owner.Creature)), "Accepting the trial does not unlock the capstone.");
+            context.Assert(!string.IsNullOrEmpty(Perk.CheckRequirements(gate, owner.Creature)), "Accepting the trial does not unlock the capstone.");
             var stamina = Stat.GetCurrentStamina(owner.Creature);
             await CastCombination(context, owner.Creature, target);
             context.AssertEqual(stamina - 13, Stat.GetCurrentStamina(owner.Creature), "The actual Jab, Palm Strike and finisher pay their normal 3 + 4 + 6 stamina.");
@@ -226,7 +226,7 @@ public static class UnarmedMasteryEngineTests
             var ready = JsonConvert.DeserializeObject<Player>(DB.GetRawJson<Player>(owner.Id));
             context.AssertEqual(2, ready.Quests[questId].CurrentState, "The last qualified combination persists the return-to-trainer state.");
             context.AssertEqual(0, ready.Quests[questId].TimesCompleted, "Combat does not grant the trainer's completion reward.");
-            context.Assert(!string.IsNullOrEmpty(gate.CheckRequirements(owner.Creature)), "The capstone remains locked before trainer turn-in.");
+            context.Assert(!string.IsNullOrEmpty(Perk.CheckRequirements(gate, owner.Creature)), "The capstone remains locked before trainer turn-in.");
             context.Assert(!DB.Get<Account>(cdKey).Achievements.ContainsKey(AchievementType.PerfectForm), "Training achievement waits for turn-in.");
             await context.ExecuteInCreatureContextAsync(owner.Creature, () =>
             {
@@ -237,10 +237,10 @@ public static class UnarmedMasteryEngineTests
             });
             var completed = JsonConvert.DeserializeObject<Player>(DB.GetRawJson<Player>(owner.Id));
             context.AssertEqual(1, completed.Quests[questId].TimesCompleted, "The authored trainer choice completes the real trial once.");
-            context.AssertEqual(string.Empty, gate.CheckRequirements(owner.Creature), "Trainer completion opens the Perfect Form purchase requirement.");
+            context.AssertEqual(string.Empty, Perk.CheckRequirements(gate, owner.Creature), "Trainer completion opens the Perfect Form purchase requirement.");
             context.Assert(DB.Get<Account>(cdKey).Achievements.ContainsKey(AchievementType.PerfectForm), "The real completion action grants its achievement.");
             context.Assert(!DB.Get<Account>(cdKey).Achievements.ContainsKey(AchievementType.Haymaker), "The independent Brawler reward remains unearned.");
-            context.Assert(!string.IsNullOrEmpty(gate.CheckRequirements(other.Creature)), "Another fighter's capstone remains locked.");
+            context.Assert(!string.IsNullOrEmpty(Perk.CheckRequirements(gate, other.Creature)), "Another fighter's capstone remains locked.");
             await context.ExecuteInCreatureContextAsync(owner.Creature,
                 () => context.Assert(!Quest.AdvanceQuest(owner.Creature, trainer, questId), "A completed trial cannot complete twice."));
         }

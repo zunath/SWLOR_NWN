@@ -9,8 +9,7 @@ Domain/Abilities -> Platform/Enumeration | 1
 Feature/AbilityDefinition -> Domain/Foundation | 100
 Feature/AbilityDefinition -> Platform/Entity | 6
 
-# Abilities -> Platform (6 edges)
-Domain/Abilities -> Platform/Composition | 12
+# Abilities -> Platform (5 edges)
 Domain/Abilities -> Platform/Core | 59
 Domain/Abilities -> Platform/Extension | 1
 Domain/Abilities -> Platform/Root | 1
@@ -71,8 +70,7 @@ Domain/Crafting -> Domain/Foundation | 413
 Domain/Crafting -> Platform/Entity | 99
 Feature/RecipeDefinition -> Domain/Foundation | 89
 
-# Crafting -> Platform (5 edges)
-Domain/Crafting -> Platform/Composition | 2
+# Crafting -> Platform (4 edges)
 Domain/Crafting -> Platform/Core | 32
 Domain/Crafting -> Platform/Extension | 2
 Domain/Crafting -> Platform/Native | 3

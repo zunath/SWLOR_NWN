@@ -26,19 +26,11 @@ public class AbilityActivationStepsBookkeepingTests
     [TearDown]
     public void TearDown() => _harness.Dispose();
 
-    private sealed class Requirement : IAbilityActivationRequirement
+    // The harness gives the steps the fake of the checker's interface, which reads this scripted requirement.
+    private static ScriptedAbilityRequirement Requirement(List<string> log) => new()
     {
-        private readonly List<string> _log;
-
-        public Requirement(List<string> log)
-        {
-            _log = log;
-        }
-
-        public string CheckRequirements(uint player, AbilityDetail ability = null!) => string.Empty;
-
-        public void AfterActivationAction(uint player, AbilityDetail ability = null!) => _log.Add($"Pay:{player}");
-    }
+        Paid = (player, _) => log.Add($"Pay:{player}")
+    };
 
     [Test]
     public void The_idle_snapshots_of_both_bonus_parts_are_cleared()
@@ -103,7 +95,18 @@ public class AbilityActivationStepsBookkeepingTests
     [Test]
     public void The_requirements_pay_and_the_melee_technique_begins_without_a_matching_cast()
     {
-        var ability = new AbilityDetail { Requirements = new List<IAbilityActivationRequirement> { new Requirement(_harness.Log) } };
+        var ability = new AbilityDetail { Requirements = new List<IAbilityActivationRequirement> { Requirement(_harness.Log) } };
+
+        _harness.Steps.ApplyRequirementEffects(Activator, Target, ability, FeatType.Flash1);
+
+        _harness.Log.Should().Equal("BeginCost", $"Pay:{Activator}", $"BeginPaid:{Activator}:{Target}");
+    }
+
+    [Test]
+    public void The_same_checker_registered_twice_pays_the_requirements_once()
+    {
+        _harness.Steps.RegisterRequirementCheck(_harness.RequirementCheck);
+        var ability = new AbilityDetail { Requirements = new List<IAbilityActivationRequirement> { Requirement(_harness.Log) } };
 
         _harness.Steps.ApplyRequirementEffects(Activator, Target, ability, FeatType.Flash1);
 

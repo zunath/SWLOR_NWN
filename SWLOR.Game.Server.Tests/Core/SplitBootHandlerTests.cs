@@ -46,7 +46,14 @@ public class SplitBootHandlerTests
         // Companions: the droid instruction rules register with the companion lookup out of Droid.CacheData.
         "SWLOR.Game.Server.Service.Droid.CacheData",
         // UsePerkFeat split (P5-16u2): the attack resume listener registers with the activation steps out of Ability.CacheData.
+        // Requirement checks (P5-12h): the requirement checker registers with the target checks and the steps out of the same handler.
         "SWLOR.Game.Server.Service.Ability.CacheData",
+        // Requirement checks (P5-12h): the beast role check registers with the perk service out of BeastMastery.CacheData.
+        "SWLOR.Game.Server.Service.BeastMastery.CacheData",
+        // Requirement checks (P5-12h): the quest check registers with the perk service out of Quest.CacheData.
+        "SWLOR.Game.Server.Service.Quest.CacheData",
+        // Requirement checks (P5-12h): the skill rank check registers with the perk service out of the skill cache handlers.
+        "SWLOR.Game.Server.Service.Skill.CacheXPChartData",
     };
 
     private static IReadOnlyList<string[]> Splits()

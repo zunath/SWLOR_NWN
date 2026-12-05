@@ -969,6 +969,8 @@ namespace SWLOR.Game.Server.Feature
 
                             CancelActivation(false);
                             ResolveImpact();
+                            // The cooldown started before this delayed impact, so a miss can shorten it now.
+                            MeleeTechnique.ApplyMissRecast(activator, ability);
                         }
                         finally
                         {
@@ -981,6 +983,8 @@ namespace SWLOR.Game.Server.Feature
                     CancelActivation(false);
                     ResolveImpact();
                     Recast.ApplyRecastDelay(activator, ability.RecastGroup, abilityRecastDelay);
+                    // An instant impact resolves before its cooldown starts, so a miss shortens it here.
+                    MeleeTechnique.ApplyMissRecast(activator, ability);
                 }
             }
 

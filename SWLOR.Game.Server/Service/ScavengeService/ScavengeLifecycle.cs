@@ -198,13 +198,17 @@ namespace SWLOR.Game.Server.Service.ScavengeService
                 _world.SavePendingFinds(session.Player, session.Finds);
             }
 
-            if (last.PaysXp)
-                session.XpEarned += SearchRules.AttemptXp(session.Request.DeltaXp, session.Request.SiteLevel, last.IsFind);
+            var actionXp = last.PaysXp
+                ? SearchRules.AttemptXp(session.Request.DeltaXp, session.Request.SiteLevel, last.IsFind)
+                : 0;
+            session.XpEarned += actionXp;
+            session.AddActionXp(actionXp);
 
-            // The scavenger is never held back. The XP multiplier assumes ActionSeconds an action, so the board pays the share of its XP
-            // the visit's pace has kept: in full at that pace or slower, and in proportion when the actions came faster. Each action pays
-            // what the visit now owes beyond what it has paid, so a scavenger who slows down later earns back what an early rush held back.
-            var owed = SearchRules.PacedXp(session.XpEarned, (_world.UtcNow - session.StartedAt).TotalSeconds, session.ActionsTaken);
+            // The scavenger is never held back. The XP multiplier assumes ActionSeconds an action, so the board pays each action as the
+            // visit's pace reaches it: in full at that pace or slower, and later when the actions came faster. Each action pays what the
+            // visit now owes beyond what it has paid. The amount owed never drops, so a later rushed action cannot leave the visit paid
+            // above its pace, and a scavenger who slows down later earns back what an early rush held back.
+            var owed = SearchRules.PacedXp(session.ActionXp, (_world.UtcNow - session.StartedAt).TotalSeconds);
             if (owed > session.XpPaid)
             {
                 _world.GiveGatheringXp(session.Player, owed - session.XpPaid);

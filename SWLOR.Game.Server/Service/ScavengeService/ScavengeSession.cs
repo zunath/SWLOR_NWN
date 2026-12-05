@@ -10,6 +10,7 @@ namespace SWLOR.Game.Server.Service.ScavengeService
     public sealed class ScavengeSession
     {
         private readonly List<ScavengeFind> _finds = new();
+        private readonly List<int> _actionXp = new();
 
         public ScavengeSession(string id, ScavengeRequest request, SearchEngine engine)
         {
@@ -47,11 +48,14 @@ namespace SWLOR.Game.Server.Service.ScavengeService
         public int XpPaid { get; internal set; }
 
         /// <summary>
-        /// The Gathering XP the board's attempts are worth at the modelled pace. The board pays the share of it the visit's pace has earned
-        /// (<see cref="SWLOR.Game.Server.Service.CraftService.Minigame.Search.SearchRules.PaceShare"/>), so <see cref="XpPaid"/> trails it
+        /// The Gathering XP the board's attempts are worth at the modelled pace. The board pays it as the visit's pace reaches each action
+        /// (<see cref="SWLOR.Game.Server.Service.CraftService.Minigame.Search.SearchRules.PacedXp"/>), so <see cref="XpPaid"/> trails it
         /// while the scavenger acts faster than that pace.
         /// </summary>
         public int XpEarned { get; internal set; }
+
+        /// <summary>The Gathering XP of each action on the board, in the order taken (0 for an action that pays none).</summary>
+        public IReadOnlyList<int> ActionXp => _actionXp;
 
         /// <summary>The actions the scavenger has taken on the board: Sifts, Searches and Dig Deeper attempts.</summary>
         public int ActionsTaken { get; internal set; }
@@ -69,6 +73,8 @@ namespace SWLOR.Game.Server.Service.ScavengeService
         public ScavengeResult Result { get; internal set; }
 
         internal void AddFind(ScavengeFind find) => _finds.Add(find);
+
+        internal void AddActionXp(int xp) => _actionXp.Add(xp);
 
         /// <summary>Marks the session over. Returns false when it already was, so a repeated settle does nothing.</summary>
         internal bool TrySettle()

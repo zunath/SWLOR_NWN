@@ -60,7 +60,7 @@ namespace SWLOR.Game.Server.Service
                 // Get the rank and max rank for the speaker, and garble their English text based on it.
                 var speakerSkillRank = dbSpeaker == null ?
                     languageSkill.MaxRank :
-                    dbSpeaker.Skills[language].Rank;
+                    (dbSpeaker.Skills.TryGetValue(language, out var speakerSkill) ? speakerSkill.Rank : 0);
 
                 if (speakerSkillRank != languageSkill.MaxRank)
                 {
@@ -90,7 +90,7 @@ namespace SWLOR.Game.Server.Service
             var dbListener = DB.Get<Player>(listenerId);
             var rank = dbListener == null ?
                 languageSkill.MaxRank :
-                dbListener.Skills[language].Rank;
+                (dbListener.Skills.TryGetValue(language, out var listenerSkill) ? listenerSkill.Rank : 0);
             var maxRank = languageSkill.MaxRank;
 
             var grantSenseXP = false;
@@ -158,6 +158,13 @@ namespace SWLOR.Game.Server.Service
                 if (socialModifier > 0)
                 {
                     amount += socialModifier * 10;
+                }
+
+                // A listener saved before the language existed has no entry yet; start it at rank 0 so the XP has a skill to go to.
+                if (dbListener != null && !dbListener.Skills.ContainsKey(language))
+                {
+                    dbListener.Skills[language] = new PlayerSkill();
+                    DB.Set(dbListener);
                 }
 
                 Skill.GiveSkillXP(listener, language, amount, false, false);

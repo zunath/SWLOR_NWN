@@ -407,35 +407,35 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackCriticalService.cs",
-    "Line": 103,
+    "Line": 105,
     "Member": "ResolveHitResult",
     "Delivery": "Retained",
     "Call": "attacker.SendFeedbackString(new CExoString($\"{defenderName} is immune to critical hits!\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs",
-    "Line": 109,
+    "Line": 111,
     "Member": "CheckDeflection",
     "Delivery": "Retained",
     "Call": "attacker.SendFeedbackString(new CExoString(_feedback.BuildDeflectionFeedback(attacker.m_idSelf, attacker, defender, deflectionName)))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs",
-    "Line": 110,
+    "Line": 112,
     "Member": "CheckDeflection",
     "Delivery": "Retained",
     "Call": "defender.SendFeedbackString(new CExoString(_feedback.BuildDeflectionFeedback(defender.m_idSelf, attacker, defender, deflectionName)))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackFeedbackService.cs",
-    "Line": 46,
+    "Line": 50,
     "Member": "SendAttackFeedback",
     "Delivery": "Retained",
     "Call": "attacker.SendFeedbackString(new CExoString(attackerMessage))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackFeedbackService.cs",
-    "Line": 47,
+    "Line": 51,
     "Member": "SendAttackFeedback",
     "Delivery": "Retained",
     "Call": "defender.SendFeedbackString(new CExoString(defenderMessage))"
@@ -637,6 +637,20 @@
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(\"Overwatch\"), attacker, false)"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Combat/CombatWeaponAbilityDequeueService.cs",
+    "Line": 62,
+    "Member": "DequeueWeaponAbility",
+    "Delivery": "Retained",
+    "Call": "_messaging.SendMessageNearbyToPlayers(\n                    target,\n                    receiver => $\"{_playerName.GetDisplayName(receiver, target)} no longer has weapon ability {abilityDetail.Name} readied.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Combat/CombatWeaponAbilityDequeueService.cs",
+    "Line": 66,
+    "Member": "DequeueWeaponAbility",
+    "Delivery": "Testing only",
+    "Call": "_playerFeedback.SendDiagnosticToPlayer(target, $\"Your weapon ability {abilityDetail.Name} is no longer queued.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathRespawnService.cs",
     "Line": 151,
     "Member": "ApplyPenalties",
@@ -652,14 +666,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
-    "Line": 109,
+    "Line": 112,
     "Member": "OnPlayerDeath",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have been subdued.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
-    "Line": 110,
+    "Line": 113,
     "Member": "OnPlayerDeath",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                    player,\n                    receiver => $\"{_playerName.GetDisplayName(receiver, player)} has been subdued by {_playerName.GetDisplayName(receiver, hostile)}.\")"
@@ -6602,44 +6616,30 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 92,
+    "Line": 87,
     "Member": "UseFeat",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 163,
+    "Line": 149,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                            activator,\n                            receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} queues {ability.Name} for the next attack.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 182,
+    "Line": 168,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {PlayerName.GetDisplayName(receiver, target)}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 189,
+    "Line": 175,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 319,
-    "Member": "DequeueWeaponAbility",
-    "Delivery": "Retained",
-    "Call": "Messaging.SendMessageNearbyToPlayers(\n                    target,\n                    receiver => $\"{PlayerName.GetDisplayName(receiver, target)} no longer has weapon ability {abilityDetail.Name} readied.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 323,
-    "Member": "DequeueWeaponAbility",
-    "Delivery": "Testing only",
-    "Call": "PlayerFeedback.SendDiagnosticToPlayer(target, $\"Your weapon ability {abilityDetail.Name} is no longer queued.\")"
   }
 ]

@@ -36,7 +36,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Abilities/AbilityInterruptionService.cs",
-    "Line": 104,
+    "Line": 105,
     "Member": "InterruptAbilityActivation",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                activator,\n                receiver => $\"{_playerName.GetDisplayName(receiver, activator)}'s ability has been interrupted.\")"
@@ -400,42 +400,42 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackActionService.cs",
-    "Line": 118,
+    "Line": 120,
     "Member": "AttackObject",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(pCreature.m_idSelf, ColorToken.Red(equipmentError))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackCriticalService.cs",
-    "Line": 105,
+    "Line": 103,
     "Member": "ResolveHitResult",
     "Delivery": "Retained",
     "Call": "attacker.SendFeedbackString(new CExoString($\"{defenderName} is immune to critical hits!\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs",
-    "Line": 111,
+    "Line": 109,
     "Member": "CheckDeflection",
     "Delivery": "Retained",
     "Call": "attacker.SendFeedbackString(new CExoString(_feedback.BuildDeflectionFeedback(attacker.m_idSelf, attacker, defender, deflectionName)))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackDefenseService.cs",
-    "Line": 112,
+    "Line": 110,
     "Member": "CheckDeflection",
     "Delivery": "Retained",
     "Call": "defender.SendFeedbackString(new CExoString(_feedback.BuildDeflectionFeedback(defender.m_idSelf, attacker, defender, deflectionName)))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackFeedbackService.cs",
-    "Line": 50,
+    "Line": 46,
     "Member": "SendAttackFeedback",
     "Delivery": "Retained",
     "Call": "attacker.SendFeedbackString(new CExoString(attackerMessage))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAttackFeedbackService.cs",
-    "Line": 51,
+    "Line": 47,
     "Member": "SendAttackFeedback",
     "Delivery": "Retained",
     "Call": "defender.SendFeedbackString(new CExoString(defenderMessage))"
@@ -637,20 +637,6 @@
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(\"Overwatch\"), attacker, false)"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Combat/CombatWeaponAbilityDequeueService.cs",
-    "Line": 62,
-    "Member": "DequeueWeaponAbility",
-    "Delivery": "Retained",
-    "Call": "_messaging.SendMessageNearbyToPlayers(\n                    target,\n                    receiver => $\"{_playerName.GetDisplayName(receiver, target)} no longer has weapon ability {abilityDetail.Name} readied.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Combat/CombatWeaponAbilityDequeueService.cs",
-    "Line": 66,
-    "Member": "DequeueWeaponAbility",
-    "Delivery": "Testing only",
-    "Call": "_playerFeedback.SendDiagnosticToPlayer(target, $\"Your weapon ability {abilityDetail.Name} is no longer queued.\")"
-  },
-  {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathRespawnService.cs",
     "Line": 151,
     "Member": "ApplyPenalties",
@@ -666,14 +652,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
-    "Line": 112,
+    "Line": 109,
     "Member": "OnPlayerDeath",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have been subdued.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
-    "Line": 113,
+    "Line": 110,
     "Member": "OnPlayerDeath",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                    player,\n                    receiver => $\"{_playerName.GetDisplayName(receiver, player)} has been subdued by {_playerName.GetDisplayName(receiver, hostile)}.\")"
@@ -827,14 +813,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/BeastMasteryService.cs",
-    "Line": 342,
+    "Line": 389,
     "Member": "AddXP",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"{dbBeast.Name} earned {xp} XP.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/BeastMasteryService.cs",
-    "Line": 363,
+    "Line": 410,
     "Member": "AddXP",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"{dbBeast.Name} reaches level {dbBeast.Level}!\")"
@@ -1639,98 +1625,98 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 376,
+    "Line": 417,
     "Member": "RequestItemsFromPlayer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have not accepted this quest yet.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 383,
+    "Line": 424,
     "Member": "RequestItemsFromPlayer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have already completed this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 397,
+    "Line": 438,
     "Member": "RequestItemsFromPlayer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"There are no items to turn in for this quest. This is likely a bug. Please let the staff know.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 563,
+    "Line": 604,
     "Member": "OpenItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This quest collector is not available to you.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 567,
+    "Line": 608,
     "Member": "OpenItemCollector",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Please place the items you would like to turn in for this quest into the container. If you want to cancel this process, move away from the container.\", player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 578,
+    "Line": 619,
     "Member": "OpenItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, text)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 641,
+    "Line": 682,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This quest collector is no longer available to you.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 650,
+    "Line": 691,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"That item is not required for this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 661,
+    "Line": 702,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This quest is no longer available.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 676,
+    "Line": 717,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, rejection)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 727,
+    "Line": 768,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You need {dbPlayer.Quests[questId].ItemProgresses[resref]}x {itemName} to complete this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 794,
+    "Line": 835,
     "Member": "TriggerAndPlaceableProgression",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"QUEST_ID variable not set on object. Please inform admin this quest is bugged. (QuestID: \" + questId + \")\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 800,
+    "Line": 841,
     "Member": "TriggerAndPlaceableProgression",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"QUEST_STATE variable not set on object. Please inform admin this quest is bugged. (QuestID: \" + questId + \")\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 820,
+    "Line": 861,
     "Member": "TriggerAndPlaceableProgression",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, questMessage)"
@@ -6623,23 +6609,37 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 154,
+    "Line": 163,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                            activator,\n                            receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} queues {ability.Name} for the next attack.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 173,
+    "Line": 182,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {PlayerName.GetDisplayName(receiver, target)}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 180,
+    "Line": 189,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
+    "Line": 319,
+    "Member": "DequeueWeaponAbility",
+    "Delivery": "Retained",
+    "Call": "Messaging.SendMessageNearbyToPlayers(\n                    target,\n                    receiver => $\"{PlayerName.GetDisplayName(receiver, target)} no longer has weapon ability {abilityDetail.Name} readied.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
+    "Line": 323,
+    "Member": "DequeueWeaponAbility",
+    "Delivery": "Testing only",
+    "Call": "PlayerFeedback.SendDiagnosticToPlayer(target, $\"Your weapon ability {abilityDetail.Name} is no longer queued.\")"
   }
 ]

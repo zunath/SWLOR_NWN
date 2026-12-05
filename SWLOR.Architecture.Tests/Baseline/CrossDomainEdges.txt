@@ -66,8 +66,7 @@ Feature/AppearanceDefinition -> Domain/Combat | 2
 Feature/PerkDefinition -> Domain/Combat | 1
 Feature/StatusEffectDefinition -> Domain/Combat | 63
 
-# Character -> Companions (3 edges)
-Domain/Character -> Domain/Companions | 2
+# Character -> Companions (2 edges)
 Feature/AppearanceDefinition -> Domain/Companions | 3
 Feature/StatusEffectDefinition -> Domain/Companions | 4
 
@@ -81,9 +80,6 @@ Feature/PerkDefinition -> Feature.Grip | 1
 # Character -> Items (2 edges)
 Feature/AppearanceDefinition -> Domain/Items | 3
 Feature/PerkDefinition -> Domain/Items | 4
-
-# Character -> Quests (1 edge)
-Domain/Character -> Domain/Quests | 2
 
 # Character -> Social (2 edges)
 Feature/AppearanceDefinition -> Domain/Social | 1

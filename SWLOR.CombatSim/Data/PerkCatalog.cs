@@ -110,15 +110,13 @@ namespace SWLOR.CombatSim.Data
                     throw new InvalidDataException($"Perk {pair.Perk.Type} requires a higher skill rank.");
                 foreach (var exclusion in pair.Level.Requirements.OfType<PerkRequirementCannotHavePerk>())
                 {
-                    var excluded = (PerkType)typeof(PerkRequirementCannotHavePerk)
-                        .GetField("_cannotHavePerkType", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(exclusion)!;
+                    var excluded = exclusion.CannotHavePerkType;
                     if (owned.Contains(excluded)) throw new InvalidDataException($"Perks {pair.Perk.Type} and {excluded} are mutually exclusive.");
                 }
                 foreach (var requirement in pair.Level.Requirements.OfType<PerkRequirementMustHavePerk>())
                 {
-                    var type = typeof(PerkRequirementMustHavePerk);
-                    var requiredPerk = (PerkType)type.GetField("_mustHavePerkType", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(requirement)!;
-                    var requiredLevel = (int)type.GetField("_mustHavePerkLevel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(requirement)!;
+                    var requiredPerk = requirement.MustHavePerkType;
+                    var requiredLevel = requirement.MustHavePerkLevel;
                     var purchased = parsed.FirstOrDefault(candidate => candidate.Perk.Type == requiredPerk);
                     if (purchased.Perk == null || !purchased.Perk.PerkLevels.Any(level => ReferenceEquals(level.Value, purchased.Level) && level.Key >= requiredLevel))
                         throw new InvalidDataException($"Perk {pair.Perk.Type} requires {requiredPerk}:{requiredLevel}.");

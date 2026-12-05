@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using SWLOR.Game.Server.Entity;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
@@ -26,23 +24,6 @@ namespace SWLOR.Game.Server.Domain.Companions
         public bool IsMetOn(DayOfWeek day)
         {
             return _daysOfWeek.Contains(day);
-        }
-
-        public string CheckRequirements(IncubationJob job)
-        {
-            var today = BeastIncubation.GetIncubationServerDay(job?.PlayerId);
-
-            if (!IsMetOn(today))
-            {
-                return $"Must be completed on {DescribeDays()} (server time, UTC). Today is {today}.";
-            }
-
-            return string.Empty;
-        }
-
-        public string GetRequirementDescription()
-        {
-            return $"Only on {DescribeDays()} (server time, UTC)";
         }
 
         /// <summary>Lists the days in week order (Monday first), for example "Wednesday or Thursday".</summary>

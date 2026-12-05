@@ -162,7 +162,7 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
                 "Only a positive cost before Cool consumes its charge, including one reduced to zero by Cool itself");
             // A direct requirement invocation isolates the next payment without bypassing
             // or resetting Shielding's real cooldown. No damage event can re-arm the charge.
-            await InFrame(ctx, actor, () => new AbilityRequirementStamina(3).AfterActivationAction(actor,
+            await InFrame(ctx, actor, () => AbilityRequirementCheck.AfterActivationAction(new AbilityRequirementStamina(3), actor,
                 AbilityCatalog.GetAbilityDetail(FeatType.Shielding1)));
             ctx.AssertEqual(stamina - (otherMakesFree ? 0 : 1), Stat.GetCurrentStamina(actor),
                 "The charge cannot make an unlimited series of one-STM support actions free");

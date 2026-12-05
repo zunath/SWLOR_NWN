@@ -20,13 +20,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             await ctx.ExecuteInCreatureContextAsync(player, () =>
             {
-                ctx.AssertEqual(string.Empty, requirement.CheckRequirements(player), "two single supplies in two bags pay the cost of 2");
-                requirement.AfterActivationAction(player);
+                ctx.AssertEqual(string.Empty, AbilityRequirementCheck.CheckRequirements(requirement, player), "two single supplies in two bags pay the cost of 2");
+                AbilityRequirementCheck.AfterActivationAction(requirement, player);
             });
             await ctx.WaitUntilAsync(() => !GetIsObjectValid(first) && !GetIsObjectValid(second), 3f,
                 "both bagged single supplies to be consumed");
             await ctx.ExecuteInCreatureContextAsync(player, () =>
-                ctx.AssertEqual("Requires 2 Medical Supplies.", requirement.CheckRequirements(player), "no supplies remain after paying the cost"));
+                ctx.AssertEqual("Requires 2 Medical Supplies.", AbilityRequirementCheck.CheckRequirements(requirement, player), "no supplies remain after paying the cost"));
         }
 
         [EngineTest("Emergency Triage counts a single bagged supply alongside a larger bagged stack", Category = "PlayerHealing", TimeoutSeconds = 40f)]
@@ -41,8 +41,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             await ctx.ExecuteInCreatureContextAsync(player, () =>
             {
-                ctx.AssertEqual(string.Empty, requirement.CheckRequirements(player), "a single bagged supply does not hide the other bag's stack");
-                requirement.AfterActivationAction(player);
+                ctx.AssertEqual(string.Empty, AbilityRequirementCheck.CheckRequirements(requirement, player), "a single bagged supply does not hide the other bag's stack");
+                AbilityRequirementCheck.AfterActivationAction(requirement, player);
             });
             await ctx.DelaySecondsAsync(0.5f);
             var remaining = (GetIsObjectValid(single) ? GetItemStackSize(single) : 0) +

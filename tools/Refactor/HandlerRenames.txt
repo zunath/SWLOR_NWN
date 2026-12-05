@@ -53,7 +53,7 @@ SWLOR.Game.Server.Service.BeastMastery.BeastOnRested SWLOR.Game.Server.Domain.Co
 SWLOR.Game.Server.Service.BeastMastery.BeastOnSpawn SWLOR.Game.Server.Domain.Companions.BeastEventService.BeastOnSpawn
 SWLOR.Game.Server.Service.BeastMastery.BeastOnSpellCastAt SWLOR.Game.Server.Domain.Companions.BeastEventService.BeastOnSpellCastAt
 SWLOR.Game.Server.Service.BeastMastery.BeastOnUserDefined SWLOR.Game.Server.Domain.Companions.BeastEventService.BeastOnUserDefined
-SWLOR.Game.Server.Service.BeastMastery.CacheData SWLOR.Game.Server.Domain.Companions.BeastMasteryService.CacheData
+SWLOR.Game.Server.Service.BeastMastery.CacheData SWLOR.Game.Server.Domain.Companions.BeastMasteryService.CacheData SWLOR.Game.Server.Domain.Companions.BeastMasteryService.RegisterPerkRequirementCheck
 SWLOR.Game.Server.Service.BeastMastery.CombatPointXPDistributed SWLOR.Game.Server.Domain.Companions.BeastMasteryService.CombatPointXPDistributed
 SWLOR.Game.Server.Service.BeastMastery.OnAcquireItem SWLOR.Game.Server.Domain.Companions.BeastEventService.OnAcquireItem
 SWLOR.Game.Server.Service.BeastMastery.OnRemoveProperty SWLOR.Game.Server.Domain.Companions.BeastIncubationService.OnRemoveProperty
@@ -95,7 +95,7 @@ SWLOR.Game.Server.Service.Ability.AddLeadershipCombatPoint SWLOR.Game.Server.Dom
 SWLOR.Game.Server.Service.Ability.ApplyAuraAOE SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ApplyAuraAOE
 SWLOR.Game.Server.Service.Ability.AuraEnter SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.AuraEnter
 SWLOR.Game.Server.Service.Ability.AuraExit SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.AuraExit
-SWLOR.Game.Server.Service.Ability.CacheData SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume
+SWLOR.Game.Server.Service.Ability.CacheData SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume SWLOR.Game.Server.Domain.Abilities.AbilityRequirementCheckService.RegisterRequirementCheck
 SWLOR.Game.Server.Service.Ability.ClearAurasOnDeath SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnDeath
 SWLOR.Game.Server.Service.Ability.ClearAurasOnExit SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnExit
 SWLOR.Game.Server.Service.Ability.ClearAurasOnSpaceEntry SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnSpaceEntry
@@ -283,7 +283,7 @@ SWLOR.Game.Server.Service.Property.StartApartmentConversation SWLOR.Game.Server.
 SWLOR.Game.Server.Service.PvpCombat.EndOnDeath SWLOR.Game.Server.Domain.Combat.PvpCombatService.EndOnDeath
 SWLOR.Game.Server.Service.PvpCombat.ForgetExitingPlayer SWLOR.Game.Server.Domain.Combat.PvpCombatService.ForgetExitingPlayer
 SWLOR.Game.Server.Service.PvpCombat.ReduceHealing SWLOR.Game.Server.Domain.Combat.PvpCombatService.ReduceHealing
-SWLOR.Game.Server.Service.Quest.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.CacheData
+SWLOR.Game.Server.Service.Quest.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck
 SWLOR.Game.Server.Service.Quest.CloseItemCollector SWLOR.Game.Server.Domain.Quests.QuestService.CloseItemCollector
 SWLOR.Game.Server.Service.Quest.DisturbItemCollector SWLOR.Game.Server.Domain.Quests.QuestService.DisturbItemCollector
 SWLOR.Game.Server.Service.Quest.EnterQuestTrigger SWLOR.Game.Server.Domain.Quests.QuestService.EnterQuestTrigger
@@ -306,7 +306,7 @@ SWLOR.Game.Server.Service.Shuttle.HandleShuttleAreaExit SWLOR.Game.Server.Domain
 SWLOR.Game.Server.Service.Shuttle.LoadShuttleFlights SWLOR.Game.Server.Domain.World.ShuttleService.LoadShuttleFlights SWLOR.Game.Server.Domain.World.ShuttleService.DeliverOfflinePassengers
 SWLOR.Game.Server.Service.Skill.AddMissingSkills SWLOR.Game.Server.Domain.Character.SkillService.AddMissingSkills
 SWLOR.Game.Server.Service.Skill.CacheData SWLOR.Game.Server.Domain.Character.SkillService.CacheData
-SWLOR.Game.Server.Service.Skill.CacheXPChartData SWLOR.Game.Server.Domain.Character.SkillService.CacheXPChartData
+SWLOR.Game.Server.Service.Skill.CacheXPChartData SWLOR.Game.Server.Domain.Character.SkillService.CacheXPChartData SWLOR.Game.Server.Domain.Character.SkillService.RegisterPerkRequirementCheck
 SWLOR.Game.Server.Service.Skill.LoadMappings SWLOR.Game.Server.Domain.Character.SkillService.LoadMappings
 SWLOR.Game.Server.Service.Snippet.CacheData SWLOR.Game.Server.Domain.Foundation.SnippetService.CacheData
 SWLOR.Game.Server.Service.Snippet.ConversationAction SWLOR.Game.Server.Domain.Foundation.SnippetService.ConversationAction

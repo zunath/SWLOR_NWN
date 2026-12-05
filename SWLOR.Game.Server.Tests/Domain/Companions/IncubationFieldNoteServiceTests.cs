@@ -364,9 +364,6 @@ public class IncubationFieldNoteServiceTests
     /// <summary>A requirement whose description is blank, which the field note leaves out.</summary>
     private sealed class BlankRequirement : IMutationRequirement
     {
-        public string CheckRequirements(IncubationJob job) => string.Empty;
-
-        public string GetRequirementDescription() => "  ";
     }
 
     /// <summary>The instance with the beast catalog and the log answered by the test.</summary>
@@ -390,6 +387,10 @@ public class IncubationFieldNoteServiceTests
         protected override IEnumerable<BeastType> GetAllBeastTypes() => Beasts.Keys.ToList();
 
         protected override BeastDetail GetBeastDetail(BeastType type) => Beasts[type];
+
+        // The blank requirement has no case in the mutation checker, so the test answers its blank description here.
+        protected override string GetRequirementDescription(IMutationRequirement requirement) =>
+            requirement is BlankRequirement ? "  " : base.GetRequirementDescription(requirement);
 
         protected override void WriteLog(LogGroup group, string details, bool printToConsole = false) =>
             Logs.Add((group, details, printToConsole));

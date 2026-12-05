@@ -1,6 +1,7 @@
 using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Abilities;
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Tests.Support;
@@ -181,6 +182,25 @@ public class AbilityActivationStateTests
 
         _engine.SetReturn("GetLocalInt", (int)ActivationStatus.Completed);
         _service.GetActiveAbilityActivationId(Actor).Should().BeEmpty();
+    }
+
+    [Test]
+    public void A_started_cast_of_an_ability_that_suppresses_auto_attacks_suppresses_them_and_no_other_does()
+    {
+        _service.SuppressesAutoAttacks(Actor).Should().BeFalse("the creature has no cast");
+
+        var suppressing = new AbilityDetail { Name = "Focused", SuppressesAutoAttacks = true };
+        _service.SetActiveAbilityActivation(Actor, new AbilityActiveActivation { ActivationId = "cast", Ability = suppressing });
+        _engine.SetReturn("GetLocalInt", (int)ActivationStatus.Started);
+        _service.SuppressesAutoAttacks(Actor).Should().BeTrue();
+        _service.SuppressesAutoAttacks(Bystander).Should().BeFalse();
+
+        _engine.SetReturn("GetLocalInt", (int)ActivationStatus.Interrupted);
+        _service.SuppressesAutoAttacks(Actor).Should().BeFalse("an interrupted cast no longer holds the attacks");
+
+        _service.SetActiveAbilityActivation(Actor, new AbilityActiveActivation { ActivationId = "other", Ability = new AbilityDetail { Name = "Plain" } });
+        _engine.SetReturn("GetLocalInt", (int)ActivationStatus.Started);
+        _service.SuppressesAutoAttacks(Actor).Should().BeFalse("only an ability that asks for it suppresses auto-attacks");
     }
 
     [Test]

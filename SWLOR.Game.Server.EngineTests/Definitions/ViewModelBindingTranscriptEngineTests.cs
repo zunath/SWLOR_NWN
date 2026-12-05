@@ -299,7 +299,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 return false;
             if (detail.PurchaseRequirement != null && !string.IsNullOrWhiteSpace(detail.PurchaseRequirement(player)))
                 return false;
-            return level.Requirements.All(requirement => string.IsNullOrWhiteSpace(requirement.CheckRequirements(player)));
+            return level.Requirements.All(requirement => string.IsNullOrWhiteSpace(Perk.CheckRequirements(requirement, player)));
         }
 
         // ------------------------------------------------------------------ character sheet

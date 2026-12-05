@@ -4,6 +4,8 @@ using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWScript.Enum;
+using Beast = SWLOR.Game.Server.Entity.Beast;
+using Player = SWLOR.Game.Server.Entity.Player;
 
 namespace SWLOR.Game.Server.Domain.Character
 {
@@ -157,5 +159,26 @@ namespace SWLOR.Game.Server.Domain.Character
         /// <param name="player">The player to unlock the perk for</param>
         /// <param name="perkType">The type of perk to unlock for the player</param>
         void UnlockPerkForPlayer(uint player, PerkType perkType);
+
+        /// <summary>
+        /// Checks a perk requirement against the live character. Returns an empty string when it is met, otherwise the message
+        /// the player reads. Throws <see cref="System.ArgumentOutOfRangeException"/> for a rule type no check handles.
+        /// </summary>
+        string CheckRequirements(IPerkRequirement requirement, uint player);
+
+        /// <summary>
+        /// Checks a perk requirement against a player's record and active beast instead of the live character, for saved
+        /// characters upgraded outside the engine. Returns the same message as the live check.
+        /// </summary>
+        string CheckRequirements(IPerkRequirement requirement, Player dbPlayer, Beast activeBeast);
+
+        /// <summary>The text a perk requirement shows in the Perks window.</summary>
+        string GetRequirementText(IPerkRequirement requirement);
+
+        /// <summary>
+        /// Registers the check of a rule that needs a service above Character (the beast role and the quest) from a boot
+        /// handler of the service that owns it.
+        /// </summary>
+        void RegisterRequirementCheck(IPerkRequirementCheck check);
     }
 }

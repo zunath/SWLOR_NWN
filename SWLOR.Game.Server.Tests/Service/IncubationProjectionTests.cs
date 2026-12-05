@@ -13,6 +13,9 @@ namespace SWLOR.Game.Server.Tests.Service;
 // and the mutation roll relies on.
 public class IncubationProjectionTests
 {
+    // The mutation checks read only the weekday overrides this instance keeps, so no service is needed.
+    private static readonly IBeastIncubationService Incubation = new BeastIncubationService(null!, null!, null!, null!, null!, null!, null!, null!, null!);
+
     private static MutationDetail EnzymeMutation(BeastType target, int weight, Action<MutationRequirementEnzyme> configure)
     {
         var enzyme = new MutationRequirementEnzyme();
@@ -49,7 +52,7 @@ public class IncubationProjectionTests
             EnzymeMutation(BeastType.MustardlashSlime, 10, e => e.LyaseEnzymeColors[EnzymeColorType.Orange] = 1));
         var job = Job(3, 200, j => j.LyaseColors[EnzymeColorType.Orange] = 1);
 
-        var outcomes = IncubationProjection.GetOutcomes(beast, job, true);
+        var outcomes = IncubationProjection.GetOutcomes(Incubation, beast, job, true);
 
         outcomes.Should().HaveCount(3);
         outcomes.Single(x => x.Type == BeastType.ArmourbackSpineguard).Percent.Should().BeApproximately(18f, 0.001f);
@@ -63,7 +66,7 @@ public class IncubationProjectionTests
         var beast = Beast(EnzymeMutation(BeastType.ArmourbackSpineguard, 90, e => e.LyaseEnzymeColors[EnzymeColorType.Orange] = 1));
         var job = Job(3, 380, j => j.LyaseColors[EnzymeColorType.Orange] = 1);
 
-        var outcomes = IncubationProjection.GetOutcomes(beast, job, false);
+        var outcomes = IncubationProjection.GetOutcomes(Incubation, beast, job, false);
 
         outcomes.Should().ContainSingle().Which.Should().Be(new IncubationOutcome(BeastType.Blastail, 100f));
     }
@@ -74,7 +77,7 @@ public class IncubationProjectionTests
         var beast = Beast(EnzymeMutation(BeastType.ArmourbackSpineguard, 90, e => e.LyaseEnzymeColors[EnzymeColorType.Orange] = 2));
         var job = Job(3, 380, j => j.LyaseColors[EnzymeColorType.Orange] = 1);
 
-        var outcomes = IncubationProjection.GetOutcomes(beast, job, true);
+        var outcomes = IncubationProjection.GetOutcomes(Incubation, beast, job, true);
 
         outcomes.Should().ContainSingle().Which.Percent.Should().Be(100f);
     }
@@ -85,7 +88,7 @@ public class IncubationProjectionTests
         var mutation = EnzymeMutation(BeastType.ArmourbackSpineguard, 90, e => e.LyaseEnzymeColors[EnzymeColorType.Orange] = 2);
         var job = Job(1, 0, j => j.LyaseColors[EnzymeColorType.Orange] = 1);
 
-        var projection = IncubationProjection.Create(job, EnzymeColorType.Orange, EnzymeColorType.Invalid, EnzymeColorType.Invalid, 0, true);
+        var projection = IncubationProjection.Create(Incubation, job, EnzymeColorType.Orange, EnzymeColorType.Invalid, EnzymeColorType.Invalid, 0, true);
         var report = projection.Evaluate(mutation, DayOfWeek.Monday);
 
         report.IsReady.Should().BeTrue();
@@ -99,7 +102,7 @@ public class IncubationProjectionTests
         var mutation = EnzymeMutation(BeastType.ArmourbackSpineguard, 90, e => e.IsomeraseEnzymeColors[EnzymeColorType.Yellow] = 2);
         var job = Job(1, 0, j => j.IsomeraseColors[EnzymeColorType.Yellow] = 1);
 
-        var projection = IncubationProjection.Create(job, EnzymeColorType.Invalid, EnzymeColorType.Invalid, EnzymeColorType.Invalid, 0, true);
+        var projection = IncubationProjection.Create(Incubation, job, EnzymeColorType.Invalid, EnzymeColorType.Invalid, EnzymeColorType.Invalid, 0, true);
         var report = projection.Evaluate(mutation, DayOfWeek.Monday);
 
         report.IsReady.Should().BeFalse();
@@ -112,7 +115,7 @@ public class IncubationProjectionTests
         var mutation = EnzymeMutation(BeastType.ArmourbackSpineguard, 90, e => e.IsomeraseEnzymeColors[EnzymeColorType.Yellow] = 3);
         var job = Job(2, 0);
 
-        var projection = IncubationProjection.Create(job, EnzymeColorType.Invalid, EnzymeColorType.Invalid, EnzymeColorType.Invalid, 0, true);
+        var projection = IncubationProjection.Create(Incubation, job, EnzymeColorType.Invalid, EnzymeColorType.Invalid, EnzymeColorType.Invalid, 0, true);
         var report = projection.Evaluate(mutation, DayOfWeek.Monday);
 
         report.Summary.Should().Be("Out of reach for this job");
@@ -127,7 +130,7 @@ public class IncubationProjectionTests
             Requirements = new List<IMutationRequirement> { new MutationRequirementDayOfWeek(DayOfWeek.Thursday, DayOfWeek.Wednesday) }
         };
         var report = IncubationProjection
-            .Create(Job(3, 100), EnzymeColorType.Invalid, EnzymeColorType.Invalid, EnzymeColorType.Invalid, 100, false)
+            .Create(Incubation, Job(3, 100), EnzymeColorType.Invalid, EnzymeColorType.Invalid, EnzymeColorType.Invalid, 100, false)
             .Evaluate(mutation, DayOfWeek.Monday);
 
         report.IsReady.Should().BeFalse();
@@ -139,7 +142,7 @@ public class IncubationProjectionTests
     [Test]
     public void DayOfWeekRequirement_SaysServerTime()
     {
-        new MutationRequirementDayOfWeek(DayOfWeek.Monday).GetRequirementDescription()
+        BeastIncubationService.GetRequirementDescription(new MutationRequirementDayOfWeek(DayOfWeek.Monday))
             .Should().Be("Only on Monday (server time, UTC)");
     }
 

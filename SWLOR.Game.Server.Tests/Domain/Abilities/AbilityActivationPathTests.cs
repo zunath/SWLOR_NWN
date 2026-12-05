@@ -45,23 +45,12 @@ public class AbilityActivationPathTests
     private ICombatQueuedWeaponAbilityService CombatQueuedWeaponAbility => _facades.Get<ICombatQueuedWeaponAbilityService>();
     private IAIAttackResumeService AIAttackResume => _facades.Get<IAIAttackResumeService>();
 
-    private sealed class Cost : IAbilityActivationRequirement
+    // The cost is a scripted requirement read through the fake of the checker's interface, which the container is given below.
+    private ScriptedAbilityRequirement Cost() => new()
     {
-        private readonly List<string> _log;
-
-        public Cost(List<string> log)
-        {
-            _log = log;
-        }
-
-        public string CheckRequirements(uint player, AbilityDetail ability = null!)
-        {
-            _log.Add("Requirement.Check");
-            return string.Empty;
-        }
-
-        public void AfterActivationAction(uint player, AbilityDetail ability = null!) => _log.Add("Requirement.Pay");
-    }
+        Checked = (_, _) => _log.Add("Requirement.Check"),
+        Paid = (_, _) => _log.Add("Requirement.Pay")
+    };
 
     [SetUp]
     public void SetUp()
@@ -77,6 +66,11 @@ public class AbilityActivationPathTests
         _scope = _facades.Install();
         // The boot handler that gives the activation steps the Creatures part as their attack resume listener.
         ((SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService)AIAttackResume).RegisterAttackResume();
+        // The checker of the requirements registers itself with the target checks and the steps from a boot handler; the scripted one is
+        // registered in its place.
+        var requirements = new ScriptedAbilityRequirementCheck();
+        _facades.Get<IAbilityTargetCheckService>().RegisterRequirementCheck(requirements);
+        _facades.Get<IAbilityActivationStepsService>().RegisterRequirementCheck(requirements);
         _engine = new FakeNWScript();
         _locals = new LocalVariables(_engine);
         _engine.SetReturnHandler("GetIsObjectValid", args => (uint)args[0]! is Caster or Target or Weapon);
@@ -160,7 +154,7 @@ public class AbilityActivationPathTests
         EffectiveLevelPerkType = PerkType.Invalid,
         SkillType = SkillType.Force,
         MaxRange = 30f,
-        Requirements = new List<IAbilityActivationRequirement> { new Cost(_log) },
+        Requirements = new List<IAbilityActivationRequirement> { Cost() },
         CustomValidation = (_, _, _, _) =>
         {
             _log.Add("CustomValidation");

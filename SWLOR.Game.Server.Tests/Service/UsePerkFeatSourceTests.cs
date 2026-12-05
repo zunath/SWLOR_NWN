@@ -265,7 +265,8 @@ public class UsePerkFeatSourceTests
         var locals = declared.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Select(local => local.Identifier.ValueText).Distinct();
 
         UsePerkFeatSource.Keys().Should().Contain(names, "every member of UsePerkFeat has a key");
-        UsePerkFeatSource.Keys().Should().Contain(locals, "every local function of the cast has a key");
+        if (locals.Any())
+            UsePerkFeatSource.Keys().Should().Contain(locals, "every local function of the cast has a key");
         foreach (var member in UsePerkFeatSource.Keys())
             UsePerkFeatSource.Member(member).Should().NotBeNullOrEmpty($"{member} is found in a home");
     }
@@ -282,10 +283,13 @@ public class UsePerkFeatSourceTests
     {
         UsePerkFeatSource.Read().Should().Contain("ApplyAbilityActivatedEffects(activator, target, feat, ability, summary);")
             .And.NotContain("GameServices.CombatAbilityActivation.");
-        UsePerkFeatSource.Member("CancelActivation").Should().Contain("void CancelActivation(bool resumeAttack)");
-        UsePerkFeatSource.Member("CompleteActivation").Should().Contain("void CancelActivation(bool resumeAttack)")
+        // The cast is in its parts since P5-16u5: CancelActivation is a method of the impact part, and CompleteActivation reads as the
+        // completion part followed by the impact part (which holds the local ResolveImpact).
+        UsePerkFeatSource.Member("CancelActivation").Should().Contain("void CancelActivation(uint activator, string activationId");
+        UsePerkFeatSource.Member("CompleteActivation").Should().Contain("void CompleteActivation(")
+            .And.Contain("void ResolveActivationImpact(")
             .And.Contain("void ResolveImpact()");
-        UsePerkFeatSource.HomeOf("ActivateAbility").Should().Be(Content);
+        UsePerkFeatSource.HomeOf("ActivateAbility").Should().Be("Domain/Abilities/AbilityCastStartService.cs");
     }
 
     private UsePerkFeatReader Reader() => new(_root, Homes, Receivers);

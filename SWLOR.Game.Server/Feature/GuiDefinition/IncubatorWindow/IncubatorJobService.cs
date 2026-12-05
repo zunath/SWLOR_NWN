@@ -183,7 +183,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             if (job == null)
                 return;
 
-            var outcomes = IncubationProjection.GetOutcomes(BeastMastery.GetBeastDetail(job.BeastDNAType), job, !job.IsMutationSuppressed);
+            var outcomes = IncubationProjection.GetOutcomes(BeastIncubation, BeastMastery.GetBeastDetail(job.BeastDNAType), job, !job.IsMutationSuppressed);
             var mutationOdds = outcomes
                 .Where(x => x.Type != job.BeastDNAType)
                 .Sum(x => x.Percent);

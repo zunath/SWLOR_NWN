@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Entity;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
@@ -15,33 +14,6 @@ namespace SWLOR.Game.Server.Domain.Companions
             LyaseEnzymeColors = new Dictionary<EnzymeColorType, int>();
             IsomeraseEnzymeColors = new Dictionary<EnzymeColorType, int>();
             HydrolaseEnzymeColors = new Dictionary<EnzymeColorType, int>();
-        }
-
-        public string CheckRequirements(IncubationJob job)
-        {
-            foreach (var (color, count) in LyaseEnzymeColors)
-            {
-                if (job.LyaseColors[color] < count)
-                    return $"Required {color} lyase enzymes: {count}. This job only has: {job.LyaseColors[color]}.";
-            }
-            foreach (var (color, count) in IsomeraseEnzymeColors)
-            {
-                if (job.IsomeraseColors[color] < count)
-                    return $"Required {color} isomerase enzymes: {count}. This job only has: {job.IsomeraseColors[color]}.";
-            }
-            foreach (var (color, count) in HydrolaseEnzymeColors)
-            {
-                if (job.HydrolaseColors[color] < count)
-                    return $"Required {color} hydrolase enzymes: {count}. This job only has: {job.HydrolaseColors[color]}.";
-            }
-
-            return string.Empty;
-        }
-
-        public string GetRequirementDescription()
-        {
-            var parts = GetEnzymeDescriptions();
-            return parts.Count == 0 ? string.Empty : string.Join(", ", parts);
         }
 
         public IReadOnlyList<string> GetEnzymeDescriptions()

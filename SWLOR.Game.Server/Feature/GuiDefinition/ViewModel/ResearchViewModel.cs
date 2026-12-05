@@ -339,7 +339,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 if (req.GetType() != typeof(RecipeUnlockRequirement))
                     continue;
 
-                var error = req.CheckRequirements(Player);
+                var error = Craft.CheckRecipeRequirement(req, Player);
                 if (!string.IsNullOrWhiteSpace(error))
                 {
                     return error;

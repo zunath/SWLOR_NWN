@@ -145,6 +145,7 @@ public partial class SavedDataItemSweepTests
         {
             Data = Encode(Food("gs_potpie", "gs_potpie", ItemActivation(), FoodBonus(FoodItemPropertySubType.HP, 20))),
             Category = MarketCategoryType.Miscellaneous,
+            Tag = "gs_potpie",
         };
         var pie = new MarketItem
         {
@@ -159,7 +160,7 @@ public partial class SavedDataItemSweepTests
         };
 
         _32_NextReleaseServerMigration.MigrateMarketListing(dish).Should().BeTrue();
-        dish.Category.Should().Be(MarketCategoryType.Food);
+        (dish.Category, dish.Tag).Should().Be((MarketCategoryType.Food, _32_NextReleaseServerMigration.FoodTag));
         Value(Read(dish.Data), "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
         _32_NextReleaseServerMigration.MigrateMarketListing(pie).Should().BeTrue();
         pie.Category.Should().Be(MarketCategoryType.Food);

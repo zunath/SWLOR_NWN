@@ -336,8 +336,10 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
             return false;
         listing.Data = migrated;
         var resref = ReadResRef(new StoredObjectData(Convert.FromBase64String(migrated)).Root);
-        if (resref != null && FoodRepairSet.ContainsKey(resref))
-            listing.Category = MarketCategoryType.Food;
+        if (resref == null || !FoodRepairSet.ContainsKey(resref))
+            return true;
+        listing.Category = MarketCategoryType.Food;
+        listing.Tag = FoodTag;
         return true;
     }
 

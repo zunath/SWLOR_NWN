@@ -1506,7 +1506,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 }
 
                 var selfStatus = SelfStatusEffectFactory();
-                StatusEffect.RemoveOtherStanceStatuses(activator, selfStatus.GetType());
+                ToggleDeactivationNotice.ReplaceStances(activator, selfStatus.GetType());
                 if (StatusEffect.ApplyStatusEffect(activator, activator, selfStatus, duration > 0f ? duration : 0f))
                     Ability.PlaySuccessfulImpactVisualEffect(activator, activator);
             }
@@ -1613,7 +1613,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                         }
                         else if (statusEffect != null)
                         {
-                            StatusEffect.RemoveOtherStanceStatuses(activator, statusEffect);
+                            ToggleDeactivationNotice.ReplaceStances(activator, statusEffect);
                             if (StatusEffect.ApplyStatusEffect(activator, activator, statusEffect, duration > 0f ? duration : 0f))
                                 Ability.PlaySuccessfulImpactVisualEffect(activator, activator);
                             profile.ApplySelfStatusToGuardedTarget(activator, statusEffect, duration);
@@ -2076,7 +2076,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 .RemoveStatusEffectOnPerkRefund(type)
                 .HasImpactAction((activator, target, level, targetLocation) =>
                 {
-                    StatusEffect.RemoveOtherStanceStatuses(activator, type);
+                    ToggleDeactivationNotice.ReplaceStances(activator, type);
                     if (StatusEffect.ApplyStatusEffect(activator, activator, statusEffectFactory(), 0f))
                         Ability.PlaySuccessfulImpactVisualEffect(activator, activator);
                 })
@@ -2159,7 +2159,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 return true;
 
             StatusEffect.RemoveStatusEffect(activator, type, false);
-            SendMessageToPC(activator, $"{StatusEffect.GetStatusEffectName(type)} deactivated.");
+            ToggleDeactivationNotice.SendStance(activator, type);
             if (CombatRecorder.IsRecording)
                 CombatRecorder.NoteToggleDeactivated(activator);
             return false;

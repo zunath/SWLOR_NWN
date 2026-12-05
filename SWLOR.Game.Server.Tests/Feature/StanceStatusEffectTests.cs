@@ -87,6 +87,28 @@ public class StanceStatusEffectTests
     }
 
     [Test]
+    public void SwitchingStances_ReturnsTheStanceThatEnded()
+    {
+        AddActiveEffect(Player, new BlazingSpikesStatusEffect());
+        AddActiveEffect(Player, new TestStanceAStatusEffect());
+
+        var removed = StatusEffect.RemoveOtherStanceStatuses(Player, typeof(TestStanceBStatusEffect), removeNativeEffect: false);
+
+        removed.Should().Equal(typeof(TestStanceAStatusEffect));
+    }
+
+    [Test]
+    public void ActivatingAStanceWithNoOtherStanceActive_ReturnsNothing()
+    {
+        AddActiveEffect(Player, new BlazingSpikesStatusEffect());
+
+        StatusEffect.RemoveOtherStanceStatuses(Player, typeof(TestStanceBStatusEffect), removeNativeEffect: false)
+            .Should().BeEmpty();
+        StatusEffect.RemoveOtherStanceStatuses(Player, typeof(BlazingSpikesStatusEffect), removeNativeEffect: false)
+            .Should().BeEmpty("a non-stance effect never replaces a stance");
+    }
+
+    [Test]
     public void SwitchingStances_PreservesBlazingSpikes()
     {
         AddActiveEffect(Player, new BlazingSpikesStatusEffect());

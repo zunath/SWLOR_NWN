@@ -205,27 +205,36 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
 
     private static FoodProperty Bonus(FoodItemPropertySubType subtype, int value) => new(ItemPropertyType.FoodBonus, (int)subtype, value);
 
-    private static readonly FoodRepair RetagOnly = new(Array.Empty<FoodProperty>(), Array.Empty<FoodProperty>());
-
     // The six rare elite dishes all granted +1 STM Regen before they were given their own niches.
     private static FoodRepair FromStaminaRegen(params FoodProperty[] current) =>
         new(new[] { Bonus(FoodItemPropertySubType.STMRegen, 1) }, current);
 
+    private static FoodRepair From(FoodProperty[] previous, params FoodProperty[] current) => new(previous, current);
+
     private static readonly Dictionary<string, FoodRepair> FoodRepairSet = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["ss_skewer"] = RetagOnly,
-        ["mb_braise"] = RetagOnly,
-        ["gs_potpie"] = RetagOnly,
-        ["rk_roast"] = RetagOnly,
-        ["se_consomme"] = RetagOnly,
-        ["rc_broth"] = RetagOnly,
-        ["mv_tea"] = RetagOnly,
+        ["ss_skewer"] = From(new[] { Bonus(FoodItemPropertySubType.RestRegen, 2) },
+            Bonus(FoodItemPropertySubType.RestRegen, 3), Bonus(FoodItemPropertySubType.HPRegen, 1)),
+        ["mb_braise"] = From(new[] { Bonus(FoodItemPropertySubType.CombatReadiness, 3), Bonus(FoodItemPropertySubType.XPBonus, 8) },
+            Bonus(FoodItemPropertySubType.CombatReadiness, 6), Bonus(FoodItemPropertySubType.XPBonus, 14), Bonus(FoodItemPropertySubType.STMRegen, 1)),
+        ["gs_potpie"] = From(new[] { Bonus(FoodItemPropertySubType.HP, 20) },
+            Bonus(FoodItemPropertySubType.HP, 30), Bonus(FoodItemPropertySubType.HPRegen, 2)),
+        ["rk_roast"] = From(new[] { Bonus(FoodItemPropertySubType.RestRegen, 3) },
+            Bonus(FoodItemPropertySubType.RestRegen, 6), Bonus(FoodItemPropertySubType.HPRegen, 2)),
+        ["se_consomme"] = From(new[] { Bonus(FoodItemPropertySubType.FPRegen, 1) },
+            Bonus(FoodItemPropertySubType.FPRegen, 3), Bonus(FoodItemPropertySubType.FP, 5)),
+        ["rc_broth"] = From(new[] { Bonus(FoodItemPropertySubType.STMRegen, 4) },
+            Bonus(FoodItemPropertySubType.STMRegen, 3), Bonus(FoodItemPropertySubType.STM, 10)),
+        ["mv_tea"] = From(new[] { Bonus(FoodItemPropertySubType.STMRegen, 4) },
+            Bonus(FoodItemPropertySubType.STMRegen, 3), Bonus(FoodItemPropertySubType.FPRegen, 2)),
         ["ae_broth"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.STMRegen, 1), Bonus(FoodItemPropertySubType.FPRegen, 1)),
-        ["bl_chowder"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.HPRegen, 3)),
-        ["fr_stew"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.CombatReadiness, 6)),
-        ["sf_curry"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.STM, 15)),
-        ["mi_noodles"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.FPRegen, 3)),
-        ["dw_broth"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.HP, 30)),
+        ["bl_chowder"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.HPRegen, 3), Bonus(FoodItemPropertySubType.FPRegen, 1),
+            Bonus(FoodItemPropertySubType.STMRegen, 1)),
+        ["fr_stew"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.CombatReadiness, 9), Bonus(FoodItemPropertySubType.FPRegen, 1),
+            Bonus(FoodItemPropertySubType.STMRegen, 1)),
+        ["sf_curry"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.STM, 15), Bonus(FoodItemPropertySubType.STMRegen, 2)),
+        ["mi_noodles"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.FPRegen, 4), Bonus(FoodItemPropertySubType.FP, 10)),
+        ["dw_broth"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.HP, 40), Bonus(FoodItemPropertySubType.HPRegen, 2)),
         ["dathomir_pie"] = new(
             new FoodProperty[] { new(ItemPropertyType.FoodEnhancement, 64, 10), new(ItemPropertyType.FoodEnhancement, 29, 5) },
             new[] { Bonus(FoodItemPropertySubType.HPRegen, 4), Bonus(FoodItemPropertySubType.ResistancePoison, 15) }),
@@ -236,7 +245,7 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
 
     /// <summary>
     /// Cooking dishes whose saved copies could not be eaten. Thirteen were tagged with their resref instead of FOOD, so
-    /// the item system never handled eating them; six of those also changed their Food Bonus when they were tagged.
+    /// the item system never handled eating them, and each one's Food Bonus was rebalanced when it was tagged.
     /// Dathomir Pie and Dantooine Flapjacks were tagged FOOD but carried properties eating ignores (Food Enhancement and
     /// Force Attack).
     /// </summary>

@@ -64,21 +64,24 @@ public partial class SavedDataItemSweepTests
 
         _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
         var root = Read(migrated);
-        Properties(root).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.HPRegen, 3));
+        Properties(root).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.HPRegen, 3),
+            Saved(FoodItemPropertySubType.FPRegen, 1), Saved(FoodItemPropertySubType.STMRegen, 1));
         var added = Children(root, "PropertiesList").Last();
         (Int(added, "CostTable"), Int(added, "Param1"), Int(added, "Param1Value"), Int(added, "ChanceAppear"))
             .Should().Be((45, 255, 255, 100));
     }
 
     [Test]
-    public void FoodRepair_OnlyRetagsDishesWhoseBonusNeverChanged()
+    public void FoodRepair_LowersAnOverTunedBonusAndAddsTheNewOne()
     {
+        // Bitter Fen Tea granted +4 STM Regen; the blueprint now grants +3 STM Regen and +2 FP Regen.
         var original = Encode(Food("mv_tea", "mv_tea", ItemActivation(), FoodBonus(FoodItemPropertySubType.STMRegen, 4)));
 
         _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
         var root = Read(migrated);
         Value(root, "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
-        Properties(root).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.STMRegen, 4));
+        Properties(root).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.STMRegen, 3),
+            Saved(FoodItemPropertySubType.FPRegen, 2));
     }
 
     [TestCase("ae_broth")]
@@ -129,7 +132,8 @@ public partial class SavedDataItemSweepTests
         _32_NextReleaseServerMigration.MigrateCraftItems(player).Should().BeTrue();
         var dish = Children(Read(player.HeldCraftItems[0]), "ItemList").Single();
         Value(dish, "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
-        Properties(dish).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.STM, 15));
+        Properties(dish).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.STM, 15),
+            Saved(FoodItemPropertySubType.STMRegen, 2));
         _32_NextReleaseServerMigration.MigrateCraftItems(player).Should().BeFalse();
     }
 
@@ -160,10 +164,12 @@ public partial class SavedDataItemSweepTests
             current = migrated;
             var items = Children(Read(current), "ItemList").ToList();
             Value(items[0], "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
-            Properties(items[0]).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.HP, 30));
+            Properties(items[0]).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.HP, 40),
+                Saved(FoodItemPropertySubType.HPRegen, 2));
             var bagged = Children(items[1], "ItemList").Single();
             Value(bagged, "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
-            Properties(bagged).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.HP, 20));
+            Properties(bagged).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.HP, 30),
+                Saved(FoodItemPropertySubType.HPRegen, 2));
             JsonConvert.SerializeObject(record).Should().Be(beforeRecord);
         }
     }
@@ -186,10 +192,7 @@ public partial class SavedDataItemSweepTests
                     property.GetProperty("Subtype").GetProperty("value").GetInt32(),
                     property.GetProperty("CostValue").GetProperty("value").GetInt32()))
                 .ToList();
-            if (repair.Previous.Length == 0)
-                repair.Current.Should().BeEmpty(resref);
-            else
-                bonuses.Should().BeEquivalentTo(repair.Current, resref);
+            bonuses.Should().BeEquivalentTo(repair.Current, resref);
         }
     }
 }

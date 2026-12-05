@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Extension;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Service;
 using NWNX.NET;
@@ -264,7 +265,7 @@ namespace SWLOR.Game.Server.Native
                             pCreature.m_vPosition.z - vTargetPosition.z
                         );
                     var bOutsideAttackRange = (pTargetArea != pArea ||
-                                               MagnitudeSquared(vDelta) > Sqr(fMaxAttackRange + CNW_PATHFIND_TOLERANCE));
+                                               vDelta.LengthSquared() > Sqr(fMaxAttackRange + CNW_PATHFIND_TOLERANCE));
 
                     if (bOutsideAttackRange || bClearLineOfAttack == 0)
                     {
@@ -318,7 +319,7 @@ namespace SWLOR.Game.Server.Native
                                 vLastAttackPosition.x,
                                 vLastAttackPosition.y,
                                 vLastAttackPosition.z) &&
-                            IsSamePosition(vLastAttackPosition, pCreature.m_vPosition))
+                            vLastAttackPosition.HasSameCoordinates(pCreature.m_vPosition))
                         {
                             if (pCreature.m_bPlayerCharacter == 1)
                             {
@@ -1056,18 +1057,6 @@ namespace SWLOR.Game.Server.Native
             Combat.ClearAttackSwingDebt(pCreature.m_idSelf);
             pCreature.ChangeAttackTarget(pNode, OBJECT_INVALID);
             return true;
-        }
-
-        private static float MagnitudeSquared(Vector v)
-        {
-            return v.x * v.x + v.y * v.y + v.z * v.z;
-        }
-
-        // NWN.Native's Vector == and Equals compare native pointers, so two position fields never
-        // compare equal. This compares coordinates exactly, as the engine's Vector operators do.
-        private static bool IsSamePosition(Vector a, Vector b)
-        {
-            return a.x == b.x && a.y == b.y && a.z == b.z;
         }
 
         private static bool IsOrigin(float x, float y, float z)

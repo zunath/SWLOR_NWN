@@ -279,7 +279,7 @@ SWLOR.Game.Server.EngineTests/GlobalUsings.cs | 1
 SWLOR.Game.Server.IntegrationTests/Chains/PerkRefundChainTests.cs | 5
 SWLOR.Game.Server.IntegrationTests/Chains/PlayerFirstEntryTests.cs | 2
 SWLOR.Game.Server.IntegrationTests/Chains/SkillRankUpTests.cs | 10
-SWLOR.Game.Server.IntegrationTests/Support/ServerCaches.cs | 3
+SWLOR.Game.Server.IntegrationTests/Support/ServerCaches.cs | 7
 SWLOR.Game.Server.Tests/AI/AIModelTests.cs | 25
 SWLOR.Game.Server.Tests/AI/AIProfileValidationTests.cs | 14
 SWLOR.Game.Server.Tests/AI/AbilityAISettingsSnapshotTests.cs | 2

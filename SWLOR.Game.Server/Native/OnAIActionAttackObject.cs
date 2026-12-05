@@ -55,6 +55,10 @@ namespace SWLOR.Game.Server.Native
 
         private static readonly Dictionary<uint, DateTime> _creatureAttackDelays = new();
         private static readonly Dictionary<uint, float> _rangedRepositionDirections = new();
+        // The engine marks "no recorded attack position" with the zero vector, which is also a valid
+        // position. Attackers that record exactly (0, 0, 0) are kept here with the target they were
+        // closing on, so the can't-reach check still sees their recorded position.
+        private static readonly Dictionary<uint, uint> _originAttackPositionTargets = new();
 
         internal delegate int AIActionAttackObjectHook(void* pCreature, void* pNode);
 
@@ -98,6 +102,7 @@ namespace SWLOR.Game.Server.Native
                 {
                     _creatureAttackDelays.Remove(pCreature.m_idSelf);
                     _rangedRepositionDirections.Remove(pCreature.m_idSelf);
+                    _originAttackPositionTargets.Remove(pCreature.m_idSelf);
                     Combat.ClearAttackSwingDebt(pCreature.m_idSelf);
                 }
 
@@ -306,8 +311,14 @@ namespace SWLOR.Game.Server.Native
                             }
                         }
 
-                        if (!IsZero(pCreature.m_vLastAttackPosition) &&
-                            IsSamePosition(pCreature.m_vLastAttackPosition, pCreature.m_vPosition))
+                        var vLastAttackPosition = pCreature.m_vLastAttackPosition;
+                        if (HasRecordedAttackPosition(
+                                pCreature.m_idSelf,
+                                oidAttackTarget,
+                                vLastAttackPosition.x,
+                                vLastAttackPosition.y,
+                                vLastAttackPosition.z) &&
+                            IsSamePosition(vLastAttackPosition, pCreature.m_vPosition))
                         {
                             if (pCreature.m_bPlayerCharacter == 1)
                             {
@@ -346,7 +357,14 @@ namespace SWLOR.Game.Server.Native
                         }
                         else
                         {
-                            pCreature.m_vLastAttackPosition = pCreature.m_vPosition;
+                            var vPosition = pCreature.m_vPosition;
+                            pCreature.m_vLastAttackPosition = vPosition;
+                            TrackOriginAttackPosition(
+                                pCreature.m_idSelf,
+                                oidAttackTarget,
+                                vPosition.x,
+                                vPosition.y,
+                                vPosition.z);
                         }
 
                         var fMoveToTargetRange = fDesiredAttackRange;
@@ -487,6 +505,7 @@ namespace SWLOR.Game.Server.Native
                 }
 
                 pCreature.m_vLastAttackPosition = new Vector();
+                _originAttackPositionTargets.Remove(pCreature.m_idSelf);
 
                 // Check if target is dead - if so, skip delay and handle immediately
                 var pTargetObject = (CGameObject)NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(oidAttackTarget);
@@ -1045,15 +1064,32 @@ namespace SWLOR.Game.Server.Native
         }
 
         // NWN.Native's Vector == and Equals compare native pointers, so two position fields never
-        // compare equal. These compare coordinates exactly, as the engine's Vector operators do.
-        private static bool IsZero(Vector v)
-        {
-            return v.x == 0f && v.y == 0f && v.z == 0f;
-        }
-
+        // compare equal. This compares coordinates exactly, as the engine's Vector operators do.
         private static bool IsSamePosition(Vector a, Vector b)
         {
             return a.x == b.x && a.y == b.y && a.z == b.z;
+        }
+
+        private static bool IsOrigin(float x, float y, float z)
+        {
+            return x == 0f && y == 0f && z == 0f;
+        }
+
+        private static bool HasRecordedAttackPosition(uint attackerId, uint target, float lastX, float lastY, float lastZ)
+        {
+            if (!IsOrigin(lastX, lastY, lastZ))
+                return true;
+
+            return _originAttackPositionTargets.TryGetValue(attackerId, out var recordedTarget) &&
+                   recordedTarget == target;
+        }
+
+        private static void TrackOriginAttackPosition(uint attackerId, uint target, float x, float y, float z)
+        {
+            if (IsOrigin(x, y, z))
+                _originAttackPositionTargets[attackerId] = target;
+            else
+                _originAttackPositionTargets.Remove(attackerId);
         }
 
         private static float Sqr(float x)

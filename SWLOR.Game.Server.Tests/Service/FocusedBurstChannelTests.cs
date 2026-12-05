@@ -72,7 +72,7 @@ public class FocusedBurstChannelTests
             ability.ChannelInterruptAction.Should().NotBeNull();
             ability.AuthoredAnimation.Should().Be(AuthoredAnimation.FocusedBurst);
             ability.UsesAuthoredImpactAnimation.Should().BeFalse();
-            ability.RecastGroup.Should().Be(RecastGroup.DoubleShot);
+            ability.RecastGroup.Should().Be(RecastGroup.FocusedBurst);
             ability.RecastDelay(0).Should().Be(24f);
         }
         var volley = new PairedVolleyAbilityDefinition().BuildAbilities();

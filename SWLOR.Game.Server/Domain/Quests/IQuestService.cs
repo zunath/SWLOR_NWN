@@ -60,6 +60,12 @@ namespace SWLOR.Game.Server.Domain.Quests
         void RegisterRuntimeQuest(QuestDetail quest);
 
         /// <summary>
+        /// Gives the registry the rule checker it asks while a player progresses a quest (<see cref="IQuestRules"/>). The checker reads this
+        /// registry, so it registers itself from a boot handler instead of being taken through the constructor.
+        /// </summary>
+        void RegisterQuestRules(IQuestRules rules);
+
+        /// <summary>
         /// Removes a runtime-registered quest so it can no longer be accepted, advanced, or completed.
         /// Players who have already accepted the quest are unaffected until <see cref="LoadPlayerQuests"/> hardens their journal.
         /// </summary>

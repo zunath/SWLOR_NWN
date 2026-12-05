@@ -475,6 +475,9 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IQuestAdvancer>(provider => provider.GetRequiredService<IQuestService>());
             services.AddSingleton<IQuestContractBoardService, QuestContractBoardService>();
             services.AddSingleton<IQuestEncounterService, QuestEncounterService>();
+            services.AddSingleton<IQuestObjectiveService, QuestObjectiveService>();
+            services.AddSingleton<IQuestPrerequisiteService, QuestPrerequisiteService>();
+            services.AddSingleton<IQuestRewardService, QuestRewardService>();
 
             // Space
             services.AddSingleton<IPlayerShipAccessService, PlayerShipAccessService>();

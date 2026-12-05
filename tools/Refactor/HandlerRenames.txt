@@ -283,7 +283,7 @@ SWLOR.Game.Server.Service.Property.StartApartmentConversation SWLOR.Game.Server.
 SWLOR.Game.Server.Service.PvpCombat.EndOnDeath SWLOR.Game.Server.Domain.Combat.PvpCombatService.EndOnDeath
 SWLOR.Game.Server.Service.PvpCombat.ForgetExitingPlayer SWLOR.Game.Server.Domain.Combat.PvpCombatService.ForgetExitingPlayer
 SWLOR.Game.Server.Service.PvpCombat.ReduceHealing SWLOR.Game.Server.Domain.Combat.PvpCombatService.ReduceHealing
-SWLOR.Game.Server.Service.Quest.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck
+SWLOR.Game.Server.Service.Quest.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck SWLOR.Game.Server.Domain.Quests.QuestObjectiveService.RegisterQuestRules
 SWLOR.Game.Server.Service.Quest.CloseItemCollector SWLOR.Game.Server.Domain.Quests.QuestService.CloseItemCollector
 SWLOR.Game.Server.Service.Quest.DisturbItemCollector SWLOR.Game.Server.Domain.Quests.QuestService.DisturbItemCollector
 SWLOR.Game.Server.Service.Quest.EnterQuestTrigger SWLOR.Game.Server.Domain.Quests.QuestService.EnterQuestTrigger
@@ -344,7 +344,7 @@ SWLOR.Game.Server.Service.Craft.UseResearchTerminal SWLOR.Game.Server.Domain.Cra
 SWLOR.Game.Server.Service.Craft.OnRemoveProperty SWLOR.Game.Server.Domain.Crafting.CraftDeviceService.OnRemoveProperty
 SWLOR.Game.Server.Service.Currency.CacheCurrencies SWLOR.Game.Server.Domain.Economy.CurrencyService.CacheCurrencies
 SWLOR.Game.Server.Service.CasinoSlot.OnUsed SWLOR.Game.Server.Domain.Economy.CasinoSlotService.OnUsed
-SWLOR.Game.Server.Service.Guild.LoadData SWLOR.Game.Server.Domain.Economy.GuildService.LoadData
+SWLOR.Game.Server.Service.Guild.LoadData SWLOR.Game.Server.Domain.Economy.GuildService.LoadData SWLOR.Game.Server.Domain.Economy.GuildService.RegisterQuestRewardGiver
 SWLOR.Game.Server.Service.Guild.RefreshGuildTasks SWLOR.Game.Server.Domain.Economy.GuildService.RefreshGuildTasks
 SWLOR.Game.Server.Service.PlayerMarket.CacheData SWLOR.Game.Server.Domain.Economy.PlayerMarketService.CacheData
 SWLOR.Game.Server.Service.PlayerMarket.RemoveOldListings SWLOR.Game.Server.Domain.Economy.PlayerMarketService.RemoveOldListings

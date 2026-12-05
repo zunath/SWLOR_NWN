@@ -122,7 +122,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             // Check whether the player meets all necessary prerequisites.
             foreach (var prereq in Prerequisites)
             {
-                if (!prereq.MeetsPrerequisite(player))
+                if (!QuestPrerequisite.MeetsPrerequisite(prereq, player))
                 {
                     if (sendFeedback)
                         SendMessageToPC(player, "You do not meet the prerequisites necessary to accept this quest.");
@@ -160,7 +160,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             // Are all objectives complete?
             foreach (var objective in state.GetObjectives())
             {
-                if (!objective.IsComplete(player, QuestId))
+                if (!QuestObjective.IsComplete(objective, player, QuestId))
                 {
                     return false;
                 }
@@ -215,7 +215,7 @@ namespace SWLOR.Game.Server.Domain.Quests
         {
             foreach (var reward in Rewards)
             {
-                reward.GiveReward(player);
+                QuestReward.GiveReward(reward, player);
             }
         }
 
@@ -293,7 +293,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             var state = GetState(1);
             foreach (var objective in state.GetObjectives())
             {
-                objective.Initialize(player, QuestId);
+                QuestObjective.Initialize(objective, player, QuestId);
             }
 
             // Add the journal entry to the player.
@@ -362,7 +362,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             // Check quest objectives. If not complete, exit early.
             foreach (var objective in currentState.GetObjectives())
             {
-                if (!objective.IsComplete(player, QuestId))
+                if (!QuestObjective.IsComplete(objective, player, QuestId))
                     return false;
             }
 
@@ -407,7 +407,7 @@ namespace SWLOR.Game.Server.Domain.Quests
                 // Create any extended data entries for the next state of the quest.
                 foreach (var objective in nextState.GetObjectives())
                 {
-                    objective.Initialize(player, QuestId);
+                    QuestObjective.Initialize(objective, player, QuestId);
                 }
 
                 foreach (var keyItem in currentState.KeyItemsGrantedOnAdvance)
@@ -525,14 +525,14 @@ namespace SWLOR.Game.Server.Domain.Quests
             // Rewards that record what they owe do it in the completion's own save, so a stop before they are given cannot lose them.
             foreach (var reward in given.OfType<IQuestRewardSavedWithCompletion>())
             {
-                reward.SaveWithCompletion(player, dbPlayer);
+                QuestReward.SaveWithCompletion(reward, player, dbPlayer);
             }
 
             DB.Set(dbPlayer);
 
             foreach (var reward in given)
             {
-                reward.GiveReward(player);
+                QuestReward.GiveReward(reward, player);
             }
 
             foreach (var action in OnCompleteActions)

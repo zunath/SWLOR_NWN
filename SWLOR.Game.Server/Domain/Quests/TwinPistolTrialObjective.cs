@@ -1,6 +1,4 @@
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Domain.Items;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Quests
 {
@@ -15,11 +13,5 @@ namespace SWLOR.Game.Server.Domain.Quests
             Proof = proof;
             Description = description;
         }
-
-        public void Initialize(uint player, string questId) { }
-        public void Advance(uint player, string questId) { }
-        public bool IsComplete(uint player, string questId) => KeyItem.HasKeyItem(player, Proof);
-        public string GetCurrentStateText(uint player, string questId) =>
-            IsComplete(player, questId) ? $"{Description} {{COMPLETE}}" : Description;
     }
 }

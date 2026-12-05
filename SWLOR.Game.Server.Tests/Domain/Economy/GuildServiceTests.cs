@@ -43,7 +43,7 @@ public class GuildServiceTests
         _facadeScope = _facades.Install();
         _engine = new PlayerEngine();
         _db = new InMemoryDBService();
-        _service = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>());
+        _service = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>(), FacadeForwarder.For<IQuestRewardService>(), FacadeForwarder.For<IGuildTaskXpService>());
         _service.LoadData();
     }
 
@@ -88,7 +88,7 @@ public class GuildServiceTests
     [Test]
     public void The_max_rank_is_zero_until_the_data_is_loaded_and_each_instance_keeps_its_own_cache()
     {
-        var fresh = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>());
+        var fresh = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>(), FacadeForwarder.For<IQuestRewardService>(), FacadeForwarder.For<IGuildTaskXpService>());
 
         fresh.MaxRank.Should().Be(0);
         var get = () => fresh.GetGuild(GuildType.HuntersGuild);
@@ -297,7 +297,7 @@ public class GuildServiceTests
         var picked = _service.DateTasksLoaded;
 
         _service.CarryGuildTasks();
-        var reloaded = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>());
+        var reloaded = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>(), FacadeForwarder.For<IQuestRewardService>(), FacadeForwarder.For<IGuildTaskXpService>());
         reloaded.LoadData();
         reloaded.RefreshGuildTasks();
         reloaded.AdoptGuildTasks();
@@ -307,7 +307,7 @@ public class GuildServiceTests
         reloaded.GetAllActiveGuildTasks(GuildType.HuntersGuild).Keys.Should().Equal("reload_guild_task");
         _db.Saved.Should().BeEmpty("adopting writes nothing");
 
-        var again = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>());
+        var again = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>(), FacadeForwarder.For<IQuestRewardService>(), FacadeForwarder.For<IGuildTaskXpService>());
         again.LoadData();
         again.AdoptGuildTasks();
         again.DateTasksLoaded.Should().BeNull("the carry was taken; without one the new roll stays");

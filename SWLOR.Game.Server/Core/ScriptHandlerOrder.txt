@@ -36,6 +36,7 @@ mod_cache_bef  # run by EventRegistration.OnModulePreload through ExecuteScript
   action      SWLOR.Game.Server.Domain.Quests.FactionService.LoadFactions
   action      SWLOR.Game.Server.Domain.World.FishingService.CacheData
   action      SWLOR.Game.Server.Domain.Economy.GuildService.LoadData
+  action      SWLOR.Game.Server.Domain.Economy.GuildService.RegisterQuestRewardGiver
   action      SWLOR.Game.Server.Domain.Items.ItemService.CacheData
   action      SWLOR.Game.Server.Domain.Items.KeyItemService.LoadData
   action      SWLOR.Game.Server.Domain.Items.LootService.RegisterLootTables
@@ -50,6 +51,7 @@ mod_cache_bef  # run by EventRegistration.OnModulePreload through ExecuteScript
   action      SWLOR.Game.Server.Domain.World.PropertyService.CacheData
   action      SWLOR.Game.Server.Domain.Quests.QuestService.CacheData
   action      SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck
+  action      SWLOR.Game.Server.Domain.Quests.QuestObjectiveService.RegisterQuestRules
   action      SWLOR.Game.Server.Domain.Combat.RecastService.CacheRecastGroups
   action      SWLOR.Game.Server.Domain.Character.SkillService.CacheData
   action      SWLOR.Game.Server.Domain.Character.SkillService.LoadMappings

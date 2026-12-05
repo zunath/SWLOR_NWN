@@ -6,6 +6,7 @@ using Newtonsoft.Json;
 using NUnit.Framework;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration;
+using SWLOR.Game.Server.Service.PlayerMarketService;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.NWScript.Enum.Item.Property;
 using SWLOR.NWN.Formats.Gff;
@@ -135,6 +136,35 @@ public partial class SavedDataItemSweepTests
         Properties(dish).Should().Equal(Saved(ItemPropertyType.CastSpell, 335, 13), Saved(FoodItemPropertySubType.STM, 15),
             Saved(FoodItemPropertySubType.STMRegen, 2));
         _32_NextReleaseServerMigration.MigrateCraftItems(player).Should().BeFalse();
+    }
+
+    [Test]
+    public void FoodRepair_MovesRepairedMarketListingsToFood()
+    {
+        var dish = new MarketItem
+        {
+            Data = Encode(Food("gs_potpie", "gs_potpie", ItemActivation(), FoodBonus(FoodItemPropertySubType.HP, 20))),
+            Category = MarketCategoryType.Miscellaneous,
+        };
+        var pie = new MarketItem
+        {
+            Data = Encode(Food("dathomir_pie", _32_NextReleaseServerMigration.FoodTag, ItemActivation(),
+                Property(ItemPropertyType.FoodEnhancement, 64, 45, 10, param1Value: 0))),
+            Category = MarketCategoryType.Enhancement,
+        };
+        var common = new MarketItem
+        {
+            Data = Encode(Food("zoni_broth", _32_NextReleaseServerMigration.FoodTag, ItemActivation(), FoodBonus(FoodItemPropertySubType.STMRegen, 2))),
+            Category = MarketCategoryType.Food,
+        };
+
+        _32_NextReleaseServerMigration.MigrateMarketListing(dish).Should().BeTrue();
+        dish.Category.Should().Be(MarketCategoryType.Food);
+        Value(Read(dish.Data), "Tag").Should().Be(_32_NextReleaseServerMigration.FoodTag);
+        _32_NextReleaseServerMigration.MigrateMarketListing(pie).Should().BeTrue();
+        pie.Category.Should().Be(MarketCategoryType.Food);
+        _32_NextReleaseServerMigration.MigrateMarketListing(common).Should().BeFalse();
+        _32_NextReleaseServerMigration.MigrateMarketListing(dish).Should().BeFalse("the listing is already repaired");
     }
 
     [Test]

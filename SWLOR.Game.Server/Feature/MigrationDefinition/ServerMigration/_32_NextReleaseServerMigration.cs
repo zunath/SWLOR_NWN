@@ -312,7 +312,7 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
         var pass = new ParallelStoredItemPass(progress);
         var changed = 0;
         changed += pass.Process<InventoryItem>(item => Migrate(item.Data, value => item.Data = value));
-        changed += pass.Process<MarketItem>(item => Migrate(item.Data, value => item.Data = value));
+        changed += pass.Process<MarketItem>(MigrateMarketListing);
         changed += pass.Process<WorldPropertyCategory>(category =>
             category.Items?.Values.Aggregate(false, (any, item) => Migrate(item.Data, value => item.Data = value) | any) == true);
         changed += pass.Process<WorldProperty>(property => Migrate(property.SerializedItem, value => property.SerializedItem = value));
@@ -324,6 +324,21 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
         changed += pass.Process<OverflowItem>(item => Migrate(item.Data, value => item.Data = value));
         changed += pass.Process<Player>(MigrateCraftItems);
         Log.Write(LogGroup.Migration, $"Migration #{Version}: Applied the release's item rules to {changed} stored records.", true);
+    }
+
+    /// <summary>
+    /// A listing stores the market category its item had when it was posted. A repaired dish is now food, so its listing
+    /// moves to Food; a mis-tagged dish or a Dathomir Pie carrying Food Enhancement properties was filed elsewhere.
+    /// </summary>
+    public static bool MigrateMarketListing(MarketItem listing)
+    {
+        if (!MigrateSavedObject(listing.Data, out var migrated))
+            return false;
+        listing.Data = migrated;
+        var resref = ReadResRef(new StoredObjectData(Convert.FromBase64String(migrated)).Root);
+        if (resref != null && FoodRepairSet.ContainsKey(resref))
+            listing.Category = MarketCategoryType.Food;
+        return true;
     }
 
     /// <summary>The materials of a craft in progress, and the items a settled craft is holding or returning.</summary>

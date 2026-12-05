@@ -3529,105 +3529,105 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 91,
+    "Line": 93,
     "Member": "ConditionHasPoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 100,
+    "Line": 102,
     "Member": "ConditionHasPoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 109,
+    "Line": 111,
     "Member": "ConditionHasPoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 139,
+    "Line": 143,
     "Member": "ActionGivePoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 148,
+    "Line": 152,
     "Member": "ActionGivePoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 157,
+    "Line": 161,
     "Member": "ActionGivePoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 181,
+    "Line": 185,
     "Member": "ActionTakePoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 190,
+    "Line": 194,
     "Member": "ActionTakePoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 199,
+    "Line": 203,
     "Member": "ActionTakePoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 223,
+    "Line": 227,
     "Member": "ActionGiveStanding",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 232,
+    "Line": 236,
     "Member": "ActionGiveStanding",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 241,
+    "Line": 245,
     "Member": "ActionGiveStanding",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 265,
+    "Line": 269,
     "Member": "ActionTakeStanding",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 274,
+    "Line": 278,
     "Member": "ActionTakeStanding",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/FactionSnippetDefinition.cs",
-    "Line": 283,
+    "Line": 287,
     "Member": "ActionTakeStanding",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
@@ -3655,49 +3655,49 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/QuestSnippetDefinition.cs",
-    "Line": 76,
+    "Line": 83,
     "Member": "ConditionHasQuest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/QuestSnippetDefinition.cs",
-    "Line": 104,
+    "Line": 111,
     "Member": "ConditionOnQuestState",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/QuestSnippetDefinition.cs",
-    "Line": 130,
+    "Line": 137,
     "Member": "ConditionOnQuestState",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/QuestSnippetDefinition.cs",
-    "Line": 154,
+    "Line": 161,
     "Member": "ConditionCanAcceptQuest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/QuestSnippetDefinition.cs",
-    "Line": 175,
+    "Line": 182,
     "Member": "ActionAcceptQuest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/QuestSnippetDefinition.cs",
-    "Line": 196,
+    "Line": 203,
     "Member": "ActionAdvanceQuest",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/QuestSnippetDefinition.cs",
-    "Line": 219,
+    "Line": 226,
     "Member": "ActionRequestItemsFromPlayer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
@@ -3718,42 +3718,42 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/SkillSnippetDefinition.cs",
-    "Line": 64,
+    "Line": 66,
     "Member": "ConditionHasAnySkill",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/SkillSnippetDefinition.cs",
-    "Line": 78,
+    "Line": 80,
     "Member": "ConditionHasAnySkill",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/SkillSnippetDefinition.cs",
-    "Line": 112,
+    "Line": 114,
     "Member": "ConditionHasAllSkills",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/SkillSnippetDefinition.cs",
-    "Line": 121,
+    "Line": 123,
     "Member": "ConditionHasAllSkills",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, Error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/SkillSnippetDefinition.cs",
-    "Line": 137,
+    "Line": 141,
     "Member": "ConditionHasAllSkills",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, error)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/SnippetDefinition/SkillSnippetDefinition.cs",
-    "Line": 151,
+    "Line": 155,
     "Member": "ConditionHasAllSkills",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, error)"
@@ -3893,14 +3893,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 1158,
+    "Line": 1162,
     "Member": "DequeueWeaponAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                    target,\n                    receiver => $\"{PlayerName.GetDisplayName(receiver, target)} no longer has weapon ability {abilityDetail.Name} readied.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 1162,
+    "Line": 1166,
     "Member": "DequeueWeaponAbility",
     "Delivery": "Testing only",
     "Call": "PlayerFeedback.SendDiagnosticToPlayer(target, $\"Your weapon ability {abilityDetail.Name} is no longer queued.\")"
@@ -3991,14 +3991,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Service/Achievement.cs",
-    "Line": 79,
+    "Line": 81,
     "Member": "DisplayAchievementNotificationWindow",
     "Delivery": "Retained",
     "Call": "PostString(player, \"Achievement Unlocked\", centerWindowX + 2, WindowY+1, ScreenAnchor.TopRight, 10.0f, Gui.ColorWhite, Gui.ColorYellow, _idReservation.StartId,Gui.TextName)"
   },
   {
     "File": "SWLOR.Game.Server/Service/Achievement.cs",
-    "Line": 80,
+    "Line": 82,
     "Member": "DisplayAchievementNotificationWindow",
     "Delivery": "Retained",
     "Call": "PostString(player, \" \" + name, centerWindowX + 4, WindowY+3, ScreenAnchor.TopRight, 10.0f, Gui.ColorWhite, Gui.ColorYellow, _idReservation.StartId + 1, Gui.TextName)"
@@ -4460,8 +4460,8 @@
   },
   {
     "File": "SWLOR.Game.Server/Service/Conversation.cs",
-    "Line": 342,
-    "Member": "ReportStartFailure",
+    "Line": 353,
+    "Member": "NotifyStartFailure",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This conversation could not be opened. The error has been logged.\"))"
   },
@@ -5132,28 +5132,28 @@
   },
   {
     "File": "SWLOR.Game.Server/Service/KeyItem.cs",
-    "Line": 165,
+    "Line": 166,
     "Member": "GiveKeyItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You acquire the '{keyItemDetail.Name}' key item.\")"
   },
   {
     "File": "SWLOR.Game.Server/Service/KeyItem.cs",
-    "Line": 190,
+    "Line": 191,
     "Member": "RemoveKeyItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You lost the '{keyItemDetail.Name}' key item.\")"
   },
   {
     "File": "SWLOR.Game.Server/Service/KeyItem.cs",
-    "Line": 256,
+    "Line": 269,
     "Member": "ObtainKeyItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You already have this key item.\")"
   },
   {
     "File": "SWLOR.Game.Server/Service/LightsaberWorkbench.cs",
-    "Line": 319,
+    "Line": 334,
     "Member": "UseLightsaberWorkbench",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(error, player, false)"
@@ -5164,6 +5164,13 @@
     "Member": "DisturbCorpseContainer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(looter, \"You cannot place items inside of corpses.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Service/MeleeTechnique.cs",
+    "Line": 358,
+    "Member": "CompleteActivation",
+    "Delivery": "Retained",
+    "Call": "FloatingTextStringOnCreature(ColorToken.Combat(marker.Name), creature, false)"
   },
   {
     "File": "SWLOR.Game.Server/Service/Messaging.cs",

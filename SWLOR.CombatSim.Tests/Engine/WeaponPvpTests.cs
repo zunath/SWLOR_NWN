@@ -206,7 +206,7 @@ public class WeaponPvpTests
         target.Hp = 100;
         owner.Weapon.DirectHpDamage(target,1);
         simulation.ApplyDamage(target,owner,10000,directHostile:true);
-        owner.Weapon.Sequence.Stage.Should().Be(MeleeTechniqueStage.None);
+        owner.Weapon.SequenceFor(MeleeTechniqueLine.MartialArtist).Stage.Should().Be(MeleeTechniqueStage.None);
         owner.Weapon.Resources.GetDiscount(WeaponCombatState.At(1)).Should().Be(0);
     }
 

@@ -13,7 +13,6 @@ namespace SWLOR.CombatSim.Engine;
 /// <summary>Stationary weapon experiment using production sequence/resource/reaction state and source stat groups.</summary>
 public sealed partial class WeaponCombatState
 {
-    public TechniqueSequence Sequence { get; } = new();
     public TechniqueResourceState Resources { get; } = new();
     public TechniqueReactiveState Reactions { get; } = new();
     public Dictionary<string, double> Diagnostics { get; } = new();
@@ -21,10 +20,7 @@ public sealed partial class WeaponCombatState
     public List<Dictionary<StatType, int>> Sources { get; }
     public Dictionary<uint, (double Until, int Penalty)> Rattled { get; } = new();
     public Dictionary<uint, (double Until, int Penalty)> LowKick { get; } = new();
-    public MeleeTechniqueLine Line { get; private set; }
     public MeleeTechniqueLine WindowLine { get; private set; }
-    public Combatant SetupEnemy { get; private set; }
-    public int OrdinaryAccuracy { get; private set; }
     public double HighGuardUntil { get; private set; }
     public double ControlDefenseUntil { get; private set; }
     public double ReversalUntil { get; private set; }
@@ -32,6 +28,23 @@ public sealed partial class WeaponCombatState
     private const double HeldSetupResolveSeconds = 0.001;
     private HeldSetup _heldSetup;
     private sealed record HeldSetup(PendingCast Cast, uint Target, MeleeTechniqueStage Stage, DateTime ExpiresAt);
+    /// <summary>One setup per line, as MeleeTechnique keeps them: neither line's techniques clear the other's.</summary>
+    private readonly Dictionary<MeleeTechniqueLine, LineSetup> _setups = new();
+    private sealed class LineSetup
+    {
+        public TechniqueSequence Sequence { get; } = new();
+        public Combatant Enemy { get; set; }
+        public int OrdinaryAccuracy { get; set; }
+        /// <summary>The setup lives on the enemy as this owner's Rattled.</summary>
+        public bool OwnsEnemyStatus { get; set; }
+    }
+    private LineSetup SetupFor(MeleeTechniqueLine line)
+    {
+        if (!_setups.TryGetValue(line, out var setup)) _setups[line] = setup = new LineSetup();
+        return setup;
+    }
+    /// <summary>One line's enemy-bound setup sequence.</summary>
+    public TechniqueSequence SequenceFor(MeleeTechniqueLine line) => SetupFor(line).Sequence;
     private ActiveStatus _stance;
     private Combatant _windowEnemy;
     private Combatant _retaliationEnemy;
@@ -99,12 +112,19 @@ public sealed partial class WeaponCombatState
     public int Stat(StatType stat) => AllSources.Aggregate(0, (sum, s) => SWLOR.Game.Server.Service.Stat.AggregateStatAdjustment(stat, sum, s.GetValueOrDefault(stat)));
     public int LineStat(MeleeTechniqueLine line, StatType stat) => AllSources.Where(s => s.GetValueOrDefault(StatType.TechniqueLine) == (int)line).Sum(s => s.GetValueOrDefault(stat));
     public void Count(string key, double amount = 1) => Diagnostics[key] = Diagnostics.GetValueOrDefault(key) + amount;
+    /// <summary>Clears every line's setup.</summary>
     public void ClearSetup(bool spent = false)
     {
-        if (!spent && Sequence.Stage != MeleeTechniqueStage.None) Count("SetupWasted");
-        SetupEnemy?.Weapon?.Rattled.Remove(_owner.SimId);
-        SetupEnemy = null;
-        Sequence.Clear();
+        foreach (var line in _setups.Keys.ToArray()) ClearSetup(line, spent);
+    }
+    private void ClearSetup(MeleeTechniqueLine line, bool spent = false)
+    {
+        if (!_setups.TryGetValue(line, out var setup)) return;
+        if (!spent && setup.Sequence.Stage != MeleeTechniqueStage.None) Count("SetupWasted");
+        if (setup.OwnsEnemyStatus) setup.Enemy?.Weapon?.Rattled.Remove(_owner.SimId);
+        setup.OwnsEnemyStatus = false;
+        setup.Enemy = null;
+        setup.Sequence.Clear();
     }
     public void Refresh(double now)
     {
@@ -118,11 +138,16 @@ public sealed partial class WeaponCombatState
         }
         if (_retaliationEnemy?.IsDead == true) { Reactions.ClearRetaliation(); _retaliationEnemy = null; }
         if (_windowEnemy?.IsDead == true) { Reactions.ClearWindow(); _windowEnemy = null; }
-        if (Sequence.Stage != MeleeTechniqueStage.None && (SetupEnemy == null || SetupEnemy.IsDead || !Sequence.Matches(Sequence.Target, At(now)) && !IsSetupHeld(_owner.Casting) ||
-            Sequence.Stage == MeleeTechniqueStage.Distraction && (!SetupEnemy.Weapon.Rattled.TryGetValue(_owner.SimId, out var rattled) || rattled.Until <= now)))
+        foreach (var (line, setup) in _setups.ToArray())
         {
-            if (SetupEnemy?.IsDead != true) Count("SetupExpired");
-            ClearSetup();
+            var sequence = setup.Sequence;
+            if (sequence.Stage == MeleeTechniqueStage.None) continue;
+            if (setup.Enemy == null || setup.Enemy.IsDead || !sequence.Matches(sequence.Target, At(now)) && !IsSetupHeld(_owner.Casting, line) ||
+                setup.OwnsEnemyStatus && (!setup.Enemy.Weapon.Rattled.TryGetValue(_owner.SimId, out var rattled) || rattled.Until <= now))
+            {
+                if (setup.Enemy?.IsDead != true) Count("SetupExpired");
+                ClearSetup(line);
+            }
         }
         foreach (var key in Rattled.Where(x => x.Value.Until <= now).Select(x => x.Key).ToArray()) Rattled.Remove(key);
         foreach (var key in LowKick.Where(x => x.Value.Until <= now).Select(x => x.Key).ToArray()) LowKick.Remove(key);
@@ -131,31 +156,55 @@ public sealed partial class WeaponCombatState
     public void Target(Combatant target, double now)
     {
         Refresh(now);
-        if (Sequence.Stage != MeleeTechniqueStage.None && Sequence.Target != target.SimId)
+        foreach (var (line, setup) in _setups.ToArray())
         {
+            if (setup.Sequence.Stage == MeleeTechniqueStage.None || setup.Sequence.Target == target.SimId) continue;
             Count("SetupLostToRetarget");
-            ClearSetup();
+            ClearSetup(line);
         }
         if (Reactions.WindowTarget != 0 && Reactions.WindowTarget != target.SimId) Reactions.ClearWindow();
         if (Reactions.RetaliationTarget != 0 && Reactions.RetaliationTarget != target.SimId) Reactions.ClearRetaliation();
     }
+    /// <summary>Every setup held against this enemy, combined across lines.</summary>
     public MeleeTechniqueStage Stage(Combatant target, double now)
     {
         Refresh(now);
-        return Sequence.Matches(target.SimId, At(now)) ? Sequence.Stage : MeleeTechniqueStage.None;
+        return _setups.Values.Where(s => s.Sequence.Matches(target.SimId, At(now)))
+            .Aggregate(MeleeTechniqueStage.None, (stages, s) => stages | s.Sequence.Stage);
     }
-    public int SetupAccuracy(Combatant target, double now) => Stage(target, now) is MeleeTechniqueStage.Opening or MeleeTechniqueStage.Finish ? LineStat(Line, StatType.TechniqueSetupAbilityAccuracy) : 0;
+    /// <summary>The setup one line holds against this enemy.</summary>
+    public MeleeTechniqueStage Stage(Combatant target, double now, MeleeTechniqueLine line)
+    {
+        Refresh(now);
+        var sequence = SetupFor(line).Sequence;
+        return sequence.Matches(target.SimId, At(now)) ? sequence.Stage : MeleeTechniqueStage.None;
+    }
+    public int SetupAccuracy(Combatant target, double now)
+    {
+        Refresh(now);
+        return _setups.Where(s => s.Value.Sequence.Stage is MeleeTechniqueStage.Opening or MeleeTechniqueStage.Finish && s.Value.Sequence.Matches(target.SimId, At(now)))
+            .Select(s => LineStat(s.Key, StatType.TechniqueSetupAbilityAccuracy)).DefaultIfEmpty().Max();
+    }
     public bool CanUse(AbilityInfo info, AbilityUseSpec use, Combatant target, double now)
     {
         if (_owner.Stm < use.MinimumStaminaBeforeUse) return false;
         if (info.Technique != null && (!_owner.Spec.WeaponCombat.AllowTechniqueAbilities || !Resources.CanActivate(At(now)))) return false;
-        var stage = Stage(target, now);
+        // A technique's rotation condition reads its own line's setup; other abilities read every line's.
+        var stage = info.Technique is { } technique ? Stage(target, now, technique.Line) : Stage(target, now);
         if (info.Technique is { RequiredStages: not MeleeTechniqueStage.None } required &&
-            (Line != required.Line || (stage & required.RequiredStages) == 0)) return false;
-        if (use.RequiredSetup != "Any" && use.RequiredSetup != stage.ToString()) return false;
-        if (use.WaitForWeave && stage == MeleeTechniqueStage.Opening && Sequence.WeavePower > 0) return false;
+            (Stage(target, now, required.Line) & required.RequiredStages) == 0) return false;
+        if (!SetupRequirementMet(use.RequiredSetup, stage)) return false;
+        if (use.WaitForWeave && _setups.Values.Any(s => s.Sequence.Stage == MeleeTechniqueStage.Opening &&
+                s.Sequence.Matches(target.SimId, At(now)) && s.Sequence.WeavePower > 0)) return false;
         return true;
     }
+    /// <summary>"Any" always passes, "None" needs no live setup, and a named setup passes while it is live beside others.</summary>
+    private static bool SetupRequirementMet(string required, MeleeTechniqueStage stage) => required switch
+    {
+        "Any" => true,
+        "None" => stage == MeleeTechniqueStage.None,
+        _ => (stage & Enum.Parse<MeleeTechniqueStage>(required)) != 0
+    };
     /// <summary>A technique that requires a setup keeps the one its cast started with (MeleeTechnique.HoldSetupForCast).</summary>
     public void HoldSetupForCast(PendingCast cast, double now)
     {
@@ -163,16 +212,24 @@ public sealed partial class WeaponCombatState
         var required = cast.Ability.Technique?.RequiredStages ?? MeleeTechniqueStage.None;
         if (required == MeleeTechniqueStage.None) return;
         Refresh(now);
-        if (Line != cast.Ability.Technique.Line || !Sequence.Matches(cast.Target.SimId, At(now)) || (Sequence.Stage & required) == 0) return;
-        _heldSetup = new HeldSetup(cast, Sequence.Target, Sequence.Stage, Sequence.ExpiresAt);
+        var sequence = SetupFor(cast.Ability.Technique.Line).Sequence;
+        if (!sequence.Matches(cast.Target.SimId, At(now)) || (sequence.Stage & required) == 0) return;
+        _heldSetup = new HeldSetup(cast, sequence.Target, sequence.Stage, sequence.ExpiresAt);
     }
-    private bool IsSetupHeld(PendingCast cast) =>
-        cast != null && _heldSetup is { } held && held.Cast == cast &&
-        Sequence.Target == held.Target && Sequence.Stage == held.Stage && Sequence.ExpiresAt == held.ExpiresAt;
+    private bool IsSetupHeld(PendingCast cast, MeleeTechniqueLine line)
+    {
+        if (cast == null || _heldSetup is not { } held || held.Cast != cast || cast.Ability.Technique?.Line != line) return false;
+        var sequence = SetupFor(line).Sequence;
+        return sequence.Target == held.Target && sequence.Stage == held.Stage && sequence.ExpiresAt == held.ExpiresAt;
+    }
     public TechniqueActivation Begin(AbilityInfo info, AbilityUseSpec use, Combatant target, int paid, double now, PendingCast cast = null)
     {
         // The game resolves the held setup at completion; renew it for this instant so the shared path spends it.
-        if (IsSetupHeld(cast)) Sequence.Begin(Sequence.Target, Sequence.Stage, At(now + HeldSetupResolveSeconds), Sequence.WeavePower);
+        if (cast?.Ability.Technique is { } heldTechnique && IsSetupHeld(cast, heldTechnique.Line))
+        {
+            var held = SetupFor(heldTechnique.Line).Sequence;
+            held.Begin(held.Target, held.Stage, At(now + HeldSetupResolveSeconds), held.WeavePower);
+        }
         _heldSetup = null;
         if (info.IsHostile && info.IsAimed) Target(target, now);
         var accuracy = info.IsHostile ? SetupAccuracy(target, now) : 0;
@@ -180,11 +237,13 @@ public sealed partial class WeaponCombatState
         var conditional = 0;
         if (info.Technique is { } d)
         {
-            var matching = Line == d.Line && Sequence.Matches(target.SimId, At(now));
-            stage = matching && (d.ConsumedStages & Sequence.Stage) != 0 ? Sequence.Stage : MeleeTechniqueStage.None;
+            // Each line spends, keeps or replaces only its own setup; the other line's survives.
+            var sequence = SetupFor(d.Line).Sequence;
+            var matching = sequence.Matches(target.SimId, At(now));
+            stage = matching && (d.ConsumedStages & sequence.Stage) != 0 ? sequence.Stage : MeleeTechniqueStage.None;
             var retaliation = d.ConsumesRetaliation || stage == MeleeTechniqueStage.Distraction && d.CreatedStage == MeleeTechniqueStage.None ? Reactions.TakeRetaliation(target.SimId, At(now)) : 0;
             if (retaliation > 0) Count("RetaliationsSpent");
-            if (!d.PreservesMatchingSetup || !matching) ClearSetup(stage != MeleeTechniqueStage.None);
+            if (!d.PreservesMatchingSetup || !matching) ClearSetup(d.Line, stage != MeleeTechniqueStage.None);
             if (d.ClearSetup) ClearSetup();
             Resources.LockAction(At(now));
             conditional = retaliation + (d.UsesAbilityPower ? LineStat(d.Line, StatType.TechniqueAbilityPower) : 0);
@@ -217,6 +276,18 @@ public sealed partial class WeaponCombatState
         Casts[use.Feat] = Casts.GetValueOrDefault(use.Feat) + 1;
         return new TechniqueActivation { Stage = stage, ConditionalPower = conditional, Accuracy = accuracy, FlatPower = flat, HitPercent = hit, PaidStamina = paid };
     }
+    /// <summary>Ordinary-attack accuracy and weave from every line's setup on this enemy (MeleeTechnique.PrepareOrdinaryAttempt).</summary>
+    public (int Accuracy, int Weave) TakeOrdinarySetup(Combatant target, double now)
+    {
+        var accuracy = 0; var weave = 0;
+        foreach (var setup in _setups.Values)
+        {
+            if (!setup.Sequence.Matches(target.SimId, At(now))) continue;
+            accuracy += setup.OrdinaryAccuracy;
+            weave += setup.Sequence.TakeWeave(target.SimId, At(now));
+        }
+        return (accuracy, weave);
+    }
     public void ApplyStatusRiders(StatusEffectCategory appliedCategories, double now, Combatant target = null)
     {
         if ((appliedCategories & (StatusEffectCategory)Stat(StatType.StatusAppliedRequiredCategory)) == StatusEffectCategory.None) return;
@@ -236,7 +307,18 @@ public sealed partial class WeaponCombatState
                 target.Weapon.LowKick[_owner.SimId] = (now + duration, penalty);
         }
         if (info.Technique is not { } d) return;
-        if (!landed) { if (activation.Stage != MeleeTechniqueStage.None) Count("MissedSpenders"); return; }
+        if (!landed)
+        {
+            if (activation.Stage != MeleeTechniqueStage.None) Count("MissedSpenders");
+            // A miss keeps at most the technique's miss cooldown (MeleeTechnique.ApplyMissRecast).
+            if (d.MissRecastSeconds > 0f && !target.IsDead &&
+                _owner.RecastReadyAt.TryGetValue(info.RecastGroup, out var readyAt) && readyAt > now + d.MissRecastSeconds)
+            {
+                _owner.RecastReadyAt[info.RecastGroup] = now + d.MissRecastSeconds;
+                Count("MissRecastsShortened");
+            }
+            return;
+        }
         if (d.RefundEligible && (!d.RefundRequiresSetup || activation.Stage != MeleeTechniqueStage.None))
             Resources.TryRefund(activation.PaidStamina, LineStat(d.Line, StatType.TechniqueRefundStamina), LineStat(d.Line, StatType.TechniqueRefundCooldownSeconds), At(now),
                 refund => (int)Math.Ceiling(RestoreHitStamina(activation, refund, "TechniqueRefundedStamina", retainMinimumCost: false)), out _);
@@ -252,9 +334,11 @@ public sealed partial class WeaponCombatState
         var statusDuration = status == null ? durationSeconds : StatusDuration(status, durationSeconds, target);
         if (statusDuration <= 0) return;
         durationSeconds = (int)Math.Ceiling(statusDuration);
-        Line = d.Line; SetupEnemy = target;
-        OrdinaryAccuracy = d.OrdinaryAccuracyBonus + (status != null ? LineStat(d.Line, StatType.TechniqueDebuffTargetOrdinaryAccuracy) : 0);
-        Sequence.Begin(target.SimId, d.CreatedStage, At(now + durationSeconds), LineStat(d.Line, StatType.TechniqueWeaveEnabled) > 0 ? LineStat(d.Line, StatType.TechniqueWeavePower) : 0);
+        var setup = SetupFor(d.Line);
+        setup.Enemy = target;
+        setup.OwnsEnemyStatus = status != null;
+        setup.OrdinaryAccuracy = d.OrdinaryAccuracyBonus + (status != null ? LineStat(d.Line, StatType.TechniqueDebuffTargetOrdinaryAccuracy) : 0);
+        setup.Sequence.Begin(target.SimId, d.CreatedStage, At(now + durationSeconds), LineStat(d.Line, StatType.TechniqueWeaveEnabled) > 0 ? LineStat(d.Line, StatType.TechniqueWeavePower) : 0);
         if (status != null)
             target.Weapon.Rattled[_owner.SimId] = (now + statusDuration, status.StatGroup.Stats.GetValueOrDefault(StatType.OrdinaryWeaponAccuracyPenalty));
         Count("SetupCreated");

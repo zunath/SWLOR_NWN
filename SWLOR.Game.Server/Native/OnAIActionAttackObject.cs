@@ -306,8 +306,8 @@ namespace SWLOR.Game.Server.Native
                             }
                         }
 
-                        if (pCreature.m_vLastAttackPosition != new Vector() &&
-                            pCreature.m_vLastAttackPosition == pCreature.m_vPosition)
+                        if (!IsZero(pCreature.m_vLastAttackPosition) &&
+                            IsSamePosition(pCreature.m_vLastAttackPosition, pCreature.m_vPosition))
                         {
                             if (pCreature.m_bPlayerCharacter == 1)
                             {
@@ -1042,6 +1042,18 @@ namespace SWLOR.Game.Server.Native
         private static float MagnitudeSquared(Vector v)
         {
             return v.x * v.x + v.y * v.y + v.z * v.z;
+        }
+
+        // NWN.Native's Vector == and Equals compare native pointers, so two position fields never
+        // compare equal. These compare coordinates exactly, as the engine's Vector operators do.
+        private static bool IsZero(Vector v)
+        {
+            return v.x == 0f && v.y == 0f && v.z == 0f;
+        }
+
+        private static bool IsSamePosition(Vector a, Vector b)
+        {
+            return a.x == b.x && a.y == b.y && a.z == b.z;
         }
 
         private static float Sqr(float x)

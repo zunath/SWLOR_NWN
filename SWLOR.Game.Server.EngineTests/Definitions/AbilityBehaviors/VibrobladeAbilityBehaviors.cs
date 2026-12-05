@@ -228,12 +228,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions.AbilityBehaviors
                     ExpectsRecast = true,
                 },
 
-                // ShieldWallAbilityDefinition - channeled party buff (ConfigurePartyStatus, includeSelf).
+                // ShieldWallAbilityDefinition - channeled party buff: the channel status covers the channeler and party in range.
                 new()
                 {
                     Feat = FeatType.ShieldWall1,
                     Target = AbilityTargetKind.Self,
-                    ExpectedActivatorStatusEffects = new[] { typeof(ShieldWallStatusEffect) },
+                    ExpectedActivatorStatusEffects = new[] { typeof(ShieldWallChannelStatusEffect), typeof(ShieldWallStatusEffect) },
                     ExpectsSTMCost = true,
                     ExpectsRecast = true,
                     Notes = "Channeled: impact/costs/recast apply at channel start, not on completion.",
@@ -242,7 +242,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions.AbilityBehaviors
                 {
                     Feat = FeatType.ShieldWall2,
                     Target = AbilityTargetKind.Self,
-                    ExpectedActivatorStatusEffects = new[] { typeof(ShieldWallStatusEffect) },
+                    ExpectedActivatorStatusEffects = new[] { typeof(ShieldWallChannelStatusEffect), typeof(ShieldWallStatusEffect) },
                     ExpectsSTMCost = true,
                     ExpectsRecast = true,
                     Notes = "Channeled: impact/costs/recast apply at channel start, not on completion.",

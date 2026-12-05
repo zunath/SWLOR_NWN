@@ -164,7 +164,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.AssertEqual(MeleeTechniqueStage.Opening, MeleeTechnique.GetSetupStage(caster, target), "first-rank Jab creates Opening");
                 ctx.AssertEqual(0, MeleeTechnique.GetPendingWeavePower(caster, target), "no weave without Flowing Form");
                 ctx.Assert(!Ability.CanUseAbility(caster, target, FeatType.PalmStrike1, 1, GetLocation(target)), "one-second action lock gates the next technique");
-                ctx.Assert(!Ability.CanUseAbility(caster, target, FeatType.DirtyJab1, 1, GetLocation(target)), "the other opener shares the recast");
+                ctx.Assert(!Ability.CanUseAbility(caster, target, FeatType.DirtyJab1, 1, GetLocation(target)), "the one-second action lock also gates the other line's opener");
                 await ctx.DelaySecondsAsync(1.05f);
                 await Cast(ctx, caster, target, FeatType.PalmStrike1);
                 ctx.AssertEqual(MeleeTechniqueStage.Finish, MeleeTechnique.GetSetupStage(caster, target), "first-rank Palm creates Finish");
@@ -257,6 +257,104 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ResetOverrides(first);
                 AssignCommand(second, () => ClearAllActions());
             }
+        }
+
+        [EngineTest("Martial Artist and Brawler keep their own setups and cooldowns against one enemy", Category = "MeleeTechnique", TimeoutSeconds = 40f)]
+        public static async Task LinesKeepTheirOwnSetups(EngineTestContext ctx)
+        {
+            var (caster, target) = await CreateFixture(ctx);
+            ctx.SetNPCPerkLevel(caster, PerkType.Jab, 1);
+            ctx.SetNPCPerkLevel(caster, PerkType.PalmStrike, 1);
+            ctx.SetNPCPerkLevel(caster, PerkType.DirtyJab, 1);
+            ctx.SetNPCPerkLevel(caster, PerkType.Uppercut, 1);
+            Combat.SetAbilityHitResolutionOverride(true);
+            Combat.SetAutoAttackHitResolutionOverride(false);
+            try
+            {
+                await Cast(ctx, caster, target, FeatType.DirtyJab1);
+                ctx.Assert(!Recast.IsOnRecastDelay(caster, RecastGroup.UnarmedOpener).Item1, "Dirty Jab leaves Jab's cooldown alone");
+                await ctx.DelaySecondsAsync(1.05f);
+                await Cast(ctx, caster, target, FeatType.Jab1);
+                ctx.AssertEqual(MeleeTechniqueStage.Opening | MeleeTechniqueStage.Distraction, MeleeTechnique.GetSetupStage(caster, target),
+                    "Jab adds Opening beside the Brawler's Rattled");
+                ctx.Assert(StatusEffect.HasStatusEffect(target, typeof(RattledStatusEffect), caster), "Jab leaves Rattled on the enemy");
+                await ctx.DelaySecondsAsync(1.05f);
+                await Cast(ctx, caster, target, FeatType.Uppercut1);
+                ctx.AssertEqual(MeleeTechniqueStage.Opening, MeleeTechnique.GetSetupStage(caster, target, MeleeTechniqueLine.MartialArtist),
+                    "Uppercut leaves the Martial Artist's Opening");
+                ctx.Assert(StatusEffect.HasStatusEffect(caster, typeof(OpeningStatusEffect)), "the Opening marker stays on the caster");
+                ctx.Assert(!Recast.IsOnRecastDelay(caster, RecastGroup.UnarmedResponse).Item1, "Uppercut leaves Palm Strike's cooldown alone");
+                await ctx.DelaySecondsAsync(1.05f);
+                await Cast(ctx, caster, target, FeatType.PalmStrike1);
+                ctx.AssertEqual(MeleeTechniqueStage.Finish | MeleeTechniqueStage.Distraction, MeleeTechnique.GetSetupStage(caster, target),
+                    "Palm Strike spends its own Opening for Finish and leaves Rattled");
+                ctx.Assert(StatusEffect.HasStatusEffect(target, typeof(RattledStatusEffect), caster), "a Martial Artist spender leaves Rattled on the enemy");
+            }
+            finally { ResetOverrides(caster); }
+        }
+
+        [EngineTest("A departing enemy clears only the setups and counters bound to it", Category = "MeleeTechnique", TimeoutSeconds = 40f)]
+        public static async Task DepartingEnemyClearsOnlyItsOwnRecords(EngineTestContext ctx)
+        {
+            var (caster, target) = await CreateFixture(ctx);
+            var other = ctx.SpawnCreature("nw_rat001", 2f);
+            ctx.MakeHostile(other);
+            ctx.SetNPCPerkLevel(caster, PerkType.Jab, 1);
+            ctx.SetNPCPerkLevel(caster, PerkType.DirtyJab, 1);
+            StatusEffect.ApplyStatusEffect(caster, caster, new BruiserStanceStatusEffect(), -1);
+            Combat.SetAbilityHitResolutionOverride(true);
+            Combat.SetAutoAttackHitResolutionOverride(false);
+            try
+            {
+                await Cast(ctx, caster, target, FeatType.Jab1);
+                await ctx.DelaySecondsAsync(1.05f);
+                await Cast(ctx, caster, target, FeatType.DirtyJab1);
+                await DirectHit(other, 5);
+                await ctx.WaitUntilAsync(() => MeleeTechnique.GetPendingRetaliationPower(caster, other) == 12, 2f,
+                    "the second enemy's hit arms a counter against it while both setups stay on the first");
+                ctx.AssertEqual(MeleeTechniqueStage.Opening | MeleeTechniqueStage.Distraction, MeleeTechnique.GetSetupStage(caster, target),
+                    "both setups are on the first enemy");
+                await ctx.ExecuteInCreatureContextAsync(other, () => ApplyEffectToObject(DurationType.Instant, EffectDeath(), other));
+                await ctx.WaitUntilAsync(() => MeleeTechnique.GetPendingRetaliationPower(caster, other) == 0, 2f,
+                    "the departed enemy's counter is cleared");
+                ctx.AssertEqual(MeleeTechniqueStage.Opening | MeleeTechniqueStage.Distraction, MeleeTechnique.GetSetupStage(caster, target),
+                    "setups against the enemy that is still here survive");
+            }
+            finally { ResetOverrides(caster); }
+
+            async Task DirectHit(uint attacker, int damage) => await ctx.ExecuteInCreatureContextAsync(attacker, () =>
+            {
+                StatusEffect.NotifyPreDamageStatusEffects(attacker, caster, damage, CombatDamageType.Physical);
+                ApplyEffectToObject(DurationType.Instant, EffectDamage(damage), caster);
+            });
+        }
+
+        [EngineTest("A missed Jab keeps at most six seconds of its cooldown while a landed one keeps all of it", Category = "MeleeTechnique", TimeoutSeconds = 45f)]
+        public static async Task MissedJabShortensItsCooldown(EngineTestContext ctx)
+        {
+            var (caster, target) = await CreateFixture(ctx);
+            ctx.SetNPCPerkLevel(caster, PerkType.Jab, 1);
+            ctx.SetNPCPerkLevel(caster, PerkType.DirtyJab, 1);
+            Combat.SetAutoAttackHitResolutionOverride(false);
+            try
+            {
+                Combat.SetAbilityHitResolutionOverride(false);
+                await Cast(ctx, caster, target, FeatType.Jab1);
+                ctx.AssertEqual(MeleeTechniqueStage.None, MeleeTechnique.GetSetupStage(caster, target), "a missed Jab grants no Opening");
+                ctx.Assert(Recast.IsOnRecastDelay(caster, RecastGroup.UnarmedOpener).Item1, "a missed Jab still starts a cooldown");
+                await ctx.DelaySecondsAsync(1.05f);
+                await Cast(ctx, caster, target, FeatType.DirtyJab1);
+                await ctx.DelaySecondsAsync(5.2f);
+                ctx.Assert(!Recast.IsOnRecastDelay(caster, RecastGroup.UnarmedOpener).Item1, "the missed Jab is ready again after six seconds");
+                ctx.Assert(Recast.IsOnRecastDelay(caster, RecastGroup.DirtyJab).Item1, "a missed Dirty Jab keeps its full cooldown");
+
+                Combat.SetAbilityHitResolutionOverride(true);
+                await Cast(ctx, caster, target, FeatType.Jab1);
+                ctx.AssertEqual(MeleeTechniqueStage.Opening, MeleeTechnique.GetSetupStage(caster, target), "a landed Jab grants Opening");
+                await ctx.DelaySecondsAsync(6.2f);
+                ctx.Assert(Recast.IsOnRecastDelay(caster, RecastGroup.UnarmedOpener).Item1, "a landed Jab keeps its full cooldown");
+            }
+            finally { ResetOverrides(caster); }
         }
 
         [EngineTest("A missed heavy strike pays its cost without consuming independent pressure", Category = "MeleeTechnique", TimeoutSeconds = 30f)]

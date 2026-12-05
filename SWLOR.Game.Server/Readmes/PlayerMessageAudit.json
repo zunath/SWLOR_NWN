@@ -49,13 +49,6 @@
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                    activator,\n                    receiver => Combat.BuildAbilityNoTargetCombatLogMessage(\n                        receiver,\n                        activator,\n                        abilityName),\n                    60f)"
   },
   {
-    "File": "SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/HeavyVibrobladeActiveAbilityDefinitionBase.cs",
-    "Line": 23,
-    "Member": "ToggleSelfStatus",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(activator, $\"{StatusEffect.GetStatusEffectName(type)} deactivated.\")"
-  },
-  {
     "File": "SWLOR.Game.Server/Feature/AbilityDefinition/Leadership/RousingShoutAbilityDefinition.cs",
     "Line": 156,
     "Member": "CanRousingShoutAffectTarget",
@@ -138,13 +131,6 @@
     "Member": "ApplyFriendlyTargetStatus",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, $\"Effect failed to apply: {canApply}\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/AbilityDefinition/WeaponActiveAbilityDefinitionBase.cs",
-    "Line": 2162,
-    "Member": "ToggleSelfStatus",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(activator, $\"{StatusEffect.GetStatusEffectName(type)} deactivated.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/BuffTimer.cs",
@@ -3963,17 +3949,10 @@
   },
   {
     "File": "SWLOR.Game.Server/Service/Ability.cs",
-    "Line": 1234,
+    "Line": 1235,
     "Member": "ApplyAura",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, ColorToken.Green($\"Aura '{effectName}' activated.\"))"
-  },
-  {
-    "File": "SWLOR.Game.Server/Service/Ability.cs",
-    "Line": 1298,
-    "Member": "ToggleAura",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(activator, ColorToken.Red($\"Aura '{effectName}' deactivated.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Service/Ability.cs",
@@ -3988,6 +3967,20 @@
     "Member": "SendCombatImpactNoTargetsMessage",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                activator,\n                receiver => Combat.BuildAbilityNoTargetCombatLogMessage(\n                    receiver,\n                    activator,\n                    ability.Name),\n                60f)"
+  },
+  {
+    "File": "SWLOR.Game.Server/Service/AbilityService/ToggleDeactivationNotice.cs",
+    "Line": 31,
+    "Member": "SendAura",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, ColorToken.Red(BuildAuraMessage(StatusEffect.GetStatusEffectName(auraType), replacementName)))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Service/AbilityService/ToggleDeactivationNotice.cs",
+    "Line": 39,
+    "Member": "SendStance",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, BuildStanceMessage(StatusEffect.GetStatusEffectName(stanceType), replacementName))"
   },
   {
     "File": "SWLOR.Game.Server/Service/Achievement.cs",
@@ -6483,14 +6476,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Service/StatusEffect.cs",
-    "Line": 2143,
+    "Line": 2153,
     "Member": "RemoveStatusEffectInstance",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(creature, BuildWornOffMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Service/StatusEffect.cs",
-    "Line": 2145,
+    "Line": 2155,
     "Member": "RemoveStatusEffectInstance",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, BuildWornOffMessage(creature))"

@@ -143,7 +143,7 @@ public class ExtraHotbarsServiceTests
             private readonly TestHotbars _owner;
 
             public TestMain(TestHotbars owner, IChatCommandService chat, IExtraHotbarsStatusService status, IExtraHotbarsEquipService equip)
-                : base(chat, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IQuickCastService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<ITargetingService>(), status, equip) => _owner = owner;
+                : base(chat, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IQuickCastService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<ITargetingService>(), status, equip, FacadeForwarder.For<IAbilityUseService>()) => _owner = owner;
 
             protected override int GetStealthPerkLevel(uint player) => _owner.StealthLevel;
             protected override IReadOnlyDictionary<FeatType, AbilityDetail> GetAllAbilityDetails() => _owner.Abilities;

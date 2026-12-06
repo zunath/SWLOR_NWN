@@ -509,6 +509,24 @@ public class AIServiceDecisionTests : AIServiceTestBase
         Bench.Engine.CountOf("ActionRandomWalk").Should().Be(1);
     }
 
+    // AIService.RandomWalk (P5-16u6 of the UsePerkFeat split map): the random walk case of the action part, moved here unchanged.
+    [TestCase(AIFlag.RandomWalk | AIFlag.ReturnHome, true)]
+    [TestCase(AIFlag.RandomWalk, false)]
+    [TestCase(AIFlag.None, false)]
+    public void RandomWalk_clears_the_creature_s_actions_and_walks_in_bounds_with_its_return_home_flag(AIFlag flags, bool returnsHome)
+    {
+        Flags(flags);
+
+        Service.RandomWalk(Npc.Id);
+
+        Bench.AssignedTo(Npc.Id).Should().ContainSingle("the walk is the creature's own action");
+        Bench.Engine.CountOf("ActionRandomWalk").Should().Be(0, "nothing walks before the creature runs its action");
+        Bench.RunAssigned(Npc.Id);
+        Bench.Engine.Calls.Select(call => call.Member).Where(member => member is "ClearAllActions" or "ActionRandomWalk")
+            .Should().Equal("ClearAllActions", "ActionRandomWalk");
+        Service.Walkmesh.Walks.Should().Equal(returnsHome);
+    }
+
     [Test]
     public void A_return_home_action_runs_only_outside_the_home_radius_and_walks_home()
     {

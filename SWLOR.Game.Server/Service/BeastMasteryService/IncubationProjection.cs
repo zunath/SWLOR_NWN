@@ -16,6 +16,9 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
         public const int MaxStageIncrease = 100; // 10.0%
         public const int MaxPurity = 1000; // 100.0%
 
+        /// <summary>How many enzyme stats share a line of an incubator enzyme slot.</summary>
+        private const int EnzymeStatsPerLine = 2;
+
         public static readonly IReadOnlyList<IncubationStatType> MainPurityStats = new[]
         {
             IncubationStatType.AttackPurity,
@@ -101,6 +104,21 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
         }
 
         /// <summary>
+        /// Lists an enzyme's stats for its incubator slot, two to a line, for example "Atk+6.5 Eva+4.5". An enzyme's
+        /// five stats take three lines.
+        /// </summary>
+        public static string FormatEnzymeStats(IEnumerable<(IncubationStatType Stat, int Value)> stats)
+        {
+            var lines = stats
+                .Select(x => $"{GetShortStatName(x.Stat)}+{x.Value / 10f:0.0}")
+                .Chunk(EnzymeStatsPerLine)
+                .Select(line => string.Join(" ", line))
+                .ToList();
+
+            return lines.Count == 0 ? "No stats" : string.Join("\n", lines);
+        }
+
+        /// <summary>
         /// Builds a projection of a job (null for a job not started yet) plus the enzymes waiting in the
         /// incubator's slots for the next stage.
         /// </summary>
@@ -173,7 +191,7 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
                         break;
                     case MutationRequirementDayOfWeek day:
                         dayMet = day.IsMetOn(today);
-                        lines.Add(new MutationRequirementLine($"Complete {day.DescribeDays(true)} (UTC)", dayMet, true));
+                        lines.Add(new MutationRequirementLine($"Hatch {day.DescribeDays(true)} (UTC)", dayMet, true));
                         break;
                     default:
                         var met = string.IsNullOrWhiteSpace(requirement.CheckRequirements(_projectedJob));

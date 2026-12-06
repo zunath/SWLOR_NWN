@@ -131,7 +131,7 @@ public class IncubationProjectionTests
 
         report.IsReady.Should().BeFalse();
         report.Lines.Should().ContainSingle()
-            .Which.Should().Be(new MutationRequirementLine("Complete Wed or Thu (UTC)", false, true));
+            .Which.Should().Be(new MutationRequirementLine("Hatch Wed or Thu (UTC)", false, true));
         report.Summary.Should().Be("Enzymes met - wait for the day");
     }
 
@@ -178,5 +178,53 @@ public class IncubationProjectionTests
     public void ApplyStage_NoEnzymeValue_ChangesNothing()
     {
         IncubationProjection.ApplyStage(400, 0).Should().Be(new IncubationStageGain(400, 0, 0));
+    }
+
+    [Test]
+    public void FormatEnzymeStats_PutsTwoStatsOnALine()
+    {
+        IncubationProjection.FormatEnzymeStats(new[]
+            {
+                (IncubationStatType.TraumaResistancePurity, 99),
+                (IncubationStatType.PhysicalDefensePurity, 99),
+                (IncubationStatType.MindResistancePurity, 49),
+                (IncubationStatType.ForceDefensePurity, 49),
+                (IncubationStatType.DisruptionResistancePurity, 49),
+            })
+            .Should().Be("Trau+9.9 PDef+9.9\nMind+4.9 FDef+4.9\nDisr+4.9");
+    }
+
+    [Test]
+    public void FormatEnzymeStats_XPPenaltySharesALineLikeAnyOtherStat()
+    {
+        IncubationProjection.FormatEnzymeStats(new[]
+            {
+                (IncubationStatType.XPPenalty, 99),
+                (IncubationStatType.MindResistancePurity, 99),
+                (IncubationStatType.TraumaResistancePurity, 49),
+                (IncubationStatType.ElectricalResistancePurity, 49),
+                (IncubationStatType.PhysicalDefensePurity, 49),
+            })
+            .Should().Be("XP pen+9.9 Mind+9.9\nTrau+4.9 Elec+4.9\nPDef+4.9");
+    }
+
+    [Test]
+    public void FormatEnzymeStats_NoStats_SaysSo()
+    {
+        IncubationProjection.FormatEnzymeStats(Array.Empty<(IncubationStatType, int)>()).Should().Be("No stats");
+    }
+
+    [Test]
+    public void FormatEnzymeStats_AnyTwoStats_FitOneLineOfTheSlot()
+    {
+        // The widest line checked in the client, "XP pen+9.9 Mind+9.9", is 19 characters.
+        var stats = Enum.GetValues<IncubationStatType>().Where(IncubationProjection.IsKnownStat).ToList();
+        foreach (var first in stats)
+        foreach (var second in stats.Where(x => x != first))
+        {
+            var line = IncubationProjection.FormatEnzymeStats(new[] { (first, 99), (second, 99) });
+            line.Should().NotContain("\n");
+            line.Length.Should().BeLessThanOrEqualTo(19, line);
+        }
     }
 }

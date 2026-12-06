@@ -538,7 +538,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 lines.Add(beast.PossibleMutations.Count == 0
                     ? "This beast cannot mutate."
-                    : "You have no field notes for this beast.");
+                    : "No field notes for this beast.");
                 colors.Add(GuiColor.Grey);
             }
 
@@ -868,24 +868,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private static string DescribeEnzyme(uint item)
         {
-            var color = EnzymeColorType.Invalid;
-            var stats = new List<string>();
+            var stats = new List<(IncubationStatType Stat, int Value)>();
             for (var ip = GetFirstItemProperty(item); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(item))
             {
-                var ipType = GetItemPropertyType(ip);
-                if (ipType == ItemPropertyType.EnzymeColor)
+                if (GetItemPropertyType(ip) == ItemPropertyType.Incubation)
                 {
-                    color = (EnzymeColorType)GetItemPropertySubType(ip);
-                }
-                else if (ipType == ItemPropertyType.Incubation)
-                {
-                    var stat = (IncubationStatType)GetItemPropertySubType(ip);
-                    var value = GetItemPropertyCostTableValue(ip) / 10f;
-                    stats.Add($"{IncubationProjection.GetShortStatName(stat)}+{value:0.0}");
+                    stats.Add(((IncubationStatType)GetItemPropertySubType(ip), GetItemPropertyCostTableValue(ip)));
                 }
             }
 
-            return stats.Count == 0 ? "No stats" : string.Join(" ", stats);
+            return IncubationProjection.FormatEnzymeStats(stats);
         }
 
         /// <summary>Names a filled enzyme slot by its color, for example "Blue hydrolase".</summary>

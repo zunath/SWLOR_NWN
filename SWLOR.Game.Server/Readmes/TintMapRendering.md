@@ -190,6 +190,18 @@ different rates, and row zero (a light blond for hair) left dark RGB hair two
 to four times brighter and flatter than the same palette color on head 053's
 low-shade hair (bug "Hair Color Palette", 2026-11).
 
+Custom colors never take the rust swatch, color 175 of every palette (midtone
+114,97,32). Its row interleaves two ramps, so its shade alternates at every
+step and the PLT's smooth shading turns into a rusted texture. Olive-brown
+picker colors (about 0.1% of the RGB cube) chose it as their nearest swatch
+and rendered rusted (bug report 2026-12). The lookup leaves it out
+(`PALETTE_TEXTURED_COLORS` in `GenerateTintMapAssets.py`), and
+`TintMapPaletteColors.GetClosestColorId` skips `TexturedColorId`, which keeps
+the Toolset previews and the robes' nearest-preset projection in step. A
+color at its midtone takes the next nearest smooth swatch. The swatch stays a
+preset with its texture. `TestPaletteSwatchLookup` and `TintRgbShadingTests`
+fail if another palette row turns textured; exclude it in both places.
+
 Atlas rows 1536-2047 hold the swatch lookup the shaders read: four groups
 (skin; hair; metal, shared by Metal1/Metal2; cloth, shared by leather and
 tattoo) of 128 rows, one texel per 32-level RGB cell, listing up to three
@@ -197,7 +209,7 @@ candidate color IDs in red, green and blue. A candidate is every swatch whose
 midtone falls in the cell plus the swatches nearest the cell centre; the
 shader keeps the nearest candidate, the earlier on a tie. Equal midtones keep
 the lowest color ID, like `GetClosestColorId`, so the fully reflective black
-row 61 is never chosen. About 0.2% of other colors get a swatch a few levels
+row 61 is never chosen; neither is the rust row 175. About 0.2% of other colors get a swatch a few levels
 farther than the true nearest. `GenerateTintMapAssets.py
 --refresh-palette-lookup` rewrites these rows; the asset audit rejects stale
 rows, nonempty rows 1232-1535, and shared palette blocks that diverge. Rows

@@ -2079,8 +2079,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                     // A crew member's stance from a ship's station is theirs: it sits on the ship, with them as its
                     // source (Space.GetShotStatAdjustment), and its notices go to them. Anywhere else the user is the activator.
                     var user = Service.SpaceService.SpaceCrew.GetAbilityUser(activator);
-                    foreach (var replaced in StatusEffect.RemoveOtherStanceStatuses(activator, type))
-                        ToggleDeactivationNotice.SendStance(user, replaced, type);
+                    ToggleDeactivationNotice.ReplaceStances(activator, type, user);
                     if (StatusEffect.ApplyStatusEffect(user, activator, statusEffectFactory(), 0f))
                         Ability.PlaySuccessfulImpactVisualEffect(activator, activator);
                 })

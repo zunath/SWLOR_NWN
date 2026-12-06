@@ -45,8 +45,17 @@ namespace SWLOR.Game.Server.Service.AbilityService
         /// </summary>
         public static void ReplaceStances(uint player, Type newStanceType)
         {
-            foreach (var replacedType in StatusEffect.RemoveOtherStanceStatuses(player, newStanceType))
-                SendStance(player, replacedType, newStanceType);
+            ReplaceStances(player, newStanceType, player);
+        }
+
+        /// <summary>
+        /// Ends every other stance on <paramref name="holder"/> before <paramref name="newStanceType"/> is applied,
+        /// and names each stance that ended to <paramref name="recipient"/>: the crew member whose station stance sits on the ship.
+        /// </summary>
+        public static void ReplaceStances(uint holder, Type newStanceType, uint recipient)
+        {
+            foreach (var replacedType in StatusEffect.RemoveOtherStanceStatuses(holder, newStanceType))
+                SendStance(recipient, replacedType, newStanceType);
         }
     }
 }

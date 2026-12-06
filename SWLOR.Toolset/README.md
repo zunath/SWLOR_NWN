@@ -209,7 +209,15 @@ Phases 0–7 of [PLAN.md](PLAN.md) are complete. In practice:
   and decorations directly into the open module. Export remains in the existing ERF Manager.
   See the [area generator guide](AreaGeneration/README.md) for prop spacing options, preview overlays,
   placement diagnostics and verification limits.
+- **Duplicate an area** with **File → Duplicate Area...** (the area selected in Module Contents): new
+  resref and name, ARE/GIT/GIC copied byte for byte apart from the ARE's ResRef, Tag and Name,
+  registered in `module.ifo`, and opened.
 - **Validate and pack** without leaving the app.
+- **Test Module** (Build menu, Ctrl+F9) saves everything, packs, restarts or starts the local
+  `debugserver` Docker stack, then launches the NWN:EE client with `+connect 127.0.0.1:<port>`. The
+  client is `gameClientPath` in the toolset settings, else found in the detected game installation, else
+  asked for once. It stops with a message in Output when Docker is not running, no client is found, or
+  the pack fails.
 
 `WORKLOG.md` records what each work package did and, more usefully, *why* — including the bugs found
 and the evidence behind each rule.

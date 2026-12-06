@@ -93,15 +93,71 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
 
         /// <summary>
         /// Adds one stage's enzyme total for a stat to its current value. A stat rises by at most 10% per stage and
-        /// never past 100%; whatever the enzymes offered beyond that is reported as over the cap. All values are in
-        /// tenths of a percent: the new value, how much it rose, and how much of the enzymes' value the caps discarded.
+        /// never past 100%; whatever the enzymes offered beyond that is reported as over the cap. A bonus (Erratic
+        /// Genius's mutation chance) is added after the stage cap, so only the 100% cap limits it. All values are in
+        /// tenths of a percent: the new value, how much it rose, and how much of what was offered the caps discarded.
         /// </summary>
-        public static (int Total, int Gain, int OverCap) ApplyStage(int baseValue, int enzymeTotal)
+        public static (int Total, int Gain, int OverCap) ApplyStage(int baseValue, int enzymeTotal, int bonus = 0)
         {
             var offered = Math.Max(0, enzymeTotal);
-            var total = Math.Min(baseValue + Math.Min(offered, MaxStageIncrease), MaxPurity);
+            var extra = Math.Max(0, bonus);
+            var total = Math.Min(baseValue + Math.Min(offered, MaxStageIncrease) + extra, MaxPurity);
             var gain = total - Math.Min(baseValue, MaxPurity);
-            return (total, gain, offered - gain);
+            return (total, gain, offered + extra - gain);
+        }
+
+        /// <summary>
+        /// The value, over-cap and tooltip text of one incubator purity row, from <see cref="ApplyStage"/>'s result.
+        /// </summary>
+        public static (string Text, string OverCap, string Tooltip) FormatPurityRow(string tooltip, (int Total, int Gain, int OverCap) stage)
+        {
+            return (FormatPurity(stage.Total / 10f, stage.Gain / 10f),
+                FormatOverCap(stage.OverCap / 10f),
+                stage.OverCap > 0 ? $"{tooltip} {DescribeLoss("This stage's enzymes offer", stage.Gain, stage.OverCap)}" : tooltip);
+        }
+
+        /// <summary>
+        /// The collapsed row that stands for the eight resistances: the value, gain and over-cap columns show their
+        /// averages, and the tooltip gives the totals the caps discard.
+        /// </summary>
+        public static (string Text, string OverCap, string Tooltip) FormatResistanceSummaryRow(IReadOnlyList<(int Total, int Gain, int OverCap)> stages)
+        {
+            var gain = stages.Sum(x => x.Gain);
+            var overCap = stages.Sum(x => x.OverCap);
+            var tooltip = $"Average of the {stages.Count} resistance purities and of the amount past the caps. Use Show resistances to see each one.";
+
+            return (FormatPurity((float)stages.Average(x => x.Total) / 10f, gain / 10f / stages.Count),
+                FormatOverCap(overCap / 10f / stages.Count),
+                overCap > 0 ? $"{tooltip} {DescribeLoss("Across all of them, this stage's enzymes offer", gain, overCap)}" : tooltip);
+        }
+
+        /// <summary>The incubator's mutation chance line, from <see cref="ApplyStage"/>'s result.</summary>
+        public static string FormatMutationChance((int Total, int Gain, int OverCap) stage)
+        {
+            var chance = $"Chance: {stage.Total / 10f:0.0}%";
+            if (stage.OverCap > 0)
+                return $"{chance} (+{stage.Gain / 10f:0.0}, {stage.OverCap / 10f:0.0} over cap)";
+
+            return stage.Gain > 0 ? $"{chance} (+{stage.Gain / 10f:0.0} this stage)" : chance;
+        }
+
+        private static string FormatPurity(float percent, float gain)
+        {
+            return gain > 0f ? $"{percent:0.0}% (+{gain:0.0})" : $"{percent:0.0}%";
+        }
+
+        // An average can be above zero yet round to 0.0, so it shows as under 0.1 instead of vanishing.
+        private static string FormatOverCap(float overCap)
+        {
+            if (overCap <= 0f)
+                return string.Empty;
+
+            return overCap < 0.05f ? "<0.1 over" : $"{overCap:0.0} over";
+        }
+
+        private static string DescribeLoss(string lead, int gain, int overCap)
+        {
+            return $"{lead} +{(gain + overCap) / 10f:0.0} but the caps allow +{gain / 10f:0.0}, so {overCap / 10f:0.0} is lost.";
         }
 
         /// <summary>
@@ -192,7 +248,7 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
                         break;
                     case MutationRequirementDayOfWeek day:
                         dayMet = day.IsMetOn(today);
-                        lines.Add(new MutationRequirementLine($"Hatch {day.DescribeDays(true)} (UTC)", dayMet, true));
+                        lines.Add(new MutationRequirementLine($"Complete {day.DescribeDays(true)} (UTC)", dayMet, true));
                         break;
                     default:
                         var met = string.IsNullOrWhiteSpace(requirement.CheckRequirements(_projectedJob));

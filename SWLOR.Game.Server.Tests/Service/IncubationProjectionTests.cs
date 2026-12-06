@@ -131,7 +131,7 @@ public class IncubationProjectionTests
 
         report.IsReady.Should().BeFalse();
         report.Lines.Should().ContainSingle()
-            .Which.Should().Be(new MutationRequirementLine("Hatch Wed or Thu (UTC)", false, true));
+            .Which.Should().Be(new MutationRequirementLine("Complete Wed/Thu (UTC)", false, true));
         report.Summary.Should().Be("Enzymes met - wait for the day");
     }
 
@@ -178,6 +178,87 @@ public class IncubationProjectionTests
     public void ApplyStage_NoEnzymeValue_ChangesNothing()
     {
         IncubationProjection.ApplyStage(400, 0).Should().Be((400, 0, 0));
+    }
+
+    [Test]
+    public void ApplyStage_Bonus_IsNotLimitedByTheStageCap()
+    {
+        // Erratic Genius's 8% lands on top of a full 10% stage; only the stage's own excess is lost.
+        IncubationProjection.ApplyStage(0, 110, 80).Should().Be((180, 180, 10));
+    }
+
+    [Test]
+    public void ApplyStage_BonusPastFullPurity_CountsTheLostBonusAsOverCap()
+    {
+        IncubationProjection.ApplyStage(950, 50, 80).Should().Be((1000, 50, 80));
+    }
+
+    [Test]
+    public void FormatPurityRow_UnderTheCap_ShowsTheGainOnly()
+    {
+        IncubationProjection.FormatPurityRow("Tip.", (315, 65, 0)).Should().Be(("31.5% (+6.5)", string.Empty, "Tip."));
+    }
+
+    [Test]
+    public void FormatPurityRow_PastTheCap_TooltipGivesWhatWasOfferedKeptAndLost()
+    {
+        IncubationProjection.FormatPurityRow("Tip.", (350, 100, 10)).Should().Be((
+            "35.0% (+10.0)",
+            "1.0 over",
+            "Tip. This stage's enzymes offer +11.0 but the caps allow +10.0, so 1.0 is lost."));
+    }
+
+    [Test]
+    public void FormatResistanceSummaryRow_AveragesEveryColumn_AndTotalsTheLossInTheTooltip()
+    {
+        var stages = new List<(int, int, int)> { (350, 100, 16) };
+        stages.AddRange(Enumerable.Repeat((100, 30, 0), 7));
+
+        IncubationProjection.FormatResistanceSummaryRow(stages).Should().Be((
+            "13.1% (+3.9)",
+            "0.2 over",
+            "Average of the 8 resistance purities and of the amount past the caps. Use Show resistances to see each one. " +
+            "Across all of them, this stage's enzymes offer +32.6 but the caps allow +31.0, so 1.6 is lost."));
+    }
+
+    [Test]
+    public void FormatResistanceSummaryRow_LossTooSmallToRound_StillShows()
+    {
+        var stages = new List<(int, int, int)> { (100, 100, 1) };
+        stages.AddRange(Enumerable.Repeat((100, 0, 0), 7));
+
+        IncubationProjection.FormatResistanceSummaryRow(stages).OverCap.Should().Be("<0.1 over");
+    }
+
+    [Test]
+    public void FormatResistanceSummaryRow_NothingLost_KeepsThePlainTooltip()
+    {
+        var stages = Enumerable.Repeat((100, 0, 0), 8).ToList();
+
+        IncubationProjection.FormatResistanceSummaryRow(stages).Should().Be((
+            "10.0%",
+            string.Empty,
+            "Average of the 8 resistance purities and of the amount past the caps. Use Show resistances to see each one."));
+    }
+
+    [Test]
+    public void FormatMutationChance_PastTheCap_SaysHowMuchIsLost()
+    {
+        IncubationProjection.FormatMutationChance((180, 180, 10)).Should().Be("Chance: 18.0% (+18.0, 1.0 over cap)");
+    }
+
+    [Test]
+    public void FormatMutationChance_UnderTheCap_ShowsThisStagesGain()
+    {
+        IncubationProjection.FormatMutationChance((150, 50, 0)).Should().Be("Chance: 15.0% (+5.0 this stage)");
+        IncubationProjection.FormatMutationChance((150, 0, 0)).Should().Be("Chance: 15.0%");
+    }
+
+    [Test]
+    public void DayOfWeekRequirement_ShortNames_AreSlashSeparated()
+    {
+        new MutationRequirementDayOfWeek(DayOfWeek.Friday, DayOfWeek.Monday, DayOfWeek.Wednesday).DescribeDays(true)
+            .Should().Be("Mon/Wed/Fri");
     }
 
     [Test]

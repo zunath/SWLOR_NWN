@@ -340,6 +340,29 @@ public class AbilityUseServiceTests
     }
 
     [Test]
+    public void HoldForHostileAbilityDelay_holds_a_hostile_weapon_press_inside_the_delay_and_queues_it_when_the_delay_ends()
+    {
+        var ability = Ability(AbilityActivationType.Weapon, hostile: true);
+        var location = Place(1);
+        _service.TryUseAbility(Activator, Target, Feat, location);
+        _calls.Clear();
+        _now = Now.AddSeconds(0.2);
+
+        _service.TryUseAbility(Activator, Target, Feat, location).Should().BeTrue("the press is held");
+
+        Names().Should().Equal("CanUseAbility");
+        var delayed = RunAssigned();
+
+        _calls.Clear();
+        _now = Now.AddSeconds(0.5);
+        delayed.Action();
+
+        _calls.Should().Equal(
+            $"CanUseAbility({Activator}, {Target}, {Feat}, 1, {location})",
+            $"QueueReadiedWeaponAbility({Activator}, {Target}, {Feat}, {location}, {ability})");
+    }
+
+    [Test]
     public void HoldForHostileAbilityDelay_drops_a_held_press_that_a_later_press_replaced()
     {
         Ability(hostile: true);

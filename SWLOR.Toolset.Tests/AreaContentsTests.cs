@@ -313,6 +313,41 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
+        public void AnObjectSelectedOutsideThePanel_SelectsItsRow_AndClearingTheSelectionClearsIt()
+        {
+            var editor = CreateEditor();
+            var panel = CreatePanel(editor);
+            var section = editor.SectionFor(ResourceType.Utc)!;
+            var target = section.Rows[1];
+
+            section.SelectedRow = target;
+
+            panel.SelectedRow.Should().NotBeNull("the row follows a selection made in the map");
+            panel.SelectedRow!.Identities.Should().Contain(new AreaContentsIdentity(ResourceType.Utc, target.Index));
+
+            editor.SelectSceneInstance(null);
+            panel.SelectedRow.Should().BeNull("picking a tile or empty ground leaves no object row highlighted");
+        }
+
+        [AvaloniaTest]
+        public void AnObjectRow_OpensTheMapsSelectionMenu()
+        {
+            var editor = CreateEditor();
+            var panel = CreatePanel(editor);
+            panel.SelectedRow = FirstInstanceUnder(KindNode(panel, "Creatures"));
+
+            var menu = panel.CreateSelectionMenu!.Invoke()!;
+            var headers = menu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToList();
+
+            headers.Should().Contain(new[]
+            {
+                "Open properties...", "Cut", "Copy", "Paste", "Duplicate", "Delete", "Drop to ground",
+                "Focus camera", "Create blueprint from this...", "Update from blueprint",
+                "Select all of this blueprint", "Make static",
+            }, "a row offers what right-clicking the object in the map offers");
+        }
+
+        [Test]
         public void OpeningProperties_FromContents_ShowsTheObjectInTheInspectorsSelectionTab()
         {
             var editor = CreateEditor();

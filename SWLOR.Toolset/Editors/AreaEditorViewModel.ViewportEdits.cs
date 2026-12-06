@@ -79,6 +79,11 @@ public partial class AreaEditorViewModel
         }
 
         var listName = section.ListFieldName;
+        var previousRevision = Volatile.Read(ref _sceneInputRevision);
+        var canUpdateCurrentScene =
+            _sceneBuildRequested &&
+            AreaScene != null &&
+            Volatile.Read(ref _builtSceneInputRevision) == previousRevision;
         var added = RunGitEdit($"Draw trigger {pending.ResRef}", () =>
         {
             var list = _gitSession.Document.Root.GetOrNull(listName);
@@ -100,7 +105,16 @@ public partial class AreaEditorViewModel
 
         RefreshInstanceSections();
         SceneStatus = $"Placed trigger {pending.ResRef}.";
-        _ = BuildSceneAsync((InstanceMarkerKind.Trigger, section.Rows.Count - 1));
+
+        // Like any other placement: add the one marker to the scene and select it, rather than
+        // rebuilding the whole area. A full rebuild also raced the edit's own debounced refresh,
+        // which won and dropped the new trigger's selection.
+        var index = section.Rows.Count - 1;
+        if (canUpdateCurrentScene && ApplyPlacementInPlace(section, index, previousRevision))
+            return true;
+
+        _sceneRefreshCts?.Cancel();
+        _ = BuildSceneAsync((InstanceMarkerKind.Trigger, index));
         return true;
     }
 

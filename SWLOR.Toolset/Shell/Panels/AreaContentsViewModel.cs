@@ -34,14 +34,18 @@ public sealed class AreaContentsViewModel : Tool
         {
             _editor.ContentsChanged -= Refresh;
             _editor.AreaContentsRevealRequested -= OnReveal;
+            _editor.PropertyChanged -= OnEditorPropertyChanged;
         }
 
         _editor = editor;
         _actions = editor is null ? null : new AreaContentsActions(editor, _prompts);
+        // An object row opens the map's own selection menu, so the two cannot drift apart.
+        Contents.CreateSelectionMenu = editor is null ? null : () => AreaSelectionMenus.CreateForOneOpen(editor);
         if (editor is not null)
         {
             editor.ContentsChanged += Refresh;
             editor.AreaContentsRevealRequested += OnReveal;
+            editor.PropertyChanged += OnEditorPropertyChanged;
         }
 
         OnPropertyChanged(nameof(HasArea));
@@ -52,7 +56,21 @@ public sealed class AreaContentsViewModel : Tool
                 Contents.SetKindHidden(section.BlueprintType, editor.IsInstanceKindHidden(section.BlueprintType));
         if (editor?.TryTakePendingAreaContentsReveal(out var type, out var index) == true)
             Contents.Reveal(new AreaContentsIdentity(type, index));
+        else
+            FollowEditorSelection();
     }
+
+    // A pick in the map selects the object's row; a tile or empty pick clears the row.
+    private void OnEditorPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AreaEditorViewModel.SelectedInstanceIdentity))
+            FollowEditorSelection();
+    }
+
+    private void FollowEditorSelection() =>
+        Contents.FollowSelection(_editor?.SelectedInstanceIdentity is { } selected
+            ? new AreaContentsIdentity(selected.Type, selected.Index)
+            : null);
 
     private void OnReveal(ResourceType type, int index)
     {

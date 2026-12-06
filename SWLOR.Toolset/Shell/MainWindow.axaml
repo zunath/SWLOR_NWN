@@ -24,7 +24,7 @@
         <MenuItem Header="Save _All" Command="{Binding SaveAllCommand}" InputGesture="Ctrl+Shift+S" />
         <Separator />
         <MenuItem Header="_Duplicate Area..." Command="{Binding DuplicateAreaCommand}"
-                  ToolTip.Tip="Copy the area selected in Module Contents under a new resref and name, and open the copy" />
+                  ToolTip.Tip="Copy the area selected in Module Contents under a new ResRef and name, and open the copy" />
         <Separator />
         <MenuItem x:Name="ErfManagerMenuItem" Header="ERF _Manager..."
                   Command="{Binding ErfArchivesCommand}" />

@@ -177,6 +177,12 @@ namespace SWLOR.Toolset.Tests
             {
                 new Vector3(10, 10, 0), new Vector3(20, 10, 0), new Vector3(20, 16, 0), new Vector3(10, 16, 0),
             }).Should().BeTrue();
+            editor.IsBuildingScene.Should().BeFalse("one marker joins the scene; the area is not rebuilt");
+            editor.SelectedSceneInstance.Should().NotBeNull("the new trigger is selected, like any placement");
+            editor.SelectedSceneInstance!.Kind.Should().Be(InstanceMarkerKind.Trigger);
+            await Task.Delay(600);
+            editor.SelectedSceneInstance?.Kind.Should().Be(InstanceMarkerKind.Trigger,
+                "the edit's own debounced refresh must not rebuild and drop the selection");
 
             var triggers = (await SavedRootAsync(editor, "git")).Get("TriggerList").Elements!;
             triggers.Should().ContainSingle();

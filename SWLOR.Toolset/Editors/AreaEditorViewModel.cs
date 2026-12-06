@@ -275,7 +275,7 @@ namespace SWLOR.Toolset.Editors
 
         /// <summary>Where the selection stands, for the status bar - Aurora put coordinates there too.</summary>
         public string SelectionCoordinates => SelectedSceneInstance is { } instance
-            ? $"x {instance.Position.X:0.00}  y {instance.Position.Y:0.00}  z {instance.Position.Z:0.00}"
+            ? $"x {instance.Position.X:0.000}  y {instance.Position.Y:0.000}  z {instance.Position.Z:0.000}"
             : string.Empty;
 
         /// <summary>A one-letter stand-in for the selection's icon until blueprint thumbnails exist.</summary>
@@ -451,7 +451,19 @@ namespace SWLOR.Toolset.Editors
             {
                 _syncingSelection = false;
             }
+
+            OnPropertyChanged(nameof(SelectedInstanceIdentity));
         }
+
+        /// <summary>
+        /// The selected placement as Area Contents names it (kind and list index), or null when no
+        /// object is selected. Announced once a selection change has settled into the sections,
+        /// unlike <see cref="SelectedSceneInstance"/>, which changes first.
+        /// </summary>
+        public (ResourceType Type, int Index)? SelectedInstanceIdentity =>
+            Sections.FirstOrDefault(section => section.SelectedRow != null) is { SelectedRow: { } row } selected
+                ? (selected.BlueprintType, row.Index)
+                : null;
 
         /// <summary>Called by the view when a 3D-view click lands on an instance (or empty space - instance is null).</summary>
         public void SelectSceneInstance(InstanceMarker? instance) => ApplySelection(instance);
@@ -488,6 +500,7 @@ namespace SWLOR.Toolset.Editors
                     _syncingSelection = false;
                 }
 
+                OnPropertyChanged(nameof(SelectedInstanceIdentity));
                 return;
             }
 

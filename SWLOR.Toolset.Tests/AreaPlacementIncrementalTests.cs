@@ -401,7 +401,7 @@ namespace SWLOR.Toolset.Tests
                 marker.Kind == InstanceMarkerKind.StartLocation), new Vector2(0.6f, 0.8f));
             editor.AreaPropertyGroups.SelectMany(group => group.Fields)
                 .OfType<Nwn.Toolset.Avalonia.Fields.IntegerFieldViewModel>()
-                .Single(field => field.Descriptor.FieldName == "WindPower").Value += 1;
+                .Single(field => field.Descriptor.FieldName == "ModSpotCheck").Value += 1;
             var areaPath = Path.Combine(_moduleRoot, "are", $"{AreaResRef}.are.json");
             var originalArea = File.ReadAllBytes(areaPath);
             var originalModule = File.ReadAllBytes(path);

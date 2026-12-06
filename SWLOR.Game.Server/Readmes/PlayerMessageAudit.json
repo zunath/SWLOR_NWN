@@ -3522,35 +3522,35 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs",
-    "Line": 82,
+    "Line": 57,
     "Member": "CopyTargetItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"You can only copy items with this command.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs",
-    "Line": 87,
+    "Line": 62,
     "Member": "CopyTargetItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Item copied successfully.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs",
-    "Line": 153,
+    "Line": 128,
     "Member": "SpawnItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, ColorToken.Red(\"Item not found! Did you enter the correct ResRef?\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs",
-    "Line": 191,
+    "Line": 166,
     "Member": "SpawnBeastEgg",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, message)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/ChatCommandDefinition/DMSpawnChatCommand.cs",
-    "Line": 201,
+    "Line": 176,
     "Member": "SpawnBeastEgg",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"Spawned '{GetName(egg)}' for beast type {beastType} ({beastDetail.Name}).\")"
@@ -5083,35 +5083,35 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketBuyViewModel.cs",
-    "Line": 330,
+    "Line": 315,
     "Member": "Buy",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"This item is no longer available. It may have been sold or removed from the market.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketBuyViewModel.cs",
-    "Line": 338,
+    "Line": 323,
     "Member": "Buy",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"You cannot purchase market listings from your own account.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketBuyViewModel.cs",
-    "Line": 347,
+    "Line": 332,
     "Member": "Buy",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"You do not have enough credits to purchase this item.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketBuyViewModel.cs",
-    "Line": 355,
+    "Line": 340,
     "Member": "Buy",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"The price of this item has been changed by the seller. Please try again.\", Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketBuyViewModel.cs",
-    "Line": 365,
+    "Line": 350,
     "Member": "Buy",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ItemService.InventoryFullMessage, Player, false)"
@@ -6000,7 +6000,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/PropertyLayoutDefinition/BankLayoutDefinition.cs",
-    "Line": 38,
+    "Line": 36,
     "Member": "OpenPropertyBank",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, failure)"
@@ -6560,7 +6560,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/StatusEffectDefinition/InspiredStatusEffect.cs",
-    "Line": 175,
+    "Line": 154,
     "Member": "HealStandingOvation",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, \"A standing ovation lifts you, restoring your health.\")"
@@ -6574,7 +6574,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/StoreManagement.cs",
-    "Line": 165,
+    "Line": 72,
     "Member": "PreventSalesFromHenchmenInventory",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(master, ColorToken.Red(\"Items cannot be directly sold from your henchman's inventory.\"))"

@@ -20,6 +20,7 @@ mod_content_chg  # run by EventRegistration.OnModulePreload through ExecuteScrip
 mod_cache_bef  # run by EventRegistration.OnModulePreload through ExecuteScript
   action      SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData
   action      SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume
+  action      SWLOR.Game.Server.Domain.Abilities.AbilityQueuedWeaponHitService.RegisterQueuedWeaponAbilityHits
   action      SWLOR.Game.Server.Domain.Abilities.AbilityRequirementCheckService.RegisterRequirementCheck
   action      SWLOR.Game.Server.Domain.Character.AchievementService.LoadAchievements
   action      SWLOR.Game.Server.Domain.World.AreaService.CacheData
@@ -658,7 +659,7 @@ item_on_hit
   action      SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.AddLeadershipCombatPoint
   action      SWLOR.Game.Server.Domain.Combat.CombatPointService.OnHitCastSpell
   action      SWLOR.Game.Server.Domain.Items.LootService.MarkCreditfinderAndTreasureHunterOnTarget
-  action      SWLOR.Game.Server.Feature.UsePerkFeat.ProcessQueuedWeaponAbility
+  action      SWLOR.Game.Server.Domain.Abilities.AbilityQueuedWeaponHitService.ProcessQueuedWeaponAbility
 
 item_uneqp_aft
   action      SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnEquipmentChanged

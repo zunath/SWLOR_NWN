@@ -163,6 +163,14 @@ public static class UsePerkFeatSource
             "ClearTemporaryQueuedVariablesOnEquip", "ClearQueuedAbility", "SuppressQueuedAbilityFeedback", "RestoreQueuedAbilityFeedback",
             "RestoreQueuedAbilityFeedbackIfNoQueuedAbility");
         Add("Domain/Combat/CombatWeaponAbilityDequeueService.cs", "DequeueWeaponAbility");
+        // The weapon queue, its use step (the weapon block of TryUseAbility as a method of its own) and the queued hit: capture
+        // stays with the queued part, the hit core's teardown is a method of its own there.
+        Add("Domain/Abilities/AbilityWeaponUseService.cs#QueueReadiedWeaponAbility", "TryUseAbility");
+        Add("Domain/Abilities/AbilityWeaponQueueService.cs", "QueueWeaponAbility");
+        Add("Domain/Combat/CombatQueuedWeaponAbilityService.cs", "CaptureQueuedWeaponAbilityHit");
+        Add("Domain/Abilities/AbilityQueuedWeaponHitService.cs",
+            "ProcessQueuedWeaponAbility", "ResolveQueuedWeaponAbilityHit", "ResolveQueuedWeaponAbilityHitCore");
+        Add("Domain/Combat/CombatQueuedWeaponAbilityService.cs#CompleteQueuedWeaponAbilityHit", "ResolveQueuedWeaponAbilityHitCore");
         // The cast, its impact run and the one store read. The cast splits at its local functions and two cuts: the start
         // and the commit hold ActivateAbility (the commit as a method of its own), the completion and the impact hold
         // CompleteActivation (the impact as a method of its own, with ResolveImpact and CancelActivation inside it).

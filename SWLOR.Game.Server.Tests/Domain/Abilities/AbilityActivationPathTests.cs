@@ -44,6 +44,7 @@ public class AbilityActivationPathTests
     private IAbilityInterruptionService AbilityInterruption => _facades.Get<IAbilityInterruptionService>();
     private ICombatQueuedWeaponAbilityService CombatQueuedWeaponAbility => _facades.Get<ICombatQueuedWeaponAbilityService>();
     private IAIAttackResumeService AIAttackResume => _facades.Get<IAIAttackResumeService>();
+    private IAbilityQueuedWeaponHitService AbilityQueuedWeaponHit => _facades.Get<IAbilityQueuedWeaponHitService>();
 
     // The cost is a scripted requirement read through the fake of the checker's interface, which the container is given below.
     private ScriptedAbilityRequirement Cost() => new()
@@ -66,6 +67,8 @@ public class AbilityActivationPathTests
         _scope = _facades.Install();
         // The boot handler that gives the activation steps the Creatures part as their attack resume listener.
         ((SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService)AIAttackResume).RegisterAttackResume();
+        // The boot handler that gives the queued weapon ability part the queued hit part as the listener that resolves a captured hit.
+        ((AbilityQueuedWeaponHitService)AbilityQueuedWeaponHit).RegisterQueuedWeaponAbilityHits();
         // The checker of the requirements registers itself with the target checks and the steps from a boot handler; the scripted one is
         // registered in its place.
         var requirements = new ScriptedAbilityRequirementCheck();
@@ -399,10 +402,10 @@ public class AbilityActivationPathTests
         AbilityImpactState.TryGetQueuedWeaponAttack(Caster, out reservation).Should().BeTrue();
         reservation.AttackIndex.Should().Be(0, "the first landed roll keeps its reservation");
 
-        UsePerkFeat.ResolveQueuedWeaponAbilityHit(Caster, Target, Weapon + 1);
+        AbilityQueuedWeaponHit.ResolveQueuedWeaponAbilityHit(Caster, Target, Weapon + 1);
         _log.Should().BeEmpty("another hand's item cannot consume the reservation");
 
-        UsePerkFeat.ResolveQueuedWeaponAbilityHit(Caster, Target, Weapon);
+        AbilityQueuedWeaponHit.ResolveQueuedWeaponAbilityHit(Caster, Target, Weapon);
 
         _log.Should().Equal("Impact");
         CombatQueuedWeaponAbility.IsWeaponAbilityQueued(Caster, Feat).Should().BeFalse();

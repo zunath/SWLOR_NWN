@@ -26,7 +26,7 @@ public class CombatOffHandCycleServiceTests
 {
     private const uint Actor = 7;
 
-    private static CombatOffHandCycleService Build(List<string> calls) =>
+    private static CombatOffHandCycleService Build(List<string> calls, IEnumerable<IQueuedWeaponAbilityHitListener>? hitListeners = null) =>
         new(ScriptedService.Create<IStatusEffectCombatEventService>(calls),
             ScriptedService.Create<IPowerGloveEquipmentService>(calls),
             ScriptedService.Create<ICombatPointService>(calls),
@@ -36,7 +36,8 @@ public class CombatOffHandCycleServiceTests
             ScriptedService.Create<ITwinPistolEquipmentService>(calls),
             ScriptedService.Create<ICombatPairedRangedShotService>(calls),
             ScriptedService.Create<ICombatSwingAnimationService>(calls),
-            ScriptedService.Create<ICombatPairedRangedPresentationService>(calls));
+            ScriptedService.Create<ICombatPairedRangedPresentationService>(calls),
+            hitListeners ?? Array.Empty<IQueuedWeaponAbilityHitListener>());
 
     [Test]
     public void An_actor_with_nothing_pending_has_no_companion_and_no_cancel_touches_a_service()
@@ -51,6 +52,32 @@ public class CombatOffHandCycleServiceTests
 
         calls.Should().BeEmpty("a swing that was never held open has nothing to end");
         cycle.HasPendingCompanion(Actor).Should().BeFalse();
+    }
+
+    [Test]
+    public void The_off_hand_cycle_keeps_the_registered_hit_listeners_it_calls_for_a_glove_hit()
+    {
+        var listener = ScriptedService.Create<IQueuedWeaponAbilityHitListener>(new List<string>());
+
+        var field = typeof(CombatOffHandCycleService).GetField("_queuedHitListeners", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+        ((IQueuedWeaponAbilityHitListener[])field.GetValue(Build(new List<string>(), new[] { listener }))!).Should().Equal(listener);
+        ((IQueuedWeaponAbilityHitListener[])field.GetValue(Build(new List<string>()))!).Should().BeEmpty();
+    }
+
+    [Test]
+    public void The_container_gives_the_off_hand_cycle_the_queued_hit_part_as_its_one_listener()
+    {
+        var services = new ServiceCollection();
+        CompositionRoot.RegisterServerServices(services);
+        using var provider = ContainerHost.Create(services);
+
+        var listeners = provider.GetServices<IQueuedWeaponAbilityHitListener>().ToArray();
+
+        listeners.Should().ContainSingle().Which.Should().BeSameAs(provider.GetRequiredService<IAbilityQueuedWeaponHitService>());
+        var field = typeof(CombatOffHandCycleService).GetField("_queuedHitListeners", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        ((IQueuedWeaponAbilityHitListener[])field.GetValue(provider.GetRequiredService<ICombatOffHandCycleService>())!)
+            .Should().Equal(listeners);
     }
 
     [TestCase(0, .45f)]

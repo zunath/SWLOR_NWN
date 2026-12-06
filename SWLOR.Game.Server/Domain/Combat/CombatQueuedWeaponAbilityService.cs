@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -21,6 +22,11 @@ namespace SWLOR.Game.Server.Domain.Combat
         public const string ActiveAbilityEffectivePerkLevelName = "ACTIVE_ABILITY_EFFECTIVE_PERK_LEVEL";
         public const string ActiveAbilityWeaponIneffectiveFeedbackSuppressedName = "ACTIVE_ABILITY_WEAPON_INEFFECTIVE_FEEDBACK_SUPPRESSED";
         public const string ActiveAbilityWeaponIneffectiveFeedbackWasHiddenName = "ACTIVE_ABILITY_WEAPON_INEFFECTIVE_FEEDBACK_WAS_HIDDEN";
+
+        // The parts that resolve a captured hit. The hit part is an Abilities service, so it registers itself from a boot handler
+        // and a reload rebuilds the list the same way.
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IQueuedWeaponAbilityHitListener> _hitListeners = new();
 
         private readonly IAbilityImpactState _impactState;
         private readonly IAbilityCatalog _abilityCatalog;
@@ -131,6 +137,63 @@ namespace SWLOR.Game.Server.Domain.Combat
             // This also prevents reusing the reservation when a new round resets its index.
             if (_impactState.TryGetQueuedWeaponAttack(activator, out var reservation))
                 reservation.IsCurrentAttack = false;
+        }
+
+        public void RegisterQueuedWeaponAbilityHitListener(IQueuedWeaponAbilityHitListener listener)
+        {
+            if (!_hitListeners.Contains(listener))
+                _hitListeners.Add(listener);
+        }
+
+        private void RequireHitListeners()
+        {
+            if (_hitListeners.Count == 0)
+                throw new InvalidOperationException("No queued weapon ability hit listener is registered with the queued weapon ability.");
+        }
+
+        /// <summary>Captures one launched replacement without allowing its arrival to consume a later queue.</summary>
+        public Action CaptureQueuedWeaponAbilityHit(uint activator, uint target, uint item, Action beforeImpact = null)
+        {
+            if (!GetIsObjectValid(activator) ||
+                !_impactState.TryGetQueuedWeaponAttack(activator, out var reservation)) return null;
+            var abilityId = GetLocalString(activator, ActiveAbilityIdName);
+            if (string.IsNullOrWhiteSpace(abilityId)) return null;
+            var launchArea = GetArea(activator);
+            return () =>
+            {
+                if (!_impactState.TryGetQueuedWeaponAttack(activator, out var currentReservation) ||
+                    !ReferenceEquals(currentReservation, reservation)) return;
+                if (!GetIsObjectValid(activator))
+                {
+                    _impactState.RemoveQueuedWeaponAttack(activator);
+                    return;
+                }
+                if (GetLocalString(activator, ActiveAbilityIdName) != abilityId) return;
+                if (GetIsDead(activator) || GetCurrentHitPoints(activator) <= 0 || GetArea(activator) != launchArea ||
+                    !GetIsObjectValid(target) || GetIsDead(target) || GetArea(target) != launchArea)
+                {
+                    // The readied ability remains available after a discarded projectile,
+                    // but its old launcher must not reserve every later attack.
+                    _impactState.RemoveQueuedWeaponAttack(activator);
+                    return;
+                }
+                RequireHitListeners();
+                foreach (var listener in _hitListeners)
+                    listener.ResolveQueuedWeaponAbilityHitCore(activator, target, item, abilityId, reservation, beforeImpact);
+            };
+        }
+
+        /// <summary>The state teardown at the end of a queued weapon ability's hit, whether or not the impact ran.</summary>
+        public void CompleteQueuedWeaponAbilityHit(uint activator, AbilityDetail abilityDetail)
+        {
+            _combatResources.CompleteAbilityStaminaCostContext(activator, abilityDetail);
+            _impactState.RemoveQueuedWeaponAttack(activator);
+            _impactState.RemoveQueuedWeaponTraits(activator);
+            _queuedAttackAnimation.Stop(activator);
+            DeleteLocalString(activator, ActiveAbilityIdName);
+            DeleteLocalInt(activator, ActiveAbilityFeatIdName);
+            DeleteLocalInt(activator, ActiveAbilityEffectivePerkLevelName);
+            DelayCommand(0.2f, () => RestoreQueuedAbilityFeedbackIfNoQueuedAbility(activator));
         }
 
         public bool TryGetQueuedWeaponAbility(uint activator, out AbilityDetail ability)

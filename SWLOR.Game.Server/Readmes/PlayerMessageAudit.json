@@ -42,6 +42,13 @@
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                activator,\n                receiver => $\"{_playerName.GetDisplayName(receiver, activator)}'s ability has been interrupted.\")"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Abilities/AbilityWeaponUseService.cs",
+    "Line": 56,
+    "Member": "QueueReadiedWeaponAbility",
+    "Delivery": "Retained",
+    "Call": "_messaging.SendMessageNearbyToPlayers(\n                    activator,\n                    receiver => $\"{_playerName.GetDisplayName(receiver, activator)} queues {ability.Name} for the next attack.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Abilities/MimicryLoadoutService.cs",
     "Line": 191,
     "Member": "EquipTechnique",
@@ -6623,21 +6630,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 149,
-    "Member": "TryUseAbility",
-    "Delivery": "Retained",
-    "Call": "Messaging.SendMessageNearbyToPlayers(\n                            activator,\n                            receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} queues {ability.Name} for the next attack.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 168,
+    "Line": 147,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {PlayerName.GetDisplayName(receiver, target)}.\")"
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 175,
+    "Line": 154,
     "Member": "TryUseAbility",
     "Delivery": "Retained",
     "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"

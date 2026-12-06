@@ -95,9 +95,6 @@ Domain/Combat -> Domain/Administration | 7
 Domain/Combat -> Domain/Character | 1273
 Domain/Combat -> Feature/StatusEffectDefinition | 3
 
-# Combat -> Gameplay (1 edge)
-Domain/Combat -> Feature.UsePerkFeat | 15
-
 # Combat -> Items (1 edge)
 Domain/Combat -> Domain/Items | 52
 

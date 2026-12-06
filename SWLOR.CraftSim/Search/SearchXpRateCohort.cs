@@ -113,7 +113,7 @@ namespace SWLOR.CraftSim.Search
         public double PacedBoardXp(int siteLevel, int rank, SearchPlayerKind player, double secondsPerAction)
         {
             var sample = _parity.Sample(rank, siteLevel, player, _options.EffectsAt(rank));
-            if (sample.BoardActions == null || sample.BoardActions.Count == 0)
+            if (sample.BoardPatterns == null || sample.BoardPatterns.Count == 0)
                 return 0;
 
             var delta = ServerXp.ForDelta(10 * siteLevel - rank);
@@ -122,16 +122,18 @@ namespace SWLOR.CraftSim.Search
             var quarter = CraftMinigameXp.ScaleBaseXp(delta / 4, multiplier);
             var actionXp = new List<int>();
             var total = 0.0;
-            foreach (var board in sample.BoardActions)
+            var boards = 0;
+            foreach (var (pattern, count) in sample.BoardPatterns)
             {
                 actionXp.Clear();
-                foreach (var pay in board)
+                foreach (var pay in pattern.Select(SearchSample.PayOf))
                     actionXp.Add(pay == SearchActionPay.Find ? find : pay == SearchActionPay.Quarter ? quarter : 0);
 
-                total += SearchRules.PacedXp(actionXp, actionXp.Count * secondsPerAction);
+                total += count * (double)SearchRules.PacedXp(actionXp, actionXp.Count * secondsPerAction);
+                boards += count;
             }
 
-            return total / sample.BoardActions.Count;
+            return boards == 0 ? 0 : total / boards;
         }
 
         private (int Level, int Rank) Parse(XpRateCase xpCase)

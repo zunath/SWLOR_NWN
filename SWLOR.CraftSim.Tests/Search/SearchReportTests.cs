@@ -67,7 +67,8 @@ namespace SWLOR.CraftSim.Tests.Search
                 var rank = SearchXpRateCohort.RankOf(3);
                 var sample = parity.Sample(rank, 3, player, Small.EffectsAt(rank));
 
-                sample.BoardActions.Should().HaveCount(600);
+                sample.BoardPatterns.Values.Sum().Should().Be(600, "every board is counted under its pattern");
+                sample.BoardPatterns.Count.Should().BeLessThan(600, "boards share their patterns, so a case's memory does not grow with its runs");
                 cohort.PacedBoardXp(3, rank, player, SearchRules.ActionSeconds).Should().BeApproximately(cohort.BoardXp(sample, 3, rank), 1e-6,
                     "a board played at the modelled pace is paid every action in full");
                 cohort.PacedBoardXp(3, rank, player, 1).Should().BeLessThan(cohort.BoardXp(sample, 3, rank));

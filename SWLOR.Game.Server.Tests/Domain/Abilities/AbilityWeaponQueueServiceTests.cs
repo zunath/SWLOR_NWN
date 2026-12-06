@@ -90,7 +90,7 @@ public class AbilityWeaponQueueServiceTests
             (CombatQueuedWeaponAbilityService.ActiveAbilityFeatIdName, (int)Feat),
             (CombatQueuedWeaponAbilityService.ActiveAbilityEffectivePerkLevelName, 4));
         _calls.Single(call => Step(call) == "ApplyAbilityRecastDelayModifiers").Should().EndWith(", 5)");
-        _calls.Single(call => Step(call) == "ResumeAttackAfterDelay").Should().Be($"ResumeAttackAfterDelay({Activator}, 813, 0.1, True)");
+        _calls.Single(call => Step(call) == "ResumeAttackAfterDelay").Should().Be($"ResumeAttackAfterDelay({Activator}, 813, {0.1f}, True)");
     }
 
     [Test]

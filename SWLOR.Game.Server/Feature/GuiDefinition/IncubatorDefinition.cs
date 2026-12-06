@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float PurityRowHeight = 22f;
         private const float PurityRowPitch = 26f;
         private const int CollapsedPurityRows = 8;
-        private const float PurityOverCapWidth = 70f;
+        private const float PurityOverCapWidth = 76f;
 
         private readonly GuiWindowBuilder<IncubatorViewModel> _builder = new();
 
@@ -369,7 +369,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .BindText(model => model.PurityOverCapTexts)
                                 .SetColor(IncubatorViewModel.OverCapColor)
                                 .SetWidth(PurityOverCapWidth)
-                                .SetHorizontalAlign(NuiHorizontalAlign.Left);
+                                .SetHorizontalAlign(NuiHorizontalAlign.Center);
                         });
                     })
                     .BindRowCount(model => model.PurityNames)

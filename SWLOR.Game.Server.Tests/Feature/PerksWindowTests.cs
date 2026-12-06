@@ -336,7 +336,7 @@ public class PerksWindowTests
     }
 
     // The view model only stores its services in its constructor, so the clicks that stop at a guard never reach them.
-    private static PerksViewModel NewModel() => new(null!, null!, null!, null!, null!, null!);
+    private static PerksViewModel NewModel() => TestContent.WithoutServices.Create<PerksViewModel>();
 
     private static string ReadGuiSource(params string[] relativePath)
     {

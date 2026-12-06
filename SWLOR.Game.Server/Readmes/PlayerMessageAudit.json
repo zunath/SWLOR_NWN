@@ -35,6 +35,20 @@
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                activator,\n                receiver => $\"{_playerName.GetDisplayName(receiver, activator)}'s ability has been interrupted.\")"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Abilities/AbilityUseService.cs",
+    "Line": 122,
+    "Member": "TryUseAbility",
+    "Delivery": "Retained",
+    "Call": "_messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{_playerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {_playerName.GetDisplayName(receiver, target)}.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Abilities/AbilityUseService.cs",
+    "Line": 129,
+    "Member": "TryUseAbility",
+    "Delivery": "Retained",
+    "Call": "_messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{_playerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Abilities/AbilityWeaponUseService.cs",
     "Line": 56,
     "Member": "QueueReadiedWeaponAbility",
@@ -294,6 +308,20 @@
     "Call": "SendMessageToPC(recipient, message)"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
+    "Line": 548,
+    "Member": "SendAuraDeactivationNotice",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, ColorToken.Red(\n                ToggleDeactivationNotice.BuildAuraMessage(_statusCatalog.GetStatusEffectName(auraType), replacementName)))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
+    "Line": 557,
+    "Member": "SendStanceDeactivationNotice",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, ToggleDeactivationNotice.BuildStanceMessage(\n                _statusCatalog.GetStatusEffectName(stanceType), replacementName))"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectDurationService.cs",
     "Line": 74,
     "Member": "ResolveApplicationTiming",
@@ -330,28 +358,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectService.cs",
-    "Line": 566,
-    "Member": "SendAuraDeactivationNotice",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, ColorToken.Red(\n                ToggleDeactivationNotice.BuildAuraMessage(_statusCatalog.GetStatusEffectName(auraType), replacementName)))"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Character/StatusEffectService.cs",
-    "Line": 575,
-    "Member": "SendStanceDeactivationNotice",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, ToggleDeactivationNotice.BuildStanceMessage(\n                _statusCatalog.GetStatusEffectName(stanceType), replacementName))"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Character/StatusEffectService.cs",
-    "Line": 763,
+    "Line": 726,
     "Member": "RemoveStatusEffectInstance",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(creature, BuildWornOffMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectService.cs",
-    "Line": 765,
+    "Line": 728,
     "Member": "RemoveStatusEffectInstance",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, BuildWornOffMessage(creature))"
@@ -694,7 +708,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/MeleeTechniqueService.cs",
-    "Line": 406,
+    "Line": 420,
     "Member": "CompleteActivation",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(marker.Name), creature, false)"
@@ -1065,7 +1079,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Creatures/AIActionService.cs",
-    "Line": 292,
+    "Line": 287,
     "Member": "ExecuteAction",
     "Delivery": "Retained",
     "Call": "SpeakString(action.Text)"
@@ -1891,35 +1905,35 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 133,
+    "Line": 135,
     "Member": "ToggleActionMode",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red($\"You cannot use {GetActionModeName(mode)}.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 145,
+    "Line": 147,
     "Member": "UseAbility",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You do not know this ability.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 154,
+    "Line": 156,
     "Member": "UseAbility",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, error)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 199,
+    "Line": 201,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You do not have that item.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 206,
+    "Line": 208,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"That item cannot be used.\"))"
@@ -2101,77 +2115,77 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 1505,
+    "Line": 1494,
     "Member": "ActivateShipModule",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, \"Unable to use that module.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 1521,
+    "Line": 1510,
     "Member": "ActivateShipModule",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, $\"Your ship does not have enough capacitor to use that module. (Required: {requiredCapacitor})\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 1529,
+    "Line": 1518,
     "Member": "ActivateShipModule",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, \"That module is not ready.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 1555,
+    "Line": 1544,
     "Member": "ActivateShipModule",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, \"This module cannot be used on that target type.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 1562,
+    "Line": 1551,
     "Member": "ActivateShipModule",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, \"Invalid target.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 1573,
+    "Line": 1562,
     "Member": "ActivateShipModule",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, $\"Target is too far away. Maximum distance: {maxDistance} meters.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 1591,
+    "Line": 1580,
     "Member": "ActivateShipModule",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, result)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 2319,
+    "Line": 2308,
     "Member": "ApplyDeath",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Red(\"The ship has exploded!\"), player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 2507,
+    "Line": 2496,
     "Member": "NotifyShipDamage",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(attacker, buildMessage, ShipDamageMessageRange)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 2513,
+    "Line": 2502,
     "Member": "NotifyShipDamage",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, buildMessage(target))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 2725,
+    "Line": 2714,
     "Member": "PreventSpaceStealth",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, ColorToken.Red($\"You cannot enter stealth mode in space.\"))"
@@ -6623,23 +6637,9 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 87,
+    "Line": 54,
     "Member": "UseFeat",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, error)"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 147,
-    "Member": "TryUseAbility",
-    "Delivery": "Retained",
-    "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {PlayerName.GetDisplayName(receiver, target)}.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 154,
-    "Member": "TryUseAbility",
-    "Delivery": "Retained",
-    "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"
   }
 ]

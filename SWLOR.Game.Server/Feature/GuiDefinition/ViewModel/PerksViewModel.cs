@@ -162,6 +162,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 if (value == -1)
                 {
                     IsPerkSelected = false;
+                    IsBuyEnabled = false;
+                    IsRefundEnabled = false;
                     RefundText = BuildRefundText(0);
                 }
 
@@ -448,10 +450,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
             else if (IsInBeastPerksMode)
             {
+                // The active beast can be cleared from the Stables window while this window is open.
                 var dbBeast = DB.Get<Beast>(dbPlayer.ActiveBeastId);
-                AvailableSP = $"Available SP: {dbBeast.UnallocatedSP}";
-                TotalSP = $"Total SP: {dbBeast.Level} / {BeastMastery.MaxLevel}";
-                WindowTitle = $"Beast Perks - {dbBeast.UnallocatedSP} SP available";
+                var beastSP = dbBeast?.UnallocatedSP ?? 0;
+                AvailableSP = $"Available SP: {beastSP}";
+                TotalSP = $"Total SP: {dbBeast?.Level ?? 0} / {BeastMastery.MaxLevel}";
+                WindowTitle = $"Beast Perks - {beastSP} SP available";
             }
 
             var dateRefundAvailable = dbPlayer.DatePerkRefundAvailable ?? now;
@@ -1210,6 +1214,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public Action OnClickBuyUpgrade() => () =>
         {
             int rank;
+            if (_selectedPerkIndex < 0 || _selectedPerkIndex >= _filteredPerks.Count)
+                return;
+
             var selectedPerk = _filteredPerks[_selectedPerkIndex];
 
             var playerId = GetObjectUUID(Player);
@@ -1373,6 +1380,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnClickRefund() => () =>
         {
+            // A search or page change can clear the selection while the button is still drawn.
+            if (SelectedPerkIndex < 0 || SelectedPerkIndex >= _filteredPerks.Count)
+                return;
+
             var modalPlayer = DB.Get<Player>(GetObjectUUID(Player));
             var modalBeast = IsInMyPerksMode ? null : DB.Get<Beast>(modalPlayer.ActiveBeastId);
             var modalPerk = _filteredPerks[SelectedPerkIndex];
@@ -1383,6 +1394,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             ShowModal($"You may only refund one perk per 1 hour (real world time). This will also consume a refund token. {reclaimer} will reclaim {modalRefundAmount} SP. Are you sure you want to refund this perk?", () =>
             {
+                // The list can change while the prompt is open; start again from saved data.
+                if (SelectedPerkIndex < 0 || SelectedPerkIndex >= _filteredPerks.Count)
+                {
+                    ReloadAndSelectPerk(modalPerk);
+                    return;
+                }
+
                 var playerId = GetObjectUUID(Player);
                 var dbPlayer = DB.Get<Player>(playerId);
                 var selectedPerk = _filteredPerks[SelectedPerkIndex];

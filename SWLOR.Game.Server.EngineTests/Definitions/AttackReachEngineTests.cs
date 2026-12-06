@@ -1,9 +1,8 @@
 using System.Collections.Generic;
-using System.Reflection;
 using System.Threading.Tasks;
 using NWN.Native.API;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.EngineTests.Framework;
-using SWLOR.Game.Server.Native;
 using SWLOR.NWN.API.NWScript.Enum;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
 using SWLOR.Game.Server.Composition;
@@ -170,10 +169,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
         private static bool TryGetRepositionDirection(uint attacker, out float direction)
         {
-            var directions = (Dictionary<uint, float>)typeof(OnAIActionAttackObject)
-                .GetField("_rangedRepositionDirections", BindingFlags.Static | BindingFlags.NonPublic)
-                .GetValue(null);
-            return directions.TryGetValue(attacker, out direction);
+            // The side each ranged attacker circles to is kept by the container's attack movement part (the static
+            // OnAIActionAttackObject field before the attack action was converted), read as CombatInternals reads its parts.
+            var movement = (ICombatAttackMovementService)CompositionRoot.ServerHost.Provider.GetService(typeof(ICombatAttackMovementService));
+            return movement.RangedRepositionDirections.TryGetValue(attacker, out direction);
         }
 
         private static string Describe(uint attacker, uint target, uint decoy)

@@ -25,6 +25,16 @@ public class SearchPacedXpTests
     }
 
     [Test]
+    public void ABoardPlayedFasterThanThePace_IsOwedItsActionsInOrder_NotAShareOfItsTotal()
+    {
+        // Six actions two seconds apart: by the last one the pace has reached four actions, so the four finds that came first are owed in
+        // full (a share of the board's total, 12 s of the 18 s it assumes, would be 1440).
+        var actions = new[] { Find, Find, Find, Find, Miss, Miss };
+
+        SearchRules.PacedXp(actions, 6 * 2.0).Should().Be(1920);
+    }
+
+    [Test]
     public void NoActionsOrNoTime_OwesNothing()
     {
         SearchRules.PacedXp(Array.Empty<int>(), 10 * Pace).Should().Be(0);

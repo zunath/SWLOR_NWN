@@ -17,8 +17,13 @@ namespace SWLOR.CraftSim.Search
     /// <param name="Spoiled">Spots a dig ruined.</param>
     /// <param name="Actions">Actions taken, which is every search spent.</param>
     /// <param name="DeeperBoards">Boards that had at least one Dig Deeper find, which is every board a Jackpot pays on.</param>
+    /// <param name="BoardActions">
+    /// Each board's actions in the order they were taken, one <see cref="SearchActionPay"/> an action, so the XP of the board can be paid as
+    /// the game pays it: in order, as the visit's pace reaches each action (<see cref="SearchRules.PacedXp"/>). Null when not recorded.
+    /// </param>
     public readonly record struct SearchSample(
-        int Runs, int OrdinaryFinds, int DeeperFinds, int Attempts, int SuccessfulAttempts, int Sifts, int Digs, int Spoiled, int Actions, int DeeperBoards = 0)
+        int Runs, int OrdinaryFinds, int DeeperFinds, int Attempts, int SuccessfulAttempts, int Sifts, int Digs, int Spoiled, int Actions, int DeeperBoards = 0,
+        IReadOnlyList<SearchActionPay[]> BoardActions = null)
     {
         public double DeeperBoardShare => Runs == 0 ? 0 : DeeperBoards / (double)Runs;
         public double Finds => Runs == 0 ? 0 : (OrdinaryFinds + DeeperFinds) / (double)Runs;
@@ -31,6 +36,20 @@ namespace SWLOR.CraftSim.Search
         public double DigsPerBoard => Runs == 0 ? 0 : Digs / (double)Runs;
         public double SpoiledPerBoard => Runs == 0 ? 0 : Spoiled / (double)Runs;
         public double ActionsPerBoard => Runs == 0 ? 0 : Actions / (double)Runs;
+
+        /// <summary>Two samples are equal when their counts are and their boards hold the same actions in the same order.</summary>
+        public bool Equals(SearchSample other) =>
+            Runs == other.Runs && OrdinaryFinds == other.OrdinaryFinds && DeeperFinds == other.DeeperFinds && Attempts == other.Attempts &&
+            SuccessfulAttempts == other.SuccessfulAttempts && Sifts == other.Sifts && Digs == other.Digs && Spoiled == other.Spoiled &&
+            Actions == other.Actions && DeeperBoards == other.DeeperBoards && SameBoards(BoardActions, other.BoardActions);
+
+        public override int GetHashCode() =>
+            HashCode.Combine(Runs, OrdinaryFinds, DeeperFinds, Attempts, SuccessfulAttempts, Sifts, Digs, HashCode.Combine(Spoiled, Actions, DeeperBoards));
+
+        private static bool SameBoards(IReadOnlyList<SearchActionPay[]> first, IReadOnlyList<SearchActionPay[]> second) =>
+            first == null || second == null
+                ? first == null && second == null
+                : first.Count == second.Count && first.Zip(second).All(pair => pair.First.AsSpan().SequenceEqual(pair.Second));
     }
 
     /// <summary>One case of the Search study: a Gathering rank, a site level, a scavenger's perks and a player.</summary>
@@ -73,19 +92,46 @@ namespace SWLOR.CraftSim.Search
         public static SearchEngine PlayBoard(SearchSetup setup, SearchPlayerKind player, IMinigameRandom random)
         {
             var engine = new SearchEngine(random, setup);
-            CraftPlayer.Play(engine, new SearchPlayer(player), 40);
+            CraftPlayer.Play(engine, new SearchPlayer(player), BoardActionLimit);
             return engine;
         }
+
+        /// <summary>
+        /// One board played to its end as <see cref="PlayBoard(SearchSetup, SearchPlayerKind, IMinigameRandom)"/> plays it, with what each
+        /// action pays recorded in order into <paramref name="actions"/>.
+        /// </summary>
+        public static SearchEngine PlayBoard(SearchSetup setup, SearchPlayerKind player, IMinigameRandom random, List<SearchActionPay> actions)
+        {
+            var engine = new SearchEngine(random, setup);
+            var policy = new SearchPlayer(player);
+            while (engine.Status == MinigameStatus.InProgress && engine.Turn < BoardActionLimit)
+            {
+                var action = policy.Choose(engine);
+                if (action == null || !engine.Perform(action).Performed)
+                    break;
+
+                var last = engine.Last;
+                actions.Add(!last.PaysXp ? SearchActionPay.Nothing : last.IsFind ? SearchActionPay.Find : SearchActionPay.Quarter);
+            }
+
+            return engine;
+        }
+
+        private const int BoardActionLimit = 40;
 
         private SearchSample Play(SearchKey key)
         {
             var setup = SearchSetup.ForRank(key.Rank, key.SiteLevel, key.Effects);
             var stream = Stream(key);
             int ordinary = 0, deeper = 0, attempts = 0, successes = 0, sifts = 0, digs = 0, spoiled = 0, actions = 0, deeperBoards = 0;
+            var boards = new SearchActionPay[Runs][];
+            var board = new List<SearchActionPay>();
             for (var run = 0; run < Runs; run++)
             {
                 var random = SimMinigameRandom.ForRun(Seed, SimStreams.Adaptive, stream, run);
-                var engine = PlayBoard(setup, key.Player, random);
+                board.Clear();
+                var engine = PlayBoard(setup, key.Player, random, board);
+                boards[run] = board.ToArray();
                 ordinary += engine.OrdinaryFinds;
                 deeper += engine.DeeperFinds;
                 deeperBoards += engine.DeeperFinds > 0 ? 1 : 0;
@@ -101,7 +147,7 @@ namespace SWLOR.CraftSim.Search
                 }
             }
 
-            return new SearchSample(Runs, ordinary, deeper, attempts, successes, sifts, digs, spoiled, actions, deeperBoards);
+            return new SearchSample(Runs, ordinary, deeper, attempts, successes, sifts, digs, spoiled, actions, deeperBoards, boards);
         }
 
         /// <summary>A number that names the case, the same on every machine: FNV-1a over the case's numbers.</summary>

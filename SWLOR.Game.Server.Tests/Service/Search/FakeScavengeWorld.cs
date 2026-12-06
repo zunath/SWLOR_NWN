@@ -63,8 +63,18 @@ internal sealed class FakeScavengeWorld : IScavengeWorld
         return "Item " + resref;
     }
 
+    /// <summary>When set, the next save of the pending finds fails (as a Redis timeout would) and the flag clears.</summary>
+    public bool NextPendingSaveFails { get; set; }
+
     public void SavePendingFinds(uint player, IReadOnlyList<ScavengeFind> finds)
     {
+        if (NextPendingSaveFails)
+        {
+            NextPendingSaveFails = false;
+            Log.Add("pending failed");
+            throw new InvalidOperationException("The save failed.");
+        }
+
         Log.Add("pending");
         PendingSaves.Add(finds.ToList());
         Pending = finds.ToList();

@@ -365,6 +365,33 @@ public class ScavengeLifecycleTests
     }
 
     [Test]
+    public void AFailedSaveOfAFind_KeepsItsXpInThePaceLedger_AndTheNextActionSavesTheFindBeforePaying()
+    {
+        var lifecycle = Lifecycle(1, 0, 3, 100);
+        var session = lifecycle.Start(Request());
+        var find = SearchRules.AttemptXp(DeltaXp, SiteLevel, true);
+        var failure = SearchRules.AttemptXp(DeltaXp, SiteLevel, false);
+        _world.NextPendingSaveFails = true;
+
+        NextTurn();
+        var act = () => lifecycle.Act(session, SearchAt(0));
+
+        act.Should().Throw<InvalidOperationException>();
+        session.ActionXp.Should().Equal(new[] { find }, "the action's XP is recorded before the save");
+        session.XpPaid.Should().Be(0, "payment waits for the save");
+        _world.Xp.Should().BeEmpty();
+
+        NextTurn();
+        lifecycle.Act(session, SearchAt(Center)).Performed.Should().BeTrue();
+
+        session.ActionXp.Should().Equal(find, failure);
+        _world.PendingSaves.Should().ContainSingle().Which.Should().Equal(new ScavengeFind("fiberp_ruined", 3, false));
+        _world.Log.IndexOf("pending").Should().BeLessThan(_world.Log.IndexOf("xp"), "the find is saved before any XP is given");
+        session.XpPaid.Should().Be(find + failure);
+        _world.Xp.Sum().Should().Be(find + failure);
+    }
+
+    [Test]
     public void AFind_IsSavedOnTheScavengersRecordUntilTheVisitEnds_SoARestartCannotLoseIt()
     {
         var lifecycle = Lifecycle(1, 0, 3);

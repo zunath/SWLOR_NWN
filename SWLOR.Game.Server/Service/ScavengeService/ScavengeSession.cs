@@ -44,6 +44,12 @@ namespace SWLOR.Game.Server.Service.ScavengeService
         /// <summary>What the site has given so far, in the order it was found.</summary>
         public IReadOnlyList<ScavengeFind> Finds => _finds;
 
+        /// <summary>
+        /// True while a find is not yet saved on the scavenger's record, because the save after it failed. The next action saves the finds
+        /// before it pays any XP.
+        /// </summary>
+        public bool FindsUnsaved { get; internal set; }
+
         /// <summary>The Gathering XP paid so far.</summary>
         public int XpPaid { get; internal set; }
 

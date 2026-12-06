@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
-using SWLOR.Game.Server.Feature.AbilityDefinition;
-using SWLOR.Game.Server.Feature.AbilityDefinition.Vibroblade;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using static SWLOR.Game.Server.Composition.GameServices;
@@ -29,7 +27,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         private readonly HashSet<uint> _covered = new();
         private readonly HashSet<uint> _announced = new();
-        private string _indicatorId = string.Empty;
+        private readonly PersistentSphereIndicator _indicator = new();
         private Location _indicatorLocation;
         private bool _interrupted;
 
@@ -236,21 +234,11 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             if (remainingSeconds <= 0f)
                 return;
 
-            _indicatorId = AbilityAreaEffects.CreatePersistentSphereIndicator(
-                channeler,
-                _indicatorLocation,
-                RadiusMeters,
-                remainingSeconds,
-                false);
+            _indicator.Show(GetTelegraph(), channeler, _indicatorLocation, RadiusMeters, remainingSeconds);
         }
 
-        private void CancelIndicator()
-        {
-            if (string.IsNullOrWhiteSpace(_indicatorId))
-                return;
+        private void CancelIndicator() => _indicator.Cancel(GetTelegraph());
 
-            Telegraph.CancelTelegraph(_indicatorId);
-            _indicatorId = string.Empty;
-        }
+        private static ITelegraphService GetTelegraph() => Telegraph;
     }
 }

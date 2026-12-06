@@ -121,7 +121,7 @@ public class PistolShotAnimationTests
     public void MissedShotsStillFireABolt()
     {
         var ability = File.ReadAllText(Path.Combine(RepositoryRoot(), "SWLOR.Game.Server/Domain/Abilities/AbilityHitRollService.cs"));
-        var service = File.ReadAllText(Path.Combine(RepositoryRoot(), "SWLOR.Game.Server/Domain/Abilities/AbilityService.cs"));
+        var service = File.ReadAllText(Path.Combine(RepositoryRoot(), "SWLOR.Game.Server/Domain/Abilities/AbilityImpactVisualService.cs"));
         var tracker = File.ReadAllText(Path.Combine(RepositoryRoot(), "SWLOR.Game.Server/Domain/Combat/AbilityImpactTracker.cs"));
         var miss = ability.IndexOf("ApplyMissedHostileAbilityEnmity(activator, target);");
         miss.Should().BePositive();

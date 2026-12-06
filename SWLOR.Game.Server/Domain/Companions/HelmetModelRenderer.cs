@@ -4,11 +4,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using NWN.Native.API;
-using SWLOR.Game.Server.Feature.AppearanceDefinition.Species;
 using SWLOR.NWN.API.NWScript.Enum;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
 using ObjectVisualTransform = SWLOR.NWN.API.NWScript.Enum.ObjectVisualTransform;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
@@ -304,10 +302,10 @@ namespace SWLOR.Game.Server.Domain.Companions
         {
             var minimum = 0.85f;
             var maximum = 1.15f;
-            if (RacialAppearanceRegistry.TryGet(GetAppearanceType(creature), out var definition))
+            if (SWLOR.Game.Server.Composition.GameServices.RacialHeadScaleLimits.TryGetLimits(GetAppearanceType(creature), out var speciesMinimum, out var speciesMaximum))
             {
-                minimum = definition.MinimumHeadScale;
-                maximum = definition.MaximumHeadScale;
+                minimum = speciesMinimum;
+                maximum = speciesMaximum;
             }
 
             return RecoverSavedHeadScale(GetRenderedHeadScale(creature), GetHelmetScale(creature), minimum, maximum);

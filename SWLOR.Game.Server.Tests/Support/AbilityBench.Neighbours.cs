@@ -32,7 +32,8 @@ public sealed partial class AbilityBench
                     return false;
                 ActiveEffects[((uint)args[1]!, type)] = effect ?? ((IStatusEffect)Activator.CreateInstance(type)!);
                 return true;
-            });
+            })
+            .On("SendAuraDeactivationNotice", _ => null);
         return service;
     }
 

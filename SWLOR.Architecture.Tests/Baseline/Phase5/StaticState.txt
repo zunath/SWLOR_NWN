@@ -105,7 +105,6 @@ SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearances | 4
 SWLOR.Game.Server.Feature.MigrationDefinition.RetiredDefenseStatRevisionCatalog | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.SavedDataStoredItemConverter | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration.LegacyPerkRefundMigration | 3
-SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration._32_NextReleaseServerMigration | 2
 SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations | 6
 SWLOR.Game.Server.Feature.PistolBaseItemCompatibility | 1
 SWLOR.Game.Server.Feature.PlayerStatusWindow | 1

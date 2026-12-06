@@ -42,14 +42,14 @@ public class ToggleDeactivationNoticeTests
         var eviction = method[method.IndexOf("while (aura.Auras.Count >= maxAuras)", StringComparison.Ordinal)..];
         eviction = eviction[..eviction.IndexOf("aura.Auras.Add(", StringComparison.Ordinal)];
 
-        eviction.Should().Contain("_statusEffect.SendAuraDeactivationNotice(activator, removeType, type);");
+        eviction.Should().Contain("_statusEffectApplication.SendAuraDeactivationNotice(activator, removeType, type);");
     }
 
     [Test]
     public void LeadershipRankSwap_NamesTheRankThatEnded()
     {
         ReadSource("Feature", "AbilityDefinition", "LeadershipAbilityEffects.cs")
-            .Should().Contain("StatusEffect.SendAuraDeactivationNotice(activator, auraType, statusEffectType);");
+            .Should().Contain("StatusEffectApplication.SendAuraDeactivationNotice(activator, auraType, statusEffectType);");
     }
 
     [Test]

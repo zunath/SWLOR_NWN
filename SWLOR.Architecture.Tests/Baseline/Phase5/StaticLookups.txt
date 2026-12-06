@@ -364,7 +364,7 @@ SWLOR.Game.Server.Tests/Feature/ItemAppearanceCatalogTests.cs | 2
 SWLOR.Game.Server.Tests/Feature/KeyItemsWindowTests.cs | 4
 SWLOR.Game.Server.Tests/Feature/LightsaberWorkbenchTests.cs | 28
 SWLOR.Game.Server.Tests/Feature/MeleeTechniqueTests.cs | 5
-SWLOR.Game.Server.Tests/Feature/MissingPlayerRecordGuardTests.cs | 15
+SWLOR.Game.Server.Tests/Feature/MissingPlayerRecordGuardTests.cs | 1
 SWLOR.Game.Server.Tests/Feature/NPCAbilityDefinitionTests.cs | 2
 SWLOR.Game.Server.Tests/Feature/NPCCombatBudgetTests.cs | 11
 SWLOR.Game.Server.Tests/Feature/NPCEnemyBalanceAuditTests.cs | 9

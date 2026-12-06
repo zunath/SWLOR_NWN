@@ -154,7 +154,7 @@ public partial class SavedDataItemSweepTests
     [Test]
     public void StaleEconomyFlag_CleanedBlueprintsDoNotCarryIt()
     {
-        foreach (var resref in _32_NextReleaseServerMigration.StaleEconomyFlagResrefs)
+        foreach (var resref in _32_NextReleaseServerMigration.StaleEconomyFlagResrefs())
         {
             using var uti = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindRepositoryRoot(), "Module", "uti", resref + ".uti.json")));
             var hasFlag = uti.RootElement.TryGetProperty("VarTable", out var table) &&

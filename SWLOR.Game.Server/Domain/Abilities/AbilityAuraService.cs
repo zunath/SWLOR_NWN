@@ -241,7 +241,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 }
 
                 aura.Auras.RemoveAt(0);
-                _statusEffect.SendAuraDeactivationNotice(activator, removeType, type);
+                _statusEffectApplication.SendAuraDeactivationNotice(activator, removeType, type);
             }
 
             aura.Auras.Add(new PlayerAuraDetail(type, targetsSelf, targetsParty, targetsEnemies, successfulImpactVisualEffect));
@@ -333,7 +333,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             // Remove it from the list and send a notification message.
             if (RemoveAura(activator, type))
             {
-                _statusEffect.SendAuraDeactivationNotice(activator, type);
+                _statusEffectApplication.SendAuraDeactivationNotice(activator, type);
                 return false;
             }
 

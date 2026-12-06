@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace SWLOR.Game.Server.Feature.AbilityDefinition.Vibroblade
+namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// Chooses which Shield Wall channel covers a creature that stands inside more than one, so walls

@@ -15,7 +15,6 @@
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
 SWLOR.Game.Server/ApplicationSettings.cs: Platform -> Character | 1
-SWLOR.Game.Server/Domain/Character/NPCHitPointBlueprints.cs: Character -> Administration | 2
 SWLOR.Game.Server/Domain/Combat/CombatAbilityCostEffectsService.cs: Combat -> Abilities | 1
 SWLOR.Game.Server/Domain/Combat/CombatAbilityOffenseEffectsService.cs: Combat -> Abilities | 1
 SWLOR.Game.Server/Domain/Combat/CombatResourcesService.cs: Combat -> Abilities | 1
@@ -47,6 +46,5 @@ SWLOR.Game.Server/Feature/PerkDefinition/LeadershipVanguardCommandPerkDefinition
 SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.cs: Foundation content -> Gameplay content | 3
 SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.cs: Foundation content -> UI content | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/RegenerativeHealingStatusEffect.cs: Character content -> Abilities content | 1
-SWLOR.Game.Server/Feature/StatusEffectDefinition/ShieldWallChannelStatusEffect.cs: Character content -> Abilities content | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/SoulDevourerStanceStatusEffect.cs: Character content -> Abilities content | 1
 SWLOR.Game.Server/Feature/UnarmedMastery.cs: Gameplay content -> Quests content | 1

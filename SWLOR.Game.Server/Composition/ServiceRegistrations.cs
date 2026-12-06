@@ -65,6 +65,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<SWLOR.Game.Server.Domain.UI.IExamineItemWindowOpener, SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemWindowOpener>();
             // The power glove, horn and weapon hand fits the Character services seat after an equip, a colour refresh or a performance.
             services.AddSingleton<SWLOR.Game.Server.Domain.Character.IAppearanceFits, SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.AppearanceFits>();
+            // The species head scale range the helmet renderer reads.
+            services.AddSingleton<SWLOR.Game.Server.Domain.Companions.IRacialHeadScaleLimits, SWLOR.Game.Server.Feature.AppearanceDefinition.Species.RacialHeadScaleLimits>();
 
             // Core
             // The Redis connection DBService takes; a host that keeps it across hot reloads registers its own.

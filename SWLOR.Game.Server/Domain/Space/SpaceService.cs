@@ -1106,22 +1106,11 @@ namespace SWLOR.Game.Server.Domain.Space
             ExitSpaceMode(player);
             _abilityAura.ReapplyPlayerAuraAOE(player);
 
-            var hasReturnLocation = GetLocalBool(player, "SPACE_INSTANCE_LOCATION_SET");
-            var location = GetLocalLocation(player, "SPACE_INSTANCE_LOCATION");
-            ClearPilotReturnLocation(player);
-
-            if (!wasPiloting || !hasReturnLocation || !GetIsObjectValid(GetAreaFromLocation(location)))
+            if (!PilotReturnLocation.TryTake(player, wasPiloting, out var location))
                 return;
 
             AssignCommand(player, () => ClearAllActions());
             AssignCommand(player, () => ActionJumpToLocation(location));
-        }
-
-        /// <summary>Forgets the pilot seat a player returns to when they leave space.</summary>
-        private static void ClearPilotReturnLocation(uint player)
-        {
-            DeleteLocalLocation(player, "SPACE_INSTANCE_LOCATION");
-            DeleteLocalBool(player, "SPACE_INSTANCE_LOCATION_SET");
         }
 
         private void ClonePlayerAndSit(uint player, Location pilotLocation)
@@ -2289,7 +2278,7 @@ namespace SWLOR.Game.Server.Domain.Space
                 }
 
                 _shipClones.Remove(dbPlayer.ActiveShipId);
-                ClearPilotReturnLocation(creature);
+                PilotReturnLocation.Clear(creature);
                 ClearShipModuleRecasts(creature, dbPlayer);
                 dbPlayer.ActiveShipId = Guid.Empty.ToString();
 

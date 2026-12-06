@@ -172,19 +172,15 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
 
     // ---- Item rules: every saved item gets all of them in one pass (Migrations.md, "One pass per data set"). ----
 
-    private static readonly HashSet<string> StaleEconomyFlagSet = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "lth_perfect",
-        "fiberp_perfect",
-        "elec_perfect",
-    };
-
     /// <summary>
     /// The combat upgrade put <see cref="ItemService.NoEconomyVariable"/> on the Perfect slicing supplies, so copies made since
     /// then carry that local and older copies do not. NWN stacks only items whose locals match, so the two never stacked.
     /// The blueprints no longer carry it; saved copies of these blueprints lose it.
     /// </summary>
-    public static IReadOnlySet<string> StaleEconomyFlagResrefs => StaleEconomyFlagSet;
+    public static IReadOnlyList<string> StaleEconomyFlagResrefs() => new[] { "lth_perfect", "fiberp_perfect", "elec_perfect" };
+
+    private static bool IsStaleEconomyFlagResref(string resref) =>
+        StaleEconomyFlagResrefs().Contains(resref, StringComparer.OrdinalIgnoreCase);
 
     public const string FoodTag = "FOOD";
 
@@ -208,36 +204,52 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
 
     private static FoodRepair From(FoodProperty[] previous, params FoodProperty[] current) => new(previous, current);
 
-    private static readonly Dictionary<string, FoodRepair> FoodRepairSet = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>Reads the repair for a dish resref (any case), or false when the resref is not a repaired dish.</summary>
+    private static bool TryGetFoodRepair(string resref, out FoodRepair repair)
     {
-        ["ss_skewer"] = From(new[] { Bonus(FoodItemPropertySubType.RestRegen, 2) },
+        repair = resref.ToLowerInvariant() switch
+        {
+        "ss_skewer" => From(new[] { Bonus(FoodItemPropertySubType.RestRegen, 2) },
             Bonus(FoodItemPropertySubType.RestRegen, 3), Bonus(FoodItemPropertySubType.HPRegen, 1)),
-        ["mb_braise"] = From(new[] { Bonus(FoodItemPropertySubType.CombatReadiness, 3), Bonus(FoodItemPropertySubType.XPBonus, 8) },
+        "mb_braise" => From(new[] { Bonus(FoodItemPropertySubType.CombatReadiness, 3), Bonus(FoodItemPropertySubType.XPBonus, 8) },
             Bonus(FoodItemPropertySubType.CombatReadiness, 6), Bonus(FoodItemPropertySubType.XPBonus, 14), Bonus(FoodItemPropertySubType.STMRegen, 1)),
-        ["gs_potpie"] = From(new[] { Bonus(FoodItemPropertySubType.HP, 20) },
+        "gs_potpie" => From(new[] { Bonus(FoodItemPropertySubType.HP, 20) },
             Bonus(FoodItemPropertySubType.HP, 30), Bonus(FoodItemPropertySubType.HPRegen, 2)),
-        ["rk_roast"] = From(new[] { Bonus(FoodItemPropertySubType.RestRegen, 3) },
+        "rk_roast" => From(new[] { Bonus(FoodItemPropertySubType.RestRegen, 3) },
             Bonus(FoodItemPropertySubType.RestRegen, 6), Bonus(FoodItemPropertySubType.HPRegen, 2)),
-        ["se_consomme"] = From(new[] { Bonus(FoodItemPropertySubType.FPRegen, 1) },
+        "se_consomme" => From(new[] { Bonus(FoodItemPropertySubType.FPRegen, 1) },
             Bonus(FoodItemPropertySubType.FPRegen, 3), Bonus(FoodItemPropertySubType.FP, 5)),
-        ["rc_broth"] = From(new[] { Bonus(FoodItemPropertySubType.STMRegen, 4) },
+        "rc_broth" => From(new[] { Bonus(FoodItemPropertySubType.STMRegen, 4) },
             Bonus(FoodItemPropertySubType.STMRegen, 3), Bonus(FoodItemPropertySubType.STM, 10)),
-        ["mv_tea"] = From(new[] { Bonus(FoodItemPropertySubType.STMRegen, 4) },
+        "mv_tea" => From(new[] { Bonus(FoodItemPropertySubType.STMRegen, 4) },
             Bonus(FoodItemPropertySubType.STMRegen, 3), Bonus(FoodItemPropertySubType.FPRegen, 2)),
-        ["ae_broth"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.STMRegen, 1), Bonus(FoodItemPropertySubType.FPRegen, 1)),
-        ["bl_chowder"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.HPRegen, 3), Bonus(FoodItemPropertySubType.FPRegen, 1),
+        "ae_broth" => FromStaminaRegen(Bonus(FoodItemPropertySubType.STMRegen, 1), Bonus(FoodItemPropertySubType.FPRegen, 1)),
+        "bl_chowder" => FromStaminaRegen(Bonus(FoodItemPropertySubType.HPRegen, 3), Bonus(FoodItemPropertySubType.FPRegen, 1),
             Bonus(FoodItemPropertySubType.STMRegen, 1)),
-        ["fr_stew"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.CombatReadiness, 9), Bonus(FoodItemPropertySubType.FPRegen, 1),
+        "fr_stew" => FromStaminaRegen(Bonus(FoodItemPropertySubType.CombatReadiness, 9), Bonus(FoodItemPropertySubType.FPRegen, 1),
             Bonus(FoodItemPropertySubType.STMRegen, 1)),
-        ["sf_curry"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.STM, 15), Bonus(FoodItemPropertySubType.STMRegen, 2)),
-        ["mi_noodles"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.FPRegen, 4), Bonus(FoodItemPropertySubType.FP, 10)),
-        ["dw_broth"] = FromStaminaRegen(Bonus(FoodItemPropertySubType.HP, 40), Bonus(FoodItemPropertySubType.HPRegen, 2)),
-        ["dathomir_pie"] = new(
+        "sf_curry" => FromStaminaRegen(Bonus(FoodItemPropertySubType.STM, 15), Bonus(FoodItemPropertySubType.STMRegen, 2)),
+        "mi_noodles" => FromStaminaRegen(Bonus(FoodItemPropertySubType.FPRegen, 4), Bonus(FoodItemPropertySubType.FP, 10)),
+        "dw_broth" => FromStaminaRegen(Bonus(FoodItemPropertySubType.HP, 40), Bonus(FoodItemPropertySubType.HPRegen, 2)),
+        "dathomir_pie" => new(
             new FoodProperty[] { new(ItemPropertyType.FoodEnhancement, 64, 10), new(ItemPropertyType.FoodEnhancement, 29, 5) },
             new[] { Bonus(FoodItemPropertySubType.HPRegen, 4), Bonus(FoodItemPropertySubType.ResistancePoison, 15) }),
-        ["dan_flapjack"] = new(
+        "dan_flapjack" => new(
             new FoodProperty[] { new(ItemPropertyType.ForceAttack, 0, 15) },
             new[] { Bonus(FoodItemPropertySubType.Attack, 10) }),
+            _ => null,
+        };
+        return repair != null;
+    }
+
+    /// <summary>
+    /// Every dish <see cref="TryGetFoodRepair"/> repairs. Keep this list in step with the repairs above; the sweep tests
+    /// read each listed dish's repair.
+    /// </summary>
+    private static string[] FoodRepairResrefs() => new[]
+    {
+        "ss_skewer", "mb_braise", "gs_potpie", "rk_roast", "se_consomme", "rc_broth", "mv_tea", "ae_broth", "bl_chowder",
+        "fr_stew", "sf_curry", "mi_noodles", "dw_broth", "dathomir_pie", "dan_flapjack",
     };
 
     /// <summary>
@@ -246,7 +258,8 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
     /// Dathomir Pie and Dantooine Flapjacks were tagged FOOD but carried properties eating ignores (Food Enhancement and
     /// Force Attack).
     /// </summary>
-    public static IReadOnlyDictionary<string, FoodRepair> FoodRepairs => FoodRepairSet;
+    public static IEnumerable<KeyValuePair<string, FoodRepair>> FoodRepairs =>
+        FoodRepairResrefs().Select(resref => new KeyValuePair<string, FoodRepair>(resref, TryGetFoodRepair(resref, out var repair) ? repair : null));
 
     /// <summary>Applies the item rules to a stored item or creature (base64 GFF), including nested and droid items.</summary>
     public static bool MigrateSavedObject(string original, out string migrated)
@@ -333,7 +346,7 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
             return false;
         listing.Data = migrated;
         var resref = ReadResRef(new StoredObjectData(Convert.FromBase64String(migrated)).Root);
-        if (resref == null || !FoodRepairSet.ContainsKey(resref))
+        if (resref == null || !TryGetFoodRepair(resref, out _))
             return true;
         listing.Category = MarketCategoryType.Food;
         listing.Tag = FoodTag;
@@ -385,7 +398,7 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
     private static bool RemoveStaleEconomyFlag(Node item)
     {
         var resref = ReadResRef(item);
-        if (resref == null || !StaleEconomyFlagSet.Contains(resref)) return false;
+        if (resref == null || !IsStaleEconomyFlagResref(resref)) return false;
         var variables = item.Fields.SingleOrDefault(x => x.Name == "VarTable" && x.Type == 15);
         return variables?.Children.RemoveAll(variable =>
             ReadVariableName(variable) == ItemService.NoEconomyVariable && ReadInteger(variable, "Type") == 1) > 0;
@@ -400,7 +413,7 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
     private static bool RepairFood(Node item)
     {
         var resref = ReadResRef(item);
-        if (resref == null || !FoodRepairSet.TryGetValue(resref, out var repair)) return false;
+        if (resref == null || !TryGetFoodRepair(resref, out var repair)) return false;
 
         var tag = item.Fields.SingleOrDefault(x => x.Name == "Tag" && x.Type == 10);
         var properties = item.Fields.SingleOrDefault(x => x.Name == "PropertiesList" && x.Type == 15);

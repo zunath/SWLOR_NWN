@@ -3,7 +3,7 @@
 # Same format as CrossDomainEdges.txt. Regenerate with SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build.
 
 # Abilities -> Foundation (5 edges)
-Domain/Abilities -> Domain/Foundation | 267
+Domain/Abilities -> Domain/Foundation | 269
 Domain/Abilities -> Platform/Entity | 42
 Domain/Abilities -> Platform/Enumeration | 1
 Feature/AbilityDefinition -> Domain/Foundation | 100
@@ -17,14 +17,14 @@ Feature/AbilityDefinition -> Platform/Composition | 352
 Feature/AbilityDefinition -> Platform/Core | 23
 
 # Administration -> Foundation (2 edges)
-Domain/Administration -> Domain/Foundation | 91
+Domain/Administration -> Domain/Foundation | 102
 Domain/Administration -> Platform/Entity | 22
 
 # Administration -> Platform (1 edge)
 Domain/Administration -> Platform/Core | 14
 
 # Character -> Foundation (8 edges)
-Domain/Character -> Domain/Foundation | 608
+Domain/Character -> Domain/Foundation | 610
 Domain/Character -> Platform/Entity | 194
 Domain/Character -> Platform/Enumeration | 14
 Feature/AppearanceDefinition -> Domain/Foundation | 2
@@ -50,7 +50,7 @@ Domain/Combat -> Platform/Entity | 37
 
 # Combat -> Platform (5 edges)
 Domain/Combat -> Platform/Composition | 35
-Domain/Combat -> Platform/Core | 287
+Domain/Combat -> Platform/Core | 288
 Domain/Combat -> Platform/Extension | 5
 Domain/Combat -> Platform/Native | 29
 Domain/Combat -> Platform/Root | 1
@@ -61,7 +61,7 @@ Domain/Companions -> Platform/Entity | 51
 Feature/BeastDefinition -> Domain/Foundation | 177
 
 # Companions -> Platform (3 edges)
-Domain/Companions -> Platform/Composition | 16
+Domain/Companions -> Platform/Composition | 17
 Domain/Companions -> Platform/Core | 79
 Domain/Companions -> Platform/Extension | 1
 

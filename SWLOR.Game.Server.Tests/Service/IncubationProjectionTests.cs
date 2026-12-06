@@ -205,7 +205,7 @@ public class IncubationProjectionTests
         IncubationProjection.FormatPurityRow("Tip.", (350, 100, 10)).Should().Be((
             "35.0% (+10.0)",
             "1.0 over",
-            "Tip. This stage's enzymes offer +11.0 but the caps allow +10.0, so 1.0 is lost."));
+            "Tip. Enzymes offer +11.0, the caps keep +10.0, 1.0 is lost."));
     }
 
     [Test]
@@ -217,8 +217,7 @@ public class IncubationProjectionTests
         IncubationProjection.FormatResistanceSummaryRow(stages).Should().Be((
             "13.1% (+3.9)",
             "0.2 over",
-            "Average of the 8 resistance purities and of the amount past the caps. Use Show resistances to see each one. " +
-            "Across all of them, this stage's enzymes offer +32.6 but the caps allow +31.0, so 1.6 is lost."));
+            "Average of the eight resistance purities. In all, enzymes offer +32.6, the caps keep +31.0, 1.6 is lost."));
     }
 
     [Test]
@@ -238,7 +237,23 @@ public class IncubationProjectionTests
         IncubationProjection.FormatResistanceSummaryRow(stages).Should().Be((
             "10.0%",
             string.Empty,
-            "Average of the 8 resistance purities and of the amount past the caps. Use Show resistances to see each one."));
+            "Average of the eight resistance purities. Use Show resistances to see each one."));
+    }
+
+    [Test]
+    public void OverCapTooltips_WorstCase_FitOneLine()
+    {
+        // Tooltips never wrap. Three 9.9 primaries on one stat offer 29.7; 115 characters is about 800 pixels,
+        // which fits a 1280-wide screen from a purity row's name.
+        const int budget = 115;
+        foreach (var stat in Enum.GetValues<IncubationStatType>().Where(IncubationProjection.IsKnownStat))
+        {
+            var tooltip = IncubationProjection.FormatPurityRow(IncubationProjection.GetStatTooltip(stat), (1000, 100, 197)).Tooltip;
+            tooltip.Length.Should().BeLessThanOrEqualTo(budget, tooltip);
+        }
+
+        var summary = IncubationProjection.FormatResistanceSummaryRow(Enumerable.Repeat((1000, 100, 197), 8).ToList()).Tooltip;
+        summary.Length.Should().BeLessThanOrEqualTo(budget, summary);
     }
 
     [Test]

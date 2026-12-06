@@ -113,7 +113,7 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
         {
             return (FormatPurity(stage.Total / 10f, stage.Gain / 10f),
                 FormatOverCap(stage.OverCap / 10f),
-                stage.OverCap > 0 ? $"{tooltip} {DescribeLoss("This stage's enzymes offer", stage.Gain, stage.OverCap)}" : tooltip);
+                stage.OverCap > 0 ? $"{tooltip} {DescribeLoss("Enzymes offer", stage.Gain, stage.OverCap)}" : tooltip);
         }
 
         /// <summary>
@@ -124,11 +124,13 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
         {
             var gain = stages.Sum(x => x.Gain);
             var overCap = stages.Sum(x => x.OverCap);
-            var tooltip = $"Average of the {stages.Count} resistance purities and of the amount past the caps. Use Show resistances to see each one.";
+            const string average = "Average of the eight resistance purities.";
 
             return (FormatPurity((float)stages.Average(x => x.Total) / 10f, gain / 10f / stages.Count),
                 FormatOverCap(overCap / 10f / stages.Count),
-                overCap > 0 ? $"{tooltip} {DescribeLoss("Across all of them, this stage's enzymes offer", gain, overCap)}" : tooltip);
+                overCap > 0
+                    ? $"{average} {DescribeLoss("In all, enzymes offer", gain, overCap)}"
+                    : $"{average} Use Show resistances to see each one.");
         }
 
         /// <summary>The incubator's mutation chance line, from <see cref="ApplyStage"/>'s result.</summary>
@@ -155,9 +157,10 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
             return overCap < 0.05f ? "<0.1 over" : $"{overCap:0.0} over";
         }
 
+        // Tooltips are one line that never wraps, so this stays short enough to fit a 1280-wide screen.
         private static string DescribeLoss(string lead, int gain, int overCap)
         {
-            return $"{lead} +{(gain + overCap) / 10f:0.0} but the caps allow +{gain / 10f:0.0}, so {overCap / 10f:0.0} is lost.";
+            return $"{lead} +{(gain + overCap) / 10f:0.0}, the caps keep +{gain / 10f:0.0}, {overCap / 10f:0.0} is lost.";
         }
 
         /// <summary>

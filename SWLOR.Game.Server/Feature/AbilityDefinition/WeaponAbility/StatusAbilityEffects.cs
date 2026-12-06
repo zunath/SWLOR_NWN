@@ -43,7 +43,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
                 return true;
 
             StatusEffect.RemoveStatusEffect(activator, type, false);
-            SendMessageToPC(activator, $"{StatusEffectCatalog.GetStatusEffectName(type)} deactivated.");
+            StatusEffect.SendStanceDeactivationNotice(activator, type);
             if (CombatRecorder.IsRecording)
                 CombatRecordAbility.NoteToggleDeactivated(activator);
             return false;
@@ -51,7 +51,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
 
         public void ApplyToggleStatus(uint activator, Type type, Func<IStatusEffect> statusEffectFactory)
         {
-            StatusEffect.RemoveOtherStanceStatuses(activator, type);
+            StatusEffect.ReplaceStances(activator, type);
             if (StatusEffectApplication.ApplyStatusEffect(activator, activator, statusEffectFactory(), 0f))
                 Ability.PlaySuccessfulImpactVisualEffect(activator, activator);
         }

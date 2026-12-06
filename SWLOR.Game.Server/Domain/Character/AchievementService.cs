@@ -51,14 +51,16 @@ namespace SWLOR.Game.Server.Domain.Character
 
         public void GiveAchievement(uint player, AchievementType achievementType)
         {
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
+
+            var playerId = GetObjectUUID(player);
+            var dbPlayer = _db.Get<Player>(playerId);
+            if (dbPlayer == null) return;
 
             var cdKey = GetPCPublicCDKey(player);
             var account = _db.Get<Account>(cdKey) ?? new Account(cdKey);
             if (account.Achievements.ContainsKey(achievementType)) return;
 
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
             var now = DateTime.UtcNow;
             account.Achievements[achievementType] = now;
             _db.Set(account);

@@ -529,16 +529,24 @@ namespace SWLOR.Game.Server.Domain.Character
             RemoveStatusEffect(statusEffectClass, creature, source, sendsWornOffMessage, removeNativeEffect);
         }
 
-        public void RemoveOtherStanceStatuses(
+        /// <returns>The stance types that were active and have now ended.</returns>
+        public IReadOnlyList<Type> RemoveOtherStanceStatuses(
             uint creature,
             Type statusEffectType,
             bool sendsWornOffMessage = false,
             bool removeNativeEffect = true)
         {
             if (_statusCatalog.GetStatusEffectSourceType(statusEffectType) != StatusEffectSourceType.Stance)
-                return;
+                return Array.Empty<Type>();
 
             NotifyStanceChanged(creature);
+
+            var removedTypes = GetCreatureStatusEffects(creature)
+                .GetAllBySourceType(StatusEffectSourceType.Stance)
+                .Select(effect => effect.GetType())
+                .Where(type => type != statusEffectType)
+                .Distinct()
+                .ToList();
 
             RemoveStatusEffectBySourceType(
                 creature,
@@ -546,6 +554,36 @@ namespace SWLOR.Game.Server.Domain.Character
                 sendsWornOffMessage,
                 statusEffectType,
                 removeNativeEffect);
+
+            return removedTypes;
+        }
+
+        public void SendAuraDeactivationNotice(uint player, Type auraType, Type replacementType = null)
+        {
+            var replacementName = replacementType == null
+                ? null
+                : _statusCatalog.GetStatusEffectName(replacementType);
+            SendMessageToPC(player, ColorToken.Red(
+                ToggleDeactivationNotice.BuildAuraMessage(_statusCatalog.GetStatusEffectName(auraType), replacementName)));
+        }
+
+        public void SendStanceDeactivationNotice(uint player, Type stanceType, Type replacementType = null)
+        {
+            var replacementName = replacementType == null
+                ? null
+                : _statusCatalog.GetStatusEffectName(replacementType);
+            SendMessageToPC(player, ToggleDeactivationNotice.BuildStanceMessage(
+                _statusCatalog.GetStatusEffectName(stanceType), replacementName));
+        }
+
+        /// <summary>
+        /// Ends every other stance on <paramref name="player"/> before <paramref name="newStanceType"/> is applied, and names
+        /// each stance that ended.
+        /// </summary>
+        public void ReplaceStances(uint player, Type newStanceType)
+        {
+            foreach (var replacedType in RemoveOtherStanceStatuses(player, newStanceType))
+                SendStanceDeactivationNotice(player, replacedType, newStanceType);
         }
 
         /// <summary>

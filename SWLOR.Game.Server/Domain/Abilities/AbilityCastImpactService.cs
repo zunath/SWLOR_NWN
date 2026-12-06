@@ -21,6 +21,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IActivityService _activity;
         private readonly ICombatRecorderService _combatRecorder;
         private readonly ICombatRecordAbilityService _combatRecordAbility;
+        private readonly IMeleeTechniqueService _meleeTechnique;
 
         public AbilityCastImpactService(
             IAbilityActivationStepsService activationSteps,
@@ -31,7 +32,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
             IRecastService recast,
             IActivityService activity,
             ICombatRecorderService combatRecorder,
-            ICombatRecordAbilityService combatRecordAbility)
+            ICombatRecordAbilityService combatRecordAbility,
+            IMeleeTechniqueService meleeTechnique)
         {
             _activationSteps = activationSteps;
             _impactRun = impactRun;
@@ -42,6 +44,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _activity = activity;
             _combatRecorder = combatRecorder;
             _combatRecordAbility = combatRecordAbility;
+            _meleeTechnique = meleeTechnique;
         }
 
         public void CancelActivation(uint activator, string activationId, List<string> activationTelegraphIds, uint resumeAttackTarget, bool resumeAttack)
@@ -138,6 +141,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
 
                         CancelActivation(activator, activationId, activationTelegraphIds, resumeAttackTarget, false);
                         ResolveImpact();
+                        // The cooldown started before this delayed impact, so a miss can shorten it now.
+                        _meleeTechnique.ApplyMissRecast(activator, ability);
                     }
                     finally
                     {
@@ -150,6 +155,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 CancelActivation(activator, activationId, activationTelegraphIds, resumeAttackTarget, false);
                 ResolveImpact();
                 _recast.ApplyRecastDelay(activator, ability.RecastGroup, abilityRecastDelay);
+                // An instant impact resolves before its cooldown starts, so a miss shortens it here.
+                _meleeTechnique.ApplyMissRecast(activator, ability);
             }
         }
     }

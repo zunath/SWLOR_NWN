@@ -654,6 +654,7 @@ item_eqpval_aft
 
 item_eqpval_bef
   action      SWLOR.Game.Server.Feature.EquipmentRestrictions.ValidateItemEquip
+  action      SWLOR.Game.Server.Domain.Companions.TintMapService.OnAppearanceItemEquipping
 
 item_on_hit
   action      SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.AddLeadershipCombatPoint
@@ -1136,7 +1137,7 @@ slice_terminal
 space_enter
   action      SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnSpaceEntry
   action      SWLOR.Game.Server.Domain.Companions.BeastEventService.RemoveAssociate
-  action      SWLOR.Game.Server.Domain.Companions.DroidDespawnService.RemoveAssociate
+  action      SWLOR.Game.Server.Domain.Companions.DroidDespawnService.DespawnForSpace
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.RefreshStatusDisplayOnSpaceTransition
 
 space_exit

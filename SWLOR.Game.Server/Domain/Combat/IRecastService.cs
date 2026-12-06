@@ -31,5 +31,11 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         /// <summary>Shortens a recast delay by a number of seconds, removing it when it has run out.</summary>
         void ReduceRecastDelay(uint activator, RecastGroup group, float reduceSeconds);
+
+        /// <summary>
+        /// Shortens a running cooldown so no more than the given seconds remain. A shorter or finished cooldown is left alone,
+        /// so this never lengthens one.
+        /// </summary>
+        void LimitRecastDelay(uint activator, RecastGroup group, float maxRemainingSeconds);
     }
 }

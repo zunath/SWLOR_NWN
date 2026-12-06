@@ -222,11 +222,18 @@ namespace SWLOR.Game.Server.Domain.Character
             bool sendsWornOffMessage = true,
             bool removeNativeEffect = true);
 
-        void RemoveOtherStanceStatuses(
+        /// <returns>The stance types that were active and have now ended.</returns>
+        IReadOnlyList<Type> RemoveOtherStanceStatuses(
             uint creature,
             Type statusEffectType,
             bool sendsWornOffMessage = false,
             bool removeNativeEffect = true);
+
+        void SendAuraDeactivationNotice(uint player, Type auraType, Type replacementType = null);
+
+        void SendStanceDeactivationNotice(uint player, Type stanceType, Type replacementType = null);
+
+        void ReplaceStances(uint player, Type newStanceType);
 
         /// <summary>
         /// Enforces command exclusivity for Leadership-style party-buff commands (Press the

@@ -4,27 +4,27 @@
     "net10.0": {
       "Nwn.Authoring": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.6, )",
-        "resolved": "0.1.0-preview.6",
-        "contentHash": "uqAqp2XNkx3hjifuB34TFRYTWAiswJXYUUulgNqNelCCghiKLLlldP5S3EP32qwJCyLUuOE2vPKQla3/XY6d0Q==",
+        "requested": "[0.1.0-preview.7, )",
+        "resolved": "0.1.0-preview.7",
+        "contentHash": "56yjJibBJ3ViZ7R7GpcfVwwNKx1isgZ0rsRZm6Q56mrGX6n2xLp2l1mITNrULhE/GrHfbsf/uHhHcX+2dCHJiQ==",
         "dependencies": {
-          "Nwn.Formats": "0.1.0-preview.6"
+          "Nwn.Formats": "0.1.0-preview.7"
         }
       },
       "Nwn.Formats": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.6, )",
-        "resolved": "0.1.0-preview.6",
-        "contentHash": "pxPc7jfYqbiDK1hD5hWjbOnueQXi+7N3Vpumo+cK1La0Ufg/pAUF7cl8sOhx+KZfD3T+A9iX1RNW1ViX3ey3Lg=="
+        "requested": "[0.1.0-preview.7, )",
+        "resolved": "0.1.0-preview.7",
+        "contentHash": "Mee0oh4ArU9dYf5Tttlty7bledTmtQan7OIG/VQOGt0Hvx5Ic6BZzMbn4v7Bq9zKrO3Tw2K/xP0hSsyoa88cgA=="
       },
       "Nwn.Preview": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.6, )",
-        "resolved": "0.1.0-preview.6",
-        "contentHash": "dLIgSWs1iQ1wiTHFhuw2POqLZQkFqRImIbO6QbXs/IoqZuH/sTgyTnG5t4MH2No3PA+al8/hsewDnccGHVkqIg==",
+        "requested": "[0.1.0-preview.7, )",
+        "resolved": "0.1.0-preview.7",
+        "contentHash": "B8EtPiQeC+c4zEgsmnqgxxJIQFfqnejnNPzclS0a8ns5LseKsggbPqQYtZXTGyMF+ZyeGopaCjEHMKCyxyDZaQ==",
         "dependencies": {
-          "Nwn.Authoring": "0.1.0-preview.6",
-          "Nwn.Formats": "0.1.0-preview.6"
+          "Nwn.Authoring": "0.1.0-preview.7",
+          "Nwn.Formats": "0.1.0-preview.7"
         }
       },
       "Serilog": {
@@ -178,7 +178,7 @@
       "swlor.nwn.formats": {
         "type": "Project",
         "dependencies": {
-          "Nwn.Formats": "[0.1.0-preview.6, )"
+          "Nwn.Formats": "[0.1.0-preview.7, )"
         }
       }
     }

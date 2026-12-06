@@ -23,7 +23,35 @@ namespace SWLOR.Game.Server.Domain.Gameplay
         [ReloadState(ReloadStateKind.Runtime)]
         private bool _isRestarting;
 
+        /// <summary>
+        /// A reminder sent this close to the automated restart is the restart warning.
+        /// </summary>
+        public static readonly TimeSpan WarningLeadTime = TimeSpan.FromHours(1);
+
+        /// <summary>
+        /// The automated restart starts on the first heartbeat within this long after its scheduled time.
+        /// </summary>
+        public static readonly TimeSpan AutomatedRestartWindow = TimeSpan.FromSeconds(30);
+
+        [ReloadState(ReloadStateKind.Runtime)]
+        private DateTime _warnedRestartUtc = DateTime.MinValue;
+
         public bool IsRestarting => _isRestarting;
+
+        /// <summary>
+        /// Records that a restart reminder went out. A reminder within <see cref="WarningLeadTime"/> of the restart is the restart warning.
+        /// </summary>
+        public void RecordReminder(DateTime nowUtc, DateTime restartUtc)
+        {
+            if (restartUtc > nowUtc && restartUtc - nowUtc <= WarningLeadTime)
+                _warnedRestartUtc = restartUtc;
+        }
+
+        /// <summary>
+        /// True once the restart warning has gone out until the automated restart window closes, or while a planned restart is booting players.
+        /// </summary>
+        public bool IsNearRestart(DateTime nowUtc) =>
+            IsRestarting || (_warnedRestartUtc != DateTime.MinValue && nowUtc < _warnedRestartUtc + AutomatedRestartWindow);
 
         public void BootAllPlayers(string message)
         {

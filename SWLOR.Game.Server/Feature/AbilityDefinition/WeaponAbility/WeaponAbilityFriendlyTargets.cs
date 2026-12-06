@@ -167,7 +167,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
             }
 
             var selfStatus = profile.SelfStatusEffectFactory();
-            StatusEffect.RemoveOtherStanceStatuses(activator, selfStatus.GetType());
+            StatusEffect.ReplaceStances(activator, selfStatus.GetType());
             if (StatusEffectApplication.ApplyStatusEffect(activator, activator, selfStatus, duration > 0f ? duration : 0f))
                 Ability.PlaySuccessfulImpactVisualEffect(activator, activator);
         }
@@ -223,7 +223,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
             }
             else if (statusEffect != null)
             {
-                StatusEffect.RemoveOtherStanceStatuses(activator, statusEffect);
+                StatusEffect.ReplaceStances(activator, statusEffect);
                 if (StatusEffectApplication.ApplyStatusEffect(activator, activator, statusEffect, duration > 0f ? duration : 0f))
                     Ability.PlaySuccessfulImpactVisualEffect(activator, activator);
                 ApplySelfStatusToGuardedTarget(profile, activator, statusEffect, duration);

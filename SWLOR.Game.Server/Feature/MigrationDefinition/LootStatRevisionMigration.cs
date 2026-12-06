@@ -228,17 +228,24 @@ public static class LootStatRevisionMigration
         // skin). Apply only each stat's difference there: removing every old stat first would clamp
         // current HP, FP and STM to a temporarily lower maximum.
         var wearer = GetWearer(item);
+        var hitPointsChanged = false;
         foreach (var change in changes)
         {
             var difference = ApplyChange(item, change);
             if (difference != 0 && GetIsObjectValid(wearer) && CountsOnWearer(change))
+            {
                 EquipmentStats.ApplyStatAmount(wearer, item, change.Type, PropertySubtype(change),
                     Math.Abs(difference), difference > 0);
+                hitPointsChanged |= change.Type == ItemPropertyType.HPBonus;
+            }
         }
         SetLocalInt(item, revisionVariable, revision);
 
         if (GetIsObjectValid(wearer))
             StatRecord.RefreshCombatReadinessEquipment(wearer);
+        // A droid's maximum HP is rebuilt from its worn gear; no equip event follows this change.
+        if (hitPointsChanged && CreatureStat.IsNPCHitPointHolder(wearer))
+            CreatureStat.RefreshNPCMaxHitPoints(wearer);
         return true;
     }
 

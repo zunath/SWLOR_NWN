@@ -21,7 +21,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade
                 return true;
 
             StatusEffect.RemoveStatusEffect(activator, type, false);
-            SendMessageToPC(activator, $"{StatusEffectCatalog.GetStatusEffectName(type)} deactivated.");
+            StatusEffect.SendStanceDeactivationNotice(activator, type);
             if (CombatRecorder.IsRecording)
                 CombatRecordAbility.NoteToggleDeactivated(activator);
             return false;
@@ -29,7 +29,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade
 
         protected static void ApplySelfStatus(uint activator, Type type)
         {
-            StatusEffect.RemoveOtherStanceStatuses(activator, type);
+            StatusEffect.ReplaceStances(activator, type);
             if (StatusEffectApplication.ApplyStatusEffect(activator, activator, type, 0f))
                 Ability.PlaySuccessfulImpactVisualEffect(activator, activator);
         }

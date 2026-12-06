@@ -95,6 +95,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
 
             pCreature.m_vLastAttackPosition = new Vector();
+            _movement.OriginAttackPositionTargets.Remove(pCreature.m_idSelf);
 
             // Check if target is dead - if so, skip delay and handle immediately
             var pTargetObject = (CGameObject)NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(oidAttackTarget);

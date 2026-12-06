@@ -25,6 +25,8 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly Dictionary<uint, OrdinaryAttempt> OrdinaryAttempts = new();
         [ReloadState(ReloadStateKind.Runtime)]
         private readonly Dictionary<uint, DirectDamageSnapshot> DirectDamage = new();
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly Dictionary<uint, AbilityDetail> PendingMissRecasts = new();
         private readonly IStatService _stat;
         private readonly ICombatImpactGeometryService _geometry;
         private readonly ICombatRecorderService _combatRecorder;
@@ -33,6 +35,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatActivityService _combatActivity;
         private readonly ICombatResourcesService _resources;
         private readonly IAbilityImpactState _impactState;
+        private readonly IRecastService _recast;
 
         public MeleeTechniqueService(
             IStatService stat,
@@ -42,7 +45,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectApplicationService statusEffectApplication,
             ICombatActivityService combatActivity,
             ICombatResourcesService resources,
-            IAbilityImpactState impactState)
+            IAbilityImpactState impactState,
+            IRecastService recast)
         {
             _stat = stat;
             _geometry = geometry;
@@ -52,6 +56,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _combatActivity = combatActivity;
             _resources = resources;
             _impactState = impactState;
+            _recast = recast;
         }
 
         /// <summary>One notification per completed, landed technique which paid stamina.</summary>
@@ -101,6 +106,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
             Profiles.Clear();
             DirectDamage.Clear();
+            PendingMissRecasts.Clear();
         }
 
         public int GetLineStat(uint creature, MeleeTechniqueLine line, StatType payload) =>
@@ -136,10 +142,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (required == MeleeTechniqueStage.None || string.IsNullOrEmpty(activationId))
                 return;
             Refresh(creature, owner);
-            if (owner.Line != ability.MeleeTechnique.Line || !owner.Sequence.Matches(target, Clock.UtcNow) ||
-                (owner.Sequence.Stage & required) == 0)
+            if (!owner.Setups.TryGetValue(ability.MeleeTechnique.Line, out var setup) ||
+                !setup.Sequence.Matches(target, Clock.UtcNow) || (setup.Sequence.Stage & required) == 0)
                 return;
-            owner.HeldCast = new HeldCast(activationId, ability, target, owner.Sequence.Stage, owner.Sequence.ExpiresAt);
+            owner.HeldCast = new HeldCast(activationId, ability, target, setup.Sequence.Stage, setup.Sequence.ExpiresAt);
         }
 
         private MeleeTechniqueStage GetRequiredSetupStage(uint creature, uint target, AbilityDetail ability)
@@ -147,18 +153,29 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (!Owners.TryGetValue(creature, out var owner))
                 return MeleeTechniqueStage.None;
             Refresh(creature, owner);
-            return owner.Line == ability.MeleeTechnique.Line && SetupMatches(creature, owner, target, ability, Clock.UtcNow)
-                ? owner.Sequence.Stage : MeleeTechniqueStage.None;
+            return owner.Setups.TryGetValue(ability.MeleeTechnique.Line, out var setup) &&
+                   SetupMatches(creature, owner, setup, target, ability, Clock.UtcNow)
+                ? setup.Sequence.Stage : MeleeTechniqueStage.None;
         }
 
-        /// <summary>The live setup, or the one held for this ability's cast in progress.</summary>
-        private bool SetupMatches(uint creature, OwnerState owner, uint target, AbilityDetail ability, DateTime now) =>
-            owner.Sequence.Matches(target, now) || IsSetupHeld(creature, owner, target, ability);
+        /// <summary>The line's live setup, or the one held for this ability's cast in progress.</summary>
+        private bool SetupMatches(uint creature, OwnerState owner, SetupState setup, uint target, AbilityDetail ability, DateTime now) =>
+            setup.Sequence.Matches(target, now) || IsSetupHeld(creature, owner, setup, target, ability);
 
-        private bool IsSetupHeld(uint creature, OwnerState owner, uint target, AbilityDetail ability) =>
-            owner.HeldCast is { } held && held.Ability == ability && held.Target == target &&
-            owner.Sequence.Target == target && owner.Sequence.Stage == held.Stage && owner.Sequence.ExpiresAt == held.ExpiresAt &&
+        private bool IsSetupHeld(uint creature, OwnerState owner, SetupState setup, uint target, AbilityDetail ability) =>
+            owner.HeldCast is { } held && held.Ability == ability && held.Ability.MeleeTechnique?.Line == setup.Line &&
+            held.Target == target && setup.Sequence.Target == target && setup.Sequence.Stage == held.Stage &&
+            setup.Sequence.ExpiresAt == held.ExpiresAt &&
             GetActiveAbilityActivationId(creature) == held.ActivationId;
+
+        /// <summary>Measured Technique's accuracy follows an Opening or Finish against this enemy, whichever line owns it.</summary>
+        private int GetSetupAbilityAccuracy(uint creature, OwnerState owner, uint target, AbilityDetail ability, DateTime now) =>
+            owner.Setups.Values
+                .Where(setup => setup.Sequence.Stage is MeleeTechniqueStage.Opening or MeleeTechniqueStage.Finish &&
+                                SetupMatches(creature, owner, setup, target, ability, now))
+                .Select(setup => GetLineStat(creature, setup.Line, StatType.TechniqueSetupAbilityAccuracy))
+                .DefaultIfEmpty()
+                .Max();
 
         private string DescribeStages(MeleeTechniqueStage stages) => string.Join(" or ",
             new[] { MeleeTechniqueStage.Opening, MeleeTechniqueStage.Finish, MeleeTechniqueStage.Distraction }
@@ -180,13 +197,14 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             var owner = GetOwner(creature);
             Refresh(creature, owner);
+            PendingMissRecasts.Remove(creature);
             var selectedEnemy = IsValidEnemy(creature, target);
             if (selectedEnemy && owner.Reactions.WindowTarget != 0 && owner.Reactions.WindowTarget != target)
                 ClearReactiveWindows(creature, owner);
             if (selectedEnemy && owner.Reactions.RetaliationTarget != 0 && owner.Reactions.RetaliationTarget != target)
                 ClearRetaliation(creature, owner);
-            if (selectedEnemy && owner.Sequence.Stage != MeleeTechniqueStage.None && owner.Sequence.Target != target)
-                ClearSetup(creature);
+            if (selectedEnemy)
+                ClearSetupsAgainstOtherEnemies(creature, owner, target);
             OrdinaryAttempts.Remove(creature);
             Activations.Remove(creature);
             var now = Clock.UtcNow;
@@ -197,24 +215,25 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
             if (!Profiles.TryGetValue(ability.SkillType, out var profile))
                 return;
-            var setupAccuracy = SetupMatches(creature, owner, target, ability, now) &&
-                                owner.Sequence.Stage is MeleeTechniqueStage.Opening or MeleeTechniqueStage.Finish
-                ? GetLineStat(creature, owner.Line, StatType.TechniqueSetupAbilityAccuracy) : 0;
+            var setupAccuracy = GetSetupAbilityAccuracy(creature, owner, target, ability, now);
             if (owner.Profile != profile || owner.ProfileSkill != ability.SkillType)
                 ClearSetup(creature);
             owner.Profile = profile;
             owner.ProfileSkill = ability.SkillType;
 
-            var matching = owner.Line == detail.Line && SetupMatches(creature, owner, target, ability, now);
+            // Each line keeps its own setup: a technique spends, keeps or replaces only its line's setup,
+            // so the other line's Opening, Finish or Rattled survives it.
+            var setup = owner.GetSetup(detail.Line);
+            var matching = SetupMatches(creature, owner, setup, target, ability, now);
             owner.HeldCast = null;
-            var stage = matching && (detail.ConsumedStages & owner.Sequence.Stage) != 0
-                ? owner.Sequence.Stage : MeleeTechniqueStage.None;
+            var stage = matching && (detail.ConsumedStages & setup.Sequence.Stage) != 0
+                ? setup.Sequence.Stage : MeleeTechniqueStage.None;
             var retaliation = detail.ConsumesRetaliation || stage == MeleeTechniqueStage.Distraction && detail.CreatedStage == MeleeTechniqueStage.None
                 ? owner.Reactions.TakeRetaliation(target, now) : 0;
             if (retaliation > 0)
                 ClearRetaliation(creature, owner);
             if (!detail.PreservesMatchingSetup || !matching)
-                ClearSetup(creature);
+                ClearSetup(creature, owner, detail.Line);
 
             owner.Resources.LockAction(now);
             var main = GetItemInSlot(InventorySlot.RightHand, creature);
@@ -270,21 +289,50 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return 0;
             if (TryGetActivation(creature, target, out var activation) && activation.Ability == ability)
                 return activation.ConditionalAccuracy;
-            var stage = GetSetupStage(creature, target);
-            return stage is MeleeTechniqueStage.Opening or MeleeTechniqueStage.Finish
-                ? GetLineStat(creature, Owners[creature].Line, StatType.TechniqueSetupAbilityAccuracy) : 0;
+            if (!Owners.TryGetValue(creature, out var owner))
+                return 0;
+            Refresh(creature, owner);
+            var now = Clock.UtcNow;
+            return owner.Setups.Values
+                .Where(setup => setup.Sequence.Stage is MeleeTechniqueStage.Opening or MeleeTechniqueStage.Finish &&
+                                setup.Sequence.Matches(target, now))
+                .Select(setup => GetLineStat(creature, setup.Line, StatType.TechniqueSetupAbilityAccuracy))
+                .DefaultIfEmpty()
+                .Max();
         }
 
+        /// <summary>Every setup the creature holds against this enemy, combined across lines.</summary>
         public MeleeTechniqueStage GetSetupStage(uint creature, uint target)
         {
             if (!Owners.TryGetValue(creature, out var owner))
                 return MeleeTechniqueStage.None;
             Refresh(creature, owner);
-            return owner.Sequence.Matches(target, Clock.UtcNow) ? owner.Sequence.Stage : MeleeTechniqueStage.None;
+            var now = Clock.UtcNow;
+            return owner.Setups.Values
+                .Where(setup => setup.Sequence.Matches(target, now))
+                .Aggregate(MeleeTechniqueStage.None, (stages, setup) => stages | setup.Sequence.Stage);
         }
 
-        public int GetPendingWeavePower(uint creature, uint target) =>
-            GetSetupStage(creature, target) == MeleeTechniqueStage.Opening ? Owners[creature].Sequence.WeavePower : 0;
+        /// <summary>The setup one line holds against this enemy.</summary>
+        public MeleeTechniqueStage GetSetupStage(uint creature, uint target, MeleeTechniqueLine line)
+        {
+            if (!Owners.TryGetValue(creature, out var owner))
+                return MeleeTechniqueStage.None;
+            Refresh(creature, owner);
+            return owner.Setups.TryGetValue(line, out var setup) && setup.Sequence.Matches(target, Clock.UtcNow)
+                ? setup.Sequence.Stage : MeleeTechniqueStage.None;
+        }
+
+        public int GetPendingWeavePower(uint creature, uint target)
+        {
+            if (!Owners.TryGetValue(creature, out var owner))
+                return 0;
+            Refresh(creature, owner);
+            var now = Clock.UtcNow;
+            return owner.Setups.Values
+                .Where(setup => setup.Sequence.Stage == MeleeTechniqueStage.Opening && setup.Sequence.Matches(target, now))
+                .Sum(setup => setup.Sequence.WeavePower);
+        }
 
         public int GetPendingRetaliationPower(uint creature, uint target)
         {
@@ -313,6 +361,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             Activations.Remove(creature);
             var detail = activation.Ability.MeleeTechnique;
             var landed = summary.ImpactedTargetCount > 0;
+            if (!landed && detail.MissRecastSeconds > 0f && IsValidEnemy(creature, activation.Target))
+                PendingMissRecasts[creature] = activation.Ability;
             if (!landed || !IsEquipmentSnapshotValid(creature, activation.Weapon, activation.OffHand, activation.Area) ||
                 !GetIsObjectValid(activation.Target) || GetArea(activation.Target) != activation.Area ||
                 !GetIsReactionTypeHostile(activation.Target, creature))
@@ -338,6 +388,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 detail.CreatesStageOnlyWhenSequenced && activation.Stage == MeleeTechniqueStage.None)
                 return;
 
+            var setup = owner.GetSetup(detail.Line);
             var duration = detail.SetupDurationSeconds + GetLineStat(creature, detail.Line, StatType.TechniqueWindowExtensionSeconds);
             var status = detail.SourceOwnedSetupStatusEffectFactory?.Invoke();
             if (status != null)
@@ -348,18 +399,31 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
             else
             {
-                owner.SetupMarkerType = ApplyOwnedEffect(creature,
-                    activation.Profile.SetupMarkerFactory(detail.CreatedStage), duration);
+                var marker = activation.Profile.SetupMarkerFactory(detail.CreatedStage);
+                setup.MarkerType = ApplyOwnedEffect(creature, marker, duration);
+                // The marker's icon is easy to miss mid-fight, so a player also sees the setup's name.
+                if (setup.MarkerType != null && GetIsPC(creature))
+                    FloatingTextStringOnCreature(ColorToken.Combat(marker.Name), creature, false);
             }
-            owner.Line = detail.Line;
-            owner.Area = activation.Area;
-            owner.SourceOwnedStatusType = status?.GetType();
-            owner.OrdinaryAccuracy = detail.OrdinaryAccuracyBonus +
+            setup.Area = activation.Area;
+            setup.SourceOwnedStatusType = status?.GetType();
+            setup.OrdinaryAccuracy = detail.OrdinaryAccuracyBonus +
                 (status == null ? 0 : GetLineStat(creature, detail.Line, StatType.TechniqueDebuffTargetOrdinaryAccuracy));
             var weave = detail.CreatedStage == MeleeTechniqueStage.Opening &&
                         GetLineStat(creature, detail.Line, StatType.TechniqueWeaveEnabled) > 0
                 ? GetLineStat(creature, detail.Line, StatType.TechniqueWeavePower) : 0;
-            owner.Sequence.Begin(activation.Target, detail.CreatedStage, Clock.UtcNow.AddSeconds(duration), weave);
+            setup.Sequence.Begin(activation.Target, detail.CreatedStage, Clock.UtcNow.AddSeconds(duration), weave);
+        }
+
+        /// <summary>
+        /// Called once the cast's own cooldown is running. A technique whose cast landed no hit keeps
+        /// at most its miss cooldown; this never lengthens a cooldown.
+        /// </summary>
+        public void ApplyMissRecast(uint creature, AbilityDetail ability)
+        {
+            if (ability?.MeleeTechnique == null || !PendingMissRecasts.Remove(creature, out var missed) || missed != ability)
+                return;
+            _recast.LimitRecastDelay(creature, ability.RecastGroup, ability.MeleeTechnique.MissRecastSeconds);
         }
 
         private void TryOpenFinisherWindow(uint creature, uint target, MeleeTechniqueLine line,
@@ -396,18 +460,31 @@ namespace SWLOR.Game.Server.Domain.Combat
                 ClearReactiveWindows(creature, owner);
             if (targetsEnemy && owner.Reactions.RetaliationTarget != 0 && owner.Reactions.RetaliationTarget != target)
                 ClearRetaliation(creature, owner);
-            if (owner.Sequence.Stage == MeleeTechniqueStage.None)
-                return 0;
-            if (!owner.Sequence.Matches(target, Clock.UtcNow))
+            // Each line's setup is checked on its own; clearing one only resets that setup's state.
+            var now = Clock.UtcNow;
+            var matched = false;
+            foreach (var setup in owner.Setups.Values)
             {
-                ClearSetup(creature);
-                return 0;
+                if (setup.Sequence.Stage == MeleeTechniqueStage.None)
+                    continue;
+                if (setup.Sequence.Matches(target, now))
+                    matched = true;
+                else
+                    ClearSetup(creature, owner, setup.Line);
             }
-            if (queuedReplacement)
+            if (!matched || queuedReplacement)
                 return 0;
-            var power = owner.Sequence.TakeWeave(target, Clock.UtcNow);
+            var power = 0;
+            var accuracy = 0;
+            foreach (var setup in owner.Setups.Values)
+            {
+                if (!setup.Sequence.Matches(target, now))
+                    continue;
+                power += setup.Sequence.TakeWeave(target, now);
+                accuracy += setup.OrdinaryAccuracy;
+            }
             OrdinaryAttempts[creature] = new OrdinaryAttempt(target, skill, attackIndex, power);
-            return owner.OrdinaryAccuracy;
+            return accuracy;
         }
 
         /// <summary>Duplicate/discarded damage queries cannot pay the sampled weave again.</summary>
@@ -506,17 +583,36 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
         }
 
+        /// <summary>Clears every line's setup.</summary>
         public void ClearSetup(uint creature)
         {
             if (!Owners.TryGetValue(creature, out var owner))
                 return;
-            if (owner.SourceOwnedStatusType != null && GetIsObjectValid(owner.Sequence.Target))
-                RemoveStatusEffect(owner.Sequence.Target, owner.SourceOwnedStatusType, creature, false);
-            owner.SourceOwnedStatusType = null;
-            owner.Sequence.Clear();
+            foreach (var setup in owner.Setups.Values)
+                ClearSetup(creature, owner, setup.Line);
+        }
+
+        private void ClearSetup(uint creature, OwnerState owner, MeleeTechniqueLine line)
+        {
+            if (!owner.Setups.TryGetValue(line, out var setup))
+                return;
+            if (setup.SourceOwnedStatusType != null && GetIsObjectValid(setup.Sequence.Target))
+                RemoveStatusEffect(setup.Sequence.Target, setup.SourceOwnedStatusType, creature, false);
+            setup.SourceOwnedStatusType = null;
+            setup.Sequence.Clear();
             OrdinaryAttempts.Remove(creature);
-            RemoveOwnedEffect(creature, owner.SetupMarkerType);
-            owner.SetupMarkerType = null;
+            RemoveOwnedEffect(creature, setup.MarkerType);
+            setup.MarkerType = null;
+        }
+
+        /// <summary>Setups are enemy-bound: turning a technique on another enemy clears every line's setup on the old one.</summary>
+        private void ClearSetupsAgainstOtherEnemies(uint creature, OwnerState owner, uint target)
+        {
+            foreach (var setup in owner.Setups.Values)
+            {
+                if (setup.Sequence.Stage != MeleeTechniqueStage.None && setup.Sequence.Target != target)
+                    ClearSetup(creature, owner, setup.Line);
+            }
         }
 
         private void ClearRetaliation(uint creature, OwnerState owner)
@@ -619,6 +715,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     Owners.Remove(creature);
                     Activations.Remove(creature);
                     DirectDamage.Remove(creature);
+                    PendingMissRecasts.Remove(creature);
                     continue;
                 }
                 Refresh(creature, owner);
@@ -628,14 +725,20 @@ namespace SWLOR.Game.Server.Domain.Combat
                 DirectDamage.Remove(creature);
         }
 
+        /// <summary>A departing enemy clears only the setups, windows and counters bound to it.</summary>
         private void ClearTargetReferences(uint target)
         {
-            foreach (var creature in Owners.Where(pair => pair.Value.Sequence.Target == target || pair.Value.Reactions.WindowTarget == target || pair.Value.Reactions.RetaliationTarget == target)
-                         .Select(pair => pair.Key).ToArray())
+            foreach (var (creature, owner) in Owners.ToArray())
             {
-                ClearSetup(creature);
-                ClearReactiveWindows(creature, Owners[creature]);
-                ClearRetaliation(creature, Owners[creature]);
+                foreach (var setup in owner.Setups.Values)
+                {
+                    if (setup.Sequence.Stage != MeleeTechniqueStage.None && setup.Sequence.Target == target)
+                        ClearSetup(creature, owner, setup.Line);
+                }
+                if (owner.Reactions.WindowTarget == target)
+                    ClearReactiveWindows(creature, owner);
+                if (owner.Reactions.RetaliationTarget == target)
+                    ClearRetaliation(creature, owner);
             }
         }
 
@@ -665,13 +768,17 @@ namespace SWLOR.Game.Server.Domain.Combat
                  !Profiles.ContainsKey(owner.RetaliationProfileSkill) ||
                  GetLineStat(creature, owner.RetaliationLine, StatType.TechniqueRetaliationPower) <= 0))
                 ClearRetaliation(creature, owner);
-            if (owner.Sequence.Stage == MeleeTechniqueStage.None)
-                return;
-            if (!SetupMatches(creature, owner, owner.Sequence.Target, owner.HeldCast?.Ability, Clock.UtcNow) ||
-                !IsValidEnemy(creature, owner.Sequence.Target) ||
-                GetArea(creature) != owner.Area ||
-                owner.SourceOwnedStatusType != null && !HasStatusEffect(owner.Sequence.Target, owner.SourceOwnedStatusType, creature))
-                ClearSetup(creature);
+            var now = Clock.UtcNow;
+            foreach (var setup in owner.Setups.Values)
+            {
+                if (setup.Sequence.Stage == MeleeTechniqueStage.None)
+                    continue;
+                if (!SetupMatches(creature, owner, setup, setup.Sequence.Target, owner.HeldCast?.Ability, now) ||
+                    !IsValidEnemy(creature, setup.Sequence.Target) ||
+                    GetArea(creature) != setup.Area ||
+                    setup.SourceOwnedStatusType != null && !HasStatusEffect(setup.Sequence.Target, setup.SourceOwnedStatusType, creature))
+                    ClearSetup(creature, owner, setup.Line);
+            }
         }
 
         private bool TryGetActivation(uint creature, uint target, out Activation activation)
@@ -764,24 +871,39 @@ namespace SWLOR.Game.Server.Domain.Combat
         {
             public MeleeTechniqueProfile Profile { get; set; }
             public SkillType ProfileSkill { get; set; } = SkillType.Invalid;
-            public Type SetupMarkerType { get; set; }
             public Type WindowStatusType { get; set; }
             public Type DiscountStatusType { get; set; }
             public Type RetaliationStatusType { get; set; }
             public MeleeTechniqueLine RetaliationLine { get; set; }
             public SkillType RetaliationProfileSkill { get; set; } = SkillType.Invalid;
             public uint RetaliationArea { get; set; }
-            public TechniqueSequence Sequence { get; } = new();
+            /// <summary>One setup per line, so Martial Artist and Brawler techniques never clear each other's.</summary>
+            public Dictionary<MeleeTechniqueLine, SetupState> Setups { get; } = new();
             public TechniqueResourceState Resources { get; } = new();
             public TechniqueReactiveState Reactions { get; } = new();
-            public MeleeTechniqueLine Line { get; set; }
             public MeleeTechniqueLine WindowLine { get; set; }
             public SkillType DiscountProfileSkill { get; set; } = SkillType.Invalid;
-            public int OrdinaryAccuracy { get; set; }
-            public Type SourceOwnedStatusType { get; set; }
-            public uint Area { get; set; }
             public DateTime LastHostileActivity { get; set; }
             public HeldCast HeldCast { get; set; }
+
+            public SetupState GetSetup(MeleeTechniqueLine line)
+            {
+                if (!Setups.TryGetValue(line, out var setup))
+                    Setups[line] = setup = new SetupState(line);
+                return setup;
+            }
+        }
+
+        /// <summary>One line's enemy-bound setup and the benefits it grants.</summary>
+        private sealed class SetupState
+        {
+            public SetupState(MeleeTechniqueLine line) => Line = line;
+            public MeleeTechniqueLine Line { get; }
+            public TechniqueSequence Sequence { get; } = new();
+            public Type MarkerType { get; set; }
+            public Type SourceOwnedStatusType { get; set; }
+            public int OrdinaryAccuracy { get; set; }
+            public uint Area { get; set; }
         }
 
         /// <summary>The setup a cast in progress started with; valid only while that activation is running.</summary>

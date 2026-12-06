@@ -203,7 +203,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         public void WriteAudit(uint player, int xpDebt)
         {
             var name = _playerName.GetAuditName(player);
-            var log = $"RESPAWN - {name} - {xpDebt} XP debt";
+            var log = $"RESPAWN - {name} - {xpDebt} XP lost";
 
             WriteLog(LogGroup.Death, log);
         }

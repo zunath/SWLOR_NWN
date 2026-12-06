@@ -97,7 +97,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var hitPoints = GetCurrentHitPoints(target);
                 AbilityImpactState.ClearLastCompletedAbilityImpactSummary(player);
                 await ctx.ExecuteInCreatureContextAsync(player, () =>
-                    ctx.Assert(UsePerkFeat.TryUseAbility(player, target, feat, GetLocation(target)),
+                    ctx.Assert(AbilityUse.TryUseAbility(player, target, feat, GetLocation(target)),
                         $"{ability.Name} starts: {AbilityActivation.GetLastActivationDenialReason()}"));
                 await ctx.WaitUntilAsync(() => AbilityImpactState.GetLastCompletedAbilityImpactSummary(player)?.Ability == ability,
                     8f, $"{ability.Name} to complete");

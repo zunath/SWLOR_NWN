@@ -35,7 +35,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var denial = string.Empty;
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
             {
-                activated = UsePerkFeat.TryUseAbility(caster, target, FeatType.SacrificialBlade1, GetLocation(target));
+                activated = AbilityUse.TryUseAbility(caster, target, FeatType.SacrificialBlade1, GetLocation(target));
                 denial = AbilityActivation.GetLastActivationDenialReason();
             });
 
@@ -92,7 +92,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var denial = string.Empty;
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
             {
-                activated = UsePerkFeat.TryUseAbility(caster, target, FeatType.SoulBurst1, GetLocation(target));
+                activated = AbilityUse.TryUseAbility(caster, target, FeatType.SoulBurst1, GetLocation(target));
                 denial = AbilityActivation.GetLastActivationDenialReason();
             });
             ctx.Assert(activated, $"Soul Burst activates: {denial}");

@@ -77,7 +77,7 @@ public class StaminaRecoveryEngineTests : WeaponActiveAbilityDefinitionBase
         {
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
             {
-                ctx.Assert(UsePerkFeat.TryUseAbility(caster, target, FeatType.DoubleShot3, GetLocation(target)), "a funded cast starts");
+                ctx.Assert(AbilityUse.TryUseAbility(caster, target, FeatType.DoubleShot3, GetLocation(target)), "a funded cast starts");
                 ctx.AssertEqual(starting, Stat.GetCurrentStamina(caster), "the activation delay has not spent stamina yet");
             });
             await ctx.WaitUntilAsync(() => Stat.GetCurrentStamina(caster) < starting, 5f, "the missed impact to spend its cost");

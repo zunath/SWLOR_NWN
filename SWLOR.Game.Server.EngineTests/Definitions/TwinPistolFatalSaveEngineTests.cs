@@ -82,7 +82,7 @@ public static class TwinPistolFatalSaveEngineTests
                 HostileAbilityDelay.EndForTesting(actor);
                 if (duringCast)
                 {
-                    ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
+                    ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
                         $"Final Salvo begins its normal unpaid cast: {AbilityActivation.GetLastActivationDenialReason()}");
                     ctx.Assert(TwinPistolAbility.HasActiveActivation(actor) && Activity.IsBusy(actor),
                         "A real captured Twin activation exists before the native dying event");

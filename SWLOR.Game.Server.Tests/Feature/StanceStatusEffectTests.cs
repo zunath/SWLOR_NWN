@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AbilityService;
+using SWLOR.Game.Server.Service.SkillService;
 using SWLOR.Game.Server.Service.StatService;
 using SWLOR.Game.Server.Service.StatusEffectService;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -84,6 +85,28 @@ public class StanceStatusEffectTests
 
         StatusEffect.GetCreatureStatusEffects(Player).GetAllEffects().Should().ContainSingle()
             .Which.Should().BeOfType<CycloneStanceStatusEffect>("deactivating Blazing Spikes must preserve the stance");
+    }
+
+    [Test]
+    public void SwitchingStances_ReturnsTheStanceThatEnded()
+    {
+        AddActiveEffect(Player, new BlazingSpikesStatusEffect());
+        AddActiveEffect(Player, new TestStanceAStatusEffect());
+
+        var removed = StatusEffect.RemoveOtherStanceStatuses(Player, typeof(TestStanceBStatusEffect), removeNativeEffect: false);
+
+        removed.Should().Equal(typeof(TestStanceAStatusEffect));
+    }
+
+    [Test]
+    public void ActivatingAStanceWithNoOtherStanceActive_ReturnsNothing()
+    {
+        AddActiveEffect(Player, new BlazingSpikesStatusEffect());
+
+        StatusEffect.RemoveOtherStanceStatuses(Player, typeof(TestStanceBStatusEffect), removeNativeEffect: false)
+            .Should().BeEmpty();
+        StatusEffect.RemoveOtherStanceStatuses(Player, typeof(BlazingSpikesStatusEffect), removeNativeEffect: false)
+            .Should().BeEmpty("a non-stance effect never replaces a stance");
     }
 
     [Test]
@@ -252,6 +275,29 @@ public class StanceStatusEffectTests
             .Which
             .Should()
             .BeOfType<TestStanceBStatusEffect>();
+    }
+
+    // Attack % and Force Attack % are separate stats: Attack % never reaches Force attacks and
+    // Force Attack % never reaches weapon attacks.
+    [TestCase(typeof(DefensiveStanceStatusEffect), -20, -20)]
+    [TestCase(typeof(BastionStanceStatusEffect), -20, -20)]
+    [TestCase(typeof(ConduitStanceStatusEffect), -10, -10)]
+    [TestCase(typeof(ImmovableStanceStatusEffect), -15, -15)]
+    [TestCase(typeof(ImpenetrableGuardStatusEffect), -20, -20)]
+    [TestCase(typeof(CalmingStanceStatusEffect), -40, -40)]
+    [TestCase(typeof(BerserkerStanceStatusEffect), 25, 0)]
+    [TestCase(typeof(IronWallStanceStatusEffect), -25, 0)]
+    [TestCase(typeof(ImbuementStanceStatusEffect), 0, 10)]
+    [TestCase(typeof(ForceSuppressionStatusEffect), -10, -25)]
+    public void AttackAndForceAttackPercent_AreSeparateStats(
+        Type statusEffectType,
+        int expectedAttackPercent,
+        int expectedForceAttackPercent)
+    {
+        AddActiveEffect(Player, (IStatusEffect)Activator.CreateInstance(statusEffectType)!);
+
+        Stat.GetAttackPercentAdjustment(Player, SkillType.Vibroblade).Should().Be(expectedAttackPercent);
+        Stat.GetAttackPercentAdjustment(Player, SkillType.Force).Should().Be(expectedForceAttackPercent);
     }
 
     private static void AddActiveEffect(uint creature, IStatusEffect statusEffect)

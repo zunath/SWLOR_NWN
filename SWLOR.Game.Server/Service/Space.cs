@@ -1086,9 +1086,12 @@ namespace SWLOR.Game.Server.Service
         /// When a player enters the module, if they were piloting a ship, send them to the instance.
         /// Note that if the server rebooted since they logged off, the normal persistent locations script
         /// will take over and send them to the last dock they were at.
+        /// A player who is no longer piloting (for example, their ship was destroyed) or whose ship
+        /// interior is gone keeps their normal location instead.
         /// </summary>
         public static void WarpPlayerInsideShip(uint player)
         {
+            var wasPiloting = IsPlayerInSpaceMode(player);
             // A pilot leaving the controls of a ship flown in a Rift Run leaves it waiting in the run, as logging out and
             // docking aboard do, so taking the controls again launches back into the run's chamber while another ship keeps
             // the run open. A run every pilot left closes at once as failed, and its waiting ships take the collapse's losses.
@@ -1096,14 +1099,20 @@ namespace SWLOR.Game.Server.Service
             ExitSpaceMode(player);
             Ability.ReapplyPlayerAuraAOE(player);
 
-            if (!GetLocalBool(player, "SPACE_INSTANCE_LOCATION_SET"))
-                return;
-
+            var hasReturnLocation = GetLocalBool(player, "SPACE_INSTANCE_LOCATION_SET");
             var location = GetLocalLocation(player, "SPACE_INSTANCE_LOCATION");
+            ClearPilotReturnLocation(player);
+
+            if (!wasPiloting || !hasReturnLocation || !GetIsObjectValid(GetAreaFromLocation(location)))
+                return;
 
             AssignCommand(player, () => ClearAllActions());
             AssignCommand(player, () => ActionJumpToLocation(location));
+        }
 
+        /// <summary>Forgets the pilot seat a player returns to when they leave space.</summary>
+        private static void ClearPilotReturnLocation(uint player)
+        {
             DeleteLocalLocation(player, "SPACE_INSTANCE_LOCATION");
             DeleteLocalBool(player, "SPACE_INSTANCE_LOCATION_SET");
         }

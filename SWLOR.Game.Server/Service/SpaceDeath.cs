@@ -165,6 +165,7 @@ namespace SWLOR.Game.Server.Service
             }
 
             _shipClones.Remove(dbPlayer.ActiveShipId);
+            ClearPilotReturnLocation(creature);
             ClearShipModuleRecasts(creature, dbPlayer);
             dbPlayer.ActiveShipId = System.Guid.Empty.ToString();
 

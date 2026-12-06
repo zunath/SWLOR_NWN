@@ -20,7 +20,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 /// </summary>
 internal sealed partial class StoredObjectData
 {
-    private const string ConstructedDroidVariable = "CONSTRUCTED_DROID";
+    internal const string ConstructedDroidVariable = "CONSTRUCTED_DROID";
 
     /// <summary>itempropdef.2da CostTableResRef for every property type the stat revision catalogs and droid weapon skills add.</summary>
     internal static IReadOnlyDictionary<ItemPropertyType, byte> RevisedPropertyCostTables { get; } = new Dictionary<ItemPropertyType, byte>

@@ -32,7 +32,10 @@ public sealed class AreaEditorSharedLayoutTests
             var camera = scene.CameraControls;
             camera.Viewport.Should().BeSameAs(surface.Viewport);
             camera.GetVisualDescendants().OfType<Button>().Should().HaveCount(11);
-            layout.Scene.Should().BeSameAs(scene);
+            layout.Scene.Should().NotBeNull();
+            layout.Scene!.GetVisualDescendants().Should().Contain(scene,
+                "the Scene tab holds the map, with the Lighting panel beside it only when opened");
+            view.FindControl<Border>("LightingPanel")!.IsVisible.Should().BeFalse("the panel starts closed");
             scene.GetVisualDescendants().Should().Contain(surface);
             surface.Bounds.Height.Should().BeGreaterThan(650);
             layout.SelectedIndex = 1;

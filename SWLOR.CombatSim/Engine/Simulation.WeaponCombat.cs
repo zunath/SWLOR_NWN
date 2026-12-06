@@ -265,9 +265,7 @@ public sealed partial class Simulation
     {
         var state = attacker.Weapon;
         state.Target(target, _now);
-        var matched = state.Sequence.Matches(target.SimId, WeaponCombatState.At(_now));
-        var accuracy = matched ? state.OrdinaryAccuracy : 0;
-        var weave = state.Sequence.TakeWeave(target.SimId, WeaponCombatState.At(_now));
+        var (accuracy, weave) = state.TakeOrdinarySetup(target, _now);
         if (weave > 0) state.Count("WeaveAttempts");
         var hit = RollWeapon(attacker, target, attacker.Spec.WeaponCombat.WeaponDamage + weave, accuracy, 0, true);
         if (weave > 0 && hit) state.Count("WeavesLanded");

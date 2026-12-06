@@ -107,6 +107,44 @@ public class MissingPlayerRecordGuardTests
     }
 
     [Test]
+    public void ContractBoard_MissingRecordHasNoActiveContract()
+    {
+        Quest.RecordHasActiveQuest(null, "contract").Should().BeFalse();
+    }
+
+    [Test]
+    public void ContractBoard_ActiveContractIsAcceptedAndNotCompleted()
+    {
+        var record = new Player("record");
+        record.Quests["active"] = new PlayerQuest();
+        record.Quests["done"] = new PlayerQuest { DateLastCompleted = DateTime.UtcNow };
+
+        Quest.RecordHasActiveQuest(record, "active").Should().BeTrue();
+        Quest.RecordHasActiveQuest(record, "done").Should().BeFalse();
+        Quest.RecordHasActiveQuest(record, "missing").Should().BeFalse();
+    }
+
+    [Test]
+    public void ContractBoard_DetailLookupUsesTheNullSafeCheck()
+    {
+        var source = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "SWLOR.Game.Server", "Feature", "GuiDefinition", "ViewModel", "QuestContractBoardViewModel.cs"));
+
+        source.Should().Contain("Quest.RecordHasActiveQuest(dbPlayer, questId)");
+        source.Should().NotContain("dbPlayer.Quests");
+    }
+
+    [Test]
+    public void ContractBoardQuestCalls_GuardMissingRecords()
+    {
+        var root = FindRepositoryRoot();
+        var quest = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Service", "Quest.cs"));
+        var detail = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Service", "QuestService", "QuestDetail.cs"));
+
+        quest.Should().Contain("dbPlayer == null || !dbPlayer.Quests.ContainsKey(questId)");
+        detail.Should().Contain("dbPlayer == null || !dbPlayer.Quests.ContainsKey(QuestId)");
+    }
+
+    [Test]
     public void ConversationStartFailure_LogsTheFullException()
     {
         var source = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "SWLOR.Game.Server", "Service", "Conversation.cs"));

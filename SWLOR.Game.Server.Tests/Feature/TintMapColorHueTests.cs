@@ -138,12 +138,13 @@ public class TintMapColorHueTests
         AppearanceTintPickerLayout.Body.IsOnHueBar(x).Should().Be(hueBar);
     }
 
-    [TestCase(161f, true, false)]
-    [TestCase(162f, false, true)]
-    [TestCase(178f, false, true)]
-    [TestCase(179f, false, false)]
+    [TestCase(163f, true, false)]
+    [TestCase(164f, false, true)]
+    [TestCase(180f, false, true)]
+    [TestCase(181f, false, false)]
     public void EquipmentPickerPressesFindTheSquareAndHueBar(float x, bool square, bool hueBar)
     {
+        // Measured: the shorter picker has no margin but still draws 2 px inside its rectangle.
         AppearanceTintPickerLayout.Equipment.IsOnSquare(x).Should().Be(square);
         AppearanceTintPickerLayout.Equipment.IsOnHueBar(x).Should().Be(hueBar);
     }
@@ -156,6 +157,12 @@ public class TintMapColorHueTests
     public void HueBarPositionsMapToTheirHue(float y, double hue)
     {
         AppearanceTintPickerLayout.Body.GetHueBarHue(y).Should().BeApproximately(hue, 0.001);
+    }
+
+    [Test]
+    public void TheShorterHueBarSpansItsOwnHeight()
+    {
+        AppearanceTintPickerLayout.Equipment.GetHueBarHue(2f + 48f).Should().BeApproximately(180.0, 0.001);
     }
 
     private static double Hue(TintMapColor color)

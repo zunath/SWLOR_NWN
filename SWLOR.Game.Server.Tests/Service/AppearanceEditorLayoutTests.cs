@@ -612,8 +612,7 @@ public class AppearanceEditorLayoutTests
         var pressLayout = partialName == AppearanceEditorViewModel.EditorArmorPartial
             ? AppearanceTintPickerLayout.Equipment
             : AppearanceTintPickerLayout.Body;
-        (Width(picker), picker.DeclaredHeight, Math.Max(picker.DeclaredMargin, 0f))
-            .Should().Be((pressLayout.Width, pressLayout.Height, pressLayout.Margin));
+        (Width(picker), picker.DeclaredHeight).Should().Be((pressLayout.Width, pressLayout.Height));
         picker.Events.Keys.Should().BeEquivalentTo("mousedown", "mouseup");
         AssertHandler(picker.Events["mousedown"], nameof(AppearanceEditorViewModel.OnMouseDownTintPicker));
         AssertHandler(picker.Events["mouseup"], nameof(AppearanceEditorViewModel.OnMouseUpTintPicker));

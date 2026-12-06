@@ -214,6 +214,63 @@ public class PerksWindowTests
         GetRequiredSkillLevelSortOrder(detail, 3).Should().Be(10);
     }
 
+    [TestCase(0, 0)]
+    [TestCase(1, 2)]
+    [TestCase(2, 5)]
+    [TestCase(3, 9)]
+    [TestCase(5, 9)] // Legacy rank above the current maximum refunds every current rank.
+    public void RefundAmount_SumsEveryOwnedRankPrice(int rank, int expectedRefund)
+    {
+        var detail = new PerkDetail();
+        detail.PerkLevels[1] = new PerkLevel { Price = 2 };
+        detail.PerkLevels[2] = new PerkLevel { Price = 3 };
+        detail.PerkLevels[3] = new PerkLevel { Price = 4 };
+
+        var refund = (int)typeof(PerksViewModel)
+            .GetMethod("GetRefundAmount", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, new object[] { detail, rank })!;
+
+        refund.Should().Be(expectedRefund);
+    }
+
+    [Test]
+    public void RefundValue_IsShownInDetailsAndConfirmation()
+    {
+        var viewModel = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot().FullName,
+            "SWLOR.Game.Server",
+            "Feature",
+            "GuiDefinition",
+            "ViewModel",
+            "PerksViewModel.cs"));
+
+        viewModel.Should().Contain("Refund Value: {GetRefundAmount(detail, rank)} SP");
+        viewModel.Should().Contain("{reclaimer} will reclaim {modalRefundAmount} SP.");
+        viewModel.Should().Contain("var refundAmount = GetRefundAmount(perkDetail, perkLevel);");
+        viewModel.Should().Contain("RefundText = BuildRefundText(GetRefundAmount(detail, rank));");
+        viewModel.Should().Contain("if (selectedPerk != modalPerk || confirmRefundAmount != modalRefundAmount)");
+        viewModel.Should().Contain("}, () => ReloadAndSelectPerk(modalPerk));");
+
+        var definition = File.ReadAllText(Path.Combine(
+            FindRepositoryRoot().FullName,
+            "SWLOR.Game.Server",
+            "Feature",
+            "GuiDefinition",
+            "PerksDefinition.cs"));
+        definition.Should().Contain(".BindText(model => model.RefundText)");
+    }
+
+    [TestCase(0, "Refund")]
+    [TestCase(9, "Refund (9 SP)")]
+    public void RefundButtonText_ShowsTheAmount(int refundAmount, string expected)
+    {
+        var text = (string)typeof(PerksViewModel)
+            .GetMethod("BuildRefundText", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, new object[] { refundAmount })!;
+
+        text.Should().Be(expected);
+    }
+
     [TestCase(3, 2, 2)] // Legacy Force Leap rank.
     [TestCase(4, 3, 3)] // Legacy Force Push rank.
     [TestCase(0, 3, 0)]
@@ -277,6 +334,90 @@ public class PerksWindowTests
         text.Should().NotContain("Control effects:");
         BuildStatusEffectDetail(detail, null, new PerkLevel { Description = "Deals weapon damage." })
             .Should().BeEmpty();
+    }
+
+    private static void SetPrivate(object target, string name, object value)
+    {
+        typeof(PerksViewModel)
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(target, value);
+    }
+
+    private static void SetSelectedPerkIndex(PerksViewModel model, int index)
+    {
+        typeof(PerksViewModel)
+            .GetProperty("SelectedPerkIndex", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(model, index);
+    }
+
+    private static string ReadViewModelSource()
+    {
+        return File.ReadAllText(Path.Combine(
+            FindRepositoryRoot().FullName,
+            "SWLOR.Game.Server",
+            "Feature",
+            "GuiDefinition",
+            "ViewModel",
+            "PerksViewModel.cs"));
+    }
+
+    [Test]
+    public void ClearingTheSelection_DisablesBuyAndRefund()
+    {
+        var model = new PerksViewModel
+        {
+            IsPerkSelected = true,
+            IsBuyEnabled = true,
+            IsRefundEnabled = true
+        };
+
+        SetSelectedPerkIndex(model, -1);
+
+        model.IsPerkSelected.Should().BeFalse();
+        model.IsBuyEnabled.Should().BeFalse();
+        model.IsRefundEnabled.Should().BeFalse();
+    }
+
+    [TestCase(-1)]
+    [TestCase(0)]
+    [TestCase(3)]
+    public void RefundAndBuyClicks_WithNoValidSelection_DoNothing(int index)
+    {
+        // The list is empty, so every index is invalid. A click that got past the guard would reach
+        // the player lookup, which needs the engine, and throw here.
+        var model = new PerksViewModel();
+        SetPrivate(model, "_filteredPerks", new List<PerkType>());
+        SetPrivate(model, "_selectedPerkIndex", index);
+
+        var refund = () => model.OnClickRefund()();
+        var buy = () => model.OnClickBuyUpgrade()();
+
+        refund.Should().NotThrow();
+        buy.Should().NotThrow();
+    }
+
+    [Test]
+    public void RefundConfirm_AfterTheListChanged_ReloadsInsteadOfReadingAStaleIndex()
+    {
+        var source = ReadViewModelSource();
+        var confirm = source.Substring(source.IndexOf("public Action OnClickRefund()", StringComparison.Ordinal));
+        var guard = confirm.IndexOf("if (SelectedPerkIndex < 0 || SelectedPerkIndex >= _filteredPerks.Count)", confirm.IndexOf("ShowModal(", StringComparison.Ordinal), StringComparison.Ordinal);
+        var staleRead = confirm.IndexOf("var selectedPerk = _filteredPerks[SelectedPerkIndex];", StringComparison.Ordinal);
+
+        guard.Should().BeGreaterThan(0);
+        staleRead.Should().BeGreaterThan(guard, "the confirm checks the index before it reads the list");
+        confirm.Substring(guard, staleRead - guard).Should().Contain("ReloadAndSelectPerk(modalPerk);");
+    }
+
+    [Test]
+    public void LoadDetails_ReadsAClearedActiveBeastAsZero()
+    {
+        var source = ReadViewModelSource();
+
+        source.Should().Contain("var beastSP = dbBeast?.UnallocatedSP ?? 0;");
+        source.Should().Contain("$\"Total SP: {dbBeast?.Level ?? 0} / {BeastMastery.MaxLevel}\"");
+        source.Should().NotContain("Available SP: {dbBeast.UnallocatedSP}");
+        source.Should().NotContain("Total SP: {dbBeast.Level}");
     }
 
     private static string BuildStatusEffectDetail(PerkDetail detail, PerkLevel current, PerkLevel next)

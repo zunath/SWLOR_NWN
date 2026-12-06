@@ -173,6 +173,14 @@ public class PerformanceAudienceStateTests
     }
 
     [Test]
+    public void BattleThemeCleanupLetsAnActiveBandResumeInASilentArea()
+    {
+        var source = File.ReadAllText(SourcePath("Service", "Music.cs"));
+        Section(source, "private static void StopBattleTheme(").Should().MatchRegex(
+            @"MusicBackgroundToggle\(player, false\);\s*PerformanceAudience\.ForgetBandSong\(player\);");
+    }
+
+    [Test]
     public void TheWatchingWindowOpensItselfOnlyAfterACountedMinute()
     {
         var source = File.ReadAllText(SourcePath("Service", "PerformanceService", "PerformanceAudience.cs"));

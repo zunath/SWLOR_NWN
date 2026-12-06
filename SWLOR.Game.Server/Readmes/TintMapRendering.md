@@ -436,7 +436,19 @@ the generator does not cover.
 The native helmet slot scales the helmet by appearance.2da `HELMET_SCALE_M/F`; a head
 does not. While projected, `HelmetModelRenderer` sets the creature-head visual transform
 to the creature's own head size times that helmet scale, and restores the head size
-when the helmet hides or is removed. The captured head size is runtime state. All head
+when the helmet hides or is removed. The head transform is saved with the creature (character
+files, the DM Creature Manager, `CopyObject`), so the captured head size is kept beside it in the
+creature's `HELMET_RENDER_BASE_HEAD_SCALE` local while projected; without it every saved spawn read
+the projected head as its own size and multiplied the helmet scale in again, until DM creatures had
+huge (scale above 1) or tiny (below 1) heads. A creature saved before that local existed is
+recognized by its helmet's `HELMET_RENDER_HEAD_HIDDEN` marker, and
+`HelmetModelRenderer.RecoverSavedHeadScale` removes one helmet scale, then more only while the head is
+outside the editor's head-size range, so a chosen size that is itself a power of the helmet scale is
+never lost. Recovery runs only in the state such a save leaves (marker on the worn helmet, no stored
+base): show/hide choices and unequips recover before they clear the marker, restoring the head clears
+the marker in the same step, an authoritative head size (player data at login, the editor,
+`/headscale`) set in that state becomes the base, and equipping a helmet drops a marker it carried
+from another wearer. All head
 size reads and writes (appearance editor, `/headscale`, login, space exit) go through
 `HelmetModelRenderer.GetHeadScale`/`SetHeadScale` so the saved head size never includes
 the helmet scale.

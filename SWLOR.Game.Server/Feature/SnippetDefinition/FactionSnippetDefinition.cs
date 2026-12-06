@@ -66,6 +66,8 @@ namespace SWLOR.Game.Server.Feature.SnippetDefinition
                     var factionType = (FactionType) factionId;
                     var playerId = GetObjectUUID(player);
                     var dbPlayer = DB.Get<Player>(playerId);
+                    // DM avatars and DM-possessed creatures can start conversations but have no player record.
+                    if (dbPlayer == null) return false;
                     var factionStanding = 0;
 
                     if (dbPlayer.Factions.ContainsKey(factionType))
@@ -114,6 +116,8 @@ namespace SWLOR.Game.Server.Feature.SnippetDefinition
                     var factionType = (FactionType)factionId;
                     var playerId = GetObjectUUID(player);
                     var dbPlayer = DB.Get<Player>(playerId);
+                    // DM avatars and DM-possessed creatures can start conversations but have no player record.
+                    if (dbPlayer == null) return false;
                     var factionStanding = 0;
 
                     if (dbPlayer.Factions.ContainsKey(factionType))

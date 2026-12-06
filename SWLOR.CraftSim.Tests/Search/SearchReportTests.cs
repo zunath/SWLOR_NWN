@@ -38,6 +38,7 @@ namespace SWLOR.CraftSim.Tests.Search
                 GateNames.Length,
                 GateNames.XpRate,
                 SearchReport.QuickSearchXpGate,
+                SearchReport.PaceXpGate,
                 "Evidence: XP rate by player",
                 "Evidence: rare supply",
                 "Evidence: Treasure Seeker magnitudes");
@@ -45,6 +46,26 @@ namespace SWLOR.CraftSim.Tests.Search
             report.Should().Contain("## Inputs").And.Contain("## Verdicts").And.Contain("## Economy parity").And.Contain("## Length").And.Contain("## XP rate")
                 .And.Contain("## Quick Search XP rate").And.Contain("## Evidence: rare supply").And.Contain("## Evidence: Treasure Seeker magnitudes").And.Contain("## Limitations");
             report.Should().Contain("Keen Eye").And.Contain("Steady Dig").And.Contain("Careful Hands");
+        }
+
+        [Test]
+        public void NoPaceEarnsMoreXpPerHourThanTheModelledPace_WithTheGamesPaceShare()
+        {
+            WriteReport(out var results);
+
+            var pace = results.Single(result => result.Gate == SearchReport.PaceXpGate);
+            pace.Verdict.Should().Be(GateVerdict.Passed, pace.Summary);
+        }
+
+        [Test]
+        public void ARushedBoardEarnsLessPerHour_AndTheModelledPaceEarnsTheGatesRate()
+        {
+            var sample = new XpLoopSample(600, 6, 1);
+            var modelled = SearchReport.PacedXpPerHour(sample, SearchRules.ActionSeconds, 30);
+
+            modelled.Should().BeApproximately(sample.XpPerHour(new XpLoopTiming(SearchRules.ActionSeconds, 30)), 1e-9);
+            SearchReport.PacedXpPerHour(sample, 1, 30).Should().BeLessThan(modelled);
+            SearchReport.PacedXpPerHour(sample, SearchRules.ActionSeconds * 1.5, 30).Should().BeLessThan(modelled);
         }
 
         [Test]

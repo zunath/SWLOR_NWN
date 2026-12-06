@@ -37,11 +37,12 @@ public class MaxHitPointsReconciliationTests
                 "SWLOR.Game.Server", "Service", "Stat.cs"))).GetRoot()
             .DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(node => node.Identifier.ValueText is "AdjustPlayerMaxHP" or "RefreshPlayerMaxHP" or "GetEquippedHPBonus"
+                or "IsNPCHitPointHolder"
                 or "GetNPCSkinMaxHP" or "GetNPCSkinHPBudget");
         var equipmentMethods = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(_root,
                 "SWLOR.Game.Server", "Feature", "EquipmentStats.cs"))).GetRoot()
             .DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Where(node => node.Identifier.ValueText is "ApplyHPBonus" or "RefreshMaxHPAfterEquipmentChange");
+            .Where(node => node.Identifier.ValueText is "ApplyHPBonus" or "RefreshMaxHPAfterEquipmentChange" or "HasHPBonus");
         // Execute the real HP application, before handler, after handler, and reconciliation.
         // Substitute only the native level and equipment queries and the database.
         var source = $$"""
@@ -115,8 +116,8 @@ public class MaxHitPointsReconciliationTests
                     public static void PublishRefreshEvent(uint player, PlayerStatusRefreshEvent payload) => Refreshes++;
                 }
                 private const int MaximumNPCHitPoints = 30000;
-                public static int NpcBudget;
-                public static void SetNPCMaxHitPoints(uint creature, int maxHP) => NpcBudget = maxHP;
+                public static int NpcRefreshes;
+                public static void RefreshNPCMaxHitPoints(uint creature, bool restoreToFull = false) => NpcRefreshes++;
                 private static int PendingAmount;
                 private static ItemProperty ItemPropertyCustom(ItemPropertyType type, int subtype, int amount)
                 {
@@ -128,6 +129,9 @@ public class MaxHitPointsReconciliationTests
                 private static bool GetIsPC(uint creature) => IsPlayer;
                 private static bool GetIsDM(uint creature) => IsDm;
                 private static bool GetIsDMPossessed(uint creature) => IsPossessed;
+                private const string DisplacedHPBonusVariable = "EQUIPMENT_DISPLACED_HP_BONUS";
+                private static bool GetLocalBool(uint obj, string name) => false;
+                private static void DeleteLocalBool(uint obj, string name) { }
                 private static int GetLevelByPosition(int position, uint creature) => position == 1 ? HitDice.Length : 0;
                 private static void SetCurrentHitPoints(uint creature, int hp) => CurrentHP = hp;
                 private static uint GetItemInSlot(InventorySlot slot, uint creature) => Slots[(int)slot];
@@ -171,7 +175,7 @@ public class MaxHitPointsReconciliationTests
                     CurrentHP = GetMaxHitPoints(OBJECT_SELF);
                     DB.Writes = 0;
                     Gui.Refreshes = 0;
-                    NpcBudget = 0;
+                    NpcRefreshes = 0;
                 }
                 public static void SetSlot(int slot, int hp)
                 {
@@ -204,7 +208,7 @@ public class MaxHitPointsReconciliationTests
                 public static int Writes() => DB.Writes;
                 public static int Refreshes() => Gui.Refreshes;
                 public static int MaxHP() => GetMaxHitPoints(OBJECT_SELF);
-                public static int NpcHPBudget() => NpcBudget;
+                public static int NpcRefreshCount() => NpcRefreshes;
             }
             """;
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
@@ -327,44 +331,22 @@ public class MaxHitPointsReconciliationTests
         Call("RecordMaxHP").Should().Be(DriftedRecordMaxHP);
     }
 
-    [Test]
-    public void NpcWithoutSkinBudget_AddsGearHPToItsBlueprintMaximum()
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    public void NpcGearChange_IsRebuiltAfterTheChangeInsteadOfAddedBefore(bool player, bool possessed)
     {
-        // Production: DM-equipped gear left NPCs whose HP comes from the blueprint with only the gear's bonus.
-        Call("SetStaff", false, false, false);
-        var blueprintMaxHP = (int)Call("MaxHP")!;
+        // An NPC, or a creature a DM possesses (GetIsPC is true for it), changes no HP before the change and
+        // rebuilds its maximum from the worn gear after it (NpcHitPointBudgetTests covers the rebuild).
+        Call("SetStaff", player, false, possessed);
         Call("SetSlot", (int)InventorySlot.Chest, 50);
 
         Call("BeforeChange", (int)InventorySlot.Chest, true);
+        Call("Writes").Should().Be(0);
+        Call("NpcRefreshCount").Should().Be(0, "a failed change must not touch an NPC's maximum");
+        Call("AfterChange", (int)InventorySlot.Chest);
 
-        Call("NpcHPBudget").Should().Be(blueprintMaxHP + 50);
-    }
-
-    [Test]
-    public void NpcWithSkinBudget_AddsGearHPToTheSkinBudget()
-    {
-        Call("SetStaff", false, false, false);
-        Call("SetProperty", (int)InventorySlot.CreatureArmor, ItemPropertyType.NPCHP, 1158);
-        Call("SetSlot", (int)InventorySlot.Chest, 50);
-
-        Call("BeforeChange", (int)InventorySlot.Chest, true);
-
-        Call("NpcHPBudget").Should().Be(1208);
-    }
-
-    [Test]
-    public void NpcAtTheHPCap_GetsItsExactBudgetBackWhenGearIsRemoved()
-    {
-        // The native maximum is capped at 30000, but the stored budget must not be, or removing gear loses HP.
-        Call("SetStaff", false, false, false);
-        Call("SetProperty", (int)InventorySlot.CreatureArmor, ItemPropertyType.NPCHP, 30000);
-        Call("SetSlot", (int)InventorySlot.Chest, 50);
-
-        Call("BeforeChange", (int)InventorySlot.Chest, true);
-        Call("NpcHPBudget").Should().Be(30050);
-
-        Call("BeforeChange", (int)InventorySlot.Chest, false);
-        Call("NpcHPBudget").Should().Be(30000);
+        Call("NpcRefreshCount").Should().Be(1);
+        Call("Writes").Should().Be(0);
     }
 
     [Test]

@@ -7,10 +7,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,027 | 12,698 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,027 | 12,696 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 5 | 1,483 lines | none over 150 lines (400 for layout) |
-| 4. Services per type | `ServicesPerType.txt` | 6 | 77 services | none over 10 services |
+| 4. Services per type | `ServicesPerType.txt` | 2 | 31 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 7 | 8 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 11 | 39 edges | none |
@@ -19,8 +19,8 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,027 files, 12,698 uses: 748 using directives and 11,950 uses in code (7,264 in a static context).
-- SWLOR.Game.Server: 560 file(s), 4,814 use(s) (Feature/ 521, Domain/ 38, Composition/ 1).
+- 1,027 files, 12,696 uses: 748 using directives and 11,948 uses in code (7,262 in a static context).
+- SWLOR.Game.Server: 560 file(s), 4,812 use(s) (Feature/ 521, Domain/ 38, Composition/ 1).
 - SWLOR.Game.Server.EngineTests: 247 file(s), 5,664 use(s).
 - SWLOR.Game.Server.Tests: 191 file(s), 2,058 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -32,7 +32,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,005 (1,358 in a static context).
+- Content (Feature/) uses in code: 4,003 (1,356 in a static context).
 - Content (Feature/) types that use it: 519. Static classes: 58. Instance classes that use it from a static member: 195 (151 only from static members).
 
 Largest 15 of 1,027 (all in `StaticLookups.txt`):
@@ -86,19 +86,15 @@ Largest 5 of 5 (all in `LongMethods.txt`):
 
 ## 4. Services per type
 
-- 6 types use more than 10 services: 4 through the constructor only, 2 through the lookup only, 0 through both.
+- 2 types use more than 10 services: 1 through the constructor only, 1 through the lookup only, 0 through both.
 - Exempt and over the limit: 0 (none).
 
-Largest 6 of 6 (all in `ServicesPerType.txt`):
+Largest 2 of 2 (all in `ServicesPerType.txt`):
 
 | Entry | Services | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.Domain.Space.SpaceService` | 19 | constructor 19, lookup 0 |
-| `SWLOR.Game.Server.Domain.Abilities.AbilityDamageInputService` | 13 | constructor 13, lookup 0 |
 | `SWLOR.Game.Server.Feature.UsePerkFeat` | 12 | constructor 0, lookup 12 |
-| `SWLOR.Game.Server.Domain.Abilities.AbilityDamageStageService` | 11 | constructor 11, lookup 0 |
-| `SWLOR.Game.Server.Domain.Abilities.AbilityImpactLifecycleService` | 11 | constructor 11, lookup 0 |
-| `SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade.HeavyVibrobladeActiveAbilityDefinitionBase` | 11 | constructor 0, lookup 11 |
 
 ## 5. Deferred resolution
 

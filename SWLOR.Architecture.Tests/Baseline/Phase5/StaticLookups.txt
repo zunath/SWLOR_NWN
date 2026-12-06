@@ -632,7 +632,7 @@ SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/AbsoluteDefenseAbili
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/EarthshatterAbilityDefinition.cs | 4
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/FlashAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/FortressStrikeAbilityDefinition.cs | 5
-SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/HeavyVibrobladeActiveAbilityDefinitionBase.cs | 26
+SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/HeavyVibrobladeActiveAbilityDefinitionBase.cs | 24
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/SacrificialBladeAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/SoulAscensionAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/SoulBurstAbilityDefinition.cs | 2

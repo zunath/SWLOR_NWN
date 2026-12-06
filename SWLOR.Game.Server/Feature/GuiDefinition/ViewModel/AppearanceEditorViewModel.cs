@@ -962,6 +962,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _hasTintComponentDraft = false;
             _tintComponentApply = null;
             _tintComponentCorrection = null;
+            _tintPickerHue = null;
             _tintEditGeneration++;
             _armorBindingGeneration++;
             _armorClientBindingsWatched = false;
@@ -1170,6 +1171,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             bool synchronizeComponents = true)
         {
             CancelTintPickerGesture();
+            LoadTintPickerHue(color);
             SynchronizeTintControlBindings(() =>
             {
                 _loadingTintColor = true;
@@ -1257,6 +1259,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             var payload = NuiGetEventPayload();
             var button = JsonGetInt(JsonObjectGet(payload, "mouse_btn"));
+            if ((NuiMouseButton)button == NuiMouseButton.Left)
+                PrepareTintPickerGesture(JsonGetFloat(JsonObjectGet(JsonObjectGet(payload, "mouse_pos"), "x")));
             BeginTintPickerGesture((NuiMouseButton)button,
                 (NuiMouseButton)button == NuiMouseButton.Left ? CaptureTintColorEdit() : null);
         };
@@ -1311,15 +1315,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             var payload = NuiGetEventPayload();
             var button = JsonGetInt(JsonObjectGet(payload, "mouse_btn"));
-            ReleaseTintPickerGesture((NuiMouseButton)button);
+            ReleaseTintPickerGesture((NuiMouseButton)button,
+                JsonGetFloat(JsonObjectGet(JsonObjectGet(payload, "mouse_pos"), "y")));
         };
 
-        private void ReleaseTintPickerGesture(NuiMouseButton button)
+        private void ReleaseTintPickerGesture(NuiMouseButton button, float? releaseY = null)
         {
             if (button != NuiMouseButton.Left || !_tintPickerActive)
                 return;
 
             FlushPendingPickerColor();
+            if (releaseY is { } y)
+                ReleaseTintPickerHueBar(y);
             CancelTintPickerGesture();
         }
 
@@ -1331,6 +1338,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _tintPickerApply = null;
             _pendingPickerColor = null;
             _pendingPickerApply = null;
+            EndTintPickerHueGesture();
         }
 
         private void FlushPendingPickerColor()
@@ -1339,8 +1347,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var apply = _pendingPickerApply;
             _pendingPickerColor = null;
             _pendingPickerApply = null;
-            if (color != null && apply != null)
-                ApplyCustomTintColor(color, synchronizeComponents: true, synchronizePicker: false, capturedEdit: apply);
+            if (color == null || apply == null)
+                return;
+
+            var resolved = ResolveTintPickerColor(color);
+            ApplyCustomTintColor(resolved, synchronizeComponents: true, synchronizePicker: false, capturedEdit: apply);
+            if (!ReferenceEquals(resolved, color))
+                PublishTintPickerColor(resolved);
         }
 
         private void SynchronizeCustomTintComponents(GuiColor color)

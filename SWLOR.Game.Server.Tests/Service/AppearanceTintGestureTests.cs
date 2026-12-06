@@ -5,6 +5,7 @@ using SWLOR.Game.Server.Core.Beamdog;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Service.GuiService.Component;
+using SWLOR.Game.Server.Tests.Feature;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -189,11 +190,129 @@ public class AppearanceTintGestureTests
         Queue(editor, new GuiColor(100, 110, 120)).Should().BeFalse();
     }
 
+    [Test]
+    public void SquareDragKeepsTheHueThePickerShowed()
+    {
+        var editor = new AppearanceEditorViewModel();
+        var applied = new List<TintMapColor>();
+        var drag = TintMapColorHueTests.EditorDragOutAndBack;
+        Invoke(editor, "SetSelectedTintColor", Gui(drag[0]), true);
+
+        Press(editor, applied.Add, x: 104f, drag[0]);
+        foreach (var reported in drag.Skip(1))
+        {
+            Queue(editor, Gui(reported)).Should().BeTrue();
+            Invoke(editor, "FlushPendingPickerColor");
+        }
+        Release(editor, y: 27f);
+
+        applied.Should().HaveCount(drag.Length);
+        applied[^1].Should().Be(drag[0], "returning to the press position returns to the pressed shade");
+        foreach (var color in applied.Where(color => TintMapColorHue.GetChroma(color) >= 40))
+            Hue(color).Should().BeApproximately(Hue(drag[0]), 1.0);
+        var shown = editor.SelectedTintColor;
+        new TintMapColor(shown.R, shown.G, shown.B).Should().Be(drag[0], "the picker is sent the corrected colour");
+        editor.CustomTintGreen.Should().Be(drag[0].Green.ToString());
+    }
+
+    [Test]
+    public void HoldingStillAfterADragAppliesNothingMore()
+    {
+        var editor = new AppearanceEditorViewModel();
+        var applied = new List<TintMapColor>();
+        var drag = TintMapColorHueTests.BarePickerDragOutAndBack;
+        Invoke(editor, "SetSelectedTintColor", Gui(drag[0]), true);
+        Press(editor, applied.Add, x: 104f, drag[0]);
+        foreach (var reported in drag.Skip(1).Take(10))
+        {
+            Queue(editor, Gui(reported));
+            Invoke(editor, "FlushPendingPickerColor");
+        }
+
+        var count = applied.Count;
+        for (var tick = 0; tick < 20; tick++)
+            Invoke(editor, "FlushPendingPickerColor");
+        applied.Should().HaveCount(count);
+        Release(editor, y: 27f);
+        applied.Should().HaveCount(count);
+    }
+
+    [Test]
+    public void HueBarDragSetsTheHueTheNextSquareDragHolds()
+    {
+        var editor = new AppearanceEditorViewModel();
+        var applied = new List<TintMapColor>();
+        Invoke(editor, "SetSelectedTintColor", new GuiColor(190, 117, 69), true);
+
+        Press(editor, applied.Add, x: 172f, new TintMapColor(69, 190, 117));
+        Release(editor, y: 45f);
+        applied.Should().Equal(new TintMapColor(69, 190, 117));
+
+        // The picker re-derives a slightly different hue on the next drag; the bar's hue holds.
+        Press(editor, applied.Add, x: 60f, new TintMapColor(66, 160, 100));
+        Release(editor, y: 40f);
+        applied[^1].Should().Be(TintMapColorHue.WithHue(new TintMapColor(66, 160, 100), Hue(new TintMapColor(69, 190, 117))));
+    }
+
+    [Test]
+    public void HueBarReleaseOnAGreyNamesTheHue()
+    {
+        var editor = new AppearanceEditorViewModel();
+        var applied = new List<TintMapColor>();
+        Invoke(editor, "SetSelectedTintColor", new GuiColor(128, 128, 128), true);
+
+        // Moving the hue bar on a grey changes no colour, so only the release position names the hue.
+        Press(editor, applied.Add, x: 172f, null);
+        Release(editor, y: 2f + 100f / 3f);
+        applied.Should().BeEmpty();
+
+        Press(editor, applied.Add, x: 60f, new TintMapColor(200, 100, 100));
+        Release(editor, y: 30f);
+        applied.Should().Equal(new TintMapColor(100, 200, 100));
+    }
+
+    [Test]
+    public void SquareDragOnAColourWithoutAHueAdoptsTheFirstHueItShows()
+    {
+        var editor = new AppearanceEditorViewModel();
+        var applied = new List<TintMapColor>();
+        Invoke(editor, "SetSelectedTintColor", new GuiColor(0, 0, 0), true);
+
+        Press(editor, applied.Add, x: 60f, new TintMapColor(40, 40, 40));
+        Queue(editor, new GuiColor(120, 60, 60));
+        Invoke(editor, "FlushPendingPickerColor");
+        Queue(editor, new GuiColor(150, 80, 70));
+        Release(editor, y: 30f);
+
+        applied.Should().Equal(new TintMapColor(40, 40, 40), new TintMapColor(120, 60, 60),
+            TintMapColorHue.WithHue(new TintMapColor(150, 80, 70), 0));
+    }
+
+    private static void Press(AppearanceEditorViewModel editor, Action<TintMapColor> apply, float x, TintMapColor? pressColor)
+    {
+        // The native picker sends the press's colour watch just before mousedown.
+        if (pressColor is { } color)
+            Stage(editor, Gui(color));
+        Invoke(editor, "PrepareTintPickerGesture", x);
+        Begin(editor, apply);
+    }
+
+    private static GuiColor Gui(TintMapColor color) => new(color.Red, color.Green, color.Blue);
+
+    private static double Hue(TintMapColor color)
+    {
+        TintMapColorHue.TryGetHue(color, out var hue).Should().BeTrue();
+        return hue;
+    }
+
+    private static void Release(AppearanceEditorViewModel editor, float y) =>
+        Invoke(editor, "ReleaseTintPickerGesture", NuiMouseButton.Left, y);
+
     private static void Begin(AppearanceEditorViewModel editor, Action<TintMapColor> apply,
         NuiMouseButton button = NuiMouseButton.Left) => Invoke(editor, "BeginTintPickerGesture", button, apply);
 
     private static void Release(AppearanceEditorViewModel editor, NuiMouseButton button = NuiMouseButton.Left) =>
-        Invoke(editor, "ReleaseTintPickerGesture", button);
+        Invoke(editor, "ReleaseTintPickerGesture", button, null);
 
     private static bool Queue(AppearanceEditorViewModel editor, GuiColor color) =>
         (bool)Invoke(editor, "QueueTintPickerColor", color);

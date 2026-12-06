@@ -52,6 +52,7 @@ namespace SWLOR.Game.Server.Domain.Character
         private readonly ICompanionLookup _companions;
         private readonly IStatusEffectService _statusEffect;
         private readonly IStatService _stat;
+        private readonly NPCHitPointBlueprints _blueprints = new();
 
         public CreatureStatService(
             IDBService db,
@@ -587,14 +588,14 @@ namespace SWLOR.Game.Server.Domain.Character
                 return true;
 
             // Budgets above 1000 cannot be written back as an item property (iprp_npchp), so keep it as the base.
-            var blueprintBudget = NPCHitPointBlueprints.GetSkinHPBudget(GetResRef(skin));
+            var blueprintBudget = _blueprints.GetSkinHPBudget(GetResRef(skin));
             if (blueprintBudget > 0)
             {
                 SetLocalInt(creature, NPCBaseMaxHitPointsVariable, blueprintBudget);
                 return true;
             }
 
-            if (NPCHitPointBlueprints.TryGetBaseHitPoints(GetResRef(creature), GetResRef(skin), GetHitDice(creature), out var baseHitPoints))
+            if (_blueprints.TryGetBaseHitPoints(GetResRef(creature), GetResRef(skin), GetHitDice(creature), out var baseHitPoints))
             {
                 DeleteLocalInt(creature, NPCBaseMaxHitPointsVariable);
                 ObjectPlugin.SetMaxHitPoints(creature, baseHitPoints);

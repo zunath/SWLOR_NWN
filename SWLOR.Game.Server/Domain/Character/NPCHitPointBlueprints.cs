@@ -10,17 +10,17 @@ namespace SWLOR.Game.Server.Domain.Character
     /// Reads the HP values creature and stat skin blueprints were authored with, straight from their templates, so a
     /// creature whose saved copy lost them can get them back. Each blueprint is read once.
     /// </summary>
-    public static class NPCHitPointBlueprints
+    public sealed class NPCHitPointBlueprints
     {
         private const int CreatureArmorSlotStructId = 1 << 17;
-        private static readonly Dictionary<string, int> _skinBudgets = new();
-        private static readonly Dictionary<string, (int BaseHitPoints, int HitDice, string SkinResref)> _creatures = new();
+        private readonly Dictionary<string, int> _skinBudgets = new();
+        private readonly Dictionary<string, (int BaseHitPoints, int HitDice, string SkinResref)> _creatures = new();
 
         /// <summary>
         /// Returns the NPCHP budget a stat skin blueprint grants, or 0 when it grants none or does not exist.
         /// </summary>
         /// <param name="skinResref">The skin's blueprint resref.</param>
-        public static int GetSkinHPBudget(string skinResref)
+        public int GetSkinHPBudget(string skinResref)
         {
             if (string.IsNullOrEmpty(skinResref))
                 return 0;
@@ -48,7 +48,7 @@ namespace SWLOR.Game.Server.Domain.Character
         /// <param name="skinResref">The blueprint resref of the skin the creature wears.</param>
         /// <param name="hitDice">The creature's current levels.</param>
         /// <param name="baseHitPoints">The blueprint's base HP.</param>
-        public static bool TryGetBaseHitPoints(string creatureResref, string skinResref, int hitDice, out int baseHitPoints)
+        public bool TryGetBaseHitPoints(string creatureResref, string skinResref, int hitDice, out int baseHitPoints)
         {
             baseHitPoints = 0;
             if (string.IsNullOrEmpty(creatureResref))

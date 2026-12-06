@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SWLOR.Game.Server.Domain.Foundation;
 
@@ -9,22 +10,34 @@ namespace SWLOR.Game.Server.Domain.Foundation;
 /// </summary>
 public static class AuthoredShotBeats
 {
-    private static readonly Dictionary<string, float[]> Beats = new()
+    // Built on each read so the table holds no static state.
+    private static IEnumerable<(string Name, float[] Beats)> Entries()
     {
-        [AuthoredAnimation.DeadMansHand.Name] = new[] { 0.76f },
-        [AuthoredAnimation.DisarmingShot.Name] = new[] { 0.67f },
-        [AuthoredAnimation.DoubleShot.Name] = new[] { 0.38f, 0.70f },
-        [AuthoredAnimation.FanTheHammer.Name] = new[] { 0.38f, 0.75f, 1.15f },
-        [AuthoredAnimation.InterruptingShot.Name] = new[] { 0.44f },
-        [AuthoredAnimation.LastWord.Name] = new[] { 0.98f },
-        [AuthoredAnimation.PointBlankBurst.Name] = new[] { 0.42f, 0.80f },
-        [AuthoredAnimation.QuickDraw.Name] = new[] { 0.45f },
-    };
+        yield return (AuthoredAnimation.DeadMansHand.Name, new[] { 0.76f });
+        yield return (AuthoredAnimation.DisarmingShot.Name, new[] { 0.67f });
+        yield return (AuthoredAnimation.DoubleShot.Name, new[] { 0.38f, 0.70f });
+        yield return (AuthoredAnimation.FanTheHammer.Name, new[] { 0.38f, 0.75f, 1.15f });
+        yield return (AuthoredAnimation.InterruptingShot.Name, new[] { 0.44f });
+        yield return (AuthoredAnimation.LastWord.Name, new[] { 0.98f });
+        yield return (AuthoredAnimation.PointBlankBurst.Name, new[] { 0.42f, 0.80f });
+        yield return (AuthoredAnimation.QuickDraw.Name, new[] { 0.45f });
+    }
 
-    public static IReadOnlyCollection<string> ClipNames => Beats.Keys;
+    public static IReadOnlyCollection<string> ClipNames => Entries().Select(entry => entry.Name).ToList();
 
-    public static IReadOnlyList<float> For(AnimationClip clip) =>
-        clip != null && Beats.TryGetValue(clip.Name, out var beats) ? beats : Array.Empty<float>();
+    public static IReadOnlyList<float> For(AnimationClip clip)
+    {
+        if (clip == null)
+            return Array.Empty<float>();
+
+        foreach (var (name, beats) in Entries())
+        {
+            if (name == clip.Name)
+                return beats;
+        }
+
+        return Array.Empty<float>();
+    }
 
     /// <summary>
     /// The shots fired on one beat. Shot n fires on beat n, cycling through the shots when there are more beats than

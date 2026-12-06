@@ -137,18 +137,18 @@
       },
       "Nwn.Authoring": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.7, )",
-        "resolved": "0.1.0-preview.7",
-        "contentHash": "56yjJibBJ3ViZ7R7GpcfVwwNKx1isgZ0rsRZm6Q56mrGX6n2xLp2l1mITNrULhE/GrHfbsf/uHhHcX+2dCHJiQ==",
+        "requested": "[0.1.0-preview.8, )",
+        "resolved": "0.1.0-preview.8",
+        "contentHash": "4ij+EYV1Y2B4ZhC+lhcLm0EMFoG2POwEsjH7Mo/EpENyOwGCyXFHCv5n9S6B3PFy7VUWALq5xe5q+erXdG/L9Q==",
         "dependencies": {
-          "Nwn.Formats": "0.1.0-preview.7"
+          "Nwn.Formats": "0.1.0-preview.8"
         }
       },
       "Nwn.Toolset.Avalonia": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.7, )",
-        "resolved": "0.1.0-preview.7",
-        "contentHash": "BGjbGaovXGKDrUXecWpH/PshhaNBf1RFmXj8Ds248Aq7UJPLrxI3F1GoZDAzHUY/Awoo+F3oJpzvZPeBss/dJQ==",
+        "requested": "[0.1.0-preview.8, )",
+        "resolved": "0.1.0-preview.8",
+        "contentHash": "x4mKkAvDuagY1lRahvzlbXgJv6q0iIWE1aDYO7xkQZJo71or8C8RUx1aZAFuwP4Ag0SMmFA/83ypds5CeKI7oA==",
         "dependencies": {
           "Avalonia": "11.3.17",
           "Avalonia.Controls.ColorPicker": "11.3.17",
@@ -157,8 +157,8 @@
           "Dock.Avalonia": "11.3.12.1",
           "Dock.Avalonia.Themes.Fluent": "11.3.12.1",
           "Dock.Model.Mvvm": "11.3.12.1",
-          "Nwn.Authoring": "0.1.0-preview.7",
-          "Nwn.Preview": "0.1.0-preview.7",
+          "Nwn.Authoring": "0.1.0-preview.8",
+          "Nwn.Preview": "0.1.0-preview.8",
           "Serilog": "4.4.0",
           "Silk.NET.OpenGL": "2.23.0"
         }
@@ -429,8 +429,8 @@
       },
       "Nwn.Formats": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.7",
-        "contentHash": "Mee0oh4ArU9dYf5Tttlty7bledTmtQan7OIG/VQOGt0Hvx5Ic6BZzMbn4v7Bq9zKrO3Tw2K/xP0hSsyoa88cgA=="
+        "resolved": "0.1.0-preview.8",
+        "contentHash": "c8efp3CtNg/frVz6BuXbMlzSJuac/Vo87aUiZdoTa/gETHzjn07nAuAvudlXPRc/7ws5dm/ou81Sxdv5PX4A1w=="
       },
       "NWN.Native": {
         "type": "Transitive",
@@ -442,11 +442,11 @@
       },
       "Nwn.Preview": {
         "type": "Transitive",
-        "resolved": "0.1.0-preview.7",
-        "contentHash": "B8EtPiQeC+c4zEgsmnqgxxJIQFfqnejnNPzclS0a8ns5LseKsggbPqQYtZXTGyMF+ZyeGopaCjEHMKCyxyDZaQ==",
+        "resolved": "0.1.0-preview.8",
+        "contentHash": "PZtmS8jMJeF4tAP0BODHOVLcEDxV/COHtBVdydzZSvVnUxUmw8RgCazR1lwIVDA7oYwcV9HcDjeJnoKaDH+o7g==",
         "dependencies": {
-          "Nwn.Authoring": "0.1.0-preview.7",
-          "Nwn.Formats": "0.1.0-preview.7"
+          "Nwn.Authoring": "0.1.0-preview.8",
+          "Nwn.Formats": "0.1.0-preview.8"
         }
       },
       "NWNX.NET": {
@@ -566,15 +566,15 @@
       "swlor.nwn.formats": {
         "type": "Project",
         "dependencies": {
-          "Nwn.Formats": "[0.1.0-preview.7, )"
+          "Nwn.Formats": "[0.1.0-preview.8, )"
         }
       },
       "swlor.toolset.domain": {
         "type": "Project",
         "dependencies": {
-          "Nwn.Authoring": "[0.1.0-preview.7, )",
-          "Nwn.Formats": "[0.1.0-preview.7, )",
-          "Nwn.Preview": "[0.1.0-preview.7, )",
+          "Nwn.Authoring": "[0.1.0-preview.8, )",
+          "Nwn.Formats": "[0.1.0-preview.8, )",
+          "Nwn.Preview": "[0.1.0-preview.8, )",
           "SWLOR.Game.Server": "[1.0.0, )",
           "SWLOR.NWN.Formats": "[1.0.0, )",
           "Serilog": "[4.4.0, )"

@@ -30,7 +30,7 @@ namespace SWLOR.Game.Server.Feature
         public static void ProcessAutoRestart()
         {
             var now = DateTime.UtcNow.TimeOfDay;
-            var restartRange = RestartTime.Add(new TimeSpan(0, 0, 0, 30));
+            var restartRange = RestartTime.Add(ServerRestart.AutomatedRestartWindow);
 
             // Current time is within 30 seconds of the specified restart time.
             if ((now > RestartTime) && (now < restartRange))
@@ -136,44 +136,46 @@ namespace SWLOR.Game.Server.Feature
             _nextNotification = new DateTime(bootNow.Year, bootNow.Month, bootNow.Day, bootNow.Hour, 0, 0)
                 .AddMinutes(1);
 
-            Scheduler.ScheduleRepeating(() =>
+            Scheduler.ScheduleRepeating(() => SendRestartReminder(DateTime.UtcNow), TimeSpan.FromMinutes(1));
+        }
+
+        private static void SendRestartReminder(DateTime now)
+        {
+            var restartDate = new DateTime(now.Year, now.Month, now.Day, RestartTime.Hours, RestartTime.Minutes, RestartTime.Seconds);
+
+            if (RestartTime < now.TimeOfDay)
             {
-                var now = DateTime.UtcNow;
-                var restartDate = new DateTime(now.Year, now.Month, now.Day, RestartTime.Hours, RestartTime.Minutes, RestartTime.Seconds);
+                restartDate = restartDate.AddDays(1);
+            }
 
-                if (RestartTime < now.TimeOfDay)
+            if (now >= _nextNotification)
+            {
+                var delta = restartDate - now;
+                var rebootString = Time.GetTimeLongIntervals(delta, false);
+                var message = $"Server will automatically reboot in approximately {rebootString}.";
+
+                Log.Write(LogGroup.Server, message, true);
+                ServerRestart.RecordReminder(now, restartDate);
+
+                for (var player = GetFirstPC(); GetIsObjectValid(player); player = GetNextPC())
                 {
-                    restartDate = restartDate.AddDays(1);
-                }
-
-                if (now >= _nextNotification)
-                {
-                    var delta = restartDate - now;
-                    var rebootString = Time.GetTimeLongIntervals(delta, false);
-                    var message = $"Server will automatically reboot in approximately {rebootString}.";
-
-                    Log.Write(LogGroup.Server, message, true);
-
-                    for (var player = GetFirstPC(); GetIsObjectValid(player); player = GetNextPC())
+                    if (DMPresence.IsControlledByDM(player))
                     {
-                        if (DMPresence.IsControlledByDM(player))
-                        {
-                            DMPresence.SendMessage(player, message);
-                            continue;
-                        }
-
-                        var playerId = GetObjectUUID(player);
-                        var dbPlayer = DB.Get<Player>(playerId);
-
-                        if (dbPlayer != null && dbPlayer.Settings.DisplayServerResetReminders)
-                            SendMessageToPC(player, message);
+                        DMPresence.SendMessage(player, message);
+                        continue;
                     }
 
-                    _nextNotification = delta.TotalMinutes <= 15
-                        ? now.AddMinutes(1)
-                        : now.AddHours(1);
+                    var playerId = GetObjectUUID(player);
+                    var dbPlayer = DB.Get<Player>(playerId);
+
+                    if (dbPlayer != null && dbPlayer.Settings.DisplayServerResetReminders)
+                        SendMessageToPC(player, message);
                 }
-            }, TimeSpan.FromMinutes(1));
+
+                _nextNotification = delta.TotalMinutes <= 15
+                    ? now.AddMinutes(1)
+                    : now.AddHours(1);
+            }
         }
 
 

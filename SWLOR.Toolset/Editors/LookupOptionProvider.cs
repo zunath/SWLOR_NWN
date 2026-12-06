@@ -107,6 +107,10 @@ namespace SWLOR.Toolset.Editors
                         return FromTable(TwoDaLookupTables.BaseItem);
                     case LookupKeys.LoadScreens:
                         return FromTable(TwoDaLookupTables.LoadScreen);
+                    case LookupKeys.LightingSchemes:
+                        return FromTable(TwoDaLookupTables.LightingScheme, showId: false);
+                    case LookupKeys.SkyBoxes:
+                        return FromTable(TwoDaLookupTables.SkyBox, showId: false, readableLabels: true);
                     case LookupKeys.Races:
                         return FromTable(TwoDaLookupTables.Race, showId: false);
                     case LookupKeys.CreatureMovementRates:
@@ -130,13 +134,19 @@ namespace SWLOR.Toolset.Editors
             }
         }
 
-        private IReadOnlyList<LookupOption> FromTable(TwoDaLookupTable table, bool showId = true)
+        private IReadOnlyList<LookupOption> FromTable(TwoDaLookupTable table, bool showId = true,
+            bool readableLabels = false)
         {
             if (_twoDaLookups == null)
                 return Array.Empty<LookupOption>();
 
+            // A label shown in place of a missing strref is an identifier ("Grass_Clear"); spaces
+            // read better in a list of them.
             return _twoDaLookups.GetRows(table)
-                .Select(row => new LookupOption(row.Id, row.DisplayName, showId))
+                .Select(row => new LookupOption(
+                    row.Id,
+                    readableLabels && row.DisplayName == row.Label ? row.Label.Replace('_', ' ') : row.DisplayName,
+                    showId))
                 .ToList();
         }
 

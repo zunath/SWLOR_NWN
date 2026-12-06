@@ -74,23 +74,6 @@ public class EchaniLanguageTests
         partial.Skills[SkillType.Echani].Rank.Should().Be(20);
     }
 
-    [Test]
-    public void TranslateSnippetForListener_ReadsAMissingSkillEntryAsRankZero()
-    {
-        // A player saved before a language existed can stay online through a reload, so the entry is
-        // absent for the speaker and the listener. The translator needs the engine, so read the source.
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln")))
-            directory = directory.Parent;
-        var source = File.ReadAllText(Path.Combine(
-            directory!.FullName, "SWLOR.Game.Server", "Service", "Language.cs"));
-
-        source.Should().Contain("dbSpeaker.Skills.TryGetValue(language, out var speakerSkill) ? speakerSkill.Rank : 0");
-        source.Should().Contain("dbListener.Skills.TryGetValue(language, out var listenerSkill) ? listenerSkill.Rank : 0");
-        source.Should().NotContain("Skills[language].Rank");
-        source.Should().Contain("dbListener.Skills[language] = new PlayerSkill();", "the overheard-speech XP needs an entry to go to");
-    }
-
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

@@ -438,7 +438,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         }
 
         /// <summary>A stat with the enzymes in the slots added, when a stage is waiting for them.</summary>
-        private IncubationStageGain GetProjectedStage(IncubationStatType stat, bool hasPendingStage)
+        private (int Total, int Gain, int OverCap) GetProjectedStage(IncubationStatType stat, bool hasPendingStage)
         {
             _baseStats.TryGetValue(stat, out var baseValue);
             _stageStats.TryGetValue(stat, out var stageValue);

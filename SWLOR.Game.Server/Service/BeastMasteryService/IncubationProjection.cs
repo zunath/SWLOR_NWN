@@ -93,14 +93,15 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
 
         /// <summary>
         /// Adds one stage's enzyme total for a stat to its current value. A stat rises by at most 10% per stage and
-        /// never past 100%; whatever the enzymes offered beyond that is reported as over the cap.
+        /// never past 100%; whatever the enzymes offered beyond that is reported as over the cap. All values are in
+        /// tenths of a percent: the new value, how much it rose, and how much of the enzymes' value the caps discarded.
         /// </summary>
-        public static IncubationStageGain ApplyStage(int baseValue, int enzymeTotal)
+        public static (int Total, int Gain, int OverCap) ApplyStage(int baseValue, int enzymeTotal)
         {
             var offered = Math.Max(0, enzymeTotal);
             var total = Math.Min(baseValue + Math.Min(offered, MaxStageIncrease), MaxPurity);
             var gain = total - Math.Min(baseValue, MaxPurity);
-            return new IncubationStageGain(total, gain, offered - gain);
+            return (total, gain, offered - gain);
         }
 
         /// <summary>

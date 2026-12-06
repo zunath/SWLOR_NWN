@@ -13,20 +13,22 @@ The in-game Area Editor lets DMs and admins build, store and reload custom areas
 ## Rules the design depends on
 
 - **Only custom areas can be edited.** The module's own areas never are. A custom area carries the `AREA_EDITOR_ID` local and a tag starting `AREAEDIT_`.
-- **A custom area behaves as an instance.** It is not in `Area.AreasByResref`, so it has no spawns, and a player who logs out inside returns to their last regular location. Unloading sends everyone out first: through the area's first link, or to their last regular location.
-- **Creatures are never saved.** A save keeps tiles, settings, placeables, doors, sounds, waypoints, triggers, stores, encounters and items on the ground.
-- **One editor at a time.** The first DM to change an area holds it until they leave the game or make no change for two minutes. Until then no other DM can edit, link, rename, unload or delete it. Area, settings, object and link changes are written to the DM log; tile changes are not logged one by one, only the moment a DM starts editing an area.
+- **A custom area behaves as an instance.** It is not in `Area.AreasByResref`, so it has no spawns, and a player who logs out inside returns to their last regular location. Unloading sends everyone out first, through the area's first link. With no link, a player goes to their last regular location (their respawn point when that area is gone) and a DM goes to the module's starting location.
+- **Creatures are never saved.** A save keeps tiles, settings, placeables, doors, sounds, waypoints, triggers, stores, encounters and items on the ground. Mist the weather placed (tag `Weather.MistTag`) is left out, because the weather places it again; mist a builder placed is kept.
+- **One editor at a time.** The first DM to change an area holds it until they leave the game or make no change for two minutes. Only a change renews the hold; Pick and Copy read the area and neither take nor renew it. Until then no other DM can edit, link, rename, unload or delete it. Area, settings, object and link changes are written to the DM log; tile changes are not logged one by one, only the moment a DM starts editing an area.
 - **Links are invisible.** Each end is a 3 m square centred on its spot. A player, or a creature a DM controls, travels by walking onto it or clicking it (`AreaEditor.UseLink`). The engine never raises walk-on events for a DM avatar, so a DM clicks the end, which lights up blue under the cursor. Someone who appears on an end (arriving through the other end, a jump from another area, or standing there when the link is made) stays put until they step off and back on or click it, so the two ends never pass a character back and forth. Mark an end with a placeable from the DM Creator so players can find it. `AreaPlugin.CreateTransition` takes the distance from the centre to an edge, not the width.
 - **Limits** live in `AreaEditorLimits`: 32 x 32 tiles, 10 loaded custom areas, 200 saved areas, 8 links per area.
 - **Tilesets** offered are the ones a module area already uses, so each is known to be installed.
-- **Weather:** a custom area starts with climate `None`, which keeps it out of the planet weather system (`Weather.md`). Choosing a planet as its climate hands sky, fog and weather to that planet.
+- **Weather:** a custom area starts with climate `None`, which keeps it out of the planet weather system (`Weather.md`). Choosing a planet as its climate hands sky, fog and weather to that planet at once (`Weather.ResetArea`), not at the next weather front.
 
 ## Storage
 
 Saved areas are two Redis records, so listing areas never reads the large payloads. The payload's Id is derived from the listing's (`AreaEditorSavedAreaData.IdFor`), because `DB` reads records by Id alone within a script and two record types must not share one:
 
-- `AreaEditorSavedArea`: name, tileset, size, who saved it, load-at-start flag, settings and links.
-- `AreaEditorSavedAreaData`: the engine's area JSON (`ObjectToJson` of the area), gzipped and base64 encoded.
+- `AreaEditorSavedArea`: name, tileset, size, who saved it, load-at-start flag and links.
+- `AreaEditorSavedAreaData`: the engine's area JSON (`ObjectToJson` of the area), gzipped and base64 encoded, and the settings.
+
+A save writes the contents record first and the listing second. Tiles and settings share the contents record, so a failed write can never leave the settings of one save beside the tiles of another, and a listing never exists without contents.
 
 Loading is `JsonToObject` on that JSON, then `Area.RegisterEvents`, the stored settings, and the link objects. Link waypoints and transitions are rebuilt at every load and never stored; their tags start `AREAEDIT_LINK_`.
 

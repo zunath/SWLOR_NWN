@@ -1,6 +1,5 @@
 using System.IO;
 using System.Linq;
-using System.Text;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Service.AreaEditorService;
 using SWLOR.Game.Server.Service.LogService;
@@ -51,10 +50,10 @@ namespace SWLOR.Game.Server.Service
             {
                 folder = Path.Combine(root, ExportFolderName, resref);
                 Directory.CreateDirectory(folder);
-                // Module source files store text as single Windows-1252 bytes, never UTF-8.
-                File.WriteAllText(Path.Combine(folder, resref + ".are.json"), files.Are, Encoding.Latin1);
-                File.WriteAllText(Path.Combine(folder, resref + ".git.json"), files.Git, Encoding.Latin1);
-                File.WriteAllText(Path.Combine(folder, resref + ".gic.json"), files.Gic, Encoding.Latin1);
+                var encoding = AreaEditorModuleFiles.TextEncoding;
+                File.WriteAllText(Path.Combine(folder, resref + ".are.json"), files.Are, encoding);
+                File.WriteAllText(Path.Combine(folder, resref + ".git.json"), files.Git, encoding);
+                File.WriteAllText(Path.Combine(folder, resref + ".gic.json"), files.Gic, encoding);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

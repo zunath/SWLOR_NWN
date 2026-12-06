@@ -452,16 +452,21 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            ShowModal($"Replace every tile with {terrain}? This can be undone.", FillWithChosenTerrain, null, "Fill", "Cancel");
+            // The prompt names this area and this terrain, so the answer applies to them and nothing else.
+            var areaId = session.Id;
+            ShowModal($"Replace every tile with {terrain}? This can be undone.", () => Fill(areaId, terrain), null, "Fill", "Cancel");
         };
 
-        private void FillWithChosenTerrain()
+        private void Fill(string areaId, string terrain)
         {
             var session = CurrentSession(Player);
-            if (session == null)
+            if (session == null || session.Id != areaId)
+            {
+                ShowStatus("You are no longer in that area. Nothing was changed.");
                 return;
+            }
 
-            var message = AreaEditor.FillAll(Player, session, AreaEditor.GetToolState(Player).Terrain);
+            var message = AreaEditor.FillAll(Player, session, terrain);
             UpdateEditState(session);
             ShowStatus(message);
         }

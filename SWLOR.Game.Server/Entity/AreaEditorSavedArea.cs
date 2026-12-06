@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using SWLOR.Game.Server.Service.AreaEditorService;
 
 namespace SWLOR.Game.Server.Entity
 {
@@ -24,9 +23,6 @@ namespace SWLOR.Game.Server.Entity
 
         // Loaded again when the server starts. Areas without it are loaded by a DM when needed.
         public bool LoadAtBoot { get; set; }
-
-        // Light, fog, sky, weather, music and rules as last saved; null until the first save.
-        public AreaEditorAreaSettings Settings { get; set; }
 
         // Two-way walk-through connections to regular areas, rebuilt each time the area loads.
         public List<AreaEditorLink> Links { get; set; }

@@ -16,20 +16,17 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Makes a DM the editor of a custom area. One DM edits an area at a time; another may take over
-        /// once the editor has left the game or has made no change for a while.
+        /// once the editor has left the game or has made no change for a while. Only a change renews the
+        /// editor's hold (<see cref="NoteChange"/>); asking again does not.
         /// </summary>
         /// <returns>An error message, or an empty string when the DM may edit.</returns>
         public static string BeginEditing(uint dm, AreaEditorSession session)
         {
-            if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
-            if (!IsAuthorized(dm)) return "Only DMs can edit areas.";
+            var error = CheckAccess(dm, session);
+            if (!string.IsNullOrEmpty(error)) return error;
 
             var cdKey = GetCDKey(dm) ?? string.Empty;
-            if (session.EditorCDKey == cdKey)
-            {
-                session.LastEditUtc = DateTime.UtcNow;
-                return string.Empty;
-            }
+            if (session.EditorCDKey == cdKey) return string.Empty;
 
             var idleSeconds = (DateTime.UtcNow - session.LastEditUtc).TotalSeconds;
             if (session.EditorCDKey != null && idleSeconds < AreaEditorLimits.EditorIdleSeconds &&
@@ -45,16 +42,32 @@ namespace SWLOR.Game.Server.Service
             return string.Empty;
         }
 
+        // What every use of a loaded custom area needs, whether or not it changes anything.
+        private static string CheckAccess(uint dm, AreaEditorSession session)
+        {
+            if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
+            return IsAuthorized(dm) ? string.Empty : "Only DMs can edit areas.";
+        }
+
+        // Records a change to the area, which is what keeps the editor's hold on it alive.
+        private static void NoteChange(AreaEditorSession session)
+        {
+            session.LastEditUtc = DateTime.UtcNow;
+        }
+
         /// <summary>
         /// Applies the DM's current tool at a spot in the area, given in game units from the area's south-west corner.
         /// </summary>
         /// <returns>A message for the DM; empty when the change simply happened.</returns>
         public static string UseTool(uint dm, AreaEditorSession session, float x, float y)
         {
-            var error = BeginEditing(dm, session);
+            var state = GetToolState(dm);
+
+            // Pick and Copy only read the area, so they neither need nor take the editor's hold.
+            var readsOnly = state.Tool == AreaEditorTool.Pick || state.Tool == AreaEditorTool.Copy;
+            var error = readsOnly ? CheckAccess(dm, session) : BeginEditing(dm, session);
             if (!string.IsNullOrEmpty(error)) return error;
 
-            var state = GetToolState(dm);
             var tileset = session.Tileset;
             var grid = session.Grid;
             var (col, row) = AreaEditorTileMath.CellAt(x, y, grid.Width, grid.Height);
@@ -217,17 +230,10 @@ namespace SWLOR.Game.Server.Service
 
         private static string CopyTiles(AreaEditorSession session, AreaEditorToolState state, int col, int row)
         {
-            if (!state.HasCopyAnchor)
-            {
-                state.HasCopyAnchor = true;
-                state.CopyAnchorCol = col;
-                state.CopyAnchorRow = row;
+            if (!state.TakeCopyCorner(session.Id, col, row, out var anchorCol, out var anchorRow))
                 return "First corner set. Click the opposite corner.";
-            }
 
-            state.HasCopyAnchor = false;
-            state.Clipboard = AreaEditorClipboard.Copy(session.Tileset, session.Grid, state.CopyAnchorCol,
-                state.CopyAnchorRow, col, row);
+            state.Clipboard = AreaEditorClipboard.Copy(session.Tileset, session.Grid, anchorCol, anchorRow, col, row);
             return $"Copied {state.Clipboard.Width} x {state.Clipboard.Height} tiles. Use Paste to place them.";
         }
 
@@ -266,7 +272,7 @@ namespace SWLOR.Game.Server.Service
 
             session.IsDirty = true;
             session.Revision++;
-            session.LastEditUtc = DateTime.UtcNow;
+            NoteChange(session);
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, TileChanges = changes });
         }
 

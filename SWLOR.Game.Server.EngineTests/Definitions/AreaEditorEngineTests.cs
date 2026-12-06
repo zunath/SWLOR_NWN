@@ -119,8 +119,20 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.WaitFrameAsync();
                 ctx.Assert(session.Grid.ToArray().SequenceEqual(edited) && LiveMatchesGrid(session), "redo reapplies the tiles, live and mirrored");
 
+                // Only a change keeps the editor's hold on the area alive: reading tiles and asking again do not.
+                var lastChange = session.LastEditUtc;
+                state.Tool = AreaEditorTool.Pick;
+                AreaEditor.UseTool(dm, session, 35f, 25f);
+                state.Tool = AreaEditorTool.Copy;
+                AreaEditor.UseTool(dm, session, 35f, 25f);
+                ctx.AssertEqual(string.Empty, AreaEditor.BeginEditing(dm, session), "the editor may go on editing");
+                ctx.Assert(session.LastEditUtc == lastChange, "Pick, Copy and asking to edit do not renew the editor's hold");
+
                 var marker = CreateObject(ObjectType.Placeable, MarkerResref, Location(session.Area, new Vector3(15f, 15f, 0f), 0f), false, MarkerTag);
                 ctx.Assert(GetIsObjectValid(marker), "a placeable is placed in the custom area");
+                var mist = CreateObject(ObjectType.Placeable, MarkerResref, Location(session.Area, new Vector3(45f, 15f, 0f), 0f), false,
+                    SWLOR.Game.Server.Service.Weather.MistTag);
+                ctx.Assert(GetIsObjectValid(mist), "a placeable tagged as weather mist stands in the custom area");
                 var visitor = CreateObject(ObjectType.Creature, ActorResref, Location(session.Area, new Vector3(25f, 15f, 0f), 0f));
                 ctx.Assert(GetIsObjectValid(visitor) && GetArea(visitor) == session.Area, "a creature stands in the custom area");
 
@@ -129,7 +141,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var stored = AreaEditor.GetStoredJson(id);
                 var counts = AreaEditorAreaJson.CountObjects(stored);
                 ctx.AssertEqual(0, counts["Creature List"], "creatures in the stored area");
-                ctx.AssertEqual(1, counts["Placeable List"], "placeables in the stored area");
+                ctx.AssertEqual(1, counts["Placeable List"], "placeables in the stored area (weather mist is not stored)");
                 ctx.Assert(AreaEditorAreaJson.ReadGrid(stored).ToArray().SequenceEqual(edited), "the stored tiles are the edited tiles");
                 var listing = AreaEditor.GetSavedAreas().FirstOrDefault(area => area.Id == id);
                 ctx.Assert(listing != null && listing.Name == name && listing.Width == 8 && listing.Height == 6, "the saved-area list shows the area");
@@ -167,8 +179,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
             finally
             {
-                DeleteLeftover(dm, id);
-                AreaEditor.SetAuthorizationOverride(null);
+                CleanUp(dm, id);
             }
         }
 
@@ -235,8 +246,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
             finally
             {
-                DeleteLeftover(dm, id);
-                AreaEditor.SetAuthorizationOverride(null);
+                CleanUp(dm, id);
             }
         }
 
@@ -381,8 +391,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
             finally
             {
-                DeleteLeftover(dm, id);
-                AreaEditor.SetAuthorizationOverride(null);
+                CleanUp(dm, id);
             }
         }
 
@@ -423,9 +432,75 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
             finally
             {
-                if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder)) Directory.Delete(folder, true);
+                try
+                {
+                    if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder)) Directory.Delete(folder, true);
+                }
+                finally
+                {
+                    CleanUp(dm, id);
+                }
+            }
+        }
+
+        // The override answers every DM check in the game, so it is lifted even when the cleanup fails.
+        private static void CleanUp(uint dm, string id)
+        {
+            try
+            {
                 DeleteLeftover(dm, id);
+            }
+            finally
+            {
                 AreaEditor.SetAuthorizationOverride(null);
+            }
+        }
+
+        [EngineTest("Area editor: a changed climate shows at once", Category = "AreaEditor", TimeoutSeconds = 120f)]
+        public static async Task ClimateChangeAppliesAtOnce(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            AreaEditor.SetAuthorizationOverride(true);
+            string id = null;
+            try
+            {
+                var tileset = AreaEditor.GetTilesets().FirstOrDefault(candidate => !candidate.Definition.Interior);
+                ctx.Assert(tileset != null, "the module offers an outdoor tileset");
+                ctx.AssertEqual(string.Empty,
+                    AreaEditor.Create(dm, UniqueName("Climate"), tileset.ResRef, 4, 4, tileset.Terrains.FirstOrDefault(), out var session),
+                    "creating an outdoor area");
+                id = session.Id;
+                await ctx.WaitFrameAsync();
+
+                var area = session.Area;
+                ctx.Assert(SWLOR.Game.Server.Service.Weather.GetWeather(area) == SWLOR.NWN.API.NWScript.Enum.Weather.Invalid,
+                    "a new custom area follows no climate");
+
+                // The weather service keeps an area's conditions until the next front. Each climate must
+                // show as soon as it is applied, so the planets cannot all read the same heat.
+                var heats = new Dictionary<string, int>();
+                foreach (var climate in AreaEditor.GetClimates().Where(name => name != "None"))
+                {
+                    var settings = AreaEditor.ReadSettings(session);
+                    settings.Climate = climate;
+                    ctx.AssertEqual(string.Empty, AreaEditor.ApplySettings(dm, session, settings), $"applying climate {climate}");
+                    if (SWLOR.Game.Server.Service.Weather.GetWeather(area) != SWLOR.NWN.API.NWScript.Enum.Weather.Invalid)
+                        heats[climate] = SWLOR.Game.Server.Service.Weather.GetHeatIndex(area);
+                }
+
+                ctx.Assert(heats.Values.Distinct().Count() > 1,
+                    $"climates differ as soon as they are applied ({string.Join(", ", heats.Select(pair => $"{pair.Key} {pair.Value}"))})");
+
+                var none = AreaEditor.ReadSettings(session);
+                none.Climate = "None";
+                ctx.AssertEqual(string.Empty, AreaEditor.ApplySettings(dm, session, none), "applying no climate");
+                ctx.Assert(SWLOR.Game.Server.Service.Weather.GetWeather(area) == SWLOR.NWN.API.NWScript.Enum.Weather.Invalid,
+                    "an area with no climate has left the weather system");
+                ctx.AssertEqual(0, GetLocalInt(area, "VAR_WH_INITIALIZED"), "the look to restore after a storm is forgotten with the climate");
+            }
+            finally
+            {
+                CleanUp(dm, id);
             }
         }
 

@@ -17,6 +17,7 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 
         // Object lists in the GIT part that hold things a save must never keep.
         private const string CreatureList = "Creature List";
+        private const string PlaceableList = "Placeable List";
         private static readonly string[] LinkObjectLists = { "TriggerList", "WaypointList" };
 
         // Every instance list the GIT part can hold, for building an empty area.
@@ -36,9 +37,9 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         {
             if (!TryParse(templateJson, out var root, out var are, out var git)) return string.Empty;
             if (width < 1 || height < 1) return string.Empty;
-            if (are["Tile_List"]?["value"] is not JArray templateTiles || templateTiles.Count == 0) return string.Empty;
+            if (FieldValue(are, "Tile_List") is not JArray templateTiles || templateTiles.Count == 0) return string.Empty;
+            if (templateTiles[0] is not JObject prototype) return string.Empty;
 
-            var prototype = (JObject)templateTiles[0];
             var tiles = new JArray();
             for (var index = 0; index < width * height; index++)
             {
@@ -64,38 +65,46 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             }
 
             foreach (var list in InstanceLists)
-            {
-                if (git[list] is JObject field) field["value"] = new JArray();
-            }
+                SetValue(git, list, new JArray());
 
             return root.ToString(Formatting.None);
         }
 
         /// <summary>
         /// Prepares live area JSON for storage: sets the name and tag, drops every creature
-        /// (players, pets and DM avatars must never be stored in an area), and drops the objects
-        /// that links create at load so they are not duplicated on the next load.
+        /// (players, pets and DM avatars must never be stored in an area), and drops what is made again
+        /// while the area is loaded, so it is not duplicated: the objects links create, and the mist
+        /// the weather places (placeables carrying <paramref name="weatherMistTag"/>; mist a builder
+        /// placed has another tag and is kept).
         /// Returns an empty string when the input is not area JSON.
         /// </summary>
-        public static string PrepareForSave(string liveJson, string name, string tag, string linkTagPrefix)
+        public static string PrepareForSave(string liveJson, string name, string tag, string linkTagPrefix,
+            string weatherMistTag)
         {
             if (!TryParse(liveJson, out var root, out var are, out var git)) return string.Empty;
 
             SetIdentity(are, name, tag);
-            if (git[CreatureList] is JObject creatures) creatures["value"] = new JArray();
+            SetValue(git, CreatureList, new JArray());
 
             if (!string.IsNullOrEmpty(linkTagPrefix))
             {
                 foreach (var listName in LinkObjectLists)
                 {
-                    if (git[listName]?["value"] is not JArray list) continue;
-                    var kept = new JArray(list.Where(item =>
-                        !ReadString(item as JObject, "Tag").StartsWith(linkTagPrefix, StringComparison.Ordinal)));
-                    git[listName]["value"] = kept;
+                    DropWhere(git, listName,
+                        item => ReadString(item, "Tag").StartsWith(linkTagPrefix, StringComparison.Ordinal));
                 }
             }
 
+            if (!string.IsNullOrEmpty(weatherMistTag))
+                DropWhere(git, PlaceableList, item => ReadString(item, "Tag") == weatherMistTag);
+
             return root.ToString(Formatting.None);
+        }
+
+        private static void DropWhere(JObject git, string listName, Func<JObject, bool> drop)
+        {
+            if (FieldValue(git, listName) is not JArray list) return;
+            SetValue(git, listName, new JArray(list.Where(item => !drop(item as JObject))));
         }
 
         /// <summary>
@@ -106,7 +115,7 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             if (!TryParse(json, out _, out var are, out _)) return null;
 
             var name = string.Empty;
-            if (are["Name"]?["value"] is JObject localized)
+            if (FieldValue(are, "Name") is JObject localized)
                 name = localized.Properties().Select(p => p.Value.ToString()).FirstOrDefault() ?? string.Empty;
 
             return new AreaEditorAreaInfo(
@@ -124,7 +133,7 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         public static AreaEditorGrid ReadGrid(string json)
         {
             if (!TryParse(json, out _, out var are, out _)) return null;
-            if (are["Tile_List"]?["value"] is not JArray list) return null;
+            if (FieldValue(are, "Tile_List") is not JArray list) return null;
 
             var width = ReadInt(are, "Width");
             var height = ReadInt(are, "Height");
@@ -147,7 +156,7 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             if (!TryParse(json, out _, out _, out var git)) return counts;
 
             foreach (var listName in InstanceLists)
-                counts[listName] = git[listName]?["value"] is JArray list ? list.Count : 0;
+                counts[listName] = FieldValue(git, listName) is JArray list ? list.Count : 0;
             return counts;
         }
 
@@ -165,13 +174,13 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             SetValue(are, "ResRef", resref);
             foreach (var script in new[] { "OnEnter", "OnExit", "OnHeartbeat", "OnUserDefined" })
                 SetValue(are, script, string.Empty);
-            if (git[CreatureList] is JObject creatures) creatures["value"] = new JArray();
+            SetValue(git, CreatureList, new JArray());
 
             var gic = new JObject();
             foreach (var listName in InstanceLists)
             {
                 var comments = new JArray();
-                if (git[listName]?["value"] is JArray list)
+                if (FieldValue(git, listName) is JArray list)
                 {
                     foreach (var _ in list)
                     {
@@ -219,9 +228,16 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                 return false;
             }
 
-            are = root[AreKey]?["value"] as JObject;
-            git = root[GitKey]?["value"] as JObject;
+            are = FieldValue(root, AreKey) as JObject;
+            git = FieldValue(root, GitKey) as JObject;
             return are != null && git != null;
+        }
+
+        // The "value" of a field, or null when the field is missing or is not an object. Indexing a
+        // number, a string or a list by name throws, and damaged area JSON must read as "not an area".
+        private static JToken FieldValue(JObject owner, string field)
+        {
+            return (owner?[field] as JObject)?["value"];
         }
 
         private static void SetIdentity(JObject are, string name, string tag)
@@ -238,12 +254,13 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 
         private static string ReadString(JObject owner, string field)
         {
-            return owner?[field]?["value"]?.Type == JTokenType.String ? owner[field]["value"].ToString() : string.Empty;
+            var value = FieldValue(owner, field);
+            return value?.Type == JTokenType.String ? value.ToString() : string.Empty;
         }
 
         private static int ReadInt(JObject owner, string field)
         {
-            var value = owner?[field]?["value"];
+            var value = FieldValue(owner, field);
             return value != null && (value.Type == JTokenType.Integer || value.Type == JTokenType.Float)
                 ? value.Value<int>()
                 : 0;

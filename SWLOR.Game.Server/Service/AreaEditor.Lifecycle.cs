@@ -106,10 +106,9 @@ namespace SWLOR.Game.Server.Service
                 height, fill, tileset.Definition.Interior);
             if (string.IsNullOrEmpty(json)) return "The new area could not be built.";
 
-            DB.Set(saved);
-            DB.Set(new AreaEditorSavedAreaData { Id = AreaEditorSavedAreaData.IdFor(saved.Id), Data = AreaEditorCompression.Compress(json) });
+            Store(saved, json, null, true);
 
-            var error = LoadJson(saved, json, out session);
+            var error = LoadJson(saved, json, null, out session);
             if (!string.IsNullOrEmpty(error))
             {
                 DB.Delete<AreaEditorSavedArea>(saved.Id);
@@ -164,9 +163,7 @@ namespace SWLOR.Game.Server.Service
             saved.Height = session.Grid.Height;
             saved.LastSavedByName = GetName(DMPresence.GetDM(dm));
             saved.DateSaved = DateTime.UtcNow;
-            saved.Settings = ReadSettings(session);
-            DB.Set(saved);
-            DB.Set(new AreaEditorSavedAreaData { Id = AreaEditorSavedAreaData.IdFor(saved.Id), Data = AreaEditorCompression.Compress(json) });
+            Store(saved, json, ReadSettings(session), false);
 
             session.IsDirty = false;
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} saved custom area '{saved.Name}' ({saved.Id}).");
@@ -198,15 +195,13 @@ namespace SWLOR.Game.Server.Service
                 CreatedByName = GetName(DMPresence.GetDM(dm)),
                 CreatedByCDKey = GetCDKey(dm),
                 LastSavedByName = GetName(DMPresence.GetDM(dm)),
-                DateSaved = DateTime.UtcNow,
-                Settings = ReadSettings(session)
+                DateSaved = DateTime.UtcNow
             };
 
             var json = BuildStoredJson(session, newName, BuildTag(copy.Id));
             if (string.IsNullOrEmpty(json)) return "The area could not be read.";
 
-            DB.Set(copy);
-            DB.Set(new AreaEditorSavedAreaData { Id = AreaEditorSavedAreaData.IdFor(copy.Id), Data = AreaEditorCompression.Compress(json) });
+            Store(copy, json, ReadSettings(session), true);
 
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} saved a copy of custom area '{session.Name}' ({session.Id}) as '{newName}' ({copy.Id}).");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = copy.Id, AreaListChanged = true });
@@ -244,6 +239,7 @@ namespace SWLOR.Game.Server.Service
                 SetName(session.Area, newName);
                 // The stored area carries its own name; it is rewritten at the next save.
                 session.IsDirty = true;
+                NoteChange(session);
             }
 
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} renamed custom area '{oldName}' ({id}) to '{newName}'.");
@@ -275,7 +271,8 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Removes a loaded custom area from the world. Unsaved changes are lost.
-        /// Everyone inside is sent out first: through the area's first link, or to their last regular location.
+        /// Everyone inside is sent out first: through the area's first link, or, when it has none, a player
+        /// to their last regular location (their respawn point when that is gone) and a DM to the module's start.
         /// </summary>
         /// <returns>An error message, or an empty string on success.</returns>
         public static string Unload(uint dm, AreaEditorSession session)
@@ -343,8 +340,44 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static string GetStoredJson(string id)
         {
-            var data = DB.Get<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id));
+            return ReadStoredJson(DB.Get<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)));
+        }
+
+        private static string ReadStoredJson(AreaEditorSavedAreaData data)
+        {
             return data == null ? string.Empty : AreaEditorCompression.Decompress(data.Data);
+        }
+
+        // The contents go first, so a listing never points at contents that are missing. Tiles and settings
+        // share the contents record, which is one write: a load never pairs new settings with old tiles.
+        private static void Store(AreaEditorSavedArea saved, string json, AreaEditorAreaSettings settings, bool isNew)
+        {
+            var dataId = AreaEditorSavedAreaData.IdFor(saved.Id);
+            DB.Set(new AreaEditorSavedAreaData
+            {
+                Id = dataId,
+                Data = AreaEditorCompression.Compress(json),
+                Settings = settings
+            });
+
+            try
+            {
+                DB.Set(saved);
+            }
+            catch (Exception) when (isNew)
+            {
+                // Nothing lists these contents, so they would never be found again.
+                try
+                {
+                    DB.Delete<AreaEditorSavedAreaData>(dataId);
+                }
+                catch (Exception ex)
+                {
+                    Log.Write(LogGroup.Error, $"Custom area contents {dataId} were stored without a listing and could not be removed. {ex}");
+                }
+
+                throw;
+            }
         }
 
         private static string LoadSaved(AreaEditorSavedArea saved, out AreaEditorSession session)
@@ -356,13 +389,15 @@ namespace SWLOR.Game.Server.Service
             if (LoadedAreaCount >= AreaEditorLimits.MaxLoadedAreas)
                 return $"{AreaEditorLimits.MaxLoadedAreas} custom areas are loaded already. Unload one first.";
 
-            var json = GetStoredJson(saved.Id);
+            var data = DB.Get<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(saved.Id));
+            var json = ReadStoredJson(data);
             if (string.IsNullOrEmpty(json)) return "The stored area is missing or damaged.";
 
-            return LoadJson(saved, json, out session);
+            return LoadJson(saved, json, data.Settings, out session);
         }
 
-        private static string LoadJson(AreaEditorSavedArea saved, string json, out AreaEditorSession session)
+        private static string LoadJson(AreaEditorSavedArea saved, string json, AreaEditorAreaSettings settings,
+            out AreaEditorSession session)
         {
             session = null;
             var area = JsonToObject(JsonParse(json), GetStartingLocation());
@@ -380,7 +415,7 @@ namespace SWLOR.Game.Server.Service
             _sessionsById[saved.Id] = session;
             _sessionsByArea[area] = session;
 
-            if (saved.Settings != null) ApplySettingsToArea(area, saved.Settings);
+            if (settings != null) ApplySettingsToArea(area, settings);
             CreateLinkObjects(session, saved);
             return string.Empty;
         }
@@ -388,18 +423,20 @@ namespace SWLOR.Game.Server.Service
         private static string BuildStoredJson(AreaEditorSession session, string name, string tag)
         {
             var live = JsonDump(ObjectToJson(session.Area));
-            return AreaEditorAreaJson.PrepareForSave(live, name, tag, LinkTagPrefix);
+            return AreaEditorAreaJson.PrepareForSave(live, name, tag, LinkTagPrefix, Weather.MistTag);
         }
 
         private static void UnloadSession(AreaEditorSession session)
         {
+            // Read before anything changes: if the database cannot be reached, the area stays loaded
+            // and the unload can be tried again.
+            var exit = GetFirstLinkExit(DB.Get<AreaEditorSavedArea>(session.Id));
+
             _sessionsById.Remove(session.Id);
             _sessionsByArea.Remove(session.Area);
 
             _closingAreas[session.Id] = session.Area;
 
-            var saved = DB.Get<AreaEditorSavedArea>(session.Id);
-            var exit = GetFirstLinkExit(saved);
             DestroyLinkObjects(session);
             CloseWhenEmpty(session.Id, session.Area, session.Name, exit, 0);
         }

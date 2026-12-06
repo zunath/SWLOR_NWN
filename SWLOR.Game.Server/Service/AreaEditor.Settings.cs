@@ -103,7 +103,7 @@ namespace SWLOR.Game.Server.Service
             ApplySettingsToArea(session.Area, settings);
 
             session.IsDirty = true;
-            session.LastEditUtc = DateTime.UtcNow;
+            NoteChange(session);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} changed the settings of custom area '{session.Name}' ({session.Id}).");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, SettingsChanged = true });
             return string.Empty;
@@ -138,7 +138,12 @@ namespace SWLOR.Game.Server.Service
             AreaPlugin.SetNoRestingAllowed(area, settings.NoRest);
 
             var climate = GetClimates().Contains(settings.Climate) ? settings.Climate : NoWeatherClimate;
+            if (GetLocalString(area, WeatherClimateVariable) == climate) return;
+
+            // The weather service keeps an area's conditions until the next front, so a new climate
+            // would not show until then unless the area is worked out again.
             SetLocalString(area, WeatherClimateVariable, climate);
+            Weather.ResetArea(area);
         }
 
         // The engine reports the weather showing right now, which is always clear indoors,

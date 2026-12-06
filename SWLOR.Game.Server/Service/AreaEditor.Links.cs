@@ -109,7 +109,8 @@ namespace SWLOR.Game.Server.Service
                 InsideFacing = GetFacing(controlled)
             };
 
-            if (!CreateLinkObjects(session, link)) return "The outside area of that link no longer exists.";
+            var linkError = CreateLinkObjects(session, link);
+            if (!string.IsNullOrEmpty(linkError)) return linkError;
 
             // The DM stands on the new inside end: it must not carry them off.
             HoldAtLink(controlled, LinkTagPrefix + link.Id + InsideTriggerSuffix);
@@ -117,6 +118,7 @@ namespace SWLOR.Game.Server.Service
             saved.Links.Add(link);
             DB.Set(saved);
             state.HasPendingLink = false;
+            NoteChange(session);
 
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} linked custom area '{session.Name}' ({session.Id}) to {link.OutsideAreaResref}.");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, AreaListChanged = true });
@@ -147,6 +149,7 @@ namespace SWLOR.Game.Server.Service
 
             if (session != null)
             {
+                NoteChange(session);
                 var prefix = LinkTagPrefix + link.Id;
                 foreach (var linkObject in session.LinkObjects.Where(o => GetTag(o).StartsWith(prefix, StringComparison.Ordinal)).ToList())
                 {
@@ -198,16 +201,18 @@ namespace SWLOR.Game.Server.Service
         {
             foreach (var link in saved.Links)
             {
-                if (!CreateLinkObjects(session, link))
-                    Log.Write(LogGroup.Error, $"Custom area '{saved.Name}' ({saved.Id}): link to missing area '{link.OutsideAreaResref}' was skipped.");
+                var error = CreateLinkObjects(session, link);
+                if (!string.IsNullOrEmpty(error))
+                    Log.Write(LogGroup.Error, $"Custom area '{saved.Name}' ({saved.Id}): the link to '{link.OutsideAreaResref}' was skipped. {error}");
             }
         }
 
         // Each end is a waypoint to arrive at and a walk-on transition that leads to the other end's waypoint.
-        private static bool CreateLinkObjects(AreaEditorSession session, AreaEditorLink link)
+        // A link is built whole or not at all: returns an error message, or an empty string on success.
+        private static string CreateLinkObjects(AreaEditorSession session, AreaEditorLink link)
         {
             var outsideArea = Area.GetAreaByResref(link.OutsideAreaResref);
-            if (!GetIsObjectValid(outsideArea)) return false;
+            if (!GetIsObjectValid(outsideArea)) return "The outside area of that link no longer exists.";
 
             var tag = LinkTagPrefix + link.Id;
             var outside = Location(outsideArea, Vector3(link.OutsideX, link.OutsideY, link.OutsideZ), link.OutsideFacing);
@@ -215,23 +220,30 @@ namespace SWLOR.Game.Server.Service
 
             var outsideWaypoint = CreateObject(ObjectType.Waypoint, WaypointResref, outside, false, tag + "_OUT");
             var insideWaypoint = CreateObject(ObjectType.Waypoint, WaypointResref, inside, false, tag + "_IN");
-            if (!GetIsObjectValid(outsideWaypoint) || !GetIsObjectValid(insideWaypoint))
+            var outsideTrigger = OBJECT_INVALID;
+            var insideTrigger = OBJECT_INVALID;
+            if (GetIsObjectValid(outsideWaypoint) && GetIsObjectValid(insideWaypoint))
             {
-                DestroyObject(outsideWaypoint);
-                DestroyObject(insideWaypoint);
-                return false;
+                outsideTrigger = AreaPlugin.CreateTransition(outsideArea, insideWaypoint, link.OutsideX, link.OutsideY,
+                    link.OutsideZ, LinkTriggerHalfWidth, tag + OutsideTriggerSuffix);
+                insideTrigger = AreaPlugin.CreateTransition(session.Area, outsideWaypoint, link.InsideX, link.InsideY,
+                    link.InsideZ, LinkTriggerHalfWidth, tag + InsideTriggerSuffix);
             }
 
-            var outsideTrigger = AreaPlugin.CreateTransition(outsideArea, insideWaypoint, link.OutsideX, link.OutsideY,
-                link.OutsideZ, LinkTriggerHalfWidth, tag + OutsideTriggerSuffix);
-            var insideTrigger = AreaPlugin.CreateTransition(session.Area, outsideWaypoint, link.InsideX, link.InsideY,
-                link.InsideZ, LinkTriggerHalfWidth, tag + InsideTriggerSuffix);
+            var parts = new[] { outsideWaypoint, insideWaypoint, outsideTrigger, insideTrigger };
+            if (parts.Any(part => !GetIsObjectValid(part)))
+            {
+                // One end alone would be a one-way trip.
+                foreach (var part in parts.Where(part => GetIsObjectValid(part)))
+                    DestroyObject(part);
+                return "The link could not be built at those spots. Try other spots.";
+            }
 
             session.LinkObjects.Add(outsideWaypoint);
             session.LinkObjects.Add(insideWaypoint);
             PrepareLinkTrigger(session, outsideTrigger, outsideArea, link.OutsideX, link.OutsideY);
             PrepareLinkTrigger(session, insideTrigger, session.Area, link.InsideX, link.InsideY);
-            return true;
+            return string.Empty;
         }
 
         // A link end sends on whoever walks onto it or clicks it. Players already standing there stay put.

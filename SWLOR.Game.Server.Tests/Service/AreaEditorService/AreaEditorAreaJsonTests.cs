@@ -8,6 +8,7 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService;
 public class AreaEditorAreaJsonTests
 {
     private const string LinkPrefix = "AREAEDIT_LINK_";
+    private const string MistTag = "WEATHER_MIST";
 
     // A 2 x 1 area in the engine's own JSON shape, holding one of each thing a save must treat differently.
     private const string Template = @"{
@@ -111,7 +112,7 @@ public class AreaEditorAreaJsonTests
     [Test]
     public void PrepareForSave_DropsCreaturesAndLinkObjects()
     {
-        var json = AreaEditorAreaJson.PrepareForSave(Template, "Saved Name", "AREAEDIT_Y", LinkPrefix);
+        var json = AreaEditorAreaJson.PrepareForSave(Template, "Saved Name", "AREAEDIT_Y", LinkPrefix, MistTag);
 
         var git = Git(json);
         List(git, "Creature List").Should().BeEmpty();
@@ -130,8 +131,68 @@ public class AreaEditorAreaJsonTests
     [Test]
     public void PrepareForSave_RefusesOtherJson()
     {
-        AreaEditorAreaJson.PrepareForSave("{\"a\":1}", "A", "T", LinkPrefix).Should().BeEmpty();
+        AreaEditorAreaJson.PrepareForSave("{\"a\":1}", "A", "T", LinkPrefix, MistTag).Should().BeEmpty();
     }
+
+    /// <summary>Checks the mist the weather places is not stored, while mist a builder placed is kept.</summary>
+    [Test]
+    public void PrepareForSave_DropsWeatherMistAndKeepsBuilderMist()
+    {
+        var live = JObject.Parse(Template);
+        var placeables = List(Git(Template), "Placeable List");
+        placeables.Add(Placeable("x3_plc_mist", MistTag));
+        placeables.Add(Placeable("x3_plc_mist", MistTag));
+        placeables.Add(Placeable("x3_plc_mist", "MarshMist"));
+        live["GIT"]!["value"]!["Placeable List"]!["value"] = placeables;
+
+        var json = AreaEditorAreaJson.PrepareForSave(live.ToString(), "Saved", "AREAEDIT_Y", LinkPrefix, MistTag);
+
+        List(Git(json), "Placeable List").Select(item => item["Tag"]!["value"]!.Value<string>())
+            .Should().Equal("chair", "MarshMist");
+    }
+
+    /// <summary>Checks JSON that parses but is not shaped like an area reads as "not an area" and never throws.</summary>
+    [TestCase("{\"ARE\":0,\"GIT\":{\"value\":{}}}")]
+    [TestCase("{\"ARE\":[1],\"GIT\":{\"value\":{}}}")]
+    [TestCase("{\"ARE\":{\"value\":{}},\"GIT\":\"text\"}")]
+    [TestCase("{\"ARE\":{\"value\":7},\"GIT\":{\"value\":[]}}")]
+    [TestCase("[1,2]")]
+    public void EveryReader_RefusesJsonThatIsNotAnArea(string json)
+    {
+        AreaEditorAreaJson.PrepareForSave(json, "A", "T", LinkPrefix, MistTag).Should().BeEmpty();
+        AreaEditorAreaJson.BuildNew(json, "A", "T", "ttd01", 2, 2, new AreaEditorTile(1, 0, 0), true).Should().BeEmpty();
+        AreaEditorAreaJson.ReadInfo(json).Should().BeNull();
+        AreaEditorAreaJson.ReadGrid(json).Should().BeNull();
+        AreaEditorAreaJson.CountObjects(json).Should().BeEmpty();
+        AreaEditorAreaJson.ToModuleFiles(json, "a", "b", "c").Should().BeNull();
+    }
+
+    /// <summary>Checks an area whose fields hold the wrong kind of value is read without throwing.</summary>
+    [Test]
+    public void EveryReader_ToleratesFieldsOfTheWrongKind()
+    {
+        var damaged = JObject.Parse(Template);
+        damaged["ARE"]!["value"]!["Name"] = 5;
+        damaged["ARE"]!["value"]!["Width"] = "wide";
+        damaged["ARE"]!["value"]!["Tile_List"] = new JArray(1, 2);
+        damaged["GIT"]!["value"]!["Creature List"] = 3;
+        damaged["GIT"]!["value"]!["WaypointList"] = "none";
+        var json = damaged.ToString();
+
+        AreaEditorAreaJson.PrepareForSave(json, "A", "T", LinkPrefix, MistTag).Should().NotBeEmpty();
+        AreaEditorAreaJson.BuildNew(json, "A", "T", "ttd01", 2, 2, new AreaEditorTile(1, 0, 0), true).Should().BeEmpty();
+        AreaEditorAreaJson.ReadInfo(json).Width.Should().Be(0);
+        AreaEditorAreaJson.ReadGrid(json).Should().BeNull();
+        AreaEditorAreaJson.CountObjects(json)["WaypointList"].Should().Be(0);
+        AreaEditorAreaJson.ToModuleFiles(json, "a", "b", "c").Should().NotBeNull();
+    }
+
+    private static JObject Placeable(string resref, string tag) => new()
+    {
+        ["__struct_id"] = 9,
+        ["TemplateResRef"] = new JObject { ["type"] = "resref", ["value"] = resref },
+        ["Tag"] = new JObject { ["type"] = "cexostring", ["value"] = tag }
+    };
 
     /// <summary>Checks the listing fields are read, with the tileset in lower case.</summary>
     [Test]
@@ -205,5 +266,21 @@ public class AreaEditorAreaJsonTests
         List(gic, "Creature List").Should().BeEmpty();
 
         AreaEditorAreaJson.ToModuleFiles("nope", "a", "b", "c").Should().BeNull();
+    }
+
+    /// <summary>
+    /// Checks exported text is written as single Windows-1252 bytes, including the letters Latin-1 lacks:
+    /// the game shows anything else as the wrong letter.
+    /// </summary>
+    [Test]
+    public void ModuleFiles_AreWrittenAsWindows1252()
+    {
+        var encoding = AreaEditorModuleFiles.TextEncoding;
+        encoding.GetBytes("C\u0153ur caf\u00E9").Should().Equal(0x43, 0x9C, 0x75, 0x72, 0x20, 0x63, 0x61, 0x66, 0xE9);
+
+        var files = AreaEditorAreaJson.ToModuleFiles(Template, "my_cave", "C\u0153ur", "MY_CAVE");
+        var bytes = encoding.GetBytes(files.Are);
+        bytes.Should().Contain((byte)0x9C).And.NotContain((byte)0xC5, "UTF-8 would write the letter as two bytes");
+        ((string)JObject.Parse(encoding.GetString(bytes))["Name"]!["value"]!["0"]!).Should().Be("C\u0153ur");
     }
 }

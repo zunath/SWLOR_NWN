@@ -90,7 +90,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _loading = false;
 
             LoadAreaList();
-            RefreshSessionState();
+            RefreshSessionState(true);
             SelectTab(AreasTabId);
         }
 
@@ -114,8 +114,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         }
 
         // Rule R6: re-select the tab after a modal closes so its refresh action reruns.
-        protected override void OnModalClosedRestore() =>
+        // The refresh resets the status line, so what the answer to the prompt reported is put back.
+        protected override void OnModalClosedRestore()
+        {
+            var status = StatusText;
             Tabs.Select(this, TabContentElement, SelectedTabId, RepublishInputs);
+            StatusText = status;
+        }
 
         // Rule R7: a partial swap does not send input values again, so send them without running their setters.
         private void RepublishInputs()
@@ -143,14 +148,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (payload.CurrentAreaChanged)
             {
                 LoadAreaList();
-                RefreshSessionState();
+                RefreshSessionState(true);
                 return;
             }
 
+            // Any DM's save, rename, delete or link reaches every open window. It must not throw away
+            // settings this DM has typed but not applied.
             if (payload.AreaListChanged)
             {
                 LoadAreaList();
-                RefreshSessionState();
+                RefreshSessionState(false);
                 return;
             }
 
@@ -178,8 +185,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             UpdateEditState(session);
         }
 
-        // Re-reads everything that depends on the area the DM stands in.
-        private void RefreshSessionState()
+        // Re-reads everything that depends on the area the DM stands in. The settings are read again
+        // when asked, or when the DM now stands in another area than the one they were read for.
+        private void RefreshSessionState(bool reloadSettings)
         {
             var session = CurrentSession(Player);
             HasSession = session != null;
@@ -188,9 +196,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             RefreshTileSession(session);
             RefreshObjectSession(session);
 
-            _settingsLoadedFor = string.Empty;
-            if (SelectedTabId == SettingsTabId)
-                LoadSettings(session);
+            if (reloadSettings || _settingsLoadedFor != (session?.Id ?? string.Empty))
+            {
+                _settingsLoadedFor = string.Empty;
+                if (SelectedTabId == SettingsTabId)
+                    LoadSettings(session);
+            }
 
             ShowStatus(string.Empty);
         }

@@ -124,9 +124,11 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAbilityImpactMessageService, AbilityImpactMessageService>();
             services.AddSingleton<IAbilityImpactRunService, AbilityImpactRunService>();
             services.AddSingleton<IAbilityImpactVisualService, AbilityImpactVisualService>();
+            services.AddSingleton<IAbilityIncomingDamageService, AbilityIncomingDamageService>();
             services.AddSingleton<IAbilityQueuedWeaponHitService, AbilityQueuedWeaponHitService>();
             // The same instance, seen through the port Combat owns for resolving a queued weapon ability's hit.
             services.AddSingleton<IQueuedWeaponAbilityHitListener>(provider => provider.GetRequiredService<IAbilityQueuedWeaponHitService>());
+            services.AddSingleton<IAbilityRepeatedImpactService, AbilityRepeatedImpactService>();
             services.AddSingleton<IAbilityRequirementCheckService, AbilityRequirementCheckService>();
             services.AddSingleton<IAbilityStatusApplicationService, AbilityStatusApplicationService>();
             services.AddSingleton<IAbilityTargetCheckService, AbilityTargetCheckService>();

@@ -401,11 +401,14 @@ public class LeadershipCombatUpgradeTests
         combinedLeadershipChannels.Should().Contain("StatType.LeadershipForceDamageTakenPercentAdjustment");
 
         var ability = AbilitySource.Read();
-        (ability.Split("typedLeadershipReductionAlreadyApplied: true").Length - 1).Should().Be(3,
+        // The player and NPC formulas share one late stage method, so the unscaled formula and that method hold the two calls.
+        (ability.Split("typedLeadershipReductionAlreadyApplied: true").Length - 1).Should().Be(2,
             "all direct ability damage paths apply typed Leadership in the explicit post-conversion stage");
         (ability.Split("ApplyTypedLeadershipDamageTakenModifier(target, calculatedDamage, damageType)").Length - 1)
-            .Should().Be(2);
-        // The unscaled formula is the damage inputs part's since the ability split.
+            .Should().Be(1);
+        (ability.Split("ApplyIncomingDamageStages(activator, target, damageType, calculatedDamage, targetStatusDamageAdjustment)").Length - 1)
+            .Should().Be(2, "the player and NPC formulas both run the late stages");
+        // The unscaled formula is the incoming damage part's since the ability split.
         var unscaledBody = AbilitySource.Members("CalculateUnscaledCombatImpactDamage");
         unscaledBody.Should().NotBeEmpty();
         var conversionIndex = unscaledBody.IndexOf(

@@ -28,7 +28,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IPairedRangedTraitsService _traits;
         private readonly ITwinPistolMasteryService _mastery;
         private readonly IAbilityService _ability;
-        private readonly IAbilityImpactLifecycleService _lifecycle;
+        private readonly IAbilityRepeatedImpactService _repeatedImpact;
         private readonly IAbilityImpactState _impactState;
         private readonly IStatusEffectService _statusEffect;
         private readonly ICombatQueriesService _queries;
@@ -45,7 +45,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             ICombatQueriesService queries,
             ICombatResourcesService resources,
             IAbilityImpactState impactState,
-            IAbilityImpactLifecycleService lifecycle,
+            IAbilityRepeatedImpactService repeatedImpact,
             ICombatOffHandCycleService offHandCycle,
             ICombatPairedRangedPresentationService pairedRangedPresentation,
             IEnumerable<IAbilityActivationInterruption> activationInterruptions)
@@ -57,7 +57,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _queries = queries;
             _resources = resources;
             _impactState = impactState;
-            _lifecycle = lifecycle;
+            _repeatedImpact = repeatedImpact;
             _offHandCycle = offHandCycle;
             _pairedRangedPresentation = pairedRangedPresentation;
             _activationInterruptions = activationInterruptions.ToArray();
@@ -310,7 +310,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
 
         /// <summary>The unconverted <c>Ability</c> service.</summary>
         protected virtual Action<int> CaptureRepeatedAbilityImpact(uint actor, Action<int> impactAction, int baseDamage) =>
-            _lifecycle.CaptureRepeatedAbilityImpact<int>(actor, impactAction, baseDamage, retainCapturedBonuses: true);
+            _repeatedImpact.CaptureRepeatedAbilityImpact<int>(actor, impactAction, baseDamage, retainCapturedBonuses: true);
 
         /// <summary>The unconverted <c>Ability</c> service.</summary>
         protected virtual void PlayAbilityImpactAnimation(uint actor) => _ability.PlayAbilityImpactAnimation(actor);

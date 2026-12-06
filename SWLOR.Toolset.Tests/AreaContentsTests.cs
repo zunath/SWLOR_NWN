@@ -313,23 +313,21 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
-        public void OpeningProperties_FromContents_RetainsTheSelectedKindAndPropertiesPage()
+        public void OpeningProperties_FromContents_ShowsTheObjectInTheInspectorsSelectionTab()
         {
             var editor = CreateEditor();
             var panel = CreatePanel(editor);
             var row = FirstInstanceUnder(KindNode(panel, "Creatures"));
             var section = editor.SectionFor(ResourceType.Utc)!;
-            InstanceListSectionViewModel? requestedSection = null;
-            editor.InstancePropertiesRequested += value => requestedSection = value;
+            editor.IsInspectorOpen = false;
+            editor.InspectorTab = Nwn.Toolset.Avalonia.Areas.Inspector.AreaInspectorTab.Area;
 
             panel.OpenPropertiesCommand.Execute(row);
 
-            editor.SelectedRootTabIndex.Should().Be(1);
-            section.IsExpanded.Should().BeTrue();
+            editor.IsInspectorOpen.Should().BeTrue("asking for an object's properties opens the inspector");
+            editor.InspectorTab.Should().Be(Nwn.Toolset.Avalonia.Areas.Inspector.AreaInspectorTab.Selection);
             section.SelectedRow.Should().BeSameAs(section.Rows[row.Indices[0]]);
-            requestedSection.Should().BeSameAs(
-                section,
-                "the view must bring the requested editor into view after switching pages");
+            editor.SelectedSection.Should().BeSameAs(section, "the Selection tab edits the opened object");
         }
 
         [Test]
@@ -340,13 +338,12 @@ namespace SWLOR.Toolset.Tests
             var group = KindNode(panel, "Placeables").Children
                 .First(child => child.Kind == AreaContentsNodeKind.Group);
             var section = editor.SectionFor(ResourceType.Utp)!;
-            InstanceListSectionViewModel? requestedSection = null;
-            editor.InstancePropertiesRequested += value => requestedSection = value;
 
             panel.OpenPropertiesCommand.Execute(group);
 
             section.SelectedRow.Should().BeSameAs(section.Rows[group.Indices[0]]);
-            requestedSection.Should().BeSameAs(section);
+            editor.SelectedSection.Should().BeSameAs(section);
+            editor.InspectorTab.Should().Be(Nwn.Toolset.Avalonia.Areas.Inspector.AreaInspectorTab.Selection);
         }
 
         [Test]

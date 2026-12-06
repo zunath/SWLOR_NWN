@@ -13,7 +13,8 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
     public class IncubationProjection
     {
         public const int NumberOfStages = 3;
-
+        public const int MaxStageIncrease = 100; // 10.0%
+        public const int MaxPurity = 1000; // 100.0%
 
         public static readonly IReadOnlyList<IncubationStatType> MainPurityStats = new[]
         {
@@ -86,6 +87,18 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
         public static string GetShortStatName(IncubationStatType stat) => _statText.TryGetValue(stat, out var text) ? text.Short : stat.ToString();
         public static string GetStatTooltip(IncubationStatType stat) => _statText.TryGetValue(stat, out var text) ? text.Tooltip : string.Empty;
         public static ResistanceType GetResistanceType(IncubationStatType stat) => _resistanceByStat[stat];
+
+        /// <summary>
+        /// Adds one stage's enzyme total for a stat to its current value. A stat rises by at most 10% per stage and
+        /// never past 100%; whatever the enzymes offered beyond that is reported as over the cap.
+        /// </summary>
+        public static IncubationStageGain ApplyStage(int baseValue, int enzymeTotal)
+        {
+            var offered = Math.Max(0, enzymeTotal);
+            var total = Math.Min(baseValue + Math.Min(offered, MaxStageIncrease), MaxPurity);
+            var gain = total - Math.Min(baseValue, MaxPurity);
+            return new IncubationStageGain(total, gain, offered - gain);
+        }
 
         /// <summary>
         /// Builds a projection of a job (null for a job not started yet) plus the enzymes waiting in the

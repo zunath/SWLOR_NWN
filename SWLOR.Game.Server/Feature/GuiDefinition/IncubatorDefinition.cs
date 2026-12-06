@@ -14,6 +14,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float PurityRowHeight = 22f;
         private const float PurityRowPitch = 26f;
         private const int CollapsedPurityRows = 8;
+        private const float PurityOverCapWidth = 70f;
 
         private readonly GuiWindowBuilder<IncubatorViewModel> _builder = new();
 
@@ -323,7 +324,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             {
                 row.AddLabel()
                     .BindText(model => model.PurityHeader)
-                    .SetTooltip("The number in brackets is this stage's gain. Each stat gains at most 10% per stage.")
+                    .SetTooltip("The number in brackets is this stage's gain. Each stat gains at most 10% per stage; enzyme value past that shows as over and is lost.")
                     .SetColor(GuiColor.Cyan)
                     .SetHeight(22f)
                     .SetHorizontalAlign(NuiHorizontalAlign.Left);
@@ -359,6 +360,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .BindText(model => model.PurityTexts)
                                 .BindColor(model => model.PurityNameColors)
                                 .SetWidth(110f)
+                                .SetHorizontalAlign(NuiHorizontalAlign.Right);
+                        });
+                        template.AddCell(cell =>
+                        {
+                            cell.SetIsVariable(false);
+                            cell.AddLabel()
+                                .BindText(model => model.PurityOverCapTexts)
+                                .SetColor(IncubatorViewModel.OverCapColor)
+                                .SetWidth(PurityOverCapWidth)
                                 .SetHorizontalAlign(NuiHorizontalAlign.Right);
                         });
                     })

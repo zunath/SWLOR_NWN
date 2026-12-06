@@ -154,4 +154,29 @@ public class IncubationProjectionTests
         new MutationRequirementDayOfWeek(DayOfWeek.Thursday, DayOfWeek.Wednesday).DescribeDays()
             .Should().Be("Wednesday or Thursday");
     }
+
+    [Test]
+    public void ApplyStage_UnderTheStageCap_AddsEverything()
+    {
+        IncubationProjection.ApplyStage(250, 65).Should().Be(new IncubationStageGain(315, 65, 0));
+    }
+
+    [Test]
+    public void ApplyStage_PastTheStageCap_ReportsTheExcessAsOverCap()
+    {
+        // A 6.5% primary and a 4.5% secondary on one stat: the stage adds 10.0% and loses 1.0%.
+        IncubationProjection.ApplyStage(250, 110).Should().Be(new IncubationStageGain(350, 100, 10));
+    }
+
+    [Test]
+    public void ApplyStage_NearFullPurity_CountsWhatTheFullPurityCapDiscards()
+    {
+        IncubationProjection.ApplyStage(960, 70).Should().Be(new IncubationStageGain(1000, 40, 30));
+    }
+
+    [Test]
+    public void ApplyStage_NoEnzymeValue_ChangesNothing()
+    {
+        IncubationProjection.ApplyStage(400, 0).Should().Be(new IncubationStageGain(400, 0, 0));
+    }
 }

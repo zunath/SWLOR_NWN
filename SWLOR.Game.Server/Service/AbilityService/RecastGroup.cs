@@ -911,13 +911,13 @@ namespace SWLOR.Game.Server.Service.AbilityService
         [RecastGroup("Low Slot 10", "Low Slot 10", true)]
         ShipModule20 = 573,
 
-        [RecastGroup("Unarmed Opener", "Fist Opener", true)]
+        [RecastGroup("Jab", "Jab", true)]
         UnarmedOpener = 579,
 
-        [RecastGroup("Unarmed Response", "Fist Response", true)]
+        [RecastGroup("Palm Strike", "Palm Strike", true)]
         UnarmedResponse = 580,
 
-        [RecastGroup("Unarmed Technique", "Fist Technique", true)]
+        [RecastGroup("Finishing Combination", "Finish. Combo", true)]
         UnarmedTechnique = 581,
 
         [RecastGroup("Flow Stance", "Flow Stance", true)]
@@ -926,7 +926,7 @@ namespace SWLOR.Game.Server.Service.AbilityService
         [RecastGroup("Bruiser Stance", "Bruiser Stance", true)]
         BruiserStance = 583,
 
-        [RecastGroup("Twin Volley", "Twin Volley", true)]
+        [RecastGroup("Paired Volley", "Paired Volley", true)]
         TwinVolley = 584,
 
         [RecastGroup("Akimbo Stance", "Akimbo Stance", true)]
@@ -940,6 +940,30 @@ namespace SWLOR.Game.Server.Service.AbilityService
 
         [RecastGroup("Cloud Mind", "Cloud Mind", true)]
         CloudMind = 586,
+
+        [RecastGroup("Dirty Jab", "Dirty Jab", true)]
+        DirtyJab = 625,
+
+        [RecastGroup("Uppercut", "Uppercut", true)]
+        Uppercut = 626,
+
+        [RecastGroup("Low Kick", "Low Kick", true)]
+        LowKick = 627,
+
+        [RecastGroup("Lead Shot", "Lead Shot", true)]
+        LeadShot = 628,
+
+        [RecastGroup("Focused Burst", "Focused Burst", true)]
+        FocusedBurst = 629,
+
+        [RecastGroup("Closing Shot", "Closing Shot", true)]
+        ClosingShot = 630,
+
+        [RecastGroup("Controlled Burst", "Contr. Burst", true)]
+        ControlledBurst = 631,
+
+        [RecastGroup("Tempo Shot", "Tempo Shot", true)]
+        TempoShot = 632,
 
     }
 

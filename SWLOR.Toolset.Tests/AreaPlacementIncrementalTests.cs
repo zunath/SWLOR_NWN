@@ -399,8 +399,9 @@ namespace SWLOR.Toolset.Tests
             await WaitUntilAsync(() => editor.AreaScene != null && !editor.IsBuildingScene);
             editor.RotateSelectedInstance(editor.AreaScene!.Instances.Single(marker =>
                 marker.Kind == InstanceMarkerKind.StartLocation), new Vector2(0.6f, 0.8f));
-            editor.SelectTile((0, 0));
-            editor.RaiseTileCommand.Execute(null);
+            editor.AreaPropertyGroups.SelectMany(group => group.Fields)
+                .OfType<Nwn.Toolset.Avalonia.Fields.IntegerFieldViewModel>()
+                .Single(field => field.Descriptor.FieldName == "WindPower").Value += 1;
             var areaPath = Path.Combine(_moduleRoot, "are", $"{AreaResRef}.are.json");
             var originalArea = File.ReadAllBytes(areaPath);
             var originalModule = File.ReadAllBytes(path);

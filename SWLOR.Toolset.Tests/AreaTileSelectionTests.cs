@@ -88,48 +88,16 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
-        public void RaiseAndLowerAreUnavailableUntilATileIsSelected()
+        public void ClickingACellSelectsItAndReportsItsHeight()
         {
             var editor = CreateEditor();
 
             editor.HasTileSelection.Should().BeFalse();
-            editor.RaiseTileCommand.CanExecute(null).Should().BeFalse();
-            editor.LowerTileCommand.CanExecute(null).Should().BeFalse();
-
             editor.SelectTile((3, 6));
 
             editor.HasTileSelection.Should().BeTrue();
-            editor.RaiseTileCommand.CanExecute(null).Should().BeTrue();
-            editor.LowerTileCommand.CanExecute(null).Should().BeTrue();
-        }
-
-        [Test]
-        public void RaiseMovesTheSelectedTileOneLevelPerPress()
-        {
-            var editor = CreateEditor();
-            editor.SelectTile((3, 6));
-            var start = SelectedHeight(editor);
-
-            editor.RaiseTileCommand.Execute(null);
-            editor.RaiseTileCommand.Execute(null);
-
-            SelectedHeight(editor).Should().Be(
-                start + 2, "each press is one level, with no viewport click in between");
-            editor.SelectedTile.Should().Be((3, 6), "the tile stays selected so it can be stepped again");
-        }
-
-        [Test]
-        public void LowerStopsAtTheMinimumHeightAndSaysSo()
-        {
-            var editor = CreateEditor();
-            editor.SelectTile((3, 6));
-
-            // Down to the floor from wherever this tile starts, then one press too many.
-            for (var i = 0; i < 8; i++)
-                editor.LowerTileCommand.Execute(null);
-
-            SelectedHeight(editor).Should().Be(AreaTiles.MinimumHeightLevel);
-            editor.SceneStatus.Should().Contain("minimum height");
+            editor.SelectedTile.Should().Be((3, 6));
+            SelectedHeight(editor).Should().BeGreaterThanOrEqualTo(AreaTiles.MinimumHeightLevel);
         }
 
         [Test]
@@ -149,8 +117,7 @@ namespace SWLOR.Toolset.Tests
             });
 
             editor.HasTileSelection.Should().BeFalse(
-                "raise/lower would have no way to say whether it meant the object or the tile");
-            editor.RaiseTileCommand.CanExecute(null).Should().BeFalse();
+                "a command on the selection would have no way to say whether it meant the object or the tile");
         }
     }
 }

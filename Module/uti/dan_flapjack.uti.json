@@ -100,7 +100,7 @@
         },
         "CostValue": {
           "type": "word",
-          "value": 15
+          "value": 10
         },
         "Param1": {
           "type": "byte",
@@ -112,11 +112,11 @@
         },
         "PropertyName": {
           "type": "word",
-          "value": 112
+          "value": 106
         },
         "Subtype": {
           "type": "word",
-          "value": 0
+          "value": 33
         }
       }
     ]

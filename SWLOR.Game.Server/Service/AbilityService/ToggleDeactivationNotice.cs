@@ -1,0 +1,52 @@
+using System.Collections.Generic;
+
+namespace SWLOR.Game.Server.Service.AbilityService
+{
+    /// <summary>
+    /// Tells a player that one of their toggles (an aura or a stance) ended, either because they
+    /// switched it off or because activating another toggle replaced it. Both cases share the same
+    /// "deactivated" line so players with several toggles active can see which one ended.
+    /// </summary>
+    public static class ToggleDeactivationNotice
+    {
+        public static string BuildAuraMessage(string auraName, string replacementName = null)
+        {
+            return string.IsNullOrEmpty(replacementName)
+                ? $"Aura '{auraName}' deactivated."
+                : $"Aura '{auraName}' deactivated (replaced by '{replacementName}').";
+        }
+
+        public static string BuildStanceMessage(string stanceName, string replacementName = null)
+        {
+            return string.IsNullOrEmpty(replacementName)
+                ? $"{stanceName} deactivated."
+                : $"{stanceName} deactivated (replaced by {replacementName}).";
+        }
+
+        public static void SendAura(uint player, Type auraType, Type replacementType = null)
+        {
+            var replacementName = replacementType == null
+                ? null
+                : StatusEffect.GetStatusEffectName(replacementType);
+            SendMessageToPC(player, ColorToken.Red(BuildAuraMessage(StatusEffect.GetStatusEffectName(auraType), replacementName)));
+        }
+
+        public static void SendStance(uint player, Type stanceType, Type replacementType = null)
+        {
+            var replacementName = replacementType == null
+                ? null
+                : StatusEffect.GetStatusEffectName(replacementType);
+            SendMessageToPC(player, BuildStanceMessage(StatusEffect.GetStatusEffectName(stanceType), replacementName));
+        }
+
+        /// <summary>
+        /// Ends every other stance on <paramref name="player"/> before <paramref name="newStanceType"/>
+        /// is applied, and names each stance that ended.
+        /// </summary>
+        public static void ReplaceStances(uint player, Type newStanceType)
+        {
+            foreach (var replacedType in StatusEffect.RemoveOtherStanceStatuses(player, newStanceType))
+                SendStance(player, replacedType, newStanceType);
+        }
+    }
+}

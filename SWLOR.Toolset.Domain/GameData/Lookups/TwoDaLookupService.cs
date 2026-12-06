@@ -168,6 +168,18 @@ namespace SWLOR.Toolset.Domain.GameData.Lookups
         public static readonly TwoDaLookupTable LoadScreen = new("loadscreens", "Label", null);
 
         /// <summary>
+        /// environment.2da - the area lighting schemes. A real scheme declares whether it follows
+        /// the day/night cycle; STRREF names it in the base-game TLK.
+        /// </summary>
+        public static readonly TwoDaLookupTable LightingScheme = new("environment", "LABEL", "STRREF", ["DAYNIGHT"]);
+
+        /// <summary>
+        /// skyboxes.2da - the area sky boxes. Row 0 is "None", a real choice: the area draws no sky.
+        /// SWLOR leaves STRING_REF blank, so the label names each row.
+        /// </summary>
+        public static readonly TwoDaLookupTable SkyBox = new("skyboxes", "LABEL", "STRING_REF");
+
+        /// <summary>
         /// traps.2da - a usable trap must declare its runtime script, difficulty metadata, name,
         /// inventory blueprint, and icon.
         /// </summary>

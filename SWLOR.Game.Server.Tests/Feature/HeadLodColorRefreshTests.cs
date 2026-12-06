@@ -53,6 +53,7 @@ public class HeadLodColorRefreshTests
                 public static string Uuid = "actor-a";
                 public static readonly HashSet<string> Lods = new(StringComparer.OrdinalIgnoreCase);
                 public static readonly HashSet<string> AuthoredHeads = new(StringComparer.OrdinalIgnoreCase);
+                public static readonly HashSet<uint> AdditionalPlayers = new();
                 public static readonly List<TintMapMaterialSelection> Selections = new();
                 public static readonly List<Action> Callbacks = new();
                 public static readonly List<bool> Cancelled = new();
@@ -60,7 +61,7 @@ public class HeadLodColorRefreshTests
                 public static readonly List<object[]> CoatCalls = new();
                 public static readonly Dictionary<TintMapLayerType, TintMapColorSelection> Colors = new();
                 public static int ResourceQueries;
-                public static bool GetIsObjectValid(uint actor) => actor == 7 || actor == 8 || (actor == 11 ? UnequippedItemValid : actor == 9 ? HasHelmet : actor == 100 || Valid && actor == Actual);
+                public static bool GetIsObjectValid(uint actor) => actor == 7 || actor == 8 || (actor == 11 ? UnequippedItemValid : actor == 9 ? HasHelmet : actor == 100 || Valid && (actor == Actual || AdditionalPlayers.Contains(actor)));
                 public static bool GetIsPC(uint actor) => IsPlayer;
                 public static uint GetArea(uint actor) => InArea ? Area : 0u;
                 public static int Get2DARowCount(string table) => table == "headloddefs" ? AuthoredHeads.Count : throw new Exception(table);
@@ -71,7 +72,7 @@ public class HeadLodColorRefreshTests
                 public static ObjectType GetObjectType(uint actor) => actor == 100 ? ObjectType.Invalid : ObjectType.Creature;
                 public static AppearanceType GetAppearanceType(uint actor) => Appearance;
                 public static Gender GetGender(uint actor) => Sex;
-                public static string GetObjectUUID(uint actor) => Uuid;
+                public static string GetObjectUUID(uint actor) => AdditionalPlayers.Contains(actor) ? $"player-{actor}" : Uuid;
                 public static uint GetObjectByUUID(string uuid) => Valid && uuid == Uuid ? Actual : 0;
                 public static uint GetExitingObject() => Actual;
                 public static int GetCreatureBodyPart(CreaturePart part, uint actor) => Head;
@@ -181,6 +182,7 @@ public class HeadLodColorRefreshTests
         Set("Actual", 42u); Set("ExecutingActor", 42u); Set("Valid", true); Set("Playable", true);
         Set("IsPlayer", true); Set("InArea", true); Set("ColorReads", 0); Set("CoatReads", 0); Set("Coat", 0);
         Set("Area", 7u);
+        Get<HashSet<uint>>("AdditionalPlayers").Clear();
         Set("HasHelmet", false); Set("HelmetVisible", false); Set("Head", 316); Set("BasePhenotype", 0);
         Set("UnequippedItemValid", true); Set("UnequippedBaseItem", BaseItem.Helmet);
         Set("HeadProjectionRefreshes", 0);
@@ -292,6 +294,43 @@ public class HeadLodColorRefreshTests
         Get<int>("ColorReads").Should().Be(10);
         Get<int>("CoatReads").Should().Be(1);
         Writes.Should().HaveCount(210);
+    }
+
+    [TestCase(1)]
+    [TestCase(10)]
+    [TestCase(60)]
+    [TestCase(100)]
+    public void ManyPlayerSessionsReplayOnlyCachedRows(int count)
+    {
+        var players = Get<HashSet<uint>>("AdditionalPlayers");
+        var coats = Get<List<object[]>>("CoatCalls");
+        for (var index = 0; index < count; index++)
+        {
+            var actor = 1000u + (uint)index;
+            players.Add(actor); Set("Actual", actor);
+            Selections.Clear();
+            Selections.Add(new("pfh0_head316", new("test", "head_mat", Enum.GetValues<TintMapLayerType>()),
+                actor, actor, false, AppearanceArmor.Invalid));
+            Call("Start");
+        }
+        Writes.Should().HaveCount(count * 10);
+        Get<int>("ColorReads").Should().Be(count * 10);
+        Get<int>("CoatReads").Should().Be(count);
+        var durations = new List<double>();
+        for (var tick = 0; tick <= 20; tick++)
+        {
+            Writes.Clear(); coats.Clear();
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            Call("Step"); watch.Stop();
+            if (tick != 0) durations.Add(watch.Elapsed.TotalMilliseconds);
+            Writes.Should().HaveCount(count * 10);
+            coats.Should().HaveCount(count);
+            Writes.Select(row => (uint)row[0]).Distinct().Should().HaveCount(count);
+        }
+        Get<int>("ColorReads").Should().Be(count * 10);
+        Get<int>("CoatReads").Should().Be(count);
+        durations.Sort();
+        TestContext.Progress.WriteLine($"Managed replay harness: {count} player sessions, {count*10} color writes and {count} coat calls/tick; median {durations[durations.Count/2]:F3} ms; max {durations[^1]:F3} ms. Controlled native stubs; not server/network timing.");
     }
 
     [Test]

@@ -180,6 +180,12 @@ namespace SWLOR.Toolset.Domain.GameData.Lookups
         public static readonly TwoDaLookupTable SkyBox = new("skyboxes", "LABEL", "STRING_REF");
 
         /// <summary>
+        /// lightcolor.2da - the tile light colours. A real colour declares its in-game RED, GREEN
+        /// and BLUE intensities; the optional TOOLSETRED/GREEN/BLUE columns colour its swatch.
+        /// </summary>
+        public static readonly TwoDaLookupTable LightColor = new("lightcolor", "LABEL", null, ["RED", "GREEN", "BLUE"]);
+
+        /// <summary>
         /// traps.2da - a usable trap must declare its runtime script, difficulty metadata, name,
         /// inventory blueprint, and icon.
         /// </summary>

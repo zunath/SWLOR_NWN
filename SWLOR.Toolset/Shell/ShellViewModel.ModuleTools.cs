@@ -32,6 +32,16 @@ namespace SWLOR.Toolset.Shell
                 return;
             }
 
+            // The copy is made from the files, so edits still open in the area editor are saved first.
+            using (ModuleMutationLock.AllowModuleWrites())
+            {
+                if (!await _editorService.Value.SaveAllAsync().ConfigureAwait(true))
+                {
+                    StatusText = "Duplicate area cancelled: an open editor could not be saved.";
+                    return;
+                }
+            }
+
             var service = new AreaDuplicationService(
                 _workspaceContext,
                 _prompts,

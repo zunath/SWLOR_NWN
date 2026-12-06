@@ -31,12 +31,23 @@ namespace SWLOR.Toolset.Services.TestModule
                 : "Docker is not running or not installed. Start Docker Desktop and try again.";
         }
 
-        public async Task<bool> IsServerRunningAsync(LocalServerConfig config)
+        public async Task<bool?> IsServerRunningAsync(LocalServerConfig config)
         {
             var result = await TryRunAsync(
                 new[] { "inspect", "--format", "{{.State.Running}}", config.ServerContainer }, QuickTimeout).ConfigureAwait(false);
-            return result is { Succeeded: true } &&
-                   result.Output.Trim().Equals("true", StringComparison.OrdinalIgnoreCase);
+            if (result is { Succeeded: true })
+            {
+                var state = result.Output.Trim();
+                if (state.Equals("true", StringComparison.OrdinalIgnoreCase))
+                    return true;
+                return state.Equals("false", StringComparison.OrdinalIgnoreCase) ? false : null;
+            }
+
+            // A container that was never created is simply not running; any other failure leaves
+            // its state unknown, and starting it then could leave a running server on the old module.
+            return result != null && result.Output.Contains("No such", StringComparison.OrdinalIgnoreCase)
+                ? false
+                : null;
         }
 
         public async Task<string?> StartAsync(LocalServerConfig config)
@@ -65,12 +76,19 @@ namespace SWLOR.Toolset.Services.TestModule
             while (DateTime.UtcNow < deadline)
             {
                 cancellation.ThrowIfCancellationRequested();
-                if (!await IsServerRunningAsync(config).ConfigureAwait(false))
+                var running = await IsServerRunningAsync(config).ConfigureAwait(false);
+                if (running == null)
+                    return $"Could not read the state of the server container {config.ServerContainer}.";
+                if (running == false)
                     return "The server container stopped while starting. Check its logs with 'docker logs " +
                            config.ServerContainer + "'.";
 
+                // A failed read says nothing about whether the log has gone quiet.
                 var logs = await TryRunAsync(new[] { "logs", config.ServerContainer }, QuickTimeout).ConfigureAwait(false);
-                var length = logs?.Output.Length ?? 0;
+                if (logs is not { Succeeded: true })
+                    return $"Could not read the server's log: {Describe(logs)}";
+
+                var length = logs.Output.Length;
                 if (length != lastLength)
                 {
                     lastLength = length;

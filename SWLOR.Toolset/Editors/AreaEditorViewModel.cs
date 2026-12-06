@@ -2038,7 +2038,8 @@ namespace SWLOR.Toolset.Editors
             // instances, so treating a GIT-only save as an area catalog change makes Explorer and
             // Search rebuild their catalog views for a file they never read.
             var catalogEntryChanged = _areSession.UndoStack.IsDirty;
-            var placementsChanged = _gitSession.UndoStack.IsDirty;
+            // A resize rewrites GIT bytes without an undo entry, and still moves placements.
+            var placementsChanged = _gitSession.UndoStack.IsDirty || _gitBytesDirty;
             var instancePairReloaded = false;
             var tilesetBefore = TilesetResRef;
 
@@ -2471,6 +2472,8 @@ namespace SWLOR.Toolset.Editors
 
         void IEditorDocument.Undo()
         {
+            // A pending slider edit is the newest edit: write it before choosing a history.
+            PropertiesPage.CommitPendingEdits();
             var newest = _documentEdits.LastUndoableTarget;
             if (newest == AreaDocumentEditTarget.Area)
                 UndoAre();
@@ -2484,6 +2487,8 @@ namespace SWLOR.Toolset.Editors
 
         void IEditorDocument.Redo()
         {
+            // A pending slider edit is the newest edit: write it before choosing a history.
+            PropertiesPage.CommitPendingEdits();
             var newest = _documentEdits.LastRedoableTarget;
             if (newest == AreaDocumentEditTarget.Area)
                 RedoAre();

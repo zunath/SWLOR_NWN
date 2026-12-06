@@ -13,10 +13,10 @@
 
     <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
       <TextBlock Text="Width (tiles)" VerticalAlignment="Center" />
-      <NumericUpDown x:Name="WidthBox" Grid.Column="1" Minimum="1" Maximum="32" Increment="1"
+      <NumericUpDown x:Name="WidthBox" Grid.Column="1" Minimum="1" Maximum="32" Increment="1" ParsingNumberStyle="Integer"
                      FormatString="0" ValueChanged="OnSizeChanged" HorizontalAlignment="Left" MinWidth="140" />
       <TextBlock Grid.Row="1" Text="Height (tiles)" VerticalAlignment="Center" />
-      <NumericUpDown x:Name="HeightBox" Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="32" Increment="1"
+      <NumericUpDown x:Name="HeightBox" Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="32" Increment="1" ParsingNumberStyle="Integer"
                      FormatString="0" ValueChanged="OnSizeChanged" HorizontalAlignment="Left" MinWidth="140" />
     </Grid>
 

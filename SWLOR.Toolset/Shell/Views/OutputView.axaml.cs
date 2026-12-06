@@ -63,7 +63,7 @@ namespace SWLOR.Toolset.Shell.Views
 
             _follow.OnScrollChanged(
                 _scroller.Offset.Y, _scroller.Extent.Height, _scroller.Viewport.Height,
-                extentChanged: e.ExtentDelta.Y != 0);
+                extentChanged: e.ExtentDelta.Y != 0, offsetChanged: e.OffsetDelta.Y != 0);
         }
 
         /// <summary>

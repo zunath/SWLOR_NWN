@@ -24,7 +24,11 @@ namespace SWLOR.Toolset.Services.TestModule
         /// <summary>Null when the Docker engine answers; otherwise why it does not.</summary>
         Task<string?> CheckDockerAsync();
 
-        Task<bool> IsServerRunningAsync(LocalServerConfig config);
+        /// <summary>
+        /// Whether the server container is running: false when it is stopped or was never created,
+        /// null when Docker could not report its state.
+        /// </summary>
+        Task<bool?> IsServerRunningAsync(LocalServerConfig config);
 
         /// <summary>Brings the compose stack up. Returns null on success, else the reason.</summary>
         Task<string?> StartAsync(LocalServerConfig config);

@@ -174,8 +174,9 @@ public partial class AreaEditorViewModel
         }
 
         var templateField = InstanceFieldMap.GetInstanceTemplateField(type);
+        // An embedded object can lack the template field; add it so the object is linked.
         RunGitEdit($"Link {type.SingularDisplayName()} to blueprint {resRef}", () =>
-            list[index].GetOrNull(templateField)?.SetString(resRef));
+            list[index].SetString(templateField, GffFieldType.ResRef, resRef));
         RefreshInstanceSections();
         SceneStatus = $"Made blueprint {resRef} from the object.";
         return true;

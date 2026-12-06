@@ -16,13 +16,13 @@ namespace SWLOR.Toolset.Tests
         {
             public List<string> Steps { get; init; } = null!;
             public string? DockerError;
-            public bool Running;
+            public bool? Running = false;
             public string? StartError, RestartError, ReadyError;
             public string[]? LaunchedWith;
             public string? LaunchedPath;
 
             public Task<string?> CheckDockerAsync() { Steps.Add("docker"); return Task.FromResult(DockerError); }
-            public Task<bool> IsServerRunningAsync(LocalServerConfig config) => Task.FromResult(Running);
+            public Task<bool?> IsServerRunningAsync(LocalServerConfig config) => Task.FromResult(Running);
             public Task<string?> StartAsync(LocalServerConfig config) { Steps.Add("start"); return Task.FromResult(StartError); }
             public Task<string?> RestartAsync(LocalServerConfig config) { Steps.Add("restart"); return Task.FromResult(RestartError); }
             public Task<string?> WaitUntilReadyAsync(LocalServerConfig config, CancellationToken cancellation) { Steps.Add("ready"); return Task.FromResult(ReadyError); }
@@ -117,6 +117,17 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
+        public async Task AnUnknownServerStateNeitherStartsNorRestartsIt()
+        {
+            _fakes.Running = null;
+
+            (await Runner().RunAsync()).Should().BeFalse();
+
+            Actions.Should().Equal("client", "docker", "save", "pack");
+            LastLog.Should().Contain("Could not read whether the local server is running");
+        }
+
+        [Test]
         public async Task DockerNotRunningStopsBeforePackingAndLaunchesNothing()
         {
             _fakes.DockerError = "Docker is not running or not installed. Start Docker Desktop and try again.";
@@ -195,6 +206,41 @@ namespace SWLOR.Toolset.Tests
             config.ServerContainer.Should().Be("debugserver-swlor-server-1");
             config.ClientArguments().Should().Equal("+connect", "127.0.0.1:5121");
         }
+
+        [TestCase("NWN_PLAYERPASSWORD='a b # c'  # note", "a b # c")]
+        [TestCase(@"NWN_PLAYERPASSWORD=""x\""y"" # note", "x\"y")]
+        [TestCase("NWN_PLAYERPASSWORD=pw # comment", "pw")]
+        [TestCase("NWN_PLAYERPASSWORD=pw#1", "pw#1")]
+        [TestCase("export NWN_PLAYERPASSWORD=pw", "pw")]
+        [TestCase("OTHER=1", "")]
+        public void ThePasswordIsReadWithComposeQuotingRules(string line, string expected)
+        {
+            LocalServerConfig.TryReadEnvValue(new[] { "# settings", line }, "NWN_PLAYERPASSWORD", out var value)
+                .Should().BeTrue();
+            value.Should().Be(expected);
+        }
+
+        [Test]
+        public void AnUnclosedQuoteStopsWithAReason()
+        {
+            File.WriteAllText(Path.Combine(_repo, "debugserver", "swlor.env"), "NWN_PLAYERPASSWORD='open\n");
+
+            LocalServerConfig.TryRead(_moduleRoot, out var error).Should().BeNull();
+            error.Should().Contain("never closed");
+        }
+
+        [Test]
+        public void AnUnreadableSettingsFileStopsWithAReasonInsteadOfThrowing()
+        {
+            if (!OperatingSystem.IsWindows())
+                Assert.Ignore("Only Windows refuses to share a file opened with FileShare.None.");
+
+            using var locked = new FileStream(
+                Path.Combine(_repo, "debugserver", "swlor.env"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+            LocalServerConfig.TryRead(_moduleRoot, out var error).Should().BeNull();
+            error.Should().Contain("could not be read");
+        }
     }
 
     [TestFixture]
@@ -240,8 +286,30 @@ namespace SWLOR.Toolset.Tests
             (await new DockerServerControl(runner).IsServerRunningAsync(Config)).Should().BeTrue();
             runner.Calls.Single().Should().Be("docker inspect --format {{.State.Running}} debugserver-swlor-server-1");
 
-            var stopped = new FakeRunner { Respond = _ => new ProcessResult(1, "No such object") };
+            var stopped = new FakeRunner { Respond = _ => new ProcessResult(0, "false\n") };
             (await new DockerServerControl(stopped).IsServerRunningAsync(Config)).Should().BeFalse();
+
+            var absent = new FakeRunner { Respond = _ => new ProcessResult(1, "Error: No such object: debugserver-swlor-server-1") };
+            (await new DockerServerControl(absent).IsServerRunningAsync(Config)).Should().BeFalse("a container never created is not running");
+
+            var failing = new FakeRunner { Respond = _ => new ProcessResult(1, "permission denied") };
+            (await new DockerServerControl(failing).IsServerRunningAsync(Config)).Should().BeNull("an inspect error leaves the state unknown");
+            (await new DockerServerControl(new ThrowingRunner()).IsServerRunningAsync(Config)).Should().BeNull();
+        }
+
+        [Test]
+        public async Task AFailedLogReadOrUnknownStateIsNeverReady()
+        {
+            var noLogs = new FakeRunner
+            {
+                Respond = args => args[0] == "inspect" ? new ProcessResult(0, "true") : new ProcessResult(1, "log driver error")
+            };
+            (await new DockerServerControl(noLogs, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(30), TimeSpan.FromMilliseconds(10))
+                .WaitUntilReadyAsync(Config, CancellationToken.None)).Should().Contain("log driver error");
+
+            var unknown = new FakeRunner { Respond = _ => new ProcessResult(1, "permission denied") };
+            (await new DockerServerControl(unknown, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(30), TimeSpan.FromMilliseconds(10))
+                .WaitUntilReadyAsync(Config, CancellationToken.None)).Should().Contain("Could not read the state");
         }
 
         [Test]
@@ -315,6 +383,23 @@ namespace SWLOR.Toolset.Tests
 
             GameClientLocator.FindInInstall(_dir).Should().Be(exe);
             GameClientLocator.Resolve(saved, null).Should().Be(saved);
+        }
+
+        [Test]
+        public void AnInstallWithEverySystemsClientYieldsOnlyThisSystemsOne()
+        {
+            var windows = Path.Combine(_dir, "bin", "win32", "nwmain.exe");
+            var linux = Path.Combine(_dir, "bin", "linux-x86", "nwmain-linux");
+            foreach (var exe in new[] { windows, linux })
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
+                File.WriteAllBytes(exe, new byte[1]);
+            }
+
+            GameClientLocator.FindInInstall(_dir, System.Runtime.InteropServices.OSPlatform.Linux).Should().Be(linux);
+            GameClientLocator.FindInInstall(_dir, System.Runtime.InteropServices.OSPlatform.Windows).Should().Be(windows);
+            GameClientLocator.FindInInstall(_dir, System.Runtime.InteropServices.OSPlatform.OSX)
+                .Should().BeNull("another system's client is never launched");
         }
 
         [Test]

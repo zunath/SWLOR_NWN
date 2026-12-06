@@ -195,6 +195,41 @@ namespace SWLOR.Toolset.Tests
         }
 
         [AvaloniaTest]
+        public async Task EscapeInTheInspectorEndsAnArmedTriggerDraw()
+        {
+            var editor = await CreateEditorAsync();
+            var view = new AreaEditorView { DataContext = editor };
+            var window = new Avalonia.Controls.Window { Width = 1200, Height = 850, Content = view };
+            try
+            {
+                window.Show();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                editor.ArmPlacement(ResourceType.Utt, TriggerResRef, Shell.Panels.PaletteSource.Custom).Should().BeTrue();
+                editor.IsTriggerDrawPending.Should().BeTrue();
+
+                var inspector = Avalonia.Controls.ControlExtensions.FindControl<AreaInspectorPanel>(view, "Inspector")!;
+                var escape = new Avalonia.Input.KeyEventArgs
+                {
+                    RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent,
+                    Key = Avalonia.Input.Key.Escape,
+                };
+                inspector.RaiseEvent(escape);
+
+                escape.Handled.Should().BeTrue();
+                editor.IsTriggerDrawPending.Should().BeFalse("Escape outside the map still ends the draw");
+                editor.CommitTriggerPolygon(new[]
+                {
+                    new Vector3(10, 10, 0), new Vector3(20, 10, 0), new Vector3(20, 16, 0),
+                }).Should().BeFalse("a cancelled draw places nothing");
+            }
+            finally
+            {
+                window.Close();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            }
+        }
+
+        [AvaloniaTest]
         public async Task CtrlWheelScalingWritesTheVisualTransform()
         {
             AddPlaceable(14f, 6f);
@@ -261,13 +296,27 @@ namespace SWLOR.Toolset.Tests
             editor.CanUndoInstances.Should().BeTrue("re-pointing the object is an undoable edit");
         }
 
+        [AvaloniaTest]
+        public async Task MakingABlueprintFromAnObjectWithNoTemplateFieldAddsTheLink()
+        {
+            AddPlaceable(14f, 6f, withTemplateField: false);
+            var editor = await CreateEditorAsync(createBlueprint: (_, _) => "rug_custom");
+            editor.SelectSceneInstance(Placeables(editor)[0]);
+
+            editor.CreateBlueprintFromSelectedInstance().Should().BeTrue();
+
+            var saved = await SavedRootAsync(editor, "git");
+            saved.Get("Placeable List").Elements![0].GetStringOrNull("TemplateResRef")
+                .Should().Be("rug_custom", "the missing field is added, not skipped");
+        }
+
         private static IReadOnlyList<InstanceMarker> Placeables(AreaEditorViewModel editor) =>
             editor.AreaScene!.Instances.Where(marker => marker.Kind == InstanceMarkerKind.Placeable).ToList();
 
         private JsonGffDocument Load(string folder) =>
             JsonGffDocument.Load(Path.Combine(_moduleRoot, folder, $"{AreaResRef}.{folder}.json"));
 
-        private void AddPlaceable(float x, float y)
+        private void AddPlaceable(float x, float y, bool withTemplateField = true)
         {
             var gitPath = Path.Combine(_moduleRoot, "git", $"{AreaResRef}.git.json");
             var git = JsonGffDocument.Load(gitPath);
@@ -282,6 +331,8 @@ namespace SWLOR.Toolset.Tests
             var index = placeables.Elements!.Count;
             placeables.InsertElement(index, InstanceFieldMap.CreateInstance(
                 ResourceType.Utp, blueprint, PlaceableResRef, x, y, 0f, 0f, 1f));
+            if (!withTemplateField)
+                placeables.Elements[index].Remove("TemplateResRef");
             File.WriteAllBytes(gitPath, git.ToBytes());
 
             var gicPath = Path.Combine(_moduleRoot, "gic", $"{AreaResRef}.gic.json");

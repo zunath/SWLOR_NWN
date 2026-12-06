@@ -74,7 +74,18 @@ namespace SWLOR.Toolset.Shell.Views
 
         private int NewHeight => (int)(HeightBox.Value ?? _currentHeight);
 
-        private void OnSizeChanged(object? sender, NumericUpDownValueChangedEventArgs e) => UpdatePreview();
+        private void OnSizeChanged(object? sender, NumericUpDownValueChangedEventArgs e)
+        {
+            // FormatString "0" shows a fraction rounded but keeps it as the value; store what is shown,
+            // so the preview and the resize use the size on screen.
+            if (sender is NumericUpDown box && e.NewValue is { } value && value != decimal.Truncate(value))
+            {
+                box.Value = decimal.Round(value, MidpointRounding.AwayFromZero);
+                return;
+            }
+
+            UpdatePreview();
+        }
 
         private void UpdatePreview()
         {

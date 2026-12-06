@@ -481,7 +481,16 @@ namespace SWLOR.Toolset.Editors
             else if (e.Key == Avalonia.Input.Key.Escape)
             {
                 e.Handled = _viewModel.IsPlacementPending || _viewModel.IsTilePlacementPending ||
+                            _viewModel.IsTriggerDrawPending ||
                             _viewModel.HasSceneSelection || _viewModel.HasTileSelection;
+                // Focus can be outside the map (the palette, the inspector) while a trigger
+                // outline is armed; Escape ends the draw there too.
+                if (_viewModel.IsTriggerDrawPending)
+                {
+                    AreaView.Viewport.CancelTriggerDraw();
+                    _viewModel.CancelTriggerDraw();
+                }
+
                 _viewModel.CancelPlacement();
                 _viewModel.CancelTilePlacement();
                 _viewModel.SelectSceneInstance(null);

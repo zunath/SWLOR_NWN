@@ -39,8 +39,10 @@ namespace SWLOR.Toolset.Tests
                 Directory.CreateDirectory(Path.Combine(_root, folder));
 
             var moduleDirectory = Path.Combine(ToolsetCorpusPaths.RepositoryRoot!, "Module");
+            // Normalized to CRLF so the replacements below also match on an LF checkout.
             string Template(string folder, string ext) =>
-                File.ReadAllText(Path.Combine(moduleDirectory, folder, $"area_template.{ext}.json"), Windows1252);
+                File.ReadAllText(Path.Combine(moduleDirectory, folder, $"area_template.{ext}.json"), Windows1252)
+                    .Replace("\r\n", "\n").Replace("\n", "\r\n");
 
             // A raw cp1252 e-acute in the ARE proves the copy never round-trips text through UTF-8.
             var are = Template("are", "are")

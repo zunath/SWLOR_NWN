@@ -66,7 +66,11 @@ namespace SWLOR.Toolset.Services.TestModule
 
             cancellation.ThrowIfCancellationRequested();
             string? serverError;
-            if (await _server.IsServerRunningAsync(config).ConfigureAwait(true))
+            var running = await _server.IsServerRunningAsync(config).ConfigureAwait(true);
+            if (running == null)
+                return Stop("Could not read whether the local server is running, so it was neither started nor restarted. Check Docker and try again.");
+
+            if (running == true)
             {
                 _log("[test] The local server is running; restarting it to load the packed module...");
                 serverError = await _server.RestartAsync(config).ConfigureAwait(true);

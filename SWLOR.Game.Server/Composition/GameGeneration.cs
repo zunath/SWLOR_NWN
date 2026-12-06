@@ -103,7 +103,9 @@ namespace SWLOR.Game.Server.Composition
         /// windows and conversations, <see cref="IGenerationBoot.RestorePlayers"/>), and the activation is logged with how long it
         /// took and its slowest steps:
         /// it is the new build's part of the reload pause. With hot reload on, the adopted-state and world digests are logged
-        /// before the pause ends and the cache digests at the next frame.
+        /// before the pause ends and the cache digests at the next frame. A step that threw (a rerun, adoption or restore step,
+        /// or the players' restore as a whole) does not stop the activation, but the host is told which ones failed
+        /// (<see cref="IReloadActivationReport"/>), so its receipt does not read as a clean reload.
         /// </summary>
         public ValueTask ActivateAsync(GenerationActivation activation, CancellationToken cancellationToken)
         {
@@ -118,6 +120,8 @@ namespace SWLOR.Game.Server.Composition
             var sinkBinding = Require<INativeSinkBinding>(services);
             // A host that hands no lifecycle never reloads: every activation is a boot.
             var lifecycle = services.Resolve(typeof(IHostLifecycle)) as IHostLifecycle;
+            // A host that takes no report only logs a failed reload step.
+            var activationReport = services.Resolve(typeof(IReloadActivationReport)) as IReloadActivationReport;
             var reload = lifecycle is { ModuleLoaded: true };
             var activationTime = reload ? Stopwatch.StartNew() : null;
             _generation = activation.Generation;
@@ -170,6 +174,10 @@ namespace SWLOR.Game.Server.Composition
                     ReloadBootstrap.Describe(rebuilt ?? Array.Empty<ReloadStepResult>()) + "; the online players " +
                     ReloadBootstrap.Describe(restored ?? Array.Empty<ReloadStepResult>()));
 
+                var failedSteps = FailedSteps(rebuilt, restored);
+                if (failedSteps.Count > 0)
+                    activationReport?.ReportFailedSteps(activation.Generation, failedSteps);
+
                 if (_reloadEnabled)
                     _boot.RunNextFrame(() => LogDigests(ReloadPhase, _boot.DescribeCaches));
             }
@@ -217,7 +225,7 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>
         /// The online players' restore steps and screens (<see cref="IGenerationBoot.RestorePlayers"/>). A failure is logged and the
-        /// activation goes on: the players keep what the engine and Redis hold.
+        /// activation goes on: the players keep what the engine and Redis hold. Null when it threw.
         /// </summary>
         private IReadOnlyList<ReloadStepResult> RestorePlayers(long generation)
         {
@@ -228,8 +236,28 @@ namespace SWLOR.Game.Server.Composition
             catch (Exception exception)
             {
                 _log(FormattableString.Invariant($"Generation {generation} could not restore its online players after the reload: ") + exception);
-                return Array.Empty<ReloadStepResult>();
+                return null;
             }
+        }
+
+        /// <summary>The name a failed report gives the players' restore when it threw as a whole, before any step result.</summary>
+        public static string RestorePlayersStep => typeof(IGenerationBoot).FullName + "." + nameof(IGenerationBoot.RestorePlayers);
+
+        /// <summary>
+        /// The names of the reload steps that threw, each once, in the order they ran: the rerun and adoption steps of
+        /// <paramref name="rebuilt"/>, then the restore steps of <paramref name="restored"/>, or <see cref="RestorePlayersStep"/>
+        /// when the players' restore threw (<paramref name="restored"/> is null).
+        /// </summary>
+        private static IReadOnlyList<string> FailedSteps(IReadOnlyList<ReloadStepResult> rebuilt, IReadOnlyList<ReloadStepResult> restored)
+        {
+            var failed = (rebuilt ?? Array.Empty<ReloadStepResult>())
+                .Concat(restored ?? Array.Empty<ReloadStepResult>())
+                .Where(result => result.Error != null)
+                .Select(result => result.Step.Name);
+            if (restored == null)
+                failed = failed.Append(RestorePlayersStep);
+
+            return failed.Distinct(StringComparer.Ordinal).ToArray();
         }
 
         /// <summary>Nothing yet: the server drains no work of its own before its dispose.</summary>

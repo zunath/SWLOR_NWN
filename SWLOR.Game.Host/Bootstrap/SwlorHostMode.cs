@@ -42,6 +42,7 @@ public sealed class SwlorHostMode : IHostMode
     private readonly HostSettings _settings;
     private readonly HostCallbacks _callbacks;
     private readonly HostLifecycle _lifecycle;
+    private readonly HostReloadActivationReport _activationReport;
     private readonly HostServices _services;
     private readonly Action<string, string> _log;
     private readonly TimeSpan _reloadPollInterval;
@@ -103,13 +104,15 @@ public sealed class SwlorHostMode : IHostMode
         _reloadPollInterval = reloadPollInterval;
         _callbacks = new HostCallbacks();
         _lifecycle = new HostLifecycle(settings);
+        _activationReport = new HostReloadActivationReport();
         _services = new HostServices()
             .Add<global::NWN.Core.ICoreFunctionHandler>(coreFunctions)
             .Add(redisConnection)
             .Add<IHostCallbacks>(_callbacks)
             .Add<IHookControl>(hooks)
             .Add<INativeSinkBinding>(hooks)
-            .Add<IHostLifecycle>(_lifecycle);
+            .Add<IHostLifecycle>(_lifecycle)
+            .Add<IReloadActivationReport>(_activationReport);
     }
 
     /// <summary>The frame and signal callbacks the generations see.</summary>
@@ -117,6 +120,9 @@ public sealed class SwlorHostMode : IHostMode
 
     /// <summary>What the generations read about the process: the module load, the environment, the reload switch.</summary>
     public HostLifecycle Lifecycle => _lifecycle;
+
+    /// <summary>Where a generation activating by a reload reports the reload steps that failed.</summary>
+    public HostReloadActivationReport ActivationReport => _activationReport;
 
     /// <summary>The objects the generations receive through <c>IHostServices</c>.</summary>
     public HostServices Services => _services;
@@ -188,7 +194,9 @@ public sealed class SwlorHostMode : IHostMode
     /// Once the candidate has passed validation the next frame does not end until the reload has: the engine thread pumps
     /// the old build's quiescence, its dispose and the new build's activation, so no engine frame runs without an active
     /// build (no script reaches the game unhandled, no hook fires without a sink). A failure after quiescence leaves the
-    /// host in <see cref="ReloadOutcome.RestartRequired"/>: no game build runs until the server is restarted.
+    /// host in <see cref="ReloadOutcome.RestartRequired"/>: no game build runs until the server is restarted. A candidate that
+    /// activated with failed reload steps (<see cref="IReloadActivationReport"/>) runs, and the attempt names those steps
+    /// (<see cref="ReloadAttempt.FailedSteps"/>).
     /// </summary>
     public async Task<ReloadAttempt> ReloadAsync(string candidatePath, CancellationToken cancellationToken)
     {
@@ -211,9 +219,14 @@ public sealed class SwlorHostMode : IHostMode
         if (pause.Armed && !await LeftHoldAsync(pause).ConfigureAwait(false))
             _log("reload-pause", "the engine thread has not left its hold; the receipt carries no pause");
 
+        IReadOnlyList<string> failedSteps = [];
         if (report.Outcome == ReloadOutcome.Applied)
         {
             Interlocked.Exchange(ref _activeGeneration, report.ActiveGeneration ?? 0);
+            failedSteps = _activationReport.Take(report.ActiveGeneration ?? 0);
+            if (failedSteps.Count > 0)
+                _log("reload-steps-failed", $"generation {report.ActiveGeneration} runs the candidate, but {failedSteps.Count} of its reload " +
+                                            $"steps failed: {string.Join(", ", failedSteps)}. Restart the server, or reload a fixed build.");
         }
         else if (report.Outcome == ReloadOutcome.RestartRequired)
         {
@@ -222,7 +235,7 @@ public sealed class SwlorHostMode : IHostMode
                                      $"and the server needs a restart. {report.Detail}");
         }
 
-        return new ReloadAttempt(report, pause.Held, pause.Frame);
+        return new ReloadAttempt(report, pause.Held, pause.Frame) { FailedSteps = failedSteps };
     }
 
     /// <inheritdoc/>

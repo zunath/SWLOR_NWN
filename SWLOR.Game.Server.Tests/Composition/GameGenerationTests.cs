@@ -325,6 +325,129 @@ public class GameGenerationTests
         callbacks.Calls.Should().Equal("bind-activation", "unbind-activation", "bind");
     }
 
+    private sealed class RecordingActivationReport : IReloadActivationReport
+    {
+        public List<(long Generation, string[] Steps)> Reports { get; } = new();
+
+        public void ReportFailedSteps(long generation, IReadOnlyList<string> failedSteps) => Reports.Add((generation, failedSteps.ToArray()));
+    }
+
+    /// <summary>A reload of generation 4 on a host that takes the activation report.</summary>
+    private static async Task<(GameGeneration Generation, RecordingActivationReport Report, List<string> Log)> Reload(RecordingBoot boot)
+    {
+        var log = new List<string>();
+        var generation = new GameGeneration(boot, log.Add);
+        var (services, _, _, _, _) = HostServices();
+        var report = new RecordingActivationReport();
+        services.With<IHostLifecycle>(new Lifecycle { ModuleLoaded = true }).With<IReloadActivationReport>(report);
+
+        await generation.ActivateAsync(new GenerationActivation(4, null, null, null, services), CancellationToken.None);
+        return (generation, report, log);
+    }
+
+    [Test]
+    public async Task A_reload_whose_rerun_step_failed_activates_and_tells_the_host_the_steps_name()
+    {
+        var rerun = Step(ReloadStepKind.Rerun, nameof(FixtureOwner.Rerun));
+        var adopt = Step(ReloadStepKind.Adopt, nameof(FixtureOwner.Adopt));
+        var boot = new RecordingBoot
+        {
+            Rebuilt = new[]
+            {
+                new ReloadStepResult(rerun, 5, new InvalidOperationException("rerun")),
+                new ReloadStepResult(adopt, 1, null),
+            }
+        };
+
+        var (generation, report, log) = await Reload(boot);
+
+        generation.Scripts.Should().NotBeNull("a failed step does not stop the activation, as at boot");
+        report.Reports.Should().ContainSingle();
+        report.Reports[0].Generation.Should().Be(4);
+        report.Reports[0].Steps.Should().Equal(rerun.Name);
+        log.Should().ContainSingle(line => line.StartsWith("Generation 4 activated", StringComparison.Ordinal))
+            .Which.Should().Contain($"failed=1 ").And.Contain($"failedSteps={rerun.Name};");
+    }
+
+    [Test]
+    public async Task A_reload_whose_player_restore_step_failed_activates_and_tells_the_host_the_steps_name()
+    {
+        var restore = Step(ReloadStepKind.Restore, nameof(FixtureOwner.Restore));
+        var boot = new RecordingBoot
+        {
+            Rebuilt = new[] { new ReloadStepResult(Step(ReloadStepKind.Rerun, nameof(FixtureOwner.Rerun)), 5, null) },
+            PlayersRestored = new[] { new ReloadStepResult(restore, 2, new InvalidOperationException("restore")) }
+        };
+
+        var (generation, report, _) = await Reload(boot);
+
+        generation.Scripts.Should().NotBeNull();
+        report.Reports.Should().ContainSingle().Which.Steps.Should().Equal(restore.Name);
+    }
+
+    [Test]
+    public async Task A_reload_whose_steps_failed_in_the_rebuild_and_the_restore_names_each_once_in_run_order()
+    {
+        var rerun = Step(ReloadStepKind.Rerun, nameof(FixtureOwner.Rerun));
+        var restore = Step(ReloadStepKind.Restore, nameof(FixtureOwner.Restore));
+        var boot = new RecordingBoot
+        {
+            Rebuilt = new[] { new ReloadStepResult(rerun, 5, new InvalidOperationException("one")) },
+            PlayersRestored = new[]
+            {
+                new ReloadStepResult(restore, 2, new InvalidOperationException("two")),
+                new ReloadStepResult(restore, 2, new InvalidOperationException("three")),
+            }
+        };
+
+        var (_, report, _) = await Reload(boot);
+
+        report.Reports.Should().ContainSingle().Which.Steps.Should().Equal(rerun.Name, restore.Name);
+    }
+
+    [Test]
+    public async Task A_player_restore_that_throws_is_reported_to_the_host_as_a_failed_step()
+    {
+        var boot = new RecordingBoot { RestorePlayersFailure = new InvalidOperationException("players") };
+
+        var (generation, report, _) = await Reload(boot);
+
+        generation.Scripts.Should().NotBeNull();
+        report.Reports.Should().ContainSingle().Which.Steps.Should().Equal(GameGeneration.RestorePlayersStep);
+        GameGeneration.RestorePlayersStep.Should().Be("SWLOR.Game.Server.Core.IGenerationBoot.RestorePlayers");
+    }
+
+    [Test]
+    public async Task A_clean_reload_reports_nothing_to_the_host()
+    {
+        var boot = new RecordingBoot
+        {
+            Rebuilt = new[] { new ReloadStepResult(Step(ReloadStepKind.Rerun, nameof(FixtureOwner.Rerun)), 5, null) },
+            PlayersRestored = new[] { new ReloadStepResult(Step(ReloadStepKind.Restore, nameof(FixtureOwner.Restore)), 2, null) }
+        };
+
+        var (_, report, _) = await Reload(boot);
+
+        report.Reports.Should().BeEmpty("the host answers a clean reload as Applied");
+    }
+
+    [Test]
+    public async Task A_host_that_takes_no_report_still_activates_a_reload_whose_step_failed()
+    {
+        var rerun = Step(ReloadStepKind.Rerun, nameof(FixtureOwner.Rerun));
+        var boot = new RecordingBoot { Rebuilt = new[] { new ReloadStepResult(rerun, 5, new InvalidOperationException("rerun")) } };
+        var log = new List<string>();
+        var generation = new GameGeneration(boot, log.Add);
+        var (services, _, _, _, _) = HostServices();
+        services.With<IHostLifecycle>(new Lifecycle { ModuleLoaded = true });
+
+        await generation.ActivateAsync(Activation(services), CancellationToken.None);
+
+        generation.Scripts.Should().NotBeNull();
+        log.Should().ContainSingle(line => line.StartsWith("Generation 1 activated", StringComparison.Ordinal))
+            .Which.Should().Contain($"failedSteps={rerun.Name}");
+    }
+
     [Test]
     public async Task A_player_quiescence_that_fails_is_logged_and_the_carry_goes_on()
     {
@@ -439,6 +562,7 @@ public class GameGenerationTests
     {
         public static void Rerun() { }
         public static void Adopt() { }
+        public static void Restore() { }
     }
 
     [Test]

@@ -160,6 +160,22 @@ public sealed class HotReloadPublisherTests
     }
 
     [Test]
+    public async Task A_reload_applied_with_failed_steps_prints_them_and_fails()
+    {
+        var server = Serve(_ => Attempt(ReloadOutcome.Applied, "activated", 2, TimeSpan.FromMilliseconds(640)) with
+        {
+            FailedSteps = ["Game.Cache.Rerun"]
+        });
+
+        var exitCode = Publisher().Process(_output, _home, 30);
+        await server;
+
+        exitCode.Should().Be(1, "the candidate runs, but a reload step failed");
+        _console.ToString().Should().Contain("AppliedWithErrors: generation=").And.Contain("status=AppliedWithErrors active=2")
+            .And.Contain("1 of its reload steps failed: Game.Cache.Rerun.");
+    }
+
+    [Test]
     public async Task A_rejected_reload_prints_the_reason_and_fails()
     {
         var server = Serve(_ => Attempt(ReloadOutcome.RejectedBeforeTeardown, "Candidate validation failed: boom", 1, null));

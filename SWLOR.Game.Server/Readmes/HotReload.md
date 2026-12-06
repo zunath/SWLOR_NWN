@@ -32,9 +32,9 @@ tools/SWLOR.CLI/RunCLI.cmd --reload                       # build Release, publi
 dotnet SWLOR.CLI/bin/Release/net10.0/SWLOR.CLI.dll --reload --server-home <home> --server-output <build output> --reload-timeout 900
 ```
 
-`--reload` builds `SWLOR.Game.Server` in Release (or takes `--server-output`), copies the output into `<home>/dotnet/generations/<id>/`, writes `reload/signal.json` and prints the receipt. Exit code 0 only when the server applied the candidate. Options and files: `SWLOR.CLI/Readmes/README_HotReload.md`.
+`--reload` builds `SWLOR.Game.Server` in Release (or takes `--server-output`), copies the output into `<home>/dotnet/generations/<id>/`, writes `reload/signal.json` and prints the receipt. Exit code 0 only when the server applied the candidate and every reload step ran (`Applied`); `AppliedWithErrors` and every other receipt exit 1. Options and files: `SWLOR.CLI/Readmes/README_HotReload.md`.
 
-What the server does: the candidate loads into a new collectible context and validates (builds its service container) while the old build keeps serving players; a rejection leaves the old build untouched. Then the host holds the engine thread in one frame while the old build quiesces and is disposed and the new one activates (reruns its boot handlers, adopts the live world, restores online players). A failure after quiescence leaves no build running: the receipt says `RestartRequired` and the server must be restarted.
+What the server does: the candidate loads into a new collectible context and validates (builds its service container) while the old build keeps serving players; a rejection leaves the old build untouched. Then the host holds the engine thread in one frame while the old build quiesces and is disposed and the new one activates (reruns its boot handlers, adopts the live world, restores online players). A failure after quiescence leaves no build running: the receipt says `RestartRequired` and the server must be restarted. A rerun, adoption or restore step that throws does not stop the activation (the next step runs, as at boot), but the new build reports it to the host: the receipt says `AppliedWithErrors` and names the failed steps. The candidate runs; what those steps set up may be missing, so restart the server or reload a fixed build.
 
 **The pause is about a minute** (53 to 63 seconds measured). Nearly all of it is the rerun caches (`CacheService.CacheData` alone builds 8,717 item blueprints). No packet reaches a client meanwhile, so a client with the default 60 second UDP timeout may drop; it logs back in, and the new build has already restored its state. Raise the client timeout to 300 seconds for testing (`[net.udp.window] timeout = 300000` in the client's `settings.tml`, as `tools/nwn_live_client` does). Reload one change at a time; do not reload while a test or an important event is running.
 
@@ -46,11 +46,12 @@ What the server does: the candidate loads into a new collectible context and val
 |---|---|
 | `Accepted` | The host found the candidate and started. A final receipt replaces it. |
 | `Rejected` | The candidate did not activate and the old build runs on; `Detail` says why (no candidate, validation failed, the schema gate saw a newer migration). |
-| `Applied` | The candidate runs. `PauseMilliseconds` is the pause. |
+| `Applied` | The candidate runs and every reload step ran. `PauseMilliseconds` is the pause. |
+| `AppliedWithErrors` | The candidate runs, but reload steps failed (a rerun boot handler, an adoption step, a players' restore step, or the players' restore as a whole); `Detail` names them and the server log has each exception. Restart the server, or reload a fixed build. |
 | `RestartRequired` | The reload failed after the old build quiesced. Restart the server. |
 | `Failed` | The host could not run the reload at all; the old build is untouched. |
 
-A candidate id is tried once, also after a restart. Other log lines: `SWLOR_HOST reload-pause frame=<n> heldMs=<ms>`, `Generation <n> activated by a reload in <ms> ms`, `SWLOR_HOST restart-required ...`. With reload on, the build also logs `SWLOR_RELOAD_DIGEST` lines (counts and hashes per service) that the check below compares.
+A candidate id is tried once, also after a restart. Other log lines: `SWLOR_HOST reload-pause frame=<n> heldMs=<ms>`, `Generation <n> activated by a reload in <ms> ms` (with `failedSteps=` when a step threw), `SWLOR_HOST reload-steps-failed ...`, `SWLOR_HOST restart-required ...`. With reload on, the build also logs `SWLOR_RELOAD_DIGEST` lines (counts and hashes per service) that the check below compares.
 
 **Reload signal read retries a sharing violation.** The handler reads `signal.json` up to four times, 50 ms apart, when it does not parse or another process still holds it open (a move finishing, an indexer, a virus scanner); after the last read, a file that still does not parse is logged once as `reload-signal-invalid` and the watcher's next change calls the handler again, while a file still held throws, so the request stays pending: the watcher keeps its last-seen write time, logs `reload-signal-failure` and calls again on its next poll. A missing file or a permission error is not retried.
 

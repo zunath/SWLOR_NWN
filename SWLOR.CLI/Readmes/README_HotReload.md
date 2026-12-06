@@ -16,7 +16,7 @@ dotnet SWLOR.CLI/bin/Release/net10.0/SWLOR.CLI.dll --reload --server-home <home>
 
 | Option | Meaning |
 |--------|---------|
-| `--reload` | Build, publish, signal, wait for the receipt. Exit code 0 only when the server applied the candidate. |
+| `--reload` | Build, publish, signal, wait for the receipt. Exit code 0 only when the server applied the candidate and every reload step ran (`Applied`); 1 for anything else, `AppliedWithErrors` included. |
 | `--server-home <dir>` | The server home (`dotnet/`, `reload/`). Default: the repository's `debugserver/`. |
 | `--server-output <dir>` | Publish this SWLOR.Game.Server build output as is, without building. Default: build `SWLOR.Game.Server` in Release (`-p:RunPostBuildEvent=Never`) and publish `SWLOR.Game.Server/bin/Release/net10.0/`. |
 | `--reload-timeout <s>` | How long to wait for the final receipt (default 600 s). The pause includes the new build's first compilation: the runtime never tiers code of a collectible build, so it is compiled fully optimized. |
@@ -36,7 +36,7 @@ All paths are in the server home; the server mounts `dotnet/` read only and writ
 |------|-----------|---------|
 | `dotnet/generations/<id>/` | the tool | The candidate: a full copy of the build output, published once into its own folder (through a `.partial` folder renamed into place). The id is a new GUID per publish, written without dashes. |
 | `reload/signal.json` | the tool | The hosting package's `DevelopmentReloadRequest` (`{"FormatVersion":1,"GenerationId":"<id>"}`), moved over the old signal whole. |
-| `reload/receipts/<id>.json` | the server | The receipt of that attempt: `Accepted` while the reload runs, then `Applied` (with `ActiveGeneration`, `ValidationMilliseconds`, `PauseMilliseconds`, `PausedFrame`), `Rejected` (the reason in `Detail`), `RestartRequired` or `Failed`. Each receipt is also a `SWLOR_HOST reload-receipt ...` line in the server log, with the full detail. |
+| `reload/receipts/<id>.json` | the server | The receipt of that attempt: `Accepted` while the reload runs, then `Applied` (with `ActiveGeneration`, `ValidationMilliseconds`, `PauseMilliseconds`, `PausedFrame`), `AppliedWithErrors` (the same, and the failed reload steps in `Detail`), `Rejected` (the reason in `Detail`), `RestartRequired` or `Failed`. Each receipt is also a `SWLOR_HOST reload-receipt ...` line in the server log, with the full detail. |
 
 A candidate id is attempted at most once, also after a server restart (its receipt is on disk). After an applied reload the
 tool removes candidate folders beyond the newest three.
@@ -56,6 +56,10 @@ UID 1000, make `reload/` writable by both (the local check below does).
    `Generation <n> activated by a reload in <ms> ms: ...`.
 3. A failure after quiescence leaves no game build running: the log says `SWLOR_HOST restart-required ...`, the receipt
    says `RestartRequired`, and the server must be restarted.
+4. A rerun boot handler, adoption step or players' restore step that throws does not stop the activation (the next step
+   runs, as at boot), but the new build reports it: the log says `SWLOR_HOST reload-steps-failed ...`, the receipt says
+   `AppliedWithErrors` with the failed steps' names, and the tool exits 1. The candidate runs; what those steps set up may
+   be missing, so restart the server or reload a fixed build.
 
 ## Limits
 - The new build reruns the rerunnable boot handlers, adopts the live world and restores online players, and the pause

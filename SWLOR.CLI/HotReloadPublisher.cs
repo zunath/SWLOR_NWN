@@ -49,7 +49,8 @@ namespace SWLOR.CLI
 
         /// <summary>
         /// Builds (unless <paramref name="serverOutputPath"/> names a build output), publishes, signals and waits. Returns 0
-        /// when the server applied the candidate, 1 otherwise.
+        /// when the server applied the candidate with every reload step (<see cref="ReloadReceiptStatus.Applied"/>), 1 otherwise,
+        /// also for <see cref="ReloadReceiptStatus.AppliedWithErrors"/>: the candidate runs, but reload steps failed.
         /// </summary>
         /// <param name="serverOutputPath">A SWLOR.Game.Server build output to publish as is; null builds the Release output.</param>
         /// <param name="serverHomePath">The server home (<c>dotnet/</c>, <c>reload/</c>); null is the repository's <c>debugserver/</c>.</param>

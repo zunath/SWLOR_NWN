@@ -143,7 +143,7 @@ public class HostReloadTests
             new DevelopmentReloadRequest(DevelopmentReloadFiles.CurrentFormatVersion, id), CancellationToken.None);
         File.Move(temporary, _layout.SignalPath);
 
-        var receipt = await FramesUntil(fixture, FinalReceipt(id));
+        var receipt = await FramesUntil(fixture, FinalReceipt(fixture, id));
         await OnEngine(() => fixture.Mode.OnRunScriptResult("act", 3).Should().Be(NativeHost.ScriptHandled));
 
         receipt.Status.Should().Be(ReloadReceiptStatus.Rejected, receipt.Detail);
@@ -290,7 +290,7 @@ public class HostReloadTests
             new DevelopmentReloadRequest(DevelopmentReloadFiles.CurrentFormatVersion, id), CancellationToken.None);
         File.Move(temporary, _layout.SignalPath);
 
-        var receipt = await FramesUntil(fixture, FinalReceipt(id));
+        var receipt = await FramesUntil(fixture, FinalReceipt(fixture, id));
 
         receipt.Status.Should().Be(ReloadReceiptStatus.Applied, receipt.Detail);
         receipt.ActiveGeneration.Should().Be(2);
@@ -305,17 +305,90 @@ public class HostReloadTests
         fixture.Mode.Trigger.Should().BeNull("the trigger stops with the server");
     }
 
-    private async Task<ReloadReceipt> FinalReceipt(Guid id)
+    [Test]
+    public async Task A_candidate_whose_rerun_step_failed_runs_but_is_answered_applied_with_errors_and_the_next_clean_reload_names_no_step()
     {
+        var fixture = await BootAndApplyWithFailedStep("HostFixture.Caches.RebuildCache");
+
+        // The report was the failed candidate's alone: the next, clean candidate applies with no failed step.
+        var clean = PublishCandidate(Guid.NewGuid());
+        var attempt = await FramesUntil(fixture, Task.Run(() => fixture.Mode.ReloadAsync(clean, CancellationToken.None)));
+
+        attempt.Report.Outcome.Should().Be(ReloadOutcome.Applied, attempt.Report.Detail);
+        attempt.Report.ActiveGeneration.Should().Be(3);
+        attempt.FailedSteps.Should().BeEmpty();
+        fixture.Log.Should().ContainSingle(line => line.StartsWith("reload-steps-failed ", StringComparison.Ordinal),
+            "only the candidate whose step failed logs failed steps");
+    }
+
+    [Test]
+    public async Task A_candidate_whose_player_restore_step_failed_runs_but_is_answered_applied_with_errors()
+    {
+        await BootAndApplyWithFailedStep("HostFixture.Players.RestoreWindows");
+    }
+
+    /// <summary>
+    /// Boots the fixture, signals a candidate that activates and reports <paramref name="failedStep"/> failed, and requires the
+    /// candidate to run with a receipt that does not read as a clean reload: AppliedWithErrors, naming the step.
+    /// </summary>
+    private async Task<HostedFixture> BootAndApplyWithFailedStep(string failedStep)
+    {
+        var fixture = await Boot(ReloadOn);
+        await OnEngine(() => fixture.Mode.OnSignal("ON_MODULE_LOAD_FINISH"));
+        fixture.ClearRecord();
+        var id = Guid.NewGuid();
+        FixtureGenerationBuilder.BuildInto(_layout.CandidateDirectory(id), ReloadLayout.GameAssemblyFileName, failedSteps: [failedStep]);
+        await SignalCandidate(id);
+
+        var receipt = await FramesUntil(fixture, FinalReceipt(fixture, id));
+        await OnEngine(() => fixture.Mode.OnRunScriptResult("act", 4).Should().Be(NativeHost.ScriptHandled));
+
+        receipt.Status.Should().Be(ReloadReceiptStatus.AppliedWithErrors, receipt.Detail);
+        receipt.Detail.Should().StartWith($"Generation 2 is running the candidate, but 1 of its reload steps failed: {failedStep}.")
+            .And.Contain("restart the server, or reload a fixed build");
+        receipt.ActiveGeneration.Should().Be(2);
+        receipt.PauseMilliseconds.Should().BeGreaterThan(0, "the engine thread was held from the old build's quiescence to the activation");
+        fixture.Mode.ActiveGeneration.Should().Be(2, "the candidate runs");
+        fixture.Record.Should().Contain("script act self=4", "the new build serves the scripts");
+        fixture.Log.Should().Contain(
+            $"reload-steps-failed generation 2 runs the candidate, but 1 of its reload steps failed: {failedStep}. Restart the server, or reload a fixed build.");
+        fixture.Log.Should().Contain(line => line.StartsWith("reload-receipt ", StringComparison.Ordinal) && line.Contains("status=AppliedWithErrors"));
+        fixture.Mode.ActivationReport.Take(2).Should().BeEmpty("the reload took the report for its receipt");
+        return fixture;
+    }
+
+    /// <summary>Writes the signal for <paramref name="id"/> as SWLOR.CLI --reload does: a whole request moved over the signal file.</summary>
+    private async Task SignalCandidate(Guid id)
+    {
+        var temporary = _layout.SignalPath + ".tmp";
+        await DevelopmentReloadFiles.WriteRequestAsync(temporary,
+            new DevelopmentReloadRequest(DevelopmentReloadFiles.CurrentFormatVersion, id), CancellationToken.None);
+        File.Move(temporary, _layout.SignalPath, overwrite: true);
+    }
+
+    /// <summary>
+    /// The final receipt of <paramref name="id"/>. The host logs each receipt and then replaces its file, and on Windows a reader
+    /// that has the file open at that moment makes the replace fail (the final receipt is then never written, and a read that
+    /// fails ends the test with the reload still holding the engine thread). So the file is not polled: the test waits for the
+    /// final receipt in the log, stops the trigger, which waits for the handler still writing the file, and reads it once.
+    /// </summary>
+    private async Task<ReloadReceipt> FinalReceipt(HostedFixture fixture, Guid id)
+    {
+        var logged = $"reload-receipt generation={ReloadLayout.IdText(id)} status=";
+        var accepted = logged + nameof(ReloadReceiptStatus.Accepted);
         var deadline = DateTime.UtcNow + Wait;
-        while (DateTime.UtcNow < deadline)
+        while (!fixture.Log.Any(line => line.StartsWith(logged, StringComparison.Ordinal) && !line.StartsWith(accepted, StringComparison.Ordinal)))
         {
-            if (ReloadReceiptFiles.Read(_layout.ReceiptPath(id)) is { IsFinal: true } receipt)
-                return receipt;
+            if (DateTime.UtcNow >= deadline)
+                throw new TimeoutException($"No final receipt for {id} in the log.");
             await Task.Delay(Poll);
         }
 
-        throw new TimeoutException($"No final receipt for {id}.");
+        if (fixture.Mode.Trigger is { } trigger)
+            await trigger.DisposeAsync();
+        return ReloadReceiptFiles.Read(_layout.ReceiptPath(id)) is { IsFinal: true } receipt
+            ? receipt
+            : throw new InvalidOperationException($"The log has the final receipt for {id}, but its file does not.");
     }
 
     [Test]

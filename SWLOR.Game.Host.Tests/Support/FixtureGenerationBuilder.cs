@@ -70,6 +70,10 @@ internal static class FixtureGenerationBuilder
                 _callbacks.BindSignals(_signals);
                 Scripts = new Dispatcher(_record);
                 MainLoop = new Loop(_record, _callbacks);
+        #if REPORT_FAILED
+                // What the game build does when a step of its reload threw: it activates, and tells the host which steps failed.
+                ((IReloadActivationReport)services.Resolve(typeof(IReloadActivationReport))).ReportFailedSteps(activation.Generation, new[] { FAILED_STEP_NAMES });
+        #endif
                 return ValueTask.CompletedTask;
         #endif
             }
@@ -135,10 +139,10 @@ internal static class FixtureGenerationBuilder
     /// <summary>
     /// Compiles the fixture build into <paramref name="directory"/> as <paramref name="fileName"/> (a reload candidate's
     /// folder and the game assembly's file name) and returns the assembly's path. The assembly keeps its own name; the host
-    /// loads it from bytes.
+    /// loads it from bytes. With <paramref name="failedSteps"/> the build activates and reports those reload steps failed.
     /// </summary>
     public static string BuildInto(string directory, string fileName, bool failActivation = false, bool failValidation = false,
-        int? requiredSchemaVersion = null, bool slowQuiescence = false)
+        int? requiredSchemaVersion = null, bool slowQuiescence = false, IReadOnlyList<string>? failedSteps = null)
     {
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, fileName);
@@ -155,6 +159,13 @@ internal static class FixtureGenerationBuilder
         {
             symbols.Add("REQUIRED_SCHEMA");
             source = source.Replace("REQUIRED_SCHEMA_VERSION", version.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        }
+
+        if (failedSteps is { Count: > 0 })
+        {
+            symbols.Add("REPORT_FAILED");
+            source = source.Replace("FAILED_STEP_NAMES", string.Join(", ", failedSteps.Select(step => SymbolDisplay.FormatLiteral(step, true))),
+                StringComparison.Ordinal);
         }
 
         var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols));

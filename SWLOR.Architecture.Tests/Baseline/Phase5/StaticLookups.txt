@@ -411,7 +411,6 @@ SWLOR.Game.Server.Tests/Perks/SaberstaffAreaEffectsTests.cs | 8
 SWLOR.Game.Server.Tests/Perks/SkillSelectorStackingTests.cs | 2
 SWLOR.Game.Server.Tests/Perks/SmitheryPerkLineTests.cs | 3
 SWLOR.Game.Server.Tests/Perks/TriggeredResourceRestoreGateTests.cs | 4
-SWLOR.Game.Server.Tests/Perks/TwinPistolPerkTests.cs | 5
 SWLOR.Game.Server.Tests/Perks/UnarmedProgressionTests.cs | 5
 SWLOR.Game.Server.Tests/Service/AbilityCooldownVisualTests.cs | 10
 SWLOR.Game.Server.Tests/Service/ActivityEngineTests.cs | 5

@@ -564,7 +564,23 @@ public class AbilityServiceCombatImpactTests : AbilityServiceTestBase
 
         Impact(Hostile(), useNpcScaling: true);
 
-        Bench.Log.Should().Contain(entry => entry.StartsWith("DamageRoll:60:"), "40 raised by 50 percent");
+        // Attack % and Force Attack % are separate stats, and the conditional Attack bonuses skip Force attacks.
+        Bench.Log.Should().Contain(entry => entry.StartsWith("DamageRoll:46:"), "40 raised by the 15 percent of Force Attack alone");
+    }
+
+    [Test]
+    public void The_npc_attack_modifiers_of_a_non_force_attack_add_attack_and_the_conditional_bonuses()
+    {
+        Bench.NpcStats = new NPCStats { Level = 10 };
+        Bench.NpcStats.Skills[SkillType.Devices] = 20;
+        Bench.Stats[(Caster, StatType.AttackPercentAdjustment)] = 10;
+        Bench.Stats[(Caster, StatType.ForceAttackPercentAdjustment)] = 15;
+        Bench.Stats[(Caster, StatType.HighFPAndStaminaAttackThresholdPercent)] = 50;
+        Bench.Stats[(Caster, StatType.HighFPAndStaminaAttackPercentAdjustment)] = 25;
+
+        Service.ApplyCombatImpact(Caster, Target, Bench.Nowhere(), SkillType.Devices, 10, 0, null!, false, useNPCStatScaling: true);
+
+        Bench.Log.Should().Contain(entry => entry.StartsWith("DamageRoll:54:"), "40 raised by 10 percent Attack and 25 percent for high FP and STM; Force Attack does not reach it");
     }
 
     [TestCase(40, 100, 100, 100, 0)]
@@ -573,7 +589,7 @@ public class AbilityServiceCombatImpactTests : AbilityServiceTestBase
     public void The_high_resource_attack_bonus_needs_both_resources_above_the_threshold(int fp, int stamina, int maxFp, int maxStamina, int percent)
     {
         Bench.NpcStats = new NPCStats();
-        Bench.NpcStats.Skills[SkillType.Force] = 20;
+        Bench.NpcStats.Skills[SkillType.Devices] = 20;
         Bench.CurrentFP = fp;
         Bench.CurrentStamina = stamina;
         Bench.MaxFP = maxFp;
@@ -581,7 +597,8 @@ public class AbilityServiceCombatImpactTests : AbilityServiceTestBase
         Bench.Stats[(Caster, StatType.HighFPAndStaminaAttackThresholdPercent)] = 50;
         Bench.Stats[(Caster, StatType.HighFPAndStaminaAttackPercentAdjustment)] = 25;
 
-        Impact(Hostile(), useNpcScaling: true);
+        // A Devices attack: a Force attack never takes the bonus, so it would pass whatever the resources.
+        Service.ApplyCombatImpact(Caster, Target, Bench.Nowhere(), SkillType.Devices, 10, 0, null!, false, useNPCStatScaling: true);
 
         Bench.Log.Should().Contain(entry => entry.StartsWith("DamageRoll:40:"));
     }

@@ -195,6 +195,21 @@ namespace SWLOR.Toolset.Tests
         }
 
         [AvaloniaTest]
+        public async Task TheShellCancelsAnArmedTriggerDrawForEscapeOutsideTheMap()
+        {
+            var editor = await CreateEditorAsync();
+            var ended = 0;
+            editor.TriggerDrawEnded += () => ended++;
+            editor.ArmPlacement(ResourceType.Utt, TriggerResRef, Shell.Panels.PaletteSource.Custom).Should().BeTrue();
+
+            ((Shell.Panels.IAreaPlacementTarget)editor).CancelPendingPlacement().Should().BeTrue();
+
+            editor.IsTriggerDrawPending.Should().BeFalse();
+            ended.Should().Be(1, "the map is told to drop its outline");
+            ((Shell.Panels.IAreaPlacementTarget)editor).CancelPendingPlacement().Should().BeFalse("nothing is armed now");
+        }
+
+        [AvaloniaTest]
         public async Task EscapeInTheInspectorEndsAnArmedTriggerDraw()
         {
             var editor = await CreateEditorAsync();

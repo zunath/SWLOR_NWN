@@ -445,6 +445,13 @@ namespace SWLOR.Toolset.Shell
             StatusText = saved ? "All open editors saved." : "Save cancelled or failed - see Output.";
         }
 
+        /// <summary>
+        /// Escape that no control used, such as one pressed in the Palette, cancels what the area in
+        /// front would place next. The map handles its own Escape first.
+        /// </summary>
+        [RelayCommand]
+        private void CancelPendingPlacement() => _factory.ActivePlacementTarget?.CancelPendingPlacement();
+
         [RelayCommand(CanExecute = nameof(CanUndo))]
         private void Undo() => _activeEditor?.Undo();
 

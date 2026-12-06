@@ -84,6 +84,7 @@ namespace SWLOR.Toolset.Editors
                 _viewModel.CameraFocusRequested -= OnCameraFocusRequested;
                 _viewModel.PaintRejected -= OnPaintRejected;
                 _viewModel.TriggerDrawRequested -= OnTriggerDrawRequested;
+                _viewModel.TriggerDrawEnded -= OnTriggerDrawEnded;
                 AreaView.Viewport.CancelTriggerDraw();
             }
             DetachSelectionContextMenu();
@@ -116,6 +117,7 @@ namespace SWLOR.Toolset.Editors
                 _viewModel.CameraFocusRequested -= OnCameraFocusRequested;
                 _viewModel.PaintRejected -= OnPaintRejected;
                 _viewModel.TriggerDrawRequested -= OnTriggerDrawRequested;
+                _viewModel.TriggerDrawEnded -= OnTriggerDrawEnded;
                 AreaView.Viewport.CancelTriggerDraw();
             }
             DetachSelectionContextMenu();
@@ -163,6 +165,7 @@ namespace SWLOR.Toolset.Editors
             _viewModel.CameraFocusRequested += OnCameraFocusRequested;
             _viewModel.PaintRejected += OnPaintRejected;
             _viewModel.TriggerDrawRequested += OnTriggerDrawRequested;
+            _viewModel.TriggerDrawEnded += OnTriggerDrawEnded;
 
             ConsumePendingCameraFocus();
 
@@ -483,14 +486,9 @@ namespace SWLOR.Toolset.Editors
                 e.Handled = _viewModel.IsPlacementPending || _viewModel.IsTilePlacementPending ||
                             _viewModel.IsTriggerDrawPending ||
                             _viewModel.HasSceneSelection || _viewModel.HasTileSelection;
-                // Focus can be outside the map (the palette, the inspector) while a trigger
-                // outline is armed; Escape ends the draw there too.
-                if (_viewModel.IsTriggerDrawPending)
-                {
-                    AreaView.Viewport.CancelTriggerDraw();
-                    _viewModel.CancelTriggerDraw();
-                }
-
+                // Focus can be outside the map (the inspector) while a trigger outline is armed;
+                // Escape ends the draw there too, and the view model tells the map to drop it.
+                _viewModel.CancelTriggerDraw();
                 _viewModel.CancelPlacement();
                 _viewModel.CancelTilePlacement();
                 _viewModel.SelectSceneInstance(null);
@@ -574,6 +572,8 @@ namespace SWLOR.Toolset.Editors
         }
 
         private void OnTriggerDrawRequested(string resRef) => AreaView.Viewport.BeginTriggerDraw(resRef);
+
+        private void OnTriggerDrawEnded() => AreaView.Viewport.CancelTriggerDraw();
 
         /// <summary>Ctrl+wheel settled; a refused scale drops the viewport's preview.</summary>
         private void OnSelectionScaled(IReadOnlyList<InstanceScaleChange> changes)

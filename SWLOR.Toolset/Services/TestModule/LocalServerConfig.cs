@@ -127,14 +127,18 @@ namespace SWLOR.Toolset.Services.TestModule
 
                     if (character == '\\' && i + 1 < text.Length)
                     {
+                        // Compose keeps the backslash before an escape it does not recognize.
                         i++;
-                        builder.Append(text[i] switch
+                        switch (text[i])
                         {
-                            'n' => '\n',
-                            'r' => '\r',
-                            't' => '\t',
-                            _ => text[i],
-                        });
+                            case 'n': builder.Append('\n'); break;
+                            case 'r': builder.Append('\r'); break;
+                            case 't': builder.Append('\t'); break;
+                            case '\\':
+                            case '"': builder.Append(text[i]); break;
+                            default: builder.Append('\\').Append(text[i]); break;
+                        }
+
                         continue;
                     }
 

@@ -35,7 +35,10 @@ public partial class AreaEditorViewModel
         return true;
     }
 
-    /// <summary>The view's draw ended without an outline.</summary>
+    /// <summary>Raised when an armed trigger draw is cancelled, so the view ends its outline too.</summary>
+    public event Action? TriggerDrawEnded;
+
+    /// <summary>Ends an armed trigger draw without placing anything.</summary>
     public void CancelTriggerDraw()
     {
         if (_pendingTriggerDraw == null)
@@ -43,6 +46,20 @@ public partial class AreaEditorViewModel
 
         _pendingTriggerDraw = null;
         SceneStatus = string.Empty;
+        TriggerDrawEnded?.Invoke();
+    }
+
+    /// <summary>
+    /// Cancels whatever the next map click would place: a blueprint, a tile or a trigger outline.
+    /// The shell calls it for Escape pressed outside the map, such as in the Palette.
+    /// </summary>
+    public bool CancelPendingPlacement()
+    {
+        var pending = IsPlacementPending || IsTilePlacementPending || IsTriggerDrawPending;
+        CancelTriggerDraw();
+        CancelPlacement();
+        CancelTilePlacement();
+        return pending;
     }
 
     /// <summary>

@@ -209,6 +209,8 @@ namespace SWLOR.Toolset.Tests
 
         [TestCase("NWN_PLAYERPASSWORD='a b # c'  # note", "a b # c")]
         [TestCase(@"NWN_PLAYERPASSWORD=""x\""y"" # note", "x\"y")]
+        [TestCase(@"NWN_PLAYERPASSWORD=""a\qb""", @"a\qb")]
+        [TestCase(@"NWN_PLAYERPASSWORD=""c\\d""", @"c\d")]
         [TestCase("NWN_PLAYERPASSWORD=pw # comment", "pw")]
         [TestCase("NWN_PLAYERPASSWORD=pw#1", "pw#1")]
         [TestCase("export NWN_PLAYERPASSWORD=pw", "pw")]
@@ -381,7 +383,7 @@ namespace SWLOR.Toolset.Tests
             var saved = Path.Combine(_dir, "custom.exe");
             File.WriteAllBytes(saved, new byte[1]);
 
-            GameClientLocator.FindInInstall(_dir).Should().Be(exe);
+            GameClientLocator.FindInInstall(_dir, System.Runtime.InteropServices.OSPlatform.Windows).Should().Be(exe);
             GameClientLocator.Resolve(saved, null).Should().Be(saved);
         }
 

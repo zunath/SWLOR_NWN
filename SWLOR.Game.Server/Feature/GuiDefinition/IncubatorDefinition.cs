@@ -369,7 +369,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                                 .BindText(model => model.PurityOverCapTexts)
                                 .SetColor(IncubatorViewModel.OverCapColor)
                                 .SetWidth(PurityOverCapWidth)
-                                .SetHorizontalAlign(NuiHorizontalAlign.Right);
+                                .SetHorizontalAlign(NuiHorizontalAlign.Left);
                         });
                     })
                     .BindRowCount(model => model.PurityNames)

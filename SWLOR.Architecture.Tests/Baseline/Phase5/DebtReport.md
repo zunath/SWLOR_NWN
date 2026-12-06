@@ -7,22 +7,22 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,027 | 12,698 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,027 | 12,699 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 5 | 1,483 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 6 | 77 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 7 | 8 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 11 | 39 edges | none |
-| 8. Static entry points and static state | `StaticState.txt` | 113 | 206 members | each kept with an approved reason, or removed |
+| 8. Static entry points and static state | `StaticState.txt` | 112 | 205 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 34 | 60 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
-- 1,027 files, 12,698 uses: 748 using directives and 11,950 uses in code (7,264 in a static context).
-- SWLOR.Game.Server: 560 file(s), 4,814 use(s) (Feature/ 521, Domain/ 38, Composition/ 1).
+- 1,027 files, 12,699 uses: 748 using directives and 11,951 uses in code (7,264 in a static context).
+- SWLOR.Game.Server: 559 file(s), 4,814 use(s) (Feature/ 521, Domain/ 38).
 - SWLOR.Game.Server.EngineTests: 247 file(s), 5,664 use(s).
-- SWLOR.Game.Server.Tests: 191 file(s), 2,058 use(s).
+- SWLOR.Game.Server.Tests: 192 file(s), 2,059 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
 - SWLOR.Game.Server.IntegrationTests: 4 file(s), 24 use(s).
@@ -32,7 +32,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,005 (1,358 in a static context).
+- Content (Feature/) uses in code: 4,006 (1,359 in a static context).
 - Content (Feature/) types that use it: 519. Static classes: 58. Instance classes that use it from a static member: 195 (151 only from static members).
 
 Largest 15 of 1,027 (all in `StaticLookups.txt`):
@@ -169,12 +169,12 @@ Largest 11 of 11 (all in `DomainCycles.txt`):
 
 ## 8. Static entry points and static state
 
-- To classify: 113 types, 205 static fields, 1 static members that resolve from the container.
-- Logic (outside Feature/): 28 types, 57 fields; written after initialization (runtime state): 19 fields in 9 types.
+- To classify: 112 types, 205 static fields, 0 static members that resolve from the container.
+- Logic (outside Feature/): 27 types, 57 fields; written after initialization (runtime state): 19 fields in 9 types.
 - Content (Feature/): 85 types, 148 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 
-Largest 15 of 113 (all in `StaticState.txt`):
+Largest 15 of 112 (all in `StaticState.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|

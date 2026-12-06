@@ -196,7 +196,6 @@ public class NativeHookHandlerTests
         using (CompositionRoot.InstallForTests(host.Provider))
         {
             GameServices.LegacyItemProperties.Should().BeSameAs(host.Resolve<LegacyItemProperties>());
-            GameServices.LegacyItemProperties.Should().BeSameAs(GameServices.LegacyItemProperties);
         }
     }
 

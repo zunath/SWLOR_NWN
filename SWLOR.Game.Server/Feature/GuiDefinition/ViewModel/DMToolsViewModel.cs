@@ -388,6 +388,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             DMPresence.ToggleWindow(Player, GuiWindowType.DMBattleGrid);
         };
 
+        public Action OnOpenAreaEditor() => () =>
+        {
+            DMPresence.ToggleWindow(Player, GuiWindowType.DMAreaEditor);
+        };
+
         public Action OnRefreshPlaceables() => () =>
         {
             RebuildPlaceables();

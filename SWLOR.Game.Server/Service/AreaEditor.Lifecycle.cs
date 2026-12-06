@@ -1,0 +1,523 @@
+using System.Collections.Generic;
+using System.Linq;
+using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
+using SWLOR.Game.Server.Service.AreaEditorService;
+using SWLOR.Game.Server.Service.DBService;
+using SWLOR.Game.Server.Service.LogService;
+using SWLOR.NWN.API.Engine;
+using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.NWN.API.NWScript.Enum.Area;
+
+namespace SWLOR.Game.Server.Service
+{
+    // Creating, storing, loading and removing custom areas.
+    public static partial class AreaEditor
+    {
+        private const int DestroyWarnAttempts = 20;
+        private const float DestroyRetrySeconds = 1.0f;
+
+        // Unloaded areas the engine has not destroyed yet, by saved-area Id. They still count as loaded.
+        private static readonly Dictionary<string, uint> _closingAreas = new();
+
+        private static int LoadedAreaCount => _sessionsById.Count + _closingAreas.Count;
+
+        /// <summary>
+        /// Loads the saved areas marked "load when the server starts".
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnModuleLoad)]
+        public static void LoadBootAreas()
+        {
+            foreach (var saved in GetSavedAreas().Where(area => area.LoadAtBoot))
+            {
+                if (LoadedAreaCount >= AreaEditorLimits.MaxLoadedAreas) break;
+
+                try
+                {
+                    var error = LoadSaved(saved, out _);
+                    if (!string.IsNullOrEmpty(error))
+                        Log.Write(LogGroup.Error, $"Custom area '{saved.Name}' ({saved.Id}) was not loaded at startup: {error}", true);
+                }
+                catch (Exception ex)
+                {
+                    Log.Write(LogGroup.Error, $"Custom area '{saved.Name}' ({saved.Id}) failed to load at startup. {ex}", true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Every saved custom area, by name. Reads the listing records only, never the stored areas.
+        /// </summary>
+        public static List<AreaEditorSavedArea> GetSavedAreas()
+        {
+            var query = new DBQuery<AreaEditorSavedArea>()
+                .OrderBy(nameof(AreaEditorSavedArea.Name))
+                .AddPaging(AreaEditorLimits.MaxSavedAreas, 0);
+            return DB.Search(query).ToList();
+        }
+
+        /// <summary>
+        /// Makes a new custom area filled with one terrain, stores it and loads it.
+        /// </summary>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string Create(uint dm, string name, string tilesetResref, int width, int height,
+            string fillTerrain, out AreaEditorSession session)
+        {
+            session = null;
+            if (!IsAuthorized(dm)) return "Only DMs can create areas.";
+
+            var nameError = ValidateName(name, string.Empty, out name);
+            if (!string.IsNullOrEmpty(nameError)) return nameError;
+
+            if (width < AreaEditorLimits.MinDimension || width > AreaEditorLimits.MaxDimension ||
+                height < AreaEditorLimits.MinDimension || height > AreaEditorLimits.MaxDimension)
+                return $"Width and height must be between {AreaEditorLimits.MinDimension} and {AreaEditorLimits.MaxDimension} tiles.";
+
+            var tileset = GetTilesets().FirstOrDefault(t => t.ResRef == (tilesetResref ?? string.Empty).ToLowerInvariant());
+            if (tileset == null) return "Pick a tileset.";
+
+            if (LoadedAreaCount >= AreaEditorLimits.MaxLoadedAreas)
+                return $"{AreaEditorLimits.MaxLoadedAreas} custom areas are loaded already. Unload one first.";
+            if (DB.SearchCount(new DBQuery<AreaEditorSavedArea>()) >= AreaEditorLimits.MaxSavedAreas)
+                return $"{AreaEditorLimits.MaxSavedAreas} custom areas are saved already. Delete one first.";
+
+            var fill = tileset.DefaultTile.Value;
+            if (!string.IsNullOrWhiteSpace(fillTerrain))
+            {
+                var probe = AreaEditorTileEngine.Fill(tileset, AreaEditorGrid.Filled(1, 1, fill), fillTerrain);
+                if (!probe.Accepted) return "That terrain cannot fill an area in this tileset.";
+                if (probe.Changes.Count > 0) fill = probe.Changes[0].After;
+            }
+
+            var saved = new AreaEditorSavedArea
+            {
+                Name = name,
+                Tileset = tileset.ResRef,
+                Width = width,
+                Height = height,
+                CreatedByName = GetName(DMPresence.GetDM(dm)),
+                CreatedByCDKey = GetCDKey(dm),
+                LastSavedByName = GetName(DMPresence.GetDM(dm)),
+                DateSaved = DateTime.UtcNow
+            };
+
+            var json = AreaEditorAreaJson.BuildNew(GetTemplateJson(), name, BuildTag(saved.Id), tileset.ResRef, width,
+                height, fill, tileset.Definition.Interior);
+            if (string.IsNullOrEmpty(json)) return "The new area could not be built.";
+
+            DB.Set(saved);
+            DB.Set(new AreaEditorSavedAreaData { Id = AreaEditorSavedAreaData.IdFor(saved.Id), Data = AreaEditorCompression.Compress(json) });
+
+            var error = LoadJson(saved, json, out session);
+            if (!string.IsNullOrEmpty(error))
+            {
+                DB.Delete<AreaEditorSavedArea>(saved.Id);
+                DB.Delete<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(saved.Id));
+                return error;
+            }
+
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} created custom area '{name}' ({saved.Id}): {width}x{height} {tileset.ResRef}.");
+            PublishRefresh(new AreaEditorRefreshEvent { AreaId = saved.Id, AreaListChanged = true });
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Loads a saved custom area so it can be entered and edited.
+        /// </summary>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string Load(uint dm, string id, out AreaEditorSession session)
+        {
+            session = null;
+            if (!IsAuthorized(dm)) return "Only DMs can load areas.";
+
+            var saved = DB.Get<AreaEditorSavedArea>(id);
+            if (saved == null) return "That area no longer exists.";
+
+            var error = LoadSaved(saved, out session);
+            if (!string.IsNullOrEmpty(error)) return error;
+
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} loaded custom area '{saved.Name}' ({saved.Id}).");
+            PublishRefresh(new AreaEditorRefreshEvent { AreaId = saved.Id, AreaListChanged = true });
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Stores the live area: tiles, settings, placeables, doors, waypoints, triggers, sounds and items.
+        /// Creatures are never stored.
+        /// </summary>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string Save(uint dm, AreaEditorSession session)
+        {
+            if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
+            if (!IsAuthorized(dm)) return "Only DMs can save areas.";
+
+            var saved = DB.Get<AreaEditorSavedArea>(session.Id);
+            if (saved == null) return "That area no longer exists.";
+
+            var json = BuildStoredJson(session, session.Name, BuildTag(session.Id));
+            if (string.IsNullOrEmpty(json)) return "The area could not be read.";
+
+            saved.Name = session.Name;
+            saved.Tileset = session.Tileset.ResRef;
+            saved.Width = session.Grid.Width;
+            saved.Height = session.Grid.Height;
+            saved.LastSavedByName = GetName(DMPresence.GetDM(dm));
+            saved.DateSaved = DateTime.UtcNow;
+            saved.Settings = ReadSettings(session);
+            DB.Set(saved);
+            DB.Set(new AreaEditorSavedAreaData { Id = AreaEditorSavedAreaData.IdFor(saved.Id), Data = AreaEditorCompression.Compress(json) });
+
+            session.IsDirty = false;
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} saved custom area '{saved.Name}' ({saved.Id}).");
+            PublishRefresh(new AreaEditorRefreshEvent { AreaId = saved.Id, AreaListChanged = true });
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Stores the live area as a new saved area under another name. The loaded area stays the original.
+        /// Links are not copied.
+        /// </summary>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string SaveCopy(uint dm, AreaEditorSession session, string newName)
+        {
+            if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
+            if (!IsAuthorized(dm)) return "Only DMs can save areas.";
+
+            var nameError = ValidateName(newName, string.Empty, out newName);
+            if (!string.IsNullOrEmpty(nameError)) return nameError;
+            if (DB.SearchCount(new DBQuery<AreaEditorSavedArea>()) >= AreaEditorLimits.MaxSavedAreas)
+                return $"{AreaEditorLimits.MaxSavedAreas} custom areas are saved already. Delete one first.";
+
+            var copy = new AreaEditorSavedArea
+            {
+                Name = newName,
+                Tileset = session.Tileset.ResRef,
+                Width = session.Grid.Width,
+                Height = session.Grid.Height,
+                CreatedByName = GetName(DMPresence.GetDM(dm)),
+                CreatedByCDKey = GetCDKey(dm),
+                LastSavedByName = GetName(DMPresence.GetDM(dm)),
+                DateSaved = DateTime.UtcNow,
+                Settings = ReadSettings(session)
+            };
+
+            var json = BuildStoredJson(session, newName, BuildTag(copy.Id));
+            if (string.IsNullOrEmpty(json)) return "The area could not be read.";
+
+            DB.Set(copy);
+            DB.Set(new AreaEditorSavedAreaData { Id = AreaEditorSavedAreaData.IdFor(copy.Id), Data = AreaEditorCompression.Compress(json) });
+
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} saved a copy of custom area '{session.Name}' ({session.Id}) as '{newName}' ({copy.Id}).");
+            PublishRefresh(new AreaEditorRefreshEvent { AreaId = copy.Id, AreaListChanged = true });
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Renames a saved area, and the live area when it is loaded.
+        /// </summary>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string Rename(uint dm, string id, string newName)
+        {
+            if (!IsAuthorized(dm)) return "Only DMs can rename areas.";
+
+            var saved = DB.Get<AreaEditorSavedArea>(id);
+            if (saved == null) return "That area no longer exists.";
+
+            var nameError = ValidateName(newName, id, out newName);
+            if (!string.IsNullOrEmpty(nameError)) return nameError;
+
+            var session = GetSessionById(id);
+            if (session != null)
+            {
+                var busy = BeginEditing(dm, session);
+                if (!string.IsNullOrEmpty(busy)) return busy;
+            }
+
+            var oldName = saved.Name;
+            saved.Name = newName;
+            DB.Set(saved);
+
+            if (session != null)
+            {
+                session.Name = newName;
+                SetName(session.Area, newName);
+                // The stored area carries its own name; it is rewritten at the next save.
+                session.IsDirty = true;
+            }
+
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} renamed custom area '{oldName}' ({id}) to '{newName}'.");
+            PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Sets whether a saved area loads when the server starts.
+        /// </summary>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string SetLoadAtBoot(uint dm, string id, bool loadAtBoot)
+        {
+            if (!IsAuthorized(dm)) return "Only DMs can change areas.";
+
+            var saved = DB.Get<AreaEditorSavedArea>(id);
+            if (saved == null) return "That area no longer exists.";
+
+            if (loadAtBoot && !saved.LoadAtBoot &&
+                GetSavedAreas().Count(area => area.LoadAtBoot) >= AreaEditorLimits.MaxLoadedAreas)
+                return $"{AreaEditorLimits.MaxLoadedAreas} areas load at startup already.";
+
+            saved.LoadAtBoot = loadAtBoot;
+            DB.Set(saved);
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} set custom area '{saved.Name}' ({id}) to {(loadAtBoot ? "load" : "not load")} at startup.");
+            PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Removes a loaded custom area from the world. Unsaved changes are lost.
+        /// Everyone inside is sent out first: through the area's first link, or to their last regular location.
+        /// </summary>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string Unload(uint dm, AreaEditorSession session)
+        {
+            if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
+            if (!IsAuthorized(dm)) return "Only DMs can unload areas.";
+
+            var busy = BeginEditing(dm, session);
+            if (!string.IsNullOrEmpty(busy)) return busy;
+
+            UnloadSession(session);
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} unloaded custom area '{session.Name}' ({session.Id}).");
+            PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, AreaListChanged = true });
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Deletes a saved custom area for good, unloading it first when it is loaded.
+        /// </summary>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string Delete(uint dm, string id)
+        {
+            if (!IsAuthorized(dm)) return "Only DMs can delete areas.";
+
+            var saved = DB.Get<AreaEditorSavedArea>(id);
+            if (saved == null) return "That area no longer exists.";
+
+            var session = GetSessionById(id);
+            if (session != null)
+            {
+                var busy = BeginEditing(dm, session);
+                if (!string.IsNullOrEmpty(busy)) return busy;
+
+                UnloadSession(session);
+            }
+
+            DB.Delete<AreaEditorSavedArea>(id);
+            var dataId = AreaEditorSavedAreaData.IdFor(id);
+            if (DB.Exists<AreaEditorSavedAreaData>(dataId)) DB.Delete<AreaEditorSavedAreaData>(dataId);
+
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} deleted custom area '{saved.Name}' ({id}).");
+            PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Moves a DM into a loaded custom area.
+        /// </summary>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string Enter(uint dm, AreaEditorSession session)
+        {
+            if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
+            if (!IsAuthorized(dm)) return "Only DMs can do that.";
+
+            // A jump inside the same area is not an arrival, so landing on a link end would carry the DM out.
+            if (GetArea(DMPresence.GetControlledCreature(DMPresence.GetDM(dm))) == session.Area)
+                return "You are already in that area.";
+
+            DMPresence.JumpToArea(dm, session.Area, $"custom area '{session.Name}'");
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Reads the stored JSON of a saved area, or an empty string when it is missing or damaged.
+        /// </summary>
+        public static string GetStoredJson(string id)
+        {
+            var data = DB.Get<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id));
+            return data == null ? string.Empty : AreaEditorCompression.Decompress(data.Data);
+        }
+
+        private static string LoadSaved(AreaEditorSavedArea saved, out AreaEditorSession session)
+        {
+            session = GetSessionById(saved.Id);
+            if (session != null) return string.Empty;
+
+            if (_closingAreas.ContainsKey(saved.Id)) return "That area is still closing. Try again in a moment.";
+            if (LoadedAreaCount >= AreaEditorLimits.MaxLoadedAreas)
+                return $"{AreaEditorLimits.MaxLoadedAreas} custom areas are loaded already. Unload one first.";
+
+            var json = GetStoredJson(saved.Id);
+            if (string.IsNullOrEmpty(json)) return "The stored area is missing or damaged.";
+
+            return LoadJson(saved, json, out session);
+        }
+
+        private static string LoadJson(AreaEditorSavedArea saved, string json, out AreaEditorSession session)
+        {
+            session = null;
+            var area = JsonToObject(JsonParse(json), GetStartingLocation());
+            if (!GetIsObjectValid(area)) return "The engine could not build the area.";
+
+            Area.RegisterEvents(area);
+            SetName(area, saved.Name);
+            SetTag(area, BuildTag(saved.Id));
+            SetLocalString(area, AreaIdVariable, saved.Id);
+            if (string.IsNullOrEmpty(GetLocalString(area, WeatherClimateVariable)))
+                SetLocalString(area, WeatherClimateVariable, NoWeatherClimate);
+
+            var tileset = GetTileset(GetTilesetResRef(area));
+            session = new AreaEditorSession(saved.Id, area, saved.Name, tileset, ReadLiveGrid(area));
+            _sessionsById[saved.Id] = session;
+            _sessionsByArea[area] = session;
+
+            if (saved.Settings != null) ApplySettingsToArea(area, saved.Settings);
+            CreateLinkObjects(session, saved);
+            return string.Empty;
+        }
+
+        private static string BuildStoredJson(AreaEditorSession session, string name, string tag)
+        {
+            var live = JsonDump(ObjectToJson(session.Area));
+            return AreaEditorAreaJson.PrepareForSave(live, name, tag, LinkTagPrefix);
+        }
+
+        private static void UnloadSession(AreaEditorSession session)
+        {
+            _sessionsById.Remove(session.Id);
+            _sessionsByArea.Remove(session.Area);
+
+            _closingAreas[session.Id] = session.Area;
+
+            var saved = DB.Get<AreaEditorSavedArea>(session.Id);
+            var exit = GetFirstLinkExit(saved);
+            DestroyLinkObjects(session);
+            CloseWhenEmpty(session.Id, session.Area, session.Name, exit, 0);
+        }
+
+        // The engine refuses to destroy an area while a player is still on their way out of it,
+        // so everyone inside is sent out again on every try until the area is gone.
+        private static void CloseWhenEmpty(string id, uint area, string name, Location exit, int attempt)
+        {
+            if (GetIsObjectValid(area))
+            {
+                foreach (var occupant in GetOccupants(area))
+                {
+                    var destination = GetIsObjectValid(GetAreaFromLocation(exit)) ? exit : GetFallbackLocation(occupant);
+                    AssignCommand(occupant, () =>
+                    {
+                        ClearAllActions(true);
+                        JumpToLocation(destination);
+                    });
+                }
+
+                var result = DestroyArea(area);
+                if (result != 1)
+                {
+                    if (attempt == DestroyWarnAttempts)
+                        Log.Write(LogGroup.Error, $"Custom area '{name}' is still not destroyed (engine result {result}); still trying.", true);
+
+                    DelayCommand(DestroyRetrySeconds, () => CloseWhenEmpty(id, area, name, exit, attempt + 1));
+                    return;
+                }
+            }
+
+            if (_closingAreas.TryGetValue(id, out var closing) && closing == area)
+                _closingAreas.Remove(id);
+        }
+
+        // Players and DMs inside an area, as the creature each one controls.
+        private static List<uint> GetOccupants(uint area)
+        {
+            var occupants = new List<uint>();
+            for (var player = GetFirstPC(); GetIsObjectValid(player); player = GetNextPC())
+            {
+                var controlled = DMPresence.GetControlledCreature(player);
+                if (GetArea(controlled) == area) occupants.Add(controlled);
+                if (controlled != player && GetArea(player) == area) occupants.Add(player);
+            }
+
+            return occupants;
+        }
+
+        // Where someone goes when a custom area closes under them and it has no link to walk out through.
+        private static Location GetFallbackLocation(uint creature)
+        {
+            if (GetIsPC(creature) && !GetIsDM(creature) && !GetIsDMPossessed(creature))
+            {
+                var dbPlayer = DB.Get<Player>(GetObjectUUID(creature));
+                if (dbPlayer != null)
+                {
+                    var area = string.IsNullOrWhiteSpace(dbPlayer.LocationAreaResref)
+                        ? OBJECT_INVALID
+                        : Area.GetAreaByResref(dbPlayer.LocationAreaResref);
+                    if (GetIsObjectValid(area))
+                    {
+                        return Location(area,
+                            Vector3(dbPlayer.LocationX, dbPlayer.LocationY, dbPlayer.LocationZ),
+                            dbPlayer.LocationOrientation);
+                    }
+
+                    return Death.GetRespawnLocation(dbPlayer);
+                }
+            }
+
+            return GetStartingLocation();
+        }
+
+        private static AreaEditorGrid ReadLiveGrid(uint area)
+        {
+            var width = GetAreaSize(Dimension.Width, area);
+            var height = GetAreaSize(Dimension.Height, area);
+            var tiles = new AreaEditorTile[width * height];
+            for (var row = 0; row < height; row++)
+            {
+                for (var col = 0; col < width; col++)
+                {
+                    var location = Location(area,
+                        Vector3(col * AreaEditorTileMath.TileSize + 5f, row * AreaEditorTileMath.TileSize + 5f, 0f), 0f);
+                    tiles[row * width + col] = new AreaEditorTile(GetTileID(location), GetTileOrientation(location),
+                        GetTileHeight(location));
+                }
+            }
+
+            return new AreaEditorGrid(width, height, tiles);
+        }
+
+        private static string GetTemplateJson()
+        {
+            if (!string.IsNullOrEmpty(_templateJson)) return _templateJson;
+
+            var template = Area.GetAreaByResref(TemplateAreaResref);
+            if (!GetIsObjectValid(template)) return string.Empty;
+
+            _templateJson = JsonDump(ObjectToJson(template));
+            return _templateJson;
+        }
+
+        // Names are plain text DMs pick from a list: non-empty, bounded, and unique so the list is unambiguous.
+        private static string ValidateName(string name, string ownId, out string cleaned)
+        {
+            cleaned = (name ?? string.Empty).Trim();
+            if (cleaned.Length == 0) return "Give the area a name.";
+            if (cleaned.Length > AreaEditorLimits.MaxNameLength)
+                return $"Area names are at most {AreaEditorLimits.MaxNameLength} characters.";
+
+            var candidate = cleaned;
+            if (GetSavedAreas().Any(area => area.Id != ownId &&
+                                            string.Equals(area.Name, candidate, StringComparison.OrdinalIgnoreCase)))
+                return "Another custom area already has that name.";
+
+            return string.Empty;
+        }
+    }
+}

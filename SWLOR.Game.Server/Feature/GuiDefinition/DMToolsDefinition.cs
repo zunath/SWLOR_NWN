@@ -79,6 +79,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                             .SetTooltip("Project a sizable grid over this area for battles")
                             .BindOnClicked(model => model.OnOpenBattleGrid())
                             .SetHeight(35f);
+
+                        row.AddButton()
+                            .SetText("Area Editor")
+                            .SetTooltip("Build, save and load custom areas")
+                            .BindOnClicked(model => model.OnOpenAreaEditor())
+                            .SetHeight(35f);
                     });
                 })
 

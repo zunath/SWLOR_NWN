@@ -28,6 +28,18 @@
     <PackageReference Include="StackExchange.Redis" Version="3.0.17" />
   </ItemGroup>
 
+  <!-- Tileset parsing and the tile painter used by the in-game area editor. -->
+  <ItemGroup>
+    <ProjectReference Include="$(NwnToolsetSourceRoot)\src\Nwn.Authoring\Nwn.Authoring.csproj"
+                      Condition="'$(NwnToolsetSourceRoot)' != ''" />
+    <PackageReference Include="Nwn.Authoring" Version="$(NwnToolsetPackageVersion)"
+                      Condition="'$(NwnToolsetSourceRoot)' == ''" />
+    <ProjectReference Include="$(NwnToolsetSourceRoot)\src\Nwn.Formats\Nwn.Formats.csproj"
+                      Condition="'$(NwnToolsetSourceRoot)' != ''" />
+    <PackageReference Include="Nwn.Formats" Version="$(NwnToolsetPackageVersion)"
+                      Condition="'$(NwnToolsetSourceRoot)' == ''" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\SWLOR.NWN.API\SWLOR.NWN.API.csproj" />
   </ItemGroup>

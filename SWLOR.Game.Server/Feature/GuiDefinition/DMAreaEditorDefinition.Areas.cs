@@ -1,0 +1,106 @@
+using SWLOR.Game.Server.Core.Beamdog;
+using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
+using SWLOR.Game.Server.Service.GuiService.Component;
+
+namespace SWLOR.Game.Server.Feature.GuiDefinition
+{
+    public partial class DMAreaEditorDefinition
+    {
+        private const float AreaSizeCellWidth = 230f;
+        private const float AreaLoadedCellWidth = 70f;
+
+        private static void AddAreasTab(GuiGroup<DMAreaEditorViewModel> host) => AddPanel(host, col =>
+        {
+            AddHeading(col, "Saved Areas");
+            col.AddRow(header =>
+            {
+                header.AddLabel().SetText("Name").SetHorizontalAlign(NuiHorizontalAlign.Left).SetHeight(20f);
+                header.AddLabel().SetText("Size and tileset").SetHorizontalAlign(NuiHorizontalAlign.Left)
+                    .SetWidth(AreaSizeCellWidth).SetHeight(20f);
+                header.AddLabel().SetText("State").SetHorizontalAlign(NuiHorizontalAlign.Left)
+                    .SetWidth(AreaLoadedCellWidth).SetHeight(20f);
+            });
+            col.AddRow(listRow => listRow.AddList(template =>
+                {
+                    template.AddCell(cell => cell.AddToggleButton()
+                        .BindText(model => model.AreaNames)
+                        .BindIsToggled(model => model.AreaSelections)
+                        .BindOnClicked(model => model.OnSelectArea()));
+                    template.AddCell(cell =>
+                    {
+                        cell.SetIsVariable(false);
+                        cell.SetWidth(AreaSizeCellWidth);
+                        cell.AddLabel().BindText(model => model.AreaSizes).SetHorizontalAlign(NuiHorizontalAlign.Left);
+                    });
+                    template.AddCell(cell =>
+                    {
+                        cell.SetIsVariable(false);
+                        cell.SetWidth(AreaLoadedCellWidth);
+                        cell.AddLabel().BindText(model => model.AreaLoadedMarks).SetHorizontalAlign(NuiHorizontalAlign.Left);
+                    });
+                })
+                .SetRowHeight(32f)
+                .BindRowCount(model => model.AreaNames)
+                .SetHeight(190f));
+            AddPagination(col, model => model.AreaPageNumbers, model => model.AreaPageIndex,
+                model => model.OnClickPreviousAreaPage(), model => model.OnClickNextAreaPage());
+            AddBoundLine(col, model => model.AreaDetail);
+
+            col.AddRow(row =>
+            {
+                AddButton(row, "Load", model => model.OnClickLoadArea(), model => model.CanLoadArea);
+                AddButton(row, "Enter", model => model.OnClickEnterArea(), model => model.IsAreaLoaded);
+                AddButton(row, "Save", model => model.OnClickSaveArea(), model => model.IsAreaLoaded);
+                AddButton(row, "Unload", model => model.OnClickUnloadArea(), model => model.IsAreaLoaded);
+                AddButton(row, "Map", model => model.OnClickAreaMap(), model => model.HasSession);
+            });
+            col.AddRow(row =>
+            {
+                AddButton(row, "Rename", model => model.OnClickRenameArea(), model => model.HasAreaSelection);
+                AddButton(row, "Save Copy", model => model.OnClickSaveCopy(), model => model.IsAreaLoaded);
+                AddButton(row, "Export", model => model.OnClickExportArea(), model => model.HasAreaSelection);
+                AddButton(row, "Delete", model => model.OnClickDeleteArea(), model => model.HasAreaSelection);
+            });
+            col.AddRow(row => row.AddCheckBox()
+                .SetText("Load when the server starts")
+                .BindIsChecked(model => model.LoadAtBoot)
+                .BindIsEnabled(model => model.HasAreaSelection));
+
+            AddHeading(col, "New Area");
+            col.AddRow(row =>
+            {
+                AddCaption(row, "Name");
+                AddTextInput(row, model => model.NewAreaName, 32, model => model.CanCreateArea, "Area name", WideFieldWidth);
+            });
+            col.AddRow(row =>
+            {
+                AddCaption(row, "Tileset");
+                row.AddComboBox()
+                    .BindOptions(model => model.TilesetOptions)
+                    .BindSelectedIndex(model => model.SelectedTilesetValue)
+                    .SetWidth(WideFieldWidth)
+                    .SetHeight(ButtonHeight)
+                    .BindIsEnabled(model => model.CanCreateArea);
+            });
+            col.AddRow(row =>
+            {
+                AddCaption(row, "Start terrain");
+                row.AddComboBox()
+                    .BindOptions(model => model.TerrainOptions)
+                    .BindSelectedIndex(model => model.SelectedTerrainValue)
+                    .SetWidth(WideFieldWidth)
+                    .SetHeight(ButtonHeight)
+                    .BindIsEnabled(model => model.CanCreateArea);
+            });
+            col.AddRow(row =>
+            {
+                AddCaption(row, "Width (1-32)");
+                AddTextInput(row, model => model.NewAreaWidth, 2, model => model.CanCreateArea, width: 70f);
+                AddCaption(row, "Height (1-32)", 110f);
+                AddTextInput(row, model => model.NewAreaHeight, 2, model => model.CanCreateArea, width: 70f);
+                row.AddSpacer();
+                AddButton(row, "Create", model => model.OnClickCreateArea(), model => model.CanCreateArea);
+            });
+        });
+    }
+}

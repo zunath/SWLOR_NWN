@@ -1,0 +1,54 @@
+# Area Editor
+
+The in-game Area Editor lets DMs and admins build, store and reload custom areas without a module change. Open it with `/areaeditor` or the Area Editor button in DM Tools.
+
+## What it does
+
+- **Areas:** create an area (name, tileset, start terrain, size up to 32 x 32), load, enter, save, save a copy, rename, unload, delete, and mark an area to load when the server starts.
+- **Tiles:** paint terrain, roads and walls, raise and lower ground, place tiles, features and groups, rotate, pick, erase, copy and paste, fill the area, undo and redo. Tools are used by clicking the ground (Paint on Ground) or a square of the Area Map window.
+- **Settings:** day and night, sun and moon light, fog, skybox, weather, wind, music, ambient sound, PvP, resting and climate.
+- **Objects:** doors and sounds from the module's palettes, and links, which connect a spot in a regular area with a spot in the custom area. Creatures, placeables, items, stores, waypoints, triggers and encounters are placed with the DM Creator and removed with the Chooser.
+- **Export:** writes a saved area as module source files so it can become permanent content.
+
+## Rules the design depends on
+
+- **Only custom areas can be edited.** The module's own areas never are. A custom area carries the `AREA_EDITOR_ID` local and a tag starting `AREAEDIT_`.
+- **A custom area behaves as an instance.** It is not in `Area.AreasByResref`, so it has no spawns, and a player who logs out inside returns to their last regular location. Unloading sends everyone out first: through the area's first link, or to their last regular location.
+- **Creatures are never saved.** A save keeps tiles, settings, placeables, doors, sounds, waypoints, triggers, stores, encounters and items on the ground.
+- **One editor at a time.** The first DM to change an area holds it until they leave the game or make no change for two minutes. Until then no other DM can edit, link, rename, unload or delete it. Area, settings, object and link changes are written to the DM log; tile changes are not logged one by one, only the moment a DM starts editing an area.
+- **Links are invisible.** Each end is a 3 m square centred on its spot. A player, or a creature a DM controls, travels by walking onto it or clicking it (`AreaEditor.UseLink`). The engine never raises walk-on events for a DM avatar, so a DM clicks the end, which lights up blue under the cursor. Someone who appears on an end (arriving through the other end, a jump from another area, or standing there when the link is made) stays put until they step off and back on or click it, so the two ends never pass a character back and forth. Mark an end with a placeable from the DM Creator so players can find it. `AreaPlugin.CreateTransition` takes the distance from the centre to an edge, not the width.
+- **Limits** live in `AreaEditorLimits`: 32 x 32 tiles, 10 loaded custom areas, 200 saved areas, 8 links per area.
+- **Tilesets** offered are the ones a module area already uses, so each is known to be installed.
+- **Weather:** a custom area starts with climate `None`, which keeps it out of the planet weather system (`Weather.md`). Choosing a planet as its climate hands sky, fog and weather to that planet.
+
+## Storage
+
+Saved areas are two Redis records, so listing areas never reads the large payloads. The payload's Id is derived from the listing's (`AreaEditorSavedAreaData.IdFor`), because `DB` reads records by Id alone within a script and two record types must not share one:
+
+- `AreaEditorSavedArea`: name, tileset, size, who saved it, load-at-start flag, settings and links.
+- `AreaEditorSavedAreaData`: the engine's area JSON (`ObjectToJson` of the area), gzipped and base64 encoded.
+
+Loading is `JsonToObject` on that JSON, then `Area.RegisterEvents`, the stored settings, and the link objects. Link waypoints and transitions are rebuilt at every load and never stored; their tags start `AREAEDIT_LINK_`.
+
+Neither entity needs a migration. Removing the feature means deleting both record types.
+
+## Code map
+
+| Part | Where |
+| --- | --- |
+| Service (lifecycle, tiles, settings, objects, links, export) | `Service/AreaEditor*.cs` |
+| Pure helpers: tile engine, grid, history, clipboard, tileset catalog, area JSON, map layout | `Service/AreaEditorService/` |
+| Windows | `Feature/GuiDefinition/DMAreaEditorDefinition.cs`, `DMAreaEditorMapDefinition.cs` and their view models |
+| Stored records | `Entity/AreaEditorSavedArea.cs`, `AreaEditorSavedAreaData.cs`, `AreaEditorLink.cs` |
+| Unit tests | `SWLOR.Game.Server.Tests/Service/AreaEditorService/` |
+| Engine tests (category `AreaEditor`) | `SWLOR.Game.Server.EngineTests/Definitions/AreaEditorEngineTests.cs` |
+
+Tile rules (which terrain may sit beside which, crossers, heights, groups) come from the `Nwn.Authoring` and `Nwn.Formats` packages, the same code the module editor uses. Keep edit rules in `AreaEditorTileEngine`, which has no engine calls and is covered by unit tests; the service only mirrors accepted changes to the live area with `SetTileJson`.
+
+## Exporting to the module
+
+`Export` in the Areas tab writes `<name>.are.json`, `<name>.git.json` and `<name>.gic.json` under `area_exports/<name>/` in the server's application log directory. Copy them into `Module/are`, `Module/git` and `Module/gic`, add spawns and scripts as for any area, and repack the module. Creatures and links are not exported.
+
+## The map window
+
+The Area Map draws one coloured square per tile with a single NUI drawing element. Each square's colour is its own bind (`AreaMapCell<index>`), so a tile change resends one colour, not the layout. The layout is generated per area at run time and placed with `SetGroupLayout`; the drawing element reuses an element id registered at boot, which is what routes its clicks to the view model. Colours are schematic (per terrain), because NUI cannot rotate tile images.

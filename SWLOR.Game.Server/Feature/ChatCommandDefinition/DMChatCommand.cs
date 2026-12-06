@@ -66,6 +66,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
             CreatureManager();
             DMTools();
             BattleGrid();
+            AreaEditorWindow();
             MusicWindow();
             Broadcast();
             AreaShout();
@@ -1119,6 +1120,18 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 .Action((user, target, location, args) =>
                 {
                     DMPresence.ToggleWindow(user, GuiWindowType.DMBattleGrid);
+                });
+        }
+
+        private void AreaEditorWindow()
+        {
+            _builder.Create("areaeditor")
+                .Description("Toggles the Area Editor window: build, save and load custom areas.")
+                // Admins on their own characters may build areas too, the same as DMs.
+                .Permissions(AuthorizationLevel.DM, AuthorizationLevel.Admin)
+                .Action((user, target, location, args) =>
+                {
+                    DMPresence.ToggleWindow(user, GuiWindowType.DMAreaEditor);
                 });
         }
 

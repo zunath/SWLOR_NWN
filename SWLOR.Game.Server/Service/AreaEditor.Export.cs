@@ -1,0 +1,69 @@
+using System.IO;
+using System.Linq;
+using System.Text;
+using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Service.AreaEditorService;
+using SWLOR.Game.Server.Service.LogService;
+using SWLOR.NWN.API.NWScript.Enum;
+
+namespace SWLOR.Game.Server.Service
+{
+    // Turning a saved custom area into module source files, so it can become permanent content.
+    public static partial class AreaEditor
+    {
+        private const string ExportFolderName = "area_exports";
+        private const int MaxResrefLength = 16;
+
+        /// <summary>
+        /// Writes a saved area as the three module source files (are, git and gic JSON) into the server's
+        /// export folder. A developer copies them into the module's are, git and gic folders and repacks.
+        /// </summary>
+        /// <param name="dm">The DM asking for the export.</param>
+        /// <param name="id">The saved area to export, as last saved.</param>
+        /// <param name="resref">The resref the permanent area will have.</param>
+        /// <param name="folder">Where the files were written.</param>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string Export(uint dm, string id, string resref, out string folder)
+        {
+            folder = string.Empty;
+            if (!IsAuthorized(dm)) return "Only DMs can export areas.";
+
+            var saved = DB.Get<AreaEditorSavedArea>(id);
+            if (saved == null) return "That area no longer exists.";
+
+            resref = (resref ?? string.Empty).Trim().ToLowerInvariant();
+            if (resref.Length == 0 || resref.Length > MaxResrefLength ||
+                resref.Any(c => !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '_'))
+                return $"A resref is 1 to {MaxResrefLength} lower-case letters, digits or underscores.";
+            // The area cache only knows areas present at startup; the resource check also catches area files
+            // the module holds without a live area.
+            if (GetIsObjectValid(Area.GetAreaByResref(resref)) ||
+                !string.IsNullOrEmpty(ResManGetAliasFor(resref, ResType.ARE)))
+                return "The module already has an area with that resref.";
+
+            var files = AreaEditorAreaJson.ToModuleFiles(GetStoredJson(id), resref, saved.Name, resref);
+            if (files == null) return "The stored area is missing or damaged.";
+
+            var root = ApplicationSettings.Get().LogDirectory;
+            if (string.IsNullOrWhiteSpace(root)) return "This server has no folder to export to.";
+
+            try
+            {
+                folder = Path.Combine(root, ExportFolderName, resref);
+                Directory.CreateDirectory(folder);
+                // Module source files store text as single Windows-1252 bytes, never UTF-8.
+                File.WriteAllText(Path.Combine(folder, resref + ".are.json"), files.Are, Encoding.Latin1);
+                File.WriteAllText(Path.Combine(folder, resref + ".git.json"), files.Git, Encoding.Latin1);
+                File.WriteAllText(Path.Combine(folder, resref + ".gic.json"), files.Gic, Encoding.Latin1);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Log.Write(LogGroup.Error, $"Custom area '{saved.Name}' ({id}) could not be exported. {ex}");
+                return "The files could not be written.";
+            }
+
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} exported custom area '{saved.Name}' ({id}) as '{resref}' to {folder}.");
+            return string.Empty;
+        }
+    }
+}

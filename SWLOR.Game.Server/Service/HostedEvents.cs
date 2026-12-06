@@ -148,11 +148,13 @@ namespace SWLOR.Game.Server.Service
 
             var controlled = DMPresence.GetControlledCreature(dm);
             var area = GetArea(controlled);
-            if (!IsPersistentArea(area))
-                return "Players cannot be sent here. Stand in a regular area, not an instance, space, or an out-of-character area.";
+            // A custom area is stored by its saved-area Id: the resref the engine gives it changes with every load.
+            var customAreaKey = AreaEditor.GetArrivalKey(area);
+            if (string.IsNullOrEmpty(customAreaKey) && !IsPersistentArea(area))
+                return "Players cannot be sent here. Stand in a regular or custom area, not an instance, space, or an out-of-character area.";
 
             var position = GetPosition(controlled);
-            hostedEvent.ArrivalAreaResref = GetResRef(area);
+            hostedEvent.ArrivalAreaResref = string.IsNullOrEmpty(customAreaKey) ? GetResRef(area) : customAreaKey;
             hostedEvent.ArrivalX = position.X;
             hostedEvent.ArrivalY = position.Y;
             hostedEvent.ArrivalZ = position.Z;
@@ -594,9 +596,13 @@ namespace SWLOR.Game.Server.Service
 
         private static uint GetArrivalArea(HostedEvent hostedEvent)
         {
-            return HostedEventRules.HasArrivalPoint(hostedEvent)
-                ? Area.GetAreaByResref(hostedEvent.ArrivalAreaResref)
-                : OBJECT_INVALID;
+            if (!HostedEventRules.HasArrivalPoint(hostedEvent))
+                return OBJECT_INVALID;
+
+            // An arrival point inside a custom area resolves only while that area is loaded.
+            return AreaEditor.TryResolveArrivalKey(hostedEvent.ArrivalAreaResref, out var customArea)
+                ? customArea
+                : Area.GetAreaByResref(hostedEvent.ArrivalAreaResref);
         }
 
         private static Location GetArrivalLocation(HostedEvent hostedEvent)

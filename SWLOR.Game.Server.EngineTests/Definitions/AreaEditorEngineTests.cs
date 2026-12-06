@@ -1,0 +1,561 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.EngineTests.Framework;
+using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.AreaEditorService;
+using SWLOR.NWN.API.NWNX;
+using SWLOR.NWN.API.NWScript.Enum;
+
+namespace SWLOR.Game.Server.EngineTests.Definitions
+{
+    /// <summary>
+    /// The in-game Area Editor against the real engine: custom areas are built, edited, stored and rebuilt.
+    /// A plain creature stands in for the DM, with the editor's authorization check forced on, because
+    /// the harness has no logged-in DM. The DM login path is covered by the live client run.
+    /// </summary>
+    public static class AreaEditorEngineTests
+    {
+        private const string ActorResref = "civilian";
+        private const string MarkerResref = "plc_invisobj";
+        private const string MarkerTag = "aet_marker";
+
+        // What a link end's walk-on script last saw, so a test can tell the engine raises it.
+        private static uint _lastLinkEntrant = OBJECT_INVALID;
+        private static uint _lastLinkEntered = OBJECT_INVALID;
+        private static uint _lastLinkLeaver = OBJECT_INVALID;
+
+        [NWNEventHandler(ScriptName.OnAreaEditorLinkEnter)]
+        public static void NoteLinkEntered()
+        {
+            _lastLinkEntrant = GetEnteringObject();
+            _lastLinkEntered = OBJECT_SELF;
+        }
+
+        [NWNEventHandler(ScriptName.OnAreaEditorLinkExit)]
+        public static void NoteLinkLeft()
+        {
+            _lastLinkLeaver = GetExitingObject();
+        }
+        private const string ExportResref = "zz_aetest";
+
+        [EngineTest("Area editor: a custom area is created, edited, saved and loaded back", Category = "AreaEditor", TimeoutSeconds = 180f)]
+        public static async Task CreateEditSaveLoad(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            AreaEditor.SetAuthorizationOverride(true);
+            string id = null;
+            try
+            {
+                var clock = Stopwatch.StartNew();
+                var tilesets = AreaEditor.GetTilesets();
+                ctx.Log($"Area editor catalog: {tilesets.Count} tilesets read in {clock.ElapsedMilliseconds} ms.");
+                ctx.Assert(tilesets.Count > 0, "the module offers at least one usable tileset");
+
+                var tileset = tilesets.OrderByDescending(candidate => candidate.Terrains.Count).First();
+                ctx.Assert(tileset.Terrains.Count > 0, $"tileset {tileset.ResRef} lists its terrains");
+
+                var name = UniqueName("Round Trip");
+                var error = AreaEditor.Create(dm, name, tileset.ResRef, 8, 6, tileset.Terrains[0], out var session);
+                ctx.AssertEqual(string.Empty, error, "creating an area");
+                id = session.Id;
+                await ctx.WaitFrameAsync();
+
+                ctx.Assert(GetIsObjectValid(session.Area) && AreaEditor.IsCustomArea(session.Area), "the new area is loaded and known as a custom area");
+                ctx.AssertEqual(8, session.Grid.Width, "width");
+                ctx.AssertEqual(6, session.Grid.Height, "height");
+                ctx.AssertEqual(tileset.ResRef, GetTilesetResRef(session.Area).ToLowerInvariant(), "tileset of the live area");
+                ctx.AssertEqual(name, GetName(session.Area), "name of the live area");
+                ctx.AssertEqual(id, GetLocalString(session.Area, AreaEditor.AreaIdVariable), "the area carries its saved-area Id");
+                ctx.Assert(!string.IsNullOrEmpty(GetEventScript(session.Area, EventScript.Area_OnEnter)), "the area runs the server's area events");
+                ctx.Assert(LiveMatchesGrid(session), "the grid mirror matches the live tiles after create");
+                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Create(dm, name, tileset.ResRef, 4, 4, tileset.Terrains[0], out _)),
+                    "a second area with the same name is refused");
+                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Create(dm, UniqueName("Too Big"), tileset.ResRef, 33, 4, tileset.Terrains[0], out _)),
+                    "an area wider than the limit is refused");
+
+                // Paint until one terrain changes tiles; which terrains may sit on the fill varies by tileset.
+                var original = session.Grid.ToArray();
+                var state = AreaEditor.GetToolState(dm);
+                state.Tool = AreaEditorTool.Terrain;
+                state.Brush = AreaEditorBrush.Tile;
+                var messages = new List<string>();
+                foreach (var terrain in tileset.Terrains.Skip(1))
+                {
+                    state.Terrain = terrain;
+                    messages.Add($"{terrain}: '{AreaEditor.UseTool(dm, session, 35f, 25f)}'");
+                    if (session.History.CanUndo) break;
+                }
+
+                if (!session.History.CanUndo)
+                {
+                    // A single-terrain tileset: place another tile instead.
+                    var entry = tileset.Entries.FirstOrDefault(candidate =>
+                        candidate.Kind == AreaEditorPaletteKind.Tile && candidate.TileIds.Count == 1 &&
+                        candidate.TileIds[0] != original[0].TileId);
+                    ctx.Assert(entry != null, $"tileset {tileset.ResRef} has a tile to place ({string.Join("; ", messages)})");
+                    state.Tool = AreaEditorTool.Tile;
+                    state.Entry = entry;
+                    messages.Add($"tile {entry.Label}: '{AreaEditor.UseTool(dm, session, 35f, 25f)}'");
+                }
+
+                ctx.Assert(session.History.CanUndo && session.IsDirty, $"a tool changed the area ({string.Join("; ", messages)})");
+                var edited = session.Grid.ToArray();
+                ctx.Assert(!edited.SequenceEqual(original), "the grid mirror changed");
+                await ctx.WaitFrameAsync();
+                ctx.Assert(LiveMatchesGrid(session), "the live tiles follow the edit");
+
+                ctx.AssertEqual(string.Empty, AreaEditor.Undo(dm, session), "undo");
+                await ctx.WaitFrameAsync();
+                ctx.Assert(session.Grid.ToArray().SequenceEqual(original) && LiveMatchesGrid(session), "undo restores the tiles, live and mirrored");
+                ctx.AssertEqual(string.Empty, AreaEditor.Redo(dm, session), "redo");
+                await ctx.WaitFrameAsync();
+                ctx.Assert(session.Grid.ToArray().SequenceEqual(edited) && LiveMatchesGrid(session), "redo reapplies the tiles, live and mirrored");
+
+                var marker = CreateObject(ObjectType.Placeable, MarkerResref, Location(session.Area, new Vector3(15f, 15f, 0f), 0f), false, MarkerTag);
+                ctx.Assert(GetIsObjectValid(marker), "a placeable is placed in the custom area");
+                var visitor = CreateObject(ObjectType.Creature, ActorResref, Location(session.Area, new Vector3(25f, 15f, 0f), 0f));
+                ctx.Assert(GetIsObjectValid(visitor) && GetArea(visitor) == session.Area, "a creature stands in the custom area");
+
+                ctx.AssertEqual(string.Empty, AreaEditor.Save(dm, session), "save");
+                ctx.Assert(!session.IsDirty, "a saved area has no unsaved changes");
+                var stored = AreaEditor.GetStoredJson(id);
+                var counts = AreaEditorAreaJson.CountObjects(stored);
+                ctx.AssertEqual(0, counts["Creature List"], "creatures in the stored area");
+                ctx.AssertEqual(1, counts["Placeable List"], "placeables in the stored area");
+                ctx.Assert(AreaEditorAreaJson.ReadGrid(stored).ToArray().SequenceEqual(edited), "the stored tiles are the edited tiles");
+                var listing = AreaEditor.GetSavedAreas().FirstOrDefault(area => area.Id == id);
+                ctx.Assert(listing != null && listing.Name == name && listing.Width == 8 && listing.Height == 6, "the saved-area list shows the area");
+
+                var oldArea = session.Area;
+                ctx.AssertEqual(string.Empty, AreaEditor.Unload(dm, session), "unload");
+                ctx.Assert(AreaEditor.GetSessionById(id) == null, "an unloaded area has no session");
+                await ctx.WaitUntilAsync(() => !GetIsObjectValid(oldArea), 30f, "the unloaded area is destroyed");
+
+                ctx.AssertEqual(string.Empty, AreaEditor.Load(dm, id, out var reloaded), "load");
+                await ctx.WaitFrameAsync();
+                ctx.Assert(reloaded.Area != oldArea && AreaEditor.IsCustomArea(reloaded.Area), "load builds a new live area");
+                ctx.Assert(reloaded.Grid.ToArray().SequenceEqual(edited) && LiveMatchesGrid(reloaded), "the loaded tiles are the saved tiles");
+                ctx.AssertEqual(1, CountByTag(reloaded.Area, MarkerTag), "the placeable comes back once");
+                ctx.AssertEqual(0, CountByType(reloaded.Area, ObjectType.Creature), "no creature comes back");
+                ctx.AssertEqual(name, GetName(reloaded.Area), "name after load");
+                ctx.Assert(!reloaded.IsDirty && !reloaded.History.CanUndo, "a loaded area starts clean");
+                ctx.AssertEqual(string.Empty, AreaEditor.Load(dm, id, out var again), "loading a loaded area");
+                ctx.Assert(ReferenceEquals(again, reloaded), "loading a loaded area returns the same live area");
+
+                var renamed = UniqueName("Renamed");
+                ctx.AssertEqual(string.Empty, AreaEditor.Rename(dm, id, renamed), "rename");
+                ctx.AssertEqual(renamed, GetName(reloaded.Area), "the live area takes the new name");
+                ctx.AssertEqual(renamed, DB.Get<AreaEditorSavedArea>(id).Name, "the saved area takes the new name");
+
+                var arrivalKey = AreaEditor.GetArrivalKey(reloaded.Area);
+                ctx.Assert(AreaEditor.TryResolveArrivalKey(arrivalKey, out var resolved) && resolved == reloaded.Area,
+                    "a hosted event can arrive in the custom area");
+
+                var liveArea = reloaded.Area;
+                ctx.AssertEqual(string.Empty, AreaEditor.Delete(dm, id), "delete");
+                ctx.Assert(!DB.Exists<AreaEditorSavedArea>(id) && !DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)), "delete removes both stored records");
+                await ctx.WaitUntilAsync(() => !GetIsObjectValid(liveArea), 30f, "the deleted area is destroyed");
+                id = null;
+            }
+            finally
+            {
+                DeleteLeftover(dm, id);
+                AreaEditor.SetAuthorizationOverride(null);
+            }
+        }
+
+        [EngineTest("Area editor: settings apply, read back and survive a save and load", Category = "AreaEditor", TimeoutSeconds = 180f)]
+        public static async Task SettingsSurviveSaveAndLoad(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            AreaEditor.SetAuthorizationOverride(true);
+            string id = null;
+            try
+            {
+                var tileset = AreaEditor.GetTilesets().First();
+                ctx.AssertEqual(string.Empty,
+                    AreaEditor.Create(dm, UniqueName("Settings"), tileset.ResRef, 4, 4, tileset.Terrains.FirstOrDefault(), out var session),
+                    "creating an area");
+                id = session.Id;
+                await ctx.WaitFrameAsync();
+
+                var skyboxes = AreaEditor.GetSkyboxes();
+                var music = AreaEditor.GetMusicTracks();
+                var ambient = AreaEditor.GetAmbientSounds();
+                ctx.Assert(skyboxes.Count > 1 && music.Count > 3 && ambient.Count > 2,
+                    $"the pickers have choices (skyboxes {skyboxes.Count}, music {music.Count}, ambient {ambient.Count})");
+                ctx.Assert(AreaEditor.GetClimates().Count > 1, "the climate picker lists planets");
+
+                var wanted = new AreaEditorAreaSettings
+                {
+                    DayNightCycle = 2,
+                    SunAmbientColor = 0x112233,
+                    SunDiffuseColor = 0x445566,
+                    MoonAmbientColor = 0x0A1B2C,
+                    MoonDiffuseColor = 0x3D4E5F,
+                    SunFogColor = 0x203040,
+                    MoonFogColor = 0x506070,
+                    SunFogAmount = 40,
+                    MoonFogAmount = 55,
+                    Skybox = skyboxes[1].Id,
+                    Weather = 1,
+                    WindPower = 2,
+                    MusicDay = music[1].Id,
+                    MusicNight = music[2].Id,
+                    MusicBattle = music[3].Id,
+                    AmbientDay = ambient[1].Id,
+                    AmbientNight = ambient[2].Id,
+                    AmbientDayVolume = 60,
+                    AmbientNightVolume = 70,
+                    PvP = 2,
+                    NoRest = true,
+                    Climate = "None"
+                };
+
+                ctx.AssertEqual(string.Empty, AreaEditor.ApplySettings(dm, session, wanted), "applying settings");
+                await ctx.WaitFrameAsync();
+                ctx.AssertEqual(string.Empty, Differences(wanted, AreaEditor.ReadSettings(session)), "settings read back from the live area");
+                ctx.Assert(session.IsDirty, "changed settings count as unsaved changes");
+
+                ctx.AssertEqual(string.Empty, AreaEditor.Save(dm, session), "save");
+                var oldArea = session.Area;
+                ctx.AssertEqual(string.Empty, AreaEditor.Unload(dm, session), "unload");
+                await ctx.WaitUntilAsync(() => !GetIsObjectValid(oldArea), 30f, "the unloaded area is destroyed");
+                ctx.AssertEqual(string.Empty, AreaEditor.Load(dm, id, out var reloaded), "load");
+                await ctx.WaitFrameAsync();
+                ctx.AssertEqual(string.Empty, Differences(wanted, AreaEditor.ReadSettings(reloaded)), "settings after a save and load");
+            }
+            finally
+            {
+                DeleteLeftover(dm, id);
+                AreaEditor.SetAuthorizationOverride(null);
+            }
+        }
+
+        [EngineTest("Area editor: doors, sounds and links are stored once and rebuilt at load", Category = "AreaEditor", TimeoutSeconds = 240f)]
+        public static async Task DoorsSoundsAndLinks(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            AreaEditor.SetAuthorizationOverride(true);
+            string id = null;
+            try
+            {
+                var tileset = AreaEditor.GetTilesets().First();
+                ctx.AssertEqual(string.Empty,
+                    AreaEditor.Create(dm, UniqueName("Objects"), tileset.ResRef, 8, 8, tileset.Terrains.FirstOrDefault(), out var session),
+                    "creating an area");
+                id = session.Id;
+                await ctx.WaitFrameAsync();
+
+                var doors = AreaEditor.GetDoorBlueprints();
+                var sounds = AreaEditor.GetSoundBlueprints();
+                ctx.Assert(doors.Count > 0 && sounds.Count > 0, $"the door and sound lists have entries (doors {doors.Count}, sounds {sounds.Count})");
+
+                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.PlaceDoor(dm, session, doors[0].Resref)), "a door cannot be placed from outside the area");
+                await MoveTo(ctx, dm, session.Area, 35f, 35f);
+
+                ctx.AssertEqual(string.Empty, AreaEditor.PlaceDoor(dm, session, doors[0].Resref), "placing a door");
+                ctx.AssertEqual(string.Empty, AreaEditor.PlaceSound(dm, session, sounds[0].Resref), "placing a sound");
+                ctx.AssertEqual((1, 1), AreaEditor.CountDoorsAndSounds(session), "doors and sounds after placing one of each");
+                ctx.AssertEqual("Sound removed.", AreaEditor.RemoveNearestSound(dm, session), "removing the nearest sound");
+                await ctx.WaitFrameAsync();
+                ctx.AssertEqual((1, 0), AreaEditor.CountDoorsAndSounds(session), "doors and sounds after removing the sound");
+                ctx.AssertEqual(string.Empty, AreaEditor.PlaceSound(dm, session, sounds[0].Resref), "placing a sound again");
+
+                // A link: mark a spot in a regular area, then link it from inside the custom area.
+                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.MarkLinkOutside(dm)), "the outside end cannot be marked inside a custom area");
+                var (outside, outsidePosition) = FindRegularArea();
+                ctx.Assert(GetIsObjectValid(outside), "the module has a regular area to link to");
+                await MoveTo(ctx, dm, outside, outsidePosition.X, outsidePosition.Y);
+                ctx.AssertEqual(string.Empty, AreaEditor.MarkLinkOutside(dm), "marking the outside end");
+                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.CreateLink(dm, session)), "the inside end cannot be set from outside the area");
+                await MoveTo(ctx, dm, session.Area, 45f, 45f);
+                var walker = ctx.SpawnCreature(ActorResref);
+                SetAILevel(walker, AILevel.High);
+                await MoveTo(ctx, walker, session.Area, 45.5f, 45.9f);
+                _lastLinkEntrant = OBJECT_INVALID;
+                _lastLinkLeaver = OBJECT_INVALID;
+                ctx.AssertEqual(string.Empty, AreaEditor.CreateLink(dm, session), "creating the link");
+
+                var links = AreaEditor.GetLinks(id);
+                ctx.AssertEqual(1, links.Count, "links of the area");
+                var tag = AreaEditor.LinkTagPrefix + links[0].Id;
+                ctx.AssertEqual(4, session.LinkObjects.Count(linkObject => GetIsObjectValid(linkObject)), "a link is two waypoints and two transitions");
+                ctx.AssertEqual(1, CountByTag(session.Area, tag + "_IN"), "inside waypoints");
+                ctx.AssertEqual(1, CountByTag(outside, tag + "_OUT"), "outside waypoints");
+
+                // Travel: each end sends a traveller to the other, and arriving never sends them straight back.
+                var insideTrigger = GetObjectByTag(tag + "_IN_T");
+                var outsideTrigger = GetObjectByTag(tag + "_OUT_T");
+                ctx.Assert(GetIsObjectValid(insideTrigger) && GetIsObjectValid(outsideTrigger), "both link ends have a trigger");
+
+                // Each end is a 3 m square centred on its spot, so someone walking over the spot from any side crosses it.
+                var spot = new Vector3(links[0].InsideX, links[0].InsideY, links[0].InsideZ);
+                var insideGeometry = ObjectPlugin.GetTriggerGeometry(insideTrigger);
+                foreach (var (offsetX, offsetY) in new[] { (0f, 0f), (1f, 1f), (-1f, 1f), (1f, -1f), (-1f, -1f) })
+                {
+                    ctx.Assert(ObjectPlugin.GetPositionIsInTrigger(insideTrigger, new Vector3(spot.X + offsetX, spot.Y + offsetY, spot.Z)),
+                        $"the inside end covers its spot at offset ({offsetX}, {offsetY}); geometry {insideGeometry}");
+                }
+
+                foreach (var (offsetX, offsetY) in new[] { (2f, 0f), (-2f, 0f), (0f, 2f), (0f, -2f) })
+                {
+                    ctx.Assert(!ObjectPlugin.GetPositionIsInTrigger(insideTrigger, new Vector3(spot.X + offsetX, spot.Y + offsetY, spot.Z)),
+                        $"the inside end stops short of offset ({offsetX}, {offsetY}); geometry {insideGeometry}");
+                }
+
+                // What the engine does with a creature standing on the spot when the end is made, which is why such a
+                // creature is held: nothing at first, then the walk-on script at its first step, as if it had walked on.
+                var linkArea = session.Area;
+                var lane = spot.Y + 0.9f;
+                await ctx.DelaySecondsAsync(1f);
+                ctx.Assert(_lastLinkEntrant != walker, "a creature standing on a new link end is not seen walking on while it stands still");
+                await Walk(ctx, walker, linkArea, spot.X - 0.5f, lane, spot.Z);
+                ctx.Assert(_lastLinkEntrant == walker && _lastLinkEntered == insideTrigger,
+                    "a creature standing on a new link end raises the walk-on script at its first step");
+                await Walk(ctx, walker, linkArea, spot.X + 5f, lane, spot.Z);
+                ctx.Assert(_lastLinkLeaver == walker, "walking off a link end raises its step-off script");
+
+                // A creature that moves onto an end, by foot or by a jump, raises the walk-on script.
+
+                _lastLinkEntrant = OBJECT_INVALID;
+                AssignCommand(walker, () => { ClearAllActions(true); ActionMoveToLocation(Location(linkArea, new Vector3(spot.X - 5f, lane, spot.Z), 0f), true); });
+                ctx.Assert(await SawLinkEntry(ctx, walker, insideTrigger, 10f), "walking onto a link end raises its walk-on script");
+
+                await MoveTo(ctx, walker, linkArea, spot.X + 6f, lane);
+                _lastLinkEntrant = OBJECT_INVALID;
+                AssignCommand(walker, () => { ClearAllActions(true); JumpToLocation(Location(linkArea, new Vector3(spot.X, lane, spot.Z), 0f)); });
+                ctx.Assert(await SawLinkEntry(ctx, walker, insideTrigger, 5f), "jumping onto a link end raises its walk-on script");
+                DestroyObject(walker);
+
+                ctx.AssertEqual(ScriptName.OnAreaEditorLinkClick, GetEventScript(outsideTrigger, EventScript.Trigger_OnClicked), "click script of a link end");
+                ctx.AssertEqual(ScriptName.OnAreaEditorLinkExit, GetEventScript(outsideTrigger, EventScript.Trigger_OnObjectExit), "step-off script of a link end");
+                ctx.Assert(!AreaEditor.UseLink(dm, insideTrigger, true), "the DM who made the link is not carried off by it");
+                ctx.Assert(AreaEditor.UseLink(dm, insideTrigger, true), "walking onto the inside end sends a traveller out");
+                await ctx.WaitUntilAsync(() => GetArea(dm) == outside, 15f, "the traveller arrives outside");
+
+                ctx.Assert(AreaEditor.IsHeldAtLink(dm, outsideTrigger), "a traveller is kept on the end they arrive at");
+                AreaEditor.ReleaseLinkHold(dm, outsideTrigger);
+                ctx.Assert(!AreaEditor.IsHeldAtLink(dm, outsideTrigger), "stepping off the end frees the traveller");
+
+                // The stand-in is a creature, so the area-arrival note a player gets on entering is made by hand.
+                AreaEditor.MarkArrived(dm);
+                ctx.Assert(!AreaEditor.UseLink(dm, outsideTrigger, true), "someone who has just entered the area is not carried off");
+                ctx.Assert(AreaEditor.UseLink(dm, outsideTrigger, false), "clicking the outside end sends a traveller in");
+                var linkedArea = session.Area;
+                await ctx.WaitUntilAsync(() => GetArea(dm) == linkedArea, 15f, "the traveller arrives inside");
+                ctx.Assert(!AreaEditor.UseLink(dm, insideTrigger, true), "appearing on the inside end does not send the traveller straight back");
+
+                ctx.AssertEqual(string.Empty, AreaEditor.Save(dm, session), "save");
+                var counts = AreaEditorAreaJson.CountObjects(AreaEditor.GetStoredJson(id));
+                ctx.AssertEqual(1, counts["Door List"], "doors in the stored area");
+                ctx.AssertEqual(1, counts["SoundList"], "sounds in the stored area");
+                ctx.AssertEqual(0, counts["WaypointList"], "link waypoints are not stored");
+                ctx.AssertEqual(0, counts["TriggerList"], "link transitions are not stored");
+
+                await MoveTo(ctx, dm, ctx.Arena, GetPosition(dm).X, GetPosition(dm).Y, ctx.GetArenaLocation());
+                var oldArea = session.Area;
+                ctx.AssertEqual(string.Empty, AreaEditor.Unload(dm, session), "unload");
+                await ctx.WaitUntilAsync(() => !GetIsObjectValid(oldArea), 30f, "the unloaded area is destroyed");
+                ctx.AssertEqual(0, CountByTag(outside, tag + "_OUT"), "unloading removes the outside end");
+
+                ctx.AssertEqual(string.Empty, AreaEditor.Load(dm, id, out var reloaded), "load");
+                await ctx.WaitFrameAsync();
+                ctx.AssertEqual((1, 1), AreaEditor.CountDoorsAndSounds(reloaded), "doors and sounds after a save and load");
+                ctx.AssertEqual(4, reloaded.LinkObjects.Count(linkObject => GetIsObjectValid(linkObject)), "the link is rebuilt at load");
+                ctx.AssertEqual(1, CountByTag(reloaded.Area, tag + "_IN"), "inside waypoints after load");
+                ctx.AssertEqual(1, CountByTag(outside, tag + "_OUT"), "outside waypoints after load");
+
+                ctx.AssertEqual(string.Empty, AreaEditor.RemoveLink(dm, id, links[0].Id), "removing the link");
+                await ctx.WaitFrameAsync();
+                ctx.AssertEqual(0, AreaEditor.GetLinks(id).Count, "links after removal");
+                ctx.AssertEqual(0, CountByTag(outside, tag + "_OUT") + CountByTag(reloaded.Area, tag + "_IN"), "link waypoints after removal");
+            }
+            finally
+            {
+                DeleteLeftover(dm, id);
+                AreaEditor.SetAuthorizationOverride(null);
+            }
+        }
+
+        [EngineTest("Area editor: a saved area exports as module source files", Category = "AreaEditor", TimeoutSeconds = 120f)]
+        public static async Task ExportWritesModuleFiles(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            AreaEditor.SetAuthorizationOverride(true);
+            string id = null;
+            string folder = null;
+            try
+            {
+                var tileset = AreaEditor.GetTilesets().First();
+                var name = UniqueName("Export");
+                ctx.AssertEqual(string.Empty,
+                    AreaEditor.Create(dm, name, tileset.ResRef, 3, 5, tileset.Terrains.FirstOrDefault(), out var session),
+                    "creating an area");
+                id = session.Id;
+                await ctx.WaitFrameAsync();
+
+                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Export(dm, id, "Bad Name!", out _)), "a file name with other characters is refused");
+                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Export(dm, id, "area_template", out _)), "the file name of a module area is refused");
+
+                ctx.AssertEqual(string.Empty, AreaEditor.Export(dm, id, ExportResref, out folder), "export");
+                foreach (var (extension, dataType) in new[] { ("are", "ARE "), ("git", "GIT "), ("gic", "GIC ") })
+                {
+                    var path = Path.Combine(folder, $"{ExportResref}.{extension}.json");
+                    ctx.Assert(File.Exists(path), $"{Path.GetFileName(path)} is written");
+                    var file = JObject.Parse(File.ReadAllText(path));
+                    ctx.AssertEqual(dataType, (string)file["__data_type"], $"data type of the {extension} file");
+                    if (extension != "are") continue;
+
+                    ctx.AssertEqual(3, (int)file["Width"]["value"], "exported width");
+                    ctx.AssertEqual(5, (int)file["Height"]["value"], "exported height");
+                    ctx.AssertEqual(ExportResref, (string)file["ResRef"]["value"], "exported resref");
+                    ctx.AssertEqual(15, ((JArray)file["Tile_List"]["value"]).Count, "exported tiles");
+                }
+            }
+            finally
+            {
+                if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder)) Directory.Delete(folder, true);
+                DeleteLeftover(dm, id);
+                AreaEditor.SetAuthorizationOverride(null);
+            }
+        }
+
+        private static void DeleteLeftover(uint dm, string id)
+        {
+            if (!string.IsNullOrEmpty(id) && DB.Exists<AreaEditorSavedArea>(id))
+                AreaEditor.Delete(dm, id);
+        }
+
+        // Walks a creature to a point in its own area and waits until it stops near it.
+        private static async Task Walk(EngineTestContext ctx, uint actor, uint area, float x, float y, float z)
+        {
+            AssignCommand(actor, () =>
+            {
+                ClearAllActions(true);
+                ActionMoveToLocation(Location(area, new Vector3(x, y, z), 0f), true);
+            });
+            await ctx.WaitUntilAsync(() =>
+            {
+                var position = GetPosition(actor);
+                return Math.Abs(position.X - x) < 0.6f && Math.Abs(position.Y - y) < 0.6f;
+            }, 15f, $"the walker reaches ({x}, {y})");
+            await ctx.WaitFrameAsync();
+        }
+
+        private static async Task<bool> SawLinkEntry(EngineTestContext ctx, uint entrant, uint trigger, float seconds)
+        {
+            for (var waited = 0f; waited < seconds; waited += 0.25f)
+            {
+                if (_lastLinkEntrant == entrant && _lastLinkEntered == trigger) return true;
+                await ctx.DelaySecondsAsync(0.25f);
+            }
+
+            return _lastLinkEntrant == entrant && _lastLinkEntered == trigger;
+        }
+
+        // Saved-area names are unique and at most 32 characters.
+        private static string UniqueName(string label)
+        {
+            return $"ET {label} {Guid.NewGuid().ToString("N").Substring(0, 6)}";
+        }
+
+        private static Task MoveTo(EngineTestContext ctx, uint actor, uint area, float x, float y)
+        {
+            return MoveTo(ctx, actor, area, x, y, Location(area, new Vector3(x, y, 0f), 0f));
+        }
+
+        private static async Task MoveTo(EngineTestContext ctx, uint actor, uint area, float x, float y, SWLOR.NWN.API.Engine.Location destination)
+        {
+            AssignCommand(actor, () =>
+            {
+                ClearAllActions(true);
+                JumpToLocation(destination);
+            });
+            await ctx.WaitUntilAsync(() => GetArea(actor) == area, 15f, $"the stand-in DM arrives in {GetName(area)}");
+            await ctx.WaitFrameAsync();
+        }
+
+        // A module area the server finds again by resref after a restart, as a link's outside end must be.
+        private static (uint Area, Vector3 Position) FindRegularArea()
+        {
+            var start = GetStartingLocation();
+            var startArea = GetAreaFromLocation(start);
+            if (IsRegular(startArea)) return (startArea, GetPositionFromLocation(start));
+
+            for (var area = GetFirstArea(); GetIsObjectValid(area); area = GetNextArea())
+            {
+                if (IsRegular(area)) return (area, new Vector3(15f, 15f, 0f));
+            }
+
+            return (OBJECT_INVALID, new Vector3(0f, 0f, 0f));
+        }
+
+        private static bool IsRegular(uint area)
+        {
+            return GetIsObjectValid(area) && !AreaEditor.IsCustomArea(area) && !GetLocalBool(area, "SPACE") &&
+                   !GetName(area).StartsWith("Space -", StringComparison.Ordinal) &&
+                   Area.GetAreaByResref(GetResRef(area)) == area;
+        }
+
+        private static bool LiveMatchesGrid(AreaEditorSession session)
+        {
+            for (var row = 0; row < session.Grid.Height; row++)
+            {
+                for (var col = 0; col < session.Grid.Width; col++)
+                {
+                    var location = Location(session.Area,
+                        new Vector3(col * AreaEditorTileMath.TileSize + 5f, row * AreaEditorTileMath.TileSize + 5f, 0f), 0f);
+                    var live = new AreaEditorTile(GetTileID(location), GetTileOrientation(location), GetTileHeight(location));
+                    if (!live.Equals(session.Grid.Get(col, row))) return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static int CountByTag(uint area, string tag)
+        {
+            var count = 0;
+            for (var obj = GetFirstObjectInArea(area); GetIsObjectValid(obj); obj = GetNextObjectInArea(area))
+            {
+                if (GetTag(obj) == tag) count++;
+            }
+
+            return count;
+        }
+
+        private static int CountByType(uint area, ObjectType type)
+        {
+            var count = 0;
+            for (var obj = GetFirstObjectInArea(area); GetIsObjectValid(obj); obj = GetNextObjectInArea(area))
+            {
+                if (GetObjectType(obj) == type) count++;
+            }
+
+            return count;
+        }
+
+        // Every field that differs, as "Field: wanted x, got y"; empty when the settings match.
+        private static string Differences(AreaEditorAreaSettings wanted, AreaEditorAreaSettings actual)
+        {
+            var differences = new List<string>();
+            foreach (var property in typeof(AreaEditorAreaSettings).GetProperties())
+            {
+                var expected = property.GetValue(wanted);
+                var found = property.GetValue(actual);
+                if (!Equals(expected, found)) differences.Add($"{property.Name}: wanted {expected}, got {found}");
+            }
+
+            return string.Join("; ", differences);
+        }
+    }
+}

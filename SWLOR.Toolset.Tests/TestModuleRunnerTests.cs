@@ -52,11 +52,14 @@ namespace SWLOR.Toolset.Tests
         public void TearDown() => Directory.Delete(_repo, recursive: true);
 
         private TestModuleRunner Runner(
-            bool saveOk = true, bool packOk = true, string? client = "C:\\nwn\\nwmain.exe", bool moduleOpen = true) =>
+            bool saveOk = true, bool packOk = true, string? client = "C:\\nwn\\nwmain.exe", bool moduleOpen = true,
+            bool serverFound = true, string? serverFolder = null) =>
             new(
                 saveAll: () => { _steps.Add("save"); return Task.FromResult(saveOk); },
                 pack: () => { _steps.Add("pack"); return Task.FromResult(packOk); },
                 moduleRoot: () => moduleOpen ? _moduleRoot : null,
+                resolveServerFolder: root => Task.FromResult(
+                    serverFound ? serverFolder ?? LocalServerConfig.ResolveFolder(root, null) : null),
                 resolveClient: () => { _steps.Add("client"); return Task.FromResult(client); },
                 server: _fakes,
                 launcher: _fakes,
@@ -104,7 +107,41 @@ namespace SWLOR.Toolset.Tests
             (await Runner().RunAsync()).Should().BeFalse();
 
             Actions.Should().BeEmpty();
-            LastLog.Should().Contain("not deployed");
+            LastLog.Should().Contain("No local server is deployed");
+        }
+
+        [Test]
+        public async Task NoServerFolderFoundOrChosenStopsBeforeSavingOrPacking()
+        {
+            (await Runner(serverFound: false).RunAsync()).Should().BeFalse();
+
+            Actions.Should().BeEmpty();
+            LastLog.Should().Contain("No local SWLOR server was found or chosen").And.Contain("localServerPath");
+        }
+
+        [Test]
+        public async Task AServerFolderOutsideTheWorkspaceIsUsed()
+        {
+            // A downloaded workspace has no debugserver beside it; the builder points at one elsewhere.
+            var elsewhere = Path.Combine(_repo, "elsewhere", "debugserver");
+            Directory.CreateDirectory(elsewhere);
+            File.WriteAllText(Path.Combine(elsewhere, "docker-compose.yml"), "ports:\n  - \"5199:5121/udp\"\n");
+            Directory.Delete(Path.Combine(_repo, "debugserver"), recursive: true);
+
+            (await Runner(serverFolder: elsewhere).RunAsync()).Should().BeTrue();
+
+            _fakes.LaunchedWith.Should().Equal("+connect", "127.0.0.1:5199");
+        }
+
+        [Test]
+        public void TheConfiguredServerFolderWinsOverTheOneBesideTheModule()
+        {
+            LocalServerConfig.ResolveFolder(_moduleRoot, "  D:\\server\\debugserver ")
+                .Should().Be("D:\\server\\debugserver");
+            LocalServerConfig.ResolveFolder(_moduleRoot, " ")
+                .Should().Be(Path.Combine(_repo, "debugserver"));
+            LocalServerConfig.IsServerFolder(Path.Combine(_repo, "debugserver")).Should().BeTrue();
+            LocalServerConfig.IsServerFolder(Path.Combine(_repo, "missing")).Should().BeFalse();
         }
 
         [Test]
@@ -179,6 +216,7 @@ namespace SWLOR.Toolset.Tests
         {
             var runner = new TestModuleRunner(
                 () => Task.FromResult(true), () => Task.FromResult(true), () => _moduleRoot,
+                root => Task.FromResult(LocalServerConfig.ResolveFolder(root, null)),
                 () => Task.FromResult<string?>("C:\\x\\nwmain.exe"), _fakes, new ThrowingLauncher(),
                 line => _steps.Add("log:" + line));
 
@@ -199,7 +237,7 @@ namespace SWLOR.Toolset.Tests
             File.WriteAllText(Path.Combine(_repo, "debugserver", "docker-compose.yml"), "services: {}\n");
             File.Delete(Path.Combine(_repo, "debugserver", "swlor.env"));
 
-            var config = LocalServerConfig.TryRead(_moduleRoot, out _)!;
+            var config = LocalServerConfig.TryRead(Path.Combine(_repo, "debugserver"), out _)!;
 
             config.Port.Should().Be(5121);
             config.ProjectName.Should().Be("debugserver");
@@ -227,7 +265,7 @@ namespace SWLOR.Toolset.Tests
         {
             File.WriteAllText(Path.Combine(_repo, "debugserver", "swlor.env"), "NWN_PLAYERPASSWORD='open\n");
 
-            LocalServerConfig.TryRead(_moduleRoot, out var error).Should().BeNull();
+            LocalServerConfig.TryRead(Path.Combine(_repo, "debugserver"), out var error).Should().BeNull();
             error.Should().Contain("never closed");
         }
 
@@ -240,7 +278,7 @@ namespace SWLOR.Toolset.Tests
             using var locked = new FileStream(
                 Path.Combine(_repo, "debugserver", "swlor.env"), FileMode.Open, FileAccess.Read, FileShare.None);
 
-            LocalServerConfig.TryRead(_moduleRoot, out var error).Should().BeNull();
+            LocalServerConfig.TryRead(Path.Combine(_repo, "debugserver"), out var error).Should().BeNull();
             error.Should().Contain("could not be read");
         }
     }

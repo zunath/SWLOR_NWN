@@ -18,6 +18,9 @@ namespace SWLOR.Toolset.Settings
         [JsonPropertyName("gameClientPath")]
         public string GameClientPath { get; set; } = string.Empty;
 
+        [JsonPropertyName("localServerPath")]
+        public string LocalServerPath { get; set; } = string.Empty;
+
         [JsonPropertyName("recentModules")]
         public List<string> RecentModules { get; set; } = new();
 
@@ -114,6 +117,7 @@ namespace SWLOR.Toolset.Settings
         private bool _showMaterialMaps = true;
         private bool _showShadows;
         private string _gameClientPath = string.Empty;
+        private string _localServerPath = string.Empty;
         private Dictionary<string, double> _dockProportions = new(StringComparer.Ordinal);
         private double _paletteCategoryProportion;
         private bool _suppressSave;
@@ -179,6 +183,23 @@ namespace SWLOR.Toolset.Settings
                     return;
 
                 _gameClientPath = value ?? string.Empty;
+                Save();
+            }
+        }
+
+        /// <summary>
+        /// Optional explicit debugserver folder (the one holding docker-compose.yml) that Build > Pack
+        /// deploys to and Build > Test Module runs; empty means the debugserver folder beside the module.
+        /// </summary>
+        public string LocalServerPath
+        {
+            get => _localServerPath;
+            set
+            {
+                if (_localServerPath == value)
+                    return;
+
+                _localServerPath = value ?? string.Empty;
                 Save();
             }
         }
@@ -503,6 +524,7 @@ namespace SWLOR.Toolset.Settings
                         settings._moduleRoot = data.ModuleRoot ?? string.Empty;
                         settings._nwnInstallOverride = data.NwnInstallOverride ?? string.Empty;
                         settings._gameClientPath = data.GameClientPath ?? string.Empty;
+                        settings._localServerPath = data.LocalServerPath ?? string.Empty;
                         settings._recentModules = data.RecentModules ?? new List<string>();
                         settings._recentErfArchives = data.RecentErfArchives ?? new List<string>();
                         settings._window = new WindowPlacement(
@@ -597,6 +619,7 @@ namespace SWLOR.Toolset.Settings
                     ModuleRoot = _moduleRoot,
                     NwnInstallOverride = _nwnInstallOverride,
                     GameClientPath = _gameClientPath,
+                    LocalServerPath = _localServerPath,
                     RecentModules = _recentModules,
                     RecentErfArchives = _recentErfArchives,
                     // Every double on the way out is filtered: System.Text.Json throws on NaN and

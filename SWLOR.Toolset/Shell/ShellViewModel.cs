@@ -900,7 +900,8 @@ namespace SWLOR.Toolset.Shell
                 }
 
                 StatusText = "Packing module...";
-                var exitCode = await _packService.PackAsync(moduleRoot).ConfigureAwait(true);
+                var serverFolder = Services.TestModule.LocalServerConfig.ResolveFolder(moduleRoot, _settings.LocalServerPath);
+                var exitCode = await _packService.PackAsync(moduleRoot, serverFolder).ConfigureAwait(true);
                 StatusText = exitCode == 0 ? "Pack completed." : $"Pack failed (exit code {exitCode}) — see Output.";
                 return exitCode == 0;
             }

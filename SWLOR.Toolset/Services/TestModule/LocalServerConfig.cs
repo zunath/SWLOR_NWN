@@ -34,22 +34,39 @@ namespace SWLOR.Toolset.Services.TestModule
         }
 
         /// <summary>
-        /// Reads the deployed <c>debugserver</c> folder next to the module root. Returns null with a
-        /// reason when it has not been deployed yet (a server build creates it) or cannot be read.
+        /// The debugserver folder Pack deploys to and Test Module runs: the configured folder when one
+        /// is set, else the <c>debugserver</c> folder beside the module (a source checkout's layout).
+        /// Null when neither can be named.
         /// </summary>
-        public static LocalServerConfig? TryRead(string moduleRoot, out string error)
+        public static string? ResolveFolder(string moduleRoot, string? configuredFolder)
+        {
+            if (!string.IsNullOrWhiteSpace(configuredFolder))
+                return configuredFolder.Trim();
+
+            var repoRoot = Directory.GetParent(moduleRoot)?.FullName;
+            return repoRoot == null ? null : Path.Combine(repoRoot, "debugserver");
+        }
+
+        /// <summary>Whether the folder holds a deployed server, that is, its docker-compose.yml.</summary>
+        public static bool IsServerFolder(string? folder) =>
+            !string.IsNullOrWhiteSpace(folder) && File.Exists(Path.Combine(folder, "docker-compose.yml"));
+
+        /// <summary>
+        /// Reads a deployed debugserver folder. Returns null with a reason when it has not been
+        /// deployed (a server build creates it) or cannot be read.
+        /// </summary>
+        public static LocalServerConfig? TryRead(string serverFolder, out string error)
         {
             error = string.Empty;
-            var repoRoot = Directory.GetParent(moduleRoot)?.FullName;
-            var composeFile = repoRoot == null ? null : Path.Combine(repoRoot, "debugserver", "docker-compose.yml");
-            if (composeFile == null || !File.Exists(composeFile))
+            var composeFile = Path.Combine(serverFolder, "docker-compose.yml");
+            if (!File.Exists(composeFile))
             {
-                error = "The local server is not deployed: debugserver\\docker-compose.yml was not found. " +
-                        "Build SWLOR.Game.Server once (or run the CLI deploy) to create it.";
+                error = $"No local server is deployed in {serverFolder}: it has no docker-compose.yml. " +
+                        "Build SWLOR.Game.Server once in a source checkout (or run the CLI deploy) to create it.";
                 return null;
             }
 
-            var envFile = Path.Combine(Path.GetDirectoryName(composeFile)!, "swlor.env");
+            var envFile = Path.Combine(serverFolder, "swlor.env");
             string composeText;
             string[]? envLines;
             try

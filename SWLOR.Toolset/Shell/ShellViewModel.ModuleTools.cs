@@ -66,6 +66,7 @@ namespace SWLOR.Toolset.Shell
                 saveAll: SaveAllForTestAsync,
                 pack: PackModuleCoreAsync,
                 moduleRoot: () => _workspaceContext.Workspace?.ModuleRoot,
+                resolveServerFolder: ResolveLocalServerFolderAsync,
                 resolveClient: ResolveGameClientAsync,
                 server: TestModuleServer ?? new DockerServerControl(new SystemProcessRunner()),
                 launcher: TestModuleLauncher ?? new ProcessGameClientLauncher(),
@@ -80,6 +81,37 @@ namespace SWLOR.Toolset.Shell
         {
             using (ModuleMutationLock.AllowModuleWrites())
                 return await _editorService.Value.SaveAllAsync().ConfigureAwait(true);
+        }
+
+        /// <summary>
+        /// The saved debugserver folder or the one beside the module, else a folder picker whose answer
+        /// is saved. A downloaded workspace has no server beside it, so its builder points at one.
+        /// </summary>
+        private async Task<string?> ResolveLocalServerFolderAsync(string moduleRoot)
+        {
+            var folder = LocalServerConfig.ResolveFolder(moduleRoot, _settings.LocalServerPath);
+            if (LocalServerConfig.IsServerFolder(folder))
+                return folder;
+
+            var owner = (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+            if (owner == null)
+                return folder;
+
+            _log.AppendLine($"[test] No local server is deployed in {folder}; asking for its debugserver folder...");
+            var folders = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = "Locate the local SWLOR server's debugserver folder (the one with docker-compose.yml)",
+                AllowMultiple = false,
+            }).ConfigureAwait(true);
+
+            var chosen = folders.FirstOrDefault()?.TryGetLocalPath();
+            if (chosen == null)
+                return null;
+            if (!LocalServerConfig.IsServerFolder(chosen))
+                return chosen;
+
+            _settings.LocalServerPath = chosen;
+            return chosen;
         }
 
         /// <summary>The saved or auto-detected client, else a first-run file picker whose answer is saved.</summary>

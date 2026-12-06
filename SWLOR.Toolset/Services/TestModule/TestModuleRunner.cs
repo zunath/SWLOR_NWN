@@ -10,6 +10,7 @@ namespace SWLOR.Toolset.Services.TestModule
         private readonly Func<Task<bool>> _saveAll;
         private readonly Func<Task<bool>> _pack;
         private readonly Func<string?> _moduleRoot;
+        private readonly Func<string, Task<string?>> _resolveServerFolder;
         private readonly Func<Task<string?>> _resolveClient;
         private readonly ILocalServerControl _server;
         private readonly IGameClientLauncher _launcher;
@@ -19,6 +20,7 @@ namespace SWLOR.Toolset.Services.TestModule
             Func<Task<bool>> saveAll,
             Func<Task<bool>> pack,
             Func<string?> moduleRoot,
+            Func<string, Task<string?>> resolveServerFolder,
             Func<Task<string?>> resolveClient,
             ILocalServerControl server,
             IGameClientLauncher launcher,
@@ -27,6 +29,7 @@ namespace SWLOR.Toolset.Services.TestModule
             _saveAll = saveAll ?? throw new ArgumentNullException(nameof(saveAll));
             _pack = pack ?? throw new ArgumentNullException(nameof(pack));
             _moduleRoot = moduleRoot ?? throw new ArgumentNullException(nameof(moduleRoot));
+            _resolveServerFolder = resolveServerFolder ?? throw new ArgumentNullException(nameof(resolveServerFolder));
             _resolveClient = resolveClient ?? throw new ArgumentNullException(nameof(resolveClient));
             _server = server ?? throw new ArgumentNullException(nameof(server));
             _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
@@ -43,7 +46,14 @@ namespace SWLOR.Toolset.Services.TestModule
             if (moduleRoot == null)
                 return Stop("No module is open.");
 
-            var config = LocalServerConfig.TryRead(moduleRoot, out var configError);
+            // A downloaded workspace has no debugserver beside it, so the folder can be chosen.
+            var serverFolder = await _resolveServerFolder(moduleRoot).ConfigureAwait(true);
+            if (string.IsNullOrWhiteSpace(serverFolder))
+                return Stop("No local SWLOR server was found or chosen. Test Module needs a deployed debugserver " +
+                            "folder: build SWLOR.Game.Server once in a source checkout to create it, then choose " +
+                            "that folder when Test Module asks, or put it in the toolset settings as localServerPath.");
+
+            var config = LocalServerConfig.TryRead(serverFolder, out var configError);
             if (config == null)
                 return Stop(configError);
 

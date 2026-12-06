@@ -48,6 +48,7 @@ namespace SWLOR.Toolset.Domain.Editors.Schemas
             BehaviorFieldKind.Integer => EditorKind.Integer,
             BehaviorFieldKind.Float => EditorKind.Float,
             BehaviorFieldKind.Check => EditorKind.Check,
+            BehaviorFieldKind.Script => EditorKind.ScriptSlot,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 

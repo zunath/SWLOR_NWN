@@ -46,6 +46,10 @@ public sealed class AreaContentsViewModel : Tool
 
         OnPropertyChanged(nameof(HasArea));
         Refresh();
+        // The panel is shared by every open area; each area remembers which kinds it hides.
+        if (editor is not null)
+            foreach (var section in editor.Sections)
+                Contents.SetKindHidden(section.BlueprintType, editor.IsInstanceKindHidden(section.BlueprintType));
         if (editor?.TryTakePendingAreaContentsReveal(out var type, out var index) == true)
             Contents.Reveal(new AreaContentsIdentity(type, index));
     }

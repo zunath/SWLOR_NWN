@@ -247,5 +247,15 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
                 SetMaterialShaderUniformVec4(creature, material, UniformName, coat);
             }
         }
+
+        internal static IReadOnlyList<string> CaptureCoatedMaterials(IReadOnlyList<TintMapMaterialSelection> selections) =>
+            GetCoatedMaterials(selections, _coatOnlyMaterialsByModel);
+
+        internal static void ReplayCapturedCoat(uint creature, IReadOnlyList<string> materials, int coat, int sequence)
+        {
+            var value = GetShaderCoat(coat, sequence);
+            foreach (var material in materials)
+                SetMaterialShaderUniformVec4(creature, material, UniformName, value);
+        }
     }
 }

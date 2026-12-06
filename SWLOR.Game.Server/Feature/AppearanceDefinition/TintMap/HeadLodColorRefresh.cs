@@ -16,6 +16,8 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
         private const int MaximumSequence = 4095;
         private static readonly Dictionary<uint, HeadLodColorRefreshSession> Sessions = new();
         private static readonly Dictionary<string, bool> LodModels = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly HashSet<string> AuthoredLodModels = new(StringComparer.OrdinalIgnoreCase);
+        private static bool _catalogLoaded;
 
         [NWNEventHandler(ScriptName.OnModuleCacheBefore)]
         public static void Clear()
@@ -24,6 +26,8 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
                 session.Subscription?.Dispose();
             Sessions.Clear();
             LodModels.Clear();
+            AuthoredLodModels.Clear();
+            _catalogLoaded = false;
         }
 
         [NWNEventHandler(ScriptName.OnModuleExit)]
@@ -31,6 +35,9 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
 
         [NWNEventHandler(ScriptName.OnObjectDestroyed)]
         public static void OnDestroyed() => Stop(OBJECT_SELF);
+
+        [NWNEventHandler(ScriptName.OnAreaExit)]
+        public static void OnAreaExit() => Stop(GetExitingObject());
 
         [NWNEventHandler(ScriptName.OnItemUnequipAfter)]
         public static void OnHelmetUnequipped()
@@ -49,9 +56,16 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
 
         public static void Update(uint creature, IReadOnlyList<TintMapMaterialSelection> selections)
         {
-            if (!GetIsObjectValid(creature) || GetObjectType(creature) != ObjectType.Creature ||
+            if (!GetIsObjectValid(creature) || GetObjectType(creature) != ObjectType.Creature || !GetIsPC(creature) ||
                 !RacialAppearanceRegistry.TryGet(GetAppearanceType(creature), out _) ||
                 RobeModelRenderer.GetBasePhenotype(creature) != 0 || HasVisibleHelmet(creature))
+            {
+                Stop(creature);
+                return;
+            }
+
+            var area = GetArea(creature);
+            if (!GetIsObjectValid(area))
             {
                 Stop(creature);
                 return;
@@ -77,6 +91,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
                 current.Model.Equals(heads[0].ModelResref, StringComparison.OrdinalIgnoreCase))
             {
                 current.Selections = heads;
+                Capture(current);
                 Refresh(current);
                 return;
             }
@@ -85,6 +100,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             var session = new HeadLodColorRefreshSession
             {
                 Creature = actual,
+                Area = area,
                 Uuid = uuid,
                 Model = heads[0].ModelResref,
                 Appearance = GetAppearanceType(actual),
@@ -92,6 +108,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
                 Head = GetCreatureBodyPart(CreaturePart.Head, actual),
                 Selections = heads
             };
+            Capture(session);
             Sessions[actual] = session;
             session.Subscription = Scheduler.ScheduleRepeating(() => Tick(session), TimeSpan.FromSeconds(RefreshSeconds));
             Refresh(session);
@@ -114,7 +131,8 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             session.Sequence = session.Sequence >= MaximumSequence ? 1 : session.Sequence + 1;
             try
             {
-                TintMapService.RefreshLodHeadColors(session.Creature, session.Selections, session.Sequence);
+                TintMapService.RefreshLodHeadColors(session.Creature, session.Colors, session.Sequence);
+                ProgFxCoatRenderer.ReplayCapturedCoat(session.Creature, session.CoatedMaterials, session.Coat, session.Sequence);
             }
             catch
             {
@@ -123,8 +141,16 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             }
         }
 
+        private static void Capture(HeadLodColorRefreshSession session)
+        {
+            session.Colors = TintMapService.CaptureLodHeadColors(session.Creature, session.Selections);
+            session.CoatedMaterials = ProgFxCoatRenderer.CaptureCoatedMaterials(session.Selections);
+            session.Coat = ProgFxCoatRenderer.GetCoat(session.Creature);
+        }
+
         private static bool Matches(HeadLodColorRefreshSession session) =>
             GetIsObjectValid(session.Creature) && GetObjectType(session.Creature) == ObjectType.Creature &&
+            GetIsPC(session.Creature) && GetArea(session.Creature) == session.Area &&
             GetObjectUUID(session.Creature) == session.Uuid &&
             GetAppearanceType(session.Creature) == session.Appearance && GetGender(session.Creature) == session.Gender &&
             GetCreatureBodyPart(CreaturePart.Head, session.Creature) == session.Head &&
@@ -138,6 +164,20 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
 
         private static bool HasLod(string model)
         {
+            if (!_catalogLoaded)
+            {
+                var count = Get2DARowCount("headloddefs");
+                for (var row = 0; row < count; row++)
+                {
+                    var authored = Get2DAString("headloddefs", "MODEL", row);
+                    if (!string.IsNullOrWhiteSpace(authored) && authored != "****")
+                        AuthoredLodModels.Add(authored);
+                }
+                _catalogLoaded = true;
+            }
+            // Ordinary ModelLodAssets redirects do not load a distinct reduced mesh.
+            if (!AuthoredLodModels.Contains(model))
+                return false;
             if (!LodModels.TryGetValue(model, out var exists))
                 LodModels[model] = exists = !string.IsNullOrEmpty(ResManGetAliasFor(model, ResType.LOD));
             return exists;

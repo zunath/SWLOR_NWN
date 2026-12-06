@@ -223,16 +223,23 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             HeadLodColorRefresh.Update(creature, selections);
         }
 
-        internal static void RefreshLodHeadColors(uint creature,
-            IReadOnlyList<TintMapMaterialSelection> selections, int sequence)
+        internal static IReadOnlyList<(string Material, TintMapLayerType Layer, TintMapColorSelection Color)>
+            CaptureLodHeadColors(uint creature, IReadOnlyList<TintMapMaterialSelection> selections)
         {
+            var colors = new List<(string, TintMapLayerType, TintMapColorSelection)>();
             foreach (var selection in selections.Where(HeadTintChannels.IsHead))
             {
                 foreach (var layer in selection.Material.Layers)
-                    WriteMaterialColor(creature, selection.Material.Resref, layer,
-                        GetEffectiveColor(creature, selection, layer), sequence);
+                    colors.Add((selection.Material.Resref, layer, GetEffectiveColor(creature, selection, layer)));
             }
-            ProgFxCoatRenderer.Apply(creature, selections.Where(HeadTintChannels.IsHead).ToList(), false, sequence);
+            return colors;
+        }
+
+        internal static void RefreshLodHeadColors(uint creature,
+            IReadOnlyList<(string Material, TintMapLayerType Layer, TintMapColorSelection Color)> colors, int sequence)
+        {
+            foreach (var color in colors)
+                WriteMaterialColor(creature, color.Material, color.Layer, color.Color, sequence);
         }
 
         private static void ProjectNativeRobeColors(uint creature, IReadOnlyList<TintMapMaterialSelection> selections,

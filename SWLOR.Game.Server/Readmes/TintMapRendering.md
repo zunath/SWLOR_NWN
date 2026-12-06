@@ -290,6 +290,18 @@ different rates, and row zero (a light blond for hair) left dark RGB hair two
 to four times brighter and flatter than the same palette color on head 053's
 low-shade hair (bug "Hair Color Palette", 2026-11).
 
+Custom colors never take the rust swatch, color 175 of every palette (midtone
+114,97,32). Its row interleaves two ramps, so its shade alternates at every
+step and the PLT's smooth shading turns into a rusted texture. Olive-brown
+picker colors (about 0.1% of the RGB cube) chose it as their nearest swatch
+and rendered rusted (bug report 2026-12). The lookup leaves it out
+(`PALETTE_TEXTURED_COLORS` in `GenerateTintMapAssets.py`), and
+`TintMapPaletteColors.GetClosestColorId` skips `TexturedColorId`, which keeps
+the Toolset previews and the robes' nearest-preset projection in step. A
+color at its midtone takes the next nearest smooth swatch. The swatch stays a
+preset with its texture. `TestPaletteSwatchLookup` and `TintRgbShadingTests`
+fail if another palette row turns textured; exclude it in both places.
+
 Atlas rows 1536-2047 hold the swatch lookup the shaders read: four groups
 (skin; hair; metal, shared by Metal1/Metal2; cloth, shared by leather and
 tattoo) of 128 rows, one texel per 32-level RGB cell, listing up to three
@@ -297,7 +309,7 @@ candidate color IDs in red, green and blue. A candidate is every swatch whose
 midtone falls in the cell plus the swatches nearest the cell centre; the
 shader keeps the nearest candidate, the earlier on a tie. Equal midtones keep
 the lowest color ID, like `GetClosestColorId`, so the fully reflective black
-row 61 is never chosen. About 0.2% of other colors get a swatch a few levels
+row 61 is never chosen; neither is the rust row 175. About 0.2% of other colors get a swatch a few levels
 farther than the true nearest. `GenerateTintMapAssets.py
 --refresh-palette-lookup` rewrites these rows; the asset audit rejects stale
 rows, nonempty rows 1232-1535, and shared palette blocks that diverge. Rows
@@ -1095,13 +1107,20 @@ link warnings during model loading.
 
 ### Keep head LOD colors current
 
-`HeadLodColorRefresh` replays only the named tint rows of normal-phenotype heads
-with a deployed `.lod` resource. It uses one half-second scheduler per affected
-creature, caches the head's material selections, and reads effective palette/RGB
-colors through `TintMapService` on every tick. Materials also used by non-head
-parts are excluded so this refresh cannot take over equipment dye ownership.
-Ordinary heads do not start a scheduler. Visible helmets, head/species/gender
-changes, logout, destruction, and module reload cancel the old scheduler.
+`HeadLodColorRefresh` replays only the named tint rows of normal-phenotype PCs
+whose distinct reduced models are registered in `headloddefs.2da`, generated
+from the authored `HeadLodAssets.json` catalog. Ordinary model redirects and NPCs
+do not start a scheduler. Each eligible PC's own connected client is an observer,
+including when that PC is alone; requiring another PC would leave that player's
+own distant head with stale colors. No NPC or empty-area replay runs.
+
+One half-second scheduler per eligible PC replays a captured color and coating
+snapshot. Normal color/appearance publications and coating refreshes replace
+that snapshot; ticks do not resolve inheritance, read dye locals, or scan effects.
+Materials also used by non-head parts are excluded so this refresh cannot take
+over equipment dye ownership. Area exit, visible helmets, head/species/gender
+changes, logout, destruction, and module reload cancel the old scheduler. The
+normal destination-area color publication starts a new eligible session.
 Helmet removal also publishes the eligible head's current tint rows in the
 post-unequip event and restores its head projection, before the normal deferred
 equipment refresh. The module unequip event is too early to inspect the changed

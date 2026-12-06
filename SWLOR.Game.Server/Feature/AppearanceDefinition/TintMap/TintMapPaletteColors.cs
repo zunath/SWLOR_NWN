@@ -51,9 +51,17 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
         }
 
         /// <summary>
-        /// Resolves an arbitrary picker color to the closest row in the layer's PLT palette.
-        /// The runtime shader accepts palette rows only, so this keeps picker edits on the same
-        /// rendering and persistence path as clicking a preset swatch.
+        /// The rust swatch (color 175 of every palette) interleaves two ramps, so its shade
+        /// alternates at every step and renders as a rusted texture. Custom colors never resolve
+        /// to it; it stays a preset. Matches PALETTE_TEXTURED_COLORS in the haks'
+        /// GenerateTintMapAssets.py, which keeps it out of the shaders' RGB swatch lookup.
+        /// </summary>
+        public const int TexturedColorId = 175;
+
+        /// <summary>
+        /// Resolves an arbitrary picker color to the closest smooth row in the layer's PLT palette:
+        /// the row the game shades the custom color with, and its nearest-preset projection.
+        /// The textured rust row (<see cref="TexturedColorId"/>) is never chosen.
         /// </summary>
         public static int GetClosestColorId(TintMapLayerType layer, TintMapColor color)
         {
@@ -64,6 +72,9 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             var closestDistance = int.MaxValue;
             for (var colorId = 0; colorId < TintMapMaterialRegistry.PaletteColorCount; colorId++)
             {
+                if (colorId == TexturedColorId)
+                    continue;
+
                 var offset = colorId * 3;
                 var redDifference = color.Red - colors[offset];
                 var greenDifference = color.Green - colors[offset + 1];

@@ -25,7 +25,7 @@ public class HeadLodColorRefreshTests
         var folder = Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "AppearanceDefinition", "TintMap");
         var serviceMethods = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(folder, "TintMapService.cs")))
             .GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()
-            .Where(method => method.Identifier.ValueText is "RefreshLodHeadColors" or "WriteMaterialColor");
+            .Where(method => method.Identifier.ValueText is "CaptureLodHeadColors" or "RefreshLodHeadColors" or "WriteMaterialColor");
         var source = $$"""
             using System;
             using System.Linq;
@@ -41,6 +41,9 @@ public class HeadLodColorRefreshTests
                 public static uint ExecutingActor = 42;
                 public static uint Actual = 42;
                 public static bool Valid = true, Playable = true, HasHelmet, HelmetVisible;
+                public static bool IsPlayer = true, InArea = true;
+                public static uint Area = 7;
+                public static int ColorReads, CoatReads, Coat;
                 public static int Head = 316, BasePhenotype;
                 public static bool UnequippedItemValid = true;
                 public static BaseItem UnequippedBaseItem = BaseItem.Helmet;
@@ -49,6 +52,7 @@ public class HeadLodColorRefreshTests
                 public static Gender Sex = Gender.Female;
                 public static string Uuid = "actor-a";
                 public static readonly HashSet<string> Lods = new(StringComparer.OrdinalIgnoreCase);
+                public static readonly HashSet<string> AuthoredHeads = new(StringComparer.OrdinalIgnoreCase);
                 public static readonly List<TintMapMaterialSelection> Selections = new();
                 public static readonly List<Action> Callbacks = new();
                 public static readonly List<bool> Cancelled = new();
@@ -56,7 +60,12 @@ public class HeadLodColorRefreshTests
                 public static readonly List<object[]> CoatCalls = new();
                 public static readonly Dictionary<TintMapLayerType, TintMapColorSelection> Colors = new();
                 public static int ResourceQueries;
-                public static bool GetIsObjectValid(uint actor) => actor == 11 ? UnequippedItemValid : actor == 9 ? HasHelmet : actor == 100 || Valid && actor == Actual;
+                public static bool GetIsObjectValid(uint actor) => actor == 7 || actor == 8 || (actor == 11 ? UnequippedItemValid : actor == 9 ? HasHelmet : actor == 100 || Valid && actor == Actual);
+                public static bool GetIsPC(uint actor) => IsPlayer;
+                public static uint GetArea(uint actor) => InArea ? Area : 0u;
+                public static int Get2DARowCount(string table) => table == "headloddefs" ? AuthoredHeads.Count : throw new Exception(table);
+                public static string Get2DAString(string table, string column, int row) =>
+                    table == "headloddefs" && column == "MODEL" ? AuthoredHeads.OrderBy(name => name).ElementAt(row) : throw new Exception(table);
                 public static uint StringToObject(string value) => uint.Parse(value);
                 public static BaseItem GetBaseItemType(uint item) => UnequippedBaseItem;
                 public static ObjectType GetObjectType(uint actor) => actor == 100 ? ObjectType.Invalid : ObjectType.Creature;
@@ -123,6 +132,11 @@ public class HeadLodColorRefreshTests
                 }
                 public static class ProgFxCoatRenderer
                 {
+                    public static int GetCoat(uint actor) { World.CoatReads++; return World.Coat; }
+                    public static IReadOnlyList<string> CaptureCoatedMaterials(IReadOnlyList<TintMapMaterialSelection> selections) =>
+                        selections.Select(selection => selection.Material.Resref).Distinct().ToArray();
+                    public static void ReplayCapturedCoat(uint creature, IReadOnlyList<string> materials, int coat, int sequence) =>
+                        World.CoatCalls.Add(new object[] { creature, materials.ToArray(), false, sequence, coat });
                     public static void Apply(uint creature, IReadOnlyList<TintMapMaterialSelection> selections,
                         bool reset, int sequence = 0) => World.CoatCalls.Add(new object[]
                             { creature, selections.Select(selection => selection.Material.Resref).ToArray(), reset, sequence });
@@ -132,6 +146,7 @@ public class HeadLodColorRefreshTests
                     {{string.Join(Environment.NewLine, serviceMethods)}}
                     private static TintMapColorSelection GetEffectiveColor(uint actor, TintMapMaterialSelection selection, TintMapLayerType layer)
                     {
+                        World.ColorReads++;
                         if (actor != World.Actual || selection.PaletteSource != World.Actual || selection.CreaturePaletteSource != World.Actual)
                             throw new Exception("Deferred selections lost their creature identity");
                         return World.Colors.TryGetValue(layer, out var value) ? value : new(17, null);
@@ -164,12 +179,15 @@ public class HeadLodColorRefreshTests
         Writes.Clear();
         ((List<object[]>)_world.GetField("CoatCalls")!.GetValue(null)!).Clear(); Selections.Clear(); Get<HashSet<string>>("Lods").Clear(); Colors.Clear();
         Set("Actual", 42u); Set("ExecutingActor", 42u); Set("Valid", true); Set("Playable", true);
+        Set("IsPlayer", true); Set("InArea", true); Set("ColorReads", 0); Set("CoatReads", 0); Set("Coat", 0);
+        Set("Area", 7u);
         Set("HasHelmet", false); Set("HelmetVisible", false); Set("Head", 316); Set("BasePhenotype", 0);
         Set("UnequippedItemValid", true); Set("UnequippedBaseItem", BaseItem.Helmet);
         Set("HeadProjectionRefreshes", 0);
         Set("Appearance", AppearanceType.Human); Set("Sex", Gender.Female); Set("Uuid", "actor-a");
         Set("ResourceQueries", 0);
         Get<HashSet<string>>("Lods").Add("pfh0_head316");
+        Get<HashSet<string>>("AuthoredHeads").Clear(); Get<HashSet<string>>("AuthoredHeads").Add("pfh0_head316");
         Selections.Add(Selection("pfh0_head316", "head_mat", Enum.GetValues<TintMapLayerType>()));
         Selections.Add(Selection("pfh0_chest001", "outfit_mat", Enum.GetValues<TintMapLayerType>(), true));
     }
@@ -211,14 +229,16 @@ public class HeadLodColorRefreshTests
     }
 
     [Test]
-    public void EveryTickReadsTheLatestRgbOrPresetInsteadOfRetainingAnOldColor()
+    public void ColorPublicationsReplaceTheCachedRgbOrPresetBeforeTheNextTick()
     {
         Call("Start");
         var color = new TintMapColor(144, 76, 68);
         foreach (var layer in Enum.GetValues<TintMapLayerType>()) Colors[layer] = new(17, color);
+        Call("Start");
         Writes.Clear(); Call("Step");
         Writes.Should().HaveCount(10).And.OnlyContain(row => (float)row[3] == TintMapShaderColor.Encode(color));
         Colors[TintMapLayerType.Hair] = new(7, null);
+        Call("Start");
         Writes.Clear(); Call("Step");
         Writes.Single(row => (string)row[2] == "rowHair")[3]
             .Should().Be(TintMapMaterialRegistry.GetPaletteCoordinate(TintMapLayerType.Hair, 7));
@@ -239,6 +259,9 @@ public class HeadLodColorRefreshTests
     [TestCase("large-phenotype")]
     [TestCase("visible-helmet")]
     [TestCase("shared-outfit-material")]
+    [TestCase("npc")]
+    [TestCase("no-area")]
+    [TestCase("redirect-only")]
     public void IneligibleTargetsNeverStartARefresh(string reason)
     {
         if (reason == "missing-lod") Get<HashSet<string>>("Lods").Clear();
@@ -246,6 +269,9 @@ public class HeadLodColorRefreshTests
         if (reason == "large-phenotype") Set("BasePhenotype", 2);
         if (reason == "visible-helmet") { Set("HasHelmet", true); Set("HelmetVisible", true); }
         if (reason == "shared-outfit-material") Selections.Add(Selection("pfh0_chest001", "head_mat", [TintMapLayerType.Metal1], true));
+        if (reason == "npc") Set("IsPlayer", false);
+        if (reason == "no-area") Set("InArea", false);
+        if (reason == "redirect-only") Get<HashSet<string>>("AuthoredHeads").Clear();
         Call("Start");
         Writes.Should().BeEmpty(); Get<List<Action>>("Callbacks").Should().BeEmpty();
     }
@@ -256,6 +282,43 @@ public class HeadLodColorRefreshTests
         Set("HasHelmet", true); Set("HelmetVisible", false); Set("BasePhenotype", 0);
         Call("Start"); Call("Step");
         Writes.Should().HaveCount(20);
+    }
+
+    [Test]
+    public void ReplaysDoNotResolveColorsOrScanCoatingEffectsAgain()
+    {
+        Call("Start");
+        for (var tick = 0; tick < 20; tick++) Call("Step");
+        Get<int>("ColorReads").Should().Be(10);
+        Get<int>("CoatReads").Should().Be(1);
+        Writes.Should().HaveCount(210);
+    }
+
+    [Test]
+    public void CoatingPublicationsReplaceTheCapturedCoat()
+    {
+        Call("Start"); Set("Coat", 3); Call("Start"); Call("Step");
+        var calls = Get<List<object[]>>("CoatCalls");
+        calls.Select(row => (int)row[4]).Should().Equal(0, 3, 3);
+        Get<int>("CoatReads").Should().Be(2);
+    }
+
+    [Test]
+    public void AreaExitCancelsUntilTheDestinationPublishesItsColors()
+    {
+        Call("Start"); _refresh.GetMethod("OnAreaExit")!.Invoke(null, null);
+        Writes.Clear(); Call("Step"); Writes.Should().BeEmpty();
+        Call("Start"); Writes.Should().HaveCount(10);
+        Get<List<bool>>("Cancelled").Should().Equal(true, false);
+    }
+
+    [Test]
+    public void AreaChangeWithoutExitCallbackAlsoCancelsTheOldSession()
+    {
+        Call("Start"); Set("Area", 8u);
+        Writes.Clear(); Call("Step"); Writes.Should().BeEmpty();
+        Call("Start"); Writes.Should().HaveCount(10);
+        Get<List<bool>>("Cancelled").Should().Equal(true, false);
     }
 
     [TestCase("head")]

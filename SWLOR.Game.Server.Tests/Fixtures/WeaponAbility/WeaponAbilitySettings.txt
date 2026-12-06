@@ -423,7 +423,7 @@ ClosingShot1 Detail.IsSingleTargetAbility true
 ClosingShot1 Detail.MaxRange 25
 ClosingShot1 Detail.Name "Closing_Shot_I"
 ClosingShot1 Detail.RecastDelay set
-ClosingShot1 Detail.RecastGroup DoubleShot
+ClosingShot1 Detail.RecastGroup ClosingShot
 ClosingShot1 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=4}]
 ClosingShot1 Detail.RequiresTarget true
 ClosingShot1 Detail.SkillType TwinPistol
@@ -448,7 +448,7 @@ ClosingShot2 Detail.IsSingleTargetAbility true
 ClosingShot2 Detail.MaxRange 25
 ClosingShot2 Detail.Name "Closing_Shot_II"
 ClosingShot2 Detail.RecastDelay set
-ClosingShot2 Detail.RecastGroup DoubleShot
+ClosingShot2 Detail.RecastGroup ClosingShot
 ClosingShot2 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=8}]
 ClosingShot2 Detail.RequiresTarget true
 ClosingShot2 Detail.SkillType TwinPistol
@@ -473,7 +473,7 @@ ClosingShot3 Detail.IsSingleTargetAbility true
 ClosingShot3 Detail.MaxRange 25
 ClosingShot3 Detail.Name "Closing_Shot_III"
 ClosingShot3 Detail.RecastDelay set
-ClosingShot3 Detail.RecastGroup DoubleShot
+ClosingShot3 Detail.RecastGroup ClosingShot
 ClosingShot3 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=10}]
 ClosingShot3 Detail.RequiresTarget true
 ClosingShot3 Detail.SkillType TwinPistol
@@ -562,7 +562,7 @@ ControlledBurst1 Detail.KeepsWeaponAbilityCadence true
 ControlledBurst1 Detail.MaxRange 25
 ControlledBurst1 Detail.Name "Controlled_Burst_I"
 ControlledBurst1 Detail.RecastDelay set
-ControlledBurst1 Detail.RecastGroup FanTheHammer
+ControlledBurst1 Detail.RecastGroup ControlledBurst
 ControlledBurst1 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=6}]
 ControlledBurst1 Detail.RequiresTarget true
 ControlledBurst1 Detail.SkillType TwinPistol
@@ -587,7 +587,7 @@ ControlledBurst2 Detail.KeepsWeaponAbilityCadence true
 ControlledBurst2 Detail.MaxRange 25
 ControlledBurst2 Detail.Name "Controlled_Burst_II"
 ControlledBurst2 Detail.RecastDelay set
-ControlledBurst2 Detail.RecastGroup FanTheHammer
+ControlledBurst2 Detail.RecastGroup ControlledBurst
 ControlledBurst2 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=9}]
 ControlledBurst2 Detail.RequiresTarget true
 ControlledBurst2 Detail.SkillType TwinPistol
@@ -982,10 +982,10 @@ DirtyJab1 Detail.ImpactAnimationType DoubleStrike
 DirtyJab1 Detail.IsHostileAbility true
 DirtyJab1 Detail.IsSingleTargetAbility true
 DirtyJab1 Detail.MaxRange 7
-DirtyJab1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Distraction,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=6,SourceOwnedSetupStatusEffectFactory=set,UsesAbilityPower=false,WeaponDamagePercent=100}
+DirtyJab1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Distraction,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=6,SourceOwnedSetupStatusEffectFactory=set,UsesAbilityPower=false,WeaponDamagePercent=100}
 DirtyJab1 Detail.Name "Dirty_Jab_I"
 DirtyJab1 Detail.RecastDelay set
-DirtyJab1 Detail.RecastGroup UnarmedOpener
+DirtyJab1 Detail.RecastGroup DirtyJab
 DirtyJab1 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=3}]
 DirtyJab1 Detail.RequiresTarget true
 DirtyJab1 Detail.SkillType Unarmed
@@ -1005,10 +1005,10 @@ DirtyJab2 Detail.ImpactAnimationType DoubleStrike
 DirtyJab2 Detail.IsHostileAbility true
 DirtyJab2 Detail.IsSingleTargetAbility true
 DirtyJab2 Detail.MaxRange 7
-DirtyJab2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Distraction,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=6,SourceOwnedSetupStatusEffectFactory=set,UsesAbilityPower=false,WeaponDamagePercent=100}
+DirtyJab2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Distraction,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=6,SourceOwnedSetupStatusEffectFactory=set,UsesAbilityPower=false,WeaponDamagePercent=100}
 DirtyJab2 Detail.Name "Dirty_Jab_II"
 DirtyJab2 Detail.RecastDelay set
-DirtyJab2 Detail.RecastGroup UnarmedOpener
+DirtyJab2 Detail.RecastGroup DirtyJab
 DirtyJab2 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=5}]
 DirtyJab2 Detail.RequiresTarget true
 DirtyJab2 Detail.SkillType Unarmed
@@ -1028,10 +1028,10 @@ DirtyJab3 Detail.ImpactAnimationType DoubleStrike
 DirtyJab3 Detail.IsHostileAbility true
 DirtyJab3 Detail.IsSingleTargetAbility true
 DirtyJab3 Detail.MaxRange 7
-DirtyJab3 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Distraction,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=6,SourceOwnedSetupStatusEffectFactory=set,UsesAbilityPower=false,WeaponDamagePercent=100}
+DirtyJab3 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Distraction,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=6,SourceOwnedSetupStatusEffectFactory=set,UsesAbilityPower=false,WeaponDamagePercent=100}
 DirtyJab3 Detail.Name "Dirty_Jab_III"
 DirtyJab3 Detail.RecastDelay set
-DirtyJab3 Detail.RecastGroup UnarmedOpener
+DirtyJab3 Detail.RecastGroup DirtyJab
 DirtyJab3 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=8}]
 DirtyJab3 Detail.RequiresTarget true
 DirtyJab3 Detail.SkillType Unarmed
@@ -1051,10 +1051,10 @@ DirtyJab4 Detail.ImpactAnimationType DoubleStrike
 DirtyJab4 Detail.IsHostileAbility true
 DirtyJab4 Detail.IsSingleTargetAbility true
 DirtyJab4 Detail.MaxRange 7
-DirtyJab4 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Distraction,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=6,SourceOwnedSetupStatusEffectFactory=set,UsesAbilityPower=false,WeaponDamagePercent=100}
+DirtyJab4 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Distraction,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=6,SourceOwnedSetupStatusEffectFactory=set,UsesAbilityPower=false,WeaponDamagePercent=100}
 DirtyJab4 Detail.Name "Dirty_Jab_IV"
 DirtyJab4 Detail.RecastDelay set
-DirtyJab4 Detail.RecastGroup UnarmedOpener
+DirtyJab4 Detail.RecastGroup DirtyJab
 DirtyJab4 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=12}]
 DirtyJab4 Detail.RequiresTarget true
 DirtyJab4 Detail.SkillType Unarmed
@@ -1719,7 +1719,7 @@ FinishingCombination1 Detail.ImpactAnimationType DoubleStrike
 FinishingCombination1 Detail.IsHostileAbility true
 FinishingCombination1 Detail.IsSingleTargetAbility true
 FinishingCombination1 Detail.MaxRange 7
-FinishingCombination1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Opening|Finish,ConsumesRetaliation=false,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=12,ImpactCount=2,Line=MartialArtist,OpeningPower=6,OpeningSweepRadiusMeters=5,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=true,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=50}
+FinishingCombination1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Opening|Finish,ConsumesRetaliation=false,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=12,ImpactCount=2,Line=MartialArtist,MissRecastSeconds=0,OpeningPower=6,OpeningSweepRadiusMeters=5,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=true,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=50}
 FinishingCombination1 Detail.Name "Finishing_Combination_I"
 FinishingCombination1 Detail.RecastDelay set
 FinishingCombination1 Detail.RecastGroup UnarmedTechnique
@@ -1742,7 +1742,7 @@ FinishingCombination2 Detail.ImpactAnimationType DoubleStrike
 FinishingCombination2 Detail.IsHostileAbility true
 FinishingCombination2 Detail.IsSingleTargetAbility true
 FinishingCombination2 Detail.MaxRange 7
-FinishingCombination2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Opening|Finish,ConsumesRetaliation=false,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=16,ImpactCount=2,Line=MartialArtist,OpeningPower=8,OpeningSweepRadiusMeters=5,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=true,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=50}
+FinishingCombination2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Opening|Finish,ConsumesRetaliation=false,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=16,ImpactCount=2,Line=MartialArtist,MissRecastSeconds=0,OpeningPower=8,OpeningSweepRadiusMeters=5,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=true,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=50}
 FinishingCombination2 Detail.Name "Finishing_Combination_II"
 FinishingCombination2 Detail.RecastDelay set
 FinishingCombination2 Detail.RecastGroup UnarmedTechnique
@@ -2004,7 +2004,7 @@ FocusedBurst1 Detail.KeepsWeaponAbilityCadence true
 FocusedBurst1 Detail.MaxRange 25
 FocusedBurst1 Detail.Name "Focused_Burst_I"
 FocusedBurst1 Detail.RecastDelay set
-FocusedBurst1 Detail.RecastGroup DoubleShot
+FocusedBurst1 Detail.RecastGroup FocusedBurst
 FocusedBurst1 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=4}]
 FocusedBurst1 Detail.RequiresTarget true
 FocusedBurst1 Detail.SkillType TwinPistol
@@ -2034,7 +2034,7 @@ FocusedBurst2 Detail.KeepsWeaponAbilityCadence true
 FocusedBurst2 Detail.MaxRange 25
 FocusedBurst2 Detail.Name "Focused_Burst_II"
 FocusedBurst2 Detail.RecastDelay set
-FocusedBurst2 Detail.RecastGroup DoubleShot
+FocusedBurst2 Detail.RecastGroup FocusedBurst
 FocusedBurst2 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=8}]
 FocusedBurst2 Detail.RequiresTarget true
 FocusedBurst2 Detail.SkillType TwinPistol
@@ -2064,7 +2064,7 @@ FocusedBurst3 Detail.KeepsWeaponAbilityCadence true
 FocusedBurst3 Detail.MaxRange 25
 FocusedBurst3 Detail.Name "Focused_Burst_III"
 FocusedBurst3 Detail.RecastDelay set
-FocusedBurst3 Detail.RecastGroup DoubleShot
+FocusedBurst3 Detail.RecastGroup FocusedBurst
 FocusedBurst3 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=10}]
 FocusedBurst3 Detail.RequiresTarget true
 FocusedBurst3 Detail.SkillType TwinPistol
@@ -2592,7 +2592,7 @@ Haymaker1 Detail.ImpactAnimationType DoubleStrike
 Haymaker1 Detail.IsHostileAbility true
 Haymaker1 Detail.IsSingleTargetAbility true
 Haymaker1 Detail.MaxRange 7
-Haymaker1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=true,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=true,RefundRequiresSetup=false,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=true,WeaponDamagePercent=100}
+Haymaker1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=true,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=true,RefundRequiresSetup=false,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=true,WeaponDamagePercent=100}
 Haymaker1 Detail.Name "Haymaker"
 Haymaker1 Detail.RecastDelay set
 Haymaker1 Detail.RecastGroup Capstone
@@ -3048,7 +3048,7 @@ Jab3 Detail.ImpactAnimationType DoubleStrike
 Jab3 Detail.IsHostileAbility true
 Jab3 Detail.IsSingleTargetAbility true
 Jab3 Detail.MaxRange 7
-Jab3 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Opening,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
+Jab3 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Opening,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,MissRecastSeconds=6,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
 Jab3 Detail.Name "Jab_III"
 Jab3 Detail.RecastDelay set
 Jab3 Detail.RecastGroup UnarmedOpener
@@ -3071,7 +3071,7 @@ Jab4 Detail.ImpactAnimationType DoubleStrike
 Jab4 Detail.IsHostileAbility true
 Jab4 Detail.IsSingleTargetAbility true
 Jab4 Detail.MaxRange 7
-Jab4 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Opening,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
+Jab4 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Opening,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,MissRecastSeconds=6,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
 Jab4 Detail.Name "Jab_IV"
 Jab4 Detail.RecastDelay set
 Jab4 Detail.RecastGroup UnarmedOpener
@@ -3093,7 +3093,7 @@ Jab1 Detail.ImpactAnimationType DoubleStrike
 Jab1 Detail.IsHostileAbility true
 Jab1 Detail.IsSingleTargetAbility true
 Jab1 Detail.MaxRange 7
-Jab1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Opening,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
+Jab1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Opening,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,MissRecastSeconds=6,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
 Jab1 Detail.Name "Jab_I"
 Jab1 Detail.RecastDelay set
 Jab1 Detail.RecastGroup UnarmedOpener
@@ -3116,7 +3116,7 @@ Jab2 Detail.ImpactAnimationType DoubleStrike
 Jab2 Detail.IsHostileAbility true
 Jab2 Detail.IsSingleTargetAbility true
 Jab2 Detail.MaxRange 7
-Jab2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Opening,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
+Jab2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=Opening,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,MissRecastSeconds=6,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
 Jab2 Detail.Name "Jab_II"
 Jab2 Detail.RecastDelay set
 Jab2 Detail.RecastGroup UnarmedOpener
@@ -3383,7 +3383,7 @@ LeadShot1 Detail.KeepsWeaponAbilityCadence true
 LeadShot1 Detail.MaxRange 25
 LeadShot1 Detail.Name "Lead_Shot_I"
 LeadShot1 Detail.RecastDelay set
-LeadShot1 Detail.RecastGroup TwinVolley
+LeadShot1 Detail.RecastGroup LeadShot
 LeadShot1 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=3}]
 LeadShot1 Detail.RequiresTarget true
 LeadShot1 Detail.SkillType TwinPistol
@@ -3409,7 +3409,7 @@ LeadShot2 Detail.KeepsWeaponAbilityCadence true
 LeadShot2 Detail.MaxRange 25
 LeadShot2 Detail.Name "Lead_Shot_II"
 LeadShot2 Detail.RecastDelay set
-LeadShot2 Detail.RecastGroup TwinVolley
+LeadShot2 Detail.RecastGroup LeadShot
 LeadShot2 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=5}]
 LeadShot2 Detail.RequiresTarget true
 LeadShot2 Detail.SkillType TwinPistol
@@ -3435,7 +3435,7 @@ LeadShot3 Detail.KeepsWeaponAbilityCadence true
 LeadShot3 Detail.MaxRange 25
 LeadShot3 Detail.Name "Lead_Shot_III"
 LeadShot3 Detail.RecastDelay set
-LeadShot3 Detail.RecastGroup TwinVolley
+LeadShot3 Detail.RecastGroup LeadShot
 LeadShot3 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=8}]
 LeadShot3 Detail.RequiresTarget true
 LeadShot3 Detail.SkillType TwinPistol
@@ -3461,7 +3461,7 @@ LeadShot4 Detail.KeepsWeaponAbilityCadence true
 LeadShot4 Detail.MaxRange 25
 LeadShot4 Detail.Name "Lead_Shot_IV"
 LeadShot4 Detail.RecastDelay set
-LeadShot4 Detail.RecastGroup TwinVolley
+LeadShot4 Detail.RecastGroup LeadShot
 LeadShot4 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=12}]
 LeadShot4 Detail.RequiresTarget true
 LeadShot4 Detail.SkillType TwinPistol
@@ -3644,10 +3644,10 @@ LowKick1 Detail.ImpactAnimationType DoubleStrike
 LowKick1 Detail.IsHostileAbility true
 LowKick1 Detail.IsSingleTargetAbility true
 LowKick1 Detail.MaxRange 7
-LowKick1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
+LowKick1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
 LowKick1 Detail.Name "Low_Kick_I"
 LowKick1 Detail.RecastDelay set
-LowKick1 Detail.RecastGroup UnarmedTechnique
+LowKick1 Detail.RecastGroup LowKick
 LowKick1 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=6}]
 LowKick1 Detail.RequiresTarget true
 LowKick1 Detail.SkillType Unarmed
@@ -3667,10 +3667,10 @@ LowKick2 Detail.ImpactAnimationType DoubleStrike
 LowKick2 Detail.IsHostileAbility true
 LowKick2 Detail.IsSingleTargetAbility true
 LowKick2 Detail.MaxRange 7
-LowKick2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
+LowKick2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=false,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
 LowKick2 Detail.Name "Low_Kick_II"
 LowKick2 Detail.RecastDelay set
-LowKick2 Detail.RecastGroup UnarmedTechnique
+LowKick2 Detail.RecastGroup LowKick
 LowKick2 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=9}]
 LowKick2 Detail.RequiresTarget true
 LowKick2 Detail.SkillType Unarmed
@@ -3882,7 +3882,7 @@ PalmStrike1 Detail.ImpactAnimationType DoubleStrike
 PalmStrike1 Detail.IsHostileAbility true
 PalmStrike1 Detail.IsSingleTargetAbility true
 PalmStrike1 Detail.MaxRange 7
-PalmStrike1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Opening,ConsumesRetaliation=false,CreatedStage=Finish,CreatesStageOnlyWhenSequenced=true,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
+PalmStrike1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Opening,ConsumesRetaliation=false,CreatedStage=Finish,CreatesStageOnlyWhenSequenced=true,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
 PalmStrike1 Detail.Name "Palm_Strike_I"
 PalmStrike1 Detail.RecastDelay set
 PalmStrike1 Detail.RecastGroup UnarmedResponse
@@ -3905,7 +3905,7 @@ PalmStrike2 Detail.ImpactAnimationType DoubleStrike
 PalmStrike2 Detail.IsHostileAbility true
 PalmStrike2 Detail.IsSingleTargetAbility true
 PalmStrike2 Detail.MaxRange 7
-PalmStrike2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Opening,ConsumesRetaliation=false,CreatedStage=Finish,CreatesStageOnlyWhenSequenced=true,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
+PalmStrike2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Opening,ConsumesRetaliation=false,CreatedStage=Finish,CreatesStageOnlyWhenSequenced=true,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
 PalmStrike2 Detail.Name "Palm_Strike_II"
 PalmStrike2 Detail.RecastDelay set
 PalmStrike2 Detail.RecastGroup UnarmedResponse
@@ -3928,7 +3928,7 @@ PalmStrike3 Detail.ImpactAnimationType DoubleStrike
 PalmStrike3 Detail.IsHostileAbility true
 PalmStrike3 Detail.IsSingleTargetAbility true
 PalmStrike3 Detail.MaxRange 7
-PalmStrike3 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Opening,ConsumesRetaliation=false,CreatedStage=Finish,CreatesStageOnlyWhenSequenced=true,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
+PalmStrike3 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Opening,ConsumesRetaliation=false,CreatedStage=Finish,CreatesStageOnlyWhenSequenced=true,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=MartialArtist,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=3,PreservesMatchingSetup=false,RefundEligible=false,RefundRequiresSetup=true,RequiredStages=None,SetupDurationSeconds=4,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
 PalmStrike3 Detail.Name "Palm_Strike_III"
 PalmStrike3 Detail.RecastDelay set
 PalmStrike3 Detail.RecastGroup UnarmedResponse
@@ -4084,7 +4084,7 @@ PerfectForm1 Detail.ImpactAnimationType DoubleStrike
 PerfectForm1 Detail.IsHostileAbility true
 PerfectForm1 Detail.IsSingleTargetAbility true
 PerfectForm1 Detail.MaxRange 7
-PerfectForm1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Finish,ConsumesRetaliation=false,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=45,ImpactCount=1,Line=MartialArtist,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=true,RefundRequiresSetup=true,RequiredStages=Finish,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
+PerfectForm1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=Finish,ConsumesRetaliation=false,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=45,ImpactCount=1,Line=MartialArtist,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=false,RefundEligible=true,RefundRequiresSetup=true,RequiredStages=Finish,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=false,WeaponDamagePercent=100}
 PerfectForm1 Detail.Name "Perfect_Form"
 PerfectForm1 Detail.RecastDelay set
 PerfectForm1 Detail.RecastGroup Capstone
@@ -5924,7 +5924,7 @@ TempoShot1 Detail.KeepsWeaponAbilityCadence true
 TempoShot1 Detail.MaxRange 25
 TempoShot1 Detail.Name "Tempo_Shot_I"
 TempoShot1 Detail.RecastDelay set
-TempoShot1 Detail.RecastGroup FanTheHammer
+TempoShot1 Detail.RecastGroup TempoShot
 TempoShot1 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=6}]
 TempoShot1 Detail.RequiresTarget true
 TempoShot1 Detail.SkillType TwinPistol
@@ -5950,7 +5950,7 @@ TempoShot2 Detail.KeepsWeaponAbilityCadence true
 TempoShot2 Detail.MaxRange 25
 TempoShot2 Detail.Name "Tempo_Shot_II"
 TempoShot2 Detail.RecastDelay set
-TempoShot2 Detail.RecastGroup FanTheHammer
+TempoShot2 Detail.RecastGroup TempoShot
 TempoShot2 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=9}]
 TempoShot2 Detail.RequiresTarget true
 TempoShot2 Detail.SkillType TwinPistol
@@ -6067,10 +6067,10 @@ Uppercut1 Detail.ImpactAnimationType DoubleStrike
 Uppercut1 Detail.IsHostileAbility true
 Uppercut1 Detail.IsSingleTargetAbility true
 Uppercut1 Detail.MaxRange 7
-Uppercut1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=true,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=true,RefundRequiresSetup=false,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=true,WeaponDamagePercent=100}
+Uppercut1 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=true,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=true,RefundRequiresSetup=false,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=true,WeaponDamagePercent=100}
 Uppercut1 Detail.Name "Uppercut_I"
 Uppercut1 Detail.RecastDelay set
-Uppercut1 Detail.RecastGroup UnarmedResponse
+Uppercut1 Detail.RecastGroup Uppercut
 Uppercut1 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=4}]
 Uppercut1 Detail.RequiresTarget true
 Uppercut1 Detail.SkillType Unarmed
@@ -6090,10 +6090,10 @@ Uppercut2 Detail.ImpactAnimationType DoubleStrike
 Uppercut2 Detail.IsHostileAbility true
 Uppercut2 Detail.IsSingleTargetAbility true
 Uppercut2 Detail.MaxRange 7
-Uppercut2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=true,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=true,RefundRequiresSetup=false,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=true,WeaponDamagePercent=100}
+Uppercut2 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=true,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=true,RefundRequiresSetup=false,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=true,WeaponDamagePercent=100}
 Uppercut2 Detail.Name "Uppercut_II"
 Uppercut2 Detail.RecastDelay set
-Uppercut2 Detail.RecastGroup UnarmedResponse
+Uppercut2 Detail.RecastGroup Uppercut
 Uppercut2 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=8}]
 Uppercut2 Detail.RequiresTarget true
 Uppercut2 Detail.SkillType Unarmed
@@ -6113,10 +6113,10 @@ Uppercut3 Detail.ImpactAnimationType DoubleStrike
 Uppercut3 Detail.IsHostileAbility true
 Uppercut3 Detail.IsSingleTargetAbility true
 Uppercut3 Detail.MaxRange 7
-Uppercut3 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=true,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=true,RefundRequiresSetup=false,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=true,WeaponDamagePercent=100}
+Uppercut3 Detail.MeleeTechnique MeleeTechniqueDetail{ClearSetup=false,ConsumedStages=None,ConsumesRetaliation=true,CreatedStage=None,CreatesStageOnlyWhenSequenced=false,DistractionPower=0,FinishPower=0,ImpactCount=1,Line=Brawler,MissRecastSeconds=0,OpeningPower=0,OpeningSweepRadiusMeters=0,OrdinaryAccuracyBonus=0,PreservesMatchingSetup=true,RefundEligible=true,RefundRequiresSetup=false,RequiredStages=None,SetupDurationSeconds=0,SourceOwnedSetupStatusEffectFactory=null,UsesAbilityPower=true,WeaponDamagePercent=100}
 Uppercut3 Detail.Name "Uppercut_III"
 Uppercut3 Detail.RecastDelay set
-Uppercut3 Detail.RecastGroup UnarmedResponse
+Uppercut3 Detail.RecastGroup Uppercut
 Uppercut3 Detail.Requirements [AbilityRequirementStamina{RequiredSTM=10}]
 Uppercut3 Detail.RequiresTarget true
 Uppercut3 Detail.SkillType Unarmed

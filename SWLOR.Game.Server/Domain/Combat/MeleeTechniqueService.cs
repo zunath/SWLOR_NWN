@@ -293,12 +293,15 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return 0;
             Refresh(creature, owner);
             var now = Clock.UtcNow;
-            return owner.Setups.Values
-                .Where(setup => setup.Sequence.Stage is MeleeTechniqueStage.Opening or MeleeTechniqueStage.Finish &&
-                                setup.Sequence.Matches(target, now))
-                .Select(setup => GetLineStat(creature, setup.Line, StatType.TechniqueSetupAbilityAccuracy))
-                .DefaultIfEmpty()
-                .Max();
+            var accuracy = 0;
+            foreach (var setup in owner.Setups.Values)
+            {
+                if (setup.Sequence.Stage is MeleeTechniqueStage.Opening or MeleeTechniqueStage.Finish &&
+                    setup.Sequence.Matches(target, now))
+                    accuracy = Math.Max(accuracy, GetLineStat(creature, setup.Line, StatType.TechniqueSetupAbilityAccuracy));
+            }
+
+            return accuracy;
         }
 
         /// <summary>Every setup the creature holds against this enemy, combined across lines.</summary>
@@ -307,10 +310,16 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (!Owners.TryGetValue(creature, out var owner))
                 return MeleeTechniqueStage.None;
             Refresh(creature, owner);
+            // Loops, not LINQ: a lambda capturing the parameters allocates its closure even when the creature holds no state.
             var now = Clock.UtcNow;
-            return owner.Setups.Values
-                .Where(setup => setup.Sequence.Matches(target, now))
-                .Aggregate(MeleeTechniqueStage.None, (stages, setup) => stages | setup.Sequence.Stage);
+            var stages = MeleeTechniqueStage.None;
+            foreach (var setup in owner.Setups.Values)
+            {
+                if (setup.Sequence.Matches(target, now))
+                    stages |= setup.Sequence.Stage;
+            }
+
+            return stages;
         }
 
         /// <summary>The setup one line holds against this enemy.</summary>
@@ -329,9 +338,14 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return 0;
             Refresh(creature, owner);
             var now = Clock.UtcNow;
-            return owner.Setups.Values
-                .Where(setup => setup.Sequence.Stage == MeleeTechniqueStage.Opening && setup.Sequence.Matches(target, now))
-                .Sum(setup => setup.Sequence.WeavePower);
+            var power = 0;
+            foreach (var setup in owner.Setups.Values)
+            {
+                if (setup.Sequence.Stage == MeleeTechniqueStage.Opening && setup.Sequence.Matches(target, now))
+                    power += setup.Sequence.WeavePower;
+            }
+
+            return power;
         }
 
         public int GetPendingRetaliationPower(uint creature, uint target)

@@ -5,12 +5,29 @@ using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
 public class PistolShotAnimationTests
 {
+    // The ability definitions read the converted services while they are built, which resolve from the server's registrations.
+    private FacadeContainer _facades = null!;
+    private IDisposable _facadeScope = null!;
+
+    [OneTimeSetUp]
+    public void BuildFacades() => _facades = new FacadeContainer();
+
+    [OneTimeTearDown]
+    public void DisposeFacades() => _facades.Dispose();
+
+    [SetUp]
+    public void InstallFacades() => _facadeScope = _facades.Install();
+
+    [TearDown]
+    public void UninstallFacades() => _facadeScope.Dispose();
+
     private static Dictionary<FeatType, AbilityDetail> BuildCategory(string category)
     {
         var entries = ActiveAbilityAnimationCatalog.Entries.Where(entry => entry.Category == category).ToList();
@@ -103,16 +120,18 @@ public class PistolShotAnimationTests
     [Test]
     public void MissedShotsStillFireABolt()
     {
-        var ability = File.ReadAllText(Path.Combine(RepositoryRoot(), "SWLOR.Game.Server/Service/Ability.cs"));
+        var ability = File.ReadAllText(Path.Combine(RepositoryRoot(), "SWLOR.Game.Server/Domain/Abilities/AbilityHitRollService.cs"));
+        var service = File.ReadAllText(Path.Combine(RepositoryRoot(), "SWLOR.Game.Server/Domain/Abilities/AbilityService.cs"));
+        var tracker = File.ReadAllText(Path.Combine(RepositoryRoot(), "SWLOR.Game.Server/Domain/Combat/AbilityImpactTracker.cs"));
         var miss = ability.IndexOf("ApplyMissedHostileAbilityEnmity(activator, target);");
         miss.Should().BePositive();
-        ability[miss..ability.IndexOf("return 0;", miss)].Should().Contain("trackedImpact?.RecordShot(target, false);");
-        ability.Should().Contain("EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2, nMissEffect: !hit)");
+        ability[miss..ability.IndexOf("return false;", miss)].Should().Contain("trackedImpact?.RecordShot(target, false);");
+        service.Should().Contain("EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2, nMissEffect: !hit)");
         // Double Shot rolls twice at one target; each beat shows its own roll.
         var rolls = new[] { (7u, true), (7u, false) };
         AuthoredShotBeats.ShotsOnBeat(0, 2, rolls).Should().Equal((7u, true));
         AuthoredShotBeats.ShotsOnBeat(1, 2, rolls).Should().Equal((7u, false));
-        ability.Should().Contain("public void RecordShot(uint target, bool hit) => ShotTargets.Add((target, hit));");
+        tracker.Should().Contain("public void RecordShot(uint target, bool hit) => ShotTargets.Add((target, hit));");
     }
 
     [Test]

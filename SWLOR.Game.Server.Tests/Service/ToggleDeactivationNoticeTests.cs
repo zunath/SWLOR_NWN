@@ -38,18 +38,18 @@ public class ToggleDeactivationNoticeTests
     [Test]
     public void AuraLimit_NamesEachAuraItPushesOut()
     {
-        var method = ExtractMethod(ReadSource("Service", "Ability.cs"), "public static void ApplyAura(");
+        var method = ExtractMethod(ReadSource("Domain", "Abilities", "AbilityAuraService.cs"), "public void ApplyAura(");
         var eviction = method[method.IndexOf("while (aura.Auras.Count >= maxAuras)", StringComparison.Ordinal)..];
         eviction = eviction[..eviction.IndexOf("aura.Auras.Add(", StringComparison.Ordinal)];
 
-        eviction.Should().Contain("ToggleDeactivationNotice.SendAura(activator, removeType, type);");
+        eviction.Should().Contain("_statusEffect.SendAuraDeactivationNotice(activator, removeType, type);");
     }
 
     [Test]
     public void LeadershipRankSwap_NamesTheRankThatEnded()
     {
         ReadSource("Feature", "AbilityDefinition", "LeadershipAbilityEffects.cs")
-            .Should().Contain("ToggleDeactivationNotice.SendAura(activator, auraType, statusEffectType);");
+            .Should().Contain("StatusEffect.SendAuraDeactivationNotice(activator, auraType, statusEffectType);");
     }
 
     [Test]

@@ -172,7 +172,7 @@ public partial class SavedDataItemSweepTests
     public void FoodRepair_CharacterMigrationRepairsCarriedAndBaggedDishes()
     {
         const BindingFlags members = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
-        var characterType = ServerAssembly.GetType("SWLOR.Game.Server.Service.MigrationService.SavedCharacter")!;
+        var characterType = ServerAssembly.GetType("SWLOR.Game.Server.Domain.Foundation.SavedCharacter")!;
         var migrationType = ServerAssembly.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration._27_NextReleaseCharacterMigration")!;
         var migration = Activator.CreateInstance(migrationType, true)!;
         var record = new Player { Version = 27, CharacterFileVersion = 27 };

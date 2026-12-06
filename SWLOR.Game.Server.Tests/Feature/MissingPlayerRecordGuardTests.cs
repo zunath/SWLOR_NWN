@@ -6,6 +6,7 @@ using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Feature.SnippetDefinition;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
+using SWLOR.Game.Server.Domain.Quests;
 using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Tests.Feature;
@@ -18,10 +19,17 @@ public class MissingPlayerRecordGuardTests
 {
     private const string NotPlayerMessage = "Only players may use the workbench.";
 
+    // The record checks read no injected service, so an instance without its constructor is enough.
+    private static readonly LightsaberWorkbenchService Workbench = Bare<LightsaberWorkbenchService>();
+    private static readonly KeyItemService KeyItems = Bare<KeyItemService>();
+    private static readonly QuestService Quests = Bare<QuestService>();
+
+    private static T Bare<T>() where T : class => (T)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(T));
+
     [Test]
     public void Workbench_DeniesCreatureWithoutPlayerRecord()
     {
-        LightsaberWorkbench.ValidateRecord(null).Should().Be(NotPlayerMessage);
+        Workbench.ValidateRecord(null).Should().Be(NotPlayerMessage);
     }
 
     [Test]
@@ -29,7 +37,7 @@ public class MissingPlayerRecordGuardTests
     {
         var record = new Player("record") { CharacterType = CharacterType.Standard };
 
-        LightsaberWorkbench.ValidateRecord(record).Should().Be("Only force sensitive characters may use the workbench.");
+        Workbench.ValidateRecord(record).Should().Be("Only force sensitive characters may use the workbench.");
     }
 
     [Test]
@@ -37,21 +45,21 @@ public class MissingPlayerRecordGuardTests
     {
         var record = new Player("record") { CharacterType = CharacterType.ForceSensitive };
 
-        LightsaberWorkbench.ValidateRecord(record).Should().BeEmpty();
+        Workbench.ValidateRecord(record).Should().BeEmpty();
     }
 
     [Test]
     public void KeyItem_MissingRecordHasNoKeyItems()
     {
-        KeyItem.RecordHasKeyItem(null, KeyItemType.DantooineMountainJunglesMap).Should().BeFalse();
-        KeyItem.RecordHasAllKeyItems(null, new List<KeyItemType> { KeyItemType.DantooineMountainJunglesMap }).Should().BeFalse();
+        KeyItems.RecordHasKeyItem(null, KeyItemType.DantooineMountainJunglesMap).Should().BeFalse();
+        KeyItems.RecordHasAllKeyItems(null, new List<KeyItemType> { KeyItemType.DantooineMountainJunglesMap }).Should().BeFalse();
     }
 
     [Test]
     public void KeyItem_MissingRecordMeetsAnEmptyRequirement()
     {
-        KeyItem.RecordHasAllKeyItems(null, new List<KeyItemType>()).Should().BeTrue();
-        KeyItem.RecordHasAllKeyItems(null, null).Should().BeTrue();
+        KeyItems.RecordHasAllKeyItems(null, new List<KeyItemType>()).Should().BeTrue();
+        KeyItems.RecordHasAllKeyItems(null, null).Should().BeTrue();
     }
 
     [Test]
@@ -60,9 +68,9 @@ public class MissingPlayerRecordGuardTests
         var record = new Player("record");
         record.KeyItems[KeyItemType.DantooineMountainJunglesMap] = DateTime.UtcNow;
 
-        KeyItem.RecordHasKeyItem(record, KeyItemType.DantooineMountainJunglesMap).Should().BeTrue();
-        KeyItem.RecordHasAllKeyItems(record, new List<KeyItemType> { KeyItemType.DantooineMountainJunglesMap }).Should().BeTrue();
-        KeyItem.RecordHasAllKeyItems(record, new List<KeyItemType>
+        KeyItems.RecordHasKeyItem(record, KeyItemType.DantooineMountainJunglesMap).Should().BeTrue();
+        KeyItems.RecordHasAllKeyItems(record, new List<KeyItemType> { KeyItemType.DantooineMountainJunglesMap }).Should().BeTrue();
+        KeyItems.RecordHasAllKeyItems(record, new List<KeyItemType>
         {
             KeyItemType.DantooineMountainJunglesMap,
             KeyItemType.DantooineCrystalCaveMap
@@ -109,7 +117,7 @@ public class MissingPlayerRecordGuardTests
     [Test]
     public void ContractBoard_MissingRecordHasNoActiveContract()
     {
-        Quest.RecordHasActiveQuest(null, "contract").Should().BeFalse();
+        Quests.RecordHasActiveQuest(null, "contract").Should().BeFalse();
     }
 
     [Test]
@@ -119,9 +127,9 @@ public class MissingPlayerRecordGuardTests
         record.Quests["active"] = new PlayerQuest();
         record.Quests["done"] = new PlayerQuest { DateLastCompleted = DateTime.UtcNow };
 
-        Quest.RecordHasActiveQuest(record, "active").Should().BeTrue();
-        Quest.RecordHasActiveQuest(record, "done").Should().BeFalse();
-        Quest.RecordHasActiveQuest(record, "missing").Should().BeFalse();
+        Quests.RecordHasActiveQuest(record, "active").Should().BeTrue();
+        Quests.RecordHasActiveQuest(record, "done").Should().BeFalse();
+        Quests.RecordHasActiveQuest(record, "missing").Should().BeFalse();
     }
 
     [Test]
@@ -137,8 +145,8 @@ public class MissingPlayerRecordGuardTests
     public void ContractBoardQuestCalls_GuardMissingRecords()
     {
         var root = FindRepositoryRoot();
-        var quest = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Service", "Quest.cs"));
-        var detail = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Service", "QuestService", "QuestDetail.cs"));
+        var quest = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Domain", "Quests", "QuestService.cs"));
+        var detail = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Domain", "Quests", "QuestDetail.cs"));
 
         quest.Should().Contain("dbPlayer == null || !dbPlayer.Quests.ContainsKey(questId)");
         detail.Should().Contain("dbPlayer == null || !dbPlayer.Quests.ContainsKey(QuestId)");
@@ -147,7 +155,7 @@ public class MissingPlayerRecordGuardTests
     [Test]
     public void ConversationStartFailure_LogsTheFullException()
     {
-        var source = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "SWLOR.Game.Server", "Service", "Conversation.cs"));
+        var source = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "SWLOR.Game.Server", "Domain", "Foundation", "ConversationService.cs"));
 
         source.Should().Contain("ReportStartFailure(player, conversationId, ex);");
         source.Should().Contain("Log.WriteError(exception, \"NUI conversation");

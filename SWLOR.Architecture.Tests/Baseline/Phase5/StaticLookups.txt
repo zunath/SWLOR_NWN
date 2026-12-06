@@ -792,7 +792,7 @@ SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ManageCitizenshipViewModel.cs 
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ManageCityViewModel.cs | 33
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ManageDMsViewModel.cs | 9
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ManageStructuresViewModel.cs | 44
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketBuyViewModel.cs | 18
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketBuyViewModel.cs | 19
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketListingViewModel.cs | 24
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MusicPickerViewModel.cs | 27
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/NotesViewModel.cs | 21
@@ -887,7 +887,7 @@ SWLOR.Game.Server/Feature/PlayerRest.cs | 4
 SWLOR.Game.Server/Feature/PlayerStatusWindow.cs | 25
 SWLOR.Game.Server/Feature/PowerGlovePairLifecycle.cs | 49
 SWLOR.Game.Server/Feature/ProceduralTreasure.cs | 2
-SWLOR.Game.Server/Feature/PropertyLayoutDefinition/BankLayoutDefinition.cs | 6
+SWLOR.Game.Server/Feature/PropertyLayoutDefinition/BankLayoutDefinition.cs | 7
 SWLOR.Game.Server/Feature/PropertyLayoutDefinition/StarportLayoutDefinition.cs | 20
 SWLOR.Game.Server/Feature/QuestDefinition/AgricultureGuildQuestDefinition.cs | 2
 SWLOR.Game.Server/Feature/QuestDefinition/BeastMasteryCapstoneQuestDefinition.cs | 15
@@ -997,7 +997,7 @@ SWLOR.Game.Server/Feature/StatusEffectDefinition/HemorrhageStatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/HostileAbilityPartyBuffStatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/ImmobilizedStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/InfectionStatusEffect.cs | 5
-SWLOR.Game.Server/Feature/StatusEffectDefinition/InspiredStatusEffect.cs | 5
+SWLOR.Game.Server/Feature/StatusEffectDefinition/InspiredStatusEffect.cs | 7
 SWLOR.Game.Server/Feature/StatusEffectDefinition/IronGuardCoverStatusEffect.cs | 9
 SWLOR.Game.Server/Feature/StatusEffectDefinition/KnockdownStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/MarkedForDeathStatusEffect.cs | 2

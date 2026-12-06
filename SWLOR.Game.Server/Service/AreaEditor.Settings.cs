@@ -96,14 +96,14 @@ namespace SWLOR.Game.Server.Service
         /// <returns>An error message, or an empty string on success.</returns>
         public static string ApplySettings(uint dm, AreaEditorSession session, AreaEditorAreaSettings settings)
         {
-            var error = BeginEditing(dm, session);
+            var error = CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(error)) return error;
             if (settings == null) return "Nothing to apply.";
 
             ApplySettingsToArea(session.Area, settings);
 
             session.IsDirty = true;
-            NoteChange(session);
+            NoteChange(dm, session);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} changed the settings of custom area '{session.Name}' ({session.Id}).");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, SettingsChanged = true });
             return string.Empty;

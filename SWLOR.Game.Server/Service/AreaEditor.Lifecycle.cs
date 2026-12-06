@@ -17,6 +17,7 @@ namespace SWLOR.Game.Server.Service
     {
         private const int DestroyWarnAttempts = 20;
         private const float DestroyRetrySeconds = 1.0f;
+        private const string StoreFailedMessage = "The database could not store the area. Nothing was saved. Try again.";
 
         // Unloaded areas the engine has not destroyed yet, by saved-area Id. They still count as loaded.
         private static readonly Dictionary<string, uint> _closingAreas = new();
@@ -106,13 +107,12 @@ namespace SWLOR.Game.Server.Service
                 height, fill, tileset.Definition.Interior);
             if (string.IsNullOrEmpty(json)) return "The new area could not be built.";
 
-            Store(saved, json, null, true);
+            if (!Store(saved, json, null, true)) return StoreFailedMessage;
 
             var error = LoadJson(saved, json, null, out session);
             if (!string.IsNullOrEmpty(error))
             {
-                DB.Delete<AreaEditorSavedArea>(saved.Id);
-                DB.Delete<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(saved.Id));
+                RemoveStored(saved.Id);
                 return error;
             }
 
@@ -163,7 +163,7 @@ namespace SWLOR.Game.Server.Service
             saved.Height = session.Grid.Height;
             saved.LastSavedByName = GetName(DMPresence.GetDM(dm));
             saved.DateSaved = DateTime.UtcNow;
-            Store(saved, json, ReadSettings(session), false);
+            if (!Store(saved, json, ReadSettings(session), false)) return StoreFailedMessage;
 
             session.IsDirty = false;
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} saved custom area '{saved.Name}' ({saved.Id}).");
@@ -201,7 +201,7 @@ namespace SWLOR.Game.Server.Service
             var json = BuildStoredJson(session, newName, BuildTag(copy.Id));
             if (string.IsNullOrEmpty(json)) return "The area could not be read.";
 
-            Store(copy, json, ReadSettings(session), true);
+            if (!Store(copy, json, ReadSettings(session), true)) return StoreFailedMessage;
 
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} saved a copy of custom area '{session.Name}' ({session.Id}) as '{newName}' ({copy.Id}).");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = copy.Id, AreaListChanged = true });
@@ -225,7 +225,7 @@ namespace SWLOR.Game.Server.Service
             var session = GetSessionById(id);
             if (session != null)
             {
-                var busy = BeginEditing(dm, session);
+                var busy = CheckCanEdit(dm, session);
                 if (!string.IsNullOrEmpty(busy)) return busy;
             }
 
@@ -239,7 +239,7 @@ namespace SWLOR.Game.Server.Service
                 SetName(session.Area, newName);
                 // The stored area carries its own name; it is rewritten at the next save.
                 session.IsDirty = true;
-                NoteChange(session);
+                NoteChange(dm, session);
             }
 
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} renamed custom area '{oldName}' ({id}) to '{newName}'.");
@@ -280,7 +280,7 @@ namespace SWLOR.Game.Server.Service
             if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
             if (!IsAuthorized(dm)) return "Only DMs can unload areas.";
 
-            var busy = BeginEditing(dm, session);
+            var busy = CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(busy)) return busy;
 
             UnloadSession(session);
@@ -303,18 +303,17 @@ namespace SWLOR.Game.Server.Service
             var session = GetSessionById(id);
             if (session != null)
             {
-                var busy = BeginEditing(dm, session);
+                var busy = CheckCanEdit(dm, session);
                 if (!string.IsNullOrEmpty(busy)) return busy;
 
                 UnloadSession(session);
             }
 
-            DB.Delete<AreaEditorSavedArea>(id);
-            var dataId = AreaEditorSavedAreaData.IdFor(id);
-            if (DB.Exists<AreaEditorSavedAreaData>(dataId)) DB.Delete<AreaEditorSavedAreaData>(dataId);
+            var removed = RemoveStored(id);
+            PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
+            if (!removed) return "The database could not remove the area completely. Try deleting it again.";
 
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} deleted custom area '{saved.Name}' ({id}).");
-            PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
             return string.Empty;
         }
 
@@ -348,36 +347,37 @@ namespace SWLOR.Game.Server.Service
             return data == null ? string.Empty : AreaEditorCompression.Decompress(data.Data);
         }
 
-        // The contents go first, so a listing never points at contents that are missing. Tiles and settings
-        // share the contents record, which is one write: a load never pairs new settings with old tiles.
-        private static void Store(AreaEditorSavedArea saved, string json, AreaEditorAreaSettings settings, bool isNew)
+        // Tiles and settings share the contents record, which is one write: a load never pairs new
+        // settings with old tiles. The order of the two records, and what is taken back when a write
+        // fails, is AreaEditorStorage's.
+        private static bool Store(AreaEditorSavedArea saved, string json, AreaEditorAreaSettings settings, bool isNew)
         {
-            var dataId = AreaEditorSavedAreaData.IdFor(saved.Id);
-            DB.Set(new AreaEditorSavedAreaData
+            var contents = new AreaEditorSavedAreaData
             {
-                Id = dataId,
+                Id = AreaEditorSavedAreaData.IdFor(saved.Id),
                 Data = AreaEditorCompression.Compress(json),
                 Settings = settings
-            });
+            };
 
-            try
-            {
-                DB.Set(saved);
-            }
-            catch (Exception) when (isNew)
-            {
-                // Nothing lists these contents, so they would never be found again.
-                try
-                {
-                    DB.Delete<AreaEditorSavedAreaData>(dataId);
-                }
-                catch (Exception ex)
-                {
-                    Log.Write(LogGroup.Error, $"Custom area contents {dataId} were stored without a listing and could not be removed. {ex}");
-                }
+            return AreaEditorStorage.Publish(isNew,
+                () => DB.Set(contents),
+                () => DB.Set(saved),
+                () => DB.Delete<AreaEditorSavedArea>(saved.Id),
+                () => DB.Delete<AreaEditorSavedAreaData>(contents.Id),
+                problem => ReportStorageProblem(saved.Id, problem));
+        }
 
-                throw;
-            }
+        private static bool RemoveStored(string id)
+        {
+            return AreaEditorStorage.Withdraw(
+                () => DB.Delete<AreaEditorSavedArea>(id),
+                () => DB.Delete<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)),
+                problem => ReportStorageProblem(id, problem));
+        }
+
+        private static void ReportStorageProblem(string id, string problem)
+        {
+            Log.Write(LogGroup.Error, $"Custom area {id}: {problem}", true);
         }
 
         private static string LoadSaved(AreaEditorSavedArea saved, out AreaEditorSession session)
@@ -445,7 +445,21 @@ namespace SWLOR.Game.Server.Service
         // so everyone inside is sent out again on every try until the area is gone.
         private static void CloseWhenEmpty(string id, uint area, string name, Location exit, int attempt)
         {
-            if (GetIsObjectValid(area))
+            if (GetIsObjectValid(area) && !TryClose(area, name, exit, attempt))
+            {
+                DelayCommand(DestroyRetrySeconds, () => CloseWhenEmpty(id, area, name, exit, attempt + 1));
+                return;
+            }
+
+            if (_closingAreas.TryGetValue(id, out var closing) && closing == area)
+                _closingAreas.Remove(id);
+        }
+
+        // One try at emptying and destroying an area. Whatever goes wrong, it only answers "not yet",
+        // so the caller always tries again and the area never stays half closed.
+        private static bool TryClose(uint area, string name, Location exit, int attempt)
+        {
+            try
             {
                 foreach (var occupant in GetOccupants(area))
                 {
@@ -458,18 +472,19 @@ namespace SWLOR.Game.Server.Service
                 }
 
                 var result = DestroyArea(area);
-                if (result != 1)
-                {
-                    if (attempt == DestroyWarnAttempts)
-                        Log.Write(LogGroup.Error, $"Custom area '{name}' is still not destroyed (engine result {result}); still trying.", true);
+                if (result == 1) return true;
 
-                    DelayCommand(DestroyRetrySeconds, () => CloseWhenEmpty(id, area, name, exit, attempt + 1));
-                    return;
-                }
+                if (attempt == DestroyWarnAttempts)
+                    Log.Write(LogGroup.Error, $"Custom area '{name}' is still not destroyed (engine result {result}); still trying.", true);
+            }
+            catch (Exception ex)
+            {
+                // Usually the database: where a player goes is read from their record.
+                if (attempt % DestroyWarnAttempts == 0)
+                    Log.Write(LogGroup.Error, $"Custom area '{name}' could not be closed; still trying. {ex}", true);
             }
 
-            if (_closingAreas.TryGetValue(id, out var closing) && closing == area)
-                _closingAreas.Remove(id);
+            return false;
         }
 
         // Players and DMs inside an area, as the creature each one controls.

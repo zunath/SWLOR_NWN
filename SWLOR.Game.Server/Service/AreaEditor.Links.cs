@@ -80,7 +80,7 @@ namespace SWLOR.Game.Server.Service
             if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
             if (!IsAuthorized(dm)) return "Only DMs can link areas.";
 
-            var busy = BeginEditing(dm, session);
+            var busy = CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(busy)) return busy;
 
             var state = GetToolState(dm);
@@ -118,7 +118,7 @@ namespace SWLOR.Game.Server.Service
             saved.Links.Add(link);
             DB.Set(saved);
             state.HasPendingLink = false;
-            NoteChange(session);
+            NoteChange(dm, session);
 
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} linked custom area '{session.Name}' ({session.Id}) to {link.OutsideAreaResref}.");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, AreaListChanged = true });
@@ -140,7 +140,7 @@ namespace SWLOR.Game.Server.Service
             var session = GetSessionById(id);
             if (session != null)
             {
-                var busy = BeginEditing(dm, session);
+                var busy = CheckCanEdit(dm, session);
                 if (!string.IsNullOrEmpty(busy)) return busy;
             }
 
@@ -149,7 +149,7 @@ namespace SWLOR.Game.Server.Service
 
             if (session != null)
             {
-                NoteChange(session);
+                NoteChange(dm, session);
                 var prefix = LinkTagPrefix + link.Id;
                 foreach (var linkObject in session.LinkObjects.Where(o => GetTag(o).StartsWith(prefix, StringComparison.Ordinal)).ToList())
                 {

@@ -51,7 +51,7 @@ namespace SWLOR.Game.Server.Service
             if (!GetIsObjectValid(door)) return "That door could not be created.";
 
             session.IsDirty = true;
-            NoteChange(session);
+            NoteChange(dm, session);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} placed door '{resref}' in custom area '{session.Name}' ({session.Id}).");
             return string.Empty;
         }
@@ -70,7 +70,7 @@ namespace SWLOR.Game.Server.Service
             if (!GetIsObjectValid(sound)) return "That sound could not be created.";
 
             session.IsDirty = true;
-            NoteChange(session);
+            NoteChange(dm, session);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} placed sound '{resref}' in custom area '{session.Name}' ({session.Id}).");
             return string.Empty;
         }
@@ -101,7 +101,7 @@ namespace SWLOR.Game.Server.Service
             var tag = GetTag(nearest);
             DestroyObject(nearest);
             session.IsDirty = true;
-            NoteChange(session);
+            NoteChange(dm, session);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} removed sound '{tag}' from custom area '{session.Name}' ({session.Id}).");
             return "Sound removed.";
         }
@@ -123,7 +123,7 @@ namespace SWLOR.Game.Server.Service
         private static string BeginObjectEdit(uint dm, AreaEditorSession session, out uint controlled)
         {
             controlled = DMPresence.GetControlledCreature(DMPresence.GetDM(dm));
-            var error = BeginEditing(dm, session);
+            var error = CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(error)) return error;
 
             return GetArea(controlled) == session.Area ? string.Empty : "Stand inside the custom area first.";

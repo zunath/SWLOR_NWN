@@ -15,31 +15,19 @@ namespace SWLOR.Game.Server.Service
             SetTileFlagType.ReloadGrass | SetTileFlagType.ReloadBorder | SetTileFlagType.RecomputeLighting;
 
         /// <summary>
-        /// Makes a DM the editor of a custom area. One DM edits an area at a time; another may take over
-        /// once the editor has left the game or has made no change for a while. Only a change renews the
-        /// editor's hold (<see cref="NoteChange"/>); asking again does not.
+        /// Says whether a DM may change a custom area. One DM edits an area at a time; another may take over
+        /// once the editor has left the game or has made no change for a while. Asking changes nothing:
+        /// only a change takes the area for a DM and keeps their hold on it alive (<see cref="NoteChange"/>).
         /// </summary>
         /// <returns>An error message, or an empty string when the DM may edit.</returns>
-        public static string BeginEditing(uint dm, AreaEditorSession session)
+        public static string CheckCanEdit(uint dm, AreaEditorSession session)
         {
             var error = CheckAccess(dm, session);
             if (!string.IsNullOrEmpty(error)) return error;
 
-            var cdKey = GetCDKey(dm) ?? string.Empty;
-            if (session.EditorCDKey == cdKey) return string.Empty;
-
-            var idleSeconds = (DateTime.UtcNow - session.LastEditUtc).TotalSeconds;
-            if (session.EditorCDKey != null && idleSeconds < AreaEditorLimits.EditorIdleSeconds &&
-                IsOnline(session.EditorCDKey))
-                return $"{session.EditorName} is editing this area. Try again when they have finished.";
-
-            session.EditorCDKey = cdKey;
-            session.EditorName = GetName(DMPresence.GetDM(dm));
-            session.LastEditUtc = DateTime.UtcNow;
-
-            // One line per editing turn; tile changes are not logged one by one.
-            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} started editing custom area '{session.Name}' ({session.Id}).");
-            return string.Empty;
+            return IsHeldByAnother(dm, session)
+                ? $"{session.EditorName} is editing this area. Try again when they have finished."
+                : string.Empty;
         }
 
         // What every use of a loaded custom area needs, whether or not it changes anything.
@@ -49,9 +37,28 @@ namespace SWLOR.Game.Server.Service
             return IsAuthorized(dm) ? string.Empty : "Only DMs can edit areas.";
         }
 
-        // Records a change to the area, which is what keeps the editor's hold on it alive.
-        private static void NoteChange(AreaEditorSession session)
+        private static bool IsHeldByAnother(uint dm, AreaEditorSession session)
         {
+            if (session.EditorCDKey == null || session.EditorCDKey == (GetCDKey(dm) ?? string.Empty)) return false;
+
+            var idleSeconds = (DateTime.UtcNow - session.LastEditUtc).TotalSeconds;
+            return idleSeconds < AreaEditorLimits.EditorIdleSeconds && IsOnline(session.EditorCDKey);
+        }
+
+        // Records a change a DM made to the area. The change makes that DM the area's editor, and each
+        // further one keeps their hold alive. Call it only once the change has happened.
+        private static void NoteChange(uint dm, AreaEditorSession session)
+        {
+            var cdKey = GetCDKey(dm) ?? string.Empty;
+            if (session.EditorCDKey != cdKey)
+            {
+                session.EditorCDKey = cdKey;
+                session.EditorName = GetName(DMPresence.GetDM(dm));
+
+                // One line per editing turn; tile changes are not logged one by one.
+                Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} started editing custom area '{session.Name}' ({session.Id}).");
+            }
+
             session.LastEditUtc = DateTime.UtcNow;
         }
 
@@ -63,9 +70,9 @@ namespace SWLOR.Game.Server.Service
         {
             var state = GetToolState(dm);
 
-            // Pick and Copy only read the area, so they neither need nor take the editor's hold.
+            // Pick and Copy only read the area, so another DM's hold does not stop them.
             var readsOnly = state.Tool == AreaEditorTool.Pick || state.Tool == AreaEditorTool.Copy;
-            var error = readsOnly ? CheckAccess(dm, session) : BeginEditing(dm, session);
+            var error = readsOnly ? CheckAccess(dm, session) : CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(error)) return error;
 
             var tileset = session.Tileset;
@@ -131,7 +138,7 @@ namespace SWLOR.Game.Server.Service
                     return string.Empty;
             }
 
-            return Commit(session, result, true);
+            return Commit(dm, session, result, true);
         }
 
         /// <summary>
@@ -140,11 +147,11 @@ namespace SWLOR.Game.Server.Service
         /// <returns>A message for the DM; empty when the change simply happened.</returns>
         public static string FillAll(uint dm, AreaEditorSession session, string terrain)
         {
-            var error = BeginEditing(dm, session);
+            var error = CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(error)) return error;
             if (string.IsNullOrEmpty(terrain)) return "Pick a terrain first.";
 
-            return Commit(session, AreaEditorTileEngine.Fill(session.Tileset, session.Grid, terrain), true);
+            return Commit(dm, session, AreaEditorTileEngine.Fill(session.Tileset, session.Grid, terrain), true);
         }
 
         /// <summary>
@@ -153,11 +160,11 @@ namespace SWLOR.Game.Server.Service
         /// <returns>A message for the DM; empty when the change simply happened.</returns>
         public static string Undo(uint dm, AreaEditorSession session)
         {
-            var error = BeginEditing(dm, session);
+            var error = CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(error)) return error;
             if (!session.History.CanUndo) return "Nothing to undo.";
 
-            ApplyChanges(session, session.History.Undo());
+            ApplyChanges(dm, session, session.History.Undo());
             return string.Empty;
         }
 
@@ -167,11 +174,11 @@ namespace SWLOR.Game.Server.Service
         /// <returns>A message for the DM; empty when the change simply happened.</returns>
         public static string Redo(uint dm, AreaEditorSession session)
         {
-            var error = BeginEditing(dm, session);
+            var error = CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(error)) return error;
             if (!session.History.CanRedo) return "Nothing to redo.";
 
-            ApplyChanges(session, session.History.Redo());
+            ApplyChanges(dm, session, session.History.Redo());
             return string.Empty;
         }
 
@@ -185,7 +192,9 @@ namespace SWLOR.Game.Server.Service
             var session = GetCurrentSession(dm);
             if (session == null) return "Stand in a custom area first.";
 
-            var error = BeginEditing(dm, session);
+            // Putting the cursor up changes nothing, and the tool may only read the area. Each click
+            // is checked when it comes (UseTool), so another DM's hold stops a change, never the cursor.
+            var error = CheckAccess(dm, session);
             if (!string.IsNullOrEmpty(error)) return error;
 
             AskForGroundClick(dm, session.Id, "Click the ground to use your tool there. Right click to stop.");
@@ -237,18 +246,18 @@ namespace SWLOR.Game.Server.Service
             return $"Copied {state.Clipboard.Width} x {state.Clipboard.Height} tiles. Use Paste to place them.";
         }
 
-        private static string Commit(AreaEditorSession session, AreaEditorEditResult result, bool recordHistory)
+        private static string Commit(uint dm, AreaEditorSession session, AreaEditorEditResult result, bool recordHistory)
         {
             if (!result.Accepted) return result.Message;
             if (result.Changes.Count == 0) return string.Empty;
 
             if (recordHistory) session.History.Push(result.Changes);
-            ApplyChanges(session, result.Changes);
+            ApplyChanges(dm, session, result.Changes);
             return result.Message;
         }
 
         // Updates the grid mirror, the live area and every open map window.
-        private static void ApplyChanges(AreaEditorSession session, IReadOnlyList<AreaEditorTileChange> changes)
+        private static void ApplyChanges(uint dm, AreaEditorSession session, IReadOnlyList<AreaEditorTileChange> changes)
         {
             if (changes.Count == 0) return;
 
@@ -272,7 +281,7 @@ namespace SWLOR.Game.Server.Service
 
             session.IsDirty = true;
             session.Revision++;
-            NoteChange(session);
+            NoteChange(dm, session);
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, TileChanges = changes });
         }
 

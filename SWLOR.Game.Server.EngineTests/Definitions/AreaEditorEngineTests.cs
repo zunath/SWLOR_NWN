@@ -81,9 +81,25 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Create(dm, UniqueName("Too Big"), tileset.ResRef, 33, 4, tileset.Terrains[0], out _)),
                     "an area wider than the limit is refused");
 
+                // Only a change makes a DM the area's editor. Creating the area, reading it, a refused
+                // tool and putting the paint cursor up all leave it free for whoever changes it first.
+                var state = AreaEditor.GetToolState(dm);
+                var painter = CreateObject(ObjectType.Creature, ActorResref, Location(session.Area, new Vector3(35f, 35f, 0f), 0f));
+                ctx.Assert(GetIsObjectValid(painter) && GetArea(painter) == session.Area, "a DM stands in the custom area");
+                ctx.Assert(session.EditorCDKey == null, "a new area has no editor");
+                state.Clipboard = null;
+                state.Tool = AreaEditorTool.Paste;
+                ctx.AssertEqual("Copy some tiles first.", AreaEditor.UseTool(dm, session, 35f, 25f), "pasting with nothing copied");
+                state.Tool = AreaEditorTool.Pick;
+                AreaEditor.UseTool(dm, session, 35f, 25f);
+                ctx.AssertEqual("Nothing to undo.", AreaEditor.Undo(dm, session), "undo with nothing to take back");
+                ctx.AssertEqual(string.Empty, AreaEditor.StartGroundPainting(painter), "putting the paint cursor up");
+                ctx.AssertEqual(string.Empty, AreaEditor.CheckCanEdit(dm, session), "asking whether the area can be edited");
+                ctx.Assert(session.EditorCDKey == null && session.LastEditUtc == DateTime.MinValue,
+                    "a refused tool, Pick, an empty undo, the paint cursor and asking do not take the area");
+
                 // Paint until one terrain changes tiles; which terrains may sit on the fill varies by tileset.
                 var original = session.Grid.ToArray();
-                var state = AreaEditor.GetToolState(dm);
                 state.Tool = AreaEditorTool.Terrain;
                 state.Brush = AreaEditorBrush.Tile;
                 var messages = new List<string>();
@@ -107,6 +123,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 }
 
                 ctx.Assert(session.History.CanUndo && session.IsDirty, $"a tool changed the area ({string.Join("; ", messages)})");
+                ctx.Assert(session.EditorCDKey != null && session.LastEditUtc > DateTime.MinValue, "the first change makes the DM the area's editor");
                 var edited = session.Grid.ToArray();
                 ctx.Assert(!edited.SequenceEqual(original), "the grid mirror changed");
                 await ctx.WaitFrameAsync();
@@ -119,14 +136,20 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.WaitFrameAsync();
                 ctx.Assert(session.Grid.ToArray().SequenceEqual(edited) && LiveMatchesGrid(session), "redo reapplies the tiles, live and mirrored");
 
-                // Only a change keeps the editor's hold on the area alive: reading tiles and asking again do not.
+                // Only a change keeps the editor's hold on the area alive: reading tiles, a refused tool,
+                // the paint cursor and asking again do not.
                 var lastChange = session.LastEditUtc;
                 state.Tool = AreaEditorTool.Pick;
                 AreaEditor.UseTool(dm, session, 35f, 25f);
                 state.Tool = AreaEditorTool.Copy;
                 AreaEditor.UseTool(dm, session, 35f, 25f);
-                ctx.AssertEqual(string.Empty, AreaEditor.BeginEditing(dm, session), "the editor may go on editing");
-                ctx.Assert(session.LastEditUtc == lastChange, "Pick, Copy and asking to edit do not renew the editor's hold");
+                state.Clipboard = null;
+                state.Tool = AreaEditorTool.Paste;
+                ctx.AssertEqual("Copy some tiles first.", AreaEditor.UseTool(dm, session, 35f, 25f), "pasting with nothing copied, as the editor");
+                ctx.AssertEqual(string.Empty, AreaEditor.StartGroundPainting(painter), "putting the paint cursor up, as the editor");
+                ctx.AssertEqual(string.Empty, AreaEditor.CheckCanEdit(dm, session), "the editor may go on editing");
+                ctx.Assert(session.LastEditUtc == lastChange, "Pick, Copy, a refused Paste, the paint cursor and asking do not renew the editor's hold");
+                DestroyObject(painter);
 
                 var marker = CreateObject(ObjectType.Placeable, MarkerResref, Location(session.Area, new Vector3(15f, 15f, 0f), 0f), false, MarkerTag);
                 ctx.Assert(GetIsObjectValid(marker), "a placeable is placed in the custom area");

@@ -163,6 +163,8 @@ public static class StaticHelperSource
             ["QuestContractPrerequisite.cs"] = ["Domain/Quests/QuestContractPrerequisite.cs", "Domain/Quests/QuestPrerequisiteService.cs"],
             ["QuestContractReward.cs"] = ["Domain/Quests/QuestContractReward.cs", "Domain/Quests/QuestRewardService.cs"],
             ["QuestDetail.cs"] = ["Domain/Quests/QuestDetail.cs"],
+            ["QuestObjectives.cs"] = ["Domain/Quests/QuestObjectives.cs", "Domain/Quests/QuestObjectiveService.cs"],
+            ["QuestPrerequisites.cs"] = ["Domain/Quests/QuestPrerequisites.cs", "Domain/Quests/QuestPrerequisiteService.cs"],
             ["QuestRewards.cs"] = ["Domain/Quests/QuestRewards.cs", "Domain/Quests/QuestRewardService.cs"],
             ["RecipePerkRequirement.cs"] = ["Domain/Crafting/RecipePerkRequirement.cs", "Domain/Crafting/CraftService.cs"],
             ["RecipeUnlockRequirement.cs"] = ["Domain/Crafting/RecipeUnlockRequirement.cs", "Domain/Crafting/CraftService.cs"],

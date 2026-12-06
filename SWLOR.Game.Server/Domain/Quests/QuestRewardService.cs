@@ -11,9 +11,10 @@ namespace SWLOR.Game.Server.Domain.Quests
 {
     /// <summary>
     /// What the quest rewards do (a part of the quest service, Readmes/MaintainabilityRefactorStaticHelpers.md, P5-12i1): the bodies that
-    /// were the members of the reward types, moved here unchanged, and the menu text each type kept in its constructor or a property. The
-    /// reward's own fields are read as <c>reward.</c> and the services it reached through the lookup are this class's fields. The guild
-    /// rewards reach the Economy domain through the giver its guild service registers. A reward type with no case throws at the first use.
+    /// were the members of the reward types, moved here unchanged, and the menu text of the types whose text reads a service (the others keep
+    /// their <c>MenuName</c>, which the menu reads through here). The reward's own fields are read as <c>reward.</c> and the services it
+    /// reached through the lookup are this class's fields. The guild rewards reach the Economy domain through the giver its guild service
+    /// registers. A reward type with no case throws at the first use.
     /// </summary>
     public class QuestRewardService : IQuestRewardService
     {
@@ -104,9 +105,9 @@ namespace SWLOR.Game.Server.Domain.Quests
             switch (reward)
             {
                 case GoldReward gold:
-                    return gold.Amount + " Credits";
+                    return gold.MenuName;
                 case XPReward xp:
-                    return xp.Amount + " XP";
+                    return xp.MenuName;
                 case ItemReward item:
                     return GetItemMenuName(item);
                 case KeyItemReward keyItem:
@@ -117,10 +118,10 @@ namespace SWLOR.Game.Server.Domain.Quests
                     return GetFactionStandingMenuName(standing);
                 case FactionPointsReward points:
                     return GetFactionPointsMenuName(points);
-                case GuildTaskXpReward:
-                    return "Skill XP";
-                case QuestContractReward:
-                    return "Contract Reward";
+                case GuildTaskXpReward guildTaskXp:
+                    return guildTaskXp.MenuName;
+                case QuestContractReward contract:
+                    return contract.MenuName;
                 default:
                     throw NoCase(reward);
             }

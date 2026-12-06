@@ -14,5 +14,6 @@ namespace SWLOR.Game.Server.Domain.Quests
         }
 
         public bool IsSelectable => false;
+        public string MenuName => "Contract Reward";
     }
 }

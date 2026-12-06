@@ -15,7 +15,10 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// </summary>
         void GiveReward(IQuestReward reward, uint player);
 
-        /// <summary>The name of the reward as it shows in the 'Select a Reward' menu (used only when the quest allows reward selection).</summary>
+        /// <summary>
+        /// The name of the reward as it shows in the 'Select a Reward' menu (used only when the quest allows reward selection): the type's own
+        /// <c>MenuName</c> where it reads no service, otherwise the text the type built from a service.
+        /// </summary>
         string GetMenuName(IQuestReward reward);
 
         /// <summary>The XP the player would get now for a guild task's hand-in, or 0 when the guild gives none or the task's level is unknown.</summary>

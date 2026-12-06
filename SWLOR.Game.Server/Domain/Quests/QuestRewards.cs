@@ -21,6 +21,7 @@ namespace SWLOR.Game.Server.Domain.Quests
     {
         public int Amount { get; }
         public bool IsSelectable { get; }
+        public string MenuName => Amount + " Credits";
         public bool IsGuildQuest { get; }
 
         public GoldReward(int amount, bool isSelectable, bool isGuildQuest)
@@ -35,6 +36,7 @@ namespace SWLOR.Game.Server.Domain.Quests
     {
         public int Amount { get; }
         public bool IsSelectable { get; }
+        public string MenuName => Amount + " XP";
 
         public XPReward(int amount, bool isSelectable)
         {

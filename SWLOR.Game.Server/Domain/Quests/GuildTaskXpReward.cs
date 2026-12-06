@@ -11,6 +11,7 @@ namespace SWLOR.Game.Server.Domain.Quests
     public class GuildTaskXpReward : IQuestRewardSavedWithCompletion
     {
         public bool IsSelectable => false;
+        public string MenuName => "Skill XP";
         public GuildType Guild { get; }
         public string Resref { get; }
         public int Quantity { get; }

@@ -1,0 +1,702 @@
+# Maintainability Refactor: Space Split (P5-6 part map)
+
+The plan for splitting `Domain/Space/SpaceService`: P5-6 in [MaintainabilityRefactorPhase5.md](MaintainabilityRefactorPhase5.md) ("Split
+`SpaceService`"; owner decision 5: the Space, Item and Droid splits come last). Status lives in
+[MaintainabilityRefactorStatus.md](MaintainabilityRefactorStatus.md) (row P5-6). The format follows the
+[character and companions map](MaintainabilityRefactorCharacterCompanionsSplit.md) and the [UsePerkFeat map](MaintainabilityRefactorUsePerkFeatSplit.md).
+This file goes away at cutover.
+
+Measured on `feature/maintainability-refactor` at `aab2b54b2a` (2026-12-06, after the 2026-12-06 master sync) with `wc -l`, a scan of member
+spans (doc comments and attributes included) that records for each member the services, fields and members it reads, the Phase 5 baselines
+(`LargeTypes.txt`, `ServicesPerType.txt`, `LongMethods.txt`, `StaticLookups.txt`, `DeferredResolution.txt`, `UpwardEdges.txt`, `DomainCycles.txt`,
+`CrossDomainEdges.txt`, `EdgesIntoCoreAndPlatform.txt`), the handler manifest and its snapshots (`ScriptHandlerOrder.txt`, `HandlerRenames.txt`,
+`BootHandlerClassification.txt`, `PlayerSessionClassification.txt`, `ReloadAdoption.txt`, `ReloadCarryHistory.txt`), a name search of every
+project for callers, the `ServicesPerType` rule (constructor services plus distinct `GameServices` lookups) applied to every file that calls a
+moved member, and a scan of the container's constructor graph (`ServiceRegistrations`, `ContentRegistrations` and `NativeSinkRegistrations` with
+their aliases; plain parameters and `IEnumerable<T>` resolved, `Lazy<>` left out). Today's graph has 498 nodes and no cycle; with every part
+and caller edge of this map added it has 511 nodes and no cycle; of the container's 24 `Lazy<>` parameters only `PlayerListService`'s
+`Lazy<ISpaceService>` changes need (D8). Master facts come from `origin/master` at `9c35d6a6ed`; revamp facts from `origin/feature/space-revamp`
+at `5895a5f9f2` (2026-12-05, merge base `52f110b62a`). Nothing was built; this guide changes no code and no baseline. Part sizes are
+projections (member lines plus header, fields and constructor; about 10%); each PR re-measures.
+
+## Decisions
+
+Settled under the refactor's standing rules (the owner delegated maintainability decisions). Change only on a finding in review.
+
+- **D1. One stay-part, thirteen job parts, all in `Domain/Space`.** `SpaceService` keeps its class and interface name (the stay-part) and what
+  every part reads: the ship, module and space object catalog (the three dictionaries, the item and appearance sets, the cache handler), the slot
+  and feat arithmetic, the space mode check, the ship status reads and writes (`GetShipStatus`, the six `Restore*` and `Reduce*`), the NPC ship
+  registry `_shipNPCs` with the spawn, death and leash handlers that fill and prune it, the recovery tick, the fitting rules (D10), the carried
+  pilot registries `_shipClones` and `_playersInSpace` (D3) and the stealth guard. The rest goes to thirteen parts named `Space<Job>Service`
+  behind `ISpace<Job>Service` ("Parts"). Every part is in `Domain/Space` and names only what `SpaceService` names today, so no new cross-domain
+  edge, upward edge or domain cycle appears.
+- **D2. Top-down order.** A member moves no earlier than the last member left in the stay-part that calls it, so the stay-part never calls a part
+  (it would take a part that takes `ISpaceService`: a cycle). A moved part reaches members that have not moved yet through `ISpaceService`; the
+  stay-part keeps such a member public (on `ISpaceService`) until its own PR, which repoints those receivers (the character and companions map's
+  D11 form). Order: the leaves first (landing points, combat stats), then the fire chain (damage, activation, NPC AI), then the top of the pilot
+  chain (death and launch), then its middle (entry, exit, pilot appearance), last the two parts every chain calls (target, recast) with examine.
+- **D3. Carried state stays where its readers meet, except the pending launches.** `_shipClones` and `_playersInSpace` are read by the stay-part
+  (`PlayerShipRecovery` reads `_playersInSpace`) and by the entry, exit, launch and death parts, so they stay on `SpaceService` with their
+  `[ReloadState(Carried)]` fields and keys unchanged (`ReloadCarryHistory.txt` lines 58 and 59, `ReloadAdoption.txt` 136 and 137), read through
+  two new properties `ShipClones` and `PlayersInSpace` in the `ShipModuleFeats` form (the same instance). `_pendingShipLaunches` is read only by
+  the launch members and by `ApplyDeath`; it moves to the launch part with its adopter `OnCarriedStateAdopted` and its seam
+  `ScheduleShipLaunchCheck` (cycle C3), and reads the old key with `[ReloadCarriedFrom("SWLOR.Game.Server.Domain.Space.SpaceService")]`.
+  Death reaches it through a new `ForgetPendingLaunch(uint player)`.
+- **D4. The adopted dock points move with every reader.** `_dockPoints` (`[ReloadState(Adopted)]`) and its eight members, both `mod_load`
+  handlers included, form the landing part; no other member reads it.
+- **D5. One cut, `ActivateShipModule` (155 lines, `LongMethods.txt` line 13).** Lines 1585-1626 (from "Validation succeeded, run the
+  module-specific code now." to the end of the target's save) move whole into a private
+  `FireShipModule(uint activator, ShipStatus activatorShipStatus, FeatType feat, ShipStatus.ShipStatusModule shipModule, ShipModuleDetail shipModuleDetails, uint target, ShipStatus targetShipStatus, int requiredCapacitor, DateTime now)`
+  on the activation part; `ActivateShipModule` ends with the one call (about 115 lines). The name and the boundary are the revamp's: its
+  `SpaceToggles.FireShipModule` (`SpaceToggles.cs` 227-276) is the same step, so the revamp port lands there.
+- **D6. The NPC AI schedules itself.** `LoadSpaceSystem` (stay) schedules `ProcessSpaceNPCAI` (AI part) at line 140, which would make the stay call
+  up into the AI part. Line 140 moves into a new `[BootPhase(BootReload.Rerun)]` handler `ScheduleSpaceNpcAI` on the AI part, listed in
+  `ScriptHandlerOrder.txt` right after `LoadSpaceSystem` in `mod_cache_bef` (the Mimicry `ScheduleWitnessSweep` precedent, a service split of
+  `SplitBootHandlerTests`). The scheduler orders items by due time and then by insertion; the AI timer (every second, no delay) and the recovery
+  timer (every second, first after 100 ms) never fall due together, so the order of the two schedule calls changes no tick.
+- **D7. `PilotReturnLocation` stays a static helper in `Domain/Space`.** It reaches no service and holds no static state (P5-12 D4: such a
+  member stays static); its two callers move to the exit part (`TryTake` in `WarpPlayerInsideShip`) and the death part (`Clear` in
+  `ApplyDeath`). `TryCompleteShipLaunch` (launch part) writes the same two locals inline (lines 807-808); P5-6 moves it verbatim and adds no
+  `Set` (Open question 2).
+- **D8. `PlayerListService` takes `ISpaceModeQuery`.** Its `Lazy<ISpaceService>` (`DeferredResolution.txt` line 30) breaks the loop
+  `ISpaceService -> IEnmityChangeService -> IHologramQuery -> IHoloComService -> IPlayerListRefresh -> IPlayerListService`; of the 19 services only
+  `IEnmityChangeService` reaches `PlayerListService`. When P5-6d2 moves the last `IEnmityChangeService` user out of the stay-part, the `Lazy<>` is
+  needless and `LazyDependencyCycleTests` fails on it, so d2 replaces it with a plain `ISpaceModeQuery` (the Foundation port `SpaceModeQuery`
+  implements with the same body, database only). The plain query stays safe if the revamp gives the stay-part more services.
+- **D9. Callers.** Logic and content built by the container take parts by constructor: `StarportDockDialog` adds `ISpaceLandingPointService`
+  in c1 (4 -> 5 services) and swaps `ISpaceService` for `ISpaceExitService` in d2 (5); `PropertyExitDialog` swaps `ISpaceService` for
+  `ISpaceLaunchService` in d1 (5). Static content and engine tests keep reaching the parts through one `GameServices` property per part in
+  `GameServices.Space.cs`. Master's call text maps through a `members` list on the `Space` entry of `RemovedFacades.json`, which
+  `Apply-FacadeRemoval.ps1` applies. Each part is registered in `ServiceRegistrations.cs` under `// Space` and listed as a part extra of
+  `{ "name": "Space", "domain": "Space" }` in `ConvertedServices.json`. No part name starts with a longer service name of the domain
+  (`SpaceModeQuery`, `PlayerShipAccess`), so `UnitClassifier` counts every part as a part of `Space`.
+- **D10. The fitting rules stay, `ShipManagementViewModel` is P5-16's.** `CanPlayerUseShip`, `CanPlayerUseShipModule`, `GetModuleBonus` and
+  `GetShipBonuses` (134 lines) would make a clean fitting part, but `ShipManagementViewModel` makes 8 of their calls and already reaches 10
+  services (lookups of `Space`, `DB`, `Property`, `Item`, `Targeting`, `PlayerShipAccess`, `Area`, `PropertyAccess`, `Gui`, `Enmity`); a
+  `SpaceFitting` lookup would make 11 and add a `ServicesPerType.txt` line. They stay on `SpaceService` (it stays at 1 service), and no P5-6 PR
+  edits the view model. P5-16 splits `ShipManagementViewModel` (2,081 lines) and `ShipManagementDefinition.BuildWindow` (414) after the space
+  revamp; its view model parts reach the stay-part as they do today, and it may then move the fitting rules into a `SpaceFittingService` (D1
+  form) taken by the view model part that fits modules.
+- **D11. Names follow the revamp's seams.** `SpaceModuleRecastService` is the revamp's `SpaceModuleRecast.cs`, `SpaceDeathService` its
+  `SpaceDeath.cs`, `FireShipModule` its `SpaceToggles.FireShipModule`; the landing part is `SpaceLandingPointService`, not "docking", because
+  the revamp's `SpaceDocking.cs` is ship-to-ship docking and becomes its own part at the port ("Space revamp port").
+- **D12. Moved code stays verbatim** except the rewrites "Named rewrites" lists, proven by a Roslyn token comparison of every moved member (the
+  P5-7 and P5-16 form). Handlers keep their events, positions and reload classes.
+
+## What the code is
+
+`Domain/Space/SpaceService.cs`: 2,770 lines, `public class SpaceService : ISpaceService, IReloadStateAdopter`, 135 members: 1 public and 2
+private constants, 13 state members (12 fields and the `ShipModuleFeats` property), 19 service fields, the constructor (41 lines) and 99
+methods. 19 services (`ServicesPerType.txt` line 16). 18 handler methods on 19 manifest lines; boot handlers `LoadSpaceSystem` (`Rerun`),
+`AssignLandingPointIds` (`BootOnly`) and `LoadLandingPoints` (`Rerun`); session handlers `EnterServer` (`LoginOnly`) and `ExitServer`
+(`LogoutOnly`). Reload state: 3 carried fields (`_shipClones`, `_pendingShipLaunches`, `_playersInSpace`), 1 adopted (`_dockPoints`), 2 runtime
+(`_shipNPCs`, `_spaceObjectInstances`); it is the adopter of the pending launches. One method over 150 lines: `ActivateShipModule` (155 by the
+guard; its member span is 156 lines). `ISpaceService.cs`: 370 lines. Member lines add up as: kept 673 + moved 1,895 + service fields 19 + constructor
+41 = 2,628; the other 142 lines are usings, the namespace, braces and the blank lines between members.
+
+The rest of `Domain/Space` (22 files, 1,615 lines with `ISpaceService.cs`) is under the limits and stays: `PlayerShipAccessService` (164, 1
+service), `ShipModuleBuilder` (315), `ShipBuilder` (209), `SpaceObjectBuilder` (72), `ShipModuleFeat` (68), `ShipModuleDetail` (67), `IPlayerShipAccessService`
+(52), `ShipSound` (48), `ShipDetail` (39), `PilotReturnLocation` (33, D7), `SpaceModeQuery` (32, D8), `ShipModuleType` (27), `SpaceObjectDetail`
+(20), `ShipBonuses` (18), `ShipModuleRangeRule` (17), `PendingShipLaunch` (15, used by the launch part), `ShipDockPoint` (12),
+`ShipModulePowerType` (10) and the three list definition interfaces (9 each). Only `ISpaceService.cs` changes: its declarations move to the parts'
+interfaces with the members (it ends with 41 declarations, 10 of them new or promoted by this map, about 250 lines).
+`SpaceObjectBuilder`'s two `GameServices.Space` checks call stay members and are P5-12p's. `ShipStatus` lives in `Domain/Foundation`.
+
+### Members
+
+Lines are the span with doc comments and attributes. "Uses" names the engine services a member reads directly (calls into other members are in
+"Dependencies"). Callers are outside the file, by name (an overloaded name's callers show on both overloads): production first, then unit and
+engine tests. **Carried** and **Adopted** mark reload state (HotReload rules 7 to 9). Home "stay" is `SpaceService`; the other homes are the parts
+of "Parts". PR is the PR that moves the member.
+
+| Lines | Member | Uses | Callers outside the file | Home | PR |
+|---|---|---|---|---|---|
+| 63-81 | the 19 service fields | one each | - | each part declares the fields it uses ("Parts"); the stay keeps `_db` | c1 to e |
+| 83-123 | the constructor | all 19 | the container; `SpaceServiceTests.NewSpace`, `SpaceModeQueryTests` | the stay keeps `SpaceService(IDBService db)`; each part has its own | c1 to e |
+| 29-29 | `MaxRegisteredShips` | - | - | stay | - |
+| 31-31 | `_shipTypes` (private) | - | - | stay | - |
+| 32-32 | `_shipModules` (private) | - | - | stay (read through the lookups and `TryGetShipModuleDetail`) | - |
+| 33-33 | `_spaceObjects` (private) | - | - | stay (read through `IsRegisteredSpaceObject`, e) | - |
+| 35-36 | `_shipNPCs` (private; Runtime) | - | - | stay (read through `NpcShips`, c2) | - |
+| 37-38 | `_spaceObjectInstances` (private; Runtime) | - | - | target | e |
+| 40-40 | `ShipModuleFeats` | - | unit SpaceServiceTests 4 | stay | - |
+| 42-42 | `_shipItemResrefs` (private) | - | - | stay | - |
+| 43-43 | `_shipModuleItemTags` (private) | - | - | stay | - |
+| 44-44 | `_shipAppearances` (private) | - | - | stay | - |
+| 46-47 | `_shipClones` (private; **Carried**) | - | - | stay (read through `ShipClones`, d1) | - |
+| 48-49 | `_pendingShipLaunches` (private; **Carried**) | - | - | launch (`ReloadCarriedFrom` the stay) | d1 |
+| 51-54 | `_dockPoints` (private; **Adopted**) | - | - | landing | c1 |
+| 56-57 | `_playersInSpace` (private; **Carried**) | - | - | stay (read through `PlayersInSpace`, d1) | - |
+| 59-59 | `NPCShipKeepDistance` (private) | - | - | AI | c2 |
+| 60-60 | `ShipDamageMessageRange` (private) | - | - | damage | c2 |
+| 125-142 | `LoadSpaceSystem` (handler `mod_cache_bef`, Rerun) | - | - | stay (line 140 moves to the AI part's `ScheduleSpaceNpcAI`, c2) | - |
+| 144-152 | `EnterServer` (handler `mod_enter`, LoginOnly) | - | - | entry | d2 |
+| 154-168 | `ExitServer` (handler `mod_exit`, LogoutOnly) | - | - | launch | d1 |
+| 170-199 | `AssignLandingPointIds` (handler `mod_load`, BootOnly) | Planet | unit SpaceServiceTests 2 | landing | c1 |
+| 201-234 | `LoadLandingPoints` (handler `mod_load`, Rerun) | Planet | unit SpaceServiceTests 2 | landing | c1 |
+| 236-252 | `GetDockWaypoints` (private) | - | - | landing | c1 |
+| 254-297 | `RegisterLandingPoint` | Planet | StarportLayoutDefinition; unit SpaceServiceTests 15 | landing | c1 |
+| 299-324 | `AdoptLandingPoint` | Planet | StarportLayoutDefinition | landing | c1 |
+| 326-346 | `RemoveLandingPoint` | Planet | StructureChangedAction; unit SpaceServiceTests | landing | c1 |
+| 348-369 | `RemoveLandingPointByPropertyId` | - | StructureChangedAction; unit SpaceServiceTests 2 | landing | c1 |
+| 371-382 | `GetDockPointsByPlanet` | - | StarportDockDialog; unit SpaceServiceTests 12; engine StarshipDockReturnEngineTests | landing | c1 |
+| 384-407 | `LoadShips` (private) | - | - | stay | - |
+| 409-438 | `LoadShipModules` (private) | - | - | stay | - |
+| 440-459 | `LoadShipEnemies` (private) | - | - | stay | - |
+| 461-469 | `GetShipDetailByItemTag` | - | ShipManagementViewModel 4; engine ShipLaunchEngineTests, ShipManagementAccessEngineTests | stay | - |
+| 471-479 | `GetShipModuleDetailByItemTag` | - | ShipManagementViewModel 31, SpaceObjectBuilder | stay | - |
+| 481-489 | `IsRegisteredShip` | - | unit SpaceServiceTests | stay | - |
+| 491-499 | `IsRegisteredShipModule` | - | ShipManagementViewModel 4, SpaceObjectBuilder; unit SpaceServiceTests | stay | - |
+| 501-510 | `IsItemShip` | - | PlayerMarketService, ShipManagementViewModel | stay | - |
+| 512-521 | `IsItemShipModule` | - | PlayerMarketService | stay | - |
+| 523-537 | `IsStarshipAmmo` | - | PlayerMarketService | stay | - |
+| 539-556 | `SetCurrentTarget` (private) | Gui | - | target (public; on `ISpaceService` c2 to e) | e |
+| 558-567 | `GetCurrentTarget` | - | TargetStatusViewModel | target | e |
+| 569-587 | `ClearCurrentTarget` (private) | Gui | - | target (public; on `ISpaceService` c2 to e) | e |
+| 589-621 | `SelectTarget` (handler `input_atk_bef`) | - | - | target | e |
+| 623-632 | `UpdateSpacePosition()` (handler `area_enter`) | - | engine ShipLaunchEngineTests | launch | d1 |
+| 634-658 | `UpdateSpacePosition(uint)` (private) | DB | engine ShipLaunchEngineTests | launch | d1 |
+| 660-674 | `ClearTargetOnAreaExit` (handler `area_exit`) | - | engine ShipLaunchEngineTests | launch | d1 |
+| 676-778 | `UseShipComputer` (handler `ship_computer`) | Area, DB, Property | engine ShipLaunchEngineTests 5 | launch | d1 |
+| 780-789 | `OnCarriedStateAdopted` | - | - | launch (`IReloadStateAdopter` moves) | d1 |
+| 791-795 | `ScheduleShipLaunchCheck` (protected) | - | - | launch | d1 |
+| 797-811 | `TryCompleteShipLaunch` (private) | - | - | launch | d1 |
+| 813-853 | `CheckShipLaunch` (private) | - | - | launch | d1 |
+| 855-864 | `GetFeatSlotNumber` | - | unit SpaceServiceTests 2 | stay | - |
+| 866-875 | `HighSlotToFeat` | - | unit SpaceServiceTests; engine SpaceModuleRangeEngineTests | stay | - |
+| 877-882 | `HighSlotFeat` (private) | - | - | stay (public, c2) | - |
+| 884-893 | `LowSlotToFeat` | - | unit SpaceServiceTests | stay | - |
+| 895-901 | `LowSlotFeat` (private) | - | - | stay (public, c2) | - |
+| 903-914 | `HighFeatToSlot` | - | unit SpaceServiceTests | stay | - |
+| 916-928 | `LowFeatToSlot` | - | unit SpaceServiceTests | stay | - |
+| 930-952 | `ReloadPlayerTlkStrings` (private) | DB | - | entry | d2 |
+| 954-967 | `IsPlayerInSpaceMode` | DB | logic on `ISpaceService`: CommunicationAudienceService 2, PerformanceEligibilityService, PlayerListService 2 (d2: `ISpaceModeQuery`); the same name on `ISpaceModeQuery`: DMPresenceService, CombatPointService, HostedEventsService, HoloComService 6; content 7 files; unit SpaceModeQueryTests; engine ShipLaunchEngineTests 11 | stay | - |
+| 969-1094 | `EnterSpaceMode` | CreatureStat, DB, StatusEffect | engine HitPointLimitEngineTests | entry | d2 |
+| 1096-1114 | `WarpPlayerInsideShip` | AbilityAura | SpaceChatCommand, StarportDockDialog; engine ShipLaunchEngineTests 2 | exit | d2 |
+| 1116-1147 | `ClonePlayerAndSit` (private) | - | - | appearance (public) | d2 |
+| 1149-1167 | `ApplyShipModuleFeat` (private) | - | - | entry | d2 |
+| 1169-1177 | `IsShipAppearance` (private) | - | - | stay (public, d2) | - |
+| 1179-1207 | `RestoreCharacterAppearance` (private) | Race, TintMap | - | appearance (public; on `ISpaceService` d1 to d2) | d2 |
+| 1209-1264 | `ExitSpaceMode` | CreatureStat, DB, EnmityChange | engine ShipLaunchEngineTests | exit | d2 |
+| 1266-1307 | `CloneShip` (private) | DB | - | exit (public; on `ISpaceService` d1 to d2) | d2 |
+| 1309-1318 | `DestroyPilotClone` (private) | - | - | appearance (public; on `ISpaceService` d1 to d2) | d2 |
+| 1320-1352 | `CanPlayerUseShip` | DB | - | stay | - |
+| 1354-1376 | `CanPlayerUseShipModule` | DB | ShipManagementViewModel | stay | - |
+| 1378-1386 | `ExamineShipModuleItem` (handler `examine_bef`) | - | - | examine | e |
+| 1388-1395 | `ApplyExamineDetails` | - | ExamineItemViewModel; engine ShipModuleExamineEngineTests 2 | examine | e |
+| 1397-1408 | `BuildShipModuleDescription` | - | unit ShipModuleDescriptionTests 3 | examine | e |
+| 1410-1434 | `ApplyShipModuleExamineDetails` (private) | - | - | examine | e |
+| 1436-1443 | `ExamineShipItem` (handler `examine_bef`) | - | - | examine | e |
+| 1445-1460 | `ApplyShipExamineDetails` (private) | - | - | examine | e |
+| 1462-1470 | `HandleShipModuleFeats` (handler `feat_use_bef`) | - | - | activation | c2 |
+| 1472-1627 | `ActivateShipModule` | DB, Perk | engine SpaceRecastEngineTests 5, ShipSupportCombatPointEngineTests 3, SpaceModuleRangeEngineTests | activation (cut: lines 1585-1626 become `FireShipModule`) | c2 |
+| 1629-1648 | `ApplyAutoShipRecovery` (private) | - | - | stay (public, c2) | - |
+| 1650-1670 | `PlayerShipRecovery` (private) | DB | - | stay | - |
+| 1672-1679 | `RestoreShield` | - | DMShipChatCommand, BulwarkShieldGeneratorModuleDefinition, ShieldRepairerModuleDefinition; unit SupportCombatPointTests | stay | - |
+| 1681-1688 | `ReduceShield` | - | - | stay | - |
+| 1690-1697 | `RestoreHull` | - | DMShipChatCommand, HullRepairerModuleDefinition, RepairFieldGeneratorModuleDefinition; unit SupportCombatPointTests | stay | - |
+| 1699-1711 | `ReduceHull` | - | - | stay | - |
+| 1713-1720 | `RestoreCapacitor` | - | DMShipChatCommand, HypermatterInjectorModuleDefinition; unit SupportCombatPointTests | stay | - |
+| 1722-1729 | `ReduceCapacitor` | - | - | stay | - |
+| 1731-1808 | `CreatureSpawn` (handler `crea_spawn_bef`) | - | - | stay | - |
+| 1810-1822 | `CreatureDeath` (handler `crea_death_aft`) | - | - | stay | - |
+| 1824-1858 | `GetShipStatus` | DB | DMShipChatCommand 7, PlayerStatusPortraitSpaceViewModel 2, PlayerStatusViewModel 2 and 9 more; engine SpaceNPCShipRangeEngineTests 8, SpaceNPCShipLeashEngineTests 4, SpaceModuleRangeEngineTests 3, StripMinerEngineTests | stay | - |
+| 1860-1877 | `CalculateChanceToHit` | - | AssaultConcussionMissileModuleDefinition 2, MissileLauncherModuleDefinition 2, ProtonBombModuleDefinition 2 and 7 more | stat | c1 |
+| 1879-1905 | `GetShipAccuracy` (private) | DB, Stat | - | stat | c1 |
+| 1907-1933 | `GetShipEvasion` (private) | DB, Stat | - | stat | c1 |
+| 1935-1961 | `GetShipAttack` | DB, Stat | AssaultConcussionMissileModuleDefinition, BeamCannonModuleDefinition, CombatLaserModuleDefinition and 7 more | stat | c1 |
+| 1963-1989 | `GetShipDefense` | DB, Stat | AssaultConcussionMissileModuleDefinition, BeamCannonModuleDefinition, CombatLaserModuleDefinition and 7 more | stat | c1 |
+| 1991-2009 | `GetAttackStat` | Stat | AssaultConcussionMissileModuleDefinition, BeamCannonModuleDefinition, CombatLaserModuleDefinition and 7 more | stat | c1 |
+| 2011-2110 | `ApplyShipDamage` | DB, PlayerName, Property | IonCannonModuleDefinition 2, StormCannonModuleDefinition 2, BeamCannonModuleDefinition and 5 more; engine SpaceNPCShipLeashEngineTests 2 | damage | c2 |
+| 2112-2182 | `ApplyHullDamage` | DB, PlayerName, Property | AssaultConcussionMissileModuleDefinition, ProtonBombModuleDefinition; engine SpaceNPCShipLeashEngineTests | damage | c2 |
+| 2185-2199 | `ApplyDeath()` (handler `mod_death`) | - | engine ShipLaunchEngineTests 3, SpaceRecastEngineTests | death | d1 |
+| 2201-2314 | `ApplyDeath(uint)` | CreatureStat, DB, EnmityChange, Property | engine ShipLaunchEngineTests 3, SpaceRecastEngineTests | death | d1 |
+| 2316-2441 | `ProcessSpaceNPCAI` (private) | CombatLeash, Enmity | - | AI | c2 |
+| 2443-2449 | `CanShipFire` | - | BeamCannonModuleDefinition, LaserCannonBatteryModuleDefinition, StormCannonModuleDefinition, TurbolaserModuleDefinition; engine SpaceNPCShipLeashEngineTests | stay | - |
+| 2451-2463 | `RestoreLeashedShip` (handler `crea_leash_start`, `crea_leash_end`) | - | - | stay | - |
+| 2465-2472 | `HasEnemyShipWithin` (private) | - | - | AI | c2 |
+| 2474-2489 | `CanNPCFireShipModule` (private) | - | - | AI | c2 |
+| 2491-2504 | `NotifyShipDamage` (private) | Messaging | - | damage | c2 |
+| 2506-2517 | `IsOffensiveShipModule` (private) | - | - | stay (public, c2) | - |
+| 2519-2530 | `GetShipModuleMaxDistance` (private) | - | - | AI | c2 |
+| 2532-2564 | `TargetSpaceObject` (handler `spc_target`) | - | - | target | e |
+| 2566-2615 | `PerformEmergencyExit` | DB, Property | PropertyExitDialog; unit PropertyOnDemandLoadingTests; engine ShipLaunchEngineTests 2 | launch | d1 |
+| 2617-2635 | `GetModuleBonus` | - | ShipManagementViewModel 6 | stay | - |
+| 2637-2695 | `GetShipBonuses` | - | ShipManagementViewModel | stay | - |
+| 2697-2715 | `PreventSpaceStealth` (handler `stlent_add_bef`) | - | - | stay | - |
+| 2718-2725 | `ModuleRecastSlots` (private) | - | - | recast | e |
+| 2727-2741 | `ApplyShipModuleRecast` (private) | Recast | - | recast (public; on `ISpaceService` c2 to e) | e |
+| 2743-2755 | `RestoreShipModuleRecasts` | - | engine SpaceRecastEngineTests 3 | recast | e |
+| 2757-2768 | `ClearShipModuleRecasts` (private) | AbilityCooldownVisual, DB | - | recast (public; on `ISpaceService` d1 to e) | e |
+
+### Callers and baseline lines
+
+| Kind | Files | Members called (home) |
+|---|---:|---|
+| Logic | 6 | `PlayerMarketService` (`IsItemShip`, `IsItemShipModule`, `IsStarshipAmmo`: stay); `CommunicationAudienceService`, `PerformanceEligibilityService`, `PlayerListService` (`IsPlayerInSpaceMode`: stay; `PlayerListService` takes `ISpaceModeQuery` in d2, D8); `StructureChangedAction` (static, `RemoveLandingPoint`, `RemoveLandingPointByPropertyId`: landing); `SpaceObjectBuilder` (`IsRegisteredShipModule`, `GetShipModuleDetailByItemTag`: stay) |
+| Content, ship modules | 18 | the 10 weapon modules (`CalculateChanceToHit`, `GetShipAttack`, `GetShipDefense`, `GetAttackStat`: stat; `ApplyShipDamage` in 8, `ApplyHullDamage` in 2: damage; `CanShipFire`, `GetShipStatus`: stay); 8 support and mining modules (`Restore*`, `GetShipStatus`: stay, unchanged) |
+| Content, other | 13 | `StarportLayoutDefinition` (`RegisterLandingPoint`, `AdoptLandingPoint`: landing); `StarportDockDialog` (`GetDockPointsByPlanet`: landing; `WarpPlayerInsideShip`: exit); `PropertyExitDialog` (`PerformEmergencyExit`: launch); `SpaceChatCommand` (`WarpPlayerInsideShip`: exit); `ExamineItemViewModel` (`ApplyExamineDetails`: examine); `TargetStatusViewModel` (`GetCurrentTarget`: target); stay members only, unchanged: `ShipManagementViewModel` (D10), `DMShipChatCommand`, `PlayerStatusViewModel`, `PlayerStatusPortraitSpaceViewModel`, `PlayerStatusPortraitViewModel`, `PlayerStatusWindow`, `DroidControlItemDefinition` |
+| Unit tests | 17 | members: `SpaceServiceTests` (18 methods, 24 cases), `ShipModuleDescriptionTests`, `SupportCombatPointTests`, `SpaceModeQueryTests` (builds `SpaceService`, line 73), `PropertyOnDemandLoadingTests`; by path: `PlayerFacingNameBroadcastTests` (17, 329), `CraftingStyleStatusEffectTests` (204), `CreditChargeContextTests` (23, key `Domain/Space/SpaceService.cs:ClonePlayerAndSit`), `PlayerMessageAuditTests` (52), `PropertyOnDemandLoadingTests` (242); reload: `ReloadStateCarrierTests` (590), `ReloadDigestTests` (242); forwarders of `ISpaceService` for stay members (unchanged): `CommunicationServiceTests`, `PerformanceServiceTests`, `PlayerMarketServiceTests`, `TestCommunicationAudienceService`, `PlayerListServiceTests` (d2); `ShipModuleRangeRuleTests` (assembly scan, unchanged) |
+| Engine tests | 11 | `ShipLaunchEngineTests` (launch, death, entry and exit members; reflection on `_pendingShipLaunches` line 389, d1, and `_shipClones` 393, stays), `SpaceRecastEngineTests` (`ActivateShipModule`, `ApplyDeath`, `RestoreShipModuleRecasts`), `ShipSupportCombatPointEngineTests` (`ActivateShipModule`; reflection on `_shipNPCs` line 175, stays), `SpaceModuleRangeEngineTests`, `SpaceNPCShipLeashEngineTests` (`ApplyShipDamage`, `ApplyHullDamage`), `ShipModuleExamineEngineTests`, `StarshipDockReturnEngineTests` (`ISpaceService Space` property, line 54), `HitPointLimitEngineTests` (`EnterSpaceMode`), stay members only: `SpaceNPCShipRangeEngineTests`, `ShipManagementAccessEngineTests`, `StripMinerEngineTests` |
+| Architecture tests | 1 | `UnitClassifierTests` (a synthetic `SpaceModuleRecast` fixture and two name cases; unchanged) |
+| CombatSim | 0 | no reference to any space type |
+
+Baseline lines the split owns: `LargeTypes.txt` 14 (`SpaceService | 2770`), `ServicesPerType.txt` 16 (`SpaceService | 19`), `LongMethods.txt` 13
+(`SpaceService.ActivateShipModule | 155`), `DeferredResolution.txt` 30 (`PlayerListService.cs -> Space (down) | 1`). Not owned: `LargeTypes.txt`
+15, `LongMethods.txt` 15 and 16, `StaticLookups.txt` 824 (`ShipManagementViewModel`, `BuildWindow`: P5-16); `UpwardEdges.txt` 29
+(`StructureChangedAction.cs: World -> Space`), `DomainCycles.txt` 25 (`Space <-> World | 2`) and `StaticLookups.txt` 512 (`SpaceObjectBuilder.cs |
+3`): P5-12p. `PlayerMessageAudit.json` holds 18 rows keyed by `SpaceService.cs`: `UseShipComputer` 6 and `CheckShipLaunch` 1 (d1),
+`ActivateShipModule` 7 and `NotifyShipDamage` 2 (c2), `ApplyDeath` 1 (d1), `PreventSpaceStealth` 1 (stays); the `ShipManagementViewModel` row that
+names `SpaceService.MaxRegisteredShips` stays.
+
+## Homes
+
+### Parts
+
+Every part is a `public class` in `Domain/Space/` behind its own interface in the same folder, registered with
+`services.AddSingleton<ISpace<Job>Service, Space<Job>Service>();` under `// Space` in `ServiceRegistrations.cs`, listed as `{ "part": "Space<Job>" }`
+in the `extras` of `{ "name": "Space", "domain": "Space" }` in `ConvertedServices.json` (sorted), with a `GameServices` property `Space<Job>` in
+`GameServices.Space.cs`. Services are constructor parameters (`Space` is `ISpaceService`, `Space<Job>` a part); the count in brackets is the
+count before e, where it differs. Lines: member lines moved / projected file lines.
+
+| Part (PR) | Members | Interface (public members) | Lines | Services |
+|---|---|---|---:|---|
+| `SpaceService` (stay) | catalog: the three dictionaries, `ShipModuleFeats`, the three sets, `LoadSpaceSystem`, `LoadShips`, `LoadShipModules`, `LoadShipEnemies`, the seven lookups; slots: `GetFeatSlotNumber`, `HighSlotToFeat`, `HighSlotFeat`, `LowSlotToFeat`, `LowSlotFeat`, `HighFeatToSlot`, `LowFeatToSlot`; `IsPlayerInSpaceMode`, `IsShipAppearance`, `IsOffensiveShipModule`, `CanShipFire`; status: `GetShipStatus`, the six `Restore*` and `Reduce*`, `_shipNPCs` with `CreatureSpawn`, `CreatureDeath`, `RestoreLeashedShip`; recovery: `ApplyAutoShipRecovery`, `PlayerShipRecovery`; fitting: `CanPlayerUseShip`, `CanPlayerUseShipModule`, `GetModuleBonus`, `GetShipBonuses`; `_shipClones`, `_playersInSpace` (**Carried**); `PreventSpaceStealth`; `MaxRegisteredShips`; new: `NpcShips`, `ShipClones`, `PlayersInSpace`, `TryGetShipModuleDetail`, `IsRegisteredSpaceObject` | `ISpaceService`, 41 declarations: every public member listed, with `HighSlotFeat`, `LowSlotFeat`, `IsOffensiveShipModule`, `ApplyAutoShipRecovery` (c2) and `IsShipAppearance` (d2) made public | 673 / about 780 | 1: DB |
+| `SpaceLandingPointService` (c1) | `AssignLandingPointIds`, `LoadLandingPoints`, `GetDockWaypoints` (private), `RegisterLandingPoint`, `AdoptLandingPoint`, `RemoveLandingPoint`, `RemoveLandingPointByPropertyId`, `GetDockPointsByPlanet`; `_dockPoints` (**Adopted**) | the seven public members | 210 / about 250 | 1: Planet |
+| `SpaceCombatStatService` (c1) | `CalculateChanceToHit`, `GetShipAccuracy`, `GetShipEvasion` (private), `GetShipAttack`, `GetShipDefense`, `GetAttackStat` | `CalculateChanceToHit`, `GetShipAttack`, `GetShipDefense`, `GetAttackStat` | 145 / about 190 | 3: DB, Stat, Space |
+| `SpaceDamageService` (c2) | `ApplyShipDamage`, `ApplyHullDamage`, `NotifyShipDamage` (private), `ShipDamageMessageRange` | `ApplyShipDamage`, `ApplyHullDamage` | 186 / about 240 | 6 (5): DB, PlayerName, Property, Messaging, Space, SpaceTarget |
+| `SpaceModuleActivationService` (c2) | `HandleShipModuleFeats`, `ActivateShipModule`, `FireShipModule` (new, private, D5) | `HandleShipModuleFeats`, `ActivateShipModule` | 165 / about 220 | 5 (3): DB, Perk, Space, SpaceTarget, SpaceModuleRecast |
+| `SpaceNpcAIService` (c2) | `ProcessSpaceNPCAI`, `HasEnemyShipWithin`, `CanNPCFireShipModule`, `GetShipModuleMaxDistance` (all private), `NPCShipKeepDistance`; `ScheduleSpaceNpcAI` (new handler, D6) | `ScheduleSpaceNpcAI` | 163 / about 220 | 4 (3): Enmity, CombatLeash, Space, SpaceTarget |
+| `SpaceLaunchService` (d1) | `UseShipComputer`, `OnCarriedStateAdopted`, `ScheduleShipLaunchCheck` (protected virtual), `TryCompleteShipLaunch`, `CheckShipLaunch`, both `UpdateSpacePosition`, `ClearTargetOnAreaExit`, `ExitServer`, `PerformEmergencyExit`; `_pendingShipLaunches` (**Carried**); new `ForgetPendingLaunch` | `UpdateSpacePosition()`, `ClearTargetOnAreaExit`, `UseShipComputer`, `ExitServer`, `PerformEmergencyExit`, `ForgetPendingLaunch`; the class also implements `IReloadStateAdopter` | 291 / about 360 | 7 (4 in d1, 6 in d2): Area, DB, Property, Space, SpaceTarget, SpaceEntry, SpaceExit |
+| `SpaceDeathService` (d1) | `ApplyDeath()` (handler), `ApplyDeath(uint)` | both | 129 / about 190 | 9 (6 in d1, 7 in d2): CreatureStat, DB, EnmityChange, Property, Space, SpaceTarget, SpaceModuleRecast, SpacePilotAppearance, SpaceLaunch |
+| `SpaceEntryService` (d2) | `EnterServer`, `ReloadPlayerTlkStrings` (private), `EnterSpaceMode`, `ApplyShipModuleFeat` (private) | `EnterServer`, `EnterSpaceMode` | 177 / about 230 | 7 (6): CreatureStat, DB, StatusEffect, Space, SpaceModuleRecast, SpacePilotAppearance, SpaceExit |
+| `SpaceExitService` (d2) | `WarpPlayerInsideShip`, `ExitSpaceMode`, `CloneShip` | all three | 117 / about 175 | 8 (6): AbilityAura, CreatureStat, DB, EnmityChange, Space, SpaceModuleRecast, SpaceTarget, SpacePilotAppearance |
+| `SpacePilotAppearanceService` (d2) | `ClonePlayerAndSit`, `RestoreCharacterAppearance`, `DestroyPilotClone` | all three | 71 / about 115 | 3: Race, TintMap, Space (4 after P5-12k) |
+| `SpaceTargetService` (e) | `SetCurrentTarget`, `GetCurrentTarget`, `ClearCurrentTarget`, `SelectTarget`, `TargetSpaceObject`; `_spaceObjectInstances` (runtime) | all five | 115 / about 160 | 2: Gui, Space |
+| `SpaceModuleRecastService` (e) | `ModuleRecastSlots` (private), `ApplyShipModuleRecast`, `RestoreShipModuleRecasts`, `ClearShipModuleRecasts` | the three public | 48 / about 95 | 4: Recast, AbilityCooldownVisual, DB, Space |
+| `SpaceExamineService` (e) | `ExamineShipModuleItem`, `ApplyExamineDetails`, `BuildShipModuleDescription`, `ApplyShipModuleExamineDetails` (private), `ExamineShipItem`, `ApplyShipExamineDetails` (private) | the four public | 78 / about 115 | 1: Space |
+
+Totals: 115 members outside the service fields and constructor; 50 stay, 65 move (landing 9, stat 6, damage 4, activation 2, AI 5, launch 11,
+death 2, entry 4, exit 3, appearance 3, target 6, recast 4, examine 6). Member lines 673 + 1,895 (210 + 145 + 186 + 165 + 163 + 291 + 129 + 177 + 117
++ 71 + 115 + 48 + 78). The 19 engine services each sit where their users go: DB (stay and eight parts), Planet (landing), Stat (stat), PlayerName,
+Messaging (damage), Property (damage, launch, death), Perk (activation), Enmity, CombatLeash (AI), Area (launch), CreatureStat (death, entry,
+exit), EnmityChange (death, exit), StatusEffect (entry), AbilityAura (exit), Race, TintMap (appearance), Gui (target), Recast,
+AbilityCooldownVisual (recast). Nothing is over 1,000 lines (largest part: launch, about 360; the stay about 780); the death part sits at 9
+services and the exit part at 8 (Risks).
+
+### New members
+
+- **`SpaceService`:** `public Dictionary<uint, ShipStatus> NpcShips => _shipNPCs;` (c2), `public Dictionary<string, uint> ShipClones => _shipClones;`
+  and `public HashSet<uint> PlayersInSpace => _playersInSpace;` (d1), `public bool TryGetShipModuleDetail(string itemTag, out ShipModuleDetail detail)
+  => _shipModules.TryGetValue(itemTag, out detail);` and `public bool IsRegisteredSpaceObject(string tag) => _spaceObjects.ContainsKey(tag);` (e).
+  Each is one line with a doc comment, on `ISpaceService`. The fields keep their names and `[ReloadState]` attributes.
+- **Kept on `ISpaceService` until their own PR (D2):** `SetCurrentTarget`, `ClearCurrentTarget`, `ApplyShipModuleRecast` (c2 to e),
+  `ClearShipModuleRecasts` (d1 to e), `CloneShip`, `RestoreCharacterAppearance`, `DestroyPilotClone` (d1 to d2); the private ones become public
+  for that time. `GetCurrentTarget`, `RestoreShipModuleRecasts`, `EnterSpaceMode`, `WarpPlayerInsideShip` and `ExitSpaceMode` are public already.
+- **`SpaceLaunchService`:** `public void ForgetPendingLaunch(uint player) => _pendingShipLaunches.Remove(player);` (d1, for death).
+- **`SpaceModuleActivationService`:** `FireShipModule` (D5). **`SpaceNpcAIService`:** `ScheduleSpaceNpcAI` (D6): `[BootPhase(BootReload.Rerun)]`,
+  `[NWNEventHandler(ScriptName.OnModuleCacheBefore)]`, body `Scheduler.ScheduleRepeating(ProcessSpaceNPCAI, TimeSpan.FromSeconds(1));`.
+- No new port: every part is in Space and no lower domain calls one. P5-12p later adds the World port `ILandingPointRemoval`, which
+  `ISpaceLandingPointService` extends ("Waiting items").
+
+## Dependencies
+
+Bottom to top; a part takes only parts below it, and `SpaceService` takes no part:
+
+1. `SpaceService` (DB).
+2. `SpaceLandingPointService` (no part), `SpaceCombatStatService`, `SpaceExamineService`, `SpaceTargetService`, `SpaceModuleRecastService`,
+   `SpacePilotAppearanceService` (each `ISpaceService` and engine services only).
+3. `SpaceDamageService` (target), `SpaceModuleActivationService` (target, recast), `SpaceNpcAIService` (target).
+4. `SpaceExitService` (target, recast, appearance).
+5. `SpaceEntryService` (recast, appearance, exit).
+6. `SpaceLaunchService` (target, entry, exit).
+7. `SpaceDeathService` (target, recast, appearance, launch).
+
+Holders: `StarportDockDialog` and `PropertyExitDialog` (D9) take parts; no logic service takes a part. The six logic holders of `ISpaceService`
+keep calling stay members, `PlayerListService` through `ISpaceModeQuery` from d2.
+
+### Cycles
+
+The constructor graph scan finds none with every part and caller edge of this map added (511 nodes), and none at each PR's intermediate state
+(each part takes only the stay-part and parts that moved before or with it). These are the loops a different cut would close, and how each is
+broken:
+
+| # | Loop | Break | PR |
+|---|---|---|---|
+| C1 | A stay member calls a member that moved to a part, and the part takes `ISpaceService` (for example `ExitServer -> CloneShip`, `ApplyDeath -> RestoreCharacterAppearance`, `UseShipComputer -> EnterSpaceMode`, `HandleShipModuleFeats -> ActivateShipModule`) | move: the top-down order (D2); every caller leaves the stay-part in the same PR as its callee or earlier, and an early mover reaches the callee through `ISpaceService` until the callee's PR | all |
+| C2 | `LoadSpaceSystem` (stay) schedules `ProcessSpaceNPCAI` (AI part): stay -> AI -> stay | a `Rerun` handler on the AI part schedules its own tick (D6) | c2 |
+| C3 | The pending launches kept below the launch part (in the stay-part or a store) would need the reload adoption to call up into `CheckShipLaunch` and `EnterSpaceMode` | move: the launch part owns `_pendingShipLaunches` and is the adopter (D3); death, above it, calls `ForgetPendingLaunch` | d1 |
+| C4 | `ExitServer` in the exit part with the pending launches: exit -> launch (`_pendingShipLaunches.Remove`) -> exit (`CloneShip`) | move: `ExitServer` goes to the launch part, which already takes the exit part; `EnterServer` goes to the entry part with `ReloadPlayerTlkStrings` and `ApplyShipModuleFeat` (shared with `EnterSpaceMode`) and calls the exit part's `WarpPlayerInsideShip` from above | d1, d2 |
+| C5 | The existing `ISpaceService -> IEnmityChangeService -> ... -> IPlayerListService -> Lazy<ISpaceService>` (D8) | `PlayerListService` takes `ISpaceModeQuery` (a Foundation port, database only) when the `Lazy<>` becomes needless | d2 |
+| C6 | The existing `Space <-> World` (`StructureChangedAction -> RemoveLandingPoint*`) | P5-12p: the World port `ILandingPointRemoval`, answered by the landing part | after e |
+
+### Limits
+
+Every type above is at or under 10 services and 1,000 lines. Methods: after D5 the longest are `EnterSpaceMode` and `ProcessSpaceNPCAI` (126 lines
+with docs), `ActivateShipModule` (about 115) and `UseShipComputer` (103). Callers stay under 10 services (constructor plus distinct lookups,
+measured on every file that calls a moved member): the ten weapon modules 6 -> at most 8 (`SpaceCombatStat` from c1, `SpaceDamage` from c2;
+four drop `Space`), `SpaceChatCommand` 2 -> 3, `TargetStatusViewModel` 2 -> 3, `StarportDockDialog` 4 -> 5, `PropertyExitDialog`,
+`StarportLayoutDefinition`, `ExamineItemViewModel` and `StructureChangedAction` one for one. `ShipManagementViewModel` stays at 10 (D10).
+`PlayerListService` swaps one parameter.
+
+## Handlers and reload state
+
+Each moved handler keeps its event and its line of `ScriptHandlerOrder.txt` (renamed in place), and its `HandlerRenames.txt` line takes the
+new branch name (the master name stays). Classification snapshot lines rename in the same PR.
+
+| Handler | Event (manifest line) | Home | PR | Other lines |
+|---|---|---|---|---|
+| `LoadSpaceSystem` | `mod_cache_bef` (60) | stay | - | `BootHandlerClassification.txt` 61 `Rerun`; `HandlerRenames.txt` 375 gains the AI part's handler (c2) |
+| `ScheduleSpaceNpcAI` (new) | `mod_cache_bef` (new line 61) | AI | c2 | new `Rerun` line after 61; `HandlerRenames.txt` 375 becomes `SWLOR.Game.Server.Service.Space.LoadSpaceSystem SWLOR.Game.Server.Domain.Space.SpaceService.LoadSpaceSystem SWLOR.Game.Server.Domain.Space.SpaceNpcAIService.ScheduleSpaceNpcAI`; `SplitBootHandlerTests.ServiceSplitMasterHandlers` gains `SWLOR.Game.Server.Service.Space.LoadSpaceSystem` |
+| `AssignLandingPointIds` | `mod_load` (114) | landing | c1 | `BootHandlerClassification.txt` 115 `BootOnly`; `HandlerRenames.txt` 378 (both names); `ReloadAdoption.txt` 33 (its "nothing" reason unchanged) |
+| `LoadLandingPoints` | `mod_load` (115) | landing | c1 | `BootHandlerClassification.txt` 116 `Rerun`; `HandlerRenames.txt` 378 |
+| `UpdateSpacePosition` | `area_enter` (186) | launch | d1 | `HandlerRenames.txt` 380 |
+| `ClearTargetOnAreaExit` | `area_exit` (214) | launch | d1 | 381 |
+| `CreatureDeath` | `crea_death_aft` (375) | stay | - | 387 |
+| `RestoreLeashedShip` | `crea_leash_end` (401), `crea_leash_start` (404) | stay | - | 389 |
+| `CreatureSpawn` | `crea_spawn_bef` (425) | stay | - | 386 |
+| `ExamineShipModuleItem`, `ExamineShipItem` | `examine_bef` (571, 572) | examine | e | 383, 384 |
+| `HandleShipModuleFeats` | `feat_use_bef` (587) | activation | c2 | 385 |
+| `SelectTarget` | `input_atk_bef` (612) | target | e | 379 |
+| `ApplyDeath` | `mod_death` (739) | death | d1 | 388 |
+| `EnterServer` | `mod_enter` (785) | entry | d2 | 376; `PlayerSessionClassification.txt` 63 `LoginOnly` |
+| `ExitServer` | `mod_exit` (858) | launch | d1 | 377; `PlayerSessionClassification.txt` 177 `LogoutOnly` |
+| `UseShipComputer` | `ship_computer` (1129) | launch | d1 | 382 |
+| `TargetSpaceObject` | `spc_target` (1151) | target | e | 390 |
+| `PreventSpaceStealth` | `stlent_add_bef` (1169) | stay | - | 391 |
+
+13 manifest lines move (c1 2, c2 1, d1 5, d2 1, e 4), 6 stay, 1 is added.
+
+| Reload state | Kind | Home | PR | Snapshot and test lines |
+|---|---|---|---|---|
+| `_dockPoints` | **Adopted** | landing | c1 | `ReloadAdoption.txt` 71 renamed (re-sorted); `ReloadDigestTests` 242 lists `SpaceLandingPointService` beside `SpaceService` (still there through its carried fields) |
+| `_pendingShipLaunches` | **Carried** | launch | d1 | `[ReloadCarriedFrom("SWLOR.Game.Server.Domain.Space.SpaceService")]`; `ReloadCarryHistory.txt` keeps line 57 and gains `SWLOR.Game.Server.Domain.Space.SpaceLaunchService._pendingShipLaunches`; `ReloadAdoption.txt` 135 renamed (re-sorted); `ReloadStateCarrierTests` 590 names `SpaceLaunchService`; the adopter `OnCarriedStateAdopted` and `IReloadStateAdopter` move with it, so `SpaceService` is no longer an adopter |
+| `_shipClones`, `_playersInSpace` | **Carried** | stay | - | none (D3) |
+| `_shipNPCs` | runtime | stay | - | none |
+| `_spaceObjectInstances` | runtime | target | e | none |
+
+Order on a reload: the bootstrap runs the `Rerun` handlers (so `LoadSpaceSystem`, `ScheduleSpaceNpcAI` and `LoadLandingPoints` have run), then
+the adoption steps, then the carried state, class by class in ordinal order of full name: `SpaceLaunchService` before `SpaceService`. Both read the
+one former text (`SWLOR.Game.Server.Domain.Space.SpaceService`; the reader caches it, and a field a class no longer has is skipped, the status
+effect split's precedent). The launch part's adoption only schedules each check 100 ms later, after the whole adoption, so the order of the two
+classes changes nothing.
+
+## How a moved body reaches its code
+
+Each part takes `ISpaceService space` (field `_space`) except the landing part, and the parts it calls (fields `_target`, `_recast`,
+`_appearance`, `_entry`, `_exit`, `_launch`). From the scan of each moved member:
+
+| Part | Calls and state it reaches |
+|---|---|
+| landing | nothing outside its members (`_dockPoints`, `_planet`, statics) |
+| stat | `GetShipStatus` |
+| damage | `GetShipStatus`, `_shipNPCs` (as `NpcShips`); `ClearCurrentTarget` (target) |
+| activation | `GetShipStatus`, `GetFeatSlotNumber`, `IsOffensiveShipModule`, `ShipModuleFeats`, `_shipModules` (as the lookup); `GetCurrentTarget` (target); `ApplyShipModuleRecast` (recast) |
+| AI | `GetShipStatus`, `HighSlotFeat`, `LowSlotFeat`, `IsOffensiveShipModule`, `ApplyAutoShipRecovery`, `_shipModules`, `_shipNPCs`; `SetCurrentTarget` (target) |
+| launch | `IsPlayerInSpaceMode`, `CanPlayerUseShip`, `_shipClones`, `_playersInSpace`; `ClearCurrentTarget` (target); `EnterSpaceMode` (entry); `CloneShip` (exit) |
+| death | `IsPlayerInSpaceMode`, `GetShipModuleDetailByItemTag`, `ShipModuleFeats`, `_shipClones`, `_playersInSpace`; `ClearCurrentTarget`; `ClearShipModuleRecasts`; `RestoreCharacterAppearance`, `DestroyPilotClone` (appearance); `_pendingShipLaunches` (launch); `PilotReturnLocation.Clear` (static) |
+| entry | `IsPlayerInSpaceMode`, `IsShipAppearance`, `HighSlotToFeat`, `LowSlotToFeat`, `ShipModuleFeats`, `_shipModules`, `_shipTypes`, `_shipClones`, `_playersInSpace`; `RestoreShipModuleRecasts`; `ClonePlayerAndSit`; `WarpPlayerInsideShip` (exit) |
+| exit | `IsPlayerInSpaceMode`, `GetShipDetailByItemTag`, `ShipModuleFeats`, `_shipClones`, `_playersInSpace`; `ClearCurrentTarget`; `ClearShipModuleRecasts`; `RestoreCharacterAppearance`, `DestroyPilotClone`; `PilotReturnLocation.TryTake` (static) |
+| appearance | `IsShipAppearance`; `HelmetModelRenderer.SetHeadScale` (static, Companions; P5-12k) |
+| target | `GetShipStatus`, `IsPlayerInSpaceMode`, `_spaceObjects` |
+| recast | `GetShipStatus`, `HighSlotToFeat`, `LowSlotToFeat`, `ShipModuleFeats`, `_shipModules` |
+| examine | `GetShipModuleDetailByItemTag`, `_shipModules`, `_shipTypes` |
+
+## Named rewrites
+
+Every difference the token comparison finds must be one of these. "Receiver" means `X(...)` becomes `_space.X(...)` (or the named part's field).
+
+- **c1.** stat: receiver `_space.` on `GetShipStatus`. landing: none. Callers: `StarportLayoutDefinition`, `StructureChangedAction` and the engine
+  tests `Space.` -> `SpaceLandingPoint.` (scripted, `RemovedFacades.json` `members`); `StarportDockDialog` takes `ISpaceLandingPointService
+  spaceLandingPoint` for `GetDockPointsByPlanet`; the ten weapon modules `Space.` -> `SpaceCombatStat.` on the four stat calls.
+- **c2.** damage: `_shipNPCs[target] = targetShipStatus;` -> `_space.NpcShips[target] = targetShipStatus;` (lines 2097, 2169); receiver
+  `_space.` on `GetShipStatus`, `ClearCurrentTarget`. activation: `ShipModuleFeats` -> `_space.ShipModuleFeats`; `_shipModules[k]` ->
+  `_space.GetShipModuleDetailByItemTag(k)`; receiver `_space.` on `GetShipStatus`, `GetFeatSlotNumber`, `IsOffensiveShipModule`,
+  `GetCurrentTarget`, `ApplyShipModuleRecast`; cut D5 (one call in place of lines 1585-1626, which become `FireShipModule`'s body). AI:
+  `_shipNPCs` -> `_space.NpcShips` (lines 2324-2332); `_shipModules[k]` -> lookup; receiver `_space.` on `GetShipStatus`, `HighSlotFeat`,
+  `LowSlotFeat`, `IsOffensiveShipModule`, `ApplyAutoShipRecovery`, `SetCurrentTarget`; line 140 of `LoadSpaceSystem` becomes the body of
+  `ScheduleSpaceNpcAI` (D6). Callers: the ten weapon modules `Space.` -> `SpaceDamage.` on the damage calls; engine tests on
+  `ActivateShipModule`, `ApplyShipDamage`, `ApplyHullDamage`.
+- **d1.** launch: `_shipClones` -> `_space.ShipClones`, `_playersInSpace` -> `_space.PlayersInSpace`; receiver `_space.` on
+  `IsPlayerInSpaceMode`, `CanPlayerUseShip`, `EnterSpaceMode`, `CloneShip`, `ClearCurrentTarget`. death: `_pendingShipLaunches.Remove(creature);`
+  -> `_launch.ForgetPendingLaunch(creature);` (line 2204); `_shipClones`, `_playersInSpace` as in launch; `ShipModuleFeats` ->
+  `_space.ShipModuleFeats`; receiver `_space.` on `IsPlayerInSpaceMode`, `GetShipModuleDetailByItemTag`, `ClearCurrentTarget`,
+  `ClearShipModuleRecasts`, `RestoreCharacterAppearance`, `DestroyPilotClone`. Callers: `PropertyExitDialog` takes `ISpaceLaunchService`; engine
+  tests; `ShipLaunchEngineTests.PendingLaunches` reads `typeof(SpaceLaunchService)` from `SpaceLaunch`.
+- **d2.** entry: `_shipModules[k]` -> lookup, `_shipTypes[k]` -> `_space.GetShipDetailByItemTag(k)`, `_shipClones`, `_playersInSpace`,
+  `ShipModuleFeats` as above; receiver `_space.` on `IsPlayerInSpaceMode`, `IsShipAppearance`, `HighSlotToFeat`, `LowSlotToFeat`,
+  `RestoreShipModuleRecasts`; `_appearance.ClonePlayerAndSit`, `_exit.WarpPlayerInsideShip`. exit: as above for `_shipClones`,
+  `_playersInSpace`, `ShipModuleFeats`; receiver `_space.` on `IsPlayerInSpaceMode`, `GetShipDetailByItemTag`, `ClearShipModuleRecasts`,
+  `ClearCurrentTarget`; `_appearance.` on `RestoreCharacterAppearance`, `DestroyPilotClone`. appearance: receiver `_space.` on
+  `IsShipAppearance`. Repointed: launch `_space.EnterSpaceMode` -> `_entry.`, `_space.CloneShip` -> `_exit.`; death `_space.RestoreCharacterAppearance`,
+  `_space.DestroyPilotClone` -> `_appearance.`. Callers: `StarportDockDialog` swaps `ISpaceService` for `ISpaceExitService`; `SpaceChatCommand`
+  `Space.WarpPlayerInsideShip` -> `SpaceExit.`; `PlayerListService` `Lazy<ISpaceService> space` -> `ISpaceModeQuery spaceMode` and
+  `_space.Value.IsPlayerInSpaceMode` -> `_spaceMode.IsPlayerInSpaceMode` (lines 468, 477).
+- **e.** target: receiver `_space.` on `GetShipStatus`, `IsPlayerInSpaceMode`; `_spaceObjects.ContainsKey(tag)` ->
+  `_space.IsRegisteredSpaceObject(tag)` (line 2544). recast: `_shipModules.TryGetValue(k, out var detail)` -> `_space.TryGetShipModuleDetail(k,
+  out var detail)` (lines 2731, 2752); `ShipModuleFeats` -> `_space.ShipModuleFeats`; receiver `_space.` on `GetShipStatus`, `HighSlotToFeat`,
+  `LowSlotToFeat`. examine: `_shipModules.ContainsKey(k)` -> `_space.IsRegisteredShipModule(k)` (1417), `_shipTypes.ContainsKey(k)` ->
+  `_space.IsRegisteredShip(k)` (1452), `_shipTypes[k]` -> `_space.GetShipDetailByItemTag(k)` (1453); receiver `_space.` on
+  `GetShipModuleDetailByItemTag`. Repointed in seven parts: `_space.` -> `_target.` on `SetCurrentTarget`, `GetCurrentTarget`,
+  `ClearCurrentTarget` (damage, activation, AI, launch, exit, death) and `_space.` -> `_recast.` on `ApplyShipModuleRecast`,
+  `RestoreShipModuleRecasts`, `ClearShipModuleRecasts` (activation, entry, exit, death). Callers: `TargetStatusViewModel` `Space.GetCurrentTarget`
+  -> `SpaceTarget.`; `ExamineItemViewModel` `Space.ApplyExamineDetails` -> `SpaceExamine.`; engine tests.
+
+## Tests
+
+- **Source readers.** **P5-6b** adds `SpaceSource` (Tests/Support, the `UsePerkFeatSource` and `CharacterCompanionsSource` form): a homes table
+  with one key per `SpaceService` member, each home `Domain/Space/SpaceService.cs` today; it finds a member in any of its homes and drops the
+  receivers the moves change in code only (`_space.`, `_target.`, `_recast.`, `_appearance.`, `_entry.`, `_exit.`, `_launch.`, the new
+  properties' names, `GameServices.`). b repoints the body readers receiver-free and shows each needle matches at the base:
+  `PropertyOnDemandLoadingTests` (242: the `RegisterLandingPoint`, `RemoveLandingPointByPropertyId` and `PerformEmergencyExit` bodies) and
+  `PlayerFacingNameBroadcastTests` (329: the pilot stand-in's `CopyObject` and `SetName(copy, "Pilot")`). The readers keyed by file name change in
+  the PR that moves their member: `PlayerFacingNameBroadcastTests` 17 and `CreditChargeContextTests` 23 (d2, `SpacePilotAppearanceService.cs`),
+  `CraftingStyleStatusEffectTests` 204 (d2, `SpaceEntryService.cs`), `PlayerMessageAuditTests` 52 (c2 the damage and activation files, d1 the
+  launch and death files). Later PRs add part files to the homes and edit no needle.
+- **Unit tests that call moved members** follow the receivers in the PR that moves the member, with fixture properties read from the container
+  (P5-12 D5, owner decision 9). `SpaceServiceTests`: the 11 landing tests become `SpaceLandingPointServiceTests` (c1); the launch adoption test
+  and its `LaunchRecordingSpace` double (overriding `ScheduleShipLaunchCheck`) become `SpaceLaunchServiceTests` on `SpaceLaunchService` (d1); the
+  slot, feat and registry tests stay. `NewSpace()` (19 named arguments) and `SpaceModeQueryTests` line 73 lose the moved services each PR.
+  `ShipModuleDescriptionTests` moves to the examine part (e); `SupportCombatPointTests` is unchanged (the `Restore*` members stay).
+  `PlayerListServiceTests.TestableService` passes an `ISpaceModeQuery` double in place of `FacadeForwarder.LazyFor<ISpaceService>()` (d2).
+  `ReloadStateCarrierTests` 590 and `ReloadDigestTests` 242 as "Handlers and reload state".
+- **New tests.** b: `SpaceSource`; call-order transcripts recorded at the base through the engine fake for `ActivateShipModule` (a module that
+  fires, and each refusal) and `ApplyDeath` (a pilot in space, a pilot whose launch is pending), the P5-16u5 form. c1: the landing part
+  fixture. c2: `ScheduleSpaceNpcAI` schedules one repeating item per run; the activation transcript equals the base after cut D5. d1: the
+  adoption on the launch part; `ForgetPendingLaunch`; a carried text written under `SWLOR.Game.Server.Domain.Space.SpaceService` fills both
+  `SpaceService` and `SpaceLaunchService` (the `CarriedFrom/CarriedFromRightPart.cs` form); the death transcript equals the base. d2:
+  `PlayerListService` answers "in space" through the query; the death transcript again (its receivers change). e: the death and activation
+  transcripts again. Every PR: `ConvertedServiceContainerTests` lists the new parts with their `GameServices` properties.
+- **Coverage:** `tools/Refactor/check_coverage.py` per PR; `Domain/Space` floor 20 (`CoverageFloors.json`).
+- **Unit filters** (`FullyQualifiedName~`), always: `SpaceService`, `SpaceSource`, `SpaceModeQuery`, `ConvertedService`, `LazyDependencyCycle`,
+  `ScriptHandlerOrder`, `BootHandlerClassification`, `PlayerSessionClassification`, `HandlerRename`, `SplitBootHandler`, `ReloadHooks`,
+  `ReloadStateCarrier`, `ReloadAdoption`, `ReloadCarryHistory`, `ReloadDigest`, `PlayerMessageAudit`, `GameServicesAllocation`;
+  `SWLOR.Architecture.Tests` with the baselines regenerated (`SWLOR_UPDATE_SNAPSHOTS=1`, every changed line explained);
+  `SWLOR.Game.Server.CharacterizationTests` with no expectation changed. Per PR as well: b every reader file; c1 `SpaceLandingPoint`,
+  `PropertyOnDemandLoading`, `ShipModuleRangeRule`; c2 `SupportCombatPoint`, `ShipModuleRangeRule`; d1 `SpaceLaunch`, `PropertyOnDemandLoading`,
+  `PlayerFacingNameBroadcast`; d2 `PlayerFacingNameBroadcast`, `CraftingStyleStatusEffect`, `CreditChargeContext`, `PlayerListService`,
+  `CommunicationService`, `PerformanceService`; e `ShipModuleDescription`, `PlayerMarketService`. A filter that matches no test is reported in
+  the PR, not dropped.
+- **Roslyn token comparison** of every moved member, old against new, with modifiers, receivers and the namespace ignored; every difference is a
+  row of "Named rewrites".
+- **CombatSim and CraftSim:** not run. Neither reaches a space type (`SWLOR.CombatSim` simulates ground combat and names no `Domain/Space` type);
+  each PR says so.
+- **Engine tests, base against head** (both entries, `-Entry host` and `-Entry native`; the same module and haks; per-test outcomes identical):
+
+| PR | Engine categories |
+|---|---|
+| b | none (tests only; the transcripts are unit tests) |
+| c1 | `StarshipDockReturn`, `SupportXP`, `SpaceModuleRange`, `SpaceNPCAI` (the stat calls fire inside module activations), `Characterization` |
+| c2 | `SupportXP`, `SpaceModuleRange`, `SpaceRecast`, `SpaceNPCAI`, `StripMiner`, `Characterization` |
+| d1 | `ShipLaunch`, `SpaceRecast`, `ShipManagement`, `StarshipDockReturn`, `Characterization` |
+| d2 | `ShipLaunch`, `HitPointLimit`, `StarshipDockReturn`, `Characterization` |
+| e | `ShipModuleExamine`, `SpaceRecast`, `SpaceNPCAI`, `SpaceModuleRange`, `ShipLaunch`, `Characterization` |
+
+- **Hot reload check** (`scripts/run-hot-reload-check.sh --reloads 2`, then `--engine-filter HotReloadPlayers --reloads 2`) on every PR that
+  moves a handler or reload state; b skips it (tests only) with that reason.
+
+| PR | Reload scenario |
+|---|---|
+| c1 | The two `mod_load` handlers and the adopted `_dockPoints` change class: after each reload a planet's dock list equals the boot's (the rerun `LoadLandingPoints` registers the waypoints, the property adoption's `AdoptLandingPoint` the starport docks). |
+| c2 | The new `Rerun` handler: after each reload exactly one NPC AI tick and one recovery tick a second (an NPC ship in range engages once per second, not twice and not never). |
+| d1 | The carried `_pendingShipLaunches` and its adopter change class: a reload while a launch is pending still enters space mode on arrival, and a launch that never starts still expires; a reload from a build before d1 reads the old key (`ReloadCarriedFrom`); a pilot in space keeps the ship clone and the in-space registry (unchanged keys); the `mod_exit` session handler and `ApplyDeath` after a reload. |
+| d2 | The `mod_enter` session handler (`LoginOnly`: a reload does not rerun it) with a player in space (`HotReloadPlayers`); the player list's in-space marker after a reload (the query, D8). |
+| e | The target and examine handlers move and `_spaceObjectInstances` (runtime) changes class: targeting an NPC ship and a space object after a reload, the target window refreshes. |
+
+- **Client evidence**, one NWN client at the base and at the head, same module, haks, character and steps, no waivers; a second client where a
+  scene needs an observer (damage messages reach players within 10 m). Message kinds and counts match; random numbers are compared by range. b has
+  no in-game surface and says so in the handoff.
+
+| PR | Methods | Client scene |
+|---|---|---|
+| c1 | landing members; the stat members | At a starport, the dock terminal lists the same landing points (`GetDockPointsByPlanet`) and landing works. In a player city, placing a starport adds its dock to the list and removing it takes the dock away (`RegisterLandingPoint`, `AdoptLandingPoint`, `RemoveLandingPoint`, `RemoveLandingPointByPropertyId`). In space, firing a laser at an NPC ship: the hit or miss line and damage in the combat log (`CalculateChanceToHit`, `GetShipAttack`, `GetShipDefense`, `GetAttackStat`). |
+| c2 | `HandleShipModuleFeats`, `ActivateShipModule`, `FireShipModule`, damage members, AI members | A weapon module from the hotbar: capacitor drops, the module and global recast show, the target's shield then hull drop, the observer within 10 m gets the damage message (`NotifyShipDamage`); each refusal (no target, out of range, not enough capacitor, recast) shows its message; an NPC ship engages, keeps its distance and fires back; an NPC ship is destroyed; a missile module's hull damage (`ApplyHullDamage`). |
+| d1 | launch members, `ExitServer`, death members | Launch from the ship computer: the jump, arrival in space mode, the six refusal messages (one each); a launch abandoned until it expires (the `CheckShipLaunch` message); emergency exit from a ship interior (`PerformEmergencyExit`); dying in space (the death message, respawn, the clone gone); logging out in space (the ship clone stays) and back in; entering and leaving an area while targeting (`UpdateSpacePosition`, `ClearTargetOnAreaExit`). |
+| d2 | entry, exit and appearance members, `EnterServer` | Entering space: the ship appearance, the pilot stand-in seated (named "Pilot"), the module feats on the hotbar, the TLK strings. Docking at a starport: the character's appearance, tints and head scale back, the stand-in gone, the ship clone placed. Logging in while in space (`EnterServer` lands the player inside the ship); the `/space` chat command (`WarpPlayerInsideShip`); the player list's in-space marker. |
+| e | target, recast and examine members | Clicking an NPC ship (`SelectTarget`): the target window (`GetCurrentTarget`); targeting a space object (`TargetSpaceObject`); examining a ship module item and a ship item (both `examine_bef` handlers, `ApplyExamineDetails`); a module's recast after firing, after docking and relaunching (`RestoreShipModuleRecasts`) and cleared at exit (`ClearShipModuleRecasts`). |
+
+## Order
+
+One pull request per row; one Sonnet agent builds and proves each, an Opus agent reviews (the Phase 5 row). Lines are member lines moved.
+
+| PR | Contents | Moved lines | Other files touched | Waits for |
+|---|---|---:|---|---|
+| P5-6a | This guide; the Phase 5 row and the README link it | 0 | `Readmes` | - |
+| P5-6b | Test groundwork: `SpaceSource`, the two body readers repointed, the transcripts. No production code | 0 | tests only | a; owner decision 5 (the other splits first) |
+| P5-6c1 | The landing part (D4) and the combat stat part | 355 | `StarportDockDialog.cs`, `StarportLayoutDefinition.cs`, `StructureChangedAction.cs`, the ten weapon modules, `StarshipDockReturnEngineTests.cs`, `SpaceServiceTests.cs`, `ReloadDigestTests.cs` | b |
+| P5-6c2 | The damage, activation (cut D5) and NPC AI (D6) parts; `NpcShips`; the c2 promotions | 514 | the ten weapon modules, `SplitBootHandlerTests.cs`, `PlayerMessageAuditTests.cs`, `ShipSupportCombatPointEngineTests.cs`, `SpaceModuleRangeEngineTests.cs`, `SpaceRecastEngineTests.cs`, `SpaceNPCShipLeashEngineTests.cs` | c1 |
+| P5-6d1 | The launch part with the carried launches and the adopter (D3), the death part; `ForgetPendingLaunch`, `ShipClones`, `PlayersInSpace` | 420 | `PropertyExitDialog.cs`, `PlayerMessageAuditTests.cs`, `ReloadStateCarrierTests.cs`, `ShipLaunchEngineTests.cs`, `SpaceRecastEngineTests.cs` | c2 |
+| P5-6d2 | The entry, exit and pilot appearance parts; receivers in launch and death; `PlayerListService` (D8) | 365 | `StarportDockDialog.cs`, `SpaceChatCommand.cs`, `PlayerListService.cs`, `PlayerListServiceTests.cs`, `PlayerFacingNameBroadcastTests.cs`, `CraftingStyleStatusEffectTests.cs`, `CreditChargeContextTests.cs`, `HitPointLimitEngineTests.cs`, `ShipLaunchEngineTests.cs` | d1 |
+| P5-6e | The target, recast and examine parts; `TryGetShipModuleDetail`, `IsRegisteredSpaceObject`; receivers in seven parts; close-out (this guide's Progress, stale comments in this map's files) | 241 | `TargetStatusViewModel.cs`, `ExamineItemViewModel.cs`, `ShipModuleDescriptionTests.cs`, `ShipModuleExamineEngineTests.cs`, `SpaceRecastEngineTests.cs` | d2 |
+
+Every PR from c1 edits `SpaceService.cs` (it deletes what it moves), `ISpaceService.cs`, `ServiceRegistrations.cs`, `GameServices.Space.cs`,
+`ConvertedServices.json`, `RemovedFacades.json`, the `SpaceSource` homes table and the baselines; every one also `ScriptHandlerOrder.txt`,
+`HandlerRenames.txt` and the classification and reload snapshots it names in "Handlers and reload state".
+
+**Lanes.** The P5-6 PRs run in series: every one from c1 deletes from `SpaceService.cs` and `ISpaceService.cs` and regenerates the same
+baselines, so no two can share a lane. b changes tests only and may run beside any item that edits none of its reader files. Beside the chain
+runs any item that touches none of its files (no P5-6 PR edits `ShipManagementViewModel.cs`, `ItemService.cs` or a droid file). **Unblocks:**
+P5-12k after d2 (it edits the pilot appearance part, which e does not touch; it starts after e, or beside e when its diff and e's share no file,
+checked when it starts); P5-12p after e ("Waiting items").
+
+### Baseline lines each PR changes
+
+- **`LargeTypes.txt` 14** (`SpaceService`): c1 about 2,394; c2 about 1,857; d1 about 1,426; d2 about 1,033; e removed (about 780). Each PR writes
+  the measured value; the line goes in the first PR whose measure is under 1,000.
+- **`ServicesPerType.txt` 16** (`SpaceService | 19`): c1 17, c2 12, d1 removed (10). No caller gains a line ("Limits").
+- **`LongMethods.txt` 13** (`ActivateShipModule | 155`): removed in c2 (cut D5).
+- **`DeferredResolution.txt` 30** (`PlayerListService.cs -> Space (down) | 1`): removed in d2 (D8).
+- **`StaticLookups.txt`:** no count changes: every rewritten lookup is one for one (`Space.X` -> `Space<Job>.X`) in the lines of the ten weapon
+  modules (937-954), `StarportLayoutDefinition.cs` (891), `StructureChangedAction.cs` (515), `SpaceChatCommand.cs` (724),
+  `ExamineItemViewModel.cs` (775), `TargetStatusViewModel.cs` (829) and the engine tests (115, 212, 214, 215, 222 to 225); a PR that finds a
+  changed count explains it.
+- **`UpwardEdges.txt`, `DomainCycles.txt`:** unchanged (line 29 and line 25 stay `World -> Space`; P5-12p removes them).
+- **Edge records** (`CrossDomainEdges.txt`, `EdgesIntoCoreAndPlatform.txt`; member counts are information only): no edge appears or disappears;
+  counts change where callers name the part interfaces (`Feature/DialogDefinition -> Domain/Space`, `Domain/Social -> Domain/Space` in d2,
+  `Feature/GuiDefinition -> Domain/Space`, `Feature/ChatCommandDefinition -> Domain/Space`, `Domain/World -> Domain/Space`) and where the parts
+  name Foundation and Platform types.
+- **`PlayerMessageAudit.json`:** c2 re-keys 9 rows (activation 7, damage 2), d1 8 (launch 7, death 1); text and kinds unchanged.
+
+## Conflicts
+
+- **P5-12k** (renderers, the `HeadScaleAppearance` fold). `RestoreCharacterAppearance` calls `HelmetModelRenderer.SetHeadScale` (line 1203); k
+  gives its home the Character port `IHeadScaleAppearance`. It waits for **P5-6d2** and edits `SpacePilotAppearanceService` (3 -> 4 services).
+- **P5-12p** (`SpaceObjectBuilder`'s checks, `StructureChangedAction`). Its World port `ILandingPointRemoval` (`RemoveLandingPoint`,
+  `RemoveLandingPointByPropertyId`) is answered by **`SpaceLandingPointService`** (from c1, whose interface extends the port), and
+  `SpaceObjectBuilder`'s two checks (`IsRegisteredShipModule`, `GetShipModuleDetailByItemTag`) go to **`SpaceService`**, which every P5-6 PR edits.
+  It waits for **P5-6e**.
+- **P5-16** (`ShipManagementViewModel`, `ShipManagementDefinition.BuildWindow`), after the space revamp. No P5-6 PR edits either (D10); the view
+  model's calls reach stay members and `MaxRegisteredShips` stays on `SpaceService`. When P5-16 splits the view model it takes the stay-part (or
+  the fitting part D10 names) by constructor.
+- **P5-9** (`ItemService`), **P5-10** (done). No shared file: `SpaceService` takes neither `IItemService` nor a droid service.
+- **P5-14.** The parts' `GameServices` properties keep the content and engine-test call text until P5-14 converts content and deletes
+  `GameServices`; they are its rows like every part's.
+- **P5-15.** d2 removes `PlayerListService`'s `Lazy<ISpaceService>`, one row of P5-15's list; no other `Lazy<>` changes need (measured).
+- **The space revamp** ("Space revamp port"). Not on master; until it lands the daily sync brings no revamp code.
+- **Master.** 24 master commits touched the space files since 2026-10-01, 5 since 2026-11-01 (#2873, #3263, #3352, #3534, #3691; the last,
+  `07b1d7993b` on 2026-12-05, added the pilot return location and is synced). A sync during the chain ports by "Master porting".
+
+## Master porting
+
+From the PR that moves a member, the daily sync ports master's edits to it by hand into the file this table names, with a Port log row in the
+status file's form: `| <master sha> (#<PR>) | Service/Space.cs (<member>) | Domain/Space/<Part>.cs (<member>) | #<sync PR> |`. Master's callers of
+a moved public member are rewritten by `Apply-FacadeRemoval.ps1` from the `Space` entry's `members` in `RemovedFacades.json`; a master logic file
+that calls one is ported by hand as for every converted service.
+
+| Master member or region (`Service/Space.cs`, `Service/SpaceModuleRecast.cs`) | Branch file after P5-6 |
+|---|---|
+| the catalog, `LoadSpaceSystem` (but its AI schedule line), the loads, lookups and `Is*` checks, slots, `IsPlayerInSpaceMode`, `IsShipAppearance`, ship status, `Restore*`/`Reduce*`, `CreatureSpawn`, `CreatureDeath`, `RestoreLeashedShip`, `CanShipFire`, `IsOffensiveShipModule`, recovery, fitting (`CanPlayerUseShip`, `CanPlayerUseShipModule`, `GetModuleBonus`, `GetShipBonuses`), `PreventSpaceStealth` | `SpaceService.cs` |
+| `LoadSpaceSystem`'s `ScheduleRepeating(ProcessSpaceNPCAI, ...)` line | `SpaceNpcAIService.cs` (`ScheduleSpaceNpcAI`) |
+| `LoadLandingPoints`, `RegisterLandingPoint`, `RemoveLandingPoint`, `RemoveLandingPointByPropertyId`, `GetDockPointsByPlanet` | `SpaceLandingPointService.cs` |
+| `CalculateChanceToHit`, `GetShipAccuracy`, `GetShipEvasion`, `GetShipAttack`, `GetShipDefense`, `GetAttackStat` | `SpaceCombatStatService.cs` |
+| `ApplyShipDamage`, `ApplyHullDamage`, `NotifyShipDamage` | `SpaceDamageService.cs` |
+| `HandleShipModuleFeats`, `ActivateShipModule` (lines from "Validation succeeded" on: `FireShipModule`) | `SpaceModuleActivationService.cs` |
+| `ProcessSpaceNPCAI`, `HasEnemyShipWithin`, `CanNPCFireShipModule`, `GetShipModuleMaxDistance` | `SpaceNpcAIService.cs` |
+| `UseShipComputer`, `TryCompleteShipLaunch`, `CheckShipLaunch`, `UpdateSpacePosition`, `ClearTargetOnAreaExit`, `ExitServer`, `PerformEmergencyExit` | `SpaceLaunchService.cs` |
+| `ApplyDeath` | `SpaceDeathService.cs` |
+| `EnterServer`, `ReloadPlayerTlkStrings`, `EnterSpaceMode`, `ApplyShipModuleFeat` | `SpaceEntryService.cs` |
+| `WarpPlayerInsideShip`, `ExitSpaceMode`, `CloneShip` | `SpaceExitService.cs` |
+| `ClearPilotReturnLocation` and the inline return-location reads | `PilotReturnLocation.cs` |
+| `ClonePlayerAndSit`, `RestoreCharacterAppearance`, `DestroyPilotClone` | `SpacePilotAppearanceService.cs` |
+| `SetCurrentTarget`, `GetCurrentTarget`, `ClearCurrentTarget`, `SelectTarget`, `TargetSpaceObject` | `SpaceTargetService.cs` |
+| `Service/SpaceModuleRecast.cs` (all) | `SpaceModuleRecastService.cs` |
+| the examine members | `SpaceExamineService.cs` |
+
+## Space revamp port
+
+`origin/feature/space-revamp` (`5895a5f9f2`, 1,022 commits not on master) changes 258 space files (+28,178 -748): 245 added, 13 modified. It
+keeps master's static `Space` class and its member names, grows `Service/Space.cs` from 2,531 to 3,213 lines, spreads new systems over 35
+partial files of `Space` (15,520 lines with `Space.cs`) and adds nine static service classes and many rule and record types under
+`Service/SpaceService/`. When it reaches master, the sync ports it member by member into these parts (`Service/Space.cs` line ranges at the
+revamp head; "same" means no change to the master member):
+
+| Part | Master members and where the revamp has them | Revamp-only code in `Space.cs` that lands here |
+|---|---|---|
+| `SpaceService` | catalog fields and `ShipModuleFeats` (31-52, same); `LoadSpaceSystem` (57-76, +3), `LoadShips` (239-268, +5), `LoadShipModules`, `LoadShipEnemies`, the lookups (270-398, same but `IsStarshipAmmo` +1 -1); slots (835-909, same); `IsPlayerInSpaceMode` (951-964), `IsShipAppearance` (1191-1199), same; `ApplyAutoShipRecovery` (1811-1858, +30 -8), `PlayerShipRecovery` (same); `Restore*`/`Reduce*` (1882-1964; `RestoreShield` +3 -2, `ReduceHull` +1 -1); `CreatureSpawn` (1966-1994, +10 -52), `CreatureDeath` (+3), `GetShipStatus` (same), `CanShipFire` (same), `RestoreLeashedShip` (+2), `IsOffensiveShipModule` (+1 -9); fitting: `CanPlayerUseShip` (1362-1378, +6 -18), `GetModuleBonus` (3175-3193, same), `GetShipBonuses` (3195-3210, +1 -43); gone: `CanPlayerUseShipModule`, `PreventSpaceStealth` | `_npcPresets`, `GetShipAppearance`, `MidSlotToFeat`, `MidFeatToSlot`, `GetShipShieldRegenPerSecond`, `GetShipCapacitorRegenPerSecond`, `GetPilotModules`, `GetShipSkillRequirementError`; `RedirectSpaceStealth` on `stlent_add_bef` in place of `PreventSpaceStealth` (the revamp's `SpaceRevampPlan.md`, line 1837) |
+| `SpaceLandingPointService` | `_dockPoints` (50), `LoadLandingPoints` (117-134), `RegisterLandingPoint` (136-179), `RemoveLandingPoint` (181-201), `RemoveLandingPointByPropertyId` (203-224), `GetDockPointsByPlanet` (226-237), all same | - |
+| `SpaceCombatStatService` | `GetShipAccuracy` (2094-2123, +17 -17), `GetShipEvasion` (2125-2143, +11 -17), `GetShipAttack` (2145-2168, +10 -15), `GetShipDefense` (2170-2187, +10 -15); gone: `CalculateChanceToHit`, `GetAttackStat` | `IsPlayerPilot`, `GetNpcLevel`, `GetPilotScore`, `GetNpcLevelBonus`, `NormalizeShipSize`, `GetShipCriticalRate`, `GetDamageAttribute`, `GetShipResistanceType`, `RollWeaponShot` (205 lines: the port cuts it), `ResolveWeaponShot` |
+| `SpaceDamageService` | `ShipDamageMessageRange` (55), `ApplyShipDamage` (2615-2626, +1 -76: now a wrapper), `ApplyHullDamage` (2779-2876, +24 -1), `NotifyShipDamage` (3054-3067, same) | the new `ApplyShipDamage` overload (150 lines, at the limit), `CompleteWeaponShot` (97), `DestroyShipIfStillWrecked`, `ApplyConsumedRiders`, `FindPendingRiders` |
+| `SpaceModuleActivationService` | `HandleShipModuleFeats` (1497-1505, same), `ActivateShipModule` (1507-1521, +4 -129: now a wrapper) | `ActivateShipModuleCore` (287 lines: the port cuts it at the D5 boundary into `FireShipModule`, which `SpaceToggles.FireShipModule` also is) |
+| `SpaceNpcAIService` | `NPCShipKeepDistance` (54), `ProcessSpaceNPCAI` (2879-3000, +40 -46), `HasEnemyShipWithin` (+1), `CanNPCFireShipModule` (+1 -1), `GetShipModuleMaxDistance` (same) | - |
+| `SpaceLaunchService` | `_pendingShipLaunches` (48), `ExitServer` (90-115, +12), both `UpdateSpacePosition` (504-539, same), `ClearTargetOnAreaExit` (541-557, +3 -1), `UseShipComputer` (559-603, +18 -68), `TryCompleteShipLaunch` (771-791, +5), `CheckShipLaunch` (793-833, +1 -1), `PerformEmergencyExit` (3121-3173, +2) | `IsShipComputer`, `TakeShipControls` (127), `BeginShipLaunch` (30), `IsShipLaunchPending` |
+| `SpaceDeathService` | both `ApplyDeath` -> `SpaceDeath.cs` 39-217 (+136 -3, +84 -40) | the rest of `SpaceDeath.cs` (408 lines in all) |
+| `SpaceEntryService` | `EnterServer` (78-88, +4), `ReloadPlayerTlkStrings` (925-949, +2), `EnterSpaceMode` (966-1083, +31 -36), `ApplyShipModuleFeat` (1171-1189, same) | `RemoveCrewSlotsFromHotBar` |
+| `SpaceExitService` | `WarpPlayerInsideShip` (1085-1111, +4), `ExitSpaceMode` (1231-1306, +19), `CloneShip` (1308-1349, +1 -1) | - |
+| `SpacePilotAppearanceService` | `ClonePlayerAndSit` (1123-1169, +14 -2), `RestoreCharacterAppearance` (1201-1229, same), `DestroyPilotClone` (1351-1360, same) | `StandInPoseSeconds` |
+| `SpaceTargetService` | `_spaceObjectInstances` (39), `SetCurrentTarget` (406-424, +1), `GetCurrentTarget` (426-440, +3), `ClearCurrentTarget` (442-460, same), `SelectTarget` (462-502, +8 -1), `TargetSpaceObject` (3087-3119, same) | - |
+| `SpaceModuleRecastService` | `SpaceModuleRecast.cs` (84 lines): `ModuleRecastSlots` (24-33, +5 -3), `ApplyShipModuleRecast` (35-54, +5 -3), `RestoreShipModuleRecasts` (56-69, +4 -3), `ClearShipModuleRecasts` (71-82, same) | - |
+| `SpaceExamineService` | `ExamineShipModuleItem` (1446-1453, same), `ApplyExamineDetails` (1455-1461, -1), `BuildShipModuleDescription` (1463-1474, same), `ApplyShipModuleExamineDetails` (1476-1495, +3 -7); gone: `ExamineShipItem`, `ApplyShipExamineDetails` | - |
+| `PilotReturnLocation` | `ClearPilotReturnLocation` (1113-1118, same) | - |
+
+Branch-only members have no revamp counterpart and stay as they are: `AssignLandingPointIds`, `AdoptLandingPoint`, `GetDockWaypoints`,
+`OnCarriedStateAdopted`, `ScheduleShipLaunchCheck`, `HighSlotFeat`, `LowSlotFeat`, and this map's new members.
+
+The revamp's own files follow its seams: each becomes a part of `Space` named after the file (`Space<File>Service`, D1 form), above the
+parts it calls, unless the table above names its home.
+
+| Revamp file (lines) | Home at the port |
+|---|---|
+| `SpaceDeath.cs` (408), `SpaceModuleRecast.cs` (84) | the death and recast parts (above) |
+| `SpaceToggles.cs` (599), `SpaceToggleControls.cs` (148) | a toggle part above the activation part; its `FireShipModule` meets D5's |
+| `SpaceDerelicts.cs` (1,144), `SpaceIncursions.cs` (1,000) | own parts, each cut at the port (over or at the line limit) |
+| `SpaceCrewStations.cs` (928), `SpaceRiftRuns.cs` (861), `SpaceDocking.cs` (823, ship-to-ship docking), `SpaceSlicing.cs` (750), `SpaceDroidCrew.cs` (744) | own parts; the three over 800 lines get a cut when measured (aim well under 1,000) |
+| `SpaceCloak.cs` (461), `SpaceNpcRoles.cs` (456), `SpaceShipItemMoves.cs` (413), `SpaceSignatureJump.cs` (340), `SpaceRifts.cs` (324), `SpaceScanning.cs` (322), `SpaceElectronicWarfare.cs` (271), `SpaceScanSites.cs` (254), `SpaceCapitalBattles.cs` (211), `SpaceHazards.cs` (167), `SpaceWrecks.cs` (161), `SpacePowerRouting.cs` (148), `SpaceWildSpace.cs` (146), `SpacePvp.cs` (132), `SpaceStatuses.cs` (128), `SpaceAccess.cs` (125), `SpaceAchievements.cs` (125), `SpaceHullDesigns.cs` (113), `SpaceDmTools.cs` (107), `SpaceThreat.cs` (98), `SpaceRevamp.cs` (95), `SpaceStances.cs` (92), `SpaceStarlanes.cs` (80), `SpaceHullAuras.cs` (49) | own parts, or folded into the part that is their only caller when under about 150 lines (measured at the port) |
+| `SpaceAbilities.cs` (485), `SpaceAuras.cs` (300), `SpaceCommand.cs` (279), `SpaceOrdnance.cs` (212), `SpaceHud.cs` (183), `SpaceBulwark.cs` (180), `SpaceSustainedFire.cs` (133), `SpaceHostileAbilityRewards.cs` (68), `SpaceWeaponCycles.cs` (43) | converted like any new master service class (the Phase 2 conversion rules), each its own service |
+| rule and record types under `Service/SpaceService/` (`SpaceCombatMath` 313, `SpaceCrew` 367, the `*Rules`, `*Tuning` and record types) | stay static where they reach no service and hold no state (P5-12 D4); the port measures each |
+
+The port needs its own map revision: the death part at 9 services today will meet the revamp's wreck, threat and reward calls, and three
+methods arrive over 150 lines (`ActivateShipModuleCore` 287, `RollWeaponShot` 205, the new `ApplyShipDamage` overload at 150).
+
+## Waiting items
+
+- **P5-12k** waits for **P5-6d2**: the part is `SpacePilotAppearanceService` (`RestoreCharacterAppearance`'s `HelmetModelRenderer.SetHeadScale`
+  call becomes a call on `IHeadScaleAppearance`, 3 -> 4 services).
+- **P5-12p** waits for **P5-6e**: the parts are `SpaceLandingPointService` (implements `ILandingPointRemoval`, from c1) and `SpaceService`
+  (`SpaceObjectBuilder`'s two checks; the stay-part is edited by every P5-6 PR through e).
+
+## Settled questions
+
+1. **Thirteen parts and a stay-part** (D1), each with one job, all in `Domain/Space`.
+2. **Order top-down** (D2), with temporary public members on `ISpaceService` instead of any port.
+3. **Carried state** (D3): the pilot registries stay with the stay-part (keys unchanged), the pending launches move with their adopter.
+4. **The NPC AI timer** (D6): a `Rerun` handler on the AI part, not a listener.
+5. **One method cut** (D5), named and bounded by the revamp's `FireShipModule`.
+6. **`PilotReturnLocation`** stays static (D7).
+7. **`PlayerListService`** takes `ISpaceModeQuery` in d2 (D8).
+8. **The fitting rules stay** until P5-16 (D10), so `ShipManagementViewModel` stays at 10 services.
+9. **Session handlers**: `ExitServer` with launch, `EnterServer` with entry (C4).
+
+## Open questions for the owner
+
+1. **Run P5-6 before or after the revamp reaches master?** Recommendation: run it when its turn comes (owner decision 5), not wait. The revamp
+   keeps master's member names, so the port follows the table above member by member, and its own files become parts beside these. If the revamp
+   has merged into master before P5-6c1 starts, revise this map on the synced branch first (`Space.cs` grows by 682 lines and 35 partial files
+   arrive).
+2. **A `PilotReturnLocation.Set` for the launch part's two inline writes** (`TryCompleteShipLaunch` lines 807-808)? Recommendation: not in P5-6,
+   whose moves stay verbatim; consider it at the revamp port, which rewrites the launch code anyway (`UseShipComputer` +18 -68,
+   `TryCompleteShipLaunch` +5, `TakeShipControls` new).
+3. **The fitting part** (D10). Recommendation: leave the four fitting members on `SpaceService` in P5-6 and let P5-16 move them with its view
+   model split; moving them now would push `ShipManagementViewModel` to 11 services.
+
+## Risks
+
+- **The death part at 9 services and the exit part at 8.** A later need (the revamp's death rules) would pass 10. Fallback for death, without a
+  new upward edge: the pending launches stay on `SpaceService` as a store (keys unchanged), the store announces adoption to an
+  `IShipLaunchAdoptionListener` the launch part registers from a `Rerun` boot handler (Rerun handlers run before adoption), and death calls the
+  store's `ForgetPendingLaunch` through `ISpaceService` it already holds (9 -> 8). The exit part has room for two more; the launch and entry parts
+  (7) for three. Each PR regenerates `ServicesPerType.txt` to show no part appears.
+- **The hot path.** `ProcessSpaceNPCAI` runs every second over every NPC ship; its rewrites (`_space.NpcShips`, `_space.GetShipModuleDetailByItemTag`)
+  add an interface call per read and no allocation (`NpcShips` returns the same dictionary). c2 reports the allocations of one tick at the base and
+  the head with the allocation helper of `GameServicesAllocationTests`; an increase is a finding to fix.
+- **Carried keys.** The pending launches change class in d1. A reload from an older build reads the old key through `ReloadCarriedFrom`, and the
+  carry history keeps both lines; the d1 test and the d1 hot reload check prove it.
+- **The AI tick's timing** (D6): the new handler runs in the same `mod_cache_bef` pass right after `LoadSpaceSystem`; the two timers never fall due
+  together, so no tick moves. The c2 reload scenario checks one tick a second.
+- **Engine test churn.** 35 engine call sites and one reflection read in 8 files change receiver over c1 to e; the rewrite is scripted from
+  `RemovedFacades.json` and the engine runs on both entries prove it.
+- **Master edits during the chain.** Master edits the space files about once a week; a sync between c1 and e ports by member with the master
+  table.
+
+## Progress
+
+P5-6a: this guide (2026-12-06).

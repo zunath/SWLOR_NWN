@@ -10,7 +10,6 @@ using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Feature.MigrationDefinition;
 using SWLOR.NWN.API.Engine;
@@ -34,6 +33,7 @@ namespace SWLOR.Game.Server.Domain.Social
         private readonly ITargetingService _targeting;
         private readonly IExtraHotbarsStatusService _status;
         private readonly IExtraHotbarsEquipService _equip;
+        private readonly IAbilityUseService _abilityUse;
 
         public ExtraHotbarsService(
             IChatCommandService chatCommand,
@@ -42,7 +42,8 @@ namespace SWLOR.Game.Server.Domain.Social
             IPerkService perk,
             ITargetingService targeting,
             IExtraHotbarsStatusService status,
-            IExtraHotbarsEquipService equip)
+            IExtraHotbarsEquipService equip,
+            IAbilityUseService abilityUse)
         {
             _chatCommand = chatCommand;
             _catalog = catalog;
@@ -51,6 +52,7 @@ namespace SWLOR.Game.Server.Domain.Social
             _targeting = targeting;
             _status = status;
             _equip = equip;
+            _abilityUse = abilityUse;
         }
 
         /// <summary>
@@ -301,12 +303,12 @@ namespace SWLOR.Game.Server.Domain.Social
 
         protected virtual FeatType GetDisplayedFeat(uint player, FeatType feat) => _quickCast.GetDisplayedFeat(player, feat);
 
-        protected virtual bool TryCast(uint player, FeatType alias, out string error) => _quickCast.TryCast(player, alias, out error);
+        protected virtual bool TryCast(uint player, FeatType alias, out string error) => _abilityUse.TryCast(player, alias, out error);
 
         protected virtual int GetStealthPerkLevel(uint player) => _perk.GetPerkLevel(player, PerkType.Stealth);
 
         protected virtual bool TryUseAbility(uint activator, uint target, FeatType feat, Location targetLocation) =>
-            UsePerkFeat.TryUseAbility(activator, target, feat, targetLocation);
+            _abilityUse.TryUseAbility(activator, target, feat, targetLocation);
 
         protected virtual void EnterTargetingMode(uint player, ObjectType objectType, string message, Action<uint> selectionAction, bool allowsLocationTarget = false) =>
             _targeting.EnterTargetingMode(player, objectType, message, selectionAction, allowsLocationTarget);

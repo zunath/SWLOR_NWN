@@ -3,12 +3,12 @@ using System.Reflection;
 using System.Threading.Tasks;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.EngineTests.Framework;
-using SWLOR.Game.Server.Service.AbilityService;
-using SWLOR.Game.Server.Service.DroidService;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.NWScript.Enum.Item.Property;
 using SWLOR.Game.Server.Domain.Companions;
+using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Gameplay;
 
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
@@ -116,17 +116,16 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static bool IsOnCooldown(uint owner) => Recast.IsOnRecastDelay(owner, RecastGroup.DroidController).Item1;
 
         private static void SetRestarting(bool restarting) =>
-            typeof(ServerRestart)
-                .GetProperty(nameof(ServerRestart.IsRestarting), BindingFlags.Static | BindingFlags.Public)!
-                .GetSetMethod(true)!
-                .Invoke(null, new object[] { restarting });
+            typeof(ServerRestartService)
+                .GetField("_isRestarting", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(ServerRestart, restarting);
 
         private static FieldInfo RestartWarningField =>
-            typeof(ServerRestart).GetField("_warnedRestartUtc", BindingFlags.Static | BindingFlags.NonPublic)!;
+            typeof(ServerRestartService).GetField("_warnedRestartUtc", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-        private static DateTime GetRestartWarning() => (DateTime)RestartWarningField.GetValue(null)!;
+        private static DateTime GetRestartWarning() => (DateTime)RestartWarningField.GetValue(ServerRestart)!;
 
-        private static void SetRestartWarning(DateTime warnedRestartUtc) => RestartWarningField.SetValue(null, warnedRestartUtc);
+        private static void SetRestartWarning(DateTime warnedRestartUtc) => RestartWarningField.SetValue(ServerRestart, warnedRestartUtc);
 
         private static async Task<uint> Spawn(EngineTestContext ctx, uint owner)
         {

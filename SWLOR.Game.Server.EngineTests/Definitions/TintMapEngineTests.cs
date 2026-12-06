@@ -148,7 +148,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 SetItemCursedFlag(helmet, false);
                 SetPlotFlag(helmet, false);
                 EquippedItemAppearance.Set(helmet, ItemAppearanceType.SimpleModel, 0, 114);
-                TintMapService.ApplyCurrentColors(npc);
+                TintMapApply.ApplyCurrentColors(npc);
             });
             AssertProjectedHead(ctx, npc, helmetScale, "The original wearer");
 
@@ -178,7 +178,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Track(saved);
                 hidden = CopyObject(saved, GetLocation(npc));
                 HelmetModelRenderer.SetShownByOwner(GetItemInSlot(InventorySlot.Head, hidden), false);
-                TintMapService.ApplyCurrentColors(hidden);
+                TintMapApply.ApplyCurrentColors(hidden);
             });
             ctx.Track(hidden);
             ctx.Assert(Math.Abs(GetObjectVisualTransform(hidden, ObjectVisualTransform.Scale,
@@ -187,7 +187,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await RunAssignedAsync(ctx, hidden, () =>
             {
                 HelmetModelRenderer.SetShownByOwner(GetItemInSlot(InventorySlot.Head, hidden), true);
-                TintMapService.ApplyCurrentColors(hidden);
+                TintMapApply.ApplyCurrentColors(hidden);
             });
             AssertProjectedHead(ctx, hidden, helmetScale, "Showing the helmet again");
 
@@ -217,7 +217,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await RunAssignedAsync(ctx, npc, () =>
             {
                 SetCreatureAppearanceType(npc, AppearanceType.Gnome);
-                TintMapService.ApplyCurrentColors(npc);
+                TintMapApply.ApplyCurrentColors(npc);
             });
             ctx.Assert(Math.Abs(GetObjectVisualTransform(npc, ObjectVisualTransform.Scale,
                     nScope: ObjectVisualTransformDataScopeType.CreatureHead) - 1f) < 0.001f,
@@ -227,7 +227,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await RunAssignedAsync(ctx, npc, () =>
             {
                 SetCreatureAppearanceType(npc, originalAppearance);
-                TintMapService.ApplyCurrentColors(npc);
+                TintMapApply.ApplyCurrentColors(npc);
             });
             AssertProjectedHead(ctx, npc, helmetScale, "Switching back to a render-head appearance");
 
@@ -241,14 +241,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Track(saved);
                 player = CopyObject(saved, GetLocation(npc));
                 HelmetModelRenderer.SetHeadScale(player, 1f);
-                TintMapService.ApplyCurrentColors(player);
+                TintMapApply.ApplyCurrentColors(player);
             });
             ctx.Track(player);
             AssertProjectedHead(ctx, player, helmetScale, "An authoritative head size of 1 set before the first refresh");
             await RunAssignedAsync(ctx, player, () =>
             {
                 HelmetModelRenderer.SetHeadScale(player, 1.1f);
-                TintMapService.ApplyCurrentColors(player);
+                TintMapApply.ApplyCurrentColors(player);
             });
             ctx.Assert(Math.Abs(GetObjectVisualTransform(player, ObjectVisualTransform.Scale,
                     nScope: ObjectVisualTransformDataScopeType.CreatureHead) - 1.1f * helmetScale) < 0.001f &&
@@ -275,7 +275,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var saved = ObjectPlugin.Deserialize(manyTimes);
                 ctx.Track(saved);
                 compounded = CopyObject(saved, GetLocation(npc));
-                TintMapService.ApplyCurrentColors(compounded);
+                TintMapApply.ApplyCurrentColors(compounded);
             });
             ctx.Track(compounded);
             ctx.Assert(Math.Abs(HelmetModelRenderer.GetHeadScale(compounded) - helmetScale) < 0.001f &&
@@ -302,7 +302,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             });
             await RunAssignedAsync(ctx, other, () => ActionEquipItem(stray, InventorySlot.Head));
             await ctx.WaitUntilAsync(() => GetItemInSlot(InventorySlot.Head, other) == stray, 10f, "the moved helmet to equip");
-            await RunAssignedAsync(ctx, other, () => TintMapService.ApplyCurrentColors(other));
+            await RunAssignedAsync(ctx, other, () => TintMapApply.ApplyCurrentColors(other));
             AssertProjectedHead(ctx, other, helmetScale, "A creature equipping a helmet that kept a marker");
             ctx.SetResultDetail("An appearance switch restored and re-projected the head; an authoritative head size set on a pre-fix save before its first refresh was projected as set (1 and 1.1); a pre-fix save read its recovered size before refreshing; and a moved helmet's stale marker left its new wearer's head alone.");
         }
@@ -317,7 +317,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 SetItemCursedFlag(helmet, false);
                 SetPlotFlag(helmet, false);
                 EquippedItemAppearance.Set(helmet, ItemAppearanceType.SimpleModel, 0, 114);
-                TintMapService.ApplyCurrentColors(npc);
+                TintMapApply.ApplyCurrentColors(npc);
             });
             AssertProjectedHead(ctx, npc, 0.85f, "The fixture wearer");
             return npc;
@@ -352,7 +352,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.Track(saved);
             ctx.Assert(GetIsObjectValid(copy), $"{label}: the saved creature spawns.");
             ctx.Track(copy);
-            await RunAssignedAsync(ctx, copy, () => TintMapService.ApplyCurrentColors(copy));
+            await RunAssignedAsync(ctx, copy, () => TintMapApply.ApplyCurrentColors(copy));
             AssertProjectedHead(ctx, copy, helmetScale, label);
             return copy;
         }

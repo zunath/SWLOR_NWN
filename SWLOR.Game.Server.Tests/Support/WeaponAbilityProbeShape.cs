@@ -40,8 +40,5 @@ public enum WeaponAbilityProbeShape
     SelfOnly,
 
     /// <summary>A hostile weapon ability made with <c>ConfigureWeapon</c> and an additional status.</summary>
-    WeaponHelperWithStatus,
-
-    /// <summary>A party status ability, made with the overload that takes the status effect type.</summary>
-    PartyStatusByType
+    WeaponHelperWithStatus
 }

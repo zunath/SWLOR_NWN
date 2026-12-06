@@ -335,26 +335,24 @@ public class PerksWindowTests
             .SetValue(model, index);
     }
 
-    private static string ReadViewModelSource()
+    // The view model only stores its services in its constructor, so the clicks that stop at a guard never reach them.
+    private static PerksViewModel NewModel() => new(null!, null!, null!, null!, null!, null!);
+
+    private static string ReadGuiSource(params string[] relativePath)
     {
-        return File.ReadAllText(Path.Combine(
-            FindRepositoryRoot().FullName,
-            "SWLOR.Game.Server",
-            "Feature",
-            "GuiDefinition",
-            "ViewModel",
-            "PerksViewModel.cs"));
+        return File.ReadAllText(Path.Combine(new[]
+        {
+            FindRepositoryRoot().FullName, "SWLOR.Game.Server", "Feature", "GuiDefinition"
+        }.Concat(relativePath).ToArray()));
     }
 
     [Test]
     public void ClearingTheSelection_DisablesBuyAndRefund()
     {
-        var model = new PerksViewModel
-        {
-            IsPerkSelected = true,
-            IsBuyEnabled = true,
-            IsRefundEnabled = true
-        };
+        var model = NewModel();
+        model.IsPerkSelected = true;
+        model.IsBuyEnabled = true;
+        model.IsRefundEnabled = true;
 
         SetSelectedPerkIndex(model, -1);
 
@@ -370,7 +368,7 @@ public class PerksWindowTests
     {
         // The list is empty, so every index is invalid. A click that got past the guard would reach
         // the player lookup, which needs the engine, and throw here.
-        var model = new PerksViewModel();
+        var model = NewModel();
         SetPrivate(model, "_filteredPerks", new List<PerkType>());
         SetPrivate(model, "_selectedPerkIndex", index);
 
@@ -384,23 +382,24 @@ public class PerksWindowTests
     [Test]
     public void RefundConfirm_AfterTheListChanged_ReloadsInsteadOfReadingAStaleIndex()
     {
-        var source = ReadViewModelSource();
-        var confirm = source.Substring(source.IndexOf("public Action OnClickRefund()", StringComparison.Ordinal));
-        var guard = confirm.IndexOf("if (SelectedPerkIndex < 0 || SelectedPerkIndex >= _filteredPerks.Count)", confirm.IndexOf("ShowModal(", StringComparison.Ordinal), StringComparison.Ordinal);
-        var staleRead = confirm.IndexOf("var selectedPerk = _filteredPerks[SelectedPerkIndex];", StringComparison.Ordinal);
+        // The confirm callback of the refund prompt is PerkPurchaseService.Refund, which the view model passes to ShowModal.
+        var source = ReadGuiSource("PerksWindow", "PerkPurchaseService.cs").Replace("\r\n", "\n");
+        var confirm = source.Substring(source.IndexOf("public void Refund(IPerksHost host,", StringComparison.Ordinal));
+        var guard = confirm.IndexOf("if (host.SelectedPerkIndex < 0 || host.SelectedPerkIndex >= host.FilteredPerks.Count)", StringComparison.Ordinal);
+        var staleRead = confirm.IndexOf("var selectedPerk = host.FilteredPerks[host.SelectedPerkIndex];", StringComparison.Ordinal);
 
-        guard.Should().BeGreaterThan(0);
+        guard.Should().BeGreaterThanOrEqualTo(0);
         staleRead.Should().BeGreaterThan(guard, "the confirm checks the index before it reads the list");
-        confirm.Substring(guard, staleRead - guard).Should().Contain("ReloadAndSelectPerk(modalPerk);");
+        confirm.Substring(guard, staleRead - guard).Should().Contain("ReloadAndSelectPerk(host, promptedPerk);");
     }
 
     [Test]
     public void LoadDetails_ReadsAClearedActiveBeastAsZero()
     {
-        var source = ReadViewModelSource();
+        var source = ReadGuiSource("PerksWindow", "PerkListBuilder.cs");
 
         source.Should().Contain("var beastSP = dbBeast?.UnallocatedSP ?? 0;");
-        source.Should().Contain("$\"Total SP: {dbBeast?.Level ?? 0} / {BeastMastery.MaxLevel}\"");
+        source.Should().Contain("$\"Total SP: {dbBeast?.Level ?? 0} / {BeastMasteryService.MaxLevel}\"");
         source.Should().NotContain("Available SP: {dbBeast.UnallocatedSP}");
         source.Should().NotContain("Total SP: {dbBeast.Level}");
     }

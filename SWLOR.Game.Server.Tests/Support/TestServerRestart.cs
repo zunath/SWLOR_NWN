@@ -9,7 +9,18 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// </summary>
 public sealed class TestServerRestart : IServerRestartService
 {
+    private DateTime _warnedRestartUtc = DateTime.MinValue;
+
     public bool IsRestarting { get; set; }
 
     public void BootAllPlayers(string message) => IsRestarting = true;
+
+    public void RecordReminder(DateTime nowUtc, DateTime restartUtc)
+    {
+        if (restartUtc > nowUtc && restartUtc - nowUtc <= ServerRestartService.WarningLeadTime)
+            _warnedRestartUtc = restartUtc;
+    }
+
+    public bool IsNearRestart(DateTime nowUtc) =>
+        IsRestarting || (_warnedRestartUtc != DateTime.MinValue && nowUtc < _warnedRestartUtc + ServerRestartService.AutomatedRestartWindow);
 }

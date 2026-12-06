@@ -6,7 +6,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
-using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Tests.Service;
@@ -36,20 +37,28 @@ public class NpcHitPointBudgetTests
         while (root != null && !File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server.sln")))
             root = root.Parent;
         root.Should().NotBeNull();
-        var methods = Methods(root!.FullName, Path.Combine("Service", "Stat.cs"),
-                "LoadNPCStats", "GetNPCBaseMaxHP", "RefreshNPCMaxHitPoints", "RestoreLegacyNPCHPBudget",
-                "GetNPCSkinHPBudget", "GetEquippedHPBonus", "SetNPCMaxHitPoints", "IsNPCHitPointHolder")
-            .Concat(Methods(root.FullName, Path.Combine("Feature", "EquipmentStats.cs"),
-                "ApplyHPBonus", "RefreshMaxHPAfterEquipmentChange", "HasHPBonus", "MarkDisplacedHPBonus"));
+        // The stat methods come from the stat instance classes (read through StatHarnessSource, which spells each injected
+        // service as the static stand-in the harness declares); the equipment methods from the two equipment files.
+        var statMethods = new[]
+        {
+            "LoadNPCStats", "GetNPCBaseMaxHP", "RefreshNPCMaxHitPoints", "RestoreLegacyNPCHPBudget",
+            "GetNPCSkinHPBudget", "GetEquippedHPBonus", "SetNPCMaxHitPoints", "IsNPCHitPointHolder"
+        };
+        var methods = StatHarnessSource.Methods(node => statMethods.Contains(node.Identifier.ValueText) &&
+                                                        !(node.Identifier.ValueText == "LoadNPCStats" && node.ParameterList.Parameters.Count == 0))
+            .Concat(Methods(root!.FullName, Path.Combine("Feature", "EquipmentStats.cs"),
+                "RefreshMaxHPAfterEquipmentChange", "HasHPBonus", "MarkDisplacedHPBonus"))
+            .Concat(Methods(root.FullName, Path.Combine("Feature", "EquipmentStatActions", "EquipmentVitalStatActions.cs"),
+                "ApplyHPBonus"));
         var source = $$"""
             using System;
             using System.Collections.Generic;
             using SWLOR.Game.Server.Core;
-            using SWLOR.Game.Server.Service.LogService;
+            using SWLOR.Game.Server.Domain.Foundation;
             using SWLOR.NWN.API.NWScript.Enum;
             using SWLOR.NWN.API.NWScript.Enum.Item;
-            using PowerGloveEquipment = SWLOR.Game.Server.Service.PowerGloveEquipment;
             using Stat = NpcHarness;
+            using CreatureStat = NpcHarness;
 
             public static class NpcHarness
             {
@@ -87,8 +96,8 @@ public class NpcHitPointBudgetTests
                     public static void SetCurrentHitPoints(uint creature, int hp) => CurrentHP = hp;
                     public static void SetMaxHitPoints(uint creature, int hp) => NativeBase = hp;
                 }
-                public static class TemporaryHitPointEffects { public static void ScheduleLimitCheck(uint creature) { } }
-                public static class Droid { public static bool IsDroid(uint creature) => IsDroidCreature; }
+                private static void ScheduleTemporaryHitPointLimitCheck(uint creature) { }
+                private static bool IsDroid(uint creature) => IsDroidCreature;
                 public static class NPCHitPointBlueprints
                 {
                     public static int SkinBudget;
@@ -220,7 +229,7 @@ public class NpcHitPointBudgetTests
             }
             """;
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator).Append(typeof(Stat).Assembly.Location)
+            .Split(Path.PathSeparator).Append(typeof(CreatureStatService).Assembly.Location)
             .Append(typeof(InventorySlot).Assembly.Location).Distinct()
             .Select(path => MetadataReference.CreateFromFile(path));
         var compilation = CSharpCompilation.Create("NpcHitPointBudgetHarness",
@@ -399,8 +408,8 @@ public class NpcHitPointBudgetTests
             "ApplyRevision").Single();
 
         applyRevision.Should().Contain("hitPointsChanged |= change.Type == ItemPropertyType.HPBonus;");
-        applyRevision.Should().Contain("if (hitPointsChanged && Stat.IsNPCHitPointHolder(wearer))");
-        applyRevision.Should().Contain("Stat.RefreshNPCMaxHitPoints(wearer);");
+        applyRevision.Should().Contain("if (hitPointsChanged && CreatureStat.IsNPCHitPointHolder(wearer))");
+        applyRevision.Should().Contain("CreatureStat.RefreshNPCMaxHitPoints(wearer);");
     }
 
     [Test]

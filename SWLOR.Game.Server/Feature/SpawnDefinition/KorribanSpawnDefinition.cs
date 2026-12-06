@@ -179,12 +179,12 @@ namespace SWLOR.Game.Server.Feature.SpawnDefinition
                 .AddSpawn(ObjectType.Creature, "vkorrdun1rifle")
                 .RandomlyWalks()
                 .WithFrequency(1)
-                .RespawnDelay(2)
+                .RespawnDelay(5)
 
                 .AddSpawn(ObjectType.Creature, "vkorrdun1sword")
                 .RandomlyWalks()
                 .WithFrequency(1)
-                .RespawnDelay(2);
+                .RespawnDelay(5);
 
             _builder.Create("KorribanDungeonWarform")
                 .AddSpawn(ObjectType.Creature, "vkorrdunwarform")

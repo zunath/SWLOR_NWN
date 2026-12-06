@@ -135,7 +135,6 @@ public static class StaticHelperSource
             ["MutationRequirementDayOfWeek.cs"] = ["Domain/Companions/MutationRequirementDayOfWeek.cs", "Domain/Companions/BeastIncubationService.cs"],
             ["MutationRequirementEnzyme.cs"] = ["Domain/Companions/MutationRequirementEnzyme.cs", "Domain/Companions/BeastIncubationService.cs"],
             ["MutationRequirementMinimumChance.cs"] = ["Domain/Companions/MutationRequirementMinimumChance.cs", "Domain/Companions/BeastIncubationService.cs"],
-            ["NativeHookAccess.cs"] = ["Composition/NativeHookAccess.cs"],
             ["NeckAppearance.cs"] = ["Domain/Companions/NeckAppearance.cs"],
             ["NeckAppearanceSerializationHook.cs"] = ["Domain/Companions/NeckAppearanceSerializationHook.cs"],
             ["NeckModelRenderer.cs"] = ["Domain/Companions/NeckModelRenderer.cs"],

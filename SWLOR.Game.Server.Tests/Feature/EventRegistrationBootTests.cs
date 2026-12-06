@@ -62,7 +62,7 @@ public class EventRegistrationBootTests
         }
 
         var preload = Method("OnModulePreload").Body!.ToFullString();
-        preload.Should().Contain("Native.LegacyItemProperties.RegisterHook();")
+        preload.Should().Contain("LegacyItemProperties.RegisterHook();")
             .And.Contain("HookModuleEvents();").And.Contain("HookAreaEvents();").And.Contain("HookNWNXEvents();")
             .And.Contain("HookApplicationEvents();").And.Contain("ExecuteScript(ScriptName.OnModuleContentChange, GetModule());");
         Method("HookApplicationEvents").Body!.ToFullString()

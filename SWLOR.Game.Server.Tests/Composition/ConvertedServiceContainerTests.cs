@@ -133,6 +133,8 @@ public class ConvertedServiceContainerTests
             .Append("WeaponAbilityFriendlyTargets WeaponAbilityFriendlyTargets")
             .Append("WeaponAbilityImpacts WeaponAbilityImpacts")
             .Append("WeaponAbilityStatusRiders WeaponAbilityStatusRiders")
+            // The Heavy Vibroblade hit point cost: a content singleton the unconverted Heavy Vibroblade ability base reaches here until it is converted.
+            .Append("HeavyVibrobladeHitPointCost HeavyVibrobladeHitPointCost")
             .OrderBy(text => text, StringComparer.Ordinal);
 
         typeof(GameServices).GetProperties(Declared).Select(property => $"{property.PropertyType.Name} {property.Name}")

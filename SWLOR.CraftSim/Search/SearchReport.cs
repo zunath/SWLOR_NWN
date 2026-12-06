@@ -106,10 +106,10 @@ namespace SWLOR.CraftSim.Search
         }
 
         /// <summary>
-        /// The board never holds the scavenger back: the game pays each action, in order, as the visit's pace reaches it
-        /// (<see cref="SearchRules.PacedXp"/>). This plays the careless and the skilled boards at faster and slower paces than
-        /// <see cref="SearchParityOptions.SecondsPerAction"/>, paying each played board's actions in order through the game's own rule, and
-        /// fails when any pace earns more XP per hour than the modelled one, which the XP-rate gate judges.
+        /// The board never holds the scavenger back: the game pays its XP at the share of the modelled pace the visit kept
+        /// (<see cref="SearchRules.PaceShare"/>). This plays the careless and the skilled board at faster and slower paces than
+        /// <see cref="SearchParityOptions.SecondsPerAction"/>, through the game's own share, and fails when any pace earns more XP per hour
+        /// than the modelled one, which the XP-rate gate judges.
         /// </summary>
         public static GateResult PaceXp(SearchXpRateCohort cohort, GateContext context, SearchParityOptions options)
         {
@@ -125,11 +125,9 @@ namespace SWLOR.CraftSim.Search
                 var rank = SearchXpRateCohort.RankOf(level);
                 foreach (var player in new[] { SearchPlayerKind.Careless, SearchPlayerKind.Skilled })
                 {
-                    var actionsPerBoard = cohort.Play(level, rank, player).ActionsPerRun;
-                    double RateAt(double seconds) =>
-                        PacedXpPerHour(cohort.PacedBoardXp(level, rank, player, seconds), actionsPerBoard, seconds, options.SiteSeconds);
-                    var modelled = RateAt(options.SecondsPerAction);
-                    var rates = paces.Select(RateAt).ToList();
+                    var sample = cohort.Play(level, rank, player);
+                    var modelled = PacedXpPerHour(sample, options.SecondsPerAction, options.SiteSeconds);
+                    var rates = paces.Select(seconds => PacedXpPerHour(sample, seconds, options.SiteSeconds)).ToList();
                     var best = rates.Max() / modelled;
                     if (best > 1 + 1e-9)
                         failures.Add($"site level {level}, {player} ({Number(best, 3)}x)");
@@ -141,10 +139,10 @@ namespace SWLOR.CraftSim.Search
                 }
             }
 
-            var gateTable = table.ToGateTable("Gathering XP per hour of a board at each pace, each played board's actions paid in order as the game pays them, with the time to reach the next site");
+            var gateTable = table.ToGateTable("Gathering XP per hour of a board at each pace, the game's pace share applied, with the time to reach the next site");
             return failures.Count == 0
                 ? new GateResult(PaceXpGate, GateVerdict.Passed,
-                    $"No pace earns more XP per hour than {options.SecondsPerAction.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} s an action: a faster board is paid only what its pace has reached by its last action, and a slower one earns its full XP over more time.",
+                    $"No pace earns more XP per hour than {options.SecondsPerAction.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} s an action: a faster board is paid its share of the XP, and a slower one earns its full XP over more time.",
                     new[] { gateTable })
                 : new GateResult(PaceXpGate, GateVerdict.Failed, $"A pace beats the modelled XP per hour: {string.Join("; ", failures)}.", new[] { gateTable });
         }
@@ -156,14 +154,15 @@ namespace SWLOR.CraftSim.Search
             new[] { 1.0, 2.0, 3.0, 4.0, modelled, modelled * 1.5 }.Distinct().OrderBy(seconds => seconds).ToList();
 
         /// <summary>
-        /// XP per hour of a board of <paramref name="actionsPerBoard"/> actions played at <paramref name="secondsPerAction"/> that is paid
-        /// <paramref name="pacedXpPerBoard"/> (<see cref="SearchXpRateCohort.PacedBoardXp"/>), with <paramref name="siteSeconds"/> to reach
-        /// and open the next site.
+        /// XP per hour of a board played at <paramref name="secondsPerAction"/>, the game's pace share applied to the board's XP, with
+        /// <paramref name="siteSeconds"/> to reach and open the next site.
         /// </summary>
-        public static double PacedXpPerHour(double pacedXpPerBoard, double actionsPerBoard, double secondsPerAction, double siteSeconds)
+        public static double PacedXpPerHour(XpLoopSample sample, double secondsPerAction, double siteSeconds)
         {
-            var seconds = actionsPerBoard * secondsPerAction + siteSeconds;
-            return seconds <= 0 ? 0 : pacedXpPerBoard / seconds * 3600;
+            var boardSeconds = sample.ActionsPerRun * secondsPerAction;
+            var share = SearchRules.PaceShare(boardSeconds, (int)Math.Round(sample.ActionsPerRun));
+            var seconds = boardSeconds + siteSeconds;
+            return seconds <= 0 ? 0 : sample.XpPerRun * share / seconds * 3600;
         }
 
         private static GateTable XpByPlayer(SearchXpRateCohort cohort, GateContext context, SearchParityOptions options)
@@ -219,7 +218,7 @@ namespace SWLOR.CraftSim.Search
                 $"- Yield is the loot-table rolls a site gives (a find is one roll). Limits: Quick Search equals today's expected rolls exactly; careless at least {Number(options.CarelessMinimumRatio, 2)}x of it; skilled {Number(options.SkilledMinimumRatio, 2)}x to {Number(options.UnperkedSkilledMaximumRatio, 2)}x with no perks; " +
                 $"oracle at most {Number(options.OracleMaximumRatio, 2)}x; each within {Number(options.Tolerance, 2)} for sampling error. With the whole Treasure Seeker line the skilled player stays within the plan's +15% ({Number(options.SkilledMaximumRatio, 2)}x), the line being sized to stay inside the cap with its value in the rare finds ({Describe(options.TreasureSeekerLine)}).",
                 $"- Time: {Number(options.SiteSeconds)} s to reach and open each site in both loops (the progression model's estimate, unmeasured); today's search takes {Number(options.LegacySeconds)} s once the site is open (one get-low animation before its one or two attempts, so a second attempt adds no time) and a board action {Number(options.SecondsPerAction)} s " +
-                $"(`SearchRules.ActionSeconds`). The game never holds the scavenger back: it pays each action, in order, as the visit's pace reaches it, counted from the moment the window opened (`SearchRules.PacedXp`), so a faster board is paid only what its pace has reached when an action is taken. Both are estimates until the client run measures them.",
+                $"(`SearchRules.ActionSeconds`). The game never holds the scavenger back: it pays the board's XP at the share of that pace the visit kept, counted from the moment the window opened (`SearchRules.PaceShare`), so a faster board earns its XP in proportion. Both are estimates until the client run measures them.",
                 $"- XP: every action pays Gathering XP. A Search or Dig Deeper attempt pays what the site pays against the Gathering rank (`Skill.GetDeltaXP(10 x site level - rank)`), a quarter on failure, as scavenging always did, times the multiplier by site level the game applies (`CraftMinigameXp`): " +
                 string.Join(", ", Enumerable.Range(1, 5).Select(level => $"level {level} {SearchRules.XpMultiplierForLevel(level).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}x")) +
                 ". A Sift finds nothing, so it pays the quarter an attempt that finds nothing pays.",
@@ -260,7 +259,7 @@ namespace SWLOR.CraftSim.Search
             "- The skilled player is a one-step value-of-information player, not an optimal one, and real players are less skilled; the careless player marks the other end. The oracle bounds what any play could find. The study does not measure how real players play.",
             "- Yield counts loot-table rolls, not their value: a find from Dig Deeper is one roll like any other. Sites' extra loot tables (`LOOT_TABLE_n`), which roll once for every search that finds, and Creditfinder are not modelled. The rare-supply tables show what the rolls land on for real tables.",
             $"- Gate 6 weighs the time a board adds ({Number(options.SecondsPerAction)} s an action, and {Number(options.SiteSeconds)} s to reach a site, both unmeasured) against the XP of its attempts, so the result is a starting value: it grows or shrinks with the real seconds. " +
-            "The game holds the XP to the pace instead of the player (`SearchRules.PacedXp`, each action paid in order as the pace reaches it), so a fast player earns less than the modelled rate per hour and a slower one less again; the Pace gate pays each played board that way at both paces.",
+            "The game holds the XP to the pace instead of the player (`SearchRules.PaceShare`), so a fast player earns less than the modelled rate per hour and a slower one less again; the Pace gate plays both.",
             "- Respawn, node density and contention are not modelled, so the study compares one site against one site, not sites per hour.",
             "- Perks other than the Treasure Seeker effects the Search board reads are not modelled. The client was not run."
         };

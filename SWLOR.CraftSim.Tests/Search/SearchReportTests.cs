@@ -49,7 +49,7 @@ namespace SWLOR.CraftSim.Tests.Search
         }
 
         [Test]
-        public void NoPaceEarnsMoreXpPerHourThanTheModelledPace_WithTheGamesOrderedPayout()
+        public void NoPaceEarnsMoreXpPerHourThanTheModelledPace_WithTheGamesPaceShare()
         {
             WriteReport(out var results);
 
@@ -58,28 +58,14 @@ namespace SWLOR.CraftSim.Tests.Search
         }
 
         [Test]
-        public void AtTheModelledPace_EveryBoardIsPaidInFull_AndARushedBoardIsPaidLess()
+        public void ARushedBoardEarnsLessPerHour_AndTheModelledPaceEarnsTheGatesRate()
         {
-            var parity = new SearchParity(600, 5);
-            var cohort = new SearchXpRateCohort(parity, Small);
-            foreach (var player in new[] { SearchPlayerKind.Careless, SearchPlayerKind.Skilled })
-            {
-                var rank = SearchXpRateCohort.RankOf(3);
-                var sample = parity.Sample(rank, 3, player, Small.EffectsAt(rank));
+            var sample = new XpLoopSample(600, 6, 1);
+            var modelled = SearchReport.PacedXpPerHour(sample, SearchRules.ActionSeconds, 30);
 
-                sample.BoardPatterns.Values.Sum().Should().Be(600, "every board is counted under its pattern");
-                sample.BoardPatterns.Count.Should().BeLessThan(600, "boards share their patterns, so a case's memory does not grow with its runs");
-                cohort.PacedBoardXp(3, rank, player, SearchRules.ActionSeconds).Should().BeApproximately(cohort.BoardXp(sample, 3, rank), 1e-6,
-                    "a board played at the modelled pace is paid every action in full");
-                cohort.PacedBoardXp(3, rank, player, 1).Should().BeLessThan(cohort.BoardXp(sample, 3, rank));
-            }
-        }
-
-        [Test]
-        public void TheRateOfABoardIsItsPaidXpOverItsActionsAndTheWalk()
-        {
-            SearchReport.PacedXpPerHour(600, 6, SearchRules.ActionSeconds, 30).Should().BeApproximately(600 / (6 * SearchRules.ActionSeconds + 30) * 3600, 1e-9);
-            SearchReport.PacedXpPerHour(0, 0, SearchRules.ActionSeconds, 0).Should().Be(0);
+            modelled.Should().BeApproximately(sample.XpPerHour(new XpLoopTiming(SearchRules.ActionSeconds, 30)), 1e-9);
+            SearchReport.PacedXpPerHour(sample, 1, 30).Should().BeLessThan(modelled);
+            SearchReport.PacedXpPerHour(sample, SearchRules.ActionSeconds * 1.5, 30).Should().BeLessThan(modelled);
         }
 
         [Test]

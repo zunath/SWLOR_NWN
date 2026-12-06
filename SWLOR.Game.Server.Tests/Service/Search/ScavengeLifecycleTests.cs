@@ -292,8 +292,7 @@ public class ScavengeLifecycleTests
 
         session.Engine.SearchesSpent.Should().Be(3);
         session.XpEarned.Should().Be(3 * failure);
-        session.ActionXp.Should().Equal(failure, failure, failure);
-        session.XpPaid.Should().Be(SearchRules.PacedXp(session.ActionXp, 1));
+        session.XpPaid.Should().Be(SearchRules.PacedXp(3 * failure, 1, 3));
         session.XpPaid.Should().BeLessThan(session.XpEarned);
         _world.Xp.Sum().Should().Be(session.XpPaid);
     }
@@ -314,24 +313,6 @@ public class ScavengeLifecycleTests
 
         session.XpPaid.Should().Be(3 * failure);
         _world.Xp.Sum().Should().Be(3 * failure);
-    }
-
-    [Test]
-    public void ARushedActionAfterPacedOnes_IsPaidOnlyWhenThePaceReachesIt()
-    {
-        var lifecycle = Lifecycle(100, 100, 100);
-        var session = lifecycle.Start(Request());
-        var failure = SearchRules.AttemptXp(DeltaXp, SiteLevel, false);
-
-        NextTurn();
-        lifecycle.Act(session, SearchAt(Center));
-        NextTurn();
-        lifecycle.Act(session, SearchAt(Right));
-        lifecycle.Act(session, SearchAt(Left));
-
-        session.XpPaid.Should().Be(2 * failure, "the third search came with no time for it");
-        _world.Xp.Sum().Should().Be(session.XpPaid);
-        session.XpPaid.Should().BeLessThanOrEqualTo(SearchRules.PacedXp(session.ActionXp, 2 * SearchRules.ActionSeconds));
     }
 
     [Test]
@@ -362,33 +343,6 @@ public class ScavengeLifecycleTests
         step.Message.Should().Be("Search the spot first.");
         session.ActionsTaken.Should().Be(0);
         _world.Xp.Should().BeEmpty();
-    }
-
-    [Test]
-    public void AFailedSaveOfAFind_KeepsItsXpInThePaceLedger_AndTheNextActionSavesTheFindBeforePaying()
-    {
-        var lifecycle = Lifecycle(1, 0, 3, 100);
-        var session = lifecycle.Start(Request());
-        var find = SearchRules.AttemptXp(DeltaXp, SiteLevel, true);
-        var failure = SearchRules.AttemptXp(DeltaXp, SiteLevel, false);
-        _world.NextPendingSaveFails = true;
-
-        NextTurn();
-        var act = () => lifecycle.Act(session, SearchAt(0));
-
-        act.Should().Throw<InvalidOperationException>();
-        session.ActionXp.Should().Equal(new[] { find }, "the action's XP is recorded before the save");
-        session.XpPaid.Should().Be(0, "payment waits for the save");
-        _world.Xp.Should().BeEmpty();
-
-        NextTurn();
-        lifecycle.Act(session, SearchAt(Center)).Performed.Should().BeTrue();
-
-        session.ActionXp.Should().Equal(find, failure);
-        _world.PendingSaves.Should().ContainSingle().Which.Should().Equal(new ScavengeFind("fiberp_ruined", 3, false));
-        _world.Log.IndexOf("pending").Should().BeLessThan(_world.Log.IndexOf("xp"), "the find is saved before any XP is given");
-        session.XpPaid.Should().Be(find + failure);
-        _world.Xp.Sum().Should().Be(find + failure);
     }
 
     [Test]

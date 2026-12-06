@@ -105,37 +105,6 @@ namespace SWLOR.CraftSim.Search
                    sample.FailuresPerBoard * CraftMinigameXp.ScaleBaseXp(delta / 4, multiplier);
         }
 
-        /// <summary>
-        /// The Gathering XP an average board of one player is paid when it is played at <paramref name="secondsPerAction"/>: each board's
-        /// actions in the order they were taken, paid as the game pays them (<see cref="SearchRules.PacedXp"/> at the board's last action, so
-        /// what the pace held back from a rushed board is lost when the visit ends), averaged over the boards.
-        /// </summary>
-        public double PacedBoardXp(int siteLevel, int rank, SearchPlayerKind player, double secondsPerAction)
-        {
-            var sample = _parity.Sample(rank, siteLevel, player, _options.EffectsAt(rank));
-            if (sample.BoardPatterns == null || sample.BoardPatterns.Count == 0)
-                return 0;
-
-            var delta = ServerXp.ForDelta(10 * siteLevel - rank);
-            var multiplier = _xpMultiplierFor(siteLevel);
-            var find = CraftMinigameXp.ScaleBaseXp(delta, multiplier);
-            var quarter = CraftMinigameXp.ScaleBaseXp(delta / 4, multiplier);
-            var actionXp = new List<int>();
-            var total = 0.0;
-            var boards = 0;
-            foreach (var (pattern, count) in sample.BoardPatterns)
-            {
-                actionXp.Clear();
-                foreach (var pay in pattern.Select(SearchSample.PayOf))
-                    actionXp.Add(pay == SearchActionPay.Find ? find : pay == SearchActionPay.Quarter ? quarter : 0);
-
-                total += count * (double)SearchRules.PacedXp(actionXp, actionXp.Count * secondsPerAction);
-                boards += count;
-            }
-
-            return boards == 0 ? 0 : total / boards;
-        }
-
         private (int Level, int Rank) Parse(XpRateCase xpCase)
         {
             var level = int.Parse(xpCase.Group.Replace("Site level ", string.Empty));

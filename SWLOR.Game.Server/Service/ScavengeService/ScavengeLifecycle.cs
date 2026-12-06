@@ -10,7 +10,7 @@ namespace SWLOR.Game.Server.Service.ScavengeService
     /// The life of a visit to a scavenge site, from the moment a player opens it to the moment the site is emptied. A scavenger plays the
     /// Search board, or chooses Quick Search, which resolves the site by the rules scavenging had before the board. The site is marked
     /// searched (<c>FULLY_HARVESTED</c>) when the visit begins, so a site is searched once however the visit ends. Gathering XP is paid
-    /// as each action happens, held to the board's pace (<see cref="SearchRules.PacedXp"/>); what the site gave is put in its inventory when the visit ends, and a visit left
+    /// as each action happens, held to the board's pace (<see cref="SearchRules.PaceShare"/>); what the site gave is put in its inventory when the visit ends, and a visit left
     /// unfinished (window closed, moving away, combat, death, logout, or standing idle at the board) keeps the finds so far and loses the searches not yet spent. A
     /// scavenger who dies or logs out keeps the finds on their record instead of in the site, and gets them back later.
     /// </summary>
@@ -177,14 +177,6 @@ namespace SWLOR.Game.Server.Service.ScavengeService
             session.LastActivityAt = _world.UtcNow;
 
             var last = engine.Last;
-
-            // The action's XP enters the pace ledger before anything can fail, so a failed save below cannot let the next action take
-            // its place; payment still waits for the save.
-            var actionXp = last.PaysXp
-                ? SearchRules.AttemptXp(session.Request.DeltaXp, session.Request.SiteLevel, last.IsFind)
-                : 0;
-            session.AddActionXp(actionXp);
-
             if (last.IsFind)
             {
                 var effects = session.Request.Effects ?? SearchEffects.None;
@@ -201,24 +193,18 @@ namespace SWLOR.Game.Server.Service.ScavengeService
                     _random,
                     effects.DeeperWeightBonus + jackpot,
                     effects.FindWeightBonus));
-                session.FindsUnsaved = true;
-            }
 
-            // The finds are saved before any XP is given, so a restart in between never leaves XP paid for a lost find. A save that failed
-            // is tried again by the next action before it pays.
-            if (session.FindsUnsaved)
-            {
+                // The find is saved before the action's XP is given, so a restart in between never leaves XP paid for a lost find.
                 _world.SavePendingFinds(session.Player, session.Finds);
-                session.FindsUnsaved = false;
             }
 
-            session.XpEarned += actionXp;
+            if (last.PaysXp)
+                session.XpEarned += SearchRules.AttemptXp(session.Request.DeltaXp, session.Request.SiteLevel, last.IsFind);
 
-            // The scavenger is never held back. The XP multiplier assumes ActionSeconds an action, so the board pays each action as the
-            // visit's pace reaches it: in full at that pace or slower, and later when the actions came faster. Each action pays what the
-            // visit now owes beyond what it has paid. The amount owed never drops, so a later rushed action cannot leave the visit paid
-            // above its pace, and a scavenger who slows down later earns back what an early rush held back.
-            var owed = SearchRules.PacedXp(session.ActionXp, (_world.UtcNow - session.StartedAt).TotalSeconds);
+            // The scavenger is never held back. The XP multiplier assumes ActionSeconds an action, so the board pays the share of its XP
+            // the visit's pace has kept: in full at that pace or slower, and in proportion when the actions came faster. Each action pays
+            // what the visit now owes beyond what it has paid, so a scavenger who slows down later earns back what an early rush held back.
+            var owed = SearchRules.PacedXp(session.XpEarned, (_world.UtcNow - session.StartedAt).TotalSeconds, session.ActionsTaken);
             if (owed > session.XpPaid)
             {
                 _world.GiveGatheringXp(session.Player, owed - session.XpPaid);

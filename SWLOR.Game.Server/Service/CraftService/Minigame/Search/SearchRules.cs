@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace SWLOR.Game.Server.Service.CraftService.Minigame.Search;
 
 /// <summary>
@@ -27,8 +25,8 @@ public static class SearchRules
     public const int MaximumDigFindChance = 95;
 
     // The pace of the board. An action takes the player this many seconds, reading the previews included; the CraftSim study and the
-    // XP multipliers below assume it. The player is never held back: the lifecycle pays each action, in order, as the visit's pace
-    // reaches it (PacedXp), so fast clicking cannot finish a board in seconds and be paid the multiplier for it.
+    // XP multipliers below assume it. The player is never held back: the lifecycle pays the board's XP at the share of this pace the
+    // visit has kept (PaceShare), so fast clicking cannot finish a board in seconds and be paid the multiplier for it.
     public const double ActionSeconds = 3.0;
 
     // Quick Search. It takes as long as today's search: the old code played one two-second get-low animation for the whole visit, before
@@ -54,26 +52,21 @@ public static class SearchRules
         CraftMinigameXp.ScaleBaseXp(success ? deltaXp : deltaXp / 4, XpMultiplierForLevel(siteLevel));
 
     /// <summary>
-    /// The XP a board owes in all for its actions, in the order they were taken (<paramref name="actionXp"/>, one entry an action, 0 for one
-    /// that pays nothing). The visit earns one action's worth of pace every <see cref="ActionSeconds"/> since the window opened; each action
-    /// is paid in full once the pace has reached it, in part while the pace is inside it and not yet while the pace is behind it, rounded
-    /// down. Time only adds pace and an action only adds an entry, so the amount owed never drops: XP once paid is never more than the pace
-    /// allows, and a board played at <see cref="ActionSeconds"/> an action is paid in full as it goes. The lifecycle pays the owed amount
-    /// only when an action is accepted, so XP a rush held back is paid by a later action of the same visit; waiting or closing the window
-    /// pays nothing more.
+    /// The share, from 0 to 1, of a board's XP that a visit of <paramref name="actionsTaken"/> actions lasting
+    /// <paramref name="elapsedSeconds"/> since the window opened has earned: all of it at or slower than <see cref="ActionSeconds"/> an
+    /// action, and in proportion to the time below that. No actions or no time earns none, so nothing divides by zero.
     /// </summary>
-    public static int PacedXp(IReadOnlyList<int> actionXp, double elapsedSeconds)
-    {
-        if (actionXp == null || actionXp.Count == 0 || elapsedSeconds <= 0)
-            return 0;
+    public static double PaceShare(double elapsedSeconds, int actionsTaken) =>
+        actionsTaken <= 0 || elapsedSeconds <= 0
+            ? 0
+            : Math.Min(1.0, elapsedSeconds / (actionsTaken * ActionSeconds));
 
-        var pace = elapsedSeconds / ActionSeconds;
-        var owed = 0.0;
-        for (var index = 0; index < actionXp.Count && pace > index; index++)
-            owed += actionXp[index] * Math.Min(1.0, pace - index);
-
-        return (int)Math.Floor(owed + 1e-9);
-    }
+    /// <summary>
+    /// The XP a board owes in all once its pace is applied: the whole <paramref name="xpEarned"/> at the modelled pace, and the share of it
+    /// the pace has kept below that, rounded down.
+    /// </summary>
+    public static int PacedXp(int xpEarned, double elapsedSeconds, int actionsTaken) =>
+        xpEarned <= 0 ? 0 : (int)Math.Floor(xpEarned * PaceShare(elapsedSeconds, actionsTaken) + 1e-9);
 
     /// <summary>The multiplier on the XP of an attempt at a site of the level. A level of 0 or less takes level 1's.</summary>
     public static double XpMultiplierForLevel(int siteLevel) => siteLevel switch

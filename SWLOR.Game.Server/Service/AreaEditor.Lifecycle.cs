@@ -73,8 +73,10 @@ namespace SWLOR.Game.Server.Service
                 _startupAreasWaiting = true;
         }
 
-        private static void LoadStartupAreas(int attempt = 1)
+        // "settled" holds the areas an earlier try already got an answer for, loaded or not.
+        private static void LoadStartupAreas(int attempt = 1, HashSet<string> settled = null)
         {
+            settled ??= new HashSet<string>();
             HashSet<string> arrivals;
             List<AreaEditorSavedArea> listed;
             try
@@ -88,20 +90,37 @@ namespace SWLOR.Game.Server.Service
                 // so what to load is read again until the database answers.
                 if (attempt == 1 || attempt % StorageRetriesPerReport == 0)
                     Log.Write(LogGroup.Error, $"The custom areas to load at startup could not be read (try {attempt}); still trying. {ex}", true);
-                RunLater(StorageRetrySeconds, () => LoadStartupAreas(attempt + 1));
+                RunLater(StorageRetrySeconds, () => LoadStartupAreas(attempt + 1, settled));
                 return;
             }
 
             // An event finds its arrival point only in a loaded area, so those areas come first.
-            // A DM may have loaded one already while the lookup was being retried.
+            // A DM may have loaded one already while an earlier try was waiting.
             var areas = listed
-                .Where(area => (area.LoadAtBoot || arrivals.Contains(area.Id)) && GetSessionById(area.Id) == null)
+                .Where(area => (area.LoadAtBoot || arrivals.Contains(area.Id))
+                    && !settled.Contains(area.Id) && GetSessionById(area.Id) == null)
                 .OrderByDescending(area => arrivals.Contains(area.Id));
+            var retry = false;
             foreach (var saved in areas)
             {
+                AreaEditorSavedAreaData contents;
                 try
                 {
-                    var error = LoadSaved(saved, out _);
+                    contents = DB.Get<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(saved.Id));
+                }
+                catch (Exception ex)
+                {
+                    // Nothing is built before the contents are read, so this area is read again.
+                    if (attempt == 1 || attempt % StorageRetriesPerReport == 0)
+                        ReportStorageProblem(saved.Id, $"Its contents could not be read to load it at startup (try {attempt}); still trying. {ex}");
+                    retry = true;
+                    continue;
+                }
+
+                settled.Add(saved.Id);
+                try
+                {
+                    var error = LoadSaved(saved, () => contents, out _);
                     if (!string.IsNullOrEmpty(error))
                         Log.Write(LogGroup.Error, $"Custom area '{saved.Name}' ({saved.Id}) was not loaded at startup: {error}", true);
                 }
@@ -110,6 +129,8 @@ namespace SWLOR.Game.Server.Service
                     Log.Write(LogGroup.Error, $"Custom area '{saved.Name}' ({saved.Id}) failed to load at startup. {ex}", true);
                 }
             }
+
+            if (retry) RunLater(StorageRetrySeconds, () => LoadStartupAreas(attempt + 1, settled));
         }
 
         /// <summary>
@@ -745,6 +766,13 @@ namespace SWLOR.Game.Server.Service
 
         private static string LoadSaved(AreaEditorSavedArea saved, out AreaEditorSession session)
         {
+            return LoadSaved(saved, () => DB.Get<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(saved.Id)), out session);
+        }
+
+        // The startup load reads the contents itself, so that a failed read can be told from a failed build.
+        private static string LoadSaved(AreaEditorSavedArea saved, Func<AreaEditorSavedAreaData> readContents,
+            out AreaEditorSession session)
+        {
             session = GetSessionById(saved.Id);
             if (session != null) return string.Empty;
 
@@ -755,7 +783,7 @@ namespace SWLOR.Game.Server.Service
             if (LoadedAreaCount >= AreaEditorLimits.MaxLoadedAreas)
                 return $"{AreaEditorLimits.MaxLoadedAreas} custom areas are loaded already. Unload one first.";
 
-            var data = DB.Get<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(saved.Id));
+            var data = readContents();
             var json = ReadStoredJson(data);
             if (string.IsNullOrEmpty(json)) return "The stored area is missing or damaged.";
 

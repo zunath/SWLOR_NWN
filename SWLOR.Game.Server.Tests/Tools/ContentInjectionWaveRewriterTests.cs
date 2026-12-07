@@ -609,6 +609,37 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_get_type_activation_inside_made_content_outside_a_copy_method_is_refused()
+    {
+        const string cloning = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Cloning\n    {\n" +
+                               "        public object Spawn() => Activator.CreateInstance(GetType());\n\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Cloning.cs", cloning);
+        Converted("SWLOR.Game.Server/Feature/Cloning.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Cloning.cs:7: Activator.CreateInstance(GetType()) in Cloning, which takes services, outside an inherited copy method");
+        Text("SWLOR.Game.Server/Feature/Cloning.cs").Should().Be(cloning);
+    }
+
+    [Test]
+    public void A_creation_that_only_a_non_public_constructor_fits_is_refused()
+    {
+        Write("SWLOR.Game.Server/Feature/Sealed.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Sealed\n    {\n        internal Sealed(uint target)\n        {\n        }\n\n" +
+                                                     "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string user = "namespace SWLOR.Game.Server.Feature\n{\n    public class Builder\n    {\n        public Sealed Make(uint target) => new Sealed(target);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Builder.cs", user);
+        Converted("SWLOR.Game.Server/Feature/Sealed.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Builder.cs:5: new Sealed(...): no constructor of Sealed takes 1 value(s)");
+        Text("SWLOR.Game.Server/Feature/Builder.cs").Should().Be(user);
+    }
+
+    [Test]
     public void A_copy_by_type_of_an_object_with_extra_arguments_is_refused_and_left_alone()
     {
         Write("SWLOR.Game.Server/Feature/Burning.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");

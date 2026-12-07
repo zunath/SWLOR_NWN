@@ -130,7 +130,7 @@ internal sealed class DeclarationIndex
                                         Ancestors(ancestor).Contains(copy.Owner));
 
     /// <summary><c>virtual T M() =&gt; (T)Activator.CreateInstance(GetType());</c>, with an expression or a body of one return.</summary>
-    private static bool IsCopy(MethodDeclarationSyntax method)
+    internal static bool IsCopy(MethodDeclarationSyntax method)
     {
         if (method.ParameterList.Parameters.Count != 0 || !method.Modifiers.Any(modifier => modifier.ValueText is "virtual" or "override"))
             return false;

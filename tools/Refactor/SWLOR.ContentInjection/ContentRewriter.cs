@@ -573,9 +573,21 @@ internal static class ContentRewriter
 
             var literal = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? SyntaxHelpers.SimpleName(argument)
                 : invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf ? SyntaxHelpers.SimpleName(typeOf.Type) : null;
-            if (literal != null && made.ContainsKey(literal) ||
-                invocation.ArgumentList.Arguments is [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }])
+            if (literal != null && made.ContainsKey(literal))
+                continue;
+
+            if (invocation.ArgumentList.Arguments is [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }])
             {
+                // The inherited copy method is the one place a base class copies whatever it is; the same call inside made content
+                // itself, or anywhere else a made type reaches, builds the type without its services.
+                var inCopy = invocation.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault() is { } enclosing && DeclarationIndex.IsCopy(enclosing);
+                var owner = invocation.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+                if (!inCopy && owner != null && made.ContainsKey(owner.Identifier.ValueText))
+                {
+                    refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance(GetType()) in {owner.Identifier.ValueText}, which takes services, outside an inherited copy method: " +
+                                                         "build it with the content factory by hand."));
+                }
+
                 continue;
             }
 
@@ -753,8 +765,10 @@ internal static class ContentRewriter
     internal static IReadOnlyList<IReadOnlyList<ParameterSyntax>> ValueShapes(ContentClass target)
     {
         var serviceTypes = new HashSet<string>(target.CtorServices.Select(service => service.Type), StringComparer.Ordinal) { ServiceName.ContentType };
-        var constructors = target.AllMembers.OfType<ConstructorDeclarationSyntax>().Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)).ToArray();
-        return constructors.Length == 0
+        var all = target.AllMembers.OfType<ConstructorDeclarationSyntax>().Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)).ToArray();
+        // The content factory builds through public constructors only, so a creation that needs another one is refused.
+        var constructors = all.Where(constructor => constructor.Modifiers.Any(SyntaxKind.PublicKeyword)).ToArray();
+        return all.Length == 0
             ? new List<IReadOnlyList<ParameterSyntax>> { Array.Empty<ParameterSyntax>() }
             : constructors.Select(constructor => (IReadOnlyList<ParameterSyntax>)constructor.ParameterList.Parameters
                 .SkipWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name)).ToList()).ToList();

@@ -37,6 +37,10 @@ namespace SWLOR.Game.Server.Service
         private static readonly Dictionary<string, HostedEvent> Events = new();
         // Discord event ID -> the start time of the occurrence a DM cancelled or ended in game.
         private static readonly Dictionary<string, DateTime> DiscordDismissals = new();
+
+        // Arrival areas whose save the database did not confirm, by event Id: the stored event may hold
+        // one of them instead of the cached arrival point, until a later save of the event is confirmed.
+        private static readonly Dictionary<string, HashSet<string>> UnconfirmedArrivals = new();
         private static bool _sweepScheduled;
 
         [NWNEventHandler(ScriptName.OnModuleLoad)]
@@ -65,6 +69,24 @@ namespace SWLOR.Game.Server.Service
         public static List<HostedEvent> GetEvents()
         {
             return HostedEventRules.OrderForDisplay(Events.Values);
+        }
+
+        /// <summary>
+        /// Every area an event may arrive in: its arrival point, and any arrival point whose save the
+        /// database did not confirm, which the stored event may hold instead.
+        /// </summary>
+        public static List<(HostedEvent Event, string AreaKey)> GetPossibleArrivals()
+        {
+            var arrivals = new List<(HostedEvent Event, string AreaKey)>();
+            foreach (var hostedEvent in Events.Values)
+            {
+                var keys = new HashSet<string> { hostedEvent.ArrivalAreaResref ?? string.Empty };
+                if (UnconfirmedArrivals.TryGetValue(hostedEvent.Id, out var unconfirmed))
+                    keys.UnionWith(unconfirmed);
+                arrivals.AddRange(keys.Where(key => !string.IsNullOrEmpty(key)).Select(key => (hostedEvent, key)));
+            }
+
+            return arrivals;
         }
 
         public static HostedEvent GetEvent(string eventId)
@@ -166,7 +188,7 @@ namespace SWLOR.Game.Server.Service
             updated.ArrivalY = position.Y;
             updated.ArrivalZ = position.Z;
             updated.ArrivalFacing = GetFacing(controlled);
-            Store(updated);
+            StoreArrival(updated);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} set the arrival point of event '{updated.Name}' ({updated.Id}) to {updated.ArrivalAreaResref}.");
             return string.Empty;
         }
@@ -179,7 +201,7 @@ namespace SWLOR.Game.Server.Service
 
             var updated = hostedEvent.Copy();
             updated.ArrivalAreaResref = string.Empty;
-            Store(updated);
+            StoreArrival(updated);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} cleared the arrival point of event '{updated.Name}' ({updated.Id}).");
             return string.Empty;
         }
@@ -412,10 +434,28 @@ namespace SWLOR.Game.Server.Service
             };
         }
 
+        // A save that fails may have reached the database all the same. Until a later save of the event
+        // is confirmed it counts as arriving at both points, so neither area is unloaded or deleted.
+        private static void StoreArrival(HostedEvent updated)
+        {
+            try
+            {
+                Store(updated);
+            }
+            catch
+            {
+                if (!UnconfirmedArrivals.TryGetValue(updated.Id, out var keys))
+                    UnconfirmedArrivals[updated.Id] = keys = new HashSet<string>();
+                keys.Add(updated.ArrivalAreaResref ?? string.Empty);
+                throw;
+            }
+        }
+
         // Saved before it reaches the cache, so a failed save leaves the cache as the database has it.
         private static void Store(HostedEvent hostedEvent)
         {
             DB.Set(hostedEvent);
+            UnconfirmedArrivals.Remove(hostedEvent.Id);
             Events[hostedEvent.Id] = hostedEvent;
             RefreshWindows();
         }
@@ -423,6 +463,7 @@ namespace SWLOR.Game.Server.Service
         private static void Remove(HostedEvent hostedEvent)
         {
             DB.Delete<HostedEvent>(hostedEvent.Id);
+            UnconfirmedArrivals.Remove(hostedEvent.Id);
             Events.Remove(hostedEvent.Id);
             RefreshWindows();
         }

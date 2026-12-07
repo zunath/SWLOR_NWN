@@ -46,6 +46,11 @@ namespace SWLOR.Game.Server.Service
         // Set when the startup areas could not be loaded because the record of removals was unreadable.
         private static bool _startupAreasWaiting;
 
+        // Set from server start until every startup area has had its turn. Until then no DM loads or
+        // creates an area: the startup areas fit among the loaded areas only while nothing else is loaded first.
+        private static bool _startupLoadPending;
+        private const string StartupLoadingMessage = "The server is still loading its startup areas. Try again in a moment.";
+
         // Removals with a retry waiting, so each has one at a time, and whether a retry of the record alone waits.
         private static readonly HashSet<string> _removalRetries = new();
         private static bool _recordRetryWaiting;
@@ -62,6 +67,7 @@ namespace SWLOR.Game.Server.Service
         [NWNEventHandler(ScriptName.OnModuleLoad)]
         public static void LoadBootAreas()
         {
+            _startupLoadPending = true;
             ResumeRemovals();
             RemoveUnlistedContents();
 
@@ -95,7 +101,6 @@ namespace SWLOR.Game.Server.Service
             }
 
             // An event finds its arrival point only in a loaded area, so those areas come first.
-            // A DM may have loaded one already while an earlier try was waiting.
             var areas = listed
                 .Where(area => (area.LoadAtBoot || arrivals.Contains(area.Id))
                     && !settled.Contains(area.Id) && GetSessionById(area.Id) == null)
@@ -130,7 +135,10 @@ namespace SWLOR.Game.Server.Service
                 }
             }
 
-            if (retry) RunLater(StorageRetrySeconds, () => LoadStartupAreas(attempt + 1, settled));
+            if (retry)
+                RunLater(StorageRetrySeconds, () => LoadStartupAreas(attempt + 1, settled));
+            else
+                _startupLoadPending = false;
         }
 
         /// <summary>
@@ -185,6 +193,7 @@ namespace SWLOR.Game.Server.Service
             var tileset = GetTilesets().FirstOrDefault(t => t.ResRef == (tilesetResref ?? string.Empty).ToLowerInvariant());
             if (tileset == null) return "Pick a tileset.";
 
+            if (_startupLoadPending) return StartupLoadingMessage;
             if (LoadedAreaCount >= AreaEditorLimits.MaxLoadedAreas)
                 return $"{AreaEditorLimits.MaxLoadedAreas} custom areas are loaded already. Unload one first.";
             if (DB.SearchCount(new DBQuery<AreaEditorSavedArea>()) >= AreaEditorLimits.MaxSavedAreas)
@@ -240,6 +249,7 @@ namespace SWLOR.Game.Server.Service
 
             var saved = GetSaved(id);
             if (saved == null) return "That area no longer exists.";
+            if (_startupLoadPending) return StartupLoadingMessage;
 
             var error = LoadSaved(saved, out session);
             if (!string.IsNullOrEmpty(error)) return error;
@@ -640,7 +650,11 @@ namespace SWLOR.Game.Server.Service
         private static void WritePendingRemovals()
         {
             if (!_pendingRemovalsRead) ReadPendingRemovals();
-            DB.Set(new AreaEditorPendingRemovals { AreaIds = _pendingRemovals.ToList() });
+            DB.Set(new AreaEditorPendingRemovals
+            {
+                AreaIds = _pendingRemovals.ToList(),
+                LinkKeys = _pendingLinkRemovals.ToList()
+            });
         }
 
         // Adds the removals the stored record lists to the ones begun since the server started.
@@ -650,7 +664,12 @@ namespace SWLOR.Game.Server.Service
             var record = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
             foreach (var id in record?.AreaIds ?? new List<string>())
                 _pendingRemovals.Add(id);
+            var linkKeys = (record?.LinkKeys ?? new List<string>()).Where(key => _pendingLinkRemovals.Add(key)).ToList();
             _pendingRemovalsRead = true;
+
+            // Link removals an earlier run began are finished by whoever reads the record first.
+            foreach (var key in linkKeys)
+                ResumeLinkRemoval(key);
         }
 
         /// <summary>
@@ -826,8 +845,9 @@ namespace SWLOR.Game.Server.Service
         // so the area can be neither unloaded nor deleted until the event arrives somewhere else.
         private static string CheckNoEventArrives(string id)
         {
-            var hostedEvent = HostedEvents.GetEvents()
-                .FirstOrDefault(candidate => candidate.ArrivalAreaResref == ArrivalKeyPrefix + id);
+            // An arrival point whose save was not confirmed counts too: the stored event may hold it.
+            var hostedEvent = HostedEvents.GetPossibleArrivals()
+                .FirstOrDefault(arrival => arrival.AreaKey == ArrivalKeyPrefix + id).Event;
             return hostedEvent == null
                 ? string.Empty
                 : $"The event '{hostedEvent.Name}' arrives here. Move its arrival point first.";

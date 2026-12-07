@@ -445,6 +445,47 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         }
 
         [Test]
+        public void RemoveRecorded_EverythingWorks_RecordsRemovesThenClears()
+        {
+            var steps = new List<string>();
+
+            var confirmed = AreaEditorStorage.RemoveRecorded(
+                () => steps.Add("record"), () => steps.Add("remove"), () => steps.Add("clear"), steps.Add);
+
+            Assert.That(confirmed, Is.True);
+            Assert.That(steps, Is.EqualTo(new[] { "record", "remove", "clear" }));
+        }
+
+        [Test]
+        public void RemoveRecorded_RemovalNotConfirmed_StaysOnTheRecord()
+        {
+            var cleared = false;
+            var problems = new List<string>();
+
+            var confirmed = AreaEditorStorage.RemoveRecorded(
+                () => { }, () => throw new InvalidOperationException("no answer"), () => cleared = true, problems.Add);
+
+            Assert.That(confirmed, Is.False);
+            Assert.That(cleared, Is.False, "the record keeps the removal, so it is finished later");
+            Assert.That(problems, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void RemoveRecorded_RecordFails_RemovalStillGoesAhead()
+        {
+            var removed = false;
+            var cleared = false;
+            var problems = new List<string>();
+
+            var confirmed = AreaEditorStorage.RemoveRecorded(
+                () => throw new InvalidOperationException("no answer"), () => removed = true, () => cleared = true, problems.Add);
+
+            Assert.That(confirmed, Is.True);
+            Assert.That(removed && cleared, Is.True, "a record write that got through after all is cleared again");
+            Assert.That(problems, Has.Count.EqualTo(1));
+        }
+
+        [Test]
         public void FindUnlisted_ReturnsOnlyContentsWhoseListingIsGone()
         {
             var listed = new HashSet<string> { "a", "c" };

@@ -44,13 +44,24 @@ namespace SWLOR.Game.Server.Service
         // unless the DM makes the link after all.
         private static readonly HashSet<string> _unconfirmedLinks = new();
 
+        // Link removals that have begun, by the same key. They are written to the record of removals
+        // before the listing changes, so one the database does not confirm is finished later, also
+        // after a restart. To DMs these links do not exist either.
+        private static readonly HashSet<string> _pendingLinkRemovals = new();
+
+        private static bool IsLinkLeaving(string areaId, string linkId)
+        {
+            var key = LinkKey(areaId, linkId);
+            return _unconfirmedLinks.Contains(key) || _pendingLinkRemovals.Contains(key);
+        }
+
         /// <summary>
         /// The links of a saved area.
         /// </summary>
         public static IReadOnlyList<AreaEditorLink> GetLinks(string id)
         {
             return (GetSaved(id)?.Links ?? new List<AreaEditorLink>())
-                .Where(link => !_unconfirmedLinks.Contains(LinkKey(id, link.Id)))
+                .Where(link => !IsLinkLeaving(id, link.Id))
                 .ToList();
         }
 
@@ -104,10 +115,12 @@ namespace SWLOR.Game.Server.Service
 
             // A try that failed in the database may have stored its link all the same. This try carries
             // the same Id, so it replaces that link instead of adding a second one.
-            if (string.IsNullOrEmpty(state.PendingLinkId)) state.PendingLinkId = NewLinkId();
+            // A link whose removal is recorded never lends its Id: finishing that removal would take the new link.
+            if (string.IsNullOrEmpty(state.PendingLinkId) || _pendingLinkRemovals.Contains(LinkKey(session.Id, state.PendingLinkId)))
+                state.PendingLinkId = NewLinkId();
             // Links on their way out of the listing leave it with this write, and do not count.
             saved.Links.RemoveAll(candidate => candidate.Id == state.PendingLinkId ||
-                                               _unconfirmedLinks.Contains(LinkKey(session.Id, candidate.Id)));
+                                               IsLinkLeaving(session.Id, candidate.Id));
             if (saved.Links.Count >= AreaEditorLimits.MaxLinksPerArea)
                 return $"An area can have at most {AreaEditorLimits.MaxLinksPerArea} links.";
 
@@ -161,18 +174,24 @@ namespace SWLOR.Game.Server.Service
         // Makes sure the database does not keep a link that was not made, or that was removed, when the
         // write reported failure. The first try writes the listing it is given, which is the one the
         // failed write was made from; later tries read the listing again, every half minute until the
-        // database takes it. It stops once the DM has made the link after all.
-        private static void TakeBackLink(string areaId, string linkId, AreaEditorSavedArea listing, int attempt)
+        // database takes it. It stops once the DM has made the link after all. A recorded removal is
+        // also taken off the record of removals once the listing is written.
+        private static void TakeBackLink(string areaId, string linkId, AreaEditorSavedArea listing, int attempt,
+            bool isRecorded = false)
         {
             var key = LinkKey(areaId, linkId);
-            if (!_unconfirmedLinks.Contains(key)) return;
+            var waiting = isRecorded ? _pendingLinkRemovals : _unconfirmedLinks;
+            if (!waiting.Contains(key)) return;
 
             try
             {
                 var saved = listing ?? GetSaved(areaId);
                 if (saved != null && (saved.Links.RemoveAll(candidate => candidate.Id == linkId) > 0 || listing != null))
                     DB.Set(saved);
-                _unconfirmedLinks.Remove(key);
+                if (isRecorded)
+                    ClearPendingLinkRemoval(key);
+                else
+                    _unconfirmedLinks.Remove(key);
                 return;
             }
             catch (Exception ex)
@@ -181,7 +200,27 @@ namespace SWLOR.Game.Server.Service
                     ReportStorageProblem(areaId, $"Link {linkId} may still be stored after {attempt} tries, and would come back when the server next starts; still trying. {ex}");
             }
 
-            RunLater(StorageRetrySeconds, () => TakeBackLink(areaId, linkId, null, attempt + 1));
+            RunLater(StorageRetrySeconds, () => TakeBackLink(areaId, linkId, null, attempt + 1, isRecorded));
+        }
+
+        private static void ClearPendingLinkRemoval(string key)
+        {
+            _pendingLinkRemovals.Remove(key);
+            SyncPendingRemovals(1);
+        }
+
+        // Finishes a link removal the stored record lists: one an earlier run began and the database
+        // did not confirm before the server stopped.
+        private static void ResumeLinkRemoval(string key)
+        {
+            var split = key.LastIndexOf(':');
+            if (split <= 0) return;
+
+            var areaId = key.Substring(0, split);
+            var linkId = key.Substring(split + 1);
+            var session = GetSessionById(areaId);
+            if (session != null) DestroyLinkObjects(session, linkId);
+            TakeBackLink(areaId, linkId, null, 1, true);
         }
 
         private static string NewLinkId()
@@ -221,20 +260,26 @@ namespace SWLOR.Game.Server.Service
             }
 
             var key = LinkKey(id, linkId);
+            var confirmed = true;
             if (link != null)
             {
                 saved.Links.Remove(link);
-                try
-                {
-                    DB.Set(saved);
-                }
-                catch (Exception ex)
+                confirmed = AreaEditorStorage.RemoveRecorded(
+                    () =>
+                    {
+                        _pendingLinkRemovals.Add(key);
+                        WritePendingRemovals();
+                    },
+                    () => DB.Set(saved),
+                    () => ClearPendingLinkRemoval(key),
+                    problem => ReportStorageProblem(id, $"Removing the link to '{link.OutsideAreaResref}': {problem}"));
+                if (!confirmed)
                 {
                     // The database may have taken the removal all the same, so the link goes either way:
-                    // out of the world now, and out of the listing as soon as the database answers.
-                    ReportStorageProblem(id, $"The removal of the link to '{link.OutsideAreaResref}' was not confirmed. {ex}");
-                    _unconfirmedLinks.Add(key);
-                    TakeBackLink(id, linkId, saved, 1);
+                    // out of the world now, and out of the listing as soon as the database answers,
+                    // after a restart too once the record of removals holds it.
+                    SyncPendingRemovals(1);
+                    TakeBackLink(id, linkId, saved, 1, true);
                 }
             }
 
@@ -244,7 +289,7 @@ namespace SWLOR.Game.Server.Service
                 DestroyLinkObjects(session, linkId);
             }
 
-            var unconfirmed = _unconfirmedLinks.Contains(key);
+            var unconfirmed = !confirmed && _pendingLinkRemovals.Contains(key);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} removed link {linkId} from custom area '{saved?.Name ?? session.Name}' ({id}){(unconfirmed ? "; the database has not confirmed it yet" : string.Empty)}.");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
             return unconfirmed ? "Link removed. The database has not confirmed it yet." : string.Empty;
@@ -283,9 +328,9 @@ namespace SWLOR.Game.Server.Service
         // left out when its arrival point is about to move, and those marked to load at start.
         private static HashSet<string> GetStartupAreaIds(string exceptEventId)
         {
-            var ids = HostedEvents.GetEvents()
-                .Where(hostedEvent => hostedEvent.Id != exceptEventId)
-                .Select(hostedEvent => hostedEvent.ArrivalAreaResref ?? string.Empty)
+            var ids = HostedEvents.GetPossibleArrivals()
+                .Where(arrival => arrival.Event.Id != exceptEventId)
+                .Select(arrival => arrival.AreaKey)
                 .Where(key => key.StartsWith(ArrivalKeyPrefix, StringComparison.Ordinal))
                 .Select(key => key.Substring(ArrivalKeyPrefix.Length))
                 .ToHashSet();
@@ -320,7 +365,7 @@ namespace SWLOR.Game.Server.Service
         private static void CreateLinkObjects(AreaEditorSession session, AreaEditorSavedArea saved)
         {
             // A link on its way out of the listing is not built: it would be left in the world unlisted.
-            foreach (var link in saved.Links.Where(link => !_unconfirmedLinks.Contains(LinkKey(saved.Id, link.Id))))
+            foreach (var link in saved.Links.Where(link => !IsLinkLeaving(saved.Id, link.Id)))
             {
                 var error = CreateLinkObjects(session, link);
                 if (!string.IsNullOrEmpty(error))
@@ -537,7 +582,7 @@ namespace SWLOR.Game.Server.Service
         {
             foreach (var link in saved?.Links ?? new List<AreaEditorLink>())
             {
-                if (_unconfirmedLinks.Contains(LinkKey(saved.Id, link.Id))) continue;
+                if (IsLinkLeaving(saved.Id, link.Id)) continue;
 
                 var area = Area.GetAreaByResref(link.OutsideAreaResref);
                 if (GetIsObjectValid(area))

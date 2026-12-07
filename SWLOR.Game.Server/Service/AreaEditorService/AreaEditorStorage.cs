@@ -92,6 +92,41 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         }
 
         /// <summary>
+        /// Removes part of a stored listing, such as a link. The removal is recorded first, so one the
+        /// database does not confirm is finished later, also after a restart. It goes ahead even when
+        /// it could not be recorded: the caller keeps repeating both writes until the database answers.
+        /// </summary>
+        /// <param name="record">Records that the removal has begun.</param>
+        /// <param name="remove">Writes the listing without the removed part.</param>
+        /// <param name="clearRecord">Takes the finished removal off the record.</param>
+        /// <param name="report">Receives a description of anything that went wrong.</param>
+        /// <returns>True when the database confirmed the removal.</returns>
+        public static bool RemoveRecorded(Action record, Action remove, Action clearRecord, Action<string> report)
+        {
+            try
+            {
+                record();
+            }
+            catch (Exception ex)
+            {
+                report($"The removal could not be recorded first. {ex}");
+            }
+
+            try
+            {
+                remove();
+            }
+            catch (Exception ex)
+            {
+                report($"The removal was not confirmed. {ex}");
+                return false;
+            }
+
+            clearRecord();
+            return true;
+        }
+
+        /// <summary>
         /// What the record of removals says about an area. An area it lists is being removed, and while
         /// the record cannot be read that is not known of any stored area, so no stored area is loaded
         /// or changed until it has been read: the work would be lost when the removal is finished.

@@ -780,13 +780,19 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             try
             {
                 DB.Set(new AreaEditorSavedArea { Id = wholeId, Name = UniqueName("Whole") });
-                DB.Set(new AreaEditorSavedArea { Id = keptId, Name = UniqueName("Kept") });
+                // A link removal the database did not confirm: the link is still in the kept area's listing.
+                var kept = new AreaEditorSavedArea { Id = keptId, Name = UniqueName("Kept") };
+                kept.Links.Add(new AreaEditorLink { Id = "GONE0001", OutsideAreaResref = "ooc_area" });
+                kept.Links.Add(new AreaEditorLink { Id = "STAY0001", OutsideAreaResref = "ooc_area" });
+                DB.Set(kept);
+                var linkKey = keptId + ":GONE0001";
                 foreach (var id in ids)
                     DB.Set(new AreaEditorSavedAreaData { Id = AreaEditorSavedAreaData.IdFor(id), Data = AreaEditorCompression.Compress("{}") });
 
                 var record = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId) ?? new AreaEditorPendingRemovals();
                 record.AreaIds.Add(wholeId);
                 record.AreaIds.Add(halfId);
+                record.LinkKeys.Add(linkKey);
                 DB.Set(record);
                 await ctx.WaitFrameAsync();
 
@@ -801,8 +807,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(DB.Exists<AreaEditorSavedArea>(keptId) && DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(keptId)),
                     "an area the record does not name is kept");
 
+                var keptLinks = DB.Get<AreaEditorSavedArea>(keptId).Links.Select(link => link.Id).ToList();
+                ctx.Assert(keptLinks.Count == 1 && keptLinks[0] == "STAY0001",
+                    $"a link whose removal the record names leaves the listing, and the other link stays ({string.Join(",", keptLinks)})");
+
                 var after = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
-                ctx.Assert(after != null && !after.AreaIds.Contains(wholeId) && !after.AreaIds.Contains(halfId),
+                ctx.Assert(after != null && !after.AreaIds.Contains(wholeId) && !after.AreaIds.Contains(halfId)
+                    && !after.LinkKeys.Contains(linkKey),
                     "finished removals leave the record");
             }
             finally

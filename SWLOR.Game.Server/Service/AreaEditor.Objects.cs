@@ -46,12 +46,18 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         /// <param name="dm">The DM avatar or the creature they possess.</param>
         /// <param name="area">The area the object was added to, moved in or removed from.</param>
-        public static void NoteObjectEdit(uint dm, uint area)
+        /// <param name="change">
+        /// What the DM did, for the DM log ("moved placeable 'Crate'"). Leave it empty when the tool
+        /// writes its own line.
+        /// </param>
+        public static void NoteObjectEdit(uint dm, uint area, string change = "")
         {
             var session = GetSession(area);
             if (session == null) return;
 
             NoteObjectChange(dm, session);
+            if (!string.IsNullOrEmpty(change))
+                Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} {change} in custom area '{session.Name}' ({session.Id}).");
         }
 
         // Marks an object change as unsaved work by this DM and tells every open editor window.

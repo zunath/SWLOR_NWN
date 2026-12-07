@@ -269,6 +269,31 @@ public class AreaEditorAreaJsonTests
     }
 
     /// <summary>
+    /// Checks each comment row carries the struct Id of the instance it belongs to, as the module's own
+    /// GIC files do (9 for a placeable, 5 for a waypoint, 1 for a trigger, 8 for a door).
+    /// </summary>
+    [Test]
+    public void ToModuleFiles_GivesCommentRowsTheirInstanceStructIds()
+    {
+        var area = JObject.Parse(Template);
+        // An instance without a struct Id of its own gets the one its list always has.
+        ((JArray)area["GIT"]!["value"]!["Door List"]!["value"]!).Add(new JObject
+        {
+            ["Tag"] = new JObject { ["type"] = "cexostring", ["value"] = "door" }
+        });
+
+        var gic = JObject.Parse(AreaEditorAreaJson.ToModuleFiles(area.ToString(), "my_cave", "My Cave", "MY_CAVE").Gic);
+
+        StructIds(gic, "Placeable List").Should().Equal(9);
+        StructIds(gic, "WaypointList").Should().Equal(5, 5);
+        StructIds(gic, "TriggerList").Should().Equal(1);
+        StructIds(gic, "Door List").Should().Equal(8);
+    }
+
+    private static List<int> StructIds(JObject owner, string field) =>
+        List(owner, field).Select(row => (int)row["__struct_id"]!).ToList();
+
+    /// <summary>
     /// Checks exported text is written as single Windows-1252 bytes, including the letters Latin-1 lacks:
     /// the game shows anything else as the wrong letter.
     /// </summary>

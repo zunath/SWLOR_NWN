@@ -21,18 +21,27 @@ namespace SWLOR.Game.Server.Service
         private const string SaveUnconfirmedMessage = "The database did not confirm the save. Save the area again.";
         private const string NewAreaUnconfirmedMessage = "The area may not be saved. Check the list before trying again.";
         private const string DeleteRefusedMessage = "The database could not remove the area. Try deleting it again.";
-        private const string DeleteUnconfirmedMessage = "The database did not answer. Delete the area again to be sure.";
+        private const string DeleteUnconfirmedNote = "Deleted. The database has not confirmed it yet.";
 
-        // A database write that failed is tried again every half minute, for ten minutes.
+        // A database write that failed is tried again every half minute until it works. A problem
+        // that lasts is logged on every twentieth try, which is every ten minutes.
         private const float StorageRetrySeconds = 30f;
-        private const int StorageRetries = 20;
+        private const int StorageRetriesPerReport = 20;
 
         // The engine drops a jump to a spot nobody can land on, so someone still inside a closing area
         // after this many tries is sent to the next way out.
         private const int TriesPerWayOut = 5;
 
-        // Saved areas whose removal is recorded but not finished. To DMs they are gone already.
+        // Saved areas whose removal has begun but is not finished. To DMs they are gone already.
         private static readonly HashSet<string> _pendingRemovals = new();
+
+        // Whether the stored record of those removals has been read. Until it has, the record is not
+        // written: a write would drop the removals it lists.
+        private static bool _pendingRemovalsRead;
+
+        // Removals with a retry waiting, so each has one at a time, and whether a retry of the record alone waits.
+        private static readonly HashSet<string> _removalRetries = new();
+        private static bool _recordRetryWaiting;
 
         // Unloaded areas the engine has not destroyed yet, by saved-area Id. They still count as loaded.
         private static readonly Dictionary<string, uint> _closingAreas = new();
@@ -353,8 +362,13 @@ namespace SWLOR.Game.Server.Service
         /// Deletes a saved custom area for good, and unloads it when it is loaded.
         /// An area a hosted event sends players to is not deleted until the event has another arrival point.
         /// When the database refuses, nothing is removed and a loaded area stays loaded, unsaved changes and all.
+        /// When the database does not answer at all, the area is gone to every DM and the server removes
+        /// the records once the database answers.
         /// </summary>
-        /// <returns>An error message, or an empty string on success.</returns>
+        /// <returns>
+        /// An error message, a note when the area is deleted but the database has not confirmed it yet,
+        /// or an empty string on success.
+        /// </returns>
         public static string Delete(uint dm, string id)
         {
             if (!IsAuthorized(dm)) return "Only DMs can delete areas.";
@@ -374,14 +388,15 @@ namespace SWLOR.Game.Server.Service
 
             var withdrawal = RemoveStored(id);
             if (withdrawal == AreaEditorWithdrawal.Kept) return DeleteRefusedMessage;
-            if (withdrawal == AreaEditorWithdrawal.Unconfirmed) return DeleteUnconfirmedMessage;
 
-            // The removal is recorded, so the area is gone for good: only now does the live area go.
+            // The removal has begun, so the area is gone for good: only now does the live area go.
             // Records the database has not let go of yet are the server's to remove.
             if (session != null) UnloadSession(session, GetFirstLinkExit(saved));
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
-            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} deleted custom area '{saved.Name}' ({id}).");
-            return string.Empty;
+
+            var unconfirmed = withdrawal == AreaEditorWithdrawal.Unconfirmed;
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} deleted custom area '{saved.Name}' ({id}){(unconfirmed ? "; the database has not confirmed it yet" : string.Empty)}.");
+            return unconfirmed ? DeleteUnconfirmedNote : string.Empty;
         }
 
         /// <summary>
@@ -444,6 +459,7 @@ namespace SWLOR.Game.Server.Service
         // Removes a saved area's records for good. The removal is written to the record of pending
         // removals before anything is removed, so a removal the database interrupts is finished later,
         // by the retries here or when the server next starts, and never leaves half an area behind.
+        // Anything but Kept means the area is gone to DMs from now on.
         private static AreaEditorWithdrawal RemoveStored(string id)
         {
             var withdrawal = AreaEditorStorage.Withdraw(
@@ -462,33 +478,39 @@ namespace SWLOR.Game.Server.Service
                 () => ClearPendingRemoval(id),
                 problem => ReportStorageProblem(id, problem));
 
-            if (withdrawal == AreaEditorWithdrawal.Unfinished)
-                RunLater(StorageRetrySeconds, () => FinishRemoval(id, 2));
-            // The record may hold a removal that never started: it is written again until it is right.
-            if (withdrawal == AreaEditorWithdrawal.Unconfirmed)
-                RunLater(StorageRetrySeconds, () => SyncPendingRemovals(1));
+            // The record may list the area, and it would then be removed at the next start whatever a DM
+            // did with it meanwhile. So the removal goes ahead: hidden now, removed once the database answers.
+            if (withdrawal == AreaEditorWithdrawal.Unconfirmed) _pendingRemovals.Add(id);
+            if (withdrawal == AreaEditorWithdrawal.Unfinished || withdrawal == AreaEditorWithdrawal.Unconfirmed)
+                RetryRemovalLater(id, 2);
             return withdrawal;
         }
 
-        // One more try at a recorded removal. An area still stored after the last try stays hidden
-        // from DMs and is removed when the server next starts.
+        // One more try at a removal that has begun. It is tried until it works; until then the area
+        // stays hidden from DMs, and what the record lists is also finished when the server next starts.
         private static void FinishRemoval(string id, int attempt)
         {
+            _removalRetries.Remove(id);
             if (!_pendingRemovals.Contains(id)) return;
 
-            var lastTry = attempt >= StorageRetries;
             var finished = AreaEditorStorage.Finish(
+                WritePendingRemovals,
                 () => DB.Delete<AreaEditorSavedArea>(id),
                 () => DB.Delete<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)),
                 () => ClearPendingRemoval(id),
                 problem =>
                 {
-                    if (lastTry)
-                        ReportStorageProblem(id, $"Still stored after {attempt} tries; removed when the server next starts. {problem}");
+                    if (attempt == 1 || attempt % StorageRetriesPerReport == 0)
+                        ReportStorageProblem(id, $"Try {attempt} to remove it failed; still trying. {problem}");
                 });
 
-            if (!finished && !lastTry)
-                RunLater(StorageRetrySeconds, () => FinishRemoval(id, attempt + 1));
+            if (!finished) RetryRemovalLater(id, attempt + 1);
+        }
+
+        private static void RetryRemovalLater(string id, int attempt)
+        {
+            if (_removalRetries.Add(id))
+                RunLater(StorageRetrySeconds, () => FinishRemoval(id, attempt));
         }
 
         private static void ClearPendingRemoval(string id)
@@ -497,8 +519,8 @@ namespace SWLOR.Game.Server.Service
             SyncPendingRemovals(1);
         }
 
-        // Writes the record of pending removals until the database takes it. A removal left on the
-        // record after it finished is harmless: removing an area that is gone changes nothing.
+        // Writes the record of pending removals, and keeps trying until the database takes it. A removal
+        // left on the record after it finished is harmless: removing an area that is gone changes nothing.
         private static void SyncPendingRemovals(int attempt)
         {
             try
@@ -508,44 +530,80 @@ namespace SWLOR.Game.Server.Service
             }
             catch (Exception ex)
             {
-                if (attempt >= StorageRetries)
-                {
-                    Log.Write(LogGroup.Error, $"The record of custom areas being removed could not be written after {attempt} tries. {ex}", true);
-                    return;
-                }
+                if (attempt == 1 || attempt % StorageRetriesPerReport == 0)
+                    Log.Write(LogGroup.Error, $"The record of custom areas being removed could not be written (try {attempt}); still trying. {ex}", true);
             }
 
-            RunLater(StorageRetrySeconds, () => SyncPendingRemovals(attempt + 1));
+            // One retry at a time: it writes whatever the record should hold by then.
+            if (attempt == 1 && _recordRetryWaiting) return;
+
+            _recordRetryWaiting = true;
+            RunLater(StorageRetrySeconds, () =>
+            {
+                _recordRetryWaiting = false;
+                SyncPendingRemovals(attempt + 1);
+            });
         }
 
+        // The record is one write of every removal that has begun, so it must hold what the stored
+        // record lists too: a record that could not be read at startup is read here first, and the
+        // write fails, changing nothing, while it still cannot be read.
         private static void WritePendingRemovals()
         {
+            if (!_pendingRemovalsRead) ReadPendingRemovals();
             DB.Set(new AreaEditorPendingRemovals { AreaIds = _pendingRemovals.ToList() });
+        }
+
+        // Adds the removals the stored record lists to the ones begun since the server started.
+        // Throws when the database cannot be read.
+        private static void ReadPendingRemovals()
+        {
+            var record = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
+            foreach (var id in record?.AreaIds ?? new List<string>())
+                _pendingRemovals.Add(id);
+            _pendingRemovalsRead = true;
         }
 
         /// <summary>
         /// Finishes the removals the record of pending removals lists: what a delete leaves behind when the
         /// database fails part way and the server stops before a retry succeeds. The record is read by its
         /// Id, so this finds an area even when the database's search index no longer lists its records.
-        /// Runs when the server starts.
+        /// Runs when the server starts. A record that cannot be read is read again every half minute
+        /// until it can, and is not written before then.
         /// </summary>
         /// <returns>How many removals were left to finish.</returns>
         public static int ResumeRemovals()
         {
+            return ResumeRemovals(1);
+        }
+
+        private static int ResumeRemovals(int attempt)
+        {
             try
             {
-                var record = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
-                foreach (var id in record?.AreaIds ?? new List<string>())
-                    _pendingRemovals.Add(id);
+                ReadPendingRemovals();
             }
             catch (Exception ex)
             {
-                Log.Write(LogGroup.Error, $"The record of custom areas being removed could not be read. {ex}", true);
+                if (attempt == 1 || attempt % StorageRetriesPerReport == 0)
+                    Log.Write(LogGroup.Error, $"The record of custom areas being removed could not be read (try {attempt}); still trying. {ex}", true);
+                RunLater(StorageRetrySeconds, () => ResumeRemovals(attempt + 1));
             }
 
             var pending = _pendingRemovals.ToList();
             foreach (var id in pending)
-                FinishRemoval(id, 1);
+            {
+                // An area the record lists may have been loaded before the record could be read.
+                var session = GetSessionById(id);
+                if (session != null)
+                {
+                    UnloadSession(session, Location(OBJECT_INVALID, Vector3(0f, 0f, 0f), 0f));
+                    PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
+                }
+
+                if (!_removalRetries.Contains(id)) FinishRemoval(id, 1);
+            }
+
             return pending.Count;
         }
 

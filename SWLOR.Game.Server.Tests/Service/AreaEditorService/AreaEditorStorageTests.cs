@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
 
             public bool Finish()
             {
-                return AreaEditorStorage.Finish(RemoveListing, RemoveContents, ClearRecord, Problems.Add);
+                return AreaEditorStorage.Finish(RecordRemoval, RemoveListing, RemoveContents, ClearRecord, Problems.Add);
             }
 
             private void WriteContents()
@@ -160,9 +160,9 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         }
 
         [Test]
-        public void Publish_NewArea_RemovalCannotBeRecorded_KeepsWhatWasStored()
+        public void Publish_NewArea_RemovalRefused_KeepsWhatWasStored()
         {
-            // The worst case: the listing was stored, reported failure, and taking it back cannot start.
+            // The listing was stored, reported failure, and its removal was refused and taken back.
             var store = new FakeStore { ListingWriteFailsAfterStoring = true, RecordFails = true };
 
             Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.Unconfirmed),
@@ -171,6 +171,21 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
             Assert.That(store.HasListing && store.HasContents, Is.True, "nothing is removed before the removal is recorded");
             Assert.That(store.Steps, Does.Not.Contain("remove listing"));
             Assert.That(store.Steps, Does.Not.Contain("remove contents"));
+        }
+
+        [Test]
+        public void Publish_NewArea_RemovalUnconfirmed_IsNotStoredAndIsRemovedLater()
+        {
+            // Nobody knows whether the record lists the new area, so its removal goes ahead.
+            var store = new FakeStore { ListingWriteFailsAfterStoring = true, RecordFailsAfterStoring = true, TakeBackFails = true };
+
+            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.NotStored),
+                "an area that is being removed must not be reported as possibly saved");
+            Assert.That(store.HasListing && store.HasContents, Is.True, "nothing is removed before the removal is recorded");
+
+            store.RecordFailsAfterStoring = false;
+            Assert.That(store.Finish(), Is.True);
+            Assert.That(store.HasListing || store.HasContents || store.IsRecorded, Is.False);
         }
 
         [Test]
@@ -239,7 +254,7 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         }
 
         [Test]
-        public void Withdraw_RecordCannotBeTakenBack_IsUnconfirmedAndRemovesNothing()
+        public void Withdraw_RecordCannotBeTakenBack_IsUnconfirmedAndRemovesNothingYet()
         {
             var store = StoredArea();
             store.RecordFailsAfterStoring = true;
@@ -251,6 +266,28 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
             Assert.That(store.HasListing && store.HasContents && store.IsListed, Is.True);
             Assert.That(store.Steps, Does.Not.Contain("remove listing"));
             Assert.That(store.Problems, Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        public void Finish_AfterAnUnconfirmedRemoval_RecordsItThenRemovesTheArea()
+        {
+            // The record was never written: neither the first write nor taking it back got through.
+            var store = StoredArea();
+            store.RecordFails = true;
+            store.TakeBackFails = true;
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.Unconfirmed));
+            Assert.That(store.IsRecorded, Is.False);
+
+            store.Steps.Clear();
+            Assert.That(store.Finish(), Is.False, "nothing is removed while the removal cannot be recorded");
+            Assert.That(store.Steps, Is.EqualTo(new[] { "record removal" }));
+            Assert.That(store.HasListing && store.HasContents, Is.True);
+
+            store.RecordFails = false;
+            store.Steps.Clear();
+            Assert.That(store.Finish(), Is.True);
+            Assert.That(store.Steps, Is.EqualTo(new[] { "record removal", "remove listing", "remove contents", "clear record" }));
+            Assert.That(store.HasListing || store.HasContents || store.IsRecorded, Is.False);
         }
 
         [Test]

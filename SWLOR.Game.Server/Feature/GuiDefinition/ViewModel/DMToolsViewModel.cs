@@ -752,7 +752,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             // A layout that puts everything where it already is changes nothing in the area.
             if (changedCount + spawnedCount > 0)
-                AreaEditor.NoteObjectEdit(Player, area);
+                AreaEditor.NoteObjectEdit(Player, area,
+                    $"loaded placeable layout '{layout.Name}' ({changedCount} moved or turned, {spawnedCount} spawned)");
 
             RebuildPlaceables();
             Search();
@@ -817,7 +818,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             position.Z += z;
 
             ObjectPlugin.SetPosition(placeable, position);
-            AreaEditor.NoteObjectEdit(Player, GetArea(placeable));
+            AreaEditor.NoteObjectEdit(Player, GetArea(placeable), $"moved placeable '{GetName(placeable)}'");
         }
 
         public Action OnYAxisUp() => () =>
@@ -869,7 +870,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             grounded.Z = z;
             ObjectPlugin.SetPosition(placeable, grounded);
             if (IsMoved(position, grounded))
-                AreaEditor.NoteObjectEdit(Player, GetArea(placeable));
+                AreaEditor.NoteObjectEdit(Player, GetArea(placeable), $"moved placeable '{GetName(placeable)}' to the ground");
         };
 
         private static float NormalizeFacing(float facing)
@@ -901,7 +902,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var turned = IsTurned(GetFacing(placeable), facing);
             AssignCommand(placeable, () => SetFacing(facing));
             if (turned)
-                AreaEditor.NoteObjectEdit(Player, GetArea(placeable));
+                AreaEditor.NoteObjectEdit(Player, GetArea(placeable), $"turned placeable '{GetName(placeable)}' to {facing:0} degrees");
         }
 
         public Action OnRotateClockwise() => () =>
@@ -978,8 +979,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 }
 
                 ClearHighlight();
+                var placeableName = GetName(placeable);
                 DestroyObject(placeable);
-                AreaEditor.NoteObjectEdit(Player, area);
+                AreaEditor.NoteObjectEdit(Player, area, $"deleted placeable '{placeableName}'");
                 RebuildPlaceables();
                 Search();
                 Instructions = $"Deleted: {selectedPlaceableName}";

@@ -19,8 +19,8 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// or the new one.
         /// </summary>
         /// <remarks>
-        /// A new area whose removal cannot be recorded is reported as unconfirmed, like a failed save of
-        /// an existing area: it may be stored whole and listed.
+        /// A new area whose removal was refused is reported as unconfirmed, like a failed save of an
+        /// existing area: it may be stored whole and listed.
         /// </remarks>
         /// <param name="isNew">Whether the area has never been stored.</param>
         /// <param name="writeContents">Writes the contents record.</param>
@@ -42,18 +42,19 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                 report($"The area could not be stored. {ex}");
                 if (!isNew) return AreaEditorPublishResult.Unconfirmed;
 
-                var withdrawal = withdraw();
-                return withdrawal == AreaEditorWithdrawal.Removed || withdrawal == AreaEditorWithdrawal.Unfinished
-                    ? AreaEditorPublishResult.NotStored
-                    : AreaEditorPublishResult.Unconfirmed;
+                return withdraw() == AreaEditorWithdrawal.Kept
+                    ? AreaEditorPublishResult.Unconfirmed
+                    : AreaEditorPublishResult.NotStored;
             }
         }
 
         /// <summary>
         /// Removes both records of a saved area. The removal is recorded first, somewhere that outlives a
-        /// server stop, and nothing is removed until it is: an area whose removal could not be recorded is
-        /// whole and still listed. Once it is recorded the removal is carried out (<see cref="Finish"/>),
-        /// and whoever holds the record repeats it until it succeeds, so an area is never left half removed.
+        /// server stop, and nothing is removed until it is. When the record is refused and the refusal is
+        /// taken back, the area is whole and still listed. When neither the record nor taking it back gets
+        /// an answer, the record may list the area, so the removal goes ahead: the caller treats the area
+        /// as gone and repeats <see cref="Finish"/>, which records the removal before it removes anything.
+        /// Whoever holds the record repeats the removal until it succeeds, so an area is never left half removed.
         /// </summary>
         /// <param name="recordRemoval">Records that the area is being removed.</param>
         /// <param name="takeBackRecord">Records that the area is not being removed after all.</param>
@@ -80,26 +81,45 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                 }
                 catch (Exception takeBackEx)
                 {
-                    report($"The database did not confirm that the area's removal is not recorded. {takeBackEx}");
+                    report($"The database did not confirm that the area's removal is not recorded, so the removal goes ahead. {takeBackEx}");
                     return AreaEditorWithdrawal.Unconfirmed;
                 }
             }
 
-            return Finish(removeListing, removeContents, clearRecord, report)
+            return Remove(removeListing, removeContents, clearRecord, report)
                 ? AreaEditorWithdrawal.Removed
                 : AreaEditorWithdrawal.Unfinished;
         }
 
         /// <summary>
-        /// Carries out a recorded removal: the listing first, so no listing ever points at contents that
-        /// are gone, then the contents, then the record itself. Safe to repeat after any failure.
+        /// One more try at a removal that has begun: records it again, so nothing is ever removed without
+        /// a record, then the listing, so no listing ever points at contents that are gone, then the
+        /// contents, then the record itself. Safe to repeat after any failure.
         /// </summary>
+        /// <param name="recordRemoval">Records that the area is being removed. Recording it twice must succeed.</param>
         /// <param name="removeListing">Removes the listing record. Removing a missing record must succeed.</param>
         /// <param name="removeContents">Removes the contents record. Removing a missing record must succeed.</param>
         /// <param name="clearRecord">Takes the finished removal off the record.</param>
         /// <param name="report">Receives a description of anything that went wrong.</param>
         /// <returns>True when both records are gone; false when the removal has to be repeated.</returns>
-        public static bool Finish(Action removeListing, Action removeContents, Action clearRecord, Action<string> report)
+        public static bool Finish(Action recordRemoval, Action removeListing, Action removeContents, Action clearRecord,
+            Action<string> report)
+        {
+            try
+            {
+                recordRemoval();
+            }
+            catch (Exception ex)
+            {
+                report($"The area's removal could not be recorded yet, so nothing was removed. The server tries again. {ex}");
+                return false;
+            }
+
+            return Remove(removeListing, removeContents, clearRecord, report);
+        }
+
+        // Carries out a recorded removal.
+        private static bool Remove(Action removeListing, Action removeContents, Action clearRecord, Action<string> report)
         {
             try
             {

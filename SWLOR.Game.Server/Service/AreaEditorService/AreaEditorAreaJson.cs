@@ -29,6 +29,13 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             "TriggerList", "WaypointList"
         };
 
+        // The struct Id the game's files give the rows of each instance list.
+        private static readonly Dictionary<string, int> InstanceStructIds = new()
+        {
+            [CreatureList] = 4, ["Door List"] = 8, ["Encounter List"] = 7, ["List"] = 0, ["Placeable List"] = 9,
+            ["SoundList"] = 6, ["StoreList"] = 11, ["TriggerList"] = 1, ["WaypointList"] = 5
+        };
+
         /// <summary>
         /// Builds a new, empty area of the given size from any existing area's JSON.
         /// Every tile is <paramref name="fill"/>; lighting, sound and other properties come from the template.
@@ -211,11 +218,14 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                 var comments = new JArray();
                 if (FieldValue(git, listName) is JArray list)
                 {
-                    foreach (var _ in list)
+                    foreach (var instance in list)
                     {
+                        // A comment row carries the struct Id of the instance it belongs to.
                         comments.Add(new JObject
                         {
-                            ["__struct_id"] = 0,
+                            ["__struct_id"] = instance["__struct_id"]?.Type == JTokenType.Integer
+                                ? instance["__struct_id"].DeepClone()
+                                : InstanceStructIds[listName],
                             ["Comment"] = new JObject { ["type"] = "cexostring", ["value"] = string.Empty }
                         });
                     }

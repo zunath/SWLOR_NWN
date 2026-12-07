@@ -21,9 +21,9 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         Kept,
 
         /// <summary>
-        /// The removal could not be recorded and the database did not confirm that it is not recorded.
-        /// Nothing was removed and the area is still listed, but unless the server manages to correct
-        /// the record it removes the area when it next starts.
+        /// The removal could not be recorded and the database did not confirm that it is not recorded,
+        /// so the record may list the area. The removal goes ahead: the area is gone to every DM, and
+        /// the server keeps recording and removing it until it is gone from the database too.
         /// </summary>
         Unconfirmed
     }

@@ -463,6 +463,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 id = session.Id;
                 await ctx.WaitFrameAsync();
 
+                // Objects, so the export has instances for its comment file to match.
+                CreateObject(ObjectType.Placeable, MarkerResref, Location(session.Area, new Vector3(15f, 15f, 0f), 0f), false, MarkerTag);
+                CreateObject(ObjectType.Waypoint, "nw_waypoint001", Location(session.Area, new Vector3(15f, 25f, 0f), 0f), false, MarkerTag);
+                ctx.AssertEqual(string.Empty, AreaEditor.Save(dm, session), "save");
+
                 ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Export(dm, id, "Bad Name!", out _)), "a file name with other characters is refused");
                 ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Export(dm, id, "area_template", out _)), "the file name of a module area is refused");
 
@@ -479,6 +484,19 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.AssertEqual(5, (int)file["Height"]["value"], "exported height");
                     ctx.AssertEqual(exportResref, (string)file["ResRef"]["value"], "exported resref");
                     ctx.AssertEqual(15, ((JArray)file["Tile_List"]["value"]).Count, "exported tiles");
+                }
+
+                // Each comment row carries the struct Id of its instance, as the module's own files do.
+                var git = JObject.Parse(File.ReadAllText(Path.Combine(folder, $"{exportResref}.git.json")));
+                var gic = JObject.Parse(File.ReadAllText(Path.Combine(folder, $"{exportResref}.gic.json")));
+                foreach (var (list, structId) in new[] { ("Placeable List", 9), ("WaypointList", 5) })
+                {
+                    var instances = (JArray)git[list]["value"];
+                    var comments = (JArray)gic[list]["value"];
+                    ctx.AssertEqual(1, instances.Count, $"exported rows of {list}");
+                    ctx.AssertEqual(1, comments.Count, $"comment rows of {list}");
+                    ctx.AssertEqual(structId, (int)instances[0]["__struct_id"], $"struct Id of a {list} instance");
+                    ctx.AssertEqual(structId, (int)comments[0]["__struct_id"], $"struct Id of a {list} comment");
                 }
             }
             finally

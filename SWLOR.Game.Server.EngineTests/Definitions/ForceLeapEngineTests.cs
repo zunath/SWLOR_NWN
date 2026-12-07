@@ -28,7 +28,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 await ctx.ExecuteInCreatureContextAsync(caster, () =>
                 {
-                    used = UsePerkFeat.TryUseAbility(caster, target, FeatType.ForceLeap1, GetLocation(target));
+                    used = AbilityUse.TryUseAbility(caster, target, FeatType.ForceLeap1, GetLocation(target));
                     if (!used)
                         denial = AbilityActivation.GetLastActivationDenialReason();
                 });
@@ -67,7 +67,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 await ctx.ExecuteInCreatureContextAsync(caster, () =>
                 {
-                    used = UsePerkFeat.TryUseAbility(caster, target, FeatType.ForceLeap1, GetLocation(target));
+                    used = AbilityUse.TryUseAbility(caster, target, FeatType.ForceLeap1, GetLocation(target));
                     if (!used)
                         denial = AbilityActivation.GetLastActivationDenialReason();
                 });

@@ -17,7 +17,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions.AbilityBehaviors
 {
     /// <summary>
     /// Shared engine-side executor for AbilityBehaviorCase collections. Each case spawns a
-    /// fresh caster (and target when required), drives the real UsePerkFeat.TryUseAbility
+    /// fresh caster (and target when required), drives the real AbilityUse.TryUseAbility
     /// pipeline, and asserts the declared observable outcomes per activation type.
     /// Failures are collected per-case so one broken ability doesn't hide the rest of a tree.
     /// </summary>
@@ -480,7 +480,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions.AbilityBehaviors
                                 ctx.Assert(System.Numerics.Vector3.Distance(casterPositionBefore, GetPosition(caster)) < .05f,
                                     $"the controlled movement caster stayed at its captured origin: before={casterPositionBefore}, actual={GetPosition(caster)}");
                             }
-                            used = UsePerkFeat.TryUseAbility(caster, target, behaviorCase.Feat, activationLocation);
+                            used = AbilityUse.TryUseAbility(caster, target, behaviorCase.Feat, activationLocation);
 
                             // Captured HERE, not after the next yield: the denial reason is a
                             // process-wide slot that any other creature's CanUseAbility call
@@ -749,7 +749,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions.AbilityBehaviors
                     attempted = true;
                     try
                     {
-                        used = UsePerkFeat.TryUseAbility(caster, target, behaviorCase.Feat, activationLocation);
+                        used = AbilityUse.TryUseAbility(caster, target, behaviorCase.Feat, activationLocation);
                         if (!used)
                             denial = AbilityActivation.GetLastActivationDenialReason();
                     }

@@ -3,7 +3,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// <summary>
 /// The source of <c>DeathService</c> wherever it lives, for the tests that guard a rule by reading the code. The combat services split
 /// (<c>Readmes/MaintainabilityRefactorCombatServicesSplit.md</c>) moved the respawn code of <c>Domain/Combat/DeathService.cs</c> into
-/// <c>DeathRespawnService</c>, and <see cref="PartFiles"/> lists both files.
+/// <c>DeathRespawnService</c>, and the dying handler into <c>DeathDyingService</c> (P5-12e); <see cref="PartFiles"/> lists the three files.
 /// </summary>
 public static class DeathSource
 {
@@ -12,6 +12,7 @@ public static class DeathSource
     {
         "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
         "SWLOR.Game.Server/Domain/Combat/DeathRespawnService.cs",
+        "SWLOR.Game.Server/Domain/Combat/DeathDyingService.cs",
     };
 
     /// <summary>The interfaces of the parts: a call through a field of one of these types was a call on the same instance before the move.</summary>
@@ -19,6 +20,7 @@ public static class DeathSource
     {
         "IDeathService",
         "IDeathRespawnService",
+        "IDeathDyingService",
     };
 
     private static readonly PartSourceFiles Files = new(PartFiles, PartInterfaces);

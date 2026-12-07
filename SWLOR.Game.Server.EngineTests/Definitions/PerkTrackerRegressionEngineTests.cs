@@ -804,7 +804,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 if (stack > 1)
                     await ctx.DelaySecondsAsync(5.1f);
                 var used = false;
-                AssignCommand(caster, () => used = UsePerkFeat.TryUseAbility(caster, caster, FeatType.FinishingDriveTechnique, GetLocation(caster)));
+                AssignCommand(caster, () => used = AbilityUse.TryUseAbility(caster, caster, FeatType.FinishingDriveTechnique, GetLocation(caster)));
                 await ctx.WaitUntilAsync(() => used, 3f, "Finishing Drive to activate after its cooldown");
                 var expected = stack;
                 await ctx.WaitUntilAsync(() => (StatusEffect.GetStatusEffect(caster, typeof(FinishingDriveMomentumStatusEffect)) as FinishingDriveMomentumStatusEffect)?.Stacks == expected,
@@ -828,7 +828,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 "three STM cannot fund a four-STM recovery ability");
             Stat.RestoreStamina(caster, 1);
             var used = false;
-            AssignCommand(caster, () => used = UsePerkFeat.TryUseAbility(caster, caster, FeatType.SnapRushTechnique, GetLocation(caster)));
+            AssignCommand(caster, () => used = AbilityUse.TryUseAbility(caster, caster, FeatType.SnapRushTechnique, GetLocation(caster)));
             await ctx.WaitUntilAsync(() => used, 3f, "Snap Rush to activate with exactly four STM");
             await ctx.WaitUntilAsync(() => StatusEffect.HasStatusEffect(caster, typeof(Hasten1StatusEffect)), 3f, "Snap Rush Haste");
             ctx.AssertEqual(10, Stat.GetCurrentStamina(caster), "paying four STM and restoring ten must produce a net gain of six");

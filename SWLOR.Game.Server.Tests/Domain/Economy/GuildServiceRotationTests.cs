@@ -45,7 +45,7 @@ public class GuildServiceRotationTests
     public void TearDown() => _engine.Dispose();
 
     private GuildService NewService() =>
-        new(_db, FacadeForwarder.For<IPerkService>(), (IQuestService)_quests);
+        new(_db, FacadeForwarder.For<IPerkService>(), (IQuestService)_quests, FacadeForwarder.For<IQuestRewardService>(), FacadeForwarder.For<IGuildTaskXpService>());
 
     private List<QuestDetail> Register(GuildType guild, int rank, int count)
     {

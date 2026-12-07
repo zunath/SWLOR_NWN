@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
     /// <summary>
     /// Abilities: the combat impacts content applies (part 9 of the ability split, Readmes/MaintainabilityRefactorAbilitySplit.md)
     /// and the success visual and impact gesture of an ability. The catalog, the impact state, the impact lifecycle, the
-    /// activation and target checks, the auras, the temporary immunities, the activation state <c>UsePerkFeat</c> runs on, the
+    /// activation and target checks, the auras, the temporary immunities, the activation steps every cast shares, the
     /// per-target hit roll, resolution and hostile impact, the impact messages and visuals, Dark Force, the damage delivery, the
     /// status application and the damage inputs and stages are parts of their own. The logic that used to be static in
     /// <c>Service.Ability</c> is moved here unchanged; static callers reach it through <c>GameServices.Ability</c>. Calls into

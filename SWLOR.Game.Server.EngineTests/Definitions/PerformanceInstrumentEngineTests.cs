@@ -109,7 +109,7 @@ public static class PerformanceInstrumentEngineTests
                 ctx.Assert(GameServices.PerformanceEligibility.HasInstrumentEquipped(player, out var recognized), $"{resref} is recognized without item locals");
                 ctx.AssertEqual(family, recognized, $"{resref} selects the correct family");
                 await ctx.ExecuteInCreatureContextAsync(player, () =>
-                    ctx.Assert(UsePerkFeat.TryUseAbility(player, player, FeatType.PlayInstrument1, GetLocation(player)), "the music feat activates"));
+                    ctx.Assert(AbilityUse.TryUseAbility(player, player, FeatType.PlayInstrument1, GetLocation(player)), "the music feat activates"));
                 await ctx.WaitUntilAsync(() => GameServices.PerformanceRegistry.TryGetSession(player, out _), 8f, $"{resref} to start performing");
                 GameServices.PerformanceRegistry.TryGetSession(player, out var session);
                 ctx.AssertEqual(PerformanceKind.Music, session.Kind, "the prop uses the existing music audience channel");

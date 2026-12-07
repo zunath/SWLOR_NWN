@@ -301,7 +301,8 @@ public class BeastEventServiceTests : BeastTestBase
         RecordingServiceProxy.For<IStatusEffectApplicationService>("StatusEffect", calls, (member, arguments) => member == nameof(IStatusEffectTypeLookup.GetStatusEffectType) ? StatusEffectKeyAnswers.Resolve((StatusEffectKey)arguments[0]!) : null),
         RecordingServiceProxy.For<IItemService>("Item", calls),
         RecordingServiceProxy.For<IGuiService>("Gui", calls),
-        _service);
+        _service,
+        RecordingServiceProxy.For<IReviveRulesService>("ReviveRules", calls));
 
     [Test]
     public void The_beast_event_seams_forward_to_the_companion_control_the_stat_service_and_the_status_effects()
@@ -332,6 +333,7 @@ public class BeastEventServiceTests : BeastTestBase
             $"Control.RegisterDefensiveThreat({BeastObject}, {Damager})",
             "StatusEffect.GetStatusEffectType(Rest)",
             $"StatusEffect.ApplyStatusEffect({BeastObject}, {BeastObject}, RestStatusEffect, 0, Invalid)",
+            $"ReviveRules.RecordBeastDeath({ObjectInvalid}, beast-1, {ObjectInvalid})",
             $"Control.Clear({BeastObject})");
     }
 

@@ -33,7 +33,14 @@ public sealed partial class AbilityBench
                 ActiveEffects[((uint)args[1]!, type)] = effect ?? ((IStatusEffect)Activator.CreateInstance(type)!);
                 return true;
             })
-            .On("SendAuraDeactivationNotice", _ => null);
+            .On("SendAuraDeactivationNotice", args =>
+            {
+                // As the application service sends it: the red notice through the engine, named as the bench's catalog names effects.
+                var replacement = args[2] as Type;
+                ((INWScript)Engine).SendMessageToPC((uint)args[0]!,
+                    ColorToken.Red(ToggleDeactivationNotice.BuildAuraMessage(((Type)args[1]!).Name, replacement?.Name)));
+                return null;
+            });
         return service;
     }
 

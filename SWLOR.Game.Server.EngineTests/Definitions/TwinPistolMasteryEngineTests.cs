@@ -178,7 +178,7 @@ public static class TwinPistolMasteryEngineTests
         await context.ExecuteInCreatureContextAsync(actor, () =>
         {
             AbilityImpactState.ClearLastCompletedAbilityImpactSummary(actor);
-            var activated = UsePerkFeat.TryUseAbility(actor, target, feat, GetLocation(target));
+            var activated = AbilityUse.TryUseAbility(actor, target, feat, GetLocation(target));
             context.Assert(activated, $"The mastery action uses the normal validated feat pipeline: {AbilityActivation.GetLastActivationDenialReason()}");
         });
         await context.WaitUntilAsync(() => !TwinPistolAbility.HasActiveActivation(actor) &&

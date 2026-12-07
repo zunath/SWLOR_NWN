@@ -16,7 +16,7 @@ using SWLOR.Game.Server.Domain.Foundation;
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     /// <summary>
-    /// The short delay hostile abilities share, through the real UsePerkFeat.TryUseAbility pipeline.
+    /// The short delay hostile abilities share, through the real AbilityUse.TryUseAbility pipeline.
     /// Abilities are forced to miss so the target survives and isn't knocked around; an instant
     /// ability sets its recast when it goes off, hit or miss.
     /// </summary>
@@ -328,7 +328,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AssignCommand(caster, () =>
             {
                 beforeUse?.Invoke();
-                used = UsePerkFeat.TryUseAbility(caster, target, feat, GetLocation(target));
+                used = AbilityUse.TryUseAbility(caster, target, feat, GetLocation(target));
                 if (!used)
                     denial = AbilityActivation.GetLastActivationDenialReason();
                 attempted = true;

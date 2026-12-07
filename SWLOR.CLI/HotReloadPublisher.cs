@@ -105,12 +105,13 @@ namespace SWLOR.CLI
                 return Fail($"No final receipt within {timeout.TotalSeconds:F0} s. Is the server running with SWLOR_HOT_RELOAD=true in a dev or " +
                             "test environment, past its module load? Its log says 'reload-watching' once it watches the signal.");
 
-            if (receipt.Status != ReloadReceiptStatus.Applied)
+            // Applied with errors still runs the candidate and retired the old build, so its copies are pruned as well.
+            if (receipt.Status is not (ReloadReceiptStatus.Applied or ReloadReceiptStatus.AppliedWithErrors))
                 return 1;
 
             foreach (var removed in Prune(layout, CandidatesKept))
                 _out.WriteLine($"Removed old candidate {removed}");
-            return 0;
+            return receipt.Status == ReloadReceiptStatus.Applied ? 0 : 1;
         }
 
         /// <summary>
@@ -195,8 +196,9 @@ namespace SWLOR.CLI
         }
 
         /// <summary>
-        /// Removes candidate folders beyond the newest <paramref name="keep"/>. Called after an applied reload, when the
-        /// newest candidate is the running build and every older one is retired. Returns the folders removed.
+        /// Removes candidate folders beyond the newest <paramref name="keep"/>. Called after an applied reload (also one applied
+        /// with failed steps), when the newest candidate is the running build and every older one is retired. Returns the
+        /// folders removed.
         /// </summary>
         public static IReadOnlyList<string> Prune(ReloadLayout layout, int keep)
         {

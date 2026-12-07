@@ -263,11 +263,16 @@ namespace SWLOR.Game.Server.Service
         /// <summary>
         /// Why a hosted event cannot arrive in an area, or an empty string. Every custom area an event
         /// arrives in is loaded when the server starts, so it must fit among the areas loaded then.
+        /// An area that is being removed, or whose removal status is not known yet, takes no arrival point:
+        /// finishing the removal would leave the event with nowhere to arrive.
         /// </summary>
         public static string CheckEventArrival(uint area, string eventId)
         {
             var session = GetSession(area);
             if (session == null) return string.Empty;
+
+            var removal = CheckNotBeingRemoved(session.Id);
+            if (!string.IsNullOrEmpty(removal)) return removal;
 
             return AreaEditorLimits.FitsAtStartup(session.Id, GetStartupAreaIds(eventId))
                 ? string.Empty

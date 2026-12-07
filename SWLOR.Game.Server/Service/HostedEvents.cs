@@ -157,14 +157,17 @@ namespace SWLOR.Game.Server.Service
             if (!string.IsNullOrEmpty(arrivalError))
                 return arrivalError;
 
+            // The move is made on a copy: the cache keeps the old arrival point until the new one is saved,
+            // so a custom area is never free to be unloaded or deleted while the stored event still arrives there.
             var position = GetPosition(controlled);
-            hostedEvent.ArrivalAreaResref = string.IsNullOrEmpty(customAreaKey) ? GetResRef(area) : customAreaKey;
-            hostedEvent.ArrivalX = position.X;
-            hostedEvent.ArrivalY = position.Y;
-            hostedEvent.ArrivalZ = position.Z;
-            hostedEvent.ArrivalFacing = GetFacing(controlled);
-            Store(hostedEvent);
-            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} set the arrival point of event '{hostedEvent.Name}' ({hostedEvent.Id}) to {hostedEvent.ArrivalAreaResref}.");
+            var updated = hostedEvent.Copy();
+            updated.ArrivalAreaResref = string.IsNullOrEmpty(customAreaKey) ? GetResRef(area) : customAreaKey;
+            updated.ArrivalX = position.X;
+            updated.ArrivalY = position.Y;
+            updated.ArrivalZ = position.Z;
+            updated.ArrivalFacing = GetFacing(controlled);
+            Store(updated);
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} set the arrival point of event '{updated.Name}' ({updated.Id}) to {updated.ArrivalAreaResref}.");
             return string.Empty;
         }
 
@@ -174,9 +177,10 @@ namespace SWLOR.Game.Server.Service
             if (hostedEvent == null)
                 return HostedEventRules.EventNotFound;
 
-            hostedEvent.ArrivalAreaResref = string.Empty;
-            Store(hostedEvent);
-            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} cleared the arrival point of event '{hostedEvent.Name}' ({hostedEvent.Id}).");
+            var updated = hostedEvent.Copy();
+            updated.ArrivalAreaResref = string.Empty;
+            Store(updated);
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} cleared the arrival point of event '{updated.Name}' ({updated.Id}).");
             return string.Empty;
         }
 
@@ -408,17 +412,18 @@ namespace SWLOR.Game.Server.Service
             };
         }
 
+        // Saved before it reaches the cache, so a failed save leaves the cache as the database has it.
         private static void Store(HostedEvent hostedEvent)
         {
-            Events[hostedEvent.Id] = hostedEvent;
             DB.Set(hostedEvent);
+            Events[hostedEvent.Id] = hostedEvent;
             RefreshWindows();
         }
 
         private static void Remove(HostedEvent hostedEvent)
         {
-            Events.Remove(hostedEvent.Id);
             DB.Delete<HostedEvent>(hostedEvent.Id);
+            Events.Remove(hostedEvent.Id);
             RefreshWindows();
         }
 

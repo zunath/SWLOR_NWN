@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Collections.Generic;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
@@ -9,7 +10,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 public static class RetiredAppearances
 {
     /// <summary>Retired armor part styles by part 2DA (parts_chest.2da is Torso, parts_legs.2da is Thigh).</summary>
-    public static IReadOnlyDictionary<RetiredArmorPart, IReadOnlySet<int>> ArmorParts { get; } =
+    public static FrozenDictionary<RetiredArmorPart, FrozenSet<int>> ArmorParts { get; } =
         new Dictionary<RetiredArmorPart, IReadOnlySet<int>>
         {
             [RetiredArmorPart.Torso] = new HashSet<int>
@@ -62,10 +63,10 @@ public static class RetiredAppearances
             {
                 13, 16, 54, 55, 56, 76, 77, 78, 79, 100, 112, 120, 150, 153, 175, 180, 181, 209,
             },
-        };
+        }.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.ToFrozenSet());
 
     /// <summary>Retired head numbers by model prefix: p, then m or f for the gender, then the model letter.</summary>
-    public static IReadOnlyDictionary<string, IReadOnlySet<int>> Heads { get; } =
+    public static FrozenDictionary<string, FrozenSet<int>> Heads { get; } =
         new Dictionary<string, IReadOnlySet<int>>
         {
             ["pfa"] = new HashSet<int>
@@ -129,16 +130,16 @@ public static class RetiredAppearances
                 143, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 167, 191, 192, 193, 194,
                 195, 196, 197, 198, 199,
             },
-        };
+        }.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.ToFrozenSet());
 
-    public static IReadOnlySet<int> Helmets { get; } = new HashSet<int>
+    public static FrozenSet<int> Helmets { get; } = new HashSet<int>
     {
         144, 146, 149, 150, 151, 211, 256, 257, 258, 281, 282, 283, 286, 287, 288, 297,
-    };
+    }.ToFrozenSet();
 
     /// <summary>Retired cloakmodel.2da rows.</summary>
-    public static IReadOnlySet<int> Cloaks { get; } = new HashSet<int>
+    public static FrozenSet<int> Cloaks { get; } = new HashSet<int>
     {
         33, 41, 61, 104, 106, 107, 108, 110, 111, 124, 127, 129, 134, 138, 141, 142, 148, 149,
-    };
+    }.ToFrozenSet();
 }

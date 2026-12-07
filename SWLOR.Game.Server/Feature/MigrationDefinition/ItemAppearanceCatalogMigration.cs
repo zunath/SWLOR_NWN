@@ -1,5 +1,7 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
@@ -20,7 +22,7 @@ public static class ItemAppearanceCatalogMigration
     private const int WeaponParts = 3;
     private const int ArmorParts = (int)AppearanceArmor.Num;
 
-    public static IReadOnlyDictionary<string, (BaseItem BaseItem, int[] Previous, int[] Current)> Revisions { get; } =
+    public static FrozenDictionary<string, (BaseItem BaseItem, ImmutableArray<int> Previous, ImmutableArray<int> Current)> Revisions { get; } =
         new Dictionary<string, (BaseItem, int[], int[])>(StringComparer.OrdinalIgnoreCase)
         {
             ["absdef_l7"] = (BaseItem.Helmet, new[] { 223 }, new[] { 265 }),
@@ -106,7 +108,10 @@ public static class ItemAppearanceCatalogMigration
             ["untinst_l5"] = (BaseItem.Helmet, new[] { 223 }, new[] { 73 }),
             ["vitrupt_l7"] = (BaseItem.Helmet, new[] { 223 }, new[] { 11 }),
             ["worldbrk_l7"] = (BaseItem.Helmet, new[] { 223 }, new[] { 109 }),
-        };
+        }.ToFrozenDictionary(
+            pair => pair.Key,
+            pair => (pair.Value.Item1, pair.Value.Item2.ToImmutableArray(), pair.Value.Item3.ToImmutableArray()),
+            StringComparer.OrdinalIgnoreCase);
 
     internal static bool IsLegacyAppearance(uint item)
     {
@@ -144,7 +149,7 @@ public static class ItemAppearanceCatalogMigration
             _ => GetItemAppearance(item, ItemAppearanceType.SimpleModel, index),
         }).ToArray();
 
-    private static bool TryGetRevision(uint item, out (BaseItem BaseItem, int[] Previous, int[] Current) revision)
+    private static bool TryGetRevision(uint item, out (BaseItem BaseItem, ImmutableArray<int> Previous, ImmutableArray<int> Current) revision)
     {
         revision = default;
         return GetIsObjectValid(item) && GetObjectType(item) == ObjectType.Item &&

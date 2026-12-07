@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Entity;
@@ -13,7 +14,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 /// <summary>Corrects wearable types in place while preserving properties, ownership and item identities.</summary>
 public static class EquipmentTypeMigration
 {
-    public static IReadOnlyDictionary<string, (BaseItem LegacyType, BaseItem Type, int Model, InventorySlot Slot)> Corrections { get; } =
+    public static FrozenDictionary<string, (BaseItem LegacyType, BaseItem Type, int Model, InventorySlot Slot)> Corrections { get; } =
         new Dictionary<string, (BaseItem, BaseItem, int, InventorySlot)>(StringComparer.OrdinalIgnoreCase)
         {
             ["absdef_l3"] = (BaseItem.Gloves, BaseItem.Helmet, 33, InventorySlot.Head),
@@ -70,7 +71,7 @@ public static class EquipmentTypeMigration
             ["pit_cestus"] = (BaseItem.Bracer, BaseItem.Gloves, 176, InventorySlot.Arms),
             ["sabraetrialcr"] = (BaseItem.Bracer, BaseItem.Gloves, 176, InventorySlot.Arms),
             ["triagewardencr"] = (BaseItem.Bracer, BaseItem.Gloves, 176, InventorySlot.Arms),
-        };
+        }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     public static bool IsLegacyEquipment(string resref, BaseItem type) =>
         resref != null && Corrections.TryGetValue(resref, out var correction) && correction.LegacyType == type;

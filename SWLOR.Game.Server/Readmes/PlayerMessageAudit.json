@@ -35,6 +35,20 @@
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                activator,\n                receiver => $\"{_playerName.GetDisplayName(receiver, activator)}'s ability has been interrupted.\")"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Abilities/AbilityUseService.cs",
+    "Line": 122,
+    "Member": "TryUseAbility",
+    "Delivery": "Retained",
+    "Call": "_messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{_playerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {_playerName.GetDisplayName(receiver, target)}.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Abilities/AbilityUseService.cs",
+    "Line": 129,
+    "Member": "TryUseAbility",
+    "Delivery": "Retained",
+    "Call": "_messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{_playerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Abilities/AbilityWeaponUseService.cs",
     "Line": 56,
     "Member": "QueueReadiedWeaponAbility",
@@ -680,14 +694,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
-    "Line": 112,
+    "Line": 105,
     "Member": "OnPlayerDeath",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have been subdued.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
-    "Line": 113,
+    "Line": 106,
     "Member": "OnPlayerDeath",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                    player,\n                    receiver => $\"{_playerName.GetDisplayName(receiver, player)} has been subdued by {_playerName.GetDisplayName(receiver, hostile)}.\")"
@@ -799,14 +813,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/BeastEventService.cs",
-    "Line": 86,
+    "Line": 89,
     "Member": "OnAcquireItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(master, \"Beasts cannot hold items.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/BeastEventService.cs",
-    "Line": 210,
+    "Line": 213,
     "Member": "OpenStablesMenu",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"Only players may use this terminal.\"))"
@@ -1065,7 +1079,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Creatures/AIActionService.cs",
-    "Line": 292,
+    "Line": 287,
     "Member": "ExecuteAction",
     "Delivery": "Retained",
     "Call": "SpeakString(action.Text)"
@@ -1891,35 +1905,35 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 133,
+    "Line": 135,
     "Member": "ToggleActionMode",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red($\"You cannot use {GetActionModeName(mode)}.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 145,
+    "Line": 147,
     "Member": "UseAbility",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You do not know this ability.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 154,
+    "Line": 156,
     "Member": "UseAbility",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, error)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 199,
+    "Line": 201,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You do not have that item.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 206,
+    "Line": 208,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"That item cannot be used.\"))"
@@ -4012,45 +4026,45 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 129,
-    "Member": "MainPageInit",
+    "Line": 133,
+    "Member": "DockAt",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You cannot dock while being targeted.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 140,
-    "Member": "MainPageInit",
+    "Line": 156,
+    "Member": "DockAt",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, ColorToken.Red(\"Your active ship is no longer available for docking.\"))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
+    "Line": 224,
+    "Member": "TryGetDockableStarport",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This starport is no longer available for docking.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 158,
-    "Member": "MainPageInit",
+    "Line": 242,
+    "Member": "TryGetDockableStarport",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(message))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 171,
-    "Member": "MainPageInit",
+    "Line": 255,
+    "Member": "TryGetDockableStarport",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This starport is still loading. Please try again shortly.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 184,
-    "Member": "MainPageInit",
+    "Line": 268,
+    "Member": "TryGetDockableStarport",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This starport is still loading. Please try again shortly.\"))"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 205,
-    "Member": "MainPageInit",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, ColorToken.Red(\"Your active ship is no longer available for docking.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportFlightsDialog.cs",
@@ -6623,23 +6637,9 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 87,
+    "Line": 54,
     "Member": "UseFeat",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, error)"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 147,
-    "Member": "TryUseAbility",
-    "Delivery": "Retained",
-    "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {PlayerName.GetDisplayName(receiver, target)}.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 154,
-    "Member": "TryUseAbility",
-    "Delivery": "Retained",
-    "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"
   }
 ]

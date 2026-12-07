@@ -9,7 +9,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     /// <summary>
     /// Drives Renewal I - a self-targetable, casted Force ability with an FP cost and a status
-    /// effect impact - through the real UsePerkFeat.TryUseAbility pipeline and verifies the
+    /// effect impact - through the real AbilityUse.TryUseAbility pipeline and verifies the
     /// activator's FP pool is spent and the impact status effect lands after the activation
     /// delay elapses.
     /// </summary>
@@ -35,7 +35,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             await ctx.ExecuteInCreatureContextAsync(npc, () =>
             {
-                ctx.Assert(UsePerkFeat.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc)),
+                ctx.Assert(AbilityUse.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc)),
                     "Renewal must start successfully before testing interruption.");
                 interrupt(npc, npc);
             });
@@ -64,7 +64,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var attempted = false;
             AssignCommand(npc, () =>
             {
-                used = UsePerkFeat.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc));
+                used = AbilityUse.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc));
                 attempted = true;
             });
             await ctx.WaitUntilAsync(() => attempted, 5f, "the assigned activation command to execute");

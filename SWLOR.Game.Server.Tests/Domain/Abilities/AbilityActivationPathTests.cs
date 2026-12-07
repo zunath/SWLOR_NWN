@@ -19,7 +19,7 @@ using static SWLOR.Game.Server.Composition.GameServices;
 namespace SWLOR.Game.Server.Tests.Domain.Abilities;
 
 /// <summary>
-/// The activation path of <c>UsePerkFeat</c> over the real ability service, with the steps a definition can observe
+/// The activation path of the use entry (<c>AbilityUseService.TryUseAbility</c>) over the real ability service, with the steps a definition can observe
 /// recorded in one list: validation, the activation action, the costs, the impact and the recast. A creature that is not a
 /// player runs it, so no step needs the database; the engine fake answers the checks.
 /// </summary>
@@ -45,6 +45,7 @@ public class AbilityActivationPathTests
     private ICombatQueuedWeaponAbilityService CombatQueuedWeaponAbility => _facades.Get<ICombatQueuedWeaponAbilityService>();
     private IAIAttackResumeService AIAttackResume => _facades.Get<IAIAttackResumeService>();
     private IAbilityQueuedWeaponHitService AbilityQueuedWeaponHit => _facades.Get<IAbilityQueuedWeaponHitService>();
+    private IAbilityUseService AbilityUse => _facades.Get<IAbilityUseService>();
 
     // The cost is a scripted requirement read through the fake of the checker's interface, which the container is given below.
     private ScriptedAbilityRequirement Cost() => new()
@@ -196,7 +197,7 @@ public class AbilityActivationPathTests
     {
         _catalog[Feat] = Ability_(AbilityActivationType.Casted, delay: 2f);
 
-        UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+        AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
 
         _log.Should().Equal(
             "Requirement.Check",
@@ -230,7 +231,7 @@ public class AbilityActivationPathTests
     {
         var ability = Ability_(AbilityActivationType.Casted, delay: 2f);
         _catalog[Feat] = ability;
-        UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+        AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
         _log.Clear();
         ability.CustomValidation = (_, _, _, _) => "Not any more.";
 
@@ -252,7 +253,7 @@ public class AbilityActivationPathTests
         };
         _catalog[Feat] = ability;
 
-        UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+        AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
 
         _log.Should().EndWith("ActivationAction");
         AbilityImpactState.TryGetActiveAbilityActivation(Caster, out _).Should().BeFalse();
@@ -265,7 +266,7 @@ public class AbilityActivationPathTests
         ability.IsChanneled = true;
         _catalog[Feat] = ability;
 
-        UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+        AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
 
         _log.Should().Equal(
             "Requirement.Check",
@@ -291,7 +292,7 @@ public class AbilityActivationPathTests
     {
         var ability = Ability_(AbilityActivationType.Casted, delay: 2f);
         _catalog[Feat] = ability;
-        UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+        AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
         _log.Clear();
 
         AbilityInterruption.InterruptAbilityActivation(Caster).Should().BeTrue();
@@ -309,7 +310,7 @@ public class AbilityActivationPathTests
     {
         // Hot reload: the closure that would finish the cast and clear the busy flag is dropped by the reload.
         _catalog[Feat] = Ability_(AbilityActivationType.Casted, delay: 2f);
-        UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+        AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
         _log.Clear();
 
         ((SWLOR.Game.Server.Domain.Abilities.AbilityInterruptionService)AbilityInterruption).QuiesceForReload(Array.Empty<uint>());
@@ -324,7 +325,7 @@ public class AbilityActivationPathTests
         var ability = Ability_(AbilityActivationType.Casted);
         ability.ImpactDelay = 1.5f;
         _catalog[Feat] = ability;
-        UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+        AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
         RunDelayed(0f);
         _log.Should().EndWith("SetBusy", "the caster waits on the impact");
         _log.Clear();
@@ -355,7 +356,7 @@ public class AbilityActivationPathTests
         var ability = Ability_(AbilityActivationType.Casted);
         ability.ImpactDelay = 1.5f;
         _catalog[Feat] = ability;
-        UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+        AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
         _log.Clear();
 
         RunDelayed(0f);
@@ -382,7 +383,7 @@ public class AbilityActivationPathTests
         _catalog[Feat] = Ability_(AbilityActivationType.Weapon);
         _engine.SetReturn("GetBaseItemType", (int)BaseItem.Longsword);
 
-        UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+        AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
 
         _log.Should().Equal(
             "Requirement.Check",

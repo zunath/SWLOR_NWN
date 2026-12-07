@@ -69,7 +69,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var denial = string.Empty;
                 await ctx.ExecuteInCreatureContextAsync(caster, () =>
                 {
-                    used = UsePerkFeat.TryUseAbility(caster, struck, FeatType.EscapeArtist1, GetLocation(struck));
+                    used = AbilityUse.TryUseAbility(caster, struck, FeatType.EscapeArtist1, GetLocation(struck));
                     if (!used)
                         denial = AbilityActivation.GetLastActivationDenialReason();
                 });

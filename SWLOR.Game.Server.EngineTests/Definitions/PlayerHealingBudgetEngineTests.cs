@@ -45,7 +45,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var before = GetCurrentHitPoints(target);
             var activated = false;
             await ctx.ExecuteInCreatureContextAsync(player, () =>
-                activated = UsePerkFeat.TryUseAbility(player, target, FeatType.MedKit4, GetLocation(target)));
+                activated = AbilityUse.TryUseAbility(player, target, FeatType.MedKit4, GetLocation(target)));
             ctx.Assert(activated, "Med Kit IV activates with exactly enough stamina and one supply");
             ctx.AssertEqual(before, GetCurrentHitPoints(target), "healing waits for the cast to complete");
             await ctx.WaitUntilAsync(() => GetCurrentHitPoints(target) > before, 5f, "the player's direct heal");

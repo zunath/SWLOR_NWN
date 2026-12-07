@@ -33,6 +33,7 @@ namespace SWLOR.Game.Server.Composition
             RegisterProcessAndCore(services);
             RegisterAbilitiesToCharacter(services);
             RegisterCombat(services);
+            RegisterCombatDeath(services);
             RegisterCompanionsToItems(services);
             RegisterQuestsToWorld(services);
         }
@@ -132,6 +133,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAbilityTargetCheckService, AbilityTargetCheckService>();
             services.AddSingleton<IAbilityTargetImpactService, AbilityTargetImpactService>();
             services.AddSingleton<IAbilityTargetingCacheService, AbilityTargetingCacheService>();
+            services.AddSingleton<IAbilityUseService, AbilityUseService>();
             services.AddSingleton<IAbilityWeaponQueueService, AbilityWeaponQueueService>();
             services.AddSingleton<IAbilityWeaponUseService, AbilityWeaponUseService>();
             services.AddSingleton<IAnimationPreviewCatalogService, AnimationPreviewCatalogService>();
@@ -177,6 +179,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IDisplayNameLookup>(provider => provider.GetRequiredService<IPlayerNameService>());
             services.AddSingleton<IPlayerKnownNameService, PlayerKnownNameService>();
             services.AddSingleton<IPlayerNameOverrideService, PlayerNameOverrideService>();
+            services.AddSingleton<IPlayerTemporaryEffectsService, PlayerTemporaryEffectsService>();
             services.AddSingleton<IRaceService, RaceService>();
             services.AddSingleton<IRoleplayXPDetectionService, RoleplayXPDetectionService>();
             services.AddSingleton<ISkillService, SkillService>();
@@ -355,6 +358,15 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IWeaponDelayService, WeaponDelayService>();
         }
 
+        // The death service's own part and the revive rules it raises on a death; a method of their own because RegisterCombat is at the method length limit.
+        private static void RegisterCombatDeath(IServiceCollection services)
+        {
+            services.AddSingleton<IDeathDyingService, DeathDyingService>();
+            services.AddSingleton<IReviveRulesService, ReviveRulesService>();
+            // The same instance, seen through the listener the death service raises when a player dies.
+            services.AddSingleton<IPlayerDeathListener>(provider => provider.GetRequiredService<IReviveRulesService>());
+        }
+
         private static void RegisterCompanionsToItems(IServiceCollection services)
         {
             // Companions
@@ -411,6 +423,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICraftResearchExperimentService, CraftResearchExperimentService>();
             services.AddSingleton<ICraftSessionsService, CraftSessionsService>();
             services.AddSingleton<ICraftStyleEffectsService, CraftStyleEffectsService>();
+            // The same instance, seen through the style restore the ghost restore after a revive in Character owns.
+            services.AddSingleton<ICraftStyleRestore>(provider => provider.GetRequiredService<ICraftStyleEffectsService>());
             services.AddSingleton<IProspectingService, ProspectingService>();
             services.AddSingleton<IProspectingSessionsService, ProspectingSessionsService>();
             services.AddSingleton<IScavengeService, ScavengeService>();

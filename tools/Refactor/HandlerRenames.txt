@@ -175,7 +175,7 @@ SWLOR.Game.Server.Service.DB.Load SWLOR.Game.Server.Domain.Foundation.DBService.
 SWLOR.Game.Server.Service.DMBlueprintCatalog.LoadCustomPalettes SWLOR.Game.Server.Domain.Administration.DMBlueprintCatalogService.LoadCustomPalettes
 SWLOR.Game.Server.Service.Death.InitializeRespawnPoint SWLOR.Game.Server.Domain.Combat.DeathRespawnService.InitializeRespawnPoint
 SWLOR.Game.Server.Service.Death.OnPlayerDeath SWLOR.Game.Server.Domain.Combat.DeathService.OnPlayerDeath
-SWLOR.Game.Server.Service.Death.OnPlayerDying SWLOR.Game.Server.Domain.Combat.DeathService.OnPlayerDying
+SWLOR.Game.Server.Service.Death.OnPlayerDying SWLOR.Game.Server.Domain.Combat.DeathDyingService.OnPlayerDying
 SWLOR.Game.Server.Service.Death.OnPlayerRespawn SWLOR.Game.Server.Domain.Combat.DeathService.OnPlayerRespawn
 SWLOR.Game.Server.Service.Enmity.CreatureAttacked SWLOR.Game.Server.Domain.Combat.EnmityChangeService.CreatureAttacked
 SWLOR.Game.Server.Service.Enmity.CreatureDamaged SWLOR.Game.Server.Domain.Combat.EnmityChangeService.CreatureDamaged
@@ -426,10 +426,10 @@ SWLOR.Game.Server.Feature.DMActions.DisableGiveLevel SWLOR.Game.Server.Domain.Ad
 SWLOR.Game.Server.Feature.DMActions.GrantRPXPViaDMCommand SWLOR.Game.Server.Domain.Administration.DMActionsService.GrantRPXPViaDMCommand
 SWLOR.Game.Server.Feature.DMActions.DisableTeleportAll SWLOR.Game.Server.Domain.Administration.DMActionsService.DisableTeleportAll
 SWLOR.Game.Server.Feature.DMActions.OnDMSpawnObject SWLOR.Game.Server.Domain.Administration.DMActionsService.OnDMSpawnObject
-SWLOR.Game.Server.Feature.PlayerTemporaryEffects.ApplyTemporaryEffects SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.ApplyTemporaryEffects
+SWLOR.Game.Server.Feature.PlayerTemporaryEffects.ApplyTemporaryEffects SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffectsService.ApplyTemporaryEffects
 SWLOR.Game.Server.Feature.LightsaberAudio.EquipLightsaber SWLOR.Game.Server.Domain.Combat.LightsaberAudioService.EquipLightsaber
 SWLOR.Game.Server.Feature.LightsaberAudio.UnequipLightsaber SWLOR.Game.Server.Domain.Combat.LightsaberAudioService.UnequipLightsaber
-SWLOR.Game.Server.Feature.PlayerTemporaryEffects.RestoreGhostOnSpaceExit SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.RestoreGhostOnSpaceExit
+SWLOR.Game.Server.Feature.PlayerTemporaryEffects.RestoreGhostOnSpaceExit SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffectsService.RestoreGhostOnSpaceExit
 SWLOR.Game.Server.Native.PairedRangedPresentation.StartParking SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.StartParking
 SWLOR.Game.Server.Native.PairedRangedPresentation.OnAreaEnter SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnAreaEnter
 SWLOR.Game.Server.Native.PairedRangedPresentation.OnExit SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnExit

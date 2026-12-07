@@ -30,6 +30,10 @@ public sealed class TestAbilityDamageInputService : AbilityDamageInputService
     // TestAbilityDarkForceService and TestAbilityAuraService.
     protected override int GetStatAdjustment(uint creature, StatType stat) => _bench.Stats.GetValueOrDefault((creature, stat));
 
+    // The combat rating's rule over the bench's stats: a Force attack reads Force Attack % only, every other attack Attack % only.
+    protected override int GetAttackPercentAdjustment(uint creature, SkillType skillType) =>
+        GetStatAdjustment(creature, skillType == SkillType.Force ? StatType.ForceAttackPercentAdjustment : StatType.AttackPercentAdjustment);
+
     protected override int GetCombatImpactWeaponDamage(uint activator, SkillType skillType, bool usesQueuedNaturalWeapon = false, int? triggeringWeaponDamage = null, bool abilityImpact = false) =>
         triggeringWeaponDamage ?? _bench.WeaponDamage;
 

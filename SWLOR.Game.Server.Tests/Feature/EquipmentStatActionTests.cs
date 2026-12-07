@@ -307,14 +307,19 @@ public class EquipmentStatActionTests
         _engine.SetReturnHandler("GetMaxHitPoints", _ => (int)(_object.CallsTo("SetMaxHitPoints").LastOrDefault()?.Arguments[1] ?? 0));
         _object.SetReturn("GetCurrentHitPoints", 500);
 
+        // Gear never writes the skin's NPCHP: the equip leaves the skin and the maximum alone ...
         EquipmentStats.ApplyItemStats(Wearer, Worn, true);
+        _engine.CountOf("ItemPropertyCustom").Should().Be(0, "gear HP is not a running total on the skin");
+        _object.CallsTo("SetMaxHitPoints").Should().BeEmpty();
 
-        _engine.CallsTo("ItemPropertyCustom").Single().Arguments.Should().StartWith(new object[] { ItemPropertyType.NPCHP, -1, 150 });
-        _object.CallsTo("SetMaxHitPoints").Last().Arguments[1].Should().Be(150);
+        // ... and the handler after the completed change rebuilds the maximum from the skin's budget and the worn gear.
+        _items.Equip(Wearer, InventorySlot.Chest, Worn);
+        EquipmentStats.RefreshMaxHPAfterEquipmentChange();
+        _object.CallsTo("SetMaxHitPoints").Last().Arguments[1].Should().Be(150, "the skin's 100 and the worn 50");
 
         _engine.ClearCalls();
         EquipmentStats.ApplyItemStats(Wearer, Worn, false);
-        _engine.CallsTo("ItemPropertyCustom").Single().Arguments.Should().StartWith(new object[] { ItemPropertyType.NPCHP, -1, 50 });
+        _engine.CountOf("ItemPropertyCustom").Should().Be(0, "the unequip leaves the skin alone too");
     }
 
     [Test]

@@ -52,11 +52,9 @@ namespace SWLOR.Game.Server.Service
             try
             {
                 folder = Path.Combine(root, ExportFolderName, resref);
-                Directory.CreateDirectory(folder);
-                var encoding = AreaEditorModuleFiles.TextEncoding;
-                File.WriteAllText(Path.Combine(folder, resref + ".are.json"), files.Are, encoding);
-                File.WriteAllText(Path.Combine(folder, resref + ".git.json"), files.Git, encoding);
-                File.WriteAllText(Path.Combine(folder, resref + ".gic.json"), files.Gic, encoding);
+                Directory.CreateDirectory(Path.Combine(root, ExportFolderName));
+                // An export made before under this resref is replaced whole, or not at all.
+                files.WriteTo(folder, resref);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

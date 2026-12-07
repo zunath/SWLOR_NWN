@@ -64,7 +64,7 @@ Tile rules (which terrain may sit beside which, crossers, heights, groups) come 
 
 ## Exporting to the module
 
-`Export` in the Areas tab writes `<name>.are.json`, `<name>.git.json` and `<name>.gic.json` under `area_exports/<name>/` in the server's application log directory. Copy them into `Module/are`, `Module/git` and `Module/gic`, add the file name to `Mod_Area_list` in `Module/ifo/module.ifo.json` (the module only loads the areas listed there, and the packer does not add them), add spawns and scripts as for any area, and repack the module. Creatures and links are not exported. Text is written as single Windows-1252 bytes, as Module JSON requires.
+`Export` in the Areas tab writes `<name>.are.json`, `<name>.git.json` and `<name>.gic.json` under `area_exports/<name>/` in the server's application log directory. The three files are written beside that folder first and take its place only when all were written (`AreaEditorModuleFiles.WriteTo`), so exporting again under the same name replaces the earlier export whole or, when a write fails, leaves it as it was. Copy them into `Module/are`, `Module/git` and `Module/gic`, add the file name to `Mod_Area_list` in `Module/ifo/module.ifo.json` (the module only loads the areas listed there, and the packer does not add them), add spawns and scripts as for any area, and repack the module. Creatures and links are not exported. Text is written as single Windows-1252 bytes, as Module JSON requires.
 
 ## The map window
 

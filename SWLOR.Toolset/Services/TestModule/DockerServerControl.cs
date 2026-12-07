@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace SWLOR.Toolset.Services.TestModule
 {
     /// <summary>Drives the local server through the <c>docker</c> command line.</summary>
@@ -67,11 +69,72 @@ namespace SWLOR.Toolset.Services.TestModule
             return result is { Succeeded: true } ? null : $"docker compose up failed: {Describe(result)}";
         }
 
+        public async Task<(LocalServerConfig? Config, string Error)> ResolveConfigAsync(LocalServerConfig config)
+        {
+            var result = await TryRunAsync(
+                new[] { "compose", "-p", config.ProjectName, "-f", config.ComposeFile, "config", "--format", "json" },
+                QuickTimeout, config.Folder).ConfigureAwait(false);
+            if (result is not { Succeeded: true })
+                return (null, $"docker compose could not read the server's settings: {Describe(result)}");
+
+            try
+            {
+                using var document = JsonDocument.Parse(result.Stdout);
+                if (!document.RootElement.TryGetProperty("services", out var services) ||
+                    !services.TryGetProperty(LocalServerConfig.ServerService, out var server))
+                    return (null, $"{config.ComposeFile} has no {LocalServerConfig.ServerService} service.");
+
+                return (config with { Port = PublishedUdpPort(server) ?? config.Port, Password = Password(server) }, string.Empty);
+            }
+            catch (JsonException exception)
+            {
+                return (null, $"docker compose returned settings that could not be read: {exception.Message}");
+            }
+        }
+
         public async Task<string?> RestartAsync(LocalServerConfig config)
         {
+            // A plain restart keeps the container as it was created, so apply the Compose file first:
+            // it recreates the server only when its configuration (a port, say) changed.
+            var up = await TryRunAsync(
+                new[] { "compose", "-p", config.ProjectName, "-f", config.ComposeFile, "up", "-d", LocalServerConfig.ServerService },
+                StartTimeout, config.Folder).ConfigureAwait(false);
+            if (up is not { Succeeded: true })
+                return $"docker compose up failed: {Describe(up)}";
+
             var result = await TryRunAsync(new[] { "restart", config.ServerContainer }, StartTimeout).ConfigureAwait(false);
             return result is { Succeeded: true } ? null : $"docker restart failed: {Describe(result)}";
         }
+
+        private static int? PublishedUdpPort(JsonElement server)
+        {
+            if (!server.TryGetProperty("ports", out var ports) || ports.ValueKind != JsonValueKind.Array)
+                return null;
+
+            foreach (var port in ports.EnumerateArray())
+            {
+                if (port.ValueKind != JsonValueKind.Object ||
+                    !port.TryGetProperty("protocol", out var protocol) ||
+                    !string.Equals(protocol.GetString(), "udp", StringComparison.OrdinalIgnoreCase) ||
+                    !port.TryGetProperty("published", out var published))
+                    continue;
+
+                if (published.ValueKind == JsonValueKind.Number && published.TryGetInt32(out var number))
+                    return number;
+                if (published.ValueKind == JsonValueKind.String && int.TryParse(published.GetString(), out var text))
+                    return text;
+            }
+
+            return null;
+        }
+
+        private static string Password(JsonElement server) =>
+            server.TryGetProperty("environment", out var environment) &&
+            environment.ValueKind == JsonValueKind.Object &&
+            environment.TryGetProperty(LocalServerConfig.PasswordKey, out var password) &&
+            password.ValueKind == JsonValueKind.String
+                ? password.GetString() ?? string.Empty
+                : string.Empty;
 
         /// <summary>
         /// The server prints no single "ready" line this tool can rely on, so ready means: the

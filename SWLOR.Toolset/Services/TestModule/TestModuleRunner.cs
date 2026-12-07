@@ -66,6 +66,12 @@ namespace SWLOR.Toolset.Services.TestModule
             if (dockerError != null)
                 return Stop(dockerError);
 
+            // The client needs the port and password the server really gets, as Compose resolves them.
+            var (resolved, resolveError) = await _server.ResolveConfigAsync(config).ConfigureAwait(true);
+            if (resolved == null)
+                return Stop(resolveError);
+            config = resolved;
+
             _log("[test] Saving all open documents...");
             if (!await _saveAll().ConfigureAwait(true))
                 return Stop("An open document could not be saved.");

@@ -1,9 +1,15 @@
 namespace SWLOR.Toolset.Services.TestModule
 {
-    /// <summary>The outcome of one external command.</summary>
-    public sealed record ProcessResult(int ExitCode, string Output)
+    /// <summary>
+    /// The outcome of one external command: <see cref="Output"/> holds standard output and error as
+    /// they arrived, <see cref="StandardOutput"/> standard output alone (for machine-read output).
+    /// </summary>
+    public sealed record ProcessResult(int ExitCode, string Output, string? StandardOutput = null)
     {
         public bool Succeeded => ExitCode == 0;
+
+        /// <summary>Standard output alone, or the combined output when only that was recorded.</summary>
+        public string Stdout => StandardOutput ?? Output;
     }
 
     /// <summary>Runs an external command to completion. Faked in tests so nothing real is started.</summary>
@@ -36,10 +42,20 @@ namespace SWLOR.Toolset.Services.TestModule
         /// </summary>
         Task<string?> ServerFolderAsync(LocalServerConfig config);
 
+        /// <summary>
+        /// Reads the server's published UDP port and player password as Compose resolves them
+        /// (interpolation and env files included). Returns the filled-in configuration, or null with
+        /// the reason when Compose could not render the project.
+        /// </summary>
+        Task<(LocalServerConfig? Config, string Error)> ResolveConfigAsync(LocalServerConfig config);
+
         /// <summary>Brings the compose stack up. Returns null on success, else the reason.</summary>
         Task<string?> StartAsync(LocalServerConfig config);
 
-        /// <summary>Restarts the running server container so it loads the freshly packed module. Null on success, else the reason.</summary>
+        /// <summary>
+        /// Applies the Compose file to the running server (recreating it when its configuration
+        /// changed), then restarts it so it loads the freshly packed module. Null on success, else the reason.
+        /// </summary>
         Task<string?> RestartAsync(LocalServerConfig config);
 
         /// <summary>Waits until the server has finished starting. Null when ready, else the reason.</summary>

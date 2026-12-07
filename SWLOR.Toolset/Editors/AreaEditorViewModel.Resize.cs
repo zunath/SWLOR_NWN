@@ -6,7 +6,8 @@ namespace SWLOR.Toolset.Editors;
 
 /// <summary>
 /// Changing an area's size after it was made, as Aurora's Area Properties allowed: the tile grid
-/// grows or shrinks on the side away from the anchor and the placed objects move with the map.
+/// grows or shrinks on the side away from the anchor, and the placed objects and the player start
+/// move with the map.
 /// </summary>
 /// <remarks>
 /// The resize is one step on the area's undo history, but it also moves and deletes objects in
@@ -71,6 +72,8 @@ public partial class AreaEditorViewModel
             return outcome;
 
         _areaHistoryTouchesInstances = true;
+        // The player start moved with the map when the module starts here, so module.ifo saves too.
+        _startLocationEdited = true;
         ApplySelection(null);
         SelectTile(null);
         AfterInstancesChangedByAreaHistory();
@@ -85,7 +88,7 @@ public partial class AreaEditorViewModel
 
     private void CreateResizeEditor()
     {
-        _resizeEditor = new AreaResizeEditor(_documentEdits, ResolveTilesetForEditing, _tileEditor);
+        _resizeEditor = new AreaResizeEditor(_documentEdits, ResolveTilesetForEditing, _tileEditor, _moduleEntry);
         _savedGitBytes = _gitSession.ToBytes();
     }
 

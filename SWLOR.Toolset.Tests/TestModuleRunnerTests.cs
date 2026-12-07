@@ -25,6 +25,17 @@ namespace SWLOR.Toolset.Tests
             public string? RunningFrom;
             public Task<bool?> IsServerRunningAsync(LocalServerConfig config) => Task.FromResult(Running);
             public Task<string?> ServerFolderAsync(LocalServerConfig config) => Task.FromResult<string?>(RunningFrom ?? config.Folder);
+            public int ResolvedPort = 5122;
+            public string ResolvedPassword = "pw1";
+            public string? ResolveError;
+            public string? ResolvedFrom;
+            public Task<(LocalServerConfig? Config, string Error)> ResolveConfigAsync(LocalServerConfig config)
+            {
+                ResolvedFrom = config.Folder;
+                return Task.FromResult<(LocalServerConfig?, string)>(ResolveError != null
+                    ? (null, ResolveError)
+                    : (config with { Port = ResolvedPort, Password = ResolvedPassword }, string.Empty));
+            }
             public Task<string?> StartAsync(LocalServerConfig config) { Steps.Add("start"); return Task.FromResult(StartError); }
             public Task<string?> RestartAsync(LocalServerConfig config) { Steps.Add("restart"); return Task.FromResult(RestartError); }
             public Task<string?> WaitUntilReadyAsync(LocalServerConfig config, CancellationToken cancellation) { Steps.Add("ready"); return Task.FromResult(ReadyError); }
@@ -45,7 +56,6 @@ namespace SWLOR.Toolset.Tests
             Directory.CreateDirectory(Path.Combine(_repo, "debugserver", "modules"));
             File.WriteAllText(Path.Combine(_repo, "debugserver", "docker-compose.yml"),
                 "services:\n    swlor-server:\n        ports:\n            - \"5122:5121/udp\"\n");
-            File.WriteAllText(Path.Combine(_repo, "debugserver", "swlor.env"), "NWN_PLAYERPASSWORD=pw1 \nOTHER=1\n");
             _steps = new List<string>();
             _fakes = new Fakes { Steps = _steps };
         }
@@ -129,11 +139,14 @@ namespace SWLOR.Toolset.Tests
             // A downloaded workspace has no debugserver beside it; the builder points at one elsewhere.
             var elsewhere = Path.Combine(_repo, "elsewhere", "debugserver");
             Directory.CreateDirectory(Path.Combine(elsewhere, "modules"));
-            File.WriteAllText(Path.Combine(elsewhere, "docker-compose.yml"), "ports:\n  - \"5199:5121/udp\"\n");
+            File.WriteAllText(Path.Combine(elsewhere, "docker-compose.yml"), "services: {}\n");
             Directory.Delete(Path.Combine(_repo, "debugserver"), recursive: true);
+            _fakes.ResolvedPort = 5199;
+            _fakes.ResolvedPassword = string.Empty;
 
             (await Runner(serverFolder: elsewhere).RunAsync()).Should().BeTrue();
 
+            _fakes.ResolvedFrom.Should().Be(elsewhere);
             _fakes.LaunchedWith.Should().Equal("+connect", "127.0.0.1:5199");
             PackedTo.Should().Be(elsewhere, "the pack deploys to the server Test Module runs");
         }
@@ -272,54 +285,26 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
-        public void TheServerConfigFallsBackToTheRunnersDefaultsWhenTheComposeFileHasNoPort()
+        public void TheFolderCheckGivesTheRunnersDefaultsUntilComposeFillsThemIn()
         {
-            File.WriteAllText(Path.Combine(_repo, "debugserver", "docker-compose.yml"), "services: {}\n");
-            File.Delete(Path.Combine(_repo, "debugserver", "swlor.env"));
-
             var config = LocalServerConfig.TryRead(Path.Combine(_repo, "debugserver"), out _)!;
 
             config.Port.Should().Be(5121);
+            config.Password.Should().BeEmpty();
             config.ProjectName.Should().Be("debugserver");
             config.ServerContainer.Should().Be("debugserver-swlor-server-1");
             config.ClientArguments().Should().Equal("+connect", "127.0.0.1:5121");
         }
 
-        [TestCase("NWN_PLAYERPASSWORD='a b # c'  # note", "a b # c")]
-        [TestCase(@"NWN_PLAYERPASSWORD=""x\""y"" # note", "x\"y")]
-        [TestCase(@"NWN_PLAYERPASSWORD=""a\qb""", @"a\qb")]
-        [TestCase(@"NWN_PLAYERPASSWORD=""c\\d""", @"c\d")]
-        [TestCase("NWN_PLAYERPASSWORD=pw # comment", "pw")]
-        [TestCase("NWN_PLAYERPASSWORD=pw#1", "pw#1")]
-        [TestCase("export NWN_PLAYERPASSWORD=pw", "pw")]
-        [TestCase("OTHER=1", "")]
-        public void ThePasswordIsReadWithComposeQuotingRules(string line, string expected)
-        {
-            LocalServerConfig.TryReadEnvValue(new[] { "# settings", line }, "NWN_PLAYERPASSWORD", out var value)
-                .Should().BeTrue();
-            value.Should().Be(expected);
-        }
-
         [Test]
-        public void AnUnclosedQuoteStopsWithAReason()
+        public async Task SettingsComposeCannotRenderStopBeforeSavingOrPacking()
         {
-            File.WriteAllText(Path.Combine(_repo, "debugserver", "swlor.env"), "NWN_PLAYERPASSWORD='open\n");
+            _fakes.ResolveError = "docker compose could not read the server's settings: bad interpolation";
 
-            LocalServerConfig.TryRead(Path.Combine(_repo, "debugserver"), out var error).Should().BeNull();
-            error.Should().Contain("never closed");
-        }
+            (await Runner().RunAsync()).Should().BeFalse();
 
-        [Test]
-        public void AnUnreadableSettingsFileStopsWithAReasonInsteadOfThrowing()
-        {
-            if (!OperatingSystem.IsWindows())
-                Assert.Ignore("Only Windows refuses to share a file opened with FileShare.None.");
-
-            using var locked = new FileStream(
-                Path.Combine(_repo, "debugserver", "swlor.env"), FileMode.Open, FileAccess.Read, FileShare.None);
-
-            LocalServerConfig.TryRead(Path.Combine(_repo, "debugserver"), out var error).Should().BeNull();
-            error.Should().Contain("could not be read");
+            Actions.Should().Equal("client", "docker");
+            LastLog.Should().Contain("bad interpolation");
         }
     }
 
@@ -409,7 +394,7 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
-        public async Task StartUsesTheDebugServerComposeProjectAndRestartUsesTheContainer()
+        public async Task StartUsesTheDebugServerComposeProjectAndRestartAppliesItFirst()
         {
             var runner = new FakeRunner();
             var control = new DockerServerControl(runner);
@@ -417,12 +402,70 @@ namespace SWLOR.Toolset.Tests
             (await control.StartAsync(Config)).Should().BeNull();
             (await control.RestartAsync(Config)).Should().BeNull();
 
+            // Compose recreates the server when its file changed (a new port, say); restart loads the module.
             runner.Calls.Should().Equal(
                 "docker compose -p debugserver -f C:\\repo\\debugserver\\docker-compose.yml up -d",
+                "docker compose -p debugserver -f C:\\repo\\debugserver\\docker-compose.yml up -d swlor-server",
                 "docker restart debugserver-swlor-server-1");
 
             runner.Respond = _ => new ProcessResult(1, "boom");
             (await control.StartAsync(Config)).Should().Contain("boom");
+            runner.Calls.Clear();
+            (await control.RestartAsync(Config)).Should().Contain("docker compose up failed").And.Contain("boom");
+            runner.Calls.Should().ContainSingle("a failed reconcile does not restart the old container");
+        }
+
+        [Test]
+        public async Task ThePortAndPasswordComeFromTheResolvedComposeProject()
+        {
+            const string rendered = """
+                {"name":"debugserver","services":{"swlor-server":{
+                  "environment":{"NWN_PLAYERPASSWORD":"from-interpolation","OTHER":"1"},
+                  "ports":[{"mode":"ingress","target":5121,"published":"5199","protocol":"udp"}]}}}
+                """;
+            // Compose prints warnings on standard error; only standard output is parsed.
+            var runner = new FakeRunner
+            {
+                Respond = _ => new ProcessResult(0, "level=warning msg=\"version is obsolete\"\n" + rendered, rendered)
+            };
+
+            var (config, error) = await new DockerServerControl(runner).ResolveConfigAsync(Config);
+
+            error.Should().BeEmpty();
+            config!.Port.Should().Be(5199);
+            config.Password.Should().Be("from-interpolation");
+            runner.Calls.Single().Should().Be(
+                "docker compose -p debugserver -f C:\\repo\\debugserver\\docker-compose.yml config --format json");
+        }
+
+        [Test]
+        public async Task ANumericPortAndAnAbsentPasswordAreRead()
+        {
+            const string rendered = """
+                {"services":{"swlor-server":{"ports":[{"target":8081,"published":8081,"protocol":"tcp"},
+                  {"target":5121,"published":5123,"protocol":"udp"}]}}}
+                """;
+            var runner = new FakeRunner { Respond = _ => new ProcessResult(0, rendered, rendered) };
+
+            var (config, _) = await new DockerServerControl(runner).ResolveConfigAsync(Config);
+
+            config!.Port.Should().Be(5123);
+            config.Password.Should().BeEmpty();
+        }
+
+        [Test]
+        public async Task ComposeFailuresAndAMissingServiceAreReported()
+        {
+            var failing = new FakeRunner { Respond = _ => new ProcessResult(1, "invalid interpolation format") };
+            var (none, error) = await new DockerServerControl(failing).ResolveConfigAsync(Config);
+            none.Should().BeNull();
+            error.Should().Contain("invalid interpolation format");
+
+            var empty = new FakeRunner { Respond = _ => new ProcessResult(0, "{\"services\":{}}", "{\"services\":{}}") };
+            (await new DockerServerControl(empty).ResolveConfigAsync(Config)).Error.Should().Contain("has no swlor-server service");
+
+            var garbled = new FakeRunner { Respond = _ => new ProcessResult(0, "not json", "not json") };
+            (await new DockerServerControl(garbled).ResolveConfigAsync(Config)).Error.Should().Contain("could not be read");
         }
 
         [Test]

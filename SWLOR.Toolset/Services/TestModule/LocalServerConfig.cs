@@ -1,6 +1,3 @@
-using System.Text;
-using System.Text.RegularExpressions;
-
 namespace SWLOR.Toolset.Services.TestModule
 {
     /// <summary>
@@ -18,7 +15,11 @@ namespace SWLOR.Toolset.Services.TestModule
         public const string DefaultServerContainer = "debugserver-swlor-server-1";
         public const int DefaultPort = 5121;
 
-        private const string PasswordKey = "NWN_PLAYERPASSWORD";
+        /// <summary>The Compose service that runs the game server.</summary>
+        public const string ServerService = "swlor-server";
+
+        /// <summary>The server environment variable holding the player password.</summary>
+        public const string PasswordKey = "NWN_PLAYERPASSWORD";
 
         /// <summary>The debugserver folder this configuration was read from.</summary>
         public string Folder => Path.GetDirectoryName(ComposeFile) ?? ComposeFile;
@@ -63,8 +64,8 @@ namespace SWLOR.Toolset.Services.TestModule
             !string.IsNullOrWhiteSpace(folder) && File.Exists(Path.Combine(folder, "docker-compose.yml"));
 
         /// <summary>
-        /// Reads a deployed debugserver folder. Returns null with a reason when it has not been
-        /// deployed (a server build creates it) or cannot be read.
+        /// Checks a deployed debugserver folder. Returns null with a reason when it has not been
+        /// deployed (a server build creates it); the port and password are filled in later from Compose.
         /// </summary>
         public static LocalServerConfig? TryRead(string serverFolder, out string error)
         {
@@ -85,109 +86,9 @@ namespace SWLOR.Toolset.Services.TestModule
                 return null;
             }
 
-            var envFile = Path.Combine(serverFolder, "swlor.env");
-            string composeText;
-            string[]? envLines;
-            try
-            {
-                composeText = File.ReadAllText(composeFile);
-                envLines = File.Exists(envFile) ? File.ReadAllLines(envFile) : null;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                error = $"The local server's settings could not be read: {ex.Message}";
-                return null;
-            }
-
-            var port = DefaultPort;
-            var match = Regex.Match(composeText, "\"?(\\d+):\\d+/udp\"?");
-            if (match.Success && int.TryParse(match.Groups[1].Value, out var parsed))
-                port = parsed;
-
-            var password = string.Empty;
-            if (envLines != null && !TryReadEnvValue(envLines, PasswordKey, out password))
-            {
-                error = $"swlor.env's {PasswordKey} has a quote that is never closed.";
-                return null;
-            }
-
-            return new LocalServerConfig(composeFile, DefaultProjectName, DefaultServerContainer, port, password);
-        }
-
-        /// <summary>
-        /// Reads one variable from an env file the way Docker Compose does, so the client gets the
-        /// password the server was given: single quotes are literal, double quotes take backslash
-        /// escapes, an unquoted value ends at a <c> #</c> comment, and either quoted form may be
-        /// followed by a comment. An absent variable reads as empty; false means an unclosed quote.
-        /// </summary>
-        public static bool TryReadEnvValue(IEnumerable<string> lines, string key, out string value)
-        {
-            value = string.Empty;
-            foreach (var rawLine in lines)
-            {
-                var line = rawLine.TrimStart();
-                if (line.StartsWith("export ", StringComparison.Ordinal))
-                    line = line["export ".Length..].TrimStart();
-
-                var equals = line.IndexOf('=');
-                if (equals <= 0 || !line[..equals].TrimEnd().Equals(key, StringComparison.Ordinal))
-                    continue;
-
-                return TryParseEnvValue(line[(equals + 1)..], out value);
-            }
-
-            return true;
-        }
-
-        private static bool TryParseEnvValue(string raw, out string value)
-        {
-            var text = raw.TrimStart();
-            if (text.Length > 0 && text[0] == '\'')
-            {
-                var end = text.IndexOf('\'', 1);
-                value = end < 0 ? string.Empty : text[1..end];
-                return end >= 0;
-            }
-
-            if (text.Length > 0 && text[0] == '"')
-            {
-                var builder = new StringBuilder();
-                for (var i = 1; i < text.Length; i++)
-                {
-                    var character = text[i];
-                    if (character == '"')
-                    {
-                        value = builder.ToString();
-                        return true;
-                    }
-
-                    if (character == '\\' && i + 1 < text.Length)
-                    {
-                        // Compose keeps the backslash before an escape it does not recognize.
-                        i++;
-                        switch (text[i])
-                        {
-                            case 'n': builder.Append('\n'); break;
-                            case 'r': builder.Append('\r'); break;
-                            case 't': builder.Append('\t'); break;
-                            case '\\':
-                            case '"': builder.Append(text[i]); break;
-                            default: builder.Append('\\').Append(text[i]); break;
-                        }
-
-                        continue;
-                    }
-
-                    builder.Append(character);
-                }
-
-                value = string.Empty;
-                return false;
-            }
-
-            var comment = Regex.Match(text, "\\s#");
-            value = (comment.Success ? text[..comment.Index] : text).Trim();
-            return true;
+            // The port and password come from Compose itself once Docker is known to answer
+            // (ILocalServerControl.ResolveConfigAsync), so interpolation and env files match the server.
+            return new LocalServerConfig(composeFile, DefaultProjectName, DefaultServerContainer, DefaultPort, string.Empty);
         }
     }
 }

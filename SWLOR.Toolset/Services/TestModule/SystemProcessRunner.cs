@@ -22,8 +22,18 @@ namespace SWLOR.Toolset.Services.TestModule
                 startInfo.ArgumentList.Add(argument);
 
             var output = new StringBuilder();
+            var standardOutput = new StringBuilder();
             using var process = new Process { StartInfo = startInfo };
-            process.OutputDataReceived += (_, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
+            process.OutputDataReceived += (_, e) =>
+            {
+                if (e.Data == null)
+                    return;
+                lock (output)
+                {
+                    output.AppendLine(e.Data);
+                    standardOutput.AppendLine(e.Data);
+                }
+            };
             process.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
             process.Start();
             process.BeginOutputReadLine();
@@ -42,7 +52,7 @@ namespace SWLOR.Toolset.Services.TestModule
             }
 
             lock (output)
-                return new ProcessResult(process.ExitCode, output.ToString());
+                return new ProcessResult(process.ExitCode, output.ToString(), standardOutput.ToString());
         }
     }
 }

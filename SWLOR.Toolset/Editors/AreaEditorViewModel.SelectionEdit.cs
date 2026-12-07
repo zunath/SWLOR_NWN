@@ -45,7 +45,8 @@ public partial class AreaEditorViewModel
         SelectedMarkers.Count > 0 &&
         SelectedMarkers.All(marker => marker.Kind != InstanceMarkerKind.Door && SectionForKind(marker.Kind) != null);
 
-    public bool CanDeleteSelection => HasSceneSelection;
+    /// <summary>Only placed objects can be deleted; the player start and tiles cannot.</summary>
+    public bool CanDeleteSelection => SelectedMarkers.Any(marker => MapKindToSectionType(marker.Kind) != null);
 
     public bool CanDropSelectionToGround =>
         SelectedSceneInstance is { Kind: not InstanceMarkerKind.Door } instance && SectionForKind(instance.Kind) != null;

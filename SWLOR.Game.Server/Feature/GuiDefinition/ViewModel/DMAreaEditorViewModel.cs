@@ -29,6 +29,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private const string NoAreaText = "You are not in a custom area.";
 
+        // About how many characters of a message fit in the status line at the window's starting width.
+
+        private const int StatusLineCharacters = 64;
+
         // Rule R4: tab registration and toggle sync are static and shared.
         private static readonly GuiTabGroup<DMAreaEditorViewModel, GuiPayloadBase> Tabs =
             new GuiTabGroup<DMAreaEditorViewModel, GuiPayloadBase>()
@@ -217,11 +221,21 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void ShowStatus(string message)
         {
             StatusText = string.IsNullOrEmpty(message) ? DescribeContext() : message;
+            SendWhenCutOff(message);
         }
 
         private void ShowStatus(string message, string successText)
         {
             StatusText = string.IsNullOrEmpty(message) ? successText : message;
+            SendWhenCutOff(StatusText);
+        }
+
+        // The status line is a single line, so a message it would cut off also goes to the DM's
+        // message log, where it shows in full.
+        private void SendWhenCutOff(string message)
+        {
+            if (!string.IsNullOrEmpty(message) && message.Length > StatusLineCharacters)
+                DMPresence.SendMessage(Player, message);
         }
 
         private string DescribeContext()

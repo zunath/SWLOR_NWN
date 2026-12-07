@@ -19,7 +19,7 @@ namespace SWLOR.Game.Server.Service
         private const float DestroyRetrySeconds = 1.0f;
         private const string StoreFailedMessage = "The database could not store the area. Nothing was saved. Try again.";
         private const string SaveUnconfirmedMessage = "The database did not confirm the save. Save the area again.";
-        private const string NewAreaUnconfirmedMessage = "The database did not confirm the new area. Look for it in the list of areas before trying again.";
+        private const string NewAreaUnconfirmedMessage = "The area may not be saved. Check the list before trying again.";
 
         // Contents left behind without a listing are removed again every half minute, for ten minutes.
         private const float LeftContentsRetrySeconds = 30f;
@@ -320,7 +320,7 @@ namespace SWLOR.Game.Server.Service
             var hostedEvent = HostedEvents.GetEvents()
                 .FirstOrDefault(candidate => candidate.ArrivalAreaResref == ArrivalKeyPrefix + id);
             if (hostedEvent != null)
-                return $"The event '{hostedEvent.Name}' sends players to this area. Give that event another arrival point first.";
+                return $"The event '{hostedEvent.Name}' arrives here. Move its arrival point first.";
 
             var session = GetSessionById(id);
             if (session != null)

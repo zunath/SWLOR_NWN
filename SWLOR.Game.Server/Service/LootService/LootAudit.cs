@@ -84,7 +84,8 @@ namespace SWLOR.Game.Server.Service.LootService
         /// <param name="quantity">The quantity the loot table rolled.</param>
         public static void RecordLootTableItem(uint source, uint receiver, string lootTableName, uint item, string resref, int quantity)
         {
-            if (!IsPlayerSide(receiver))
+            // A failed creation (a full inventory) gave the player nothing. Only credits leave no item when they succeed.
+            if (!IsPlayerSide(receiver) || (!GetIsObjectValid(item) && resref != CreditsResref))
                 return;
 
             try
@@ -214,7 +215,7 @@ namespace SWLOR.Game.Server.Service.LootService
         /// </summary>
         private static bool IsStaff(uint player)
         {
-            if (GetIsDM(player))
+            if (DMPresence.IsControlledByDM(player))
                 return true;
 
             return !string.IsNullOrEmpty(GetPCPublicCDKey(player)) &&

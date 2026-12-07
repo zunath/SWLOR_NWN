@@ -71,7 +71,7 @@ namespace SWLOR.Game.Server.Service.LogService
             {
                 var possessor = GetItemPossessor(target);
                 var where = GetIsObjectValid(possessor)
-                    ? $"held by '{GetName(possessor)}'"
+                    ? $"held by '{GetName(possessor)}' at {DescribePlace(possessor)}"
                     : $"at {DescribePlace(target)}";
                 return $"{details}, Quantity={GetItemStackSize(target)}) {where}";
             }

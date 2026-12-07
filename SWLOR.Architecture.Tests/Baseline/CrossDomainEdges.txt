@@ -405,9 +405,6 @@ Domain/Quests -> Domain/Crafting | 1
 Domain/Quests -> Domain/Creatures | 2
 Feature/QuestDefinition -> Domain/Creatures | 1
 
-# Quests -> Economy (1 edge)
-Domain/Quests -> Domain/Economy | 4
-
 # Quests -> Items (2 edges)
 Domain/Quests -> Domain/Items | 16
 Feature/QuestDefinition -> Domain/Items | 75

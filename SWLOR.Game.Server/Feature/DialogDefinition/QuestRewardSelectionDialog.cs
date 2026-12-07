@@ -7,10 +7,12 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
     public class QuestRewardSelectionDialog: ConversationMenuDefinition
     {
         private IQuestService Quest { get; }
+        private IQuestRewardService QuestReward { get; }
 
-        public QuestRewardSelectionDialog(IQuestService quest)
+        public QuestRewardSelectionDialog(IQuestService quest, IQuestRewardService questReward)
         {
             Quest = quest;
+            QuestReward = questReward;
         }
 
         private class Model
@@ -56,7 +58,7 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
 
             foreach (var reward in rewardItems)
             {
-                page.AddResponse(reward.MenuName, () =>
+                page.AddResponse(QuestReward.GetMenuName(reward), () =>
                 {
                     HandleRewardSelection(reward);
                 });

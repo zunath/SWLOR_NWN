@@ -55,8 +55,8 @@ Settled under the refactor's standing rules (the owner delegated maintainability
   `SplitBootHandlerTests`). The scheduler's comparer orders items by due time only, so equal deadlines do not keep insertion order. The AI timer (every
   second, no delay) first falls due at 1.0 s and the recovery timer (every second, first after 100 ms) at 1.1 s, so on schedule they do not tie. After
   a delayed frame both can be due in one pass and reschedule for the same time, and then the callback order is not guaranteed. That order does not
-  matter to either callback (the AI tick and the recovery tick share no write), and the c2 validation compares the callback order of the two
-  timers before and after the move instead of only counting ticks.
+  matter to either callback (the AI tick and the recovery tick share no write), so the c2 validation checks each timer on its own (its first
+  due time, its one-second cadence and its tick count) before and after the move, and never compares the interleaving of the two.
 - **D7. `PilotReturnLocation` stays a static helper in `Domain/Space`.** It reaches no service and holds no static state (P5-12 D4: such a
   member stays static); its two callers move to the exit part (`TryTake` in `WarpPlayerInsideShip`) and the death part (`Clear` in
   `ApplyDeath`). `TryCompleteShipLaunch` (launch part) writes the same two locals inline (lines 807-808); P5-6 moves it verbatim and adds no
@@ -501,12 +501,13 @@ Every difference the token comparison finds must be one of these. "Receiver" mea
 | PR | Reload scenario |
 |---|---|
 | c1 | The two `mod_load` handlers and the adopted `_dockPoints` change class: after each reload a planet's dock list equals the boot's (the rerun `LoadLandingPoints` registers the waypoints, the property adoption's `AdoptLandingPoint` the starport docks). |
-| c2 | The new `Rerun` handler: after each reload exactly one NPC AI tick and one recovery tick a second (an NPC ship in range engages once per second, not twice and not never). |
+| c2 | The new `Rerun` handler: after each reload exactly one NPC AI tick and one recovery tick a second. NPC ship state is runtime state and is lost on reload (`MaintainabilityRefactorHotReload.md`; the spawn handler does not replay for existing creatures), so after each reload the scenario spawns and registers a fresh NPC ship and checks that it engages a ship in range once per second, not twice and not never. |
 | d1 | The carried `_pendingShipLaunches` and its adopter change class: a reload while a launch is pending still enters space mode on arrival, and a launch that never starts still expires; a reload from a build before d1 reads the old key (`ReloadCarriedFrom`); a pilot in space keeps the ship clone and the in-space registry (unchanged keys); the `mod_exit` session handler and `ApplyDeath` after a reload. |
 | d2 | The `mod_enter` session handler (`LoginOnly`: a reload does not rerun it) with a player in space (`HotReloadPlayers`); the player list's in-space marker after a reload (the query, D8). |
 | e | The target and examine handlers move and `_spaceObjectInstances` (runtime) changes class: targeting an NPC ship and a space object after a reload, the target window refreshes. |
 
-- **Client evidence**, one NWN client at the base and at the head, same module, haks, character and steps, no waivers; a second client where a
+- **Client evidence**, one NWN client at the base and at the head, same module, haks, character and steps, no waivers (the owner rule, which
+  replaced the branch's old per-PR waiver; see owner decision 4 in `MaintainabilityRefactorPlan.md`); a second client where a
   scene needs an observer (damage messages reach players within 10 m). Message kinds and counts match; random numbers are compared by range. b has
   no in-game surface and says so in the handoff.
 

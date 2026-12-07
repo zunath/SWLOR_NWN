@@ -20,7 +20,10 @@ namespace SWLOR.Toolset.Viewport
             _settings.ShowAreaLighting,
             _settings.ShowFog,
             _settings.ShowCeilings,
-            _settings.ShowMaterialMaps);
+            _settings.ShowMaterialMaps)
+        {
+            ShowShadows = _settings.ShowShadows
+        };
 
         public void Save(AreaViewportDisplaySettings settings)
         {
@@ -28,6 +31,7 @@ namespace SWLOR.Toolset.Viewport
             _settings.ShowFog = settings.ShowFog;
             _settings.ShowCeilings = settings.ShowCeilings;
             _settings.ShowMaterialMaps = settings.ShowMaterialMaps;
+            _settings.ShowShadows = settings.ShowShadows;
         }
     }
 }

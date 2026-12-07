@@ -34,5 +34,10 @@ namespace SWLOR.Toolset.Shell.Panels
         /// tile grid. Returns false when the area's grid cannot be edited.
         /// </summary>
         bool ArmTilePlacement(TilePaletteEntry entry);
+
+        /// <summary>
+        /// Cancels an armed blueprint, tile or trigger placement. True when one was armed.
+        /// </summary>
+        bool CancelPendingPlacement();
     }
 }

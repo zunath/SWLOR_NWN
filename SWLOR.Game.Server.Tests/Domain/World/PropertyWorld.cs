@@ -605,6 +605,11 @@ public sealed class PropertyWorld : IDisposable
         {
         }
 
+        /// <summary>The instance template resrefs the catalog recorded, one list per call, in order.</summary>
+        public List<string[]> RecordedTemplateResrefs { get; } = new();
+
+        public void RecordInstanceTemplateResrefs(IEnumerable<string> resrefs) => RecordedTemplateResrefs.Add(resrefs.ToArray());
+
         public uint GetAreaByResref(string resref) => ByResref.GetValueOrDefault(resref, Invalid);
 
         public Dictionary<string, uint> GetAreas() => ByResref;

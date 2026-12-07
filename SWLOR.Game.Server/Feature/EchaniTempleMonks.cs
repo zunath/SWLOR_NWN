@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -8,7 +9,7 @@ namespace SWLOR.Game.Server.Feature
 {
     public static class EchaniTempleMonks
     {
-        private static readonly string[] Tags = { "es_monk_master", "es_monk_ren", "es_monk_sai" };
+        private static readonly ImmutableArray<string> Tags = ImmutableArray.Create("es_monk_master", "es_monk_ren", "es_monk_sai");
         private const string FirstStop = "es_monk_path_000";
         private const string StopKey = "ECHANI_MONK_STOP";
         private const string BeatKey = "ECHANI_MONK_BEAT";

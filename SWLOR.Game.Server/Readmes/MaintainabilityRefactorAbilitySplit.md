@@ -67,6 +67,7 @@ The decisions of the map:
 - **`TwinPistolAbilityService` moves from Combat to Abilities** (328 lines). It is the one Combat service that applies ability
   impacts (`ApplyCombatImpact`, `CaptureRepeatedAbilityImpact`, `PlayAbilityImpactAnimation`), so it is an Abilities
   service sitting below the service it calls. Without the move Combat keeps 6 members pointing up (coordinator answer 1).
+  Since P5-16v1 it reaches `CaptureRepeatedAbilityImpact` on `AbilityRepeatedImpactService`, not the lifecycle.
 - **Moved code stays verbatim** except for how it reaches its dependencies and the three method splits above. The
   `protected virtual` seams move with their callers, so each part gets its own test double.
 - **A hit-roll and a damage-stage split is needed** because `ApplyHostileCombatImpact` and the damage formulas reach 11 to 15
@@ -258,7 +259,8 @@ The edges the guide's P5-3 rows name, with their members at `1f052cb3c` (`Upward
     nothing. `CapstoneProofService`'s `Lazy<IAbilityService>` becomes `IAbilityCatalog`.
   - **Space (3).** `ISpaceModeQuery` (row 6). `SpaceService` injects `IAbilityAuraService` for `ReapplyPlayerAuraAOE`.
   - **World (`TrapsService` -> `CaptureRepeatedAbilityImpact`, `GetSuccessfulImpactVisualEffect`)** is a down edge from World
-    and stays as a plain call to the lifecycle part and `IAbilityService`.
+    and stays as a plain call to the repeated impact part (`AbilityRepeatedImpactService`, the lifecycle's until P5-16v1) and
+    `IAbilityService`.
 
 If the container build test shows that an implementer above reaches an Abilities part (for example `MusicService` through
 `IPerformanceAudienceService`), that notice moves to a boot-time registration (rule 3, one list per observer interface) and
@@ -344,8 +346,8 @@ The tests that read `AbilityService.cs` by name are 27 files (`CombatDamageTests
 | `IsSingleTargetImpact` | IAbilityImpactState | 3 | 0 | 7 | 1 | 0 |
 | `AddActiveAbilityDefenseIgnorePercentAdjustment` | IAbilityImpactState | 0 | 1 | 2 | 0 | 0 |
 | `BeginAbilityImpact` | IAbilityImpactLifecycleService | 0 | 2 | 3 | 59 | 0 |
-| `CaptureRepeatedAbilityImpact` | IAbilityImpactLifecycleService (two overloads) | 2 | 3 | 2 | 3 | 0 |
-| `CaptureRepeatedAbilityImpactBatch` | IAbilityImpactLifecycleService | 0 | 1 | 1 | 0 | 0 |
+| `CaptureRepeatedAbilityImpact` | IAbilityRepeatedImpactService (two overloads; the lifecycle's until P5-16v1) | 2 | 3 | 2 | 3 | 0 |
+| `CaptureRepeatedAbilityImpactBatch` | IAbilityRepeatedImpactService (the lifecycle's until P5-16v1) | 0 | 1 | 1 | 0 | 0 |
 | `EndAbilityImpact` | IAbilityImpactLifecycleService | 0 | 3 | 1 | 59 | 0 |
 | `AbortAbilityImpact` | IAbilityImpactLifecycleService | 0 | 2 | 2 | 1 | 0 |
 | `RecordSuccessfulWeaponAbilityHit` | IPairedRangedTraitsService (Combat) | 1 | 0 | 0 | 0 | 0 |
@@ -610,6 +612,7 @@ per-target code of parts 10, 11 and 12 for P5-3f and calls the six parts. Where 
 - **The unscaled formula is part 16's,** as the range says (3310-3351), though it is mostly stages: it takes magnitude and
   resistance there (8 -> 10 services), and the four damage-dealt and damage-taken seams it shares with part 17 are copied, as the
   seams of earlier parts were. In part 17 it would have needed `HasCombatImpactDamage` from part 16 through the interface.
+  Since P5-16v1 the unscaled formula, its four seams and the late stages both formulas share are `AbilityIncomingDamageService`'s.
 - **Part 17 reaches Force affinity through `IPerkService`,** not the magnitude part (note 4): the formula scales by the hit's
   skill type and passes the impact's perk, while `ApplyActiveForceAffinityMagnitude` keys on the impact ability's own skill, so
   the swap would change which hits scale. With part 16 that is 10 services (map 9).
@@ -658,7 +661,7 @@ Parts 5, 10, 11 and 12 moved, each behind its interface and a `GameServices` pro
 
 | # | Part | Lines | Services | Members |
 |---|---|---:|---:|---|
-| 5 | `AbilityImpactLifecycleService` | 452 | 10: the store, melee technique, recorder, part 13, status effects, queries, ability bonus, ability impact, resources, hit effects | `BeginAbilityImpact`, the recurring and batched captures, `EndAbilityImpact`, `AbortAbilityImpact`, `BeginTelegraphedAbilityImpact`, `PrepareCombatImpactDamageBonuses` |
+| 5 | `AbilityImpactLifecycleService` | 452 | 10: the store, melee technique, recorder, part 13, status effects, queries, ability bonus, ability impact, resources, hit effects | `BeginAbilityImpact`, the recurring and batched captures (in `AbilityRepeatedImpactService` since P5-16v1), `EndAbilityImpact`, `AbortAbilityImpact`, `BeginTelegraphedAbilityImpact`, `PrepareCombatImpactDamageBonuses` |
 | 10 | `AbilityHitRollService` | 147 | 10: the observers, melee technique, parts 16, 18 and 15, combat point, enmity, activity, ability bonus, ability hit | `TryResolveHostileImpactHit` |
 | 11 | `AbilityTargetImpactService` | 162 | 9: the store, parts 10, 12, 14, 16 and 17, resources, ability impact, ability bonus | the per-target `ApplyHostileCombatImpact` |
 | 12 | `AbilityHostileImpactService` | 202 | 10: the store, the observers, combat point, enmity, resources, ability impact, parts 13, 18 and 14, the visual part | `ApplyHostileCombatImpact`, `ApplyHostileAbilityEnmity`, `CalculateHostileAbilityEnmity`, `ApplyCapturedAbilityDamageBonus` |
@@ -674,7 +677,8 @@ the notice it does not use with an empty method), registered as the same instanc
 `IEnumerable<IAbilityImpactObserver>` to an array once. Abilities no longer names World or Quests. `TwinPistolAbilityService` and
 its interface moved to `Domain/Abilities` with `SWLOR.TypeMoves` (two `DomainOrderTypeMoves.json` entries; its test file moved
 with it), its `GameServices` property and registration to the Abilities files; it takes the lifecycle for
-`CaptureRepeatedAbilityImpact` (7 -> 8 services), and Combat's 5 members up to Abilities for it are gone. No `[ReloadState]`
+`CaptureRepeatedAbilityImpact` (7 -> 8 services; `AbilityRepeatedImpactService` in its place since P5-16v1), and Combat's 5
+members up to Abilities for it are gone. No `[ReloadState]`
 field and no handler moved: the twin pistol service's two dictionaries carry no reload attribute, before or after, and the
 carrier keys only carried fields. No `Lazy<>` became a plain parameter: the three narrowed ones (`PartyService`, `AIService`,
 `CompanionControlService`) break cycles through services this item does not touch. Where the pull request differs from the map:
@@ -699,7 +703,8 @@ carrier keys only carried fields. No `Lazy<>` became a plain parameter: the thre
 - **The telegraphed begin is the lifecycle's.** The block of the delayed telegraph action that reads the status-applied bonus and
   begins the impact with the bonuses the cast captured became `IAbilityImpactLifecycleService.BeginTelegraphedAbilityImpact`,
   verbatim. In part 9 it would need the ability bonus service (11 services), and the resolved-bonus `BeginAbilityImpact` overload
-  stays private to the lifecycle. `PrepareCombatImpactDamageBonuses` is on the lifecycle's interface, since part 9 calls it.
+  stays private to the lifecycle (public on its interface since P5-16v1, for the repeated impact part).
+  `PrepareCombatImpactDamageBonuses` is on the lifecycle's interface, since part 9 calls it.
 - **The telegraphed impact splits at its delayed half.** The map named three helpers for `ApplyTelegraphedCombatImpact` (197
   lines); they would have saved about 45 lines. Its delayed half (build the action, draw the telegraph, defer the stamina cost)
   became `ScheduleTelegraphedCombatImpact`, verbatim, with the 36 values it reads as parameters (145 and 129 lines).
@@ -710,7 +715,8 @@ carrier keys only carried fields. No `Lazy<>` became a plain parameter: the thre
   branch (verbatim, the early returns becoming `false`), and gets the values the damage needs back in an `AbilityHitRoll`, a readonly
   struct in an `out` parameter, read into locals of the original names: no tuple, no closure, nothing allocated. The damage
   bonus closure stays in part 11 and captures what it captured, so a hit allocates what it did.
-- **The callers:** `TrapsService` takes the lifecycle for `CaptureRepeatedAbilityImpact` (9 -> 10 services). `RemovedFacades.json`
+- **The callers:** `TrapsService` takes the lifecycle for `CaptureRepeatedAbilityImpact` (9 -> 10 services;
+  `AbilityRepeatedImpactService` in its place since P5-16v1). `RemovedFacades.json`
   lists the members under their parts, and `Apply-FacadeRemoval.ps1` rewrote the content (`UsePerkFeat`,
   `WeaponActiveAbilityDefinitionBase`, `DeviceAbilityEffects` and four ability definitions), two unit tests and 20 engine test files.
 - **Tests:** `TestAbilityService` is part 9's double; the lifecycle, hit roll, per-target and hostile impact doubles came from its
@@ -782,7 +788,7 @@ The questions as the map asked them; the answers are under Decisions.
 1. **Move `TwinPistolAbilityService` (328 lines) from Combat to Abilities?** It applies ability impacts, so it sits above the
    service it calls. Recommended: yes, in P5-3f. Without it, Combat keeps `ApplyCombatImpact`,
    `CaptureRepeatedAbilityImpact`, `PlayAbilityImpactAnimation` and `GetActiveAbilityImpactSummary` pointing up (6 members) and
-   P5-7 would have to invert them.
+   P5-7 would have to invert them. (`CaptureRepeatedAbilityImpact` is `AbilityRepeatedImpactService`'s since P5-16v1.)
 2. **Who owns the party roster interface, `IPartyRoster`?** Combat also reads the party through `IPartyService` (several services,
    18 members) and P5-7 plans a Combat-owned interface for it. Recommended: P5-3c declares it in Combat and `PartyRosterService`
    implements it, so Abilities and P5-7 share one interface. The domain-order table says "interfaces Abilities owns"; a second,

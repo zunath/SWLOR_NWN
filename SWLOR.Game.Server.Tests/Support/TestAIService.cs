@@ -26,14 +26,23 @@ public sealed partial class TestAIService : AIService
     private readonly AIBench _bench;
 
     public TestAIService(AIBench bench, IPartyRoster party, ICompanionLookup beastMastery, IDMPresenceService dmPresence)
-        : base(party, beastMastery, dmPresence, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<ICreatureStatService>(), FacadeForwarder.For<IStatusEffectService>(), new RandomWalkWalkmesh())
+        : this(bench, party, beastMastery, dmPresence, new RandomWalkWalkmesh())
     {
+    }
+
+    private TestAIService(AIBench bench, IPartyRoster party, ICompanionLookup beastMastery, IDMPresenceService dmPresence, RandomWalkWalkmesh walkmesh)
+        : base(party, beastMastery, dmPresence, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<ICreatureStatService>(), FacadeForwarder.For<IStatusEffectService>(), walkmesh)
+    {
+        Walkmesh = walkmesh;
         _bench = bench;
         Action = new TestAIActionService(bench, this);
         Decision = new TestAIDecisionService(this, Action);
         Events = new TestAICreatureEventService(bench, this, Decision);
         Aggro = new TestAIAggroService(bench, this, Decision);
     }
+
+    /// <summary>The walkmesh the in-bounds random walks go through; it keeps each walk's return-home flag.</summary>
+    public RandomWalkWalkmesh Walkmesh { get; }
 
     /// <summary>The enmity tables: enemy, then each creature on its table with the amount.</summary>
     public Dictionary<uint, Dictionary<uint, int>> Tables { get; } = new();

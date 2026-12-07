@@ -106,7 +106,7 @@ public static class ForceEspionageEngineTests
 
         var activated = false;
         await ctx.ExecuteInCreatureContextAsync(player.Creature, () =>
-            activated = UsePerkFeat.TryUseAbility(player.Creature, guard, FeatType.CloudMind1, GetLocation(guard)));
+            activated = AbilityUse.TryUseAbility(player.Creature, guard, FeatType.CloudMind1, GetLocation(guard)));
         ctx.Assert(activated, $"Cloud Mind activates: {AbilityActivation.GetLastActivationDenialReason()}");
 
         await ctx.WaitUntilAsync(() => StatusEffect.HasStatusEffect<CloudedMindStatusEffect>(guard), 10f,

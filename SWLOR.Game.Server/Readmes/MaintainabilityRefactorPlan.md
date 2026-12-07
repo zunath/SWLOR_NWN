@@ -21,9 +21,10 @@ Progress, the work queue and the handoff procedure are in
 2. Behaviour-neutral seams are allowed (for example an injectable random source); each ships with a test
    proving its default behaves exactly as today.
 3. Coverage counts only non-generated code (`Feature/BeastDefinition` and `Generated/` folders excluded).
-4. Refactor PRs on this branch do not need per-PR NWN client evidence. Each phase ends with one live
-   smoke run instead (see "Verification"). This replaces the per-change client evidence rule in
-   `AGENTS.md` for this branch only.
+4. Refactor PRs on this branch need per-PR NWN client evidence, like every change with an in-game effect
+   (`AGENTS.md`). The branch first waived it in favour of one live smoke run per phase; the owner withdrew
+   that waiver in November 2026, and Phase 5 PRs carry base and head client evidence. The phase smoke runs
+   in "Verification" still happen.
 5. Hot reload is for development and test servers. Production keeps restarting the server.
 6. The haks repository merges with its full history and without LFS. It happens in the final cutover
    window, not on the branch.

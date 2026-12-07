@@ -40,7 +40,7 @@ public class StatServiceRatingTests : StatServiceTestBase
         SetStat(PlayerCreature, StatType.AttackPercentAdjustment, 10);
         SetStat(PlayerCreature, StatType.ForceAttackPercentAdjustment, 10);
 
-        CombatRating.GetAttack(PlayerCreature, AbilityType.Willpower, SkillType.Force).Should().Be(36, "30 plus a ceiling of 20 percent");
+        CombatRating.GetAttack(PlayerCreature, AbilityType.Willpower, SkillType.Force).Should().Be(33, "30 plus a ceiling of Force Attack's 10 percent; Attack % does not reach a Force attack");
     }
 
     [Test]

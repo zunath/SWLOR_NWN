@@ -120,7 +120,7 @@ namespace SWLOR.Game.Server.Service
 
             var signature = FindSignature(signatureId);
             var refusal = SignatureJumpRules.GetStartRefusal(
-                IsPlayerInSpaceMode(player),
+                IsFlyingOwnShip(player),
                 signature,
                 GetResRef(GetArea(player)),
                 ScanningRules.CanJump(signature, GetScanPartyIds(player)),
@@ -168,7 +168,7 @@ namespace SWLOR.Game.Server.Service
                 return;
 
             _signatureJumps.Remove(player);
-            if (!GetIsObjectValid(player) || !IsPlayerInSpaceMode(player))
+            if (!GetIsObjectValid(player) || !IsFlyingOwnShip(player))
                 return;
 
             // A ship that cloaked during the spool cannot jump, as it cannot start one cloaked.
@@ -238,7 +238,7 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static bool RunSensorSweep(uint player)
         {
-            if (!IsPlayerInSpaceMode(player))
+            if (!IsFlyingOwnShip(player))
             {
                 SendMessageToPC(player, ColorToken.Red("Only the pilot can run a Sensor Sweep."));
                 return false;

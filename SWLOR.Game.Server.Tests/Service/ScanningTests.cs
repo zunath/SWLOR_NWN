@@ -371,6 +371,11 @@ public class ScanningTests
         var sweep = File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "SpaceSignatureJump.cs")).Replace("\r\n", "\n");
         sweep = sweep.Substring(sweep.IndexOf("public static bool RunSensorSweep(", StringComparison.Ordinal));
         sweep.Should().Contain("var launcher = GetBestWorkedProbeLauncher(player, status);");
+        sweep.Should().Contain("if (!IsFlyingOwnShip(player))", "station crew and viewport passengers keep their own ActiveShipId while riding the host ship");
+        var jumpSource = File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "SpaceSignatureJump.cs")).Replace("\r\n", "\n");
+        File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "SpaceRiftRuns.cs")).Should().Contain("private static bool IsFlyingOwnShip(uint player) => IsPlayerInSpaceMode(player) && IsShipInSpace(player);");
+        jumpSource.Should().Contain("IsFlyingOwnShip(player),\n                signature,", "a rider must not spool a jump drive");
+        jumpSource.Should().Contain("if (!GetIsObjectValid(player) || !IsFlyingOwnShip(player))");
         sweep.IndexOf("if (IsAtCrewStation(ship))", StringComparison.Ordinal)
             .Should().BeInRange(0, sweep.IndexOf("var shipStatus = GetShipStatus(ship);", StringComparison.Ordinal),
                 "station crew and viewport passengers beside their pilot are no contact of their own");

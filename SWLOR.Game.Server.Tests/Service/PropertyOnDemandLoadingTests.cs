@@ -179,7 +179,8 @@ public class PropertyOnDemandLoadingTests
         returnBody.Should().Contain("return false;");
         returnBody.Should().Contain("return true;");
         pageBody.Should().Contain("if (ReturnToLastDockedPosition(player, propertyLocation))");
-        pageBody.Should().Contain("Space.PerformEmergencyExit(area);");
+        // The call is checked without its receiver, which the space split changes when the emergency exit moves.
+        pageBody.Should().Contain("PerformEmergencyExit(area);");
     }
 
     [Test]
@@ -233,18 +234,14 @@ public class PropertyOnDemandLoadingTests
     [Test]
     public void PlayerStarportDockpoints_AreRemovedByPropertyId()
     {
-        var root = FindRepositoryRoot();
-        var spaceSource = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Domain",
-            "Space",
-            "SpaceService.cs")).Replace("\r\n", "\n");
+        // The landing point code is read wherever the space split puts it, receivers dropped.
         var structureSource = StaticHelperSource.Read("StructureChangedAction.cs").Replace("\r\n", "\n");
-        var registerBody = ExtractMethod(spaceSource, "public void RegisterLandingPoint(uint waypoint, uint area, bool isNPC, string propertyId)");
-        var removeBody = ExtractMethod(spaceSource, "public void RemoveLandingPointByPropertyId(string propertyId)");
+        var registerBody = SpaceSource.Member("RegisterLandingPoint").Replace("\r\n", "\n");
+        var removeBody = SpaceSource.Member("RemoveLandingPointByPropertyId").Replace("\r\n", "\n");
         var retrieveBody = ExtractMethod(structureSource, "Action<WorldProperty, uint> RetrieveStarport()");
 
+        registerBody.Should().Contain(SpaceSource.WithoutModifiers("public void RegisterLandingPoint(uint waypoint, uint area, bool isNPC, string propertyId)"));
+        removeBody.Should().Contain(SpaceSource.WithoutModifiers("public void RemoveLandingPointByPropertyId(string propertyId)"));
         registerBody.Should().Contain("RemoveLandingPointByPropertyId(propertyId);");
         registerBody.Should().Contain("if (_dockPoints[planet].ContainsKey(dockPointId))");
         registerBody.Should().Contain("DeleteLocalString(waypoint, \"STARSHIP_DOCKPOINT_ID\");");

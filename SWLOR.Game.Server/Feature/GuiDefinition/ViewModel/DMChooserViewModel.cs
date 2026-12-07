@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Service.DMToolService;
 using SWLOR.Game.Server.Service.GuiService;
 using SWLOR.Game.Server.Service.GuiService.Component;
 using SWLOR.Game.Server.Service.LogService;
+using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 {
@@ -442,35 +443,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (result == null || result.Category != DMObjectCategory.Creatures)
                 return;
 
-            // A player comes and goes freely; any other creature is part of the area it stands in.
-            var isAreaContent = !GetIsPC(result.Object);
-            var from = GetArea(result.Object);
-            var to = GetArea(DMPresence.GetControlledCreature(Player));
-            var error = isAreaContent ? CheckObjectEdits(from, to) : string.Empty;
-            if (string.IsNullOrEmpty(error))
-                error = DMPresence.Summon(Player, result.Object);
-
+            var error = DMPresence.Summon(Player, result.Object);
             if (!string.IsNullOrEmpty(error))
-            {
                 DMPresence.SendMessage(Player, error);
-                return;
-            }
-
-            if (!isAreaContent)
-                return;
-
-            AreaEditor.NoteObjectEdit(Player, from);
-            if (to != from)
-                AreaEditor.NoteObjectEdit(Player, to);
         };
-
-        // The first refusal from the custom areas a change touches, or an empty string.
-        private string CheckObjectEdits(params uint[] areas)
-        {
-            return areas
-                .Select(area => AreaEditor.CheckObjectEdit(Player, area))
-                .FirstOrDefault(error => !string.IsNullOrEmpty(error)) ?? string.Empty;
-        }
 
         public Action OnClickExamine() => () =>
         {
@@ -500,10 +476,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 }
                 else
                 {
-                    // An item belongs to the area of whoever carries it, and a player carries theirs away.
+                    // A custom area's save keeps everything but creatures and what they carry.
                     var carrier = GetItemPossessor(result.Object);
                     var holder = GetIsObjectValid(carrier) ? carrier : result.Object;
-                    var area = GetIsPC(holder) ? OBJECT_INVALID : GetArea(holder);
+                    var area = GetObjectType(holder) == ObjectType.Creature ? OBJECT_INVALID : GetArea(holder);
                     var error = AreaEditor.CheckObjectEdit(Player, area);
                     if (!string.IsNullOrEmpty(error))
                     {

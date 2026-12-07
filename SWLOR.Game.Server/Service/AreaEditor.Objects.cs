@@ -28,6 +28,7 @@ namespace SWLOR.Game.Server.Service
         /// Says whether a DM may add, move or remove an object in an area with a DM tool other than
         /// this editor: the DM creator, the DM chooser or the placeable tools. Only a loaded custom
         /// area can refuse, because it takes one editor at a time (<see cref="CheckCanEdit"/>).
+        /// Creatures and what they carry are never saved with an area, so their tools do not ask.
         /// </summary>
         /// <param name="dm">The DM avatar or the creature they possess.</param>
         /// <param name="area">The area the object is in, or is about to be in.</param>
@@ -64,6 +65,8 @@ namespace SWLOR.Game.Server.Service
         [NWNEventHandler(ScriptName.OnDMSpawnObjectBefore)]
         public static void RefuseSpawnInHeldArea()
         {
+            if (IsCreatureSpawn()) return;
+
             var error = CheckObjectEdit(OBJECT_SELF, StringToObject(EventsPlugin.GetEventData("AREA")));
             if (string.IsNullOrEmpty(error)) return;
 
@@ -77,9 +80,15 @@ namespace SWLOR.Game.Server.Service
         [NWNEventHandler(ScriptName.OnDMSpawnObjectAfter)]
         public static void NoteSpawnedObject()
         {
-            if (!GetIsObjectValid(StringToObject(EventsPlugin.GetEventData("OBJECT")))) return;
+            if (IsCreatureSpawn() || !GetIsObjectValid(StringToObject(EventsPlugin.GetEventData("OBJECT")))) return;
 
             NoteObjectEdit(OBJECT_SELF, StringToObject(EventsPlugin.GetEventData("AREA")));
+        }
+
+        private static bool IsCreatureSpawn()
+        {
+            return int.TryParse(EventsPlugin.GetEventData("OBJECT_TYPE"), out var type) &&
+                   (InternalObjectType)type == InternalObjectType.Creature;
         }
 
         /// <summary>

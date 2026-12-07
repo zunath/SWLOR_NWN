@@ -194,6 +194,7 @@ public class StaticHelperSourceTests
     [TestCase("AITargetService.GetFoo(x);", "GetFoo(x);")]
     [TestCase("_dmActions.GetFoo(x);", "GetFoo(x);")]
     [TestCase("var y = requirement.RequiredRank;", "var y = RequiredRank;")]
+    [TestCase("var state = detail.GetState(1);", "var state = GetState(1);")]
     [TestCase("var y = a + WeaponDamage.Max;", "var y = a + Max;")]
     public void EachReceiverTheMovesChangeIsDropped(string text, string expected)
     {
@@ -292,7 +293,7 @@ public class StaticHelperSourceTests
     {
         StaticHelperSource.Read("QuestDetail.cs").Should().Contain("RefreshVisibilityForPlayer(player);")
             .And.NotContain("QuestEncounter.RefreshVisibilityForPlayer");
-        StaticHelperSource.ReadRaw("QuestDetail.cs").Should().Contain("QuestEncounter.RefreshVisibilityForPlayer(player);");
+        StaticHelperSource.ReadRaw("QuestDetail.cs").Should().Contain("_questEncounter.RefreshVisibilityForPlayer(player);");
         StaticHelperSource.Member("AITarget.cs", "SelfCenteredHostileArea").Should().Contain("CountHostilesNearTarget(");
         StaticHelperSource.HomeOf("AITarget.cs", "SelfCenteredHostileArea").Should().Be("Domain/Creatures/AITargetService.cs");
     }

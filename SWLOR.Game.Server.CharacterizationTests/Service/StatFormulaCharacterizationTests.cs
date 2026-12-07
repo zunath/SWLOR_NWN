@@ -60,6 +60,7 @@ public class StatFormulaCharacterizationTests
             (nameof(StatService.MaximumNPCDetection), typeof(int), StatService.MaximumNPCDetection),
             (nameof(CombatRatingService.MaximumShieldDeflectionChance), typeof(int), CombatRatingService.MaximumShieldDeflectionChance),
             (nameof(CreatureStatService.MinimumMovementSpeedMultiplier), typeof(float), CreatureStatService.MinimumMovementSpeedMultiplier),
+            (nameof(CreatureStatService.NPCBaseMaxHitPointsVariable), typeof(string), CreatureStatService.NPCBaseMaxHitPointsVariable),
             (nameof(CreatureStatService.SuppressNaturalRegenVariable), typeof(string), CreatureStatService.SuppressNaturalRegenVariable),
         };
         FacadeConstants.AssertListsEveryConstant("SWLOR.Game.Server.Service.Stat", constants.Select(constant => constant.Name));

@@ -640,6 +640,22 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_target_typed_creation_of_made_content_in_a_static_member_of_a_converted_class_is_refused()
+    {
+        Write(PayloadPath, Payload);
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Cache\n    {\n        private int _count;\n        private static ExamineItemPayload _cached;\n\n" +
+                              "        public static void Fill(uint target)\n        {\n            _cached ??= new(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Cache.cs", holder);
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Cache.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Cache.cs:10: Made content is created in a static member of Cache");
+        Text("SWLOR.Game.Server/Feature/Cache.cs").Should().Be(holder);
+    }
+
+    [Test]
     public void A_copy_by_type_of_an_object_with_extra_arguments_is_refused_and_left_alone()
     {
         Write("SWLOR.Game.Server/Feature/Burning.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");

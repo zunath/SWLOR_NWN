@@ -495,7 +495,19 @@ internal static class ContentRewriter
     {
         var owner = site.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
         if (owner != null && converted.Contains(owner))
+        {
+            // Content is an instance property: a static member that stays static has none to read.
+            if (InStaticContext(site, owner) && site.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } enclosing &&
+                analysis.Classes.FirstOrDefault(type => type.Parts.Any(part => part.Syntax == owner)) is { } ownerType &&
+                !SyntaxHelpers.MemberNames(enclosing).Any(name => (ownerType.IsSingleton ? ownerType.InstanceMembers : ownerType.StaticToInstance).Contains(name)))
+            {
+                refusals.Add(file.Refuse(site, $"Made content is created in a static member of {owner.Identifier.ValueText}, which holds no Content to read: make the member an instance member or build it with the content factory by hand."));
+                return null;
+            }
+
             return ServiceName.ContentName;
+        }
+
         if (owner != null && owner.Members.SelectMany(SyntaxHelpers.MemberNames).Contains(ServiceName.ContentName) && !InStaticContext(site, owner))
             return ServiceName.ContentName;
 

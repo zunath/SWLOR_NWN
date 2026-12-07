@@ -11,7 +11,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 5 | 1,483 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 6 | 77 services | none over 10 services |
-| 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
+| 5. Deferred resolution | `DeferredResolution.txt` | 18 | 23 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 7 | 8 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 11 | 39 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 113 | 206 members | each kept with an approved reason, or removed |
@@ -102,12 +102,12 @@ Largest 6 of 6 (all in `ServicesPerType.txt`):
 
 ## 5. Deferred resolution
 
-- 24 deferred constructor parameters in 14 files (Lazy 24, Func 0), taken by 14 types, deferring 16 distinct services.
-- By direction in the domain order: up 1, down 14, inside one domain 9.
+- 23 deferred constructor parameters in 13 files (Lazy 23, Func 0), taken by 13 types, deferring 15 distinct services.
+- By direction in the domain order: up 1, down 14, inside one domain 8.
 - Up: Items -> Combat 1.
 - IServiceProvider outside Composition/: 0 uses.
 
-Largest 15 of 19 (all in `DeferredResolution.txt`):
+Largest 15 of 18 (all in `DeferredResolution.txt`):
 
 | Entry | Parameters | Detail |
 |---|---:|---|

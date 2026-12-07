@@ -2206,7 +2206,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/World/AreaService.cs",
-    "Line": 138,
+    "Line": 147,
     "Member": "EnterArea",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Purple(prefix + message))"

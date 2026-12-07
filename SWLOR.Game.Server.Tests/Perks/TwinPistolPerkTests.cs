@@ -7,10 +7,11 @@ using SWLOR.Game.Server.Feature.QuestDefinition;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Abilities;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Tests.Perks;
 
@@ -179,10 +180,12 @@ public class TwinPistolPerkTests
     public void CooldownGroups_NameTheirOwnAttack(string groupName, string displayName, string shortName)
     {
         var group = Enum.Parse<RecastGroup>(groupName);
-        Recast.CacheRecastGroups();
-        Recast.GetRecastGroupDisplayName(group).Should().Be(displayName);
-        Recast.GetRecastGroupName(group).Should().Be(shortName);
-        Recast.IsRecastGroupVisible(group).Should().BeTrue();
+        // The recast instance reads the group names from the enum, so it needs neither the database nor the cooldown visual.
+        var recast = new RecastService(new InMemoryDBService(), ScriptedProxy.Create<IAbilityCooldownVisualService>(out _));
+        recast.CacheRecastGroups();
+        recast.GetRecastGroupDisplayName(group).Should().Be(displayName);
+        recast.GetRecastGroupName(group).Should().Be(shortName);
+        recast.IsRecastGroupVisible(group).Should().BeTrue();
         shortName.Length.Should().BeLessThanOrEqualTo(14);
     }
 

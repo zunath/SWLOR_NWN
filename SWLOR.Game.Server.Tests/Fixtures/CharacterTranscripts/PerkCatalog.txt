@@ -3302,7 +3302,7 @@ perk 813 PerfectForm levels=1 active=True group=Player affinity=none
   level 1 granted=[3175] current=[3175]
   affinity none: multiplier=1
 perk 814 DirtyJab levels=1,2,3,4 active=True group=Player affinity=none
-  recast=UnarmedOpener allActive=[3176,3177,3178,3179]
+  recast=DirtyJab allActive=[3176,3177,3178,3179]
   level 1 granted=[3176] current=[3176]
   level 2 granted=[3177] current=[3177]
   level 3 granted=[3178] current=[3178]
@@ -3316,7 +3316,7 @@ perk 815 DirtyFighting levels=1 active=True group=Player affinity=none
   level 1 stat TechniqueWindowExtensionSeconds bonus=2 source=perk:815=2
   affinity none: multiplier=1
 perk 816 Uppercut levels=1,2,3 active=True group=Player affinity=none
-  recast=UnarmedResponse allActive=[3181,3182,3183]
+  recast=Uppercut allActive=[3181,3182,3183]
   level 1 granted=[3181] current=[3181]
   level 2 granted=[3182] current=[3182]
   level 3 granted=[3183] current=[3183]
@@ -3339,7 +3339,7 @@ perk 818 HardKnocks levels=1 active=True group=Player affinity=none
   level 1 stat TraumaResistance bonus=15 source=perk:818=15
   affinity none: multiplier=1
 perk 819 LowKick levels=1,2 active=True group=Player affinity=none
-  recast=UnarmedTechnique allActive=[3186,3187]
+  recast=LowKick allActive=[3186,3187]
   level 1 granted=[3186] current=[3186]
   level 2 granted=[3187] current=[3187]
   affinity none: multiplier=1
@@ -3390,7 +3390,7 @@ perk 826 MatchedRhythm levels=1,2,3 active=True group=Player affinity=none
   level 3 stat DualWieldAttackDelayReductionPercent bonus=8 source=perk:826=8
   affinity none: multiplier=1
 perk 827 FocusedBurst levels=1,2,3 active=True group=Player affinity=none
-  recast=DoubleShot allActive=[3220,3221,3222]
+  recast=FocusedBurst allActive=[3220,3221,3222]
   level 1 granted=[3220] current=[3220]
   level 2 granted=[3221] current=[3221]
   level 3 granted=[3222] current=[3222]
@@ -3401,7 +3401,7 @@ perk 828 BalancedGrip levels=1 active=True group=Player affinity=none
   level 1 stat Accuracy bonus=5 source=perk:828=5
   affinity none: multiplier=1
 perk 829 ControlledBurst levels=1,2 active=True group=Player affinity=none
-  recast=FanTheHammer allActive=[3223,3224]
+  recast=ControlledBurst allActive=[3223,3224]
   level 1 granted=[3223] current=[3223]
   level 2 granted=[3224] current=[3224]
   affinity none: multiplier=1
@@ -3428,7 +3428,7 @@ perk 833 TwinSuns levels=1 active=True group=Player affinity=none
   level 1 granted=[3226] current=[3226]
   affinity none: multiplier=1
 perk 834 LeadShot levels=1,2,3,4 active=True group=Player affinity=none
-  recast=TwinVolley allActive=[3227,3228,3229,3230]
+  recast=LeadShot allActive=[3227,3228,3229,3230]
   level 1 granted=[3227] current=[3227]
   level 2 granted=[3228] current=[3228]
   level 3 granted=[3229] current=[3229]
@@ -3461,7 +3461,7 @@ perk 836 SteadyCadence levels=1,2,3 active=True group=Player affinity=none
   level 3 stat CadenceBonusDamagePerCharge bonus=3 source=perk:836=3
   affinity none: multiplier=1
 perk 837 ClosingShot levels=1,2,3 active=True group=Player affinity=none
-  recast=DoubleShot allActive=[3231,3232,3233]
+  recast=ClosingShot allActive=[3231,3232,3233]
   level 1 granted=[3231] current=[3231]
   level 2 granted=[3232] current=[3232]
   level 3 granted=[3233] current=[3233]
@@ -3474,7 +3474,7 @@ perk 838 ChangingAngles levels=1 active=True group=Player affinity=none
   level 1 stat CadenceAccuracyCooldownSeconds bonus=10 source=perk:838=10
   affinity none: multiplier=1
 perk 839 TempoShot levels=1,2 active=True group=Player affinity=none
-  recast=FanTheHammer allActive=[3234,3235]
+  recast=TempoShot allActive=[3234,3235]
   level 1 granted=[3234] current=[3234]
   level 2 granted=[3235] current=[3235]
   level 1 stat CadenceMaximum bonus=3 source=perk:839=3

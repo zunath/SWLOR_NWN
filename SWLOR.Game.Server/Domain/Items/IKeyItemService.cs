@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Entity;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
@@ -79,7 +80,7 @@ namespace SWLOR.Game.Server.Domain.Items
 
         /// <summary>
         /// Checks whether a player has a key item.
-        /// Returns false if player is non-PC or DM.
+        /// Returns false if player is non-PC or DM, or has no player record (such as a DM-possessed creature).
         /// </summary>
         /// <param name="player">The player to check.</param>
         /// <param name="keyItem">The type of key item to check for.</param>
@@ -88,12 +89,22 @@ namespace SWLOR.Game.Server.Domain.Items
 
         /// <summary>
         /// Checks whether a player has all of the specified key items.
-        /// Returns false if player is non-PC or DM.
+        /// Returns false if player is non-PC or DM, or has no player record (such as a DM-possessed creature).
         /// </summary>
         /// <param name="player">The player to check.</param>
         /// <param name="keyItems">Required key items.</param>
         /// <returns>true if player has all key items, false otherwise</returns>
         bool HasAllKeyItems(uint player, List<KeyItemType> keyItems);
+
+        /// <summary>
+        /// Whether a player record has a key item. A missing record (a DM avatar or a DM-possessed creature) has none.
+        /// </summary>
+        bool RecordHasKeyItem(Player dbPlayer, KeyItemType keyItem);
+
+        /// <summary>
+        /// Whether a player record has all of the specified key items. A missing record has none, so it meets only an empty list.
+        /// </summary>
+        bool RecordHasAllKeyItems(Player dbPlayer, List<KeyItemType> keyItems);
 
         /// <summary>
         /// When a placeable with a key item defined is used by a player, give it to them.

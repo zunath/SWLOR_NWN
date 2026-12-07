@@ -13,7 +13,8 @@ namespace SWLOR.Game.Server.Tests.Feature;
 /// The saved-object reader and writer and each of its migration parts read and write the same bytes as before the
 /// split into the Foundation reader (<c>StoredObjectData</c>) and the content migrations (<c>StoredObjectMigrations</c>).
 /// The tests look the members up by name in either type, so the same file runs at the base (one class) and at the head (two);
-/// the expected hashes were taken from the base.
+/// the expected hashes were taken from the base. Server migration 32 holds the stale economy flag part now (master folded it, with
+/// the dish repair, into <c>MigrateSavedObject</c>), so it is searched too.
 /// </summary>
 [TestFixture]
 public class StoredObjectDataRoundTripTests
@@ -21,7 +22,7 @@ public class StoredObjectDataRoundTripTests
     private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
     private static readonly Assembly Server = typeof(HeadgearSlotMigration).Assembly;
     private static readonly Type Document = Server.GetTypes().Single(type => type.Name == "StoredObjectData" && type.Namespace!.StartsWith("SWLOR.Game.Server."));
-    private static readonly Type[] Homes = new[] { "StoredObjectMigrations", "StoredObjectData" }
+    private static readonly Type[] Homes = new[] { "StoredObjectMigrations", "StoredObjectData", "_32_NextReleaseServerMigration" }
         .Select(name => Server.GetTypes().SingleOrDefault(type => type.Name == name && type.Namespace!.StartsWith("SWLOR.Game.Server.")))
         .Where(type => type != null).Select(type => type!).ToArray();
     private static readonly Type NodeType = Document.GetNestedType("Node", BindingFlags.NonPublic)!;
@@ -111,7 +112,7 @@ public class StoredObjectDataRoundTripTests
     }
 
     [TestCase("MigrateEnzymeData")]
-    [TestCase("MigrateStaleEconomyFlagData")]
+    [TestCase("MigrateSavedObject")]
     [TestCase("MigratePelvisData")]
     [TestCase("MigrateSavedArtwork")]
     public void A_part_that_has_nothing_to_change_reads_the_item_and_leaves_its_bytes_alone(string part)

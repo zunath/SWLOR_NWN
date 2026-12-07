@@ -7,6 +7,7 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.MigrationDefinition;
+using SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.Game.Server.Tests.Support;
@@ -33,19 +34,19 @@ public partial class SavedDataItemSweepTests
         var original = Encode(Supply(resref, "flagged",
             Node(0, Text("Name", "CRAFTER"), Scalar(4, "Type", 1), Scalar(5, "Value", 7)), EconomyFlag()));
 
-        StaleEconomyFlagMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
+        _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
         var root = Read(migrated);
         Locals(root).Should().Equal(("CRAFTER", 7));
         (Value(root, "UUID"), Int(root, "StackSize")).Should().Be(("flagged", 46));
 
-        StaleEconomyFlagMigration.MigrateSavedObject(migrated, out var rerun).Should().BeFalse("the flag is already gone");
+        _32_NextReleaseServerMigration.MigrateSavedObject(migrated, out var rerun).Should().BeFalse("the flag is already gone");
         rerun.Should().BeSameAs(migrated);
     }
 
     [Test]
     public void StaleEconomyFlag_LeavesAnEmptyLocalListAsTheEngineSavesIt()
     {
-        StaleEconomyFlagMigration.MigrateSavedObject(Encode(Supply("lth_perfect", "only-flag", EconomyFlag())), out var migrated)
+        _32_NextReleaseServerMigration.MigrateSavedObject(Encode(Supply("lth_perfect", "only-flag", EconomyFlag())), out var migrated)
             .Should().BeTrue();
         Children(Read(migrated), "VarTable").Should().BeEmpty();
     }
@@ -58,7 +59,7 @@ public partial class SavedDataItemSweepTests
     {
         // Kyber Tokens keep their (correct) blueprint flag; Twin Pistol spares and Power Glove companions set it at runtime.
         var original = Encode(Supply(resref, "kept", EconomyFlag()));
-        StaleEconomyFlagMigration.MigrateSavedObject(original, out var migrated).Should().BeFalse();
+        _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeFalse();
         migrated.Should().BeSameAs(original);
     }
 
@@ -76,7 +77,7 @@ public partial class SavedDataItemSweepTests
         var original = Encode(Node(0, Text("Tag", "saved-npc"),
             List("ItemList", bag, Supply("lth_perfect", "top", EconomyFlag()))), "UTC ");
 
-        StaleEconomyFlagMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
+        _32_NextReleaseServerMigration.MigrateSavedObject(original, out var migrated).Should().BeTrue();
         var carried = Children(Read(migrated), "ItemList").ToList();
         Locals(carried[1]).Should().BeEmpty();
         var nested = Children(carried[0], "ItemList").ToList();
@@ -85,7 +86,7 @@ public partial class SavedDataItemSweepTests
         var converted = JObject.Parse((string)Value(Children(nested[1], "VarTable").Single(), "Value"));
         converted["Name"]!.Value<string>().Should().Be("Retained droid");
         Locals(Read((string)converted["Inventory"]!["owned-id"]!)).Should().BeEmpty();
-        StaleEconomyFlagMigration.MigrateSavedObject(migrated, out _).Should().BeFalse();
+        _32_NextReleaseServerMigration.MigrateSavedObject(migrated, out _).Should().BeFalse();
     }
 
     [Test]
@@ -100,12 +101,12 @@ public partial class SavedDataItemSweepTests
             PendingCraftReturns = new() { new PendingCraftReturn { Sequence = 3, Items = new() { Flagged("returned") } } },
         };
 
-        StaleEconomyFlagMigration.MigrateCraftItems(player).Should().BeTrue();
+        _32_NextReleaseServerMigration.MigrateCraftItems(player).Should().BeTrue();
         Locals(Read(player.ActiveCraftSession.Components[0])).Should().BeEmpty();
         player.ActiveCraftSession.Components[1].Should().BeSameAs(unrelated);
         Locals(Read(player.HeldCraftItems[0])).Should().BeEmpty();
         Locals(Read(player.PendingCraftReturns[0].Items[0])).Should().BeEmpty();
-        StaleEconomyFlagMigration.MigrateCraftItems(player).Should().BeFalse();
+        _32_NextReleaseServerMigration.MigrateCraftItems(player).Should().BeFalse();
     }
 
     [Test]
@@ -113,7 +114,7 @@ public partial class SavedDataItemSweepTests
     {
         const BindingFlags members = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
         var characterType = ServerAssembly.GetType("SWLOR.Game.Server.Domain.Foundation.SavedCharacter")!;
-        var migrationType = ServerAssembly.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration._27_RemoveStaleEconomyFlags")!;
+        var migrationType = ServerAssembly.GetType("SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration._27_NextReleaseCharacterMigration")!;
         var migration = Activator.CreateInstance(migrationType, true)!;
         var record = new Player { Version = 27, CharacterFileVersion = 27 };
         var beforeRecord = JsonConvert.SerializeObject(record);
@@ -153,7 +154,7 @@ public partial class SavedDataItemSweepTests
     [Test]
     public void StaleEconomyFlag_CleanedBlueprintsDoNotCarryIt()
     {
-        foreach (var resref in StaleEconomyFlagMigration.CleanedResrefs)
+        foreach (var resref in _32_NextReleaseServerMigration.StaleEconomyFlagResrefs())
         {
             using var uti = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindRepositoryRoot(), "Module", "uti", resref + ".uti.json")));
             var hasFlag = uti.RootElement.TryGetProperty("VarTable", out var table) &&

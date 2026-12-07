@@ -121,7 +121,7 @@ public class AbilityServiceDefaultSeamsTests
         yield return new TestCaseData((Func<object>)DarkForcePart, 3).SetArgDisplayNames(nameof(AbilityDarkForceService));
         yield return new TestCaseData((Func<object>)DamageDeliveryPart, 5).SetArgDisplayNames(nameof(AbilityDamageDeliveryService));
         yield return new TestCaseData((Func<object>)StatusApplicationPart, 1).SetArgDisplayNames(nameof(AbilityStatusApplicationService));
-        yield return new TestCaseData((Func<object>)DamageInputPart, 29).SetArgDisplayNames(nameof(AbilityDamageInputService));
+        yield return new TestCaseData((Func<object>)DamageInputPart, 30).SetArgDisplayNames(nameof(AbilityDamageInputService));
         yield return new TestCaseData((Func<object>)DamageStagePart, 11).SetArgDisplayNames(nameof(AbilityDamageStageService));
         yield return new TestCaseData((Func<object>)LifecyclePart, 15).SetArgDisplayNames(nameof(AbilityImpactLifecycleService));
         yield return new TestCaseData((Func<object>)HitRollPart, 4).SetArgDisplayNames(nameof(AbilityHitRollService));

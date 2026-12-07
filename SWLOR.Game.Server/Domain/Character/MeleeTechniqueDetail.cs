@@ -25,6 +25,8 @@ namespace SWLOR.Game.Server.Domain.Character
         public bool ConsumesRetaliation { get; init; }
         public bool PreservesMatchingSetup { get; init; }
         public bool ClearSetup { get; init; }
+        /// <summary>When positive, a cast that lands no hit keeps at most this many seconds of its own cooldown.</summary>
+        public float MissRecastSeconds { get; init; }
         public Func<IStatusEffect> SourceOwnedSetupStatusEffectFactory { get; init; }
 
         public int GetStagePower(MeleeTechniqueStage stage) => stage switch

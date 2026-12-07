@@ -49,8 +49,16 @@ namespace SWLOR.Game.Server.Domain.Companions
         [NWNEventHandler(ScriptName.OnModuleExit)]
         public void OnPlayerExit()
         {
-            var player = GetExitingObject();
-            DespawnDroid(player, applyRecastDelay: !_serverRestart.IsRestarting);
+            DespawnForLogout(GetExitingObject());
+        }
+
+        /// <summary>
+        /// Puts the droid away when its owner logs out. A logout costs the controller cooldown, so relogging cannot reset a hurt droid,
+        /// unless the restart warning has gone out: leaving before the restart is not choosing to dismiss the droid.
+        /// </summary>
+        public void DespawnForLogout(uint player)
+        {
+            DespawnDroid(player, applyRecastDelay: !_serverRestart.IsNearRestart(DateTime.UtcNow));
         }
 
         private void ClearTemporaryData(uint player, uint droid)
@@ -96,9 +104,18 @@ namespace SWLOR.Game.Server.Domain.Companions
         }
 
         /// <summary>
-        /// When a player enters space or forcefully removes a droid from the party, the droid gets despawned.
+        /// When a player enters space, the droid gets despawned. The player did not choose this, so the controller does not go on cooldown.
         /// </summary>
         [NWNEventHandler(ScriptName.OnSpaceEnter)]
+        public void DespawnForSpace()
+        {
+            var player = OBJECT_SELF;
+            DespawnDroid(player, applyRecastDelay: false);
+        }
+
+        /// <summary>
+        /// When a player removes a droid from the party, the droid gets despawned and the controller goes on cooldown.
+        /// </summary>
         [NWNEventHandler(ScriptName.OnAssociateRemoveBefore)]
         public void RemoveAssociate()
         {

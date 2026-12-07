@@ -150,6 +150,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 if (value == -1)
                 {
                     IsPerkSelected = false;
+                    IsBuyEnabled = false;
+                    IsRefundEnabled = false;
                     RefundText = PerkListBuilder.BuildRefundText(0);
                 }
 
@@ -456,6 +458,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnClickBuyUpgrade() => () =>
         {
+            if (_selectedPerkIndex < 0 || _selectedPerkIndex >= _filteredPerks.Count)
+                return;
+
             var selectedPerk = _filteredPerks[_selectedPerkIndex];
             var playerId = GetObjectUUID(Player);
             var dbPlayer = DB.Get<Player>(playerId);
@@ -506,6 +511,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnClickRefund() => () =>
         {
+            // A search or page change can clear the selection while the button is still drawn.
+            if (SelectedPerkIndex < 0 || SelectedPerkIndex >= _filteredPerks.Count)
+                return;
+
             var (modalPerk, modalRefundAmount, prompt) = PerkPurchaseService.BuildRefundPrompt(this);
 
             ShowModal(prompt,

@@ -65,6 +65,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<SWLOR.Game.Server.Domain.UI.IExamineItemWindowOpener, SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemWindowOpener>();
             // The power glove, horn and weapon hand fits the Character services seat after an equip, a colour refresh or a performance.
             services.AddSingleton<SWLOR.Game.Server.Domain.Character.IAppearanceFits, SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.AppearanceFits>();
+            // The species head scale range the helmet renderer reads.
+            services.AddSingleton<SWLOR.Game.Server.Domain.Companions.IRacialHeadScaleLimits, SWLOR.Game.Server.Feature.AppearanceDefinition.Species.RacialHeadScaleLimits>();
 
             // Core
             // The Redis connection DBService takes; a host that keeps it across hot reloads registers its own.
@@ -122,11 +124,16 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAbilityImpactMessageService, AbilityImpactMessageService>();
             services.AddSingleton<IAbilityImpactRunService, AbilityImpactRunService>();
             services.AddSingleton<IAbilityImpactVisualService, AbilityImpactVisualService>();
+            services.AddSingleton<IAbilityQueuedWeaponHitService, AbilityQueuedWeaponHitService>();
+            // The same instance, seen through the port Combat owns for resolving a queued weapon ability's hit.
+            services.AddSingleton<IQueuedWeaponAbilityHitListener>(provider => provider.GetRequiredService<IAbilityQueuedWeaponHitService>());
             services.AddSingleton<IAbilityRequirementCheckService, AbilityRequirementCheckService>();
             services.AddSingleton<IAbilityStatusApplicationService, AbilityStatusApplicationService>();
             services.AddSingleton<IAbilityTargetCheckService, AbilityTargetCheckService>();
             services.AddSingleton<IAbilityTargetImpactService, AbilityTargetImpactService>();
             services.AddSingleton<IAbilityTargetingCacheService, AbilityTargetingCacheService>();
+            services.AddSingleton<IAbilityWeaponQueueService, AbilityWeaponQueueService>();
+            services.AddSingleton<IAbilityWeaponUseService, AbilityWeaponUseService>();
             services.AddSingleton<IAnimationPreviewCatalogService, AnimationPreviewCatalogService>();
             services.AddSingleton<IFieldEngineerPulseEmittersService, FieldEngineerPulseEmittersService>();
             services.AddSingleton<IForceControlCooldownsService, ForceControlCooldownsService>();

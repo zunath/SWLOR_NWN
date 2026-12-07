@@ -189,6 +189,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
         // quick bar slots that held them. The perk and amount are what the prompt promised.
         public void Refund(IPerksHost host, PerkType promptedPerk, int promptedRefundAmount)
         {
+            // The list can change while the prompt is open; start again from saved data.
+            if (host.SelectedPerkIndex < 0 || host.SelectedPerkIndex >= host.FilteredPerks.Count)
+            {
+                ReloadAndSelectPerk(host, promptedPerk);
+                return;
+            }
+
             var playerId = GetObjectUUID(host.Player);
             var dbPlayer = DB.Get<Player>(playerId);
             var selectedPerk = host.FilteredPerks[host.SelectedPerkIndex];

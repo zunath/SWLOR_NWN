@@ -222,7 +222,8 @@ namespace SWLOR.Game.Server.Domain.Character
             bool sendsWornOffMessage = true,
             bool removeNativeEffect = true);
 
-        void RemoveOtherStanceStatuses(
+        /// <returns>The stance types that were active and have now ended.</returns>
+        IReadOnlyList<Type> RemoveOtherStanceStatuses(
             uint creature,
             Type statusEffectType,
             bool sendsWornOffMessage = false,

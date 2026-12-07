@@ -984,7 +984,7 @@ public class ViscaraSpawnDefinitionTests
             var json = blueprint.RootElement;
             json.GetProperty("__data_type").GetString().Should().Be("UTI ");
             GetLocalizedName(json).Should().NotBeNullOrWhiteSpace();
-            json.GetProperty("Tag").GetProperty("value").GetString().Should().Be(entry.CraftedResref);
+            json.GetProperty("Tag").GetProperty("value").GetString().Should().Be(ExpectedCraftedTag(json, entry.CraftedResref));
             json.GetProperty("TemplateResRef").GetProperty("value").GetString().Should().Be(entry.CraftedResref);
 
             if (entry.Skill == SkillType.Smithery)
@@ -1873,6 +1873,12 @@ public class ViscaraSpawnDefinitionTests
             .GetProperty("value")
             .EnumerateArray()
             .Count(property => property.GetProperty("PropertyName").GetProperty("value").GetInt32() == (int)propertyName);
+    }
+
+    // Food is eaten through the shared FOOD item handler, so dishes carry that tag instead of their resref.
+    private static string ExpectedCraftedTag(JsonElement json, string resref)
+    {
+        return GetItemPropertyCount(json, ItemPropertyType.FoodBonus) > 0 ? "FOOD" : resref;
     }
 
     private static int GetBlueprintInt(JsonElement json, string propertyName)

@@ -823,6 +823,10 @@ public class ConversationServiceTests
 
         protected override void WriteError(string message) => Errors.Add(message);
 
+        // A failed start now logs the whole exception; the double keeps the message line the assertions read.
+        protected override void WriteException(Exception exception, string conversationId) =>
+            Errors.Add($"NUI conversation '{conversationId}' could not be started. {exception.Message}");
+
         public Dictionary<uint, IConversationSession> OpenSessions { get; } = new();
         public List<uint> Detached { get; } = new();
 

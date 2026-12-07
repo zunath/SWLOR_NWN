@@ -394,6 +394,17 @@ namespace SWLOR.Game.Server.Domain.Quests
             return _quests[questId].Accept(player, questSource);
         }
 
+        /// <summary>
+        /// Whether a player record has accepted a quest and not yet completed it.
+        /// A missing record (DM avatar or DM-possessed creature) has no active quests.
+        /// </summary>
+        public bool RecordHasActiveQuest(Player dbPlayer, string questId)
+        {
+            return dbPlayer != null &&
+                   dbPlayer.Quests.TryGetValue(questId, out var playerQuest) &&
+                   playerQuest.DateLastCompleted == null;
+        }
+
         public bool CanAcceptQuest(uint player, string questId)
         {
             return _quests[questId].CanAccept(player, false);
@@ -429,7 +440,8 @@ namespace SWLOR.Game.Server.Domain.Quests
             var playerId = GetObjectUUID(player);
             var dbPlayer = _db.Get<Player>(playerId);
 
-            if (!dbPlayer.Quests.ContainsKey(questId))
+            // DM-possessed creatures have no player record.
+            if (dbPlayer == null || !dbPlayer.Quests.ContainsKey(questId))
             {
                 SendMessageToPC(player, "You have not accepted this quest yet.");
                 return false;

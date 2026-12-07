@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Extension;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Native;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
@@ -73,6 +74,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 {
                     _movement.CreatureAttackDelays.Remove(pCreature.m_idSelf);
                     _movement.RangedRepositionDirections.Remove(pCreature.m_idSelf);
+                    _movement.OriginAttackPositionTargets.Remove(pCreature.m_idSelf);
                     _attackTiming.ClearAttackSwingDebt(pCreature.m_idSelf);
                 }
 
@@ -258,7 +260,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     pCreature.m_vPosition.z - vTargetPosition.z
                 );
             var bOutsideAttackRange = (pTargetArea != pArea ||
-                                       MagnitudeSquared(vDelta) > Sqr(fMaxAttackRange + CNW_PATHFIND_TOLERANCE));
+                                       vDelta.LengthSquared() > Sqr(fMaxAttackRange + CNW_PATHFIND_TOLERANCE));
 
             if (bOutsideAttackRange || bClearLineOfAttack == 0)
             {

@@ -49,7 +49,17 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// <summary>Enemy-bound accuracy follows the setup, not the current weapon or ability skill.</summary>
         int GetAbilityAccuracy(uint creature, uint target, AbilityDetail ability);
 
+        /// <summary>Every setup the creature holds against this enemy, combined across lines.</summary>
         MeleeTechniqueStage GetSetupStage(uint creature, uint target);
+
+        /// <summary>The setup one line holds against this enemy.</summary>
+        MeleeTechniqueStage GetSetupStage(uint creature, uint target, MeleeTechniqueLine line);
+
+        /// <summary>
+        /// Called once the cast's own cooldown is running. A technique whose cast landed no hit keeps at most its miss
+        /// cooldown; this never lengthens a cooldown.
+        /// </summary>
+        void ApplyMissRecast(uint creature, AbilityDetail ability);
 
         int GetPendingWeavePower(uint creature, uint target);
 

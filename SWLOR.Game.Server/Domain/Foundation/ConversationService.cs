@@ -273,7 +273,7 @@ namespace SWLOR.Game.Server.Domain.Foundation
             }
             catch (Exception ex)
             {
-                ReportStartFailure(player, conversationId, ex.Message);
+                ReportStartFailure(player, conversationId, ex);
             }
         }
 
@@ -353,10 +353,21 @@ namespace SWLOR.Game.Server.Domain.Foundation
                 : string.Empty;
         }
 
+        private void ReportStartFailure(uint player, string conversationId, Exception exception)
+        {
+            // The full exception keeps the stack trace; the message alone cannot say which condition or action threw.
+            WriteException(exception, conversationId);
+            NotifyStartFailure(player);
+        }
+
         private void ReportStartFailure(uint player, string conversationId, string detail)
         {
             WriteError($"NUI conversation '{conversationId}' could not be started. {detail}");
+            NotifyStartFailure(player);
+        }
 
+        private static void NotifyStartFailure(uint player)
+        {
             if (GetIsObjectValid(player) && GetIsPC(player))
                 SendMessageToPC(player, ColorToken.Red("This conversation could not be opened. The error has been logged."));
         }
@@ -488,6 +499,15 @@ namespace SWLOR.Game.Server.Domain.Foundation
         protected virtual void WriteError(string message)
         {
             Log.Write(LogGroup.Error, message);
+        }
+
+        /// <summary>
+        /// Writes a failed conversation start with its stack trace. <c>protected virtual</c> for the same reason as
+        /// <see cref="WriteError"/>; the body is the original <c>Log.WriteError</c> call.
+        /// </summary>
+        protected virtual void WriteException(Exception exception, string conversationId)
+        {
+            Log.WriteError(exception, "NUI conversation '{ConversationId}' could not be started.", conversationId);
         }
     }
 }

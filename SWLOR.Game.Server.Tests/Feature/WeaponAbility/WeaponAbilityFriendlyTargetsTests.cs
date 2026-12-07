@@ -110,7 +110,7 @@ public class WeaponAbilityFriendlyTargetsTests
 
         var text = _bench.Run(() => _part.ApplySelfStatusEffect(profile, Attacker, 30));
 
-        text.Should().Contain("RemoveStatusEffect(Attacker, PoisonStatusEffect").And.Contain("RemoveOtherStanceStatuses(Attacker, DisorientedStatusEffect")
+        text.Should().Contain("RemoveStatusEffect(Attacker, PoisonStatusEffect").And.Contain("ReplaceStances(Attacker, DisorientedStatusEffect")
             .And.Contain("ApplyStatusEffect(Attacker, Attacker, DisorientedStatusEffect, 30").And.Contain("PlaySuccessfulImpactVisualEffect(Attacker, Attacker");
         _bench.RunCalls(() => _part.ApplySelfStatusEffect(new WeaponAbilityProfile(), Attacker, 30)).Should().BeEmpty();
     }
@@ -193,7 +193,7 @@ public class WeaponAbilityFriendlyTargetsTests
         var text = _bench.Run(() =>
             _part.ApplyFriendlyImpact(new WeaponAbilityProfile(), Attacker, Attacker, false, typeof(DisorientedStatusEffect), 0, "key", SkillType.Invalid));
 
-        text.Should().Contain("RemoveOtherStanceStatuses(Attacker, DisorientedStatusEffect").And.Contain("ApplyStatusEffect(Attacker, Attacker, DisorientedStatusEffect, 0")
+        text.Should().Contain("ReplaceStances(Attacker, DisorientedStatusEffect").And.Contain("ApplyStatusEffect(Attacker, Attacker, DisorientedStatusEffect, 0")
             .And.Contain("PlaySuccessfulImpactVisualEffect(Attacker, Attacker");
     }
 

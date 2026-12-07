@@ -351,7 +351,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 var questId = QuestContractFactory.BuildQuestId(contract.Id);
                 var playerId = GetObjectUUID(Player);
                 var dbPlayer = DB.Get<Player>(playerId);
-                var hasActive = dbPlayer.Quests.TryGetValue(questId, out var playerQuest) && playerQuest.DateLastCompleted == null;
+                // DM avatars and DM-possessed creatures have no player record, so they hold no active contract.
+                var hasActive = Quest.RecordHasActiveQuest(dbPlayer, questId);
                 var isStillRegistered = Quest.GetQuestByIdOrDefault(questId) != null;
 
                 IsAcceptVisible = !hasActive;

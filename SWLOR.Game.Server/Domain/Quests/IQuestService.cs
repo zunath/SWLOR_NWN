@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Entity;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Domain.Creatures;
@@ -107,6 +108,12 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// Conversation callbacks attached to the quest run against this source.
         /// </summary>
         bool AcceptQuest(uint player, uint questSource, string questId);
+
+        /// <summary>
+        /// Whether a player record has accepted a quest and not yet completed it. A missing record (a DM avatar or a
+        /// DM-possessed creature) has no active quests.
+        /// </summary>
+        bool RecordHasActiveQuest(Player dbPlayer, string questId);
 
         bool CanAcceptQuest(uint player, string questId);
 

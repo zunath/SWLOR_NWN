@@ -1,7 +1,7 @@
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
 
-namespace SWLOR.Game.Server.Domain.Administration
+namespace SWLOR.Game.Server.Domain.Foundation
 {
     /// <summary>
     /// Reads fields from a blueprint template in the GFF JSON form TemplateToJson returns.

@@ -131,7 +131,8 @@ namespace SWLOR.Game.Server.Domain.Items
             var playerId = GetObjectUUID(player);
             var dbPlayer = _db.Get<Player>(playerId);
 
-            if (dbPlayer.KeyItems.ContainsKey(keyItem))
+            // DM avatars and DM-possessed creatures have no player record.
+            if (dbPlayer == null || dbPlayer.KeyItems.ContainsKey(keyItem))
                 return;
 
             dbPlayer.KeyItems[keyItem] = DateTime.UtcNow;
@@ -149,7 +150,7 @@ namespace SWLOR.Game.Server.Domain.Items
             var playerId = GetObjectUUID(player);
             var dbPlayer = _db.Get<Player>(playerId);
 
-            if (!dbPlayer.KeyItems.ContainsKey(keyItem))
+            if (dbPlayer == null || !dbPlayer.KeyItems.ContainsKey(keyItem))
                 return;
 
             dbPlayer.KeyItems.Remove(keyItem);
@@ -164,9 +165,12 @@ namespace SWLOR.Game.Server.Domain.Items
             if (!GetIsPC(player) || GetIsDM(player)) return false;
 
             var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
+            return RecordHasKeyItem(_db.Get<Player>(playerId), keyItem);
+        }
 
-            return dbPlayer.KeyItems.ContainsKey(keyItem);
+        public bool RecordHasKeyItem(Player dbPlayer, KeyItemType keyItem)
+        {
+            return dbPlayer != null && dbPlayer.KeyItems.ContainsKey(keyItem);
         }
 
         public bool HasAllKeyItems(uint player, List<KeyItemType> keyItems)
@@ -178,7 +182,16 @@ namespace SWLOR.Game.Server.Domain.Items
                 return true;
 
             var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
+            return RecordHasAllKeyItems(_db.Get<Player>(playerId), keyItems);
+        }
+
+        public bool RecordHasAllKeyItems(Player dbPlayer, List<KeyItemType> keyItems)
+        {
+            if (keyItems == null)
+                return true;
+
+            if (dbPlayer == null)
+                return keyItems.Count == 0;
 
             foreach (var ki in keyItems)
             {

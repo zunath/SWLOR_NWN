@@ -1,0 +1,382 @@
+using FluentAssertions;
+using NUnit.Framework;
+using SWLOR.ContentInjection;
+
+namespace SWLOR.Game.Server.Tests.Tools;
+
+/// <summary>
+/// The cases the dry runs of the remaining waves found (MaintainabilityRefactorContentInjection.md, "Wave readiness"): partial classes,
+/// two classes with one name, callers of a singleton that stays static, method groups built once in a definition, copies by type, expression-bodied
+/// constructors, library value types, imports for forwarded services, internal singletons, discovery by type, static test members
+/// and target-typed creations the syntax types.
+/// </summary>
+[TestFixture]
+public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
+{
+    private const string Payload = "namespace SWLOR.Game.Server.Feature\n{\n    public class ExamineItemPayload\n    {\n" +
+                                   "        private readonly uint _target;\n\n        public ExamineItemPayload(uint target)\n        {\n            _target = target;\n        }\n\n" +
+                                   "        public string Name() => Item.GetName(_target);\n    }\n}\n";
+
+    private const string PayloadPath = "SWLOR.Game.Server/Feature/ExamineItemPayload.cs";
+
+    [Test]
+    public void A_partial_class_converts_across_its_files_and_two_classes_with_one_name_are_refused_and_left_alone()
+    {
+        const string first = "namespace SWLOR.Game.Server.Feature\n{\n    public static partial class Split\n    {\n        public static void A() { Bank.IsFull(1); }\n    }\n}\n";
+        const string second = "namespace SWLOR.Game.Server.Feature\n{\n    public static partial class Split\n    {\n        public static void B() { Item.GetName(1); }\n    }\n}\n";
+        const string one = "namespace SWLOR.Game.Server.Feature.One\n{\n    public static class Twin\n    {\n        public static void Do() { Bank.IsFull(1); }\n    }\n}\n";
+        const string two = "namespace SWLOR.Game.Server.Feature.Two\n{\n    public static class Twin\n    {\n        public static void Do() { Bank.IsFull(2); }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Split.A.cs", first);
+        Write("SWLOR.Game.Server/Feature/Split.B.cs", second);
+        Write("SWLOR.Game.Server/Feature/One/Twin.cs", one);
+        Write("SWLOR.Game.Server/Feature/Two/Twin.cs", two);
+        Converted("SWLOR.Game.Server/Feature/One/Twin.cs", "SWLOR.Game.Server/Feature/Split.A.cs", "SWLOR.Game.Server/Feature/Split.B.cs", "SWLOR.Game.Server/Feature/Two/Twin.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Twin is the name of 2 converted classes");
+        Text("SWLOR.Game.Server/Feature/One/Twin.cs").Should().Be(one);
+        Text("SWLOR.Game.Server/Feature/Two/Twin.cs").Should().Be(two);
+        Text("SWLOR.Game.Server/Feature/Split.A.cs").Should().Be(Lf("""
+            using SWLOR.Game.Server.Domain.Economy;
+            using SWLOR.Game.Server.Domain.Items;
+
+            namespace SWLOR.Game.Server.Feature
+            {
+                public partial class Split
+                {
+                    private IBankService Bank { get; }
+                    private IItemService Item { get; }
+
+                    public Split(IBankService bank, IItemService item)
+                    {
+                        Bank = bank;
+                        Item = item;
+                    }
+
+                    public void A() { Bank.IsFull(1); }
+                }
+            }
+
+            """), "the first part holds the services and the constructor for every part");
+        Text("SWLOR.Game.Server/Feature/Split.B.cs").Should().Be(
+            "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Split\n    {\n        public void B() { Item.GetName(1); }\n    }\n}\n");
+        Text(NameTable.RegistrationsPath).Should().Contain("services.AddSingleton<SWLOR.Game.Server.Feature.Split>();");
+        var after = Snapshot();
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Refused, "the classes named Twin stay refused");
+        Snapshot().Should().BeEquivalentTo(after, "a second run changes nothing");
+    }
+
+    [Test]
+    public void A_singleton_that_stays_static_keeps_the_static_calls_of_its_converted_callers()
+    {
+        const string stateful = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Stateful\n    {\n        private static int _count;\n        public static void Count() { _count++; Bank.IsFull(1); }\n    }\n}\n";
+        const string scripts = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Scripts\n    {\n        public static void Buy(uint player) { Currency.TakeCurrency(player, 1); }\n    }\n}\n";
+        const string caller = "namespace SWLOR.Game.Server.Domain\n{\n    public static class Caller\n    {\n        public static void Call() { SWLOR.Game.Server.Feature.Scripts.Buy(1); Scripts.Buy(1); }\n    }\n}\n";
+        const string user = "namespace SWLOR.Game.Server.Feature\n{\n    public static class User\n    {\n        public static void Use() { Stateful.Count(); Scripts.Buy(1); Stat.Refresh(1); }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Stateful.cs", stateful);
+        Write("SWLOR.Game.Server/Feature/Scripts.cs", scripts);
+        Write("SWLOR.Game.Server/Domain/Caller.cs", caller);
+        Write("SWLOR.Game.Server/Feature/User.cs", user);
+        Converted("SWLOR.Game.Server/Feature/Scripts.cs", "SWLOR.Game.Server/Feature/Stateful.cs", "SWLOR.Game.Server/Feature/User.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        var output = log.ToString();
+        output.Should().Contain("Stateful._count is runtime state of a content singleton");
+        output.Should().Contain("Scripts would become a content singleton, but 1 call(s) cannot take it (SWLOR.Game.Server/Domain/Caller.cs:5)");
+        output.Should().NotContain("this caller cannot take", "a singleton that stays static leaves its callers nothing to take");
+        Text("SWLOR.Game.Server/Feature/Stateful.cs").Should().Be(stateful);
+        Text("SWLOR.Game.Server/Feature/Scripts.cs").Should().Be(scripts);
+        Text("SWLOR.Game.Server/Domain/Caller.cs").Should().Be(caller);
+        Text("SWLOR.Game.Server/Feature/User.cs").Should().Be(Lf("""
+            using SWLOR.Game.Server.Domain.Character;
+
+            namespace SWLOR.Game.Server.Feature
+            {
+                public class User
+                {
+                    private IStatService Stat { get; }
+
+                    public User(IStatService stat)
+                    {
+                        Stat = stat;
+                    }
+
+                    public void Use() { Stateful.Count(); Scripts.Buy(1); Stat.Refresh(1); }
+                }
+            }
+
+            """), "a caller converts with the services it reaches and keeps calling the singletons that stay static");
+        Text(NameTable.RegistrationsPath).Should().Contain("AddSingleton<SWLOR.Game.Server.Feature.User>()").And.NotContain("Feature.Scripts>").And.NotContain("Feature.Stateful>");
+    }
+
+    [Test]
+    public void A_method_group_a_definition_builds_once_is_kept_and_one_in_a_lambda_is_refused()
+    {
+        const string effects = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Effects\n    {\n        public static void Apply(uint target) { Bank.IsFull(target); }\n    }\n}\n";
+        const string definition = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class ThingDefinition : IThingListDefinition\n    {\n" +
+                                  "        public void BuildThings()\n        {\n            Register(Impact);\n            Add();\n        }\n\n" +
+                                  "        private static void Add()\n        {\n            Register(Impact);\n            Register(Effects.Apply);\n        }\n\n" +
+                                  "        private static void Register(Action<uint> action)\n        {\n        }\n\n" +
+                                  "        private static void Impact(uint target)\n        {\n            Item.GetName(target);\n        }\n    }\n}\n";
+        const string perUse = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class PerUseDefinition : IThingListDefinition\n    {\n" +
+                              "        public void BuildThings()\n        {\n            Register(target => Register(Impact));\n        }\n\n" +
+                              "        private static void Register(Action<uint> action)\n        {\n        }\n\n" +
+                              "        private static void Impact(uint target)\n        {\n            Item.GetName(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Effects.cs", effects);
+        Write("SWLOR.Game.Server/Feature/ThingDefinition.cs", definition);
+        Write("SWLOR.Game.Server/Feature/PerUseDefinition.cs", perUse);
+        Converted("SWLOR.Game.Server/Feature/Effects.cs", "SWLOR.Game.Server/Feature/PerUseDefinition.cs", "SWLOR.Game.Server/Feature/ThingDefinition.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("SWLOR.Game.Server/Feature/PerUseDefinition.cs:9: PerUseDefinition.Impact becomes an instance method and is used as a method group here")
+            .And.NotContain("REFUSED SWLOR.Game.Server/Feature/ThingDefinition.cs", "a delegate made while the definition is built is made once per build");
+        Text("SWLOR.Game.Server/Feature/PerUseDefinition.cs").Should().Be(perUse);
+        Text("SWLOR.Game.Server/Feature/ThingDefinition.cs").Should().Be(Lf("""
+            using System;
+            using SWLOR.Game.Server.Domain.Items;
+
+            namespace SWLOR.Game.Server.Feature
+            {
+                public class ThingDefinition : IThingListDefinition
+                {
+                    private Effects Effects { get; }
+                    private IItemService Item { get; }
+
+                    public ThingDefinition(Effects effects, IItemService item)
+                    {
+                        Effects = effects;
+                        Item = item;
+                    }
+
+                    public void BuildThings()
+                    {
+                        Register(Impact);
+                        Add();
+                    }
+
+                    private void Add()
+                    {
+                        Register(Impact);
+                        Register(Effects.Apply);
+                    }
+
+                    private static void Register(Action<uint> action)
+                    {
+                    }
+
+                    private void Impact(uint target)
+                    {
+                        Item.GetName(target);
+                    }
+                }
+            }
+
+            """));
+    }
+
+    [Test]
+    public void An_expression_bodied_constructor_gets_a_block_body_that_sets_the_services_first()
+    {
+        Write("SWLOR.Game.Server/Feature/Bodied.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Bodied\n    {\n        private readonly uint _target;\n\n" +
+                                                     "        public Bodied(uint target) => _target = target;\n\n        public string Name() => Item.GetName(_target);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Bodied.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Bodied.cs").Should().Contain(
+            "        public Bodied(IItemService item, uint target)\n        {\n            Item = item;\n            _target = target;\n        }\n");
+        RunTwiceChangesNothing();
+    }
+
+    [Test]
+    public void A_library_value_type_is_spelled_as_the_creator_sees_it_and_a_forwarded_service_is_imported()
+    {
+        Write("SWLOR.Game.Server/Feature/Timed.cs", "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Timed\n    {\n" +
+                                                    "        private readonly TimeProvider _clock;\n\n        public Timed(TimeProvider clock)\n        {\n            _clock = clock;\n        }\n\n" +
+                                                    "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Late/LateTimed.cs", "using System;\n\nnamespace SWLOR.Game.Server.Feature.Late\n{\n    public class LateTimed : Timed\n    {\n" +
+                                                             "        public LateTimed(TimeProvider clock) : base(clock)\n        {\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/TimedViewModel.cs", "namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel\n{\n" +
+                                                                                     "    public class TimedViewModel\n    {\n        public object Make() => new Timed(System.TimeProvider.System);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Late/LateTimed.cs", "SWLOR.Game.Server/Feature/Timed.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/TimedViewModel.cs").Should().Contain("Content.Create<Timed, System.TimeProvider>(System.TimeProvider.System)",
+            "a library type the creator does not import is spelled with its namespace");
+        var late = Text("SWLOR.Game.Server/Feature/Late/LateTimed.cs");
+        late.Should().StartWith("using System;\nusing SWLOR.Game.Server.Domain.Items;\n", "the derived class names the service it forwards");
+        late.Should().Contain("public LateTimed(IItemService item, TimeProvider clock) : base(item, clock)");
+        RunTwiceChangesNothing();
+    }
+
+    [Test]
+    public void Made_content_whose_base_copies_it_by_type_overrides_the_copy_and_one_with_values_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Burning.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning : EffectBase\n    {\n" +
+                                                      "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Copied.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Copied : EffectBase\n    {\n" +
+                                                     "        public override EffectBase Clone()\n        {\n            return new Copied();\n        }\n\n        public string Name() => Item.GetName(2);\n    }\n}\n");
+        const string valued = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Valued : EffectBase\n    {\n" +
+                              "        private readonly uint _target;\n\n        public Valued(uint target)\n        {\n            _target = target;\n        }\n\n" +
+                              "        public string Name() => Item.GetName(_target);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Valued.cs", valued);
+        Converted("SWLOR.Game.Server/Feature/Burning.cs", "SWLOR.Game.Server/Feature/Copied.cs", "SWLOR.Game.Server/Feature/Valued.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Valued takes services, and EffectBase.Clone copies it with Activator.CreateInstance(GetType()), which needs a constructor without parameters");
+        Text("SWLOR.Game.Server/Feature/Valued.cs").Should().Be(valued);
+        Text("SWLOR.Game.Server/Feature/Copied.cs").Should().Contain("            return new Copied(Item);\n");
+        Text("SWLOR.Game.Server/Feature/Burning.cs").Should().Be(Lf("""
+            using SWLOR.Game.Server.Domain;
+            using SWLOR.Game.Server.Domain.Items;
+
+            namespace SWLOR.Game.Server.Feature
+            {
+                public sealed class Burning : EffectBase
+                {
+                    private IItemService Item { get; }
+
+                    public Burning(IItemService item)
+                    {
+                        Item = item;
+                    }
+
+                    public override EffectBase Clone()
+                    {
+                        return new Burning(Item);
+                    }
+
+                    public string Name() => Item.GetName(1);
+                }
+            }
+
+            """), "the base's copy by type would fail once the type takes services");
+    }
+
+    [Test]
+    public void A_value_type_of_a_referenced_library_is_written_as_is_where_the_creator_imports_its_namespace_and_refused_where_it_does_not()
+    {
+        Write("SWLOR.Game.Server/Feature/Iconic.cs", "using SWLOR.NWN.API.NWScript.Enum;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Iconic\n    {\n" +
+                                                     "        public Iconic(EffectIconType icon)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Seeing.cs", "using SWLOR.NWN.API.NWScript.Enum;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Seeing\n    {\n" +
+                                                     "        public object Make() => new Iconic(EffectIconType.Haste);\n    }\n}\n");
+        const string blind = "namespace SWLOR.Game.Server.Feature\n{\n    public class Blind\n    {\n        public object Make(object icon) => new Iconic(Pick(icon));\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Blind.cs", blind);
+        Converted("SWLOR.Game.Server/Feature/Iconic.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("SWLOR.Game.Server/Feature/Blind.cs:5: new Iconic(...): the tool cannot tell which type EffectIconType is");
+        Text("SWLOR.Game.Server/Feature/Seeing.cs").Should().Contain("Content.Create<Iconic, EffectIconType>(EffectIconType.Haste)");
+        Text("SWLOR.Game.Server/Feature/Blind.cs").Should().Be(blind);
+    }
+
+    [Test]
+    public void An_internal_singleton_a_public_class_takes_becomes_public()
+    {
+        Write("SWLOR.Game.Server/Feature/Inner.cs", "namespace SWLOR.Game.Server.Feature\n{\n    internal static class Inner\n    {\n        public static void Do() { Bank.IsFull(1); }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Outer.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public static class Outer\n    {\n        public static void Run() { Inner.Do(); Item.GetName(1); }\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Inner.cs", "SWLOR.Game.Server/Feature/Outer.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Inner.cs").Should().Contain("    public class Inner\n", "a public constructor cannot take an internal type");
+        Text("SWLOR.Game.Server/Feature/Outer.cs").Should().Contain("public Outer(Inner inner, IItemService item)");
+        RunTwiceChangesNothing();
+    }
+
+    [Test]
+    public void Discovery_that_builds_made_content_by_type_is_listed_and_a_copy_of_its_own_type_is_not()
+    {
+        Write("SWLOR.Game.Server/Feature/ThingDefinition.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class ThingDefinition : IThingListDefinition\n    {\n" +
+                                                              "        public void BuildThings() { Item.GetName(1); }\n    }\n}\n");
+        const string catalog = "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class ThingCatalog\n    {\n" +
+                               "        public object Load(Type type) => (IThingListDefinition)Activator.CreateInstance(type);\n\n" +
+                               "        public object Copy() => Activator.CreateInstance(GetType());\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/ThingCatalog.cs", catalog);
+        Converted("SWLOR.Game.Server/Feature/ThingDefinition.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("SWLOR.Game.Server/Domain/ThingCatalog.cs:7: Activator.CreateInstance builds a IThingListDefinition by type, and made content with services is one (ThingDefinition)")
+            .And.NotContain("ThingCatalog.cs:9");
+        Text("SWLOR.Game.Server/Domain/ThingCatalog.cs").Should().Be(catalog);
+    }
+
+    [Test]
+    public void A_static_member_of_a_test_without_a_container_uses_the_factory_without_services_and_the_reverse_restores_it()
+    {
+        Write(PayloadPath, Payload);
+        const string fixture = "using SWLOR.Game.Server.Feature;\nusing SWLOR.Game.Server.Tests.Support;\n\nnamespace SWLOR.Game.Server.Tests.Feature\n{\n" +
+                               "    public class StaticPayloadTests\n    {\n        private static ExamineItemPayload Make() => new ExamineItemPayload(5u);\n    }\n}\n";
+        Write("SWLOR.Game.Server.Tests/Feature/StaticPayloadTests.cs", fixture);
+        Converted(PayloadPath);
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server.Tests/Feature/StaticPayloadTests.cs").Should().Be(
+            fixture.Replace("new ExamineItemPayload(5u)", "TestContent.WithoutServices.Create<ExamineItemPayload, uint>(5u)"));
+        File.Delete(Path.Combine(Root, ContentInjectionRunner.MarkerPath));
+        ContentInjectionRunner.Run(new RunOptions(RunMode.Reverse, Path.Combine(Root, "SWLOR.Game.Server.Tests"), string.Empty), TextWriter.Null)
+            .Should().Be(ContentInjectionRunner.Ok);
+        Text("SWLOR.Game.Server.Tests/Feature/StaticPayloadTests.cs").Should().Be(fixture);
+    }
+
+    [Test]
+    public void A_target_typed_new_the_syntax_types_through_an_initializer_or_a_coalescing_assignment_is_converted()
+    {
+        Write(PayloadPath, Payload);
+        const string typed = "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel\n{\n    public class CachedViewModel\n    {\n" +
+                             "        private ExamineItemPayload? _cached;\n\n        public object Get(uint target)\n        {\n            _cached ??= new(target);\n" +
+                             "            var list = new List<ExamineItemPayload> { new(target) };\n            ExamineItemPayload[] array = { new(target) };\n" +
+                             "            var map = new Dictionary<int, ExamineItemPayload> { [1] = new(target), { 2, new(target) } };\n            return map;\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CachedViewModel.cs", typed);
+        Converted(PayloadPath);
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        var text = Text("SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CachedViewModel.cs");
+        text.Should().Contain("_cached ??= Content.Create<ExamineItemPayload, uint>(target);")
+            .And.Contain("new List<ExamineItemPayload> { Content.Create<ExamineItemPayload, uint>(target) }")
+            .And.Contain("ExamineItemPayload[] array = { Content.Create<ExamineItemPayload, uint>(target) };")
+            .And.Contain("{ [1] = Content.Create<ExamineItemPayload, uint>(target), { 2, Content.Create<ExamineItemPayload, uint>(target) } }");
+        RunTwiceChangesNothing();
+    }
+
+    [Test]
+    public void An_untyped_new_handed_to_a_declared_member_that_never_holds_made_content_is_no_refusal_and_a_collaborator_creation_stays()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Options.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Options\n    {\n        public Options(uint value)\n        {\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Sink.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Sink\n    {\n        public Options Current { get; set; }\n\n" +
+                                                   "        public static void Take(Options options)\n        {\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Picker.cs", "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Picker\n    {\n" +
+                                                     "        private IItemService Item { get; }\n\n        public Picker(IItemService item, uint owner)\n        {\n            Item = item;\n        }\n\n" +
+                                                     "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string user = "namespace SWLOR.Game.Server.Feature\n{\n    public class Handing\n    {\n        public ExamineItemPayload? Last { get; set; }\n\n" +
+                            "        public void Hand(Sink sink, IItemService item)\n        {\n            Sink.Take(new(5u));\n            sink.Current = new(6u);\n" +
+                            "            Unknown.Swallow(new(7u));\n            var picker = new Picker(item, 8u);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Handing.cs", user);
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Picker.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("SWLOR.Game.Server/Feature/Handing.cs:11: A target-typed new() whose type the tool cannot tell")
+            .And.NotContain("Handing.cs:9:").And.NotContain("Handing.cs:10:").And.NotContain("Handing.cs:12:");
+        Text("SWLOR.Game.Server/Feature/Handing.cs").Should().Be(user, "the refused file is left alone, and a creation passing the services it holds stays as written");
+    }
+}

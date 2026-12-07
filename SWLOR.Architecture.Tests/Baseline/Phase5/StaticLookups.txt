@@ -495,19 +495,8 @@ SWLOR.Game.Server/Domain/Companions/PartSkinModelRenderer.cs | 8
 SWLOR.Game.Server/Domain/Companions/ShoulderModelRenderer.cs | 7
 SWLOR.Game.Server/Domain/Companions/TintMapMaterialRegistry.cs | 5
 SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs | 28
-SWLOR.Game.Server/Domain/Quests/BeastAssistedKillObjective.cs | 2
-SWLOR.Game.Server/Domain/Quests/CapstoneProofKillObjective.cs | 2
-SWLOR.Game.Server/Domain/Quests/CombatObjective.cs | 8
-SWLOR.Game.Server/Domain/Quests/GuildTaskXpReward.cs | 4
-SWLOR.Game.Server/Domain/Quests/KillTargetObjective.cs | 10
 SWLOR.Game.Server/Domain/Quests/QuestContractFactory.cs | 8
-SWLOR.Game.Server/Domain/Quests/QuestContractPrerequisite.cs | 2
-SWLOR.Game.Server/Domain/Quests/QuestContractReward.cs | 5
-SWLOR.Game.Server/Domain/Quests/QuestDetail.cs | 29
-SWLOR.Game.Server/Domain/Quests/QuestObjectives.cs | 11
-SWLOR.Game.Server/Domain/Quests/QuestPrerequisites.cs | 5
-SWLOR.Game.Server/Domain/Quests/QuestRewards.cs | 14
-SWLOR.Game.Server/Domain/Quests/TwinPistolTrialObjective.cs | 2
+SWLOR.Game.Server/Domain/Quests/QuestDetail.cs | 37
 SWLOR.Game.Server/Domain/Space/SpaceObjectBuilder.cs | 3
 SWLOR.Game.Server/Domain/UI/GuiViewModelBase.cs | 4
 SWLOR.Game.Server/Domain/UI/GuiWindowBuilder.cs | 7
@@ -777,7 +766,7 @@ SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ExtraHotbarSlotPickerViewModel
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ExtraHotbarViewModel.cs | 33
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/FabricatorCraftViewModel.cs | 26
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ForgeViewModel.cs | 30
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/GuildTasksViewModel.cs | 20
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/GuildTasksViewModel.cs | 21
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/HoloNetViewModel.cs | 7
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/IntroductionsViewModel.cs | 5
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/KeyItemsViewModel.cs | 7
@@ -810,7 +799,7 @@ SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/PropertyPermissionsViewModel.c
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ProspectingViewModel.cs | 14
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/QuestContractBoardViewModel.cs | 36
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/QuestContractEditorViewModel.cs | 32
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/QuestsViewModel.cs | 7
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/QuestsViewModel.cs | 8
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ReactionViewModel.cs | 16
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RecipesViewModel.cs | 50
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/RefineryViewModel.cs | 10
@@ -897,7 +886,6 @@ SWLOR.Game.Server/Feature/QuestDefinition/DantooineQuestDefinition.cs | 3
 SWLOR.Game.Server/Feature/QuestDefinition/DathomirQuestDefinition.cs | 3
 SWLOR.Game.Server/Feature/QuestDefinition/DevicesCapstoneQuestDefinition.cs | 11
 SWLOR.Game.Server/Feature/QuestDefinition/EngineeringGuildQuestDefinition.cs | 2
-SWLOR.Game.Server/Feature/QuestDefinition/EshanDailySupplyPrerequisite.cs | 2
 SWLOR.Game.Server/Feature/QuestDefinition/EshanQuestDefinition.cs | 2
 SWLOR.Game.Server/Feature/QuestDefinition/FabricationGuildQuestDefinition.cs | 2
 SWLOR.Game.Server/Feature/QuestDefinition/FirstAidCapstoneQuestDefinition.cs | 5

@@ -7,20 +7,20 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,026 | 12,693 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,014 | 12,636 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 6 | 77 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 7 | 8 types | none |
-| 7. Domain cycles | `DomainCycles.txt` | 11 | 39 edges | none |
+| 7. Domain cycles | `DomainCycles.txt` | 10 | 37 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 113 | 206 members | each kept with an approved reason, or removed |
-| 9. References up the domain order | `UpwardEdges.txt` | 34 | 60 members | none: every reference follows the domain order |
+| 9. References up the domain order | `UpwardEdges.txt` | 32 | 56 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
-- 1,026 files, 12,693 uses: 747 using directives and 11,946 uses in code (7,264 in a static context).
-- SWLOR.Game.Server: 560 file(s), 4,814 use(s) (Feature/ 521, Domain/ 38, Composition/ 1).
+- 1,014 files, 12,636 uses: 735 using directives and 11,901 uses in code (7,264 in a static context).
+- SWLOR.Game.Server: 548 file(s), 4,757 use(s) (Feature/ 520, Domain/ 27, Composition/ 1).
 - SWLOR.Game.Server.EngineTests: 247 file(s), 5,664 use(s).
 - SWLOR.Game.Server.Tests: 190 file(s), 2,053 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
@@ -32,10 +32,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,005 (1,358 in a static context).
-- Content (Feature/) types that use it: 519. Static classes: 58. Instance classes that use it from a static member: 195 (151 only from static members).
+- Content (Feature/) uses in code: 4,006 (1,358 in a static context).
+- Content (Feature/) types that use it: 518. Static classes: 58. Instance classes that use it from a static member: 195 (151 only from static members).
 
-Largest 15 of 1,026 (all in `StaticLookups.txt`):
+Largest 15 of 1,014 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -146,11 +146,11 @@ Largest 7 of 7 (all in `LogicToContent.txt`):
 
 ## 7. Domain cycles
 
-- 11 pairs of domains depend on each other: 7 between logic (2 of them with Foundation or Platform), 4 between content.
+- 10 pairs of domains depend on each other: 6 between logic (2 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 1 domains, Platform with 1.
-- Members both ways: 1,272.
+- Members both ways: 1,254.
 
-Largest 11 of 11 (all in `DomainCycles.txt`):
+Largest 10 of 10 (all in `DomainCycles.txt`):
 
 | Entry | Edges | Detail |
 |---|---:|---|
@@ -163,7 +163,6 @@ Largest 11 of 11 (all in `DomainCycles.txt`):
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 393 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
 | `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 54 member(s); Items -> Combat: 1 edge(s), 7 member(s) |
 | `Crafting <-> Items` | 2 | Crafting -> Items: 1 edge(s), 35 member(s); Items -> Crafting: 1 edge(s), 3 member(s) |
-| `Economy <-> Quests` | 2 | Economy -> Quests: 1 edge(s), 14 member(s); Quests -> Economy: 1 edge(s), 4 member(s) |
 | `Space <-> World` | 2 | Space -> World: 1 edge(s), 12 member(s); World -> Space: 1 edge(s), 1 member(s) |
 
 ## 8. Static entry points and static state
@@ -195,12 +194,12 @@ Largest 15 of 113 (all in `StaticState.txt`):
 
 ## 9. References up the domain order
 
-- 60 members in 32 files reference a domain above their own: 15 directions, 27 unit edges.
-- Logic: 32 members in 7 directions; content: 28 members in 8 directions.
+- 56 members in 30 files reference a domain above their own: 14 directions, 26 unit edges.
+- Logic: 28 members in 6 directions; content: 28 members in 8 directions.
 - From the hook logic in Platform/Native (P5-16b): 0 members in 0 lines.
-- By direction: Combat -> Abilities 10, UI content -> Gameplay content 10, Items -> Combat 7, Foundation -> UI 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Quests -> Economy 4, Items -> Crafting 3, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, Platform -> Character 1, UI content -> Abilities content 1, World -> Space 1.
+- By direction: Combat -> Abilities 10, UI content -> Gameplay content 10, Items -> Combat 7, Foundation -> UI 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Items -> Crafting 3, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, Platform -> Character 1, UI content -> Abilities content 1, World -> Space 1.
 
-Largest 15 of 34 (all in `UpwardEdges.txt`):
+Largest 15 of 32 (all in `UpwardEdges.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
@@ -211,14 +210,14 @@ Largest 15 of 34 (all in `UpwardEdges.txt`):
 | `SWLOR.Game.Server/Domain/Items/ItemService.cs: Items -> Crafting` | 3 | ICraftMinigameRoutingService |
 | `SWLOR.Game.Server/Feature/AppearanceEditing/AppearanceSettingsService.cs: UI content -> Gameplay content` | 3 | ArmorDisplay |
 | `SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.cs: Foundation content -> Gameplay content` | 3 | PlaceableScripts |
-| `SWLOR.Game.Server/Domain/Quests/GuildTaskXpReward.cs: Quests -> Economy` | 2 | IGuildTaskXpService |
-| `SWLOR.Game.Server/Domain/Quests/QuestRewards.cs: Quests -> Economy` | 2 | IGuildService |
 | `SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CharacterFullRebuildViewModel.cs: UI content -> Gameplay content` | 2 | Grip, PlayerInitialization |
 | `SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DMSettingsViewModel.cs: UI content -> Gameplay content` | 2 | ArmorDisplay |
 | `SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.cs: Foundation content -> UI content` | 2 | CharacterStatRebuildViewModel, TrainingStoreViewModel |
 | `SWLOR.Game.Server/ApplicationSettings.cs: Platform -> Character` | 1 | OOCAllowance, OOCDetectionLoader |
 | `SWLOR.Game.Server/Domain/Combat/CombatAbilityCostEffectsService.cs: Combat -> Abilities` | 1 | AbilityRequirementFP |
 | `SWLOR.Game.Server/Domain/Combat/CombatAbilityOffenseEffectsService.cs: Combat -> Abilities` | 1 | AbilityRequirementFP |
+| `SWLOR.Game.Server/Domain/Combat/CombatResourcesService.cs: Combat -> Abilities` | 1 | AbilityRequirementStamina |
+| `SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs: Items -> Combat` | 1 | IPowerGloveEquipmentService |
 
 ## Exemptions
 

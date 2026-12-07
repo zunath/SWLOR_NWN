@@ -752,7 +752,7 @@ mod_death
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.OnDeath
 
 mod_dying
-  action      SWLOR.Game.Server.Domain.Combat.DeathService.OnPlayerDying
+  action      SWLOR.Game.Server.Domain.Combat.DeathDyingService.OnPlayerDying
   action      SWLOR.Game.Server.Feature.OrdinaryAttackCombatLifecycle.OnDying
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.OnDying
 
@@ -803,7 +803,7 @@ mod_enter
   action      SWLOR.Game.Server.Feature.PersistentMapPin.LoadMapPins
   action      SWLOR.Game.Server.Feature.PlayerInitialization.InitializePlayer
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.LoadPlayerStatusWindow
-  action      SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.ApplyTemporaryEffects
+  action      SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffectsService.ApplyTemporaryEffects
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnEnter
   action      SWLOR.Game.Server.Feature.ResearchInterruptions.SettleOnLogin
   action      SWLOR.Game.Server.Feature.SavedAnimationMappings.OnClientEnter
@@ -1144,7 +1144,7 @@ space_enter
 
 space_exit
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.RefreshStatusDisplayOnSpaceTransition
-  action      SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.RestoreGhostOnSpaceExit
+  action      SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffectsService.RestoreGhostOnSpaceExit
 
 spawn_despawn
   action      SWLOR.Game.Server.Feature.ItemDefinition.HarvesterItemDefinition.CleanupResourcePropPlaceables

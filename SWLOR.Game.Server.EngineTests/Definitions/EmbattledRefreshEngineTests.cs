@@ -28,17 +28,18 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.SetNPCPerkLevel(defender, PerkType.SurroundedNotOutmatched, 1);
             ctx.SetNPCPerkLevel(control, PerkType.SurroundedNotOutmatched, 1);
             ctx.Assert(Stat.GetStatAdjustment(defender, StatType.EmbattledStackDefensePercent) > 0, "the defender has the Embattled trait");
+            var guardTracking = CombatGuardTracking;
 
-            EmbattledStatusEffect.Refresh(defender, first);
+            guardTracking.RefreshEmbattled(defender, first);
             var applied = StatusEffect.GetStatusEffect<EmbattledStatusEffect>(defender);
             ctx.Assert(applied != null, "the first hostile hit applies Embattled");
             ctx.AssertEqual(1, applied.Stacks, "one attacker grants one stack");
             var oneStackDefense = StatusEffect.GetStatAdjustment(defender, StatType.PhysicalDefensePercentAdjustment);
 
             await ctx.DelaySecondsAsync(2f);
-            EmbattledStatusEffect.Refresh(defender, first);
+            guardTracking.RefreshEmbattled(defender, first);
             // A fresh Embattled on another defender at the same moment sets the expected expiry.
-            EmbattledStatusEffect.Refresh(control, first);
+            guardTracking.RefreshEmbattled(control, first);
             var refreshed = StatusEffect.GetStatusEffect<EmbattledStatusEffect>(defender);
             ctx.Assert(ReferenceEquals(applied, refreshed), "another hit from the same attacker keeps the active Embattled");
             ctx.AssertEqual(1, refreshed.Stacks, "the stack count is unchanged");
@@ -61,10 +62,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                                            !StatusEffect.HasStatusEffect<EmbattledStatusEffect>(control), 0.6f,
                 "the restarted Embattled to expire together with the fresh one");
 
-            EmbattledStatusEffect.Refresh(defender, first);
+            guardTracking.RefreshEmbattled(defender, first);
             applied = StatusEffect.GetStatusEffect<EmbattledStatusEffect>(defender);
             ctx.AssertEqual(1, applied.Stacks, "a new hit starts a fresh one-stack Embattled");
-            EmbattledStatusEffect.Refresh(defender, second);
+            guardTracking.RefreshEmbattled(defender, second);
             var stacked = StatusEffect.GetStatusEffect<EmbattledStatusEffect>(defender);
             ctx.AssertEqual(2, stacked.Stacks, "a second attacker adds a stack");
             ctx.Assert(!ReferenceEquals(applied, stacked), "a stack change replaces the effect");

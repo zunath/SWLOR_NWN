@@ -26,7 +26,7 @@ public class StatusEffectFactoryTests : StatusEffectServiceTestBase
     [Test]
     public void TheFactoryHasFortyCreatorsIncludingCreateInspired()
     {
-        Creators().Should().HaveCount(40);
+        Creators().Should().HaveCount(41);
         Creators().Select(CreatorName).Should().Contain("CreateInspired");
         Creators().Select(CreatorName).Should().OnlyHaveUniqueItems();
     }

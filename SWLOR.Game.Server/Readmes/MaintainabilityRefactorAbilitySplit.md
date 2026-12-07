@@ -797,3 +797,65 @@ The questions as the map asked them; the answers are under Decisions.
    (impact animation), `TwinPistolEquipmentValidation` (equipment denial) and `UsePerkFeat` (reload interrupt), all statics
    with handlers that P5-12 and P5-16 convert. Removing them now means converting those statics inside P5-3. Recommended: leave
    them behind their existing seams, and remove the other two (`AbilityTargeting`, `AuraStatusEffectBase`) here.
+
+## P5-16v1 as built
+
+- **Parts:** `AbilityIncomingDamageService` (6 services) holds `ApplyIncomingDamageStages`, the late damage stages that the
+  player formula (`CalculateCombatImpactDamage`) and the NPC formula (`CalculateNPCCombatImpactDamage`) of
+  `AbilityDamageStageService` ran word for word, now one method both formulas call at the same point. It also holds
+  `CalculateUnscaledCombatImpactDamage` (from the damage inputs) and the stage seams `ApplyDamageDealtModifiers`,
+  `ApplyIncomingPhysicalToForceConversion`, `ApplyTypedLeadershipDamageTakenModifier` and `ApplyDamageTakenModifiers`.
+  `AbilityRepeatedImpactService` (5 services) holds both `CaptureRepeatedAbilityImpact` overloads (the `Action` overload wraps the
+  generic one), `CaptureRepeatedAbilityImpactBatch` and the hit riders seam `ApplyAbilityImpactEffects`, all from the lifecycle,
+  which it calls for `PrepareCombatImpactDamageBonuses`, `BeginAbilityImpact`, `EndAbilityImpact` and `AbortAbilityImpact`. The
+  damage inputs drop to 10 services, the damage stages to 8 and the lifecycle to 9. The target impact part,
+  `TwinPistolAbilityService`, `TrapsService`, `DeviceAbilityEffects` and `CreepingTerrorAbilityDefinition` call the new parts.
+- **Hit point cost:** `HeavyVibrobladeHitPointCost` is a content singleton the container builds with the combat recorder, the
+  damage taken effects and the ability cost effects. It holds the payment (temporary HP absorbs it first, and it stops at 1 HP),
+  the refusal at 1 HP and the Might scaling of the cost, which sat in `HeavyVibrobladeActiveAbilityDefinitionBase`. The base
+  forwards to it (the payment through `GameServices`, the refusal and the percent as static calls), so Sacrificial Blade, Soul
+  Ascension, Soul Burst and Soul Storm keep their calls.
+- **Client scenes:** the base (`aab2b54b2a`) and the head (`ad7d0c97f2`) ran the same module, haks, copy of Agan Tarn (Force
+  Sensitive, the skills at 50) and steps on a live stack in CZ-220 - Maintenance Level. Every ability use was a hotbar key press
+  plus a click on the target or the ground; a temporary driver outside the repo only set up state and read it back, and
+  `/combatrecord` recorded every scene. Damage is rolled, so single values differ between the sides; the impacts, their pattern
+  and the fixed costs match.
+
+| Scene | Steps | Base | Head |
+| --- | --- | --- | --- |
+| 1 player formula | Force Lightning I on an outlaw | hit 57, Shock 12 and 11 | hit 50, Shock 13, 13 and 12 |
+| 2 NPC formula | a mynock's Sonic Shriek and Disorienting Screech hit the player | 8 and 3 Sonic | 7 and 2 Sonic |
+| 3 unscaled formula | Force Push I on an outlaw | 8 Force | 8 Force |
+| 4 action overload | Incendiary Field I, then Creeping Terror I, on three outlaws | each 1 cast and 10 pulses; field 8 hits of 45 to 58 Fire, terror 14 hits of 12 Force | the same pulses; field 8 hits of 48 to 74 Fire, terror 14 hits of 12 Force |
+| 5 generic overload | Blaster Beacon I, then Focused Burst I with twin pistols | beacon 9 shots of 30 to 42; burst 3 volleys, 5 hits (one miss) of 11 to 39 | beacon 9 shots of 30 to 42; burst 3 volleys, 6 hits of 10 to 39 |
+| 5 trap | a held mynock is released and flies onto a Razor Trap I | the trap fires once: 71 Physical and Bleed | the same, 71 |
+| 6 batch | Killzone Beacon on three outlaws | lightning batch 62, 83, 73; bolt batch 70, 70 (the 83 had killed one) | lightning batch 74, 77, 66; bolt batch 73, 66, 86 |
+| 7 Heavy Vibroblade | Sacrificial Blade, Soul Ascension, Soul Burst and Soul Storm at Might 10 and 20, Soul Burst at 1 HP, Soul Storm on 80 temporary HP | costs 16 (8%), 19 (10%), 58 and 58 at Might 10, 38 and 38 at Might 20; refused at 1 HP with "You need more than 1 HP to use this ability."; the 38 came off temporary HP and HP stayed 190 | the same costs, refusal and absorption |
+
+- **Scene notes:** at the base the trap first ran in scene 5 with an outlaw, which stayed put and shot, so the trap never fired;
+  both sides then ran it as its own step with a mynock. In the base's scene 7 a heal tick raised the 1 HP to 17 before the click,
+  so Soul Burst paid 16 and stopped at 1 HP; a repeat with no Soul Storm running refused it. The head refused it in the scene, and
+  its repeat refused it too.
+- **Changed methods and the scenes that reached them:**
+  - `ApplyIncomingDamageStages` with `ApplyIncomingPhysicalToForceConversion`, `ApplyTypedLeadershipDamageTakenModifier` and
+    `ApplyDamageTakenModifiers`: scene 1 (player formula), scene 2 (NPC formula) and the player's hits in scenes 4 to 7, except
+    the Creeping Terror pulses, which run their own damage over time stages. No defender had a conversion or Leadership effect,
+    so the first two seams returned the damage unchanged.
+  - `CalculateUnscaledCombatImpactDamage`, `HasCombatImpactDamage` and `ApplyDamageDealtModifiers`: scene 3.
+  - The formula choice in `AbilityTargetImpactService`: scenes 1 to 3 and the same hits of scenes 4 to 7.
+  - `CaptureRepeatedAbilityImpact` (`Action`): scene 4 (Incendiary Field through `DeviceAbilityEffects`, Creeping Terror) and the
+    trap (`TrapsService`). The generic overload: scene 5 (Blaster Beacon through `DeviceAbilityEffects`, Focused Burst through
+    `TwinPistolAbilityService` with its captured bonuses kept), and under every `Action` call.
+  - `CaptureRepeatedAbilityImpactBatch`: scene 6, both emitters.
+  - `ApplyAbilityImpactEffects` and the lifecycle calls of the repeated part: every pulse, shot and batch in scenes 4 to 6,
+    except `AbortAbilityImpact`, which runs only when an impact throws.
+  - `HeavyVibrobladeHitPointCost`: `SacrificeHitPoints(percent)` by Sacrificial Blade and Soul Ascension;
+    `SacrificeHitPoints(base, minimum)`, `GetHitPointCostPercent` and `CalculateHitPointCostPercent` by Soul Burst and Soul Storm
+    at both Might values; `PayHitPoints` by all of them, with the temporary HP case and, at the base, the stop at 1 HP;
+    `ValidateCanSpendHitPoints` by the refusal.
+  - Against the list: more than listed, scene 3 also reached the NPC formula (the outlaw's Precision Shot and Suppressing Shot
+    at the player once Force Push's knockdown ended), scene 4 and the trap reached the generic overload through the `Action`
+    one, and the hits of scenes 4 to 7 reached the player formula. Fewer: Signal Jammer, Shock Beacon and Shock
+    Trap did not run (Incendiary Field, Blaster Beacon and Razor Trap take the same calls), and no scene reached the Heavy
+    Vibroblade AI cost read (`HasAIHitPointCostPercent` to `GetHitPointCostPercent`), which only NPC users of Soul Burst and
+    Soul Storm run.

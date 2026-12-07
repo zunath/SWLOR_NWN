@@ -307,8 +307,7 @@ Domain/Quests -> Platform/Enumeration | 19
 Feature/QuestDefinition -> Domain/Foundation | 45
 Feature/QuestDefinition -> Platform/Entity | 21
 
-# Quests -> Platform (4 edges)
-Domain/Quests -> Platform/Composition | 46
+# Quests -> Platform (3 edges)
 Domain/Quests -> Platform/Core | 33
 Domain/Quests -> Platform/Extension | 1
 Feature/QuestDefinition -> Platform/Composition | 157

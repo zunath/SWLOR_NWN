@@ -187,8 +187,8 @@ SWLOR.Game.Server.EngineTests/Definitions/PropertyInstancePlayersEngineTests.cs 
 SWLOR.Game.Server.EngineTests/Definitions/PropertyItemStorageSelectionEngineTests.cs | 15
 SWLOR.Game.Server.EngineTests/Definitions/PvpCombatEngineTests.cs | 68
 SWLOR.Game.Server.EngineTests/Definitions/QuestCollectorEngineTests.cs | 58
-SWLOR.Game.Server.EngineTests/Definitions/QuestContractEscrowEngineTests.cs | 63
-SWLOR.Game.Server.EngineTests/Definitions/QuestContractQuantityEngineTests.cs | 18
+SWLOR.Game.Server.EngineTests/Definitions/QuestContractEscrowEngineTests.cs | 66
+SWLOR.Game.Server.EngineTests/Definitions/QuestContractQuantityEngineTests.cs | 24
 SWLOR.Game.Server.EngineTests/Definitions/QuickCastEngineTests.cs | 43
 SWLOR.Game.Server.EngineTests/Definitions/RandomSpawnLocationEngineTests.cs | 7
 SWLOR.Game.Server.EngineTests/Definitions/RandomWalkCoverageEngineTests.cs | 4
@@ -491,8 +491,6 @@ SWLOR.Game.Server/Domain/Companions/PartSkinModelRenderer.cs | 8
 SWLOR.Game.Server/Domain/Companions/ShoulderModelRenderer.cs | 7
 SWLOR.Game.Server/Domain/Companions/TintMapMaterialRegistry.cs | 5
 SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs | 28
-SWLOR.Game.Server/Domain/Quests/QuestContractFactory.cs | 8
-SWLOR.Game.Server/Domain/Quests/QuestDetail.cs | 37
 SWLOR.Game.Server/Domain/Space/SpaceObjectBuilder.cs | 3
 SWLOR.Game.Server/Domain/UI/GuiViewModelBase.cs | 4
 SWLOR.Game.Server/Domain/UI/GuiWindowBuilder.cs | 7
@@ -762,7 +760,7 @@ SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ExtraHotbarSlotPickerViewModel
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ExtraHotbarViewModel.cs | 33
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/FabricatorCraftViewModel.cs | 26
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ForgeViewModel.cs | 30
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/GuildTasksViewModel.cs | 21
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/GuildTasksViewModel.cs | 23
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/HoloNetViewModel.cs | 7
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/IntroductionsViewModel.cs | 5
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/KeyItemsViewModel.cs | 7

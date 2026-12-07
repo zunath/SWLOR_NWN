@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,010 | 12,596 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,008 | 12,562 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 3 | 6,457 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 5 | 1,483 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 6 | 92 services | none over 10 services |
@@ -19,9 +19,9 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,010 files, 12,596 uses: 735 using directives and 11,861 uses in code (7,250 in a static context).
-- SWLOR.Game.Server: 548 file(s), 4,795 use(s) (Feature/ 520, Domain/ 27, Composition/ 1).
-- SWLOR.Game.Server.EngineTests: 244 file(s), 5,592 use(s).
+- 1,008 files, 12,562 uses: 733 using directives and 11,829 uses in code (7,252 in a static context).
+- SWLOR.Game.Server: 546 file(s), 4,752 use(s) (Feature/ 520, Domain/ 25, Composition/ 1).
+- SWLOR.Game.Server.EngineTests: 244 file(s), 5,601 use(s).
 - SWLOR.Game.Server.Tests: 189 file(s), 2,047 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
@@ -32,10 +32,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,036 (1,409 in a static context).
+- Content (Feature/) uses in code: 4,038 (1,409 in a static context).
 - Content (Feature/) types that use it: 518. Static classes: 59. Instance classes that use it from a static member: 194 (151 only from static members).
 
-Largest 15 of 1,010 (all in `StaticLookups.txt`):
+Largest 15 of 1,008 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|

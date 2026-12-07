@@ -531,3 +531,33 @@ Each has a recommendation; the coordinator may settle them under the standing ru
   rewritten receiver-free and shown to match at the base.
 - **Counts move with in-flight work.** Site lines are at `aab2b54b2a`; d3d's lazy read is at 265 after P5-12i1. Each PR re-measures its sites and
   re-runs the constructor-graph scan with its edges before it starts.
+
+## As built
+
+### P5-15d2a
+
+- **The move.** Two `DomainOrderTypeMoves.json` entries (`AbilityRequirementFP`, `AbilityRequirementStamina`, `Domain.Abilities` ->
+  `Domain.Character`), placed after `IAbilityActivationRequirement` (same from and to; the in-flight quest rows append at the end), and one run of
+  `Move-DomainOrderTypes.ps1`: the two files moved to `Domain/Character` (17 lines -> 15 each: the namespace line changes and the file's own
+  `using SWLOR.Game.Server.Domain.Character;` and its blank line go, since the type now lives there), and the tool's text rewrite moved the two
+  paths in `StaticHelperSource.cs` 88 and 90 and `ClockSeamFiles.txt` 110 and 112. Nothing else was hand-edited. `-Check` exits 0 afterwards.
+- **Sites, re-measured at the base.** 52 code files name the types (the 9 server files, `AbilityCatalog.cs`, 1 characterization file, 10 engine
+  test files, 31 unit test files), as measured. Every one of them except `StaticHelperSource.cs` (which names them only in path strings) already
+  had `using SWLOR.Game.Server.Domain.Character`, so the tool added no using line (it reported 0 added, 2 removed, 0 qualified names, 4 text
+  rewrites): the map expected using lines in the files lacking it and found none, so no P5-16u6 or P5-16v1 file changes.
+- **Baselines.** `UpwardEdges.txt` loses the three rows of "Baseline lines the d rows remove" (34 -> 31 rows, 60 -> 57 members) and
+  `DebtReport.md` follows (Combat -> Abilities 10 -> 7 members, members both ways 1,272 -> 1,269). `CrossDomainEdges.txt` changed only member
+  counts (`Domain/Combat -> Domain/Abilities` 12 -> 7, `Domain/Combat -> Domain/Character` 1,315 -> 1,317, `Domain/Abilities ->
+  Domain/Character` 420 -> 418, `Feature.TlkOverrides -> Domain/Abilities` 2 -> 1, `Feature/GuiDefinition -> Domain/Abilities` 45 -> 42) and was
+  left as it was; the Combat -> Abilities edge stays for d2b (`RecastService`, `ResistanceService`). No other debt line appears; no service count,
+  handler, registration or reload state changes; no `Lazy<>` is involved.
+- **Departures.** (1) The two entries sit beside `IAbilityActivationRequirement`, not at the end of the list. (2) The moved files lose their own
+  `Domain.Character` using (the tool's namespace rewrite; the map's "files keep their usings" holds for every other file). (3) The domain order
+  guide's sentence that the requirement classes stay in Abilities gains a note that these two moved.
+- **Checks.** Roslyn token comparison, base against head: 6 of 6 members identical (2 classes, 2 constructors, 2 properties); outside the
+  types only the namespace and the dropped using differ, and `StaticHelperSource.BuildHomes` differs in the 2 path strings only. CombatSim
+  team-fight, solo-boss, twin-pistol-barrage and twin-pistol-crossfire (seed 1, 50 runs, Markdown and JSON) are byte-identical. Unit filters
+  (the 10 the brief names plus `ClockSeam`, `AbilitySource` and the row test classes): 1,883 tests, 1,863 passed; the 20 failures fail the same
+  way at the base (the worktree has no `SWLOR_Haks` checkout: missing `feat.2da`/`iprp_droidperk.2da`, and repository-root lookups that walk
+  out to the main checkout). CharacterizationTests 148 of 148 (no expectation changed), CombatSim.Tests 904 of 904, Architecture.Tests 300 of
+  300 after the regeneration; the 7 mechanical scripts exit 0 in `-Check` mode. No reload check: the move changes no service or handler.

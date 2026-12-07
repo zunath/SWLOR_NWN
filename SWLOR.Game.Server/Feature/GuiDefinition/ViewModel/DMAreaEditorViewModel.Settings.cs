@@ -251,8 +251,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            var message = AreaEditor.ApplySettings(Player, session, settings);
-            ShowStatus(message, "Settings applied. Save the area to keep them.");
+            var message = AreaEditor.ApplySettings(Player, session, settings, out var changed);
+            ShowStatus(message, changed ? "Settings applied. Save the area to keep them." : "The area already has these settings.");
         };
 
         private bool TryBuildSettings(out AreaEditorAreaSettings settings, out string error)

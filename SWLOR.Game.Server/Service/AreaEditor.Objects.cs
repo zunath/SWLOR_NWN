@@ -19,6 +19,7 @@ namespace SWLOR.Game.Server.Service
     public static partial class AreaEditor
     {
         private const float RemovalSearchRadius = 10f;
+        private const float ObjectRefreshDelaySeconds = 0.1f;
 
         private static List<DMBlueprint> _doorBlueprints;
         private static List<DMBlueprint> _soundBlueprints;
@@ -50,12 +51,27 @@ namespace SWLOR.Game.Server.Service
             var session = GetSession(area);
             if (session == null) return;
 
+            NoteObjectChange(dm, session);
+        }
+
+        // Marks an object change as unsaved work by this DM and tells every open editor window.
+        private static void NoteObjectChange(uint dm, AreaEditorSession session)
+        {
             var wasDirty = session.IsDirty;
             session.IsDirty = true;
             NoteChange(dm, session);
 
             // The list of areas marks unsaved work, so open windows learn of the first change.
             if (!wasDirty) PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, AreaListChanged = true });
+
+            // Windows showing this area count its objects again. The engine removes a destroyed object
+            // only once the script that destroyed it has ended, so they are told a moment later.
+            var id = session.Id;
+            RunLater(ObjectRefreshDelaySeconds, () =>
+            {
+                if (GetSessionById(id) != null)
+                    PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, ObjectsChanged = true });
+            });
         }
 
         /// <summary>
@@ -87,8 +103,7 @@ namespace SWLOR.Game.Server.Service
             var door = UtilPlugin.CreateDoor(resref, GetLocation(controlled), string.Empty);
             if (!GetIsObjectValid(door)) return "That door could not be created.";
 
-            session.IsDirty = true;
-            NoteChange(dm, session);
+            NoteObjectChange(dm, session);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} placed door '{resref}' in custom area '{session.Name}' ({session.Id}).");
             return string.Empty;
         }
@@ -106,8 +121,7 @@ namespace SWLOR.Game.Server.Service
             var sound = AreaPlugin.CreateSoundObject(session.Area, GetPosition(controlled), resref);
             if (!GetIsObjectValid(sound)) return "That sound could not be created.";
 
-            session.IsDirty = true;
-            NoteChange(dm, session);
+            NoteObjectChange(dm, session);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} placed sound '{resref}' in custom area '{session.Name}' ({session.Id}).");
             return string.Empty;
         }
@@ -151,8 +165,7 @@ namespace SWLOR.Game.Server.Service
 
             var tag = GetTag(nearest);
             DestroyObject(nearest);
-            session.IsDirty = true;
-            NoteChange(dm, session);
+            NoteObjectChange(dm, session);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} removed {kind} '{tag}' from custom area '{session.Name}' ({session.Id}).");
             return $"{char.ToUpperInvariant(kind[0])}{kind.Substring(1)} removed.";
         }

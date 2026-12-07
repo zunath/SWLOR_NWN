@@ -9,19 +9,25 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
     [TestFixture]
     public class AreaEditorStorageTests
     {
-        // A stand-in for the database: two records, each of which can be made to fail a write or a removal,
-        // either before anything is stored or after the record itself is already in place.
+        // A stand-in for the database: the two records of an area and the record of pending removals.
+        // Each write or removal can be made to fail, either before anything changes or after the change
+        // is already in place.
         private sealed class FakeStore
         {
             public bool HasContents;
             public bool HasListing;
+            public bool IsListed;
+            public bool IsRecorded;
             public bool ContentsWriteFails;
             public bool ListingWriteFailsBeforeStoring;
             public bool ListingWriteFailsAfterStoring;
+            public bool RecordFails;
+            public bool RecordFailsAfterStoring;
+            public bool TakeBackFails;
             public bool ListingRemovalFails;
             public bool ListingRemovalFailsHalfDone;
-            public bool IsListed;
             public bool ContentsRemovalFails;
+            public bool ClearRecordFails;
             public readonly List<string> Steps = new();
             public readonly List<string> Problems = new();
 
@@ -32,7 +38,13 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
 
             public AreaEditorWithdrawal Withdraw()
             {
-                return AreaEditorStorage.Withdraw(RemoveListing, RemoveContents, RestoreListing, Problems.Add);
+                return AreaEditorStorage.Withdraw(RecordRemoval, TakeBackRecord, RemoveListing, RemoveContents,
+                    ClearRecord, Problems.Add);
+            }
+
+            public bool Finish()
+            {
+                return AreaEditorStorage.Finish(RemoveListing, RemoveContents, ClearRecord, Problems.Add);
             }
 
             private void WriteContents()
@@ -51,7 +63,23 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
                 IsListed = true;
             }
 
+            private void RecordRemoval()
+            {
+                Steps.Add("record removal");
+                if (RecordFails) throw new InvalidOperationException("record write failed");
+                IsRecorded = true;
+                if (RecordFailsAfterStoring) throw new InvalidOperationException("record write was not confirmed");
+            }
+
+            private void TakeBackRecord()
+            {
+                Steps.Add("take back record");
+                if (TakeBackFails) throw new InvalidOperationException("record write failed again");
+                IsRecorded = false;
+            }
+
             // The listing leaves the list of areas first and is removed second, as in the database.
+            // Removing a record that is already gone succeeds.
             private void RemoveListing()
             {
                 Steps.Add("remove listing");
@@ -61,20 +89,24 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
                 HasListing = false;
             }
 
-            private void RestoreListing()
-            {
-                Steps.Add("restore listing");
-                if (!HasContents) return;
-                HasListing = true;
-                IsListed = true;
-            }
-
             private void RemoveContents()
             {
                 Steps.Add("remove contents");
                 if (ContentsRemovalFails) throw new InvalidOperationException("contents removal failed");
                 HasContents = false;
             }
+
+            private void ClearRecord()
+            {
+                Steps.Add("clear record");
+                if (ClearRecordFails) throw new InvalidOperationException("record write failed");
+                IsRecorded = false;
+            }
+        }
+
+        private static FakeStore StoredArea()
+        {
+            return new FakeStore { HasContents = true, HasListing = true, IsListed = true };
         }
 
         [Test]
@@ -99,7 +131,10 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
 
             Assert.That(store.HasListing, Is.False, "a listing without contents must not be left behind");
             Assert.That(store.HasContents, Is.False, "contents nothing lists must not be left behind");
-            Assert.That(store.Steps, Is.EqualTo(new[] { "write contents", "write listing", "remove listing", "remove contents" }));
+            Assert.That(store.Steps, Is.EqualTo(new[]
+            {
+                "write contents", "write listing", "record removal", "remove listing", "remove contents", "clear record"
+            }));
             Assert.That(store.Problems, Has.Count.EqualTo(1));
         }
 
@@ -125,25 +160,36 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         }
 
         [Test]
-        public void Publish_NewArea_ListingCannotBeTakenBack_KeepsItsContents()
+        public void Publish_NewArea_RemovalCannotBeRecorded_KeepsWhatWasStored()
         {
-            // The worst case: the listing was stored, reported failure, and cannot be removed either.
-            var store = new FakeStore { ListingWriteFailsAfterStoring = true, ListingRemovalFails = true };
+            // The worst case: the listing was stored, reported failure, and taking it back cannot start.
+            var store = new FakeStore { ListingWriteFailsAfterStoring = true, RecordFails = true };
 
             Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.Unconfirmed),
                 "an area that may be listed must not be reported as not saved");
 
-            Assert.That(store.HasListing, Is.True);
-            Assert.That(store.IsListed, Is.True, "the area that is left must show in the list of areas");
-            Assert.That(store.HasContents, Is.True, "the listing that is left must still have its contents");
+            Assert.That(store.HasListing && store.HasContents, Is.True, "nothing is removed before the removal is recorded");
+            Assert.That(store.Steps, Does.Not.Contain("remove listing"));
             Assert.That(store.Steps, Does.Not.Contain("remove contents"));
-            Assert.That(store.Problems, Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        public void Publish_NewArea_RemovalNotFinished_IsStillNotStored()
+        {
+            // The removal is recorded, so the server finishes it: to a DM nothing was saved.
+            var store = new FakeStore { ListingWriteFailsBeforeStoring = true, ContentsRemovalFails = true };
+
+            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.NotStored));
+
+            Assert.That(store.HasListing, Is.False);
+            Assert.That(store.IsRecorded, Is.True, "contents that are left stay on the record of removals");
         }
 
         [Test]
         public void Publish_ExistingArea_AFailedSaveRemovesNothing()
         {
-            var store = new FakeStore { HasContents = true, HasListing = true, ListingWriteFailsAfterStoring = true };
+            var store = StoredArea();
+            store.ListingWriteFailsAfterStoring = true;
 
             Assert.That(store.Publish(false), Is.EqualTo(AreaEditorPublishResult.Unconfirmed),
                 "the records may hold the new save, so the save is not reported as lost");
@@ -154,73 +200,118 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         }
 
         [Test]
-        public void Withdraw_RemovesTheListingBeforeTheContents()
+        public void Withdraw_RecordsTheRemovalThenRemovesTheListingBeforeTheContents()
         {
-            var store = new FakeStore { HasContents = true, HasListing = true };
+            var store = StoredArea();
 
             Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.Removed));
 
-            Assert.That(store.Steps, Is.EqualTo(new[] { "remove listing", "remove contents" }));
+            Assert.That(store.Steps, Is.EqualTo(new[] { "record removal", "remove listing", "remove contents", "clear record" }));
+            Assert.That(store.HasListing || store.HasContents || store.IsRecorded, Is.False);
+            Assert.That(store.Problems, Is.Empty);
+        }
+
+        [Test]
+        public void Withdraw_RemovalCannotBeRecorded_KeepsTheAreaWhole()
+        {
+            var store = StoredArea();
+            store.RecordFails = true;
+
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.Kept));
+
+            Assert.That(store.HasListing && store.HasContents && store.IsListed, Is.True,
+                "an area that was kept must stay whole and where a DM can find it");
+            Assert.That(store.Steps, Is.EqualTo(new[] { "record removal", "take back record" }));
+            Assert.That(store.IsRecorded, Is.False);
+            Assert.That(store.Problems, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Withdraw_RecordStoredButNotConfirmed_IsTakenBack()
+        {
+            var store = StoredArea();
+            store.RecordFailsAfterStoring = true;
+
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.Kept));
+
+            Assert.That(store.IsRecorded, Is.False, "an area reported as kept must not be removed at the next start");
+            Assert.That(store.HasListing && store.HasContents, Is.True);
+        }
+
+        [Test]
+        public void Withdraw_RecordCannotBeTakenBack_IsUnconfirmedAndRemovesNothing()
+        {
+            var store = StoredArea();
+            store.RecordFailsAfterStoring = true;
+            store.TakeBackFails = true;
+
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.Unconfirmed),
+                "an area that may be removed at the next start must not be reported as kept");
+
+            Assert.That(store.HasListing && store.HasContents && store.IsListed, Is.True);
+            Assert.That(store.Steps, Does.Not.Contain("remove listing"));
+            Assert.That(store.Problems, Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        public void Withdraw_ListingCannotBeRemoved_KeepsItsContentsAndStaysRecorded()
+        {
+            var store = StoredArea();
+            store.ListingRemovalFails = true;
+
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.Unfinished));
+
+            Assert.That(store.HasContents, Is.True, "contents go only once the listing is gone");
+            Assert.That(store.Steps, Does.Not.Contain("remove contents"));
+            Assert.That(store.IsRecorded, Is.True, "an unfinished removal stays on the record");
+            Assert.That(store.Problems, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Withdraw_ListingRemovalFailsHalfDone_IsFinishedLater()
+        {
+            // The listing left the list of areas, then its record could not be removed: nothing finds
+            // the area through the list any more, but the record of removals still names it.
+            var store = StoredArea();
+            store.ListingRemovalFailsHalfDone = true;
+
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.Unfinished));
+            Assert.That(store.HasListing && store.HasContents && store.IsRecorded, Is.True);
+
+            store.ListingRemovalFailsHalfDone = false;
+            Assert.That(store.Finish(), Is.True);
+
+            Assert.That(store.HasListing || store.HasContents || store.IsRecorded, Is.False);
+        }
+
+        [Test]
+        public void Withdraw_ContentsCannotBeRemoved_IsFinishedLater()
+        {
+            var store = StoredArea();
+            store.ContentsRemovalFails = true;
+
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.Unfinished));
+            Assert.That(store.HasListing, Is.False);
+            Assert.That(store.HasContents && store.IsRecorded, Is.True);
+
+            Assert.That(store.Finish(), Is.False, "a removal that fails again is still not finished");
+            Assert.That(store.IsRecorded, Is.True);
+
+            store.ContentsRemovalFails = false;
+            Assert.That(store.Finish(), Is.True);
+            Assert.That(store.HasContents || store.IsRecorded, Is.False);
+        }
+
+        [Test]
+        public void Withdraw_RecordCannotBeCleared_IsStillRemoved()
+        {
+            var store = StoredArea();
+            store.ClearRecordFails = true;
+
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.Removed));
+
             Assert.That(store.HasListing || store.HasContents, Is.False);
-        }
-
-        [Test]
-        public void Withdraw_ContentsCannotBeRemoved_SaysTheyAreLeft()
-        {
-            var store = new FakeStore { HasContents = true, HasListing = true, ContentsRemovalFails = true };
-
-            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.ContentsLeft));
-
-            Assert.That(store.HasListing, Is.False);
-            Assert.That(store.HasContents, Is.True);
             Assert.That(store.Problems, Has.Count.EqualTo(1));
-        }
-
-        [Test]
-        public void Withdraw_ListingCannotBeRemoved_KeepsTheAreaWhole()
-        {
-            var store = new FakeStore { HasContents = true, HasListing = true, ListingRemovalFails = true };
-
-            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.ListingKept));
-
-            Assert.That(store.HasListing && store.HasContents, Is.True);
-            Assert.That(store.Steps, Is.EqualTo(new[] { "remove listing", "restore listing" }));
-            Assert.That(store.Problems, Has.Count.EqualTo(1));
-        }
-
-        [Test]
-        public void Withdraw_ListingRemovalFailsHalfDone_PutsTheAreaBackInTheList()
-        {
-            // The listing left the list of areas, then its record could not be removed.
-            var store = new FakeStore { HasContents = true, HasListing = true, IsListed = true, ListingRemovalFailsHalfDone = true };
-
-            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.ListingKept));
-
-            Assert.That(store.HasListing && store.HasContents, Is.True);
-            Assert.That(store.IsListed, Is.True, "an area that was kept must stay where a DM can find it");
-        }
-
-        [Test]
-        public void Publish_NewArea_ContentsNeverStored_DoesNotWriteAListing()
-        {
-            // Nothing was stored and the listing cannot be removed either: no listing may appear.
-            var store = new FakeStore { ContentsWriteFails = true, ListingRemovalFails = true };
-
-            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.Unconfirmed));
-
-            Assert.That(store.HasListing || store.IsListed, Is.False, "a listing is only ever written for contents that exist");
-        }
-
-        [Test]
-        public void Publish_NewArea_ContentsCannotBeTakenBack_IsStillNotStored()
-        {
-            // Nothing lists the contents that are left, so to a DM nothing was saved.
-            var store = new FakeStore { ListingWriteFailsBeforeStoring = true, ContentsRemovalFails = true };
-
-            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.NotStored));
-
-            Assert.That(store.HasListing, Is.False);
-            Assert.That(store.HasContents, Is.True);
         }
 
         [Test]

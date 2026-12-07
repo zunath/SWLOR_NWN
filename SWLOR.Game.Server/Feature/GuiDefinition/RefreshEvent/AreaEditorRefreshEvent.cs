@@ -25,6 +25,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent
         /// <summary>True when the area's settings (light, fog, sound and so on) changed; tiles did not.</summary>
         public bool SettingsChanged { get; set; }
 
+        /// <summary>True when an object was added to, moved in or removed from the area; tiles did not change.</summary>
+        public bool ObjectsChanged { get; set; }
+
         /// <summary>True when the DM holding the window walked into another area.</summary>
         public bool CurrentAreaChanged { get; set; }
     }

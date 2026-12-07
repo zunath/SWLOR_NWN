@@ -283,4 +283,60 @@ public class AreaEditorAreaJsonTests
         bytes.Should().Contain((byte)0x9C).And.NotContain((byte)0xC5, "UTF-8 would write the letter as two bytes");
         ((string)JObject.Parse(encoding.GetString(bytes))["Name"]!["value"]!["0"]!).Should().Be("C\u0153ur");
     }
+
+    /// <summary>
+    /// Checks a name is only usable when the game's character set holds every character of it: anything
+    /// else would be written to a module file as a question mark.
+    /// </summary>
+    [TestCase("Cantina", true)]
+    [TestCase("C\u0153ur caf\u00E9", true)]
+    [TestCase("", true)]
+    [TestCase("Cave \u03A9", false)]
+    [TestCase("\u6D1E\u7A74", false)]
+    public void CanEncode_AcceptsOnlyTheGamesCharacterSet(string text, bool expected)
+    {
+        AreaEditorModuleFiles.CanEncode(text).Should().Be(expected);
+    }
+
+    /// <summary>
+    /// Checks a save stores the sky and fog it is given, not the ones the live area shows: while a storm
+    /// passes the live area shows the storm's, and an export would carry them into the module. The engine
+    /// keeps the look in the ARE part and again, as the live values, in the GIT part.
+    /// </summary>
+    [Test]
+    public void PrepareForSave_StoresTheGivenSkyAndFog()
+    {
+        var live = JObject.Parse(Template);
+        var are = (JObject)live["ARE"]!["value"]!;
+        var properties = (JObject)live["GIT"]!["value"]!["AreaProperties"]!["value"]!;
+        properties["SkyBox"] = new JObject { ["type"] = "byte", ["value"] = 9 };
+        foreach (var owner in new[] { are, properties })
+        {
+            owner["SunFogAmount"] = new JObject { ["type"] = "byte", ["value"] = 99 };
+            owner["MoonFogAmount"] = new JObject { ["type"] = "byte", ["value"] = 98 };
+            owner["SunFogColor"] = new JObject { ["type"] = "dword", ["value"] = 1 };
+            owner["MoonFogColor"] = new JObject { ["type"] = "dword", ["value"] = 2 };
+        }
+
+        var look = new SWLOR.Game.Server.Service.WeatherService.WeatherAreaLook(3, 37, 61, 0x203040, 0x506070);
+        var json = AreaEditorAreaJson.PrepareForSave(live.ToString(), "Saved", "AREAEDIT_Y", LinkPrefix, MistTag, look);
+
+        var stored = JObject.Parse(json);
+        var storedProperties = (JObject)stored["GIT"]!["value"]!["AreaProperties"]!["value"]!;
+        storedProperties["SkyBox"]!["value"]!.Value<int>().Should().Be(3);
+        storedProperties["MusicDay"]!["value"]!.Value<int>().Should().Be(5, "other live values are kept");
+        foreach (var owner in new[] { (JObject)stored["ARE"]!["value"]!, storedProperties })
+        {
+            owner["SunFogAmount"]!["value"]!.Value<int>().Should().Be(37);
+            owner["MoonFogAmount"]!["value"]!.Value<int>().Should().Be(61);
+            owner["SunFogColor"]!["value"]!.Value<int>().Should().Be(0x403020, "area data stores colours as 0xBBGGRR");
+            owner["MoonFogColor"]!["value"]!.Value<int>().Should().Be(0x706050);
+        }
+
+        ((JObject)stored["ARE"]!["value"]!).ContainsKey("SkyBox").Should().BeFalse("a field the engine did not write is not added");
+
+        var untouched = AreaEditorAreaJson.PrepareForSave(live.ToString(), "Saved", "AREAEDIT_Y", LinkPrefix, MistTag);
+        JObject.Parse(untouched)["ARE"]!["value"]!["SunFogAmount"]!["value"]!.Value<int>().Should().Be(99,
+            "without a look the live values are kept");
+    }
 }

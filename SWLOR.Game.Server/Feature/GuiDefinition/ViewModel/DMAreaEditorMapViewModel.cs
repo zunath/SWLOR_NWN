@@ -48,7 +48,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            if (payload.AreaId != _areaId || payload.ToolChanged || payload.SettingsChanged) return;
+            if (payload.AreaId != _areaId || payload.ToolChanged || payload.SettingsChanged || payload.ObjectsChanged) return;
 
             if (payload.TileChanges == null)
             {

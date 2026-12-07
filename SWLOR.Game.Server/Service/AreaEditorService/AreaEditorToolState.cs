@@ -32,6 +32,7 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 
         // The outside end of a link being made: a spot in a regular area, marked before the inside end.
         public bool HasPendingLink { get; set; }
+        public string PendingLinkId { get; set; } = string.Empty;
         public string PendingLinkAreaResref { get; set; } = string.Empty;
         public float PendingLinkX { get; set; }
         public float PendingLinkY { get; set; }

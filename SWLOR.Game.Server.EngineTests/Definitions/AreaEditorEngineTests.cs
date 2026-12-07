@@ -44,7 +44,6 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             _lastLinkLeaver = GetExitingObject();
         }
-        private const string ExportResref = "zz_aetest";
 
         [EngineTest("Area editor: a custom area is created, edited, saved and loaded back", Category = "AreaEditor", TimeoutSeconds = 180f)]
         public static async Task CreateEditSaveLoad(EngineTestContext ctx)
@@ -260,6 +259,28 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(session.IsDirty, "changed settings count as unsaved changes");
 
                 ctx.AssertEqual(string.Empty, AreaEditor.Save(dm, session), "save");
+
+                // Settings the area already has are not an edit: no unsaved work, and no hold on the area.
+                var heldSince = session.LastEditUtc;
+                session.EditorCDKey = null;
+                ctx.AssertEqual(string.Empty, AreaEditor.ApplySettings(dm, session, AreaEditor.ReadSettings(session), out var changed),
+                    "applying the settings the area already has");
+                ctx.Assert(!changed && !session.IsDirty, "unchanged settings are not unsaved changes");
+                ctx.Assert(session.EditorCDKey == null && session.LastEditUtc == heldSince, "unchanged settings do not make the DM the area's editor");
+
+                // No storm covers this area, so the stored sky and fog are the engine's own values:
+                // the colours the editor writes must be in the engine's byte order.
+                var liveJson = JsonDump(ObjectToJson(session.Area));
+                var storedJson = AreaEditor.GetStoredJson(id);
+                foreach (var (inGit, field) in LookFields)
+                {
+                    ctx.AssertEqual(ReadLookField(liveJson, inGit, field), ReadLookField(storedJson, inGit, field),
+                        $"stored {(inGit ? "live" : "area")} {field} when no storm covers the area");
+                }
+
+                ctx.AssertEqual(AreaEditorAreaJson.ToStoredColor(wanted.SunFogColor), ReadLookField(storedJson, true, "SunFogColor"), "the stored day fog colour");
+                ctx.AssertEqual((long)wanted.Skybox, ReadLookField(storedJson, true, "SkyBox"), "the stored sky");
+
                 var oldArea = session.Area;
                 ctx.AssertEqual(string.Empty, AreaEditor.Unload(dm, session), "unload");
                 await ctx.WaitUntilAsync(() => !GetIsObjectValid(oldArea), 30f, "the unloaded area is destroyed");
@@ -430,6 +451,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AreaEditor.SetAuthorizationOverride(true);
             string id = null;
             string folder = null;
+            // A file name no other run uses: the folder removed afterwards is this run's own.
+            var exportResref = "zz_ae" + Guid.NewGuid().ToString("N").Substring(0, 10);
             try
             {
                 var tileset = AreaEditor.GetTilesets().First();
@@ -443,10 +466,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Export(dm, id, "Bad Name!", out _)), "a file name with other characters is refused");
                 ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Export(dm, id, "area_template", out _)), "the file name of a module area is refused");
 
-                ctx.AssertEqual(string.Empty, AreaEditor.Export(dm, id, ExportResref, out folder), "export");
+                ctx.AssertEqual(string.Empty, AreaEditor.Export(dm, id, exportResref, out folder), "export");
                 foreach (var (extension, dataType) in new[] { ("are", "ARE "), ("git", "GIT "), ("gic", "GIC ") })
                 {
-                    var path = Path.Combine(folder, $"{ExportResref}.{extension}.json");
+                    var path = Path.Combine(folder, $"{exportResref}.{extension}.json");
                     ctx.Assert(File.Exists(path), $"{Path.GetFileName(path)} is written");
                     var file = JObject.Parse(File.ReadAllText(path));
                     ctx.AssertEqual(dataType, (string)file["__data_type"], $"data type of the {extension} file");
@@ -454,7 +477,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                     ctx.AssertEqual(3, (int)file["Width"]["value"], "exported width");
                     ctx.AssertEqual(5, (int)file["Height"]["value"], "exported height");
-                    ctx.AssertEqual(ExportResref, (string)file["ResRef"]["value"], "exported resref");
+                    ctx.AssertEqual(exportResref, (string)file["ResRef"]["value"], "exported resref");
                     ctx.AssertEqual(15, ((JArray)file["Tile_List"]["value"]).Count, "exported tiles");
                 }
             }
@@ -581,6 +604,26 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.AssertEqual(61, GetFogAmount(FogType.Moon, area), "the night fog the area shows when no storm covers it");
                 }
 
+                // A storm covers the sky and fog of the live area. What is saved, and later exported,
+                // is the look underneath.
+                SetSkyBox(SWLOR.NWN.API.NWScript.Enum.Skybox.None, area);
+                SetFogAmount(FogType.Sun, 99, area);
+                SetFogAmount(FogType.Moon, 98, area);
+                SetFogColor(FogType.Sun, (FogColor)0x010203, area);
+                SetFogColor(FogType.Moon, (FogColor)0x040506, area);
+                ctx.AssertEqual(string.Empty, AreaEditor.Save(dm, session), "saving while a storm covers the sky and fog");
+                var storedJson = AreaEditor.GetStoredJson(id);
+                ctx.AssertEqual((long)wanted.Skybox, ReadLookField(storedJson, true, "SkyBox"), "the stored sky is the area's own");
+                foreach (var inGit in new[] { false, true })
+                {
+                    var part = inGit ? "live" : "area";
+                    ctx.AssertEqual(37L, ReadLookField(storedJson, inGit, "SunFogAmount"), $"the stored {part} day fog is the area's own");
+                    ctx.AssertEqual(61L, ReadLookField(storedJson, inGit, "MoonFogAmount"), $"the stored {part} night fog is the area's own");
+                    ctx.AssertEqual(AreaEditorAreaJson.ToStoredColor(0x203040), ReadLookField(storedJson, inGit, "SunFogColor"), $"the stored {part} day fog colour is the area's own");
+                    ctx.AssertEqual(AreaEditorAreaJson.ToStoredColor(0x506070), ReadLookField(storedJson, inGit, "MoonFogColor"), $"the stored {part} night fog colour is the area's own");
+                }
+                SWLOR.Game.Server.Service.Weather.ResetArea(area);
+
                 // Leaving the weather keeps the look, whatever storm was covering it.
                 var none = AreaEditor.ReadSettings(session);
                 none.Climate = "None";
@@ -630,14 +673,38 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     "the area is still saved and still loaded");
                 ctx.AssertEqual(GetName(session.Area), HostedEvents.GetArrivalAreaName(hostedEvent), "the event still has its arrival point");
 
+                // After a restart no custom area is loaded, and the event still arrives in this one.
+                var arrivalKey = hostedEvent.ArrivalAreaResref;
+                var areaName = GetName(session.Area);
+                var liveArea = session.Area;
                 ctx.AssertEqual(string.Empty, HostedEvents.ClearArrivalPoint(host, eventId), "clearing the arrival point");
+                ctx.AssertEqual(string.Empty, AreaEditor.Unload(dm, session), "unloading the area once no event arrives there");
+                await ctx.WaitUntilAsync(() => !GetIsObjectValid(liveArea), 30f, "the unloaded area is destroyed");
+                hostedEvent.ArrivalAreaResref = arrivalKey;
+                DB.Set(hostedEvent);
+                ctx.Assert(string.IsNullOrEmpty(HostedEvents.GetArrivalAreaName(hostedEvent)), "the event cannot find an arrival area that is not loaded");
+
+                AreaEditor.LoadBootAreas();
+                await ctx.WaitFrameAsync();
+                ctx.Assert(AreaEditor.GetSessionById(id) != null, "the area an event arrives in is loaded when the server starts");
+                ctx.AssertEqual(areaName, HostedEvents.GetArrivalAreaName(hostedEvent), "the event finds its arrival point again");
+
+                ctx.AssertEqual(string.Empty, HostedEvents.ClearArrivalPoint(dm, eventId), "clearing the arrival point");
                 ctx.AssertEqual(string.Empty, AreaEditor.Delete(dm, id), "deleting the area once no event arrives there");
                 ctx.Assert(!DB.Exists<AreaEditorSavedArea>(id), "the area is gone");
+                ctx.Assert(AreaEditor.GetSavedAreas().All(area => area.Id != id), "the area is no longer listed");
             }
             finally
             {
-                if (eventId != null) HostedEvents.End(dm, eventId);
-                CleanUp(dm, id);
+                // The event goes first: while it arrives in the area, the area cannot be deleted.
+                try
+                {
+                    if (eventId != null) HostedEvents.End(dm, eventId);
+                }
+                finally
+                {
+                    CleanUp(dm, id);
+                }
             }
         }
 
@@ -669,8 +736,62 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
             finally
             {
-                if (DB.Exists<AreaEditorSavedAreaData>(leftId)) DB.Delete<AreaEditorSavedAreaData>(leftId);
-                CleanUp(dm, id);
+                try
+                {
+                    if (DB.Exists<AreaEditorSavedAreaData>(leftId)) DB.Delete<AreaEditorSavedAreaData>(leftId);
+                }
+                finally
+                {
+                    CleanUp(dm, id);
+                }
+            }
+        }
+
+        [EngineTest("Area editor: a removal the server stopped in is finished when it starts", Category = "AreaEditor", TimeoutSeconds = 120f)]
+        public static async Task InterruptedRemovalsAreFinished(EngineTestContext ctx)
+        {
+            // What a delete leaves when the database fails part way: an area still stored whole, and
+            // one whose listing is gone. Only the record of pending removals names them.
+            var wholeId = Guid.NewGuid().ToString();
+            var halfId = Guid.NewGuid().ToString();
+            var keptId = Guid.NewGuid().ToString();
+            var ids = new[] { wholeId, halfId, keptId };
+            try
+            {
+                DB.Set(new AreaEditorSavedArea { Id = wholeId, Name = UniqueName("Whole") });
+                DB.Set(new AreaEditorSavedArea { Id = keptId, Name = UniqueName("Kept") });
+                foreach (var id in ids)
+                    DB.Set(new AreaEditorSavedAreaData { Id = AreaEditorSavedAreaData.IdFor(id), Data = AreaEditorCompression.Compress("{}") });
+
+                var record = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId) ?? new AreaEditorPendingRemovals();
+                record.AreaIds.Add(wholeId);
+                record.AreaIds.Add(halfId);
+                DB.Set(record);
+                await ctx.WaitFrameAsync();
+
+                var resumed = AreaEditor.ResumeRemovals();
+                await ctx.WaitFrameAsync();
+
+                ctx.Assert(resumed >= 2, $"the removals on the record are taken up again ({resumed})");
+                ctx.Assert(!DB.Exists<AreaEditorSavedArea>(wholeId) && !DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(wholeId)),
+                    "an area whose removal never got further than the record is removed whole");
+                ctx.Assert(!DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(halfId)),
+                    "contents whose listing was already gone are removed");
+                ctx.Assert(DB.Exists<AreaEditorSavedArea>(keptId) && DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(keptId)),
+                    "an area the record does not name is kept");
+
+                var after = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
+                ctx.Assert(after != null && !after.AreaIds.Contains(wholeId) && !after.AreaIds.Contains(halfId),
+                    "finished removals leave the record");
+            }
+            finally
+            {
+                foreach (var id in ids)
+                {
+                    if (DB.Exists<AreaEditorSavedArea>(id)) DB.Delete<AreaEditorSavedArea>(id);
+                    if (DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)))
+                        DB.Delete<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id));
+                }
             }
         }
 
@@ -831,6 +952,23 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
 
             return count;
+        }
+
+        // Where the engine's area JSON keeps the sky and fog: in the ARE part, and again as the live
+        // values in the GIT part's AreaProperties. Only the live values have a skybox.
+        private static readonly (bool InGit, string Field)[] LookFields =
+        {
+            (false, "SunFogAmount"), (false, "MoonFogAmount"), (false, "SunFogColor"), (false, "MoonFogColor"),
+            (true, "SkyBox"), (true, "SunFogAmount"), (true, "MoonFogAmount"), (true, "SunFogColor"), (true, "MoonFogColor")
+        };
+
+        // A sky or fog value of area JSON, or -1 when the JSON has no such field.
+        private static long ReadLookField(string json, bool inGit, string field)
+        {
+            var root = JObject.Parse(json);
+            var owner = inGit ? root["GIT"]?["value"]?["AreaProperties"]?["value"] : root["ARE"]?["value"];
+            var value = owner?[field]?["value"];
+            return value == null ? -1L : (long)value;
         }
 
         // Every field that differs, as "Field: wanted x, got y"; empty when the settings match.

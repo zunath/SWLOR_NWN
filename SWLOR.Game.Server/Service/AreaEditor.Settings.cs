@@ -98,10 +98,27 @@ namespace SWLOR.Game.Server.Service
         /// <returns>An error message, or an empty string on success.</returns>
         public static string ApplySettings(uint dm, AreaEditorSession session, AreaEditorAreaSettings settings)
         {
+            return ApplySettings(dm, session, settings, out _);
+        }
+
+        /// <summary>
+        /// Applies settings to a loaded custom area. Everyone inside sees and hears the change at once.
+        /// Settings the area already has change nothing: they are not unsaved work and do not make the DM
+        /// the area's editor.
+        /// </summary>
+        /// <param name="changed">Whether any setting was different from what the area had.</param>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string ApplySettings(uint dm, AreaEditorSession session, AreaEditorAreaSettings settings,
+            out bool changed)
+        {
+            changed = false;
             var error = CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(error)) return error;
             if (settings == null) return "Nothing to apply.";
 
+            if (settings.Normalized(GetClimates()).SameAs(ReadSettings(session))) return string.Empty;
+
+            changed = true;
             ApplySettingsToArea(session.Area, settings);
 
             session.IsDirty = true;
@@ -115,29 +132,28 @@ namespace SWLOR.Game.Server.Service
         // weather, are live state the area's own data does not carry.
         private static void ApplySettingsToArea(uint area, AreaEditorAreaSettings settings)
         {
-            AreaPlugin.SetDayNightCycle(area, (DayNightCycle)Math.Clamp(settings.DayNightCycle, 0, 2));
-            SetAreaLightColor(AreaLightColorType.SunAmbient, (FogColor)ToColor(settings.SunAmbientColor), area);
-            SetAreaLightColor(AreaLightColorType.SunDiffuse, (FogColor)ToColor(settings.SunDiffuseColor), area);
-            SetAreaLightColor(AreaLightColorType.MoonAmbient, (FogColor)ToColor(settings.MoonAmbientColor), area);
-            SetAreaLightColor(AreaLightColorType.MoonDiffuse, (FogColor)ToColor(settings.MoonDiffuseColor), area);
-            Weather.SetAreaLook(area, new WeatherAreaLook(Math.Max(0, settings.Skybox),
-                Math.Clamp(settings.SunFogAmount, 0, 200), Math.Clamp(settings.MoonFogAmount, 0, 200),
-                ToColor(settings.SunFogColor), ToColor(settings.MoonFogColor)));
-            var weather = Math.Clamp(settings.Weather, 0, 2);
-            SetWeather(area, (WeatherType)weather);
-            SetLocalInt(area, WeatherVariable, weather + 1);
-            AreaPlugin.SetWindPower(area, Math.Clamp(settings.WindPower, 0, 2));
-            MusicBackgroundChangeDay(area, Math.Max(0, settings.MusicDay));
-            MusicBackgroundChangeNight(area, Math.Max(0, settings.MusicNight));
-            MusicBattleChange(area, Math.Max(0, settings.MusicBattle));
-            AmbientSoundChangeDay(area, Math.Max(0, settings.AmbientDay));
-            AmbientSoundChangeNight(area, Math.Max(0, settings.AmbientNight));
-            AmbientSoundSetDayVolume(area, Math.Clamp(settings.AmbientDayVolume, 0, 127));
-            AmbientSoundSetNightVolume(area, Math.Clamp(settings.AmbientNightVolume, 0, 127));
-            AreaPlugin.SetPVPSetting(area, (PvPSetting)Math.Clamp(settings.PvP, 0, 3));
+            settings = settings.Normalized(GetClimates());
+            AreaPlugin.SetDayNightCycle(area, (DayNightCycle)settings.DayNightCycle);
+            SetAreaLightColor(AreaLightColorType.SunAmbient, (FogColor)settings.SunAmbientColor, area);
+            SetAreaLightColor(AreaLightColorType.SunDiffuse, (FogColor)settings.SunDiffuseColor, area);
+            SetAreaLightColor(AreaLightColorType.MoonAmbient, (FogColor)settings.MoonAmbientColor, area);
+            SetAreaLightColor(AreaLightColorType.MoonDiffuse, (FogColor)settings.MoonDiffuseColor, area);
+            Weather.SetAreaLook(area, new WeatherAreaLook(settings.Skybox, settings.SunFogAmount, settings.MoonFogAmount,
+                settings.SunFogColor, settings.MoonFogColor));
+            SetWeather(area, (WeatherType)settings.Weather);
+            SetLocalInt(area, WeatherVariable, settings.Weather + 1);
+            AreaPlugin.SetWindPower(area, settings.WindPower);
+            MusicBackgroundChangeDay(area, settings.MusicDay);
+            MusicBackgroundChangeNight(area, settings.MusicNight);
+            MusicBattleChange(area, settings.MusicBattle);
+            AmbientSoundChangeDay(area, settings.AmbientDay);
+            AmbientSoundChangeNight(area, settings.AmbientNight);
+            AmbientSoundSetDayVolume(area, settings.AmbientDayVolume);
+            AmbientSoundSetNightVolume(area, settings.AmbientNightVolume);
+            AreaPlugin.SetPVPSetting(area, (PvPSetting)settings.PvP);
             AreaPlugin.SetNoRestingAllowed(area, settings.NoRest);
 
-            var climate = GetClimates().Contains(settings.Climate) ? settings.Climate : NoWeatherClimate;
+            var climate = settings.Climate;
             if (climate == NoWeatherClimate && GetLocalString(area, WeatherClimateVariable) == climate) return;
 
             // The weather service keeps an area's conditions until the next front, so a new climate
@@ -153,11 +169,6 @@ namespace SWLOR.Game.Server.Service
         {
             var chosen = GetLocalInt(area, WeatherVariable);
             return chosen > 0 ? chosen - 1 : Math.Clamp((int)GetWeather(area), 0, 2);
-        }
-
-        private static int ToColor(int color)
-        {
-            return color & 0xFFFFFF;
         }
 
         // Reads id and name pairs from a 2DA: the name is the text of nameStrRefColumn when it has one,

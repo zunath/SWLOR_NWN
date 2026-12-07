@@ -27,8 +27,11 @@ namespace SWLOR.Game.Server.Service
             folder = string.Empty;
             if (!IsAuthorized(dm)) return "Only DMs can export areas.";
 
-            var saved = DB.Get<AreaEditorSavedArea>(id);
+            var saved = GetSaved(id);
             if (saved == null) return "That area no longer exists.";
+            // A module file stores text in the game's character set; anything else would be written as "?".
+            if (!AreaEditorModuleFiles.CanEncode(saved.Name))
+                return "The area's name has a character the game cannot show. Rename the area first.";
 
             resref = (resref ?? string.Empty).Trim().ToLowerInvariant();
             if (resref.Length == 0 || resref.Length > MaxResrefLength ||

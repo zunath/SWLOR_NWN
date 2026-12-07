@@ -5,10 +5,10 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 {
     /// <summary>
     /// The order in which the two records of a saved area (its listing and its contents) are written
-    /// and, when a write fails, taken back. The database has no transactions and each record write is
-    /// itself more than one command, so any write may fail half done: a write that reports failure may
-    /// still have stored its record, and a removal that reports failure may have taken its record out
-    /// of the list of areas without removing it.
+    /// and removed. The database has no transactions and each record write is itself more than one
+    /// command, so any write may fail half done: a write that reports failure may still have stored
+    /// its record, and a removal that reports failure may have taken its record out of the list of
+    /// areas without removing it.
     /// </summary>
     public static class AreaEditorStorage
     {
@@ -19,7 +19,7 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// or the new one.
         /// </summary>
         /// <remarks>
-        /// A new area whose listing cannot be taken back is reported as unconfirmed, like a failed save of
+        /// A new area whose removal cannot be recorded is reported as unconfirmed, like a failed save of
         /// an existing area: it may be stored whole and listed.
         /// </remarks>
         /// <param name="isNew">Whether the area has never been stored.</param>
@@ -42,54 +42,87 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                 report($"The area could not be stored. {ex}");
                 if (!isNew) return AreaEditorPublishResult.Unconfirmed;
 
-                return withdraw() == AreaEditorWithdrawal.ListingKept
-                    ? AreaEditorPublishResult.Unconfirmed
-                    : AreaEditorPublishResult.NotStored;
+                var withdrawal = withdraw();
+                return withdrawal == AreaEditorWithdrawal.Removed || withdrawal == AreaEditorWithdrawal.Unfinished
+                    ? AreaEditorPublishResult.NotStored
+                    : AreaEditorPublishResult.Unconfirmed;
             }
         }
 
         /// <summary>
-        /// Removes both records of a saved area, the listing first. The contents are removed only once the
-        /// listing is gone: if the listing cannot be removed, the contents stay and the listing is written
-        /// again, so the area that is left behind is whole, listed, and can still be loaded or deleted.
+        /// Removes both records of a saved area. The removal is recorded first, somewhere that outlives a
+        /// server stop, and nothing is removed until it is: an area whose removal could not be recorded is
+        /// whole and still listed. Once it is recorded the removal is carried out (<see cref="Finish"/>),
+        /// and whoever holds the record repeats it until it succeeds, so an area is never left half removed.
         /// </summary>
-        /// <param name="removeListing">Removes the listing record.</param>
-        /// <param name="removeContents">Removes the contents record.</param>
-        /// <param name="restoreListing">Writes the listing record again when the area still has its contents.</param>
+        /// <param name="recordRemoval">Records that the area is being removed.</param>
+        /// <param name="takeBackRecord">Records that the area is not being removed after all.</param>
+        /// <param name="removeListing">Removes the listing record. Removing a missing record must succeed.</param>
+        /// <param name="removeContents">Removes the contents record. Removing a missing record must succeed.</param>
+        /// <param name="clearRecord">Takes the finished removal off the record.</param>
         /// <param name="report">Receives a description of anything that went wrong.</param>
-        /// <returns>What is left of the area.</returns>
-        public static AreaEditorWithdrawal Withdraw(Action removeListing, Action removeContents, Action restoreListing,
-            Action<string> report)
+        /// <returns>How far the removal got.</returns>
+        public static AreaEditorWithdrawal Withdraw(Action recordRemoval, Action takeBackRecord, Action removeListing,
+            Action removeContents, Action clearRecord, Action<string> report)
+        {
+            try
+            {
+                recordRemoval();
+            }
+            catch (Exception ex)
+            {
+                report($"The area's removal could not be recorded, so nothing was removed. {ex}");
+                try
+                {
+                    // The failed write may have been stored all the same.
+                    takeBackRecord();
+                    return AreaEditorWithdrawal.Kept;
+                }
+                catch (Exception takeBackEx)
+                {
+                    report($"The database did not confirm that the area's removal is not recorded. {takeBackEx}");
+                    return AreaEditorWithdrawal.Unconfirmed;
+                }
+            }
+
+            return Finish(removeListing, removeContents, clearRecord, report)
+                ? AreaEditorWithdrawal.Removed
+                : AreaEditorWithdrawal.Unfinished;
+        }
+
+        /// <summary>
+        /// Carries out a recorded removal: the listing first, so no listing ever points at contents that
+        /// are gone, then the contents, then the record itself. Safe to repeat after any failure.
+        /// </summary>
+        /// <param name="removeListing">Removes the listing record. Removing a missing record must succeed.</param>
+        /// <param name="removeContents">Removes the contents record. Removing a missing record must succeed.</param>
+        /// <param name="clearRecord">Takes the finished removal off the record.</param>
+        /// <param name="report">Receives a description of anything that went wrong.</param>
+        /// <returns>True when both records are gone; false when the removal has to be repeated.</returns>
+        public static bool Finish(Action removeListing, Action removeContents, Action clearRecord, Action<string> report)
         {
             try
             {
                 removeListing();
+                removeContents();
             }
             catch (Exception ex)
             {
-                report($"The area's listing could not be removed, so its contents were kept. {ex}");
-                try
-                {
-                    restoreListing();
-                }
-                catch (Exception restoreEx)
-                {
-                    report($"The area's listing could not be written again, so the list of areas may not show it. {restoreEx}");
-                }
-
-                return AreaEditorWithdrawal.ListingKept;
+                report($"The area could not be removed yet. Its removal is recorded, so the server tries again. {ex}");
+                return false;
             }
 
             try
             {
-                removeContents();
-                return AreaEditorWithdrawal.Removed;
+                clearRecord();
             }
             catch (Exception ex)
             {
-                report($"The area's contents could not be removed. Nothing lists them any more, so the server will remove them. {ex}");
-                return AreaEditorWithdrawal.ContentsLeft;
+                // Both records are gone; repeating the removal of an area that is gone changes nothing.
+                report($"The area is removed, but its removal is still recorded. {ex}");
             }
+
+            return true;
         }
 
         /// <summary>

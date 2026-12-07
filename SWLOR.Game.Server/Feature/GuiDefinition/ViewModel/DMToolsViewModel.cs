@@ -686,6 +686,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
 
             var movedCount = 0;
+            var changedCount = 0;
             var spawnedCount = 0;
             var skippedCount = 0;
             foreach (var entry in layout.Entries)
@@ -740,12 +741,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     continue;
                 }
 
-                ObjectPlugin.SetPosition(placeable, new Vector3(entry.X, entry.Y, entry.Z));
+                var target = new Vector3(entry.X, entry.Y, entry.Z);
+                if (IsMoved(GetPosition(placeable), target) || IsTurned(GetFacing(placeable), entry.Facing))
+                    changedCount++;
+
+                ObjectPlugin.SetPosition(placeable, target);
                 AssignCommand(placeable, () => SetFacing(entry.Facing));
                 movedCount++;
             }
 
-            if (movedCount + spawnedCount > 0)
+            // A layout that puts everything where it already is changes nothing in the area.
+            if (changedCount + spawnedCount > 0)
                 AreaEditor.NoteObjectEdit(Player, area);
 
             RebuildPlaceables();
@@ -859,14 +865,28 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (z == -6f)
                 return;
 
-            position.Z = z;
-            ObjectPlugin.SetPosition(placeable, position);
-            AreaEditor.NoteObjectEdit(Player, GetArea(placeable));
+            var grounded = position;
+            grounded.Z = z;
+            ObjectPlugin.SetPosition(placeable, grounded);
+            if (IsMoved(position, grounded))
+                AreaEditor.NoteObjectEdit(Player, GetArea(placeable));
         };
 
         private static float NormalizeFacing(float facing)
         {
             return GameMath.NormalizeDegrees(facing);
+        }
+
+        // Whether a placeable ends up somewhere else, or facing another way: only then is it an edit.
+        private static bool IsMoved(Vector3 from, Vector3 to)
+        {
+            return System.Numerics.Vector3.Distance(from, to) > 0.001f;
+        }
+
+        private static bool IsTurned(float from, float to)
+        {
+            var difference = Math.Abs(NormalizeFacing(from) - NormalizeFacing(to));
+            return Math.Min(difference, 360f - difference) > 0.01f;
         }
 
         private void AdjustFacing(float facing)
@@ -878,8 +898,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
 
             facing = NormalizeFacing(facing);
+            var turned = IsTurned(GetFacing(placeable), facing);
             AssignCommand(placeable, () => SetFacing(facing));
-            AreaEditor.NoteObjectEdit(Player, GetArea(placeable));
+            if (turned)
+                AreaEditor.NoteObjectEdit(Player, GetArea(placeable));
         }
 
         public Action OnRotateClockwise() => () =>

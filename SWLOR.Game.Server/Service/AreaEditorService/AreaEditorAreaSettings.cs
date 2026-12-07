@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace SWLOR.Game.Server.Service.AreaEditorService
 {
     /// <summary>
@@ -45,5 +48,50 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 
         // "None" keeps the settings above; a planet name hands sky, fog and weather to that planet's climate.
         public string Climate { get; set; } = "None";
+
+        /// <summary>
+        /// These settings as an area takes them: every number inside its range, colours without an alpha
+        /// byte, and a climate the game knows ("None" otherwise).
+        /// </summary>
+        /// <param name="climates">The climates an area can follow.</param>
+        public AreaEditorAreaSettings Normalized(IEnumerable<string> climates)
+        {
+            return new AreaEditorAreaSettings
+            {
+                DayNightCycle = Math.Clamp(DayNightCycle, 0, 2),
+                SunAmbientColor = SunAmbientColor & 0xFFFFFF,
+                SunDiffuseColor = SunDiffuseColor & 0xFFFFFF,
+                MoonAmbientColor = MoonAmbientColor & 0xFFFFFF,
+                MoonDiffuseColor = MoonDiffuseColor & 0xFFFFFF,
+                SunFogColor = SunFogColor & 0xFFFFFF,
+                MoonFogColor = MoonFogColor & 0xFFFFFF,
+                SunFogAmount = Math.Clamp(SunFogAmount, 0, 200),
+                MoonFogAmount = Math.Clamp(MoonFogAmount, 0, 200),
+                Skybox = Math.Max(0, Skybox),
+                Weather = Math.Clamp(Weather, 0, 2),
+                WindPower = Math.Clamp(WindPower, 0, 2),
+                MusicDay = Math.Max(0, MusicDay),
+                MusicNight = Math.Max(0, MusicNight),
+                MusicBattle = Math.Max(0, MusicBattle),
+                AmbientDay = Math.Max(0, AmbientDay),
+                AmbientNight = Math.Max(0, AmbientNight),
+                AmbientDayVolume = Math.Clamp(AmbientDayVolume, 0, 127),
+                AmbientNightVolume = Math.Clamp(AmbientNightVolume, 0, 127),
+                PvP = Math.Clamp(PvP, 0, 3),
+                NoRest = NoRest,
+                Climate = climates != null && climates.Contains(Climate) ? Climate : "None"
+            };
+        }
+
+        /// <summary>
+        /// True when every setting has the same value in both.
+        /// </summary>
+        public bool SameAs(AreaEditorAreaSettings other)
+        {
+            if (other == null) return false;
+
+            return typeof(AreaEditorAreaSettings).GetProperties()
+                .All(property => Equals(property.GetValue(this), property.GetValue(other)));
+        }
     }
 }

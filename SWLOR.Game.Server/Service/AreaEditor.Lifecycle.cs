@@ -20,10 +20,20 @@ namespace SWLOR.Game.Server.Service
         private const string StoreFailedMessage = "The database could not store the area. Nothing was saved. Try again.";
         private const string SaveUnconfirmedMessage = "The database did not confirm the save. Save the area again.";
         private const string NewAreaUnconfirmedMessage = "The area may not be saved. Check the list before trying again.";
+        private const string DeleteRefusedMessage = "The database could not remove the area. Try deleting it again.";
+        private const string DeleteUnconfirmedMessage =
+            "The database did not answer. Nothing was removed, but the area may be removed when the server next starts. Try deleting it again.";
 
-        // Contents left behind without a listing are removed again every half minute, for ten minutes.
-        private const float LeftContentsRetrySeconds = 30f;
-        private const int LeftContentsRetries = 20;
+        // A database write that failed is tried again every half minute, for ten minutes.
+        private const float StorageRetrySeconds = 30f;
+        private const int StorageRetries = 20;
+
+        // The engine drops a jump to a spot nobody can land on, so someone still inside a closing area
+        // after this many tries is sent to the next way out.
+        private const int TriesPerWayOut = 5;
+
+        // Saved areas whose removal is recorded but not finished. To DMs they are gone already.
+        private static readonly HashSet<string> _pendingRemovals = new();
 
         // Unloaded areas the engine has not destroyed yet, by saved-area Id. They still count as loaded.
         private static readonly Dictionary<string, uint> _closingAreas = new();
@@ -31,17 +41,22 @@ namespace SWLOR.Game.Server.Service
         private static int LoadedAreaCount => _sessionsById.Count + _closingAreas.Count;
 
         /// <summary>
-        /// Loads the saved areas marked "load when the server starts".
+        /// Loads the saved areas a hosted event sends players to, then those marked "load when the server
+        /// starts". Removals a stop interrupted are finished first.
         /// </summary>
         [NWNEventHandler(ScriptName.OnModuleLoad)]
         public static void LoadBootAreas()
         {
+            ResumeRemovals();
             RemoveUnlistedContents();
 
-            foreach (var saved in GetSavedAreas().Where(area => area.LoadAtBoot))
+            // An event finds its arrival point only in a loaded area, so those areas come first.
+            var arrivals = GetEventArrivalAreaIds();
+            var areas = GetSavedAreas()
+                .Where(area => area.LoadAtBoot || arrivals.Contains(area.Id))
+                .OrderByDescending(area => arrivals.Contains(area.Id));
+            foreach (var saved in areas)
             {
-                if (LoadedAreaCount >= AreaEditorLimits.MaxLoadedAreas) break;
-
                 try
                 {
                     var error = LoadSaved(saved, out _);
@@ -63,7 +78,35 @@ namespace SWLOR.Game.Server.Service
             var query = new DBQuery<AreaEditorSavedArea>()
                 .OrderBy(nameof(AreaEditorSavedArea.Name))
                 .AddPaging(AreaEditorLimits.MaxSavedAreas, 0);
-            return DB.Search(query).ToList();
+            return DB.Search(query).Where(area => !_pendingRemovals.Contains(area.Id)).ToList();
+        }
+
+        // A saved area's listing, or null when it does not exist or is being removed.
+        private static AreaEditorSavedArea GetSaved(string id)
+        {
+            return string.IsNullOrEmpty(id) || _pendingRemovals.Contains(id) ? null : DB.Get<AreaEditorSavedArea>(id);
+        }
+
+        // The saved areas hosted events arrive in. Read from the database: at startup the events
+        // themselves may not be loaded yet.
+        private static HashSet<string> GetEventArrivalAreaIds()
+        {
+            var ids = new HashSet<string>();
+            try
+            {
+                foreach (var hostedEvent in DB.Search(new DBQuery<HostedEvent>().AddPaging(500, 0)))
+                {
+                    var key = hostedEvent.ArrivalAreaResref ?? string.Empty;
+                    if (key.StartsWith(ArrivalKeyPrefix, StringComparison.Ordinal))
+                        ids.Add(key.Substring(ArrivalKeyPrefix.Length));
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write(LogGroup.Error, $"The custom areas hosted events arrive in could not be read. {ex}", true);
+            }
+
+            return ids;
         }
 
         /// <summary>
@@ -121,7 +164,7 @@ namespace SWLOR.Game.Server.Service
             var error = LoadJson(saved, json, null, out session);
             if (!string.IsNullOrEmpty(error))
             {
-                RemoveStored(saved);
+                RemoveStored(saved.Id);
                 return error;
             }
 
@@ -139,7 +182,7 @@ namespace SWLOR.Game.Server.Service
             session = null;
             if (!IsAuthorized(dm)) return "Only DMs can load areas.";
 
-            var saved = DB.Get<AreaEditorSavedArea>(id);
+            var saved = GetSaved(id);
             if (saved == null) return "That area no longer exists.";
 
             var error = LoadSaved(saved, out session);
@@ -160,7 +203,7 @@ namespace SWLOR.Game.Server.Service
             if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
             if (!IsAuthorized(dm)) return "Only DMs can save areas.";
 
-            var saved = DB.Get<AreaEditorSavedArea>(session.Id);
+            var saved = GetSaved(session.Id);
             if (saved == null) return "That area no longer exists.";
 
             var json = BuildStoredJson(session, session.Name, BuildTag(session.Id));
@@ -227,7 +270,7 @@ namespace SWLOR.Game.Server.Service
         {
             if (!IsAuthorized(dm)) return "Only DMs can rename areas.";
 
-            var saved = DB.Get<AreaEditorSavedArea>(id);
+            var saved = GetSaved(id);
             if (saved == null) return "That area no longer exists.";
 
             var nameError = ValidateName(newName, id, out newName);
@@ -266,7 +309,7 @@ namespace SWLOR.Game.Server.Service
         {
             if (!IsAuthorized(dm)) return "Only DMs can change areas.";
 
-            var saved = DB.Get<AreaEditorSavedArea>(id);
+            var saved = GetSaved(id);
             if (saved == null) return "That area no longer exists.";
 
             if (loadAtBoot && !saved.LoadAtBoot &&
@@ -298,28 +341,27 @@ namespace SWLOR.Game.Server.Service
             var busy = CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(busy)) return busy;
 
-            UnloadSession(session);
+            // Read before anything changes: if the database cannot be reached, the area stays loaded
+            // and the unload can be tried again.
+            var exit = GetFirstLinkExit(GetSaved(session.Id));
+            UnloadSession(session, exit);
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} unloaded custom area '{session.Name}' ({session.Id}).");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, AreaListChanged = true });
             return string.Empty;
         }
 
         /// <summary>
-        /// Deletes a saved custom area for good, unloading it first when it is loaded.
+        /// Deletes a saved custom area for good, and unloads it when it is loaded.
         /// An area a hosted event sends players to is not deleted until the event has another arrival point.
+        /// When the database refuses, nothing is removed and a loaded area stays loaded, unsaved changes and all.
         /// </summary>
         /// <returns>An error message, or an empty string on success.</returns>
         public static string Delete(uint dm, string id)
         {
             if (!IsAuthorized(dm)) return "Only DMs can delete areas.";
 
-            var saved = DB.Get<AreaEditorSavedArea>(id);
-            if (saved == null)
-            {
-                // An earlier delete may have removed the listing and failed on the contents: finish it.
-                RemoveLeftContents(id, 1);
-                return "That area no longer exists.";
-            }
+            var saved = GetSaved(id);
+            if (saved == null) return "That area no longer exists.";
 
             var arrival = CheckNoEventArrives(id);
             if (!string.IsNullOrEmpty(arrival)) return arrival;
@@ -329,16 +371,16 @@ namespace SWLOR.Game.Server.Service
             {
                 var busy = CheckCanEdit(dm, session);
                 if (!string.IsNullOrEmpty(busy)) return busy;
-
-                UnloadSession(session);
             }
 
-            var withdrawal = RemoveStored(saved);
-            PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
-            if (withdrawal == AreaEditorWithdrawal.ListingKept)
-                return "The database could not remove the area. Try deleting it again.";
+            var withdrawal = RemoveStored(id);
+            if (withdrawal == AreaEditorWithdrawal.Kept) return DeleteRefusedMessage;
+            if (withdrawal == AreaEditorWithdrawal.Unconfirmed) return DeleteUnconfirmedMessage;
 
-            // Contents left without a listing are the server's to remove: to the DM the area is gone.
+            // The removal is recorded, so the area is gone for good: only now does the live area go.
+            // Records the database has not let go of yet are the server's to remove.
+            if (session != null) UnloadSession(session, GetFirstLinkExit(saved));
+            PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} deleted custom area '{saved.Name}' ({id}).");
             return string.Empty;
         }
@@ -388,7 +430,7 @@ namespace SWLOR.Game.Server.Service
             var result = AreaEditorStorage.Publish(isNew,
                 () => DB.Set(contents),
                 () => DB.Set(saved),
-                () => RemoveStored(saved),
+                () => RemoveStored(saved.Id),
                 problem => ReportStorageProblem(saved.Id, problem));
 
             if (result == AreaEditorPublishResult.Stored) return string.Empty;
@@ -400,50 +442,119 @@ namespace SWLOR.Game.Server.Service
             return NewAreaUnconfirmedMessage;
         }
 
-        private static AreaEditorWithdrawal RemoveStored(AreaEditorSavedArea saved)
+        // Removes a saved area's records for good. The removal is written to the record of pending
+        // removals before anything is removed, so a removal the database interrupts is finished later,
+        // by the retries here or when the server next starts, and never leaves half an area behind.
+        private static AreaEditorWithdrawal RemoveStored(string id)
         {
-            var id = saved.Id;
-            var contentsId = AreaEditorSavedAreaData.IdFor(id);
             var withdrawal = AreaEditorStorage.Withdraw(
+                () =>
+                {
+                    _pendingRemovals.Add(id);
+                    WritePendingRemovals();
+                },
+                () =>
+                {
+                    _pendingRemovals.Remove(id);
+                    WritePendingRemovals();
+                },
                 () => DB.Delete<AreaEditorSavedArea>(id),
-                () => DB.Delete<AreaEditorSavedAreaData>(contentsId),
-                // A listing is only ever written for contents that exist.
-                () => { if (DB.Exists<AreaEditorSavedAreaData>(contentsId)) DB.Set(saved); },
+                () => DB.Delete<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)),
+                () => ClearPendingRemoval(id),
                 problem => ReportStorageProblem(id, problem));
 
-            // Anything short of a clean removal may leave contents no listing points at. The check
-            // touches nothing while the listing is still there.
-            if (withdrawal != AreaEditorWithdrawal.Removed)
-                RunLater(LeftContentsRetrySeconds, () => RemoveLeftContents(id, 1));
+            if (withdrawal == AreaEditorWithdrawal.Unfinished)
+                RunLater(StorageRetrySeconds, () => FinishRemoval(id, 2));
+            // The record may hold a removal that never started: it is written again until it is right.
+            if (withdrawal == AreaEditorWithdrawal.Unconfirmed)
+                RunLater(StorageRetrySeconds, () => SyncPendingRemovals(1));
             return withdrawal;
         }
 
-        // Contents whose listing is gone are invisible to DMs, so no DM can remove them. The server tries
-        // again until they are gone; what is still there when it stops is removed at the next start.
-        private static void RemoveLeftContents(string id, int attempt)
+        // One more try at a recorded removal. An area still stored after the last try stays hidden
+        // from DMs and is removed when the server next starts.
+        private static void FinishRemoval(string id, int attempt)
+        {
+            if (!_pendingRemovals.Contains(id)) return;
+
+            var lastTry = attempt >= StorageRetries;
+            var finished = AreaEditorStorage.Finish(
+                () => DB.Delete<AreaEditorSavedArea>(id),
+                () => DB.Delete<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)),
+                () => ClearPendingRemoval(id),
+                problem =>
+                {
+                    if (lastTry)
+                        ReportStorageProblem(id, $"Still stored after {attempt} tries; removed when the server next starts. {problem}");
+                });
+
+            if (!finished && !lastTry)
+                RunLater(StorageRetrySeconds, () => FinishRemoval(id, attempt + 1));
+        }
+
+        private static void ClearPendingRemoval(string id)
+        {
+            _pendingRemovals.Remove(id);
+            SyncPendingRemovals(1);
+        }
+
+        // Writes the record of pending removals until the database takes it. A removal left on the
+        // record after it finished is harmless: removing an area that is gone changes nothing.
+        private static void SyncPendingRemovals(int attempt)
         {
             try
             {
-                var contentsId = AreaEditorSavedAreaData.IdFor(id);
-                if (!DB.Exists<AreaEditorSavedArea>(id) && DB.Exists<AreaEditorSavedAreaData>(contentsId))
-                    DB.Delete<AreaEditorSavedAreaData>(contentsId);
+                WritePendingRemovals();
                 return;
             }
             catch (Exception ex)
             {
-                if (attempt >= LeftContentsRetries)
+                if (attempt >= StorageRetries)
                 {
-                    ReportStorageProblem(id, $"The area's contents are still stored after {attempt} tries. They are removed when the server next starts. {ex}");
+                    Log.Write(LogGroup.Error, $"The record of custom areas being removed could not be written after {attempt} tries. {ex}", true);
                     return;
                 }
             }
 
-            RunLater(LeftContentsRetrySeconds, () => RemoveLeftContents(id, attempt + 1));
+            RunLater(StorageRetrySeconds, () => SyncPendingRemovals(attempt + 1));
+        }
+
+        private static void WritePendingRemovals()
+        {
+            DB.Set(new AreaEditorPendingRemovals { AreaIds = _pendingRemovals.ToList() });
         }
 
         /// <summary>
-        /// Removes stored contents that no listing points at: what a delete leaves behind when the database
-        /// fails after the listing is gone and the retries that follow never succeed. Runs when the server starts.
+        /// Finishes the removals the record of pending removals lists: what a delete leaves behind when the
+        /// database fails part way and the server stops before a retry succeeds. The record is read by its
+        /// Id, so this finds an area even when the database's search index no longer lists its records.
+        /// Runs when the server starts.
+        /// </summary>
+        /// <returns>How many removals were left to finish.</returns>
+        public static int ResumeRemovals()
+        {
+            try
+            {
+                var record = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
+                foreach (var id in record?.AreaIds ?? new List<string>())
+                    _pendingRemovals.Add(id);
+            }
+            catch (Exception ex)
+            {
+                Log.Write(LogGroup.Error, $"The record of custom areas being removed could not be read. {ex}", true);
+            }
+
+            var pending = _pendingRemovals.ToList();
+            foreach (var id in pending)
+                FinishRemoval(id, 1);
+            return pending.Count;
+        }
+
+        /// <summary>
+        /// Removes stored contents that no listing points at: what a new area leaves behind when its listing
+        /// could not be written and its removal could not be recorded either. A listing is only ever removed
+        /// by a recorded removal, so contents without one belong to no area a DM still has.
+        /// Runs when the server starts.
         /// </summary>
         /// <returns>How many contents records were removed.</returns>
         public static int RemoveUnlistedContents()
@@ -523,7 +634,9 @@ namespace SWLOR.Game.Server.Service
         private static string BuildStoredJson(AreaEditorSession session, string name, string tag)
         {
             var live = JsonDump(ObjectToJson(session.Area));
-            return AreaEditorAreaJson.PrepareForSave(live, name, tag, LinkTagPrefix, Weather.MistTag);
+            // While a storm passes the live area shows the storm's sky and fog, not the area's own.
+            return AreaEditorAreaJson.PrepareForSave(live, name, tag, LinkTagPrefix, Weather.MistTag,
+                Weather.GetAreaLook(session.Area));
         }
 
         // A hosted event finds its arrival point in a custom area only while that area is loaded,
@@ -537,12 +650,9 @@ namespace SWLOR.Game.Server.Service
                 : $"The event '{hostedEvent.Name}' arrives here. Move its arrival point first.";
         }
 
-        private static void UnloadSession(AreaEditorSession session)
+        // Reads nothing from the database: the caller resolves the way out first.
+        private static void UnloadSession(AreaEditorSession session, Location exit)
         {
-            // Read before anything changes: if the database cannot be reached, the area stays loaded
-            // and the unload can be tried again.
-            var exit = GetFirstLinkExit(DB.Get<AreaEditorSavedArea>(session.Id));
-
             _sessionsById.Remove(session.Id);
             _sessionsByArea.Remove(session.Area);
 
@@ -574,7 +684,7 @@ namespace SWLOR.Game.Server.Service
             {
                 foreach (var occupant in GetOccupants(area))
                 {
-                    var destination = GetIsObjectValid(GetAreaFromLocation(exit)) ? exit : GetFallbackLocation(occupant);
+                    var destination = GetWayOut(occupant, exit, attempt);
                     AssignCommand(occupant, () =>
                     {
                         ClearAllActions(true);
@@ -610,6 +720,21 @@ namespace SWLOR.Game.Server.Service
             }
 
             return occupants;
+        }
+
+        // Where someone inside a closing area is sent on this try: out through the area's first link,
+        // then where they would go without one, then the module's start, which always takes them.
+        private static Location GetWayOut(uint occupant, Location exit, int attempt)
+        {
+            switch (AreaEditorEvacuation.GetWayOut(attempt, TriesPerWayOut, GetIsObjectValid(GetAreaFromLocation(exit))))
+            {
+                case AreaEditorWayOut.LinkExit:
+                    return exit;
+                case AreaEditorWayOut.OwnLocation:
+                    return GetFallbackLocation(occupant);
+                default:
+                    return GetStartingLocation();
+            }
         }
 
         // Where someone goes when a custom area closes under them and it has no link to walk out through.
@@ -674,6 +799,7 @@ namespace SWLOR.Game.Server.Service
             if (cleaned.Length == 0) return "Give the area a name.";
             if (cleaned.Length > AreaEditorLimits.MaxNameLength)
                 return $"Area names are at most {AreaEditorLimits.MaxNameLength} characters.";
+            if (!AreaEditorModuleFiles.CanEncode(cleaned)) return "Area names can only use characters the game can show.";
 
             var candidate = cleaned;
             if (GetSavedAreas().Any(area => area.Id != ownId &&

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using SWLOR.Game.Server.Service.WeatherService;
 
 namespace SWLOR.Game.Server.Service.AreaEditorService
 {
@@ -18,6 +19,7 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         // Object lists in the GIT part that hold things a save must never keep.
         private const string CreatureList = "Creature List";
         private const string PlaceableList = "Placeable List";
+        private const string AreaProperties = "AreaProperties";
         private static readonly string[] LinkObjectLists = { "TriggerList", "WaypointList" };
 
         // Every instance list the GIT part can hold, for building an empty area.
@@ -76,14 +78,24 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// while the area is loaded, so it is not duplicated: the objects links create, and the mist
         /// the weather places (placeables carrying <paramref name="weatherMistTag"/>; mist a builder
         /// placed has another tag and is kept).
+        /// The sky and fog are set to <paramref name="look"/>: a live area shows a storm's while one
+        /// passes, and what is stored, and later exported, is the look underneath.
         /// Returns an empty string when the input is not area JSON.
         /// </summary>
         public static string PrepareForSave(string liveJson, string name, string tag, string linkTagPrefix,
-            string weatherMistTag)
+            string weatherMistTag, WeatherAreaLook look = null)
         {
             if (!TryParse(liveJson, out var root, out var are, out var git)) return string.Empty;
 
             SetIdentity(are, name, tag);
+            if (look != null)
+            {
+                // The engine writes an area's look twice: in the ARE part, and as the live values in
+                // the GIT part, which win when the area is built again.
+                SetLook(are, look);
+                if (FieldValue(git, AreaProperties) is JObject properties) SetLook(properties, look);
+            }
+
             SetValue(git, CreatureList, new JArray());
 
             if (!string.IsNullOrEmpty(linkTagPrefix))
@@ -99,6 +111,23 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                 DropWhere(git, PlaceableList, item => ReadString(item, "Tag") == weatherMistTag);
 
             return root.ToString(Formatting.None);
+        }
+
+        private static void SetLook(JObject owner, WeatherAreaLook look)
+        {
+            SetValue(owner, "SkyBox", look.Skybox);
+            SetValue(owner, "SunFogAmount", look.SunFogAmount);
+            SetValue(owner, "MoonFogAmount", look.MoonFogAmount);
+            SetValue(owner, "SunFogColor", ToStoredColor(look.SunFogColor));
+            SetValue(owner, "MoonFogColor", ToStoredColor(look.MoonFogColor));
+        }
+
+        /// <summary>
+        /// A 0xRRGGBB colour as area data stores it: 0xBBGGRR.
+        /// </summary>
+        public static long ToStoredColor(int color)
+        {
+            return ((color & 0xFF) << 16) | (color & 0xFF00) | ((color >> 16) & 0xFF);
         }
 
         private static void DropWhere(JObject git, string listName, Func<JObject, bool> drop)

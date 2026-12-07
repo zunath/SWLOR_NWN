@@ -38,12 +38,16 @@ namespace SWLOR.Game.Server.Service
         private const string InsideTriggerSuffix = "_IN_T";
         private const string OutsideTriggerSuffix = "_OUT_T";
 
+        // Links whose write reported failure, so the database may hold them all the same:
+        // "<area Id>:<link Id>". They are taken back out of the listing unless the DM makes them after all.
+        private static readonly HashSet<string> _unconfirmedLinks = new();
+
         /// <summary>
         /// The links of a saved area.
         /// </summary>
         public static IReadOnlyList<AreaEditorLink> GetLinks(string id)
         {
-            return DB.Get<AreaEditorSavedArea>(id)?.Links ?? new List<AreaEditorLink>();
+            return GetSaved(id)?.Links ?? new List<AreaEditorLink>();
         }
 
         /// <summary>
@@ -62,6 +66,8 @@ namespace SWLOR.Game.Server.Service
             var position = GetPosition(controlled);
             var state = GetToolState(dm);
             state.HasPendingLink = true;
+            // The link made from this mark carries this Id, however often making it is tried.
+            state.PendingLinkId = NewLinkId();
             state.PendingLinkAreaResref = GetResRef(area);
             state.PendingLinkX = position.X;
             state.PendingLinkY = position.Y;
@@ -89,15 +95,20 @@ namespace SWLOR.Game.Server.Service
             var controlled = DMPresence.GetControlledCreature(DMPresence.GetDM(dm));
             if (GetArea(controlled) != session.Area) return "Stand inside the custom area for the inside end.";
 
-            var saved = DB.Get<AreaEditorSavedArea>(session.Id);
+            var saved = GetSaved(session.Id);
             if (saved == null) return "That area no longer exists.";
+
+            // A try that failed in the database may have stored its link all the same. This try carries
+            // the same Id, so it replaces that link instead of adding a second one.
+            if (string.IsNullOrEmpty(state.PendingLinkId)) state.PendingLinkId = NewLinkId();
+            saved.Links.RemoveAll(candidate => candidate.Id == state.PendingLinkId);
             if (saved.Links.Count >= AreaEditorLimits.MaxLinksPerArea)
                 return $"An area can have at most {AreaEditorLimits.MaxLinksPerArea} links.";
 
             var position = GetPosition(controlled);
             var link = new AreaEditorLink
             {
-                Id = Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant(),
+                Id = state.PendingLinkId,
                 OutsideAreaResref = state.PendingLinkAreaResref,
                 OutsideX = state.PendingLinkX,
                 OutsideY = state.PendingLinkY,
@@ -112,17 +123,72 @@ namespace SWLOR.Game.Server.Service
             var linkError = CreateLinkObjects(session, link);
             if (!string.IsNullOrEmpty(linkError)) return linkError;
 
+            saved.Links.Add(link);
+            try
+            {
+                DB.Set(saved);
+            }
+            catch (Exception ex)
+            {
+                // A link nobody stored must not stay in the world: it would be gone at the next load,
+                // and a second try would build another beside it. The mark is kept for that second try.
+                ReportStorageProblem(session.Id, $"The link to '{link.OutsideAreaResref}' could not be stored. {ex}");
+                DestroyLinkObjects(session, link.Id);
+                saved.Links.Remove(link);
+                _unconfirmedLinks.Add(LinkKey(session.Id, link.Id));
+                TakeBackLink(session.Id, link.Id, saved, 1);
+                return "The database could not store the link. Try again.";
+            }
+
+            _unconfirmedLinks.Remove(LinkKey(session.Id, link.Id));
+
             // The DM stands on the new inside end: it must not carry them off.
             HoldAtLink(controlled, LinkTagPrefix + link.Id + InsideTriggerSuffix);
-
-            saved.Links.Add(link);
-            DB.Set(saved);
             state.HasPendingLink = false;
             NoteChange(dm, session);
 
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} linked custom area '{session.Name}' ({session.Id}) to {link.OutsideAreaResref}.");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, AreaListChanged = true });
             return string.Empty;
+        }
+
+        // Makes sure the database does not keep a link whose write reported failure. The first try
+        // writes the listing it is given, which is the one the failed write was made from; later tries
+        // read the listing again. It stops once the DM has made the link after all.
+        private static void TakeBackLink(string areaId, string linkId, AreaEditorSavedArea listing, int attempt)
+        {
+            var key = LinkKey(areaId, linkId);
+            if (!_unconfirmedLinks.Contains(key)) return;
+
+            try
+            {
+                var saved = listing ?? GetSaved(areaId);
+                if (saved != null && (saved.Links.RemoveAll(candidate => candidate.Id == linkId) > 0 || listing != null))
+                    DB.Set(saved);
+                _unconfirmedLinks.Remove(key);
+                return;
+            }
+            catch (Exception ex)
+            {
+                if (attempt >= StorageRetries)
+                {
+                    _unconfirmedLinks.Remove(key);
+                    ReportStorageProblem(areaId, $"A link that was not made may still be stored, and would appear when the area is next loaded. {ex}");
+                    return;
+                }
+            }
+
+            RunLater(StorageRetrySeconds, () => TakeBackLink(areaId, linkId, null, attempt + 1));
+        }
+
+        private static string NewLinkId()
+        {
+            return Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant();
+        }
+
+        private static string LinkKey(string areaId, string linkId)
+        {
+            return areaId + ":" + linkId;
         }
 
         /// <summary>
@@ -133,32 +199,42 @@ namespace SWLOR.Game.Server.Service
         {
             if (!IsAuthorized(dm)) return "Only DMs can unlink areas.";
 
-            var saved = DB.Get<AreaEditorSavedArea>(id);
-            var link = saved?.Links.FirstOrDefault(candidate => candidate.Id == linkId);
-            if (link == null) return "That link no longer exists.";
-
+            var saved = GetSaved(id);
             var session = GetSessionById(id);
+            var link = saved?.Links.FirstOrDefault(candidate => candidate.Id == linkId);
+            // A removal the database stored without saying so leaves the link's objects in the world.
+            var isLive = session != null && HasLinkObjects(session, linkId);
+            if (link == null && !isLive) return "That link no longer exists.";
+
             if (session != null)
             {
                 var busy = CheckCanEdit(dm, session);
                 if (!string.IsNullOrEmpty(busy)) return busy;
             }
 
-            saved.Links.Remove(link);
-            DB.Set(saved);
+            if (link != null)
+            {
+                saved.Links.Remove(link);
+                try
+                {
+                    DB.Set(saved);
+                }
+                catch (Exception ex)
+                {
+                    // The link stays in the world, so what DMs see and can remove again is unchanged.
+                    saved.Links.Add(link);
+                    ReportStorageProblem(id, $"The link to '{link.OutsideAreaResref}' could not be removed. {ex}");
+                    return "The database could not remove the link. Try again.";
+                }
+            }
 
             if (session != null)
             {
                 NoteChange(dm, session);
-                var prefix = LinkTagPrefix + link.Id;
-                foreach (var linkObject in session.LinkObjects.Where(o => GetTag(o).StartsWith(prefix, StringComparison.Ordinal)).ToList())
-                {
-                    DestroyObject(linkObject);
-                    session.LinkObjects.Remove(linkObject);
-                }
+                DestroyLinkObjects(session, linkId);
             }
 
-            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} removed the link from custom area '{saved.Name}' ({id}) to {link.OutsideAreaResref}.");
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} removed link {linkId} from custom area '{saved?.Name ?? session.Name}' ({id}).");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
             return string.Empty;
         }
@@ -194,7 +270,7 @@ namespace SWLOR.Game.Server.Service
         public static string GetArrivalKeyName(string key)
         {
             if (string.IsNullOrEmpty(key) || !key.StartsWith(ArrivalKeyPrefix, StringComparison.Ordinal)) return string.Empty;
-            return DB.Get<AreaEditorSavedArea>(key.Substring(ArrivalKeyPrefix.Length))?.Name ?? string.Empty;
+            return GetSaved(key.Substring(ArrivalKeyPrefix.Length))?.Name ?? string.Empty;
         }
 
         private static void CreateLinkObjects(AreaEditorSession session, AreaEditorSavedArea saved)
@@ -376,6 +452,29 @@ namespace SWLOR.Game.Server.Service
             if (triggerTag.EndsWith(OutsideTriggerSuffix, StringComparison.Ordinal))
                 return triggerTag.Substring(0, triggerTag.Length - OutsideTriggerSuffix.Length) + InsideTriggerSuffix;
             return string.Empty;
+        }
+
+        private static bool HasLinkObjects(AreaEditorSession session, string linkId)
+        {
+            return GetLinkObjects(session, linkId).Count > 0;
+        }
+
+        // The two waypoints and two triggers of one link. Every tag of a link starts with its Id and an underscore.
+        private static List<uint> GetLinkObjects(AreaEditorSession session, string linkId)
+        {
+            var prefix = LinkTagPrefix + linkId + "_";
+            return session.LinkObjects
+                .Where(linkObject => GetIsObjectValid(linkObject) && GetTag(linkObject).StartsWith(prefix, StringComparison.Ordinal))
+                .ToList();
+        }
+
+        private static void DestroyLinkObjects(AreaEditorSession session, string linkId)
+        {
+            foreach (var linkObject in GetLinkObjects(session, linkId))
+            {
+                DestroyObject(linkObject);
+                session.LinkObjects.Remove(linkObject);
+            }
         }
 
         private static void DestroyLinkObjects(AreaEditorSession session)

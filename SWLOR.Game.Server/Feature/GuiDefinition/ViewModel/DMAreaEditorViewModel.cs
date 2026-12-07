@@ -156,12 +156,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
+            var session = CurrentSession(Player);
+
             // Any DM's save, rename, delete or link reaches every open window. It must not throw away
-            // settings this DM has typed but not applied.
+            // settings this DM has typed but not applied, nor, when it is about another area, the
+            // result of this DM's last action.
             if (payload.AreaListChanged)
             {
                 LoadAreaList();
-                RefreshSessionState(false);
+                if (HasSession != (session != null) || (session != null && payload.AreaId == session.Id))
+                    RefreshSessionState(false);
                 return;
             }
 
@@ -172,7 +176,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            var session = CurrentSession(Player);
             if (payload.SettingsChanged)
             {
                 if (session != null && payload.AreaId == session.Id)
@@ -182,6 +185,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                         LoadSettings(session);
                 }
 
+                return;
+            }
+
+            // What is left is about one area's contents, and only windows showing that area follow it.
+            if (session == null || payload.AreaId != session.Id) return;
+
+            if (payload.ObjectsChanged)
+            {
+                RefreshCounts(session);
                 return;
             }
 

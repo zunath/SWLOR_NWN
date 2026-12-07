@@ -1,7 +1,7 @@
 namespace SWLOR.Game.Server.Service.AreaEditorService
 {
     /// <summary>
-    /// What is left after taking a saved area's two records out of the database.
+    /// How far the removal of a saved area's two records got.
     /// </summary>
     public enum AreaEditorWithdrawal
     {
@@ -9,15 +9,22 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         Removed,
 
         /// <summary>
-        /// The listing could not be removed, so neither record was: the area is whole, still listed,
-        /// and can be deleted again.
+        /// The removal is recorded, but a record could not be removed yet. The area is gone to every DM,
+        /// and the server keeps removing it until it is gone from the database too.
         /// </summary>
-        ListingKept,
+        Unfinished,
 
         /// <summary>
-        /// The listing is gone but its contents could not be removed. Nothing lists them, so no DM can
-        /// remove them: the server has to.
+        /// The removal could not be recorded, so nothing was removed: the area is whole, still listed,
+        /// and can be deleted again.
         /// </summary>
-        ContentsLeft
+        Kept,
+
+        /// <summary>
+        /// The removal could not be recorded and the database did not confirm that it is not recorded.
+        /// Nothing was removed and the area is still listed, but unless the server manages to correct
+        /// the record it removes the area when it next starts.
+        /// </summary>
+        Unconfirmed
     }
 }

@@ -25,10 +25,38 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             Gic = gic;
         }
 
+        /// <summary>
+        /// Whether the game's character set holds every character of a text. A character it lacks cannot
+        /// be shown in game or written to a module source file: it would be stored as a question mark.
+        /// </summary>
+        public static bool CanEncode(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return true;
+
+            try
+            {
+                StrictTextEncoding.GetByteCount(text);
+                return true;
+            }
+            catch (EncoderFallbackException)
+            {
+                return false;
+            }
+        }
+
+        private static readonly Encoding StrictTextEncoding = CreateTextEncoding(true);
+
         private static Encoding CreateTextEncoding()
         {
+            return CreateTextEncoding(false);
+        }
+
+        private static Encoding CreateTextEncoding(bool strict)
+        {
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            return Encoding.GetEncoding(1252);
+            return strict
+                ? Encoding.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback)
+                : Encoding.GetEncoding(1252);
         }
     }
 }

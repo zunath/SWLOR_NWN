@@ -4,7 +4,7 @@ The plan for splitting `Domain/Space/SpaceService`: P5-6 in [MaintainabilityRefa
 `SpaceService`"; owner decision 5: the Space, Item and Droid splits come last). Status lives in
 [MaintainabilityRefactorStatus.md](MaintainabilityRefactorStatus.md) (row P5-6). The format follows the
 [character and companions map](MaintainabilityRefactorCharacterCompanionsSplit.md) and the [UsePerkFeat map](MaintainabilityRefactorUsePerkFeatSplit.md).
-This file goes away at cutover.
+This file goes away at cutover (the cutover step that deletes the `MaintainabilityRefactor*.md` guides also removes their entries from `Readmes/README.md`).
 
 Measured on `feature/maintainability-refactor` at `aab2b54b2a` (2026-12-06, after the 2026-12-06 master sync) with `wc -l`, a scan of member
 spans (doc comments and attributes included) that records for each member the services, fields and members it reads, the Phase 5 baselines
@@ -52,8 +52,11 @@ Settled under the refactor's standing rules (the owner delegated maintainability
 - **D6. The NPC AI schedules itself.** `LoadSpaceSystem` (stay) schedules `ProcessSpaceNPCAI` (AI part) at line 140, which would make the stay call
   up into the AI part. Line 140 moves into a new `[BootPhase(BootReload.Rerun)]` handler `ScheduleSpaceNpcAI` on the AI part, listed in
   `ScriptHandlerOrder.txt` right after `LoadSpaceSystem` in `mod_cache_bef` (the Mimicry `ScheduleWitnessSweep` precedent, a service split of
-  `SplitBootHandlerTests`). The scheduler orders items by due time and then by insertion; the AI timer (every second, no delay) and the recovery
-  timer (every second, first after 100 ms) never fall due together, so the order of the two schedule calls changes no tick.
+  `SplitBootHandlerTests`). The scheduler's comparer orders items by due time only, so equal deadlines do not keep insertion order. The AI timer (every
+  second, no delay) first falls due at 1.0 s and the recovery timer (every second, first after 100 ms) at 1.1 s, so on schedule they do not tie. After
+  a delayed frame both can be due in one pass and reschedule for the same time, and then the callback order is not guaranteed. That order does not
+  matter to either callback (the AI tick and the recovery tick share no write), and the c2 validation compares the callback order of the two
+  timers before and after the move instead of only counting ticks.
 - **D7. `PilotReturnLocation` stays a static helper in `Domain/Space`.** It reaches no service and holds no static state (P5-12 D4: such a
   member stays static); its two callers move to the exit part (`TryTake` in `WarpPlayerInsideShip`) and the death part (`Clear` in
   `ApplyDeath`). `TryCompleteShipLaunch` (launch part) writes the same two locals inline (lines 807-808); P5-6 moves it verbatim and adds no
@@ -690,8 +693,9 @@ methods arrive over 150 lines (`ActivateShipModuleCore` 287, `RollWeaponShot` 20
   the head with the allocation helper of `GameServicesAllocationTests`; an increase is a finding to fix.
 - **Carried keys.** The pending launches change class in d1. A reload from an older build reads the old key through `ReloadCarriedFrom`, and the
   carry history keeps both lines; the d1 test and the d1 hot reload check prove it.
-- **The AI tick's timing** (D6): the new handler runs in the same `mod_cache_bef` pass right after `LoadSpaceSystem`; the two timers never fall due
-  together, so no tick moves. The c2 reload scenario checks one tick a second.
+- **The AI tick's timing** (D6): the new handler runs in the same `mod_cache_bef` pass right after `LoadSpaceSystem`; the two timers first fall due 0.1 s
+  apart and may tie after a delayed frame, where the scheduler gives no order (D6). The c2 reload scenario checks one tick a second of each and
+  compares the callback order of the two timers, which is not guaranteed and must not matter.
 - **Engine test churn.** 35 engine call sites and one reflection read in 8 files change receiver over c1 to e; the rewrite is scripted from
   `RemovedFacades.json` and the engine runs on both entries prove it.
 - **Master edits during the chain.** Master edits the space files about once a week; a sync between c1 and e ports by member with the master

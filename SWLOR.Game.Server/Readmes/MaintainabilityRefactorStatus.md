@@ -520,7 +520,7 @@ against master is identical, production stays on the native entry and reload is 
    production on the native entry (`SERVER_DOTNET_ENTRY=native`), and `SWLOR_HOT_RELOAD` stays `false`. The branch adds no migration of
    its own (master's run unchanged).
 5. Rollback: revert the merge commit and redeploy the previous build.
-6. After the merge: delete the refactor-only guides (`MaintainabilityRefactor*.md`) and scratch tooling under `tools/Refactor/` that only
+6. After the merge: delete the refactor-only guides (`MaintainabilityRefactor*.md`), remove their entries from `Readmes/README.md`, and delete scratch tooling under `tools/Refactor/` that only
    served the branch, keeping the architecture tests, parity tool and reload checks.
 
 ## Coverage baseline (P0-2, 2026-10-27, branch at the P1-1 merge)

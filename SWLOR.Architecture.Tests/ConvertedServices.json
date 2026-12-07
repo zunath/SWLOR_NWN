@@ -168,6 +168,8 @@
     { "name": "StatusEffectNative", "domain": "Character" },
     { "name": "StatusEffectSession", "domain": "Character" },
     { "name": "Stealth", "domain": "Combat" },
+    { "name": "StealthConcealment", "domain": "Combat" },
+    { "name": "StealthEspionageQuery", "domain": "Combat" },
     { "name": "Targeting", "domain": "Combat" },
     { "name": "Taxi", "domain": "World" },
     { "name": "Telegraph", "domain": "Combat" },

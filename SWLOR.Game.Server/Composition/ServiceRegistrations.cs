@@ -341,10 +341,10 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IResourceRestoredListener>(provider => provider.GetRequiredService<IResourceRestoredEffectsService>());
             services.AddSingleton<IReviveHistoryService, ReviveHistoryService>();
             services.AddSingleton<IStealthService, StealthService>();
-            // The same instance, seen through the stealth reads Espionage owns.
-            services.AddSingleton<IEspionageStealthQuery>(provider => provider.GetRequiredService<IStealthService>());
-            // The same instance, seen through the concealment read the messaging owns.
-            services.AddSingleton<IConcealmentQuery>(provider => provider.GetRequiredService<IStealthService>());
+            services.AddSingleton<IStealthEspionageQueryService, StealthEspionageQueryService>();
+            services.AddSingleton<IEspionageStealthQuery>(provider => provider.GetRequiredService<IStealthEspionageQueryService>());
+            services.AddSingleton<IStealthConcealmentService, StealthConcealmentService>();
+            services.AddSingleton<IConcealmentQuery>(provider => provider.GetRequiredService<IStealthConcealmentService>());
             services.AddSingleton<ILightsaberAudioService, LightsaberAudioService>();
             services.AddSingleton<ITargetingService, TargetingService>();
             services.AddSingleton<ITelegraphService, TelegraphService>();

@@ -243,7 +243,7 @@ public class ForceSensitiveEspionageTests
     [Test]
     public void CloudedMind_BlocksDetectionClearsVerdictsAndEndsOnDamage()
     {
-        var stealth = ReadSource("Domain", "Combat", "StealthService.cs");
+        var stealth = ReadSource("Domain", "Combat", "StealthService.cs") + ReadSource("Domain", "Combat", "StealthEspionageQueryService.cs");
         var rollStart = stealth.IndexOf("private bool GetOrRollVerdict", StringComparison.Ordinal);
         var rollBody = stealth[rollStart..stealth.IndexOf("public bool IsDetectionRollSuccessful", StringComparison.Ordinal)];
         rollBody.Should().Contain("IsStealthDetectionBlocked(observer)");
@@ -294,7 +294,7 @@ public class ForceSensitiveEspionageTests
     [Test]
     public void HiddenPlayers_EmitNoSoundsEffectsOrHumsForOthers()
     {
-        var stealth = ReadSource("Domain", "Combat", "StealthService.cs");
+        var stealth = ReadSource("Domain", "Combat", "StealthService.cs") + ReadSource("Domain", "Combat", "StealthConcealmentService.cs");
         stealth.Should().Contain("(GetActionMode(creature, ActionMode.Stealth) || IsInvisible(creature))");
         stealth.Should().Contain("SilenceLightsaberWhileHidden(creature);");
         stealth.Should().Contain("RestoreLightsaberAfterHidden(creature);");

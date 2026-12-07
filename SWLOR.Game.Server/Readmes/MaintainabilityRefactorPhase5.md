@@ -255,14 +255,14 @@ smaller.
 | P5-6 | Split `SpaceService` | the other splits (owner decision 5) | Sonnet build, Opus review |
 | P5-7 | Combat services over the limits: `CombatHitEffects`, `CombatDamageTaken`, `CombatAbilityImpact`, `CombatRecorder` (and `CombatRecordSerializer.Write`), `CombatDamageModifiers`, `CombatAbilityActivation`, `CombatAbilityBonus`, `CombatAbilityHit`, `CombatService`, `Enmity`, `Death` | P5-5 | Opus |
 | P5-8 | Creatures: `AIService`, `SpawnService`, `CompanionControlService` (part map [MaintainabilityRefactorCreaturesSplit.md](MaintainabilityRefactorCreaturesSplit.md)) | P5-1 | Sonnet build, Opus review |
-| P5-9 | Items and World: `ItemService`, `PropertyService`, `PropertyLoaderService`, `PropertyCityGovernanceService`, `ShuttleService`, `CraftService`, `BlueprintBonuses` | P5-1; `ItemService` after the other splits (owner decision 5) | Sonnet build, Opus review |
+| P5-9 | Items and World: `ItemService` (part map [MaintainabilityRefactorItemSplit.md](MaintainabilityRefactorItemSplit.md)), `PropertyService`, `PropertyLoaderService`, `PropertyCityGovernanceService`, `ShuttleService`, `CraftService`, `BlueprintBonuses` | P5-1; `ItemService` after the other splits (owner decision 5) | Sonnet build, Opus review |
 | P5-10 | Character and Companions: `PerkService`, `SkillService`, `PlayerNameService`, `MimicryService`, `DroidService`, `BeastMasteryService` (part map [MaintainabilityRefactorCharacterCompanionsSplit.md](MaintainabilityRefactorCharacterCompanionsSplit.md)) | P5-5; `DroidService` after the other splits (owner decision 5) | Sonnet build, Opus review |
 | P5-11 | Social, UI and Foundation: `CommunicationService`, `PerformanceAudienceService`, `PerformanceService`, `ExtraHotbarsService`, `GuiWindowBuilder`; `TintMapService` into `Domain` | P5-1 | Sonnet build, Opus review |
 | P5-12 | Static helpers and `new`-built logic types off the lookup (94 `Domain` files, `Native`, `NativeSinks`, `Core`), using the P5-13 design (map [MaintainabilityRefactorStaticHelpers.md](MaintainabilityRefactorStaticHelpers.md)) | P5-13, P5-16 | Opus design, Sonnet build |
 | P5-13 | Content without the lookup: design ([MaintainabilityRefactorContentInjection.md](MaintainabilityRefactorContentInjection.md)) and pilot | P5-0 | Opus |
 | P5-14 | Content waves C1 to C11 (see the content design), tests and tools; delete `GameServices` and `FacadeAccessor` | P5-2, P5-12, P5-13, P5-16 | Sonnet (scripted), Opus review |
 | P5-15a | Inversions in services no split covers | P5-1b | Sonnet build, Opus review |
-| P5-15 | Break the remaining domain cycles and the construction cycles; guards: no two-way pair, the domain order, no deferred resolution | P5-2, P5-14 | Opus |
+| P5-15 | Break the remaining domain cycles and the construction cycles; guards: no two-way pair, the domain order, no deferred resolution (map of the logic rows P5-15d1 to d4: [MaintainabilityRefactorCycleBreaks.md](MaintainabilityRefactorCycleBreaks.md)) | P5-2; P5-14 (rows e and f only; P5-15c and d1 to d4 run before P5-14) | Opus |
 | P5-16 | Every type and method over the limits that no split covers. Named so far: `Native` (`ResolveAttackRoll`, `GetDamageRoll`), `NativeSinks.AttackObject`, `EventRegistration`, `ServiceRegistrations.Register`, `UsePerkFeat` (part map [MaintainabilityRefactorUsePerkFeatSplit.md](MaintainabilityRefactorUsePerkFeatSplit.md)), `WeaponActiveAbilityDefinitionBase`, the view models over the limit, `DMChatCommand`, `CharacterChatCommand`, `EmoteChatCommand`, `EquipmentStats`, the two layouts, the player guide topics, `RaceService.LoadRaces`, `WeaponAbilityProfile` (data plus a rider singleton); static content state into services | P5-0 | Sonnet build, Opus review |
 | P5-16b | Hook logic out of `NativeSinks` into Combat services; the "sink does no work" guard (part map [MaintainabilityRefactorNativeHooks.md](MaintainabilityRefactorNativeHooks.md)) | P5-7, P5-16a | Opus |
 | P5-17 | Test debt: the six exclusion entries, the 39 known engine failures and the load-dependent ones, engine runs surviving the daily restart, a compose project name per run, the smoke craft step, `SWLOR.Toolset.Tests` outside CI | - | Sonnet, Opus for triage |
@@ -278,7 +278,7 @@ smaller.
    time: P5-17.
 4. At most three agents run at once, and two items never work on the same files. Content types named in P5-16 stay
    untouched by other items until P5-16 merges.
-5. Last: P5-12, P5-14, P5-15, then P5-19.
+5. Last: P5-12, P5-14, P5-15, then P5-19. P5-15c and its d rows (logic only) may run before P5-14; P5-15e and f stay after it.
 
 Daily master syncs continue throughout.
 

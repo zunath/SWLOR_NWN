@@ -315,6 +315,12 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Stealth entry, detection and granted stealth (the facade <c>Service.Stealth</c> until it was removed).</summary>
         public static IStealthService Stealth => FacadeAccessor.Resolve<IStealthService>();
 
+        /// <summary>Whether a creature is in stealth or invisible and whether invisibility hides it, a part of stealth.</summary>
+        public static IStealthConcealmentService StealthConcealment => FacadeAccessor.Resolve<IStealthConcealmentService>();
+
+        /// <summary>The granted stealth window and blocked detection reads Espionage makes, a part of stealth.</summary>
+        public static IStealthEspionageQueryService StealthEspionageQuery => FacadeAccessor.Resolve<IStealthEspionageQueryService>();
+
         /// <summary>Player targeting mode (the facade <c>Service.Targeting</c> until it was removed).</summary>
         public static ITargetingService Targeting => FacadeAccessor.Resolve<ITargetingService>();
 

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.Social;
 
@@ -18,7 +19,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private const int LaneCount = 3;
         public const int UpcomingRows = PerformanceSession.VisibleBeatCount - 1;
 
-        private static readonly PerformanceCue[] Lanes = { PerformanceCue.Low, PerformanceCue.Mid, PerformanceCue.High };
+        private static readonly ImmutableArray<PerformanceCue> Lanes = ImmutableArray.Create(PerformanceCue.Low, PerformanceCue.Mid, PerformanceCue.High);
 
         private readonly PerformanceBeat[] _upcoming = new PerformanceBeat[UpcomingRows];
         private readonly bool[][] _shownLanes = new bool[LaneCount][];

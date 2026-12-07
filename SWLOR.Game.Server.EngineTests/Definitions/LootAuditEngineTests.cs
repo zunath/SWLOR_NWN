@@ -87,6 +87,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             AssertContains(ctx, groundLine, $"from the ground in {groundPlace}", "where the item lay");
         }
 
+        // Staff on a player character (authorized by CD key) are covered in the client: engine fixtures have no CD key.
         [EngineTest("Loot audit records a DM taking an item from a player and skips players handing items to each other", Category = "Audit", TimeoutSeconds = 90f)]
         public static async Task LootAuditRecordsDMTakingFromAPlayer(EngineTestContext ctx)
         {

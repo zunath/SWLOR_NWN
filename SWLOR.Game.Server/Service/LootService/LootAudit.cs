@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -7,8 +8,8 @@ using SWLOR.NWN.API.NWScript.Enum;
 namespace SWLOR.Game.Server.Service.LootService
 {
     /// <summary>
-    /// Writes the loot audit log: each item a player takes from a corpse, container, creature, or the ground, each item a
-    /// DM takes out of a player's inventory, and each item a loot table puts straight into a player's inventory, with who
+    /// Writes the loot audit log: each item a player takes from a corpse, container, creature, or the ground, each item
+    /// staff take out of a player's inventory, and each item a loot table puts straight into a player's inventory, with who
     /// took it and where it came from. Items players hand to each other, purchases, storage, and items moved between a
     /// player and their own associates are not loot and are not recorded.
     /// </summary>
@@ -172,7 +173,7 @@ namespace SWLOR.Game.Server.Service.LootService
 
         /// <summary>
         /// Describes where a taken item came from, or null when it is not loot: players hand items to each other and to
-        /// their own associates freely (a DM taking an item from a player is recorded), and store purchases are not loot.
+        /// their own associates freely (staff taking an item from a player is recorded), and store purchases are not loot.
         /// </summary>
         /// <param name="taker">The player or DM who took the item.</param>
         /// <param name="from">The container, creature, or bag the item came from.</param>
@@ -190,7 +191,7 @@ namespace SWLOR.Game.Server.Service.LootService
             if (holderType == ObjectType.Creature)
             {
                 var owner = GetControllingPlayer(holder);
-                if (GetIsObjectValid(owner) && (!GetIsDM(taker) || owner == taker))
+                if (GetIsObjectValid(owner) && (owner == taker || !IsStaff(taker)))
                     return null;
 
                 return !GetIsObjectValid(owner) || holder == owner
@@ -205,6 +206,19 @@ namespace SWLOR.Game.Server.Service.LootService
             return GetIsObjectValid(corpseBody)
                 ? $"{bag}the corpse of {AuditDescription.DescribeObject(corpseBody)}"
                 : $"{bag}{AuditDescription.DescribeObject(holder)}";
+        }
+
+        /// <summary>
+        /// A DM, or a player whose CD key is authorized for staff commands, including while they play a character.
+        /// A player without a CD key cannot be authorized, and the authorization search cannot look up an empty key.
+        /// </summary>
+        private static bool IsStaff(uint player)
+        {
+            if (GetIsDM(player))
+                return true;
+
+            return !string.IsNullOrEmpty(GetPCPublicCDKey(player)) &&
+                   (Authorization.GetAuthorizationLevel(player) & (AuthorizationLevel.DM | AuthorizationLevel.Admin)) != 0;
         }
 
         /// <summary>

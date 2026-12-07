@@ -166,7 +166,7 @@ public class StatusEffectKeyConsumerTests
     private sealed class TestBeastEvents : BeastEventService
     {
         public TestBeastEvents(IStatusEffectApplicationService statusEffect)
-            : base(null!, null!, null!, statusEffect, null!, null!, null!)
+            : base(null!, null!, null!, statusEffect, null!, null!, null!, null!)
         {
         }
 

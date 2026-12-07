@@ -1,17 +1,18 @@
 using System;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Creature;
-using static SWLOR.Game.Server.Composition.GameServices;
-using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// Combat rules shared by Resuscitation and Revive Beast. Revives fail during PvP fights, and in PvE
     /// each player can be revived mid-fight at most once every 5 minutes. Validation runs before any cost
-    /// is paid, so a failed attempt spends nothing.
+    /// is paid, so a failed attempt spends nothing. The logic that used to be static in <c>ReviveRules</c> is moved here unchanged; static
+    /// callers reach the container's instance through <c>GameServices.ReviveRules</c>. The constants, the messages and the two window
+    /// tests read no service and stay static. The service is also the listener that records a player's death
+    /// (<see cref="IPlayerDeathListener"/>), so the death service raises it without naming this service.
     /// </summary>
-    public static class ReviveRules
+    public class ReviveRulesService : IReviveRulesService, IPlayerDeathListener
     {
         public const float HostilePlayerRangeMeters = 20f;
         public const float PartyDamageRangeMeters = 20f;
@@ -26,30 +27,49 @@ namespace SWLOR.Game.Server.Domain.Combat
         private const string KilledByPlayerVariable = "REVIVE_KILLED_BY_PLAYER";
         private const string BeastKilledByPlayerVariable = "REVIVE_BEAST_KILLED_BY_PLAYER_";
 
-        /// <summary>Records when a player died and whether a player, or a player's pet or droid, dealt the killing blow.</summary>
-        public static void RecordPlayerDeath(uint deceased, uint killer)
+        private readonly ICombatActivityService _combatActivity;
+        private readonly IPartyRoster _partyRoster;
+        private readonly IPvpCombatService _pvpCombat;
+        private readonly IReviveHistoryService _reviveHistory;
+
+        public ReviveRulesService(
+            ICombatActivityService combatActivity,
+            IPartyRoster partyRoster,
+            IPvpCombatService pvpCombat,
+            IReviveHistoryService reviveHistory)
         {
-            SetLocalBool(deceased, KilledByPlayerVariable, PvpCombat.IsPlayerControlled(killer));
-            ReviveHistory.RecordDeath(GetObjectUUID(deceased), DateTime.UtcNow);
+            _combatActivity = combatActivity;
+            _partyRoster = partyRoster;
+            _pvpCombat = pvpCombat;
+            _reviveHistory = reviveHistory;
         }
 
+        /// <summary>Records when a player died and whether a player, or a player's pet or droid, dealt the killing blow.</summary>
+        public void RecordPlayerDeath(uint deceased, uint killer)
+        {
+            SetLocalBool(deceased, KilledByPlayerVariable, _pvpCombat.IsPlayerControlled(killer));
+            _reviveHistory.RecordDeath(GetObjectUUID(deceased), DateTime.UtcNow);
+        }
+
+        void IPlayerDeathListener.OnPlayerDied(uint deceased, uint killer) => RecordPlayerDeath(deceased, killer);
+
         /// <summary>Records on the master whether this beast was killed by a player or a player's pet.</summary>
-        public static void RecordBeastDeath(uint master, string beastId, uint killer)
+        public void RecordBeastDeath(uint master, string beastId, uint killer)
         {
             if (!GetIsObjectValid(master) || string.IsNullOrWhiteSpace(beastId))
                 return;
 
-            SetLocalBool(master, BeastKilledByPlayerVariable + beastId, PvpCombat.IsPlayerControlled(killer));
-            ReviveHistory.RecordDeath(BeastDeathKey(master, beastId), DateTime.UtcNow);
+            SetLocalBool(master, BeastKilledByPlayerVariable + beastId, _pvpCombat.IsPlayerControlled(killer));
+            _reviveHistory.RecordDeath(BeastDeathKey(master, beastId), DateTime.UtcNow);
         }
 
-        public static string ValidateResuscitation(uint caster, uint body)
+        public string ValidateResuscitation(uint caster, uint body)
         {
             var pvpDenial = ValidatePvp(caster, body, GetLocalBool(body, KilledByPlayerVariable), GetObjectUUID(body));
             if (!string.IsNullOrEmpty(pvpDenial))
                 return pvpDenial;
 
-            if (PvpCombat.IsPlayer(body) &&
+            if (_pvpCombat.IsPlayer(body) &&
                 IsMidFight(caster, body) &&
                 IsWithinMidFightLockout(GetLastMidFightRevive(body), DateTime.UtcNow))
             {
@@ -60,16 +80,16 @@ namespace SWLOR.Game.Server.Domain.Combat
         }
 
         /// <summary>The dead beast has no body, so every check measures from the caster.</summary>
-        public static string ValidateReviveBeast(uint caster, string beastId)
+        public string ValidateReviveBeast(uint caster, string beastId)
         {
             return ValidatePvp(caster, caster, GetLocalBool(caster, BeastKilledByPlayerVariable + beastId), BeastDeathKey(caster, beastId));
         }
 
         /// <summary>Starts the 5-minute mid-fight lockout when a player is revived while a fight is still going.</summary>
-        public static void RecordResuscitation(uint caster, uint body)
+        public void RecordResuscitation(uint caster, uint body)
         {
-            if (PvpCombat.IsPlayer(body) && IsMidFight(caster, body))
-                ReviveHistory.RecordMidFightRevive(GetObjectUUID(body), DateTime.UtcNow);
+            if (_pvpCombat.IsPlayer(body) && IsMidFight(caster, body))
+                _reviveHistory.RecordMidFightRevive(GetObjectUUID(body), DateTime.UtcNow);
         }
 
         public static bool IsWithinMidFightLockout(DateTime? lastMidFightReviveAt, DateTime now)
@@ -85,12 +105,12 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         private static string BeastDeathKey(uint master, string beastId) => GetObjectUUID(master) + ":" + beastId;
 
-        private static DateTime? GetLastMidFightRevive(uint body)
+        private DateTime? GetLastMidFightRevive(uint body)
         {
-            return ReviveHistory.GetLastMidFightRevive(GetObjectUUID(body));
+            return _reviveHistory.GetLastMidFightRevive(GetObjectUUID(body));
         }
 
-        private static string ValidatePvp(uint caster, uint body, bool killedByPlayer, string deathKey)
+        private string ValidatePvp(uint caster, uint body, bool killedByPlayer, string deathKey)
         {
             if (IsHostilePlayerNear(caster, caster) || body != caster && IsHostilePlayerNear(caster, body))
                 return HostilePlayerNearbyMessage;
@@ -119,14 +139,14 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
         }
 
-        private static DateTime? GetDeathTime(string key)
+        private DateTime? GetDeathTime(string key)
         {
-            return ReviveHistory.GetDeathTime(key);
+            return _reviveHistory.GetDeathTime(key);
         }
 
-        private static bool HasPartyTakenRecentDamageNear(uint caster, uint body)
+        private bool HasPartyTakenRecentDamageNear(uint caster, uint body)
         {
-            foreach (var member in PartyRoster.GetAllPartyMembers(caster))
+            foreach (var member in _partyRoster.GetAllPartyMembers(caster))
             {
                 if (!GetIsObjectValid(member) ||
                     GetArea(member) != GetArea(body) ||
@@ -138,7 +158,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 // The dead never record their killing blow as recent damage, so the time they died stands in for it.
                 var recentlyHit = GetIsDead(member)
                     ? IsWithinPartyDamageWindow(GetDeathTime(GetObjectUUID(member)), DateTime.UtcNow)
-                    : GameServices.CombatActivity.HasRecentDamageTaken(member, PartyDamageWindowSeconds);
+                    : _combatActivity.HasRecentDamageTaken(member, PartyDamageWindowSeconds);
                 if (recentlyHit)
                     return true;
             }
@@ -147,12 +167,12 @@ namespace SWLOR.Game.Server.Domain.Combat
         }
 
         /// <summary>A fight is on when the caster or a nearby party member is in combat, or a living enemy is within 20m.</summary>
-        private static bool IsMidFight(uint caster, uint body)
+        private bool IsMidFight(uint caster, uint body)
         {
             if (GetIsInCombat(caster) || IsLivingEnemyNear(caster) || IsLivingEnemyNear(body))
                 return true;
 
-            foreach (var member in PartyRoster.GetAllPartyMembersWithinRange(caster, MidFightRangeMeters))
+            foreach (var member in _partyRoster.GetAllPartyMembersWithinRange(caster, MidFightRangeMeters))
             {
                 if (GetIsInCombat(member))
                     return true;

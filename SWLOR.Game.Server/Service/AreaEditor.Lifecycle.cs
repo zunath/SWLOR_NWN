@@ -73,12 +73,29 @@ namespace SWLOR.Game.Server.Service
                 _startupAreasWaiting = true;
         }
 
-        private static void LoadStartupAreas()
+        private static void LoadStartupAreas(int attempt = 1)
         {
+            HashSet<string> arrivals;
+            List<AreaEditorSavedArea> listed;
+            try
+            {
+                arrivals = GetEventArrivalAreaIds();
+                listed = GetSavedAreas();
+            }
+            catch (Exception ex)
+            {
+                // An event's area that is not loaded leaves the event with nowhere to arrive,
+                // so what to load is read again until the database answers.
+                if (attempt == 1 || attempt % StorageRetriesPerReport == 0)
+                    Log.Write(LogGroup.Error, $"The custom areas to load at startup could not be read (try {attempt}); still trying. {ex}", true);
+                RunLater(StorageRetrySeconds, () => LoadStartupAreas(attempt + 1));
+                return;
+            }
+
             // An event finds its arrival point only in a loaded area, so those areas come first.
-            var arrivals = GetEventArrivalAreaIds();
-            var areas = GetSavedAreas()
-                .Where(area => area.LoadAtBoot || arrivals.Contains(area.Id))
+            // A DM may have loaded one already while the lookup was being retried.
+            var areas = listed
+                .Where(area => (area.LoadAtBoot || arrivals.Contains(area.Id)) && GetSessionById(area.Id) == null)
                 .OrderByDescending(area => arrivals.Contains(area.Id));
             foreach (var saved in areas)
             {
@@ -113,22 +130,15 @@ namespace SWLOR.Game.Server.Service
         }
 
         // The saved areas hosted events arrive in. Read from the database: at startup the events
-        // themselves may not be loaded yet.
+        // themselves may not be loaded yet. A failed read is the caller's to retry, never "no events".
         private static HashSet<string> GetEventArrivalAreaIds()
         {
             var ids = new HashSet<string>();
-            try
+            foreach (var hostedEvent in DB.Search(new DBQuery<HostedEvent>().AddPaging(500, 0)))
             {
-                foreach (var hostedEvent in DB.Search(new DBQuery<HostedEvent>().AddPaging(500, 0)))
-                {
-                    var key = hostedEvent.ArrivalAreaResref ?? string.Empty;
-                    if (key.StartsWith(ArrivalKeyPrefix, StringComparison.Ordinal))
-                        ids.Add(key.Substring(ArrivalKeyPrefix.Length));
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Write(LogGroup.Error, $"The custom areas hosted events arrive in could not be read. {ex}", true);
+                var key = hostedEvent.ArrivalAreaResref ?? string.Empty;
+                if (key.StartsWith(ArrivalKeyPrefix, StringComparison.Ordinal))
+                    ids.Add(key.Substring(ArrivalKeyPrefix.Length));
             }
 
             return ids;

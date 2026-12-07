@@ -561,6 +561,37 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void Two_partial_classes_that_differ_only_in_their_type_parameters_are_two_classes_and_refused_as_one_name()
+    {
+        const string one = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Pair<T>\n    {\n        public void A() { Bank.IsFull(1); }\n    }\n}\n";
+        const string two = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Pair<T, U>\n    {\n        public void B() { Item.GetName(1); }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Pair.One.cs", one);
+        Write("SWLOR.Game.Server/Feature/Pair.Two.cs", two);
+        Converted("SWLOR.Game.Server/Feature/Pair.One.cs", "SWLOR.Game.Server/Feature/Pair.Two.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Pair is the name of 2 converted classes");
+        Text("SWLOR.Game.Server/Feature/Pair.One.cs").Should().Be(one);
+        Text("SWLOR.Game.Server/Feature/Pair.Two.cs").Should().Be(two);
+    }
+
+    [Test]
+    public void A_class_that_builds_made_content_through_a_target_typed_new_takes_the_content_factory()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Cache.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Cache\n    {\n        private ExamineItemPayload _cached;\n\n" +
+                                                    "        public void Fill(uint target)\n        {\n            _cached ??= new(target);\n        }\n    }\n}\n");
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Cache.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Cache.cs").Should().Contain("_cached ??= Content.Create<ExamineItemPayload, uint>(target);")
+            .And.Contain("public Cache(IContentFactory content)");
+    }
+
+    [Test]
     public void A_copy_by_type_of_an_object_with_extra_arguments_is_refused_and_left_alone()
     {
         Write("SWLOR.Game.Server/Feature/Burning.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");

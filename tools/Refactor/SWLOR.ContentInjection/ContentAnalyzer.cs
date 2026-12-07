@@ -48,7 +48,7 @@ internal static class ContentAnalyzer
                 .Select(syntax => new ContentClassPart(file, syntax)))
             .ToList();
         var classes = new List<ContentClass>();
-        foreach (var group in declarations.GroupBy(part => SyntaxHelpers.NamespaceOf(part.Syntax) + "." + part.Syntax.Identifier.ValueText, StringComparer.Ordinal))
+        foreach (var group in declarations.GroupBy(part => SyntaxHelpers.NamespaceOf(part.Syntax) + "." + part.Syntax.Identifier.ValueText + "`" + (part.Syntax.TypeParameterList?.Parameters.Count ?? 0), StringComparer.Ordinal))
         {
             var parts = group.ToList();
             if (parts.Count > 1 && parts.All(part => part.Syntax.Modifiers.Any(SyntaxKind.PartialKeyword)))
@@ -489,8 +489,14 @@ internal static class ContentAnalyzer
             var made = classes.Where(type => type.IsMadeWithServices).Select(type => type.Name).ToHashSet(StringComparer.Ordinal);
             foreach (var type in classes.Where(type => !type.IsHeld && !type.Needed.Contains(ServiceName.ContentName)))
             {
-                var creates = type.Parts.SelectMany(part => part.Syntax.DescendantNodes()).OfType<ObjectCreationExpressionSyntax>()
-                    .Any(creation => SyntaxHelpers.SimpleName(creation.Type) is { } created && created != type.Name && made.Contains(created));
+                // An explicit new X(...) and a target-typed new(...) the syntax types as X both build X.
+                var creates = type.Parts.SelectMany(part => part.Syntax.DescendantNodes()).OfType<BaseObjectCreationExpressionSyntax>()
+                    .Any(creation => (creation switch
+                    {
+                        ObjectCreationExpressionSyntax explicitCreation => explicitCreation.Type,
+                        ImplicitObjectCreationExpressionSyntax implicitCreation => TargetTyping.TargetType(implicitCreation),
+                        _ => null
+                    }) is { } createdType && SyntaxHelpers.SimpleName(createdType) is { } created && created != type.Name && made.Contains(created));
                 if (!creates)
                     continue;
 

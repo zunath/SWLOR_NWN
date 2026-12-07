@@ -77,16 +77,19 @@ public class GameGenerationTests
             return Rebuilt;
         }
 
+        public IReadOnlyList<ReloadStepResult> Carried { get; set; } = Array.Empty<ReloadStepResult>();
+
         public IReadOnlyList<ReloadStepResult> CarryForReload()
         {
             Calls.Add("carry");
             if (CarryFailure != null)
                 throw CarryFailure;
-            return Array.Empty<ReloadStepResult>();
+            return Carried;
         }
 
         public Exception QuiescePlayersFailure { get; set; }
         public Exception RestorePlayersFailure { get; set; }
+        public IReadOnlyList<ReloadStepResult> PlayersQuiesced { get; set; } = Array.Empty<ReloadStepResult>();
         public IReadOnlyList<ReloadStepResult> PlayersRestored { get; set; } = Array.Empty<ReloadStepResult>();
 
         public IReadOnlyList<ReloadStepResult> QuiescePlayers()
@@ -94,7 +97,7 @@ public class GameGenerationTests
             Calls.Add("quiesce-players");
             if (QuiescePlayersFailure != null)
                 throw QuiescePlayersFailure;
-            return Array.Empty<ReloadStepResult>();
+            return PlayersQuiesced;
         }
 
         public IReadOnlyList<ReloadStepResult> RestorePlayers()
@@ -332,6 +335,114 @@ public class GameGenerationTests
         public void ReportFailedSteps(long generation, IReadOnlyList<string> failedSteps) => Reports.Add((generation, failedSteps.ToArray()));
     }
 
+    /// <summary>
+    /// What a host whose shared contracts predate the report does to the build's report call: the type does not load. (The real
+    /// type load is shown by the host's test that runs this build against older contracts.)
+    /// </summary>
+    private sealed class UnloadableActivationReport : IReloadActivationReport
+    {
+        public void ReportFailedSteps(long generation, IReadOnlyList<string> failedSteps) =>
+            throw new TypeLoadException("Could not load type 'SWLOR.Game.Contracts.IReloadActivationReport' from assembly 'SWLOR.Game.Contracts'.");
+    }
+
+    /// <summary>Generation 3, booted with hot reload on, on a host that takes the activation report, ready to quiesce for a reload.</summary>
+    private static async Task<(GameGeneration Generation, RecordingActivationReport Report, List<string> Log)> Booted(RecordingBoot boot)
+    {
+        var log = new List<string>();
+        var generation = new GameGeneration(boot, log.Add);
+        var (services, _, _, _, _) = HostServices();
+        var report = new RecordingActivationReport();
+        services.With<IHostLifecycle>(new Lifecycle { ModuleLoaded = false }).With<IReloadActivationReport>(report);
+
+        await generation.ActivateAsync(new GenerationActivation(3, null, null, null, services), CancellationToken.None);
+        return (generation, report, log);
+    }
+
+    [Test]
+    public async Task A_quiescence_whose_carry_and_player_steps_failed_tells_the_host_the_steps_names_in_run_order()
+    {
+        var quiesce = Step(ReloadStepKind.Quiesce, nameof(FixtureOwner.Quiesce));
+        var carry = Step(ReloadStepKind.Carry, nameof(FixtureOwner.Carry));
+        var boot = new RecordingBoot
+        {
+            PlayersQuiesced = new[] { new ReloadStepResult(quiesce, 1, new InvalidOperationException("quiesce")) },
+            Carried = new[]
+            {
+                new ReloadStepResult(Step(ReloadStepKind.Carry, nameof(FixtureOwner.Adopt)), 1, null),
+                new ReloadStepResult(carry, 2, new InvalidOperationException("carry")),
+            }
+        };
+        var (generation, report, _) = await Booted(boot);
+
+        await generation.BeginQuiescenceAsync(CancellationToken.None);
+
+        boot.Calls.Should().Equal(new[] { "activate", "quiesce-players", "adopted", "carry" },
+            "a failed step stops neither the quiescence nor the carry");
+        report.Reports.Should().ContainSingle();
+        report.Reports[0].Generation.Should().Be(3, "the build being replaced reports its own failed steps under its own generation");
+        report.Reports[0].Steps.Should().Equal(quiesce.Name, carry.Name);
+    }
+
+    [Test]
+    public async Task A_carry_pass_and_a_players_quiescence_that_throw_are_reported_to_the_host_as_failed_steps()
+    {
+        var boot = new RecordingBoot
+        {
+            QuiescePlayersFailure = new InvalidOperationException("players"),
+            CarryFailure = new InvalidOperationException("carry"),
+        };
+        var (generation, report, log) = await Booted(boot);
+
+        await generation.BeginQuiescenceAsync(CancellationToken.None);
+
+        report.Reports.Should().ContainSingle().Which.Steps.Should().Equal(GameGeneration.QuiescePlayersStep, GameGeneration.CarryForReloadStep);
+        GameGeneration.QuiescePlayersStep.Should().Be("SWLOR.Game.Server.Core.IGenerationBoot.QuiescePlayers");
+        GameGeneration.CarryForReloadStep.Should().Be("SWLOR.Game.Server.Core.IGenerationBoot.CarryForReload");
+        log.Should().Contain(line => line.StartsWith("Generation 3 could not carry its state for the reload: System.InvalidOperationException: carry", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public async Task A_clean_quiescence_reports_nothing_to_the_host()
+    {
+        var boot = new RecordingBoot
+        {
+            PlayersQuiesced = new[] { new ReloadStepResult(Step(ReloadStepKind.Quiesce, nameof(FixtureOwner.Quiesce)), 1, null) },
+            Carried = new[] { new ReloadStepResult(Step(ReloadStepKind.Carry, nameof(FixtureOwner.Carry)), 2, null) },
+        };
+        var (generation, report, _) = await Booted(boot);
+
+        await generation.BeginQuiescenceAsync(CancellationToken.None);
+
+        report.Reports.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task A_host_whose_contracts_predate_the_report_still_activates_and_quiesces_a_build_whose_steps_failed()
+    {
+        var rerun = Step(ReloadStepKind.Rerun, nameof(FixtureOwner.Rerun));
+        var carry = Step(ReloadStepKind.Carry, nameof(FixtureOwner.Carry));
+        var boot = new RecordingBoot
+        {
+            Rebuilt = new[] { new ReloadStepResult(rerun, 5, new InvalidOperationException("rerun")) },
+            Carried = new[] { new ReloadStepResult(carry, 2, new InvalidOperationException("carry")) },
+        };
+        var log = new List<string>();
+        var generation = new GameGeneration(boot, log.Add);
+        var (services, _, _, _, _) = HostServices();
+        services.With<IHostLifecycle>(new Lifecycle { ModuleLoaded = true }).With<IReloadActivationReport>(new UnloadableActivationReport());
+
+        var activate = async () => await generation.ActivateAsync(new GenerationActivation(4, null, null, null, services), CancellationToken.None);
+        await activate.Should().NotThrowAsync("the failed steps stay in the log, and the reload goes on");
+        var quiesce = async () => await generation.BeginQuiescenceAsync(CancellationToken.None);
+        await quiesce.Should().NotThrowAsync();
+
+        generation.Scripts.Should().NotBeNull();
+        log.Should().Contain($"Generation 4 cannot tell the host that 1 of its reload steps failed ({rerun.Name}): the host's SWLOR.Game.Contracts " +
+                             "predates the reload activation report, so its receipt reads as a clean reload. Restart the server to update the host. " +
+                             "Could not load type 'SWLOR.Game.Contracts.IReloadActivationReport' from assembly 'SWLOR.Game.Contracts'.");
+        log.Should().Contain(line => line.StartsWith($"Generation 4 cannot tell the host that 1 of its reload steps failed ({carry.Name})", StringComparison.Ordinal));
+    }
+
     /// <summary>A reload of generation 4 on a host that takes the activation report.</summary>
     private static async Task<(GameGeneration Generation, RecordingActivationReport Report, List<string> Log)> Reload(RecordingBoot boot)
     {
@@ -563,6 +674,8 @@ public class GameGenerationTests
         public static void Rerun() { }
         public static void Adopt() { }
         public static void Restore() { }
+        public static void Quiesce() { }
+        public static void Carry() { }
     }
 
     [Test]

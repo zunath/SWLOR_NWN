@@ -47,7 +47,7 @@ What the server does: the candidate loads into a new collectible context and val
 | `Accepted` | The host found the candidate and started. A final receipt replaces it. |
 | `Rejected` | The candidate did not activate and the old build runs on; `Detail` says why (no candidate, validation failed, the schema gate saw a newer migration). |
 | `Applied` | The candidate runs and every reload step ran. `PauseMilliseconds` is the pause. |
-| `AppliedWithErrors` | The candidate runs, but reload steps failed (a rerun boot handler, an adoption step, a players' restore step, or the players' restore as a whole); `Detail` names them and the server log has each exception. Restart the server, or reload a fixed build. |
+| `AppliedWithErrors` | The candidate runs, but reload steps failed: the old build's players' quiescence or carry steps, or the new build's rerun boot handlers, adoption steps or players' restore steps (a step, or a pass as a whole). `Detail` names them and the server log has each exception. Restart the server, or reload a fixed build. A host started before this answer existed cannot give it: the build whose step failed logs `Generation <n> cannot tell the host that ...` and the receipt reads `Applied` until the server is restarted. |
 | `RestartRequired` | The reload failed after the old build quiesced. Restart the server. |
 | `Failed` | The host could not run the reload at all; the old build is untouched. |
 

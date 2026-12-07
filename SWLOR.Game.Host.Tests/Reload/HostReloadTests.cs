@@ -327,6 +327,28 @@ public class HostReloadTests
         await BootAndApplyWithFailedStep("HostFixture.Players.RestoreWindows");
     }
 
+    [Test]
+    public async Task A_clean_candidate_that_replaced_a_build_whose_carry_step_failed_is_answered_applied_with_errors_naming_that_step()
+    {
+        // The booted build reports a failed carry step while the reload quiesces it; the candidate itself activates cleanly.
+        _build = FixtureGenerationBuilder.BuildInto(Path.Combine(_hostDirectory, "game"), "HostFixture.dll",
+            quiescenceFailedSteps: ["HostFixture.Spawns.CarrySpawns"]);
+        var fixture = await Boot(ReloadOn);
+        await OnEngine(() => fixture.Mode.OnSignal("ON_MODULE_LOAD_FINISH"));
+        var id = Guid.NewGuid();
+        PublishCandidate(id);
+        await SignalCandidate(id);
+
+        var receipt = await FramesUntil(fixture, FinalReceipt(fixture, id));
+
+        receipt.Status.Should().Be(ReloadReceiptStatus.AppliedWithErrors, receipt.Detail);
+        receipt.Detail.Should().StartWith("Generation 2 is running the candidate, but 1 of its reload steps failed: HostFixture.Spawns.CarrySpawns.",
+            "what the old build carried for the new one may be missing");
+        fixture.Mode.ActiveGeneration.Should().Be(2, "the candidate runs");
+        fixture.Log.Should().Contain("reload-steps-failed generation 2 runs the candidate, but 1 of its reload steps failed: " +
+                                     "HostFixture.Spawns.CarrySpawns. Restart the server, or reload a fixed build.");
+    }
+
     /// <summary>
     /// Boots the fixture, signals a candidate that activates and reports <paramref name="failedStep"/> failed, and requires the
     /// candidate to run with a receipt that does not read as a clean reload: AppliedWithErrors, naming the step.
@@ -353,7 +375,7 @@ public class HostReloadTests
         fixture.Log.Should().Contain(
             $"reload-steps-failed generation 2 runs the candidate, but 1 of its reload steps failed: {failedStep}. Restart the server, or reload a fixed build.");
         fixture.Log.Should().Contain(line => line.StartsWith("reload-receipt ", StringComparison.Ordinal) && line.Contains("status=AppliedWithErrors"));
-        fixture.Mode.ActivationReport.Take(2).Should().BeEmpty("the reload took the report for its receipt");
+        fixture.Mode.ActivationReport.Take(1, 2).Should().BeEmpty("the reload took the report for its receipt");
         return fixture;
     }
 

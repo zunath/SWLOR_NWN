@@ -3,39 +3,45 @@ using SWLOR.Game.Contracts;
 namespace SWLOR.Game.Host.Services;
 
 /// <summary>
-/// The host's <see cref="IReloadActivationReport"/>: keeps the failed reload steps the latest activating generation reported
-/// until the reload that activated it takes them for its receipt. The step names are copied into the host's own array, so no
-/// object of the generation stays referenced. The generation reports on the engine thread; the reload takes them off it.
+/// The host's <see cref="IReloadActivationReport"/>: keeps the failed reload steps the generations of a reload report (the
+/// build it replaces, from its quiescence and carry steps, then the build it activates, from its rerun, adoption and restore
+/// steps) until the reload takes them for its receipt. The step names are copied into the host's own list, so no object of a
+/// generation stays referenced. The generations report on the engine thread; the reload takes them off it.
 /// </summary>
 public sealed class HostReloadActivationReport : IReloadActivationReport
 {
     private readonly object _gate = new();
-    private long _generation;
-    private string[] _failedSteps = [];
+    private readonly List<(long Generation, string Step)> _reported = [];
 
     /// <inheritdoc/>
     public void ReportFailedSteps(long generation, IReadOnlyList<string> failedSteps)
     {
         ArgumentNullException.ThrowIfNull(failedSteps);
-        var steps = failedSteps.Where(step => !string.IsNullOrWhiteSpace(step)).ToArray();
         lock (_gate)
         {
-            _generation = generation;
-            _failedSteps = steps;
+            foreach (var step in failedSteps)
+            {
+                if (!string.IsNullOrWhiteSpace(step))
+                    _reported.Add((generation, step));
+            }
         }
     }
 
     /// <summary>
-    /// The failed steps <paramref name="generation"/> reported, or none, and forgets what was reported: a report is read
-    /// once, by the reload that activated the generation.
+    /// The failed steps the reload's two generations reported (<paramref name="previousGeneration"/>, the build it replaced, and
+    /// <paramref name="activeGeneration"/>, the build it activated), each once, in the order they were reported, and forgets
+    /// every report: a reload reads them once, whatever its outcome.
     /// </summary>
-    public IReadOnlyList<string> Take(long generation)
+    public IReadOnlyList<string> Take(long? previousGeneration, long? activeGeneration)
     {
         lock (_gate)
         {
-            var steps = _generation == generation ? _failedSteps : [];
-            _generation = 0;
-            _failedSteps = [];
+            var steps = _reported
+                .Where(report => report.Generation == previousGeneration || report.Generation == activeGeneration)
+                .Select(report => report.Step)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            _reported.Clear();
             return steps;
         }
     }

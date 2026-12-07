@@ -195,8 +195,8 @@ public sealed class SwlorHostMode : IHostMode
     /// the old build's quiescence, its dispose and the new build's activation, so no engine frame runs without an active
     /// build (no script reaches the game unhandled, no hook fires without a sink). A failure after quiescence leaves the
     /// host in <see cref="ReloadOutcome.RestartRequired"/>: no game build runs until the server is restarted. A candidate that
-    /// activated with failed reload steps (<see cref="IReloadActivationReport"/>) runs, and the attempt names those steps
-    /// (<see cref="ReloadAttempt.FailedSteps"/>).
+    /// activated with failed reload steps, its own or the quiescence and carry steps of the build it replaced
+    /// (<see cref="IReloadActivationReport"/>), runs, and the attempt names those steps (<see cref="ReloadAttempt.FailedSteps"/>).
     /// </summary>
     public async Task<ReloadAttempt> ReloadAsync(string candidatePath, CancellationToken cancellationToken)
     {
@@ -219,11 +219,13 @@ public sealed class SwlorHostMode : IHostMode
         if (pause.Armed && !await LeftHoldAsync(pause).ConfigureAwait(false))
             _log("reload-pause", "the engine thread has not left its hold; the receipt carries no pause");
 
+        // Every attempt drains what its generations reported; only an applied one puts the steps in its answer.
+        var reportedSteps = _activationReport.Take(report.PreviousGeneration, report.ActiveGeneration);
         IReadOnlyList<string> failedSteps = [];
         if (report.Outcome == ReloadOutcome.Applied)
         {
             Interlocked.Exchange(ref _activeGeneration, report.ActiveGeneration ?? 0);
-            failedSteps = _activationReport.Take(report.ActiveGeneration ?? 0);
+            failedSteps = reportedSteps;
             if (failedSteps.Count > 0)
                 _log("reload-steps-failed", $"generation {report.ActiveGeneration} runs the candidate, but {failedSteps.Count} of its reload " +
                                             $"steps failed: {string.Join(", ", failedSteps)}. Restart the server, or reload a fixed build.");

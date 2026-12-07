@@ -38,8 +38,8 @@ All paths are in the server home; the server mounts `dotnet/` read only and writ
 | `reload/signal.json` | the tool | The hosting package's `DevelopmentReloadRequest` (`{"FormatVersion":1,"GenerationId":"<id>"}`), moved over the old signal whole. |
 | `reload/receipts/<id>.json` | the server | The receipt of that attempt: `Accepted` while the reload runs, then `Applied` (with `ActiveGeneration`, `ValidationMilliseconds`, `PauseMilliseconds`, `PausedFrame`), `AppliedWithErrors` (the same, and the failed reload steps in `Detail`), `Rejected` (the reason in `Detail`), `RestartRequired` or `Failed`. Each receipt is also a `SWLOR_HOST reload-receipt ...` line in the server log, with the full detail. |
 
-A candidate id is attempted at most once, also after a server restart (its receipt is on disk). After an applied reload the
-tool removes candidate folders beyond the newest three.
+A candidate id is attempted at most once, also after a server restart (its receipt is on disk). After an applied reload, also
+one applied with errors, the tool removes candidate folders beyond the newest three.
 
 The server (UID 1000 in the image) creates `reload/` and `reload/receipts/` when it starts watching; the developer writes
 `reload/signal.json` and `dotnet/generations/`. On Docker Desktop that needs nothing; on a Linux host whose user is not
@@ -56,10 +56,13 @@ UID 1000, make `reload/` writable by both (the local check below does).
    `Generation <n> activated by a reload in <ms> ms: ...`.
 3. A failure after quiescence leaves no game build running: the log says `SWLOR_HOST restart-required ...`, the receipt
    says `RestartRequired`, and the server must be restarted.
-4. A rerun boot handler, adoption step or players' restore step that throws does not stop the activation (the next step
-   runs, as at boot), but the new build reports it: the log says `SWLOR_HOST reload-steps-failed ...`, the receipt says
-   `AppliedWithErrors` with the failed steps' names, and the tool exits 1. The candidate runs; what those steps set up may
-   be missing, so restart the server or reload a fixed build.
+4. A step that throws does not stop the reload (the next step runs, as at boot): the old build's players' quiescence or
+   carry steps, or the new build's rerun boot handlers, adoption steps or players' restore steps. Each build reports its
+   failed steps: the log says `SWLOR_HOST reload-steps-failed ...`, the receipt says `AppliedWithErrors` with the failed
+   steps' names, and the tool exits 1 (it still removes old candidates). The candidate runs; what those steps set up may
+   be missing, so restart the server or reload a fixed build. A server whose host predates `AppliedWithErrors` cannot
+   take the report: the build whose step failed logs `Generation <n> cannot tell the host that ...` and the receipt
+   reads `Applied` until the server is restarted.
 
 ## Limits
 - The new build reruns the rerunnable boot handlers, adopts the live world and restores online players, and the pause

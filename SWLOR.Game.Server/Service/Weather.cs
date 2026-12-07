@@ -203,6 +203,45 @@ namespace SWLOR.Game.Server.Service
             DeleteLocalInt(area, VAR_INITIALIZED);
         }
 
+        /// <summary>
+        /// The sky and fog an area shows when no storm covers them: what the weather recorded for an area
+        /// it manages, else what the area shows now. During a storm the area itself shows the storm's.
+        /// </summary>
+        public static WeatherAreaLook GetAreaLook(uint area)
+        {
+            if (GetLocalInt(area, VAR_INITIALIZED) == 0)
+            {
+                return new WeatherAreaLook((int)GetSkyBox(area),
+                    GetFogAmount(FogType.Sun, area), GetFogAmount(FogType.Moon, area),
+                    (int)GetFogColor(FogType.Sun, area), (int)GetFogColor(FogType.Moon, area));
+            }
+
+            return new WeatherAreaLook(GetLocalInt(area, VAR_SKYBOX),
+                GetLocalInt(area, VAR_FOG_SUN), GetLocalInt(area, VAR_FOG_MOON),
+                GetLocalInt(area, VAR_FOG_C_SUN), GetLocalInt(area, VAR_FOG_C_MOON));
+        }
+
+        /// <summary>
+        /// Gives an area a new sky and fog. In an area the weather manages they also replace the look the
+        /// weather returns to after a storm, which it would otherwise put back at the next front.
+        /// Follow with <see cref="ResetArea"/> so a storm in progress covers the new look again.
+        /// </summary>
+        public static void SetAreaLook(uint area, WeatherAreaLook look)
+        {
+            SetSkyBox((Skybox)look.Skybox, area);
+            SetFogAmount(FogType.Sun, look.SunFogAmount, area);
+            SetFogAmount(FogType.Moon, look.MoonFogAmount, area);
+            SetFogColor(FogType.Sun, (FogColor)look.SunFogColor, area);
+            SetFogColor(FogType.Moon, (FogColor)look.MoonFogColor, area);
+            if (GetLocalInt(area, VAR_INITIALIZED) == 0) return;
+
+            SetLocalInt(area, VAR_SKYBOX, look.Skybox);
+            SetLocalInt(area, VAR_FOG_SUN, look.SunFogAmount);
+            SetLocalInt(area, VAR_FOG_MOON, look.MoonFogAmount);
+            SetLocalInt(area, VAR_FOG_C_SUN, look.SunFogColor);
+            SetLocalInt(area, VAR_FOG_C_MOON, look.MoonFogColor);
+        }
+
         private static void ClearMist(AreaWeather state)
         {
             foreach (var placeable in state.MistPlaceables)

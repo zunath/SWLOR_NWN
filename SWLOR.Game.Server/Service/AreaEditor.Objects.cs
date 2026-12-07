@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Service.AreaEditorService;
 using SWLOR.Game.Server.Service.DMToolService;
 using SWLOR.Game.Server.Service.LogService;
@@ -13,13 +15,72 @@ namespace SWLOR.Game.Server.Service
 {
     // Doors and sounds: the two kinds of object the DM creator cannot place.
     // Creatures, placeables, items, waypoints, triggers and encounters come from the DM creator;
-    // the DM chooser finds and removes any of them.
+    // the DM chooser finds and removes any of them. Those tools, and the placeable tools, ask
+    // CheckObjectEdit before they change a custom area and tell NoteObjectEdit afterwards.
     public static partial class AreaEditor
     {
         private const float SoundSearchRadius = 10f;
 
         private static List<DMBlueprint> _doorBlueprints;
         private static List<DMBlueprint> _soundBlueprints;
+
+        /// <summary>
+        /// Says whether a DM may add, move or remove an object in an area with a DM tool other than
+        /// this editor: the DM creator, the DM chooser or the placeable tools. Only a loaded custom
+        /// area can refuse, because it takes one editor at a time (<see cref="CheckCanEdit"/>).
+        /// </summary>
+        /// <param name="dm">The DM avatar or the creature they possess.</param>
+        /// <param name="area">The area the object is in, or is about to be in.</param>
+        /// <returns>An error message, or an empty string when the DM may go ahead.</returns>
+        public static string CheckObjectEdit(uint dm, uint area)
+        {
+            var session = GetSession(area);
+            return session == null ? string.Empty : CheckCanEdit(dm, session);
+        }
+
+        /// <summary>
+        /// Records that a DM tool other than this editor added, moved or removed an object in an area.
+        /// In a loaded custom area the change counts as unsaved work and makes that DM the area's editor;
+        /// anywhere else nothing happens. Call it only once the change has happened.
+        /// </summary>
+        /// <param name="dm">The DM avatar or the creature they possess.</param>
+        /// <param name="area">The area the object was added to, moved in or removed from.</param>
+        public static void NoteObjectEdit(uint dm, uint area)
+        {
+            var session = GetSession(area);
+            if (session == null) return;
+
+            var wasDirty = session.IsDirty;
+            session.IsDirty = true;
+            NoteChange(dm, session);
+
+            // The list of areas marks unsaved work, so open windows learn of the first change.
+            if (!wasDirty) PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, AreaListChanged = true });
+        }
+
+        /// <summary>
+        /// Stops the game's own DM creator from adding an object to a custom area another DM is editing.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnDMSpawnObjectBefore)]
+        public static void RefuseSpawnInHeldArea()
+        {
+            var error = CheckObjectEdit(OBJECT_SELF, StringToObject(EventsPlugin.GetEventData("AREA")));
+            if (string.IsNullOrEmpty(error)) return;
+
+            EventsPlugin.SkipEvent();
+            DMPresence.SendMessage(OBJECT_SELF, error);
+        }
+
+        /// <summary>
+        /// Counts an object the game's own DM creator added to a custom area as unsaved work there.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnDMSpawnObjectAfter)]
+        public static void NoteSpawnedObject()
+        {
+            if (!GetIsObjectValid(StringToObject(EventsPlugin.GetEventData("OBJECT")))) return;
+
+            NoteObjectEdit(OBJECT_SELF, StringToObject(EventsPlugin.GetEventData("AREA")));
+        }
 
         /// <summary>
         /// Door blueprints from the module's and the base game's door palettes, by name.

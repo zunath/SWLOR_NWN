@@ -170,8 +170,9 @@ namespace SWLOR.Game.Server.Service
         [NWNEventHandler(ScriptName.OnAreaEnter)]
         public static void RefreshWindowsOnAreaEnter()
         {
+            // A DM may walk in as their avatar or as a creature they possess.
             var entering = GetEnteringObject();
-            if (!GetIsPC(entering)) return;
+            if (!GetIsPC(entering) && !GetIsDMPossessed(entering)) return;
 
             var dm = DMPresence.GetDM(entering);
             if (!_toolStates.ContainsKey(dm)) return;

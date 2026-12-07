@@ -527,6 +527,190 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
         }
 
+        [EngineTest("Area editor: sky and fog set in a weather area survive the next weather front", Category = "AreaEditor", TimeoutSeconds = 120f)]
+        public static async Task SkyAndFogSurviveWeather(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            AreaEditor.SetAuthorizationOverride(true);
+            string id = null;
+            try
+            {
+                var tileset = AreaEditor.GetTilesets().FirstOrDefault(candidate => !candidate.Definition.Interior);
+                ctx.Assert(tileset != null, "the module offers an outdoor tileset");
+                ctx.AssertEqual(string.Empty,
+                    AreaEditor.Create(dm, UniqueName("Sky"), tileset.ResRef, 4, 4, tileset.Terrains.FirstOrDefault(), out var session),
+                    "creating an outdoor area");
+                id = session.Id;
+                await ctx.WaitFrameAsync();
+
+                // Some climates are sheltered and keep an area out of the weather: take one that does not.
+                var area = session.Area;
+                foreach (var climate in AreaEditor.GetClimates().Where(name => name != "None"))
+                {
+                    var settings = AreaEditor.ReadSettings(session);
+                    settings.Climate = climate;
+                    ctx.AssertEqual(string.Empty, AreaEditor.ApplySettings(dm, session, settings), $"applying climate {climate}");
+                    if (GetLocalInt(area, "VAR_WH_INITIALIZED") == 1) break;
+                }
+
+                ctx.AssertEqual(1, GetLocalInt(area, "VAR_WH_INITIALIZED"), "the weather recorded the look of the area it now manages");
+
+                // The DM changes the sky and fog and keeps the climate.
+                var wanted = AreaEditor.ReadSettings(session);
+                wanted.Skybox = AreaEditor.GetSkyboxes().First(skybox => skybox.Id > 0 && skybox.Id != wanted.Skybox).Id;
+                wanted.SunFogAmount = 37;
+                wanted.MoonFogAmount = 61;
+                wanted.SunFogColor = 0x203040;
+                wanted.MoonFogColor = 0x506070;
+                ctx.AssertEqual(string.Empty, AreaEditor.ApplySettings(dm, session, wanted), "applying a new sky and fog");
+
+                // A new front works the area out again from the look the weather recorded.
+                SWLOR.Game.Server.Service.Weather.ResetArea(area);
+                ctx.AssertEqual(string.Empty, Differences(wanted, AreaEditor.ReadSettings(session)),
+                    "the settings after the weather worked the area out again");
+                if (GetLocalInt(area, "GS_AM_SKY_OVERRIDE") == 0)
+                    ctx.AssertEqual(wanted.Skybox, (int)GetSkyBox(area), "the sky the area shows when no storm covers it");
+                if (GetLocalInt(area, "SAND_STORM") == 0 && GetLocalInt(area, "SNOW_STORM") == 0)
+                {
+                    ctx.AssertEqual(37, GetFogAmount(FogType.Sun, area), "the day fog the area shows when no storm covers it");
+                    ctx.AssertEqual(61, GetFogAmount(FogType.Moon, area), "the night fog the area shows when no storm covers it");
+                }
+
+                // Leaving the weather keeps the look, whatever storm was covering it.
+                var none = AreaEditor.ReadSettings(session);
+                none.Climate = "None";
+                ctx.AssertEqual(string.Empty, AreaEditor.ApplySettings(dm, session, none), "applying no climate");
+                ctx.AssertEqual(wanted.Skybox, (int)GetSkyBox(area), "the sky once the area has left the weather");
+                ctx.AssertEqual(37, GetFogAmount(FogType.Sun, area), "the day fog once the area has left the weather");
+                ctx.AssertEqual(61, GetFogAmount(FogType.Moon, area), "the night fog once the area has left the weather");
+            }
+            finally
+            {
+                CleanUp(dm, id);
+            }
+        }
+
+        [EngineTest("Area editor: an area a hosted event sends players to is not deleted", Category = "AreaEditor", TimeoutSeconds = 120f)]
+        public static async Task EventArrivalAreaIsKept(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            AreaEditor.SetAuthorizationOverride(true);
+            string id = null;
+            string eventId = null;
+            try
+            {
+                var tileset = AreaEditor.GetTilesets().First();
+                ctx.AssertEqual(string.Empty,
+                    AreaEditor.Create(dm, UniqueName("Arrival"), tileset.ResRef, 4, 4, tileset.Terrains.FirstOrDefault(), out var session),
+                    "creating an area");
+                id = session.Id;
+                await ctx.WaitFrameAsync();
+
+                var host = CreateObject(ObjectType.Creature, ActorResref, Location(session.Area, new Vector3(15f, 15f, 0f), 0f));
+                ctx.Assert(GetIsObjectValid(host) && GetArea(host) == session.Area, "the event's host stands in the custom area");
+
+                var start = DateTime.UtcNow.AddDays(2).ToString(SWLOR.Game.Server.Service.HostedEventService.HostedEventRules.StartTimeFormat);
+                ctx.AssertEqual(string.Empty,
+                    HostedEvents.SaveDetails(host, string.Empty, UniqueName("Arrival Event"), "Host", string.Empty, start, null,
+                        SWLOR.Game.Server.Service.TimeZoneService.PlayerTimeZones.Utc, false, false, out var hostedEvent),
+                    "creating an event");
+                eventId = hostedEvent.Id;
+                ctx.AssertEqual(string.Empty, HostedEvents.SetArrivalPoint(host, eventId), "setting the arrival point in the custom area");
+
+                var refusal = AreaEditor.Delete(dm, id);
+                ctx.Assert(refusal.Contains(hostedEvent.Name), $"deleting the area names the event that arrives there ('{refusal}')");
+                ctx.Assert(DB.Exists<AreaEditorSavedArea>(id) && AreaEditor.GetSessionById(id) != null,
+                    "the area is still saved and still loaded");
+                ctx.AssertEqual(GetName(session.Area), HostedEvents.GetArrivalAreaName(hostedEvent), "the event still has its arrival point");
+
+                ctx.AssertEqual(string.Empty, HostedEvents.ClearArrivalPoint(host, eventId), "clearing the arrival point");
+                ctx.AssertEqual(string.Empty, AreaEditor.Delete(dm, id), "deleting the area once no event arrives there");
+                ctx.Assert(!DB.Exists<AreaEditorSavedArea>(id), "the area is gone");
+            }
+            finally
+            {
+                if (eventId != null) HostedEvents.End(dm, eventId);
+                CleanUp(dm, id);
+            }
+        }
+
+        [EngineTest("Area editor: stored contents that nothing lists are removed", Category = "AreaEditor", TimeoutSeconds = 120f)]
+        public static async Task UnlistedContentsAreRemoved(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            AreaEditor.SetAuthorizationOverride(true);
+            string id = null;
+            var leftId = AreaEditorSavedAreaData.IdFor(Guid.NewGuid().ToString());
+            try
+            {
+                var tileset = AreaEditor.GetTilesets().First();
+                ctx.AssertEqual(string.Empty,
+                    AreaEditor.Create(dm, UniqueName("Listed"), tileset.ResRef, 4, 4, tileset.Terrains.FirstOrDefault(), out var session),
+                    "creating an area");
+                id = session.Id;
+
+                // What a delete leaves when the database fails after the listing is gone.
+                DB.Set(new AreaEditorSavedAreaData { Id = leftId, Data = AreaEditorCompression.Compress("{}") });
+                await ctx.WaitFrameAsync();
+
+                var removed = AreaEditor.RemoveUnlistedContents();
+
+                ctx.Assert(removed >= 1, $"the sweep removed contents ({removed})");
+                ctx.Assert(!DB.Exists<AreaEditorSavedAreaData>(leftId), "contents no listing points at are removed");
+                ctx.Assert(DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)), "a listed area keeps its contents");
+                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.GetStoredJson(id)), "the listed area can still be read");
+            }
+            finally
+            {
+                if (DB.Exists<AreaEditorSavedAreaData>(leftId)) DB.Delete<AreaEditorSavedAreaData>(leftId);
+                CleanUp(dm, id);
+            }
+        }
+
+        [EngineTest("Area editor: changes made with other DM tools count as edits", Category = "AreaEditor", TimeoutSeconds = 120f)]
+        public static async Task OtherToolEditsAreTracked(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            AreaEditor.SetAuthorizationOverride(true);
+            string id = null;
+            try
+            {
+                var tileset = AreaEditor.GetTilesets().First();
+                ctx.AssertEqual(string.Empty,
+                    AreaEditor.Create(dm, UniqueName("Tools"), tileset.ResRef, 4, 4, tileset.Terrains.FirstOrDefault(), out var session),
+                    "creating an area");
+                id = session.Id;
+                await ctx.WaitFrameAsync();
+                ctx.Assert(!session.IsDirty && session.EditorCDKey == null, "a new area has no unsaved changes and no editor");
+
+                // The DM creator, the DM chooser and the placeable tools ask, change, then tell.
+                ctx.AssertEqual(string.Empty, AreaEditor.CheckObjectEdit(dm, session.Area), "asking to change an object in a free custom area");
+                ctx.Assert(!session.IsDirty && session.EditorCDKey == null, "asking changes nothing");
+                var marker = CreateObject(ObjectType.Placeable, MarkerResref, Location(session.Area, new Vector3(15f, 15f, 0f), 0f));
+                ctx.Assert(GetIsObjectValid(marker), "another tool placed an object");
+                AreaEditor.NoteObjectEdit(dm, session.Area);
+                ctx.Assert(session.IsDirty, "an object placed with another tool counts as an unsaved change");
+                ctx.Assert(session.EditorCDKey != null && session.LastEditUtc > DateTime.MinValue,
+                    "placing an object with another tool makes the DM the area's editor");
+
+                ctx.AssertEqual(string.Empty, AreaEditor.Save(dm, session), "save");
+                ctx.Assert(!session.IsDirty, "a save clears the unsaved changes");
+                DestroyObject(marker);
+                AreaEditor.NoteObjectEdit(dm, session.Area);
+                ctx.Assert(session.IsDirty, "an object removed with another tool counts as an unsaved change");
+
+                // The module's own areas are nobody's to hold.
+                var (regular, _) = FindRegularArea();
+                ctx.AssertEqual(string.Empty, AreaEditor.CheckObjectEdit(dm, regular), "asking to change an object in a regular area");
+                AreaEditor.NoteObjectEdit(dm, regular);
+                ctx.Assert(AreaEditor.GetSession(regular) == null, "a regular area never becomes a custom area");
+            }
+            finally
+            {
+                CleanUp(dm, id);
+            }
+        }
+
         private static void DeleteLeftover(uint dm, string id)
         {
             if (!string.IsNullOrEmpty(id) && DB.Exists<AreaEditorSavedArea>(id))

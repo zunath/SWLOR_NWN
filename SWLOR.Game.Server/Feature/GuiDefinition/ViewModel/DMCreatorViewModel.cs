@@ -414,6 +414,26 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 : $"Could not create {blueprint.Name} ({blueprint.Resref}).");
         }
 
+        // A custom area takes one editor at a time; the refusal names the DM who holds it.
+        private bool CanCreateIn(uint area)
+        {
+            var error = AreaEditor.CheckObjectEdit(Player, area);
+            if (string.IsNullOrEmpty(error))
+                return true;
+
+            SendMessageToPC(DMPresence.GetControlledCreature(Player), error);
+            return false;
+        }
+
+        // What was created in a custom area is unsaved work there.
+        private void ReportCreatedIn(uint area, DMBlueprint blueprint, uint created)
+        {
+            if (GetIsObjectValid(created))
+                AreaEditor.NoteObjectEdit(Player, area);
+
+            ReportCreated(blueprint, created);
+        }
+
         // New objects face the DM, or the creature the DM possesses.
         private Location BuildSpawnLocation(uint area, Vector3 position)
         {
@@ -497,7 +517,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 // Creatures, stores, and container placeables or items take the item into their inventory.
                 if (blueprint.Category == DMBlueprintCategory.Items && DMBlueprintCatalog.CanReceiveItems(target))
                 {
-                    ReportCreated(blueprint, DMBlueprintCatalog.CreateInInventory(dm, blueprint, target));
+                    // A player carries the item away; anything else keeps it in the area it stands in.
+                    var holderArea = GetIsPC(target) && !GetIsDMPossessed(target) ? OBJECT_INVALID : GetArea(target);
+                    if (CanCreateIn(holderArea))
+                        ReportCreatedIn(holderArea, blueprint, DMBlueprintCatalog.CreateInInventory(dm, blueprint, target));
                     return;
                 }
 
@@ -505,11 +528,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 if (position == Vector3() && GetIsObjectValid(target) && target != area)
                     position = GetPosition(target);
 
-                if (position == Vector3())
+                if (position == Vector3() || !CanCreateIn(area))
                     return;
 
                 var created = DMBlueprintCatalog.CreateAtLocation(dm, blueprint, BuildSpawnLocation(area, position));
-                ReportCreated(blueprint, created);
+                ReportCreatedIn(area, blueprint, created);
             }, true);
         };
 
@@ -519,9 +542,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (blueprint == null)
                 return;
 
-            var created = DMBlueprintCatalog.CreateAtLocation(
-                DMPresence.GetDM(Player), blueprint, GetLocation(DMPresence.GetControlledCreature(Player)));
-            ReportCreated(blueprint, created);
+            var location = GetLocation(DMPresence.GetControlledCreature(Player));
+            var area = GetAreaFromLocation(location);
+            if (!CanCreateIn(area))
+                return;
+
+            ReportCreatedIn(area, blueprint, DMBlueprintCatalog.CreateAtLocation(DMPresence.GetDM(Player), blueprint, location));
         };
 
         public Action OnClickCreateInInventory() => () =>

@@ -10,6 +10,8 @@ namespace SWLOR.Game.Server.Entity
     /// </summary>
     public class AreaEditorSavedAreaData : EntityBase
     {
+        private const string IdPrefix = "data-";
+
         // Gzip of the area JSON, base64 encoded. Never indexed: it runs to tens of kilobytes.
         public string Data { get; set; }
 
@@ -26,7 +28,18 @@ namespace SWLOR.Game.Server.Entity
         /// </summary>
         public static string IdFor(string areaId)
         {
-            return "data-" + areaId;
+            return IdPrefix + areaId;
+        }
+
+        /// <summary>
+        /// The Id of the saved area a contents record belongs to, or an empty string when the Id is not
+        /// one <see cref="IdFor"/> made.
+        /// </summary>
+        public static string AreaIdOf(string contentsId)
+        {
+            return contentsId != null && contentsId.StartsWith(IdPrefix, StringComparison.Ordinal)
+                ? contentsId.Substring(IdPrefix.Length)
+                : string.Empty;
         }
     }
 }

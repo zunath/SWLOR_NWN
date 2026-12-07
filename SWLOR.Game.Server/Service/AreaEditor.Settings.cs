@@ -63,6 +63,8 @@ namespace SWLOR.Game.Server.Service
         {
             var area = session.Area;
             var climate = GetLocalString(area, WeatherClimateVariable);
+            // In a storm the area shows the storm's sky and fog; the settings are the look underneath.
+            var look = Weather.GetAreaLook(area);
             return new AreaEditorAreaSettings
             {
                 DayNightCycle = (int)AreaPlugin.GetDayNightCycle(area),
@@ -70,11 +72,11 @@ namespace SWLOR.Game.Server.Service
                 SunDiffuseColor = GetAreaLightColor(AreaLightColorType.SunDiffuse, area),
                 MoonAmbientColor = GetAreaLightColor(AreaLightColorType.MoonAmbient, area),
                 MoonDiffuseColor = GetAreaLightColor(AreaLightColorType.MoonDiffuse, area),
-                SunFogColor = (int)GetFogColor(FogType.Sun, area),
-                MoonFogColor = (int)GetFogColor(FogType.Moon, area),
-                SunFogAmount = GetFogAmount(FogType.Sun, area),
-                MoonFogAmount = GetFogAmount(FogType.Moon, area),
-                Skybox = (int)GetSkyBox(area),
+                SunFogColor = look.SunFogColor,
+                MoonFogColor = look.MoonFogColor,
+                SunFogAmount = look.SunFogAmount,
+                MoonFogAmount = look.MoonFogAmount,
+                Skybox = look.Skybox,
                 Weather = ReadWeather(area),
                 WindPower = AreaPlugin.GetWindPower(area),
                 MusicDay = MusicBackgroundGetDayTrack(area),
@@ -118,11 +120,9 @@ namespace SWLOR.Game.Server.Service
             SetAreaLightColor(AreaLightColorType.SunDiffuse, (FogColor)ToColor(settings.SunDiffuseColor), area);
             SetAreaLightColor(AreaLightColorType.MoonAmbient, (FogColor)ToColor(settings.MoonAmbientColor), area);
             SetAreaLightColor(AreaLightColorType.MoonDiffuse, (FogColor)ToColor(settings.MoonDiffuseColor), area);
-            SetFogColor(FogType.Sun, (FogColor)ToColor(settings.SunFogColor), area);
-            SetFogColor(FogType.Moon, (FogColor)ToColor(settings.MoonFogColor), area);
-            SetFogAmount(FogType.Sun, Math.Clamp(settings.SunFogAmount, 0, 200), area);
-            SetFogAmount(FogType.Moon, Math.Clamp(settings.MoonFogAmount, 0, 200), area);
-            SetSkyBox((Skybox)Math.Max(0, settings.Skybox), area);
+            Weather.SetAreaLook(area, new WeatherAreaLook(Math.Max(0, settings.Skybox),
+                Math.Clamp(settings.SunFogAmount, 0, 200), Math.Clamp(settings.MoonFogAmount, 0, 200),
+                ToColor(settings.SunFogColor), ToColor(settings.MoonFogColor)));
             var weather = Math.Clamp(settings.Weather, 0, 2);
             SetWeather(area, (WeatherType)weather);
             SetLocalInt(area, WeatherVariable, weather + 1);
@@ -138,10 +138,11 @@ namespace SWLOR.Game.Server.Service
             AreaPlugin.SetNoRestingAllowed(area, settings.NoRest);
 
             var climate = GetClimates().Contains(settings.Climate) ? settings.Climate : NoWeatherClimate;
-            if (GetLocalString(area, WeatherClimateVariable) == climate) return;
+            if (climate == NoWeatherClimate && GetLocalString(area, WeatherClimateVariable) == climate) return;
 
             // The weather service keeps an area's conditions until the next front, so a new climate
-            // would not show until then unless the area is worked out again.
+            // would not show until then unless the area is worked out again. An area that keeps its
+            // climate is worked out again too: a storm in progress has to cover the new sky and fog.
             SetLocalString(area, WeatherClimateVariable, climate);
             Weather.ResetArea(area);
         }

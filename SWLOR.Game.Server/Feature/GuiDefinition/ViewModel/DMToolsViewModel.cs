@@ -335,6 +335,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private bool EnsureEditingOwnership(uint placeable)
         {
+            // A custom area takes one editor at a time, whichever tool they use.
+            var areaError = AreaEditor.CheckObjectEdit(Player, GetArea(placeable));
+            if (!string.IsNullOrEmpty(areaError))
+            {
+                Instructions = areaError;
+                InstructionColor = GuiColor.Red;
+                return false;
+            }
+
             var (_, dmId, dmName) = GetActiveDungeonMaster();
             var currentId = GetLocalString(placeable, EditingDungeonMasterIdVariable);
             if (currentId == dmId || IsEditingClaimStale(placeable))
@@ -627,6 +636,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
+            var areaError = AreaEditor.CheckObjectEdit(Player, area);
+            if (!string.IsNullOrEmpty(areaError))
+            {
+                Instructions = areaError;
+                InstructionColor = GuiColor.Red;
+                return;
+            }
+
             SetLocalInt(area, NextAreaLayoutLoadTimestampVariable, (int)now + LayoutLoadCooldownSeconds);
 
             var layout = DB.Get<DMAreaPlaceableLayout>(_layoutIds[_selectedLayoutIndex]);
@@ -722,6 +739,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 movedCount++;
             }
 
+            if (movedCount + spawnedCount > 0)
+                AreaEditor.NoteObjectEdit(Player, area);
+
             RebuildPlaceables();
             Search();
             Instructions = $"Loaded '{layout.Name}': moved {movedCount}, spawned {spawnedCount}, skipped {skippedCount}.";
@@ -785,6 +805,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             position.Z += z;
 
             ObjectPlugin.SetPosition(placeable, position);
+            AreaEditor.NoteObjectEdit(Player, GetArea(placeable));
         }
 
         public Action OnYAxisUp() => () =>
@@ -834,6 +855,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             position.Z = z;
             ObjectPlugin.SetPosition(placeable, position);
+            AreaEditor.NoteObjectEdit(Player, GetArea(placeable));
         };
 
         private static float NormalizeFacing(float facing)
@@ -851,6 +873,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             facing = NormalizeFacing(facing);
             AssignCommand(placeable, () => SetFacing(facing));
+            AreaEditor.NoteObjectEdit(Player, GetArea(placeable));
         }
 
         public Action OnRotateClockwise() => () =>
@@ -917,8 +940,19 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var selectedPlaceableName = _placeableDisplayNames[SelectedPlaceableIndex];
             ShowModal($"Delete placeable '{selectedPlaceableName}'?", () =>
             {
+                // Another DM may have started editing the area while the question was open.
+                var area = GetArea(placeable);
+                var areaError = AreaEditor.CheckObjectEdit(Player, area);
+                if (!string.IsNullOrEmpty(areaError))
+                {
+                    Instructions = areaError;
+                    InstructionColor = GuiColor.Red;
+                    return;
+                }
+
                 ClearHighlight();
                 DestroyObject(placeable);
+                AreaEditor.NoteObjectEdit(Player, area);
                 RebuildPlaceables();
                 Search();
                 Instructions = $"Deleted: {selectedPlaceableName}";

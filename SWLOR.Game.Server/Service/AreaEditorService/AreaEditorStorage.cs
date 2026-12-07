@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace SWLOR.Game.Server.Service.AreaEditorService
 {
     /// <summary>
@@ -10,31 +13,37 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
     {
         /// <summary>
         /// Writes the contents, then the listing, so a listing never points at contents that are missing.
-        /// When a write fails for a new area, whatever was written is taken back (<see cref="Withdraw"/>).
+        /// When a write fails for a new area, whatever was written is taken back.
         /// A failed save of an existing area takes nothing back: its records hold the last save that worked,
         /// or the new one.
         /// </summary>
+        /// <remarks>
+        /// A new area whose listing cannot be taken back is reported as unconfirmed, like a failed save of
+        /// an existing area: it may be stored whole and listed.
+        /// </remarks>
         /// <param name="isNew">Whether the area has never been stored.</param>
         /// <param name="writeContents">Writes the contents record.</param>
         /// <param name="writeListing">Writes the listing record.</param>
-        /// <param name="removeListing">Removes the listing record, whether or not it exists.</param>
-        /// <param name="removeContents">Removes the contents record, whether or not it exists.</param>
+        /// <param name="withdraw">Takes both records back (<see cref="Withdraw"/>).</param>
         /// <param name="report">Receives a description of anything that went wrong.</param>
-        /// <returns>Whether both records were written.</returns>
-        public static bool Publish(bool isNew, Action writeContents, Action writeListing, Action removeListing,
-            Action removeContents, Action<string> report)
+        /// <returns>What the database holds afterwards.</returns>
+        public static AreaEditorPublishResult Publish(bool isNew, Action writeContents, Action writeListing,
+            Func<AreaEditorWithdrawal> withdraw, Action<string> report)
         {
             try
             {
                 writeContents();
                 writeListing();
-                return true;
+                return AreaEditorPublishResult.Stored;
             }
             catch (Exception ex)
             {
                 report($"The area could not be stored. {ex}");
-                if (isNew) Withdraw(removeListing, removeContents, report);
-                return false;
+                if (!isNew) return AreaEditorPublishResult.Unconfirmed;
+
+                return withdraw() == AreaEditorWithdrawal.ListingKept
+                    ? AreaEditorPublishResult.Unconfirmed
+                    : AreaEditorPublishResult.NotStored;
             }
         }
 
@@ -43,8 +52,8 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// listing is gone: if the listing cannot be removed, the contents stay, so the area that is left
         /// behind is whole and can still be loaded or deleted.
         /// </summary>
-        /// <returns>Whether both records were removed.</returns>
-        public static bool Withdraw(Action removeListing, Action removeContents, Action<string> report)
+        /// <returns>What is left of the area.</returns>
+        public static AreaEditorWithdrawal Withdraw(Action removeListing, Action removeContents, Action<string> report)
         {
             try
             {
@@ -53,19 +62,38 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             catch (Exception ex)
             {
                 report($"The area's listing could not be removed, so its contents were kept. {ex}");
-                return false;
+                return AreaEditorWithdrawal.ListingKept;
             }
 
             try
             {
                 removeContents();
-                return true;
+                return AreaEditorWithdrawal.Removed;
             }
             catch (Exception ex)
             {
-                report($"The area's contents could not be removed. Nothing lists them any more. {ex}");
-                return false;
+                report($"The area's contents could not be removed. Nothing lists them any more, so the server will remove them. {ex}");
+                return AreaEditorWithdrawal.ContentsLeft;
             }
+        }
+
+        /// <summary>
+        /// The contents records no listing points at: what a removal leaves behind when the database fails
+        /// after the listing is gone.
+        /// </summary>
+        /// <param name="contentsIds">The Id of every stored contents record.</param>
+        /// <param name="areaIdOf">The Id of the listing a contents record belongs to, or an empty string.</param>
+        /// <param name="isListed">Whether a listing with this Id exists.</param>
+        public static List<string> FindUnlisted(IEnumerable<string> contentsIds, Func<string, string> areaIdOf,
+            Func<string, bool> isListed)
+        {
+            return contentsIds
+                .Where(contentsId =>
+                {
+                    var areaId = areaIdOf(contentsId);
+                    return !string.IsNullOrEmpty(areaId) && !isListed(areaId);
+                })
+                .ToList();
         }
     }
 }

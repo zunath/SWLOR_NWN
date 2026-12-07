@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Service.AreaEditorService;
 
 namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
@@ -22,12 +23,12 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
             public readonly List<string> Steps = new();
             public readonly List<string> Problems = new();
 
-            public bool Publish(bool isNew)
+            public AreaEditorPublishResult Publish(bool isNew)
             {
-                return AreaEditorStorage.Publish(isNew, WriteContents, WriteListing, RemoveListing, RemoveContents, Problems.Add);
+                return AreaEditorStorage.Publish(isNew, WriteContents, WriteListing, Withdraw, Problems.Add);
             }
 
-            public bool Withdraw()
+            public AreaEditorWithdrawal Withdraw()
             {
                 return AreaEditorStorage.Withdraw(RemoveListing, RemoveContents, Problems.Add);
             }
@@ -67,7 +68,7 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         {
             var store = new FakeStore();
 
-            Assert.That(store.Publish(true), Is.True);
+            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.Stored));
 
             Assert.That(store.Steps, Is.EqualTo(new[] { "write contents", "write listing" }));
             Assert.That(store.HasContents && store.HasListing, Is.True);
@@ -80,7 +81,7 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
             // The listing record is stored, then its index write fails: the write reports failure.
             var store = new FakeStore { ListingWriteFailsAfterStoring = true };
 
-            Assert.That(store.Publish(true), Is.False);
+            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.NotStored));
 
             Assert.That(store.HasListing, Is.False, "a listing without contents must not be left behind");
             Assert.That(store.HasContents, Is.False, "contents nothing lists must not be left behind");
@@ -93,7 +94,7 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         {
             var store = new FakeStore { ListingWriteFailsBeforeStoring = true };
 
-            Assert.That(store.Publish(true), Is.False);
+            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.NotStored));
 
             Assert.That(store.HasListing || store.HasContents, Is.False);
         }
@@ -103,7 +104,7 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         {
             var store = new FakeStore { ContentsWriteFails = true };
 
-            Assert.That(store.Publish(true), Is.False);
+            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.NotStored));
 
             Assert.That(store.Steps, Does.Not.Contain("write listing"));
             Assert.That(store.HasListing || store.HasContents, Is.False);
@@ -115,7 +116,8 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
             // The worst case: the listing was stored, reported failure, and cannot be removed either.
             var store = new FakeStore { ListingWriteFailsAfterStoring = true, ListingRemovalFails = true };
 
-            Assert.That(store.Publish(true), Is.False);
+            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.Unconfirmed),
+                "an area that may be listed must not be reported as not saved");
 
             Assert.That(store.HasListing, Is.True);
             Assert.That(store.HasContents, Is.True, "the listing that is left must still have its contents");
@@ -128,7 +130,8 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         {
             var store = new FakeStore { HasContents = true, HasListing = true, ListingWriteFailsAfterStoring = true };
 
-            Assert.That(store.Publish(false), Is.False);
+            Assert.That(store.Publish(false), Is.EqualTo(AreaEditorPublishResult.Unconfirmed),
+                "the records may hold the new save, so the save is not reported as lost");
 
             Assert.That(store.HasContents && store.HasListing, Is.True, "a failed save must not delete the saved area");
             Assert.That(store.Steps, Is.EqualTo(new[] { "write contents", "write listing" }));
@@ -140,21 +143,72 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         {
             var store = new FakeStore { HasContents = true, HasListing = true };
 
-            Assert.That(store.Withdraw(), Is.True);
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.Removed));
 
             Assert.That(store.Steps, Is.EqualTo(new[] { "remove listing", "remove contents" }));
             Assert.That(store.HasListing || store.HasContents, Is.False);
         }
 
         [Test]
-        public void Withdraw_ContentsCannotBeRemoved_ReportsIt()
+        public void Withdraw_ContentsCannotBeRemoved_SaysTheyAreLeft()
         {
             var store = new FakeStore { HasContents = true, HasListing = true, ContentsRemovalFails = true };
 
-            Assert.That(store.Withdraw(), Is.False);
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.ContentsLeft));
 
             Assert.That(store.HasListing, Is.False);
+            Assert.That(store.HasContents, Is.True);
             Assert.That(store.Problems, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Withdraw_ListingCannotBeRemoved_KeepsTheAreaWhole()
+        {
+            var store = new FakeStore { HasContents = true, HasListing = true, ListingRemovalFails = true };
+
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.ListingKept));
+
+            Assert.That(store.HasListing && store.HasContents, Is.True);
+            Assert.That(store.Steps, Is.EqualTo(new[] { "remove listing" }));
+            Assert.That(store.Problems, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Publish_NewArea_ContentsCannotBeTakenBack_IsStillNotStored()
+        {
+            // Nothing lists the contents that are left, so to a DM nothing was saved.
+            var store = new FakeStore { ListingWriteFailsBeforeStoring = true, ContentsRemovalFails = true };
+
+            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.NotStored));
+
+            Assert.That(store.HasListing, Is.False);
+            Assert.That(store.HasContents, Is.True);
+        }
+
+        [Test]
+        public void FindUnlisted_ReturnsOnlyContentsWhoseListingIsGone()
+        {
+            var listed = new HashSet<string> { "a", "c" };
+            var contents = new[]
+            {
+                AreaEditorSavedAreaData.IdFor("a"),
+                AreaEditorSavedAreaData.IdFor("b"),
+                AreaEditorSavedAreaData.IdFor("c"),
+                "not-a-contents-id"
+            };
+
+            var unlisted = AreaEditorStorage.FindUnlisted(contents, AreaEditorSavedAreaData.AreaIdOf, listed.Contains);
+
+            Assert.That(unlisted, Is.EqualTo(new[] { AreaEditorSavedAreaData.IdFor("b") }),
+                "a record that is not a contents record is never removed");
+        }
+
+        [Test]
+        public void AreaIdOf_ReversesIdFor()
+        {
+            Assert.That(AreaEditorSavedAreaData.AreaIdOf(AreaEditorSavedAreaData.IdFor("1234")), Is.EqualTo("1234"));
+            Assert.That(AreaEditorSavedAreaData.AreaIdOf("1234"), Is.Empty);
+            Assert.That(AreaEditorSavedAreaData.AreaIdOf(null), Is.Empty);
         }
     }
 }

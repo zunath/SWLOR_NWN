@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 using SWLOR.Game.Server.Core.Bioware;
 using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Domain.Items;
@@ -11,7 +13,7 @@ namespace SWLOR.Game.Server.Feature.LootTableDefinition
     {
         private readonly LootTableBuilder _builder = new();
 
-        private static readonly int[] _primaryWeights =
+        private static readonly ImmutableArray<int> _primaryWeights = new[]
         {
             70, // 0.1% to 1.0%  (1-10)
             50, // 1.1% to 2.0%  (11-20)
@@ -23,16 +25,16 @@ namespace SWLOR.Game.Server.Feature.LootTableDefinition
             4,  // 7.1% to 8.0%  (71-80)
             2,  // 8.1% to 9.0%  (81-90)
             1,  // 9.1% to 10.0% (91-100)
-        };
+        }.ToImmutableArray();
 
-        private static readonly int[] _secondaryWeights =
+        private static readonly ImmutableArray<int> _secondaryWeights = new[]
         {
             50, // 0.1% to 1.0%  (1-10)
             20, // 1.1% to 2.0%  (11-20)
             15, // 2.1% to 3.0%  (21-30)
             10, // 3.1% to 4.0%  (31-40)
             8,  // 4.1% to 5.0%  (41-50)
-        };
+        }.ToImmutableArray();
 
         public Dictionary<string, LootTable> BuildLootTables()
         {
@@ -164,8 +166,8 @@ namespace SWLOR.Game.Server.Feature.LootTableDefinition
             IList<IncubationStatType> primaryStats,
             IList<IncubationStatType> secondaryStats)
         {
-            var primaryIndex = Random.GetRandomWeightedIndex(_primaryWeights);
-            var secondaryIndex = Random.GetRandomWeightedIndex(_secondaryWeights);
+            var primaryIndex = Random.GetRandomWeightedIndex(ImmutableCollectionsMarshal.AsArray(_primaryWeights));
+            var secondaryIndex = Random.GetRandomWeightedIndex(ImmutableCollectionsMarshal.AsArray(_secondaryWeights));
             var primaryCount = Random.Next(0, 3);
             var secondaryCount = 1 + Random.Next(0, 3);
 

@@ -42,6 +42,8 @@ namespace SWLOR.Game.Server.Service.GuiService
             }
             else if (value is GuiBindingList<string> bs)
             {
+                if (GuiJsonArrayText.TryFromStrings(bs, out var text))
+                    return JsonParse(text);
                 var jsonArray = JsonArray();
                 foreach (var val in bs)
                 {
@@ -52,13 +54,7 @@ namespace SWLOR.Game.Server.Service.GuiService
             }
             else if (value is GuiBindingList<int> bi)
             {
-                var jsonArray = JsonArray();
-                foreach (var val in bi)
-                {
-                    jsonArray = JsonArrayInsert(jsonArray, JsonInt(val));
-                }
-
-                return jsonArray;
+                return JsonParse(GuiJsonArrayText.FromInts(bi));
             }
             else if (value is GuiBindingList<float> bf)
             {
@@ -72,13 +68,7 @@ namespace SWLOR.Game.Server.Service.GuiService
             }
             else if (value is GuiBindingList<bool> bb)
             {
-                var jsonArray = JsonArray();
-                foreach (var val in bb)
-                {
-                    jsonArray = JsonArrayInsert(jsonArray, JsonBool(val));
-                }
-
-                return jsonArray;
+                return JsonParse(GuiJsonArrayText.FromBools(bb));
             }
             else if (value is GuiBindingList<GuiRectangle> br)
             {
@@ -102,6 +92,8 @@ namespace SWLOR.Game.Server.Service.GuiService
             }
             else if (value is GuiBindingList<GuiComboEntry> ce)
             {
+                if (GuiJsonArrayText.TryFromComboEntries(ce, out var text))
+                    return JsonParse(text);
                 var jsonArray = JsonArray();
                 foreach (var val in ce)
                 {

@@ -547,6 +547,20 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_local_of_an_inner_block_does_not_type_an_assignment_to_a_field_of_the_same_name_outside_it()
+    {
+        Write(PayloadPath, Payload);
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Cache\n    {\n        private ExamineItemPayload _cached;\n\n        public void Fill(uint target)\n        {\n" +
+                              "            {\n                object _cached = null;\n            }\n\n            _cached ??= new(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Cache.cs", holder);
+        Converted(PayloadPath);
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Cache.cs").Should().Contain("_cached ??= Content.Create<ExamineItemPayload, uint>(target);");
+    }
+
+    [Test]
     public void A_copy_by_type_of_an_object_with_extra_arguments_is_refused_and_left_alone()
     {
         Write("SWLOR.Game.Server/Feature/Burning.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");

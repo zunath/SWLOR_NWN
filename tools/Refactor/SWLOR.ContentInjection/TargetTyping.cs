@@ -183,12 +183,15 @@ internal static class TargetTyping
     {
         if (!membersOnly && site.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } member)
         {
+            // Only a declaration whose scope holds the site: a local of a block the site is outside of is another variable.
             var locals = member.DescendantNodes()
                 .Select(node => node switch
                 {
                     VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } variable
-                        when variable.Identifier.ValueText == name && variable.Parent.Parent is not FieldDeclarationSyntax => declaration.Type,
-                    ParameterSyntax parameter when parameter.Identifier.ValueText == name => parameter.Type ?? (TypeSyntax)SyntaxFactory.IdentifierName("var"),
+                        when variable.Identifier.ValueText == name && variable.Parent.Parent is not FieldDeclarationSyntax &&
+                             (declaration.Parent is LocalDeclarationStatementSyntax local ? local.Parent : declaration.Parent) is { } scope && scope.Span.Contains(site.Span) => declaration.Type,
+                    ParameterSyntax parameter when parameter.Identifier.ValueText == name && parameter.Parent?.Parent is { } owner && owner.Span.Contains(site.Span) =>
+                        parameter.Type ?? (TypeSyntax)SyntaxFactory.IdentifierName("var"),
                     _ => null
                 })
                 .OfType<TypeSyntax>()

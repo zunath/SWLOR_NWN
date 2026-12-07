@@ -96,11 +96,11 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
         Bench.NextAbilityDamageBonus = 4;
         Lifecycle.BeginAbilityImpact(Caster, Hostile());
 
-        Lifecycle.CaptureRepeatedAbilityImpact(Caster, () => { });
+        RepeatedImpact.CaptureRepeatedAbilityImpact(Caster, () => { });
         LogOf("ConsumeNextAbilityDamageBonus").Should().BeEmpty();
 
-        Lifecycle.CaptureRepeatedAbilityImpact(Caster, () => { }, baseDamage: 10);
-        Lifecycle.CaptureRepeatedAbilityImpact(Caster, () => { }, baseDamage: 10);
+        RepeatedImpact.CaptureRepeatedAbilityImpact(Caster, () => { }, baseDamage: 10);
+        RepeatedImpact.CaptureRepeatedAbilityImpact(Caster, () => { }, baseDamage: 10);
         LogOf("ConsumeNextAbilityDamageBonus").Should().ContainSingle();
     }
 
@@ -540,13 +540,13 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
     {
         Action<uint> action = _ => { };
 
-        Lifecycle.CaptureRepeatedAbilityImpact(Caster, action).Should().BeSameAs(action);
+        RepeatedImpact.CaptureRepeatedAbilityImpact(Caster, action).Should().BeSameAs(action);
 
-        var nullAction = () => Lifecycle.CaptureRepeatedAbilityImpact(Caster, (Action)null!);
+        var nullAction = () => RepeatedImpact.CaptureRepeatedAbilityImpact(Caster, (Action)null!);
         nullAction.Should().Throw<ArgumentNullException>();
-        var nullPayload = () => Lifecycle.CaptureRepeatedAbilityImpact<uint>(Caster, null!);
+        var nullPayload = () => RepeatedImpact.CaptureRepeatedAbilityImpact<uint>(Caster, null!);
         nullPayload.Should().Throw<ArgumentNullException>();
-        var nullBatch = () => Lifecycle.CaptureRepeatedAbilityImpactBatch<uint>(Caster, null!);
+        var nullBatch = () => RepeatedImpact.CaptureRepeatedAbilityImpactBatch<uint>(Caster, null!);
         nullBatch.Should().Throw<ArgumentNullException>();
     }
 
@@ -556,7 +556,7 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
         var ability = Hostile();
         Lifecycle.BeginAbilityImpact(Caster, ability);
         var pulses = new List<AbilityImpactSummary>();
-        var pulse = Lifecycle.CaptureRepeatedAbilityImpact<uint>(Caster, target =>
+        var pulse = RepeatedImpact.CaptureRepeatedAbilityImpact<uint>(Caster, target =>
         {
             pulses.Add(ImpactState.GetActiveAbilityImpactSummary(Caster));
             Bench.Log.Add($"Pulse:{target}");
@@ -583,8 +583,8 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
     {
         Lifecycle.BeginAbilityImpact(Caster, Hostile());
         var runs = 0;
-        var living = Lifecycle.CaptureRepeatedAbilityImpact(Caster, () => runs++);
-        var corpse = Lifecycle.CaptureRepeatedAbilityImpact(Caster, () => runs++, requiresLivingActivator: false);
+        var living = RepeatedImpact.CaptureRepeatedAbilityImpact(Caster, () => runs++);
+        var corpse = RepeatedImpact.CaptureRepeatedAbilityImpact(Caster, () => runs++, requiresLivingActivator: false);
         Lifecycle.EndAbilityImpact(Caster);
         Bench.Hp[Caster] = 0;
 
@@ -603,7 +603,7 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
     public void A_pulse_that_fails_aborts_its_impact_and_restores_the_interrupted_one()
     {
         Lifecycle.BeginAbilityImpact(Caster, Hostile());
-        var pulse = Lifecycle.CaptureRepeatedAbilityImpact(Caster, () => throw new InvalidOperationException("boom"));
+        var pulse = RepeatedImpact.CaptureRepeatedAbilityImpact(Caster, () => throw new InvalidOperationException("boom"));
         var origin = ImpactState.GetActiveAbilityImpactSummary(Caster);
 
         var run = () => pulse();
@@ -620,7 +620,7 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
         Lifecycle.BeginAbilityImpact(Caster, ability);
         var seen = new List<int>();
         var hit = false;
-        var pulse = Lifecycle.CaptureRepeatedAbilityImpact(Caster, () =>
+        var pulse = RepeatedImpact.CaptureRepeatedAbilityImpact(Caster, () =>
         {
             seen.Add(HostileImpact.ApplyCapturedAbilityDamageBonus(Caster, 10));
             if (hit)
@@ -642,7 +642,7 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
         Bench.NextAbilityDamageBonus = 7;
         Lifecycle.BeginAbilityImpact(Caster, Hostile());
         var seen = new List<int>();
-        var portion = Lifecycle.CaptureRepeatedAbilityImpact<uint>(Caster, target =>
+        var portion = RepeatedImpact.CaptureRepeatedAbilityImpact<uint>(Caster, target =>
         {
             seen.Add(HostileImpact.ApplyCapturedAbilityDamageBonus(Caster, 10));
             RecordTarget(target);
@@ -662,7 +662,7 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
         Lifecycle.BeginAbilityImpact(Caster, Hostile());
         var interrupted = ImpactState.GetActiveAbilityImpactSummary(Caster);
         var seen = new List<AbilityImpactSummary>();
-        var batch = Lifecycle.CaptureRepeatedAbilityImpactBatch<uint>(Caster, target =>
+        var batch = RepeatedImpact.CaptureRepeatedAbilityImpactBatch<uint>(Caster, target =>
         {
             seen.Add(ImpactState.GetActiveAbilityImpactSummary(Caster));
             RecordTarget(target);
@@ -690,7 +690,7 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
     public void A_batch_without_an_origin_applies_its_payloads_as_they_arrive()
     {
         var seen = new List<uint>();
-        var apply = Lifecycle.CaptureRepeatedAbilityImpactBatch<uint>(Caster, seen.Add)(2);
+        var apply = RepeatedImpact.CaptureRepeatedAbilityImpactBatch<uint>(Caster, seen.Add)(2);
         Bench.Hp[Caster] = 0;
 
         apply(Target);
@@ -704,7 +704,7 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
     {
         Lifecycle.BeginAbilityImpact(Caster, Hostile());
         var seen = new List<uint>();
-        var apply = Lifecycle.CaptureRepeatedAbilityImpactBatch<uint>(Caster, seen.Add)(1);
+        var apply = RepeatedImpact.CaptureRepeatedAbilityImpactBatch<uint>(Caster, seen.Add)(1);
         Lifecycle.EndAbilityImpact(Caster);
         Bench.Hp[Caster] = 0;
 

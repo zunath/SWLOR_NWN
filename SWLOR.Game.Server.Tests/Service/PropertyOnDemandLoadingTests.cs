@@ -193,17 +193,17 @@ public class PropertyOnDemandLoadingTests
             "Feature",
             "DialogDefinition",
             "StarportDockDialog.cs")).Replace("\r\n", "\n");
-        var pageBody = ExtractMethod(source, "private void MainPageInit(ConversationMenuPage page)");
+        var starportBody = ExtractMethod(source, "private bool TryGetDockableStarport(uint player, string playerId, ShipDockPoint dockPoint, out WorldProperty dbStarport)");
 
-        pageBody.Should().Contain("Property.GetPropertyLoadState(dockPoint.PropertyId)");
-        pageBody.Should().Contain("starportLoadState != PropertyLoadState.Loaded");
-        pageBody.Should().Contain("Player starport docking denied");
-        pageBody.Should().Contain("load-state");
-        pageBody.Should().Contain("Property.TryGetLoadedInstance(dockPoint.PropertyId, out var starportInstance)");
-        pageBody.Should().Contain("instance-unavailable");
-        pageBody.Should().Contain("!GetLocalBool(starportInstance.Area, \"BUILDING_EXIT_SET\")");
-        pageBody.Should().Contain("building-exit-not-ready");
-        pageBody.Should().Contain("This starport is still loading. Please try again shortly.");
+        starportBody.Should().Contain("Property.GetPropertyLoadState(dockPoint.PropertyId)");
+        starportBody.Should().Contain("starportLoadState != PropertyLoadState.Loaded");
+        starportBody.Should().Contain("Player starport docking denied");
+        starportBody.Should().Contain("load-state");
+        starportBody.Should().Contain("Property.TryGetLoadedInstance(dockPoint.PropertyId, out var starportInstance)");
+        starportBody.Should().Contain("instance-unavailable");
+        starportBody.Should().Contain("!GetLocalBool(starportInstance.Area, \"BUILDING_EXIT_SET\")");
+        starportBody.Should().Contain("building-exit-not-ready");
+        starportBody.Should().Contain("This starport is still loading. Please try again shortly.");
     }
 
     [Test]

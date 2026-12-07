@@ -290,6 +290,18 @@ public class AreaEditorAreaJsonTests
         StructIds(gic, "Door List").Should().Equal(8);
     }
 
+    /// <summary>
+    /// Checks a stored object that is not a struct makes the input unusable rather than throwing.
+    /// </summary>
+    [Test]
+    public void ToModuleFiles_InstanceThatIsNotAStruct_ReturnsNull()
+    {
+        var area = JObject.Parse(Template);
+        ((JArray)area["GIT"]!["value"]!["TriggerList"]!["value"]!).Add(1);
+
+        AreaEditorAreaJson.ToModuleFiles(area.ToString(), "my_cave", "My Cave", "MY_CAVE").Should().BeNull();
+    }
+
     private static List<int> StructIds(JObject owner, string field) =>
         List(owner, field).Select(row => (int)row["__struct_id"]!).ToList();
 

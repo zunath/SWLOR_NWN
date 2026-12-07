@@ -153,6 +153,10 @@ namespace SWLOR.Game.Server.Service
             if (string.IsNullOrEmpty(customAreaKey) && !IsPersistentArea(area))
                 return "Players cannot be sent here. Stand in a regular or custom area, not an instance, space, or an out-of-character area.";
 
+            var arrivalError = AreaEditor.CheckEventArrival(area, hostedEvent.Id);
+            if (!string.IsNullOrEmpty(arrivalError))
+                return arrivalError;
+
             var position = GetPosition(controlled);
             hostedEvent.ArrivalAreaResref = string.IsNullOrEmpty(customAreaKey) ? GetResRef(area) : customAreaKey;
             hostedEvent.ArrivalX = position.X;

@@ -92,6 +92,34 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         }
 
         /// <summary>
+        /// Removes an area for good after reading the record of removals, because what the record lists
+        /// decides what a failure may leave behind. While the record cannot be read nothing is written or
+        /// removed. A removal the record already lists, begun before the server last stopped, is finished
+        /// and never taken back; only a removal begun here can still be called off.
+        /// </summary>
+        /// <param name="isRecorded">Reads the record and says whether it lists the area. Throws when it cannot be read.</param>
+        /// <param name="finishRecorded">Finishes a removal the record lists. True when nothing of the area is left.</param>
+        /// <param name="withdraw">Removes an area the record does not list.</param>
+        public static AreaEditorWithdrawal WithdrawUnlessRecorded(Func<bool> isRecorded, Func<bool> finishRecorded,
+            Func<AreaEditorWithdrawal> withdraw, Action<string> report)
+        {
+            bool recorded;
+            try
+            {
+                recorded = isRecorded();
+            }
+            catch (Exception ex)
+            {
+                report($"The record of removals could not be read, so nothing was removed. {ex}");
+                return AreaEditorWithdrawal.Kept;
+            }
+
+            if (!recorded) return withdraw();
+
+            return finishRecorded() ? AreaEditorWithdrawal.Removed : AreaEditorWithdrawal.Unfinished;
+        }
+
+        /// <summary>
         /// One more try at a removal that has begun: records it again, so nothing is ever removed without
         /// a record, then the listing, so no listing ever points at contents that are gone, then the
         /// contents, then the record itself. Safe to repeat after any failure.

@@ -269,6 +269,57 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         }
 
         [Test]
+        public void WithdrawUnlessRecorded_RecordCannotBeRead_KeepsTheAreaAndTouchesNothing()
+        {
+            var problems = new List<string>();
+            var steps = new List<string>();
+
+            var result = AreaEditorStorage.WithdrawUnlessRecorded(
+                () => throw new InvalidOperationException("the record could not be read"),
+                () => { steps.Add("finish"); return true; },
+                () => { steps.Add("withdraw"); return AreaEditorWithdrawal.Removed; },
+                problems.Add);
+
+            Assert.That(result, Is.EqualTo(AreaEditorWithdrawal.Kept));
+            Assert.That(steps, Is.Empty, "nothing is written or removed while the record cannot be read");
+            Assert.That(problems, Has.Count.EqualTo(1));
+        }
+
+        [TestCase(true, AreaEditorWithdrawal.Removed)]
+        [TestCase(false, AreaEditorWithdrawal.Unfinished)]
+        public void WithdrawUnlessRecorded_RemovalAlreadyRecorded_FinishesItAndNeverCallsItOff(bool finished,
+            AreaEditorWithdrawal expected)
+        {
+            var steps = new List<string>();
+
+            var result = AreaEditorStorage.WithdrawUnlessRecorded(
+                () => true,
+                () => { steps.Add("finish"); return finished; },
+                () => { steps.Add("withdraw"); return AreaEditorWithdrawal.Kept; },
+                _ => { });
+
+            Assert.That(result, Is.EqualTo(expected), "a removal an earlier run recorded is never reported as kept");
+            Assert.That(steps, Is.EqualTo(new[] { "finish" }));
+        }
+
+        [TestCase(AreaEditorWithdrawal.Removed)]
+        [TestCase(AreaEditorWithdrawal.Kept)]
+        [TestCase(AreaEditorWithdrawal.Unconfirmed)]
+        public void WithdrawUnlessRecorded_NotRecorded_WithdrawsAsUsual(AreaEditorWithdrawal outcome)
+        {
+            var steps = new List<string>();
+
+            var result = AreaEditorStorage.WithdrawUnlessRecorded(
+                () => false,
+                () => { steps.Add("finish"); return true; },
+                () => { steps.Add("withdraw"); return outcome; },
+                _ => { });
+
+            Assert.That(result, Is.EqualTo(outcome));
+            Assert.That(steps, Is.EqualTo(new[] { "withdraw" }));
+        }
+
+        [Test]
         public void Finish_AfterAnUnconfirmedRemoval_RecordsItThenRemovesTheArea()
         {
             // The record was never written: neither the first write nor taking it back got through.

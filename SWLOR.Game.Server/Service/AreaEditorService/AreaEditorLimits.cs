@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace SWLOR.Game.Server.Service.AreaEditorService
 {
     /// <summary>
@@ -27,5 +29,16 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// Seconds after an editor's last change before another DM may take over editing the area.
         /// </summary>
         public const int EditorIdleSeconds = 120;
+
+        /// <summary>
+        /// Whether a hosted event may arrive in a custom area, given the custom areas other events arrive
+        /// in. Every such area is loaded when the server starts, so events may arrive in no more custom
+        /// areas than can be loaded at once.
+        /// </summary>
+        public static bool CanEventArriveIn(string areaId, IEnumerable<string> otherArrivalAreaIds)
+        {
+            var areas = new HashSet<string>(otherArrivalAreaIds) { areaId };
+            return areas.Count <= MaxLoadedAreas;
+        }
     }
 }

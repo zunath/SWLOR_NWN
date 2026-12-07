@@ -261,6 +261,26 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Why a hosted event cannot arrive in an area, or an empty string. Every custom area an event
+        /// arrives in is loaded when the server starts, so events may arrive in no more custom areas
+        /// than can be loaded at once.
+        /// </summary>
+        public static string CheckEventArrival(uint area, string eventId)
+        {
+            var session = GetSession(area);
+            if (session == null) return string.Empty;
+
+            var others = HostedEvents.GetEvents()
+                .Where(hostedEvent => hostedEvent.Id != eventId)
+                .Select(hostedEvent => hostedEvent.ArrivalAreaResref ?? string.Empty)
+                .Where(key => key.StartsWith(ArrivalKeyPrefix, StringComparison.Ordinal))
+                .Select(key => key.Substring(ArrivalKeyPrefix.Length));
+            return AreaEditorLimits.CanEventArriveIn(session.Id, others)
+                ? string.Empty
+                : $"Events already arrive in {AreaEditorLimits.MaxLoadedAreas} custom areas, the most allowed.";
+        }
+
+        /// <summary>
         /// Resolves a stored arrival area that points at a custom area. False when the value is an ordinary resref.
         /// The area is invalid while the custom area is not loaded.
         /// </summary>

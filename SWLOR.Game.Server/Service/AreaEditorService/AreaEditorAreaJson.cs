@@ -220,11 +220,14 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                 {
                     foreach (var instance in list)
                     {
+                        // An instance that is not a struct is not area JSON.
+                        if (instance is not JObject row) return null;
+
                         // A comment row carries the struct Id of the instance it belongs to.
                         comments.Add(new JObject
                         {
-                            ["__struct_id"] = instance["__struct_id"]?.Type == JTokenType.Integer
-                                ? instance["__struct_id"].DeepClone()
+                            ["__struct_id"] = row["__struct_id"]?.Type == JTokenType.Integer
+                                ? row["__struct_id"].DeepClone()
                                 : InstanceStructIds[listName],
                             ["Comment"] = new JObject { ["type"] = "cexostring", ["value"] = string.Empty }
                         });

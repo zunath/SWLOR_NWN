@@ -462,6 +462,27 @@ namespace SWLOR.Game.Server.Service
         // Anything but Kept means the area is gone to DMs from now on.
         private static AreaEditorWithdrawal RemoveStored(string id)
         {
+            // The record is read before anything is decided. A removal it already lists is finished,
+            // never called off: reading the record later, half way through, would bring that removal
+            // back after the DM was told the area is kept.
+            return AreaEditorStorage.WithdrawUnlessRecorded(
+                () =>
+                {
+                    if (!_pendingRemovalsRead) ReadPendingRemovals();
+                    return _pendingRemovals.Contains(id);
+                },
+                () =>
+                {
+                    // A retry that is already waiting finishes it.
+                    if (!_removalRetries.Contains(id)) FinishRemoval(id, 1);
+                    return !_pendingRemovals.Contains(id);
+                },
+                () => WithdrawStored(id),
+                problem => ReportStorageProblem(id, problem));
+        }
+
+        private static AreaEditorWithdrawal WithdrawStored(string id)
+        {
             var withdrawal = AreaEditorStorage.Withdraw(
                 () =>
                 {
@@ -579,6 +600,7 @@ namespace SWLOR.Game.Server.Service
 
         private static int ResumeRemovals(int attempt)
         {
+            var retry = false;
             try
             {
                 ReadPendingRemovals();
@@ -587,23 +609,40 @@ namespace SWLOR.Game.Server.Service
             {
                 if (attempt == 1 || attempt % StorageRetriesPerReport == 0)
                     Log.Write(LogGroup.Error, $"The record of custom areas being removed could not be read (try {attempt}); still trying. {ex}", true);
-                RunLater(StorageRetrySeconds, () => ResumeRemovals(attempt + 1));
+                retry = true;
             }
 
             var pending = _pendingRemovals.ToList();
             foreach (var id in pending)
             {
                 // An area the record lists may have been loaded before the record could be read.
+                // Whoever is inside leaves the way an unload sends them, through its first link, so the
+                // listing is read before it is removed; while it cannot be read the area stays loaded.
                 var session = GetSessionById(id);
                 if (session != null)
                 {
-                    UnloadSession(session, Location(OBJECT_INVALID, Vector3(0f, 0f, 0f), 0f));
+                    Location exit;
+                    try
+                    {
+                        // Read by Id: an area that is being removed is hidden from the usual lookup.
+                        exit = GetFirstLinkExit(DB.Get<AreaEditorSavedArea>(id));
+                    }
+                    catch (Exception ex)
+                    {
+                        if (attempt == 1 || attempt % StorageRetriesPerReport == 0)
+                            ReportStorageProblem(id, $"Its way out could not be read before it is removed (try {attempt}); still trying. {ex}");
+                        retry = true;
+                        continue;
+                    }
+
+                    UnloadSession(session, exit);
                     PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
                 }
 
                 if (!_removalRetries.Contains(id)) FinishRemoval(id, 1);
             }
 
+            if (retry) RunLater(StorageRetrySeconds, () => ResumeRemovals(attempt + 1));
             return pending.Count;
         }
 

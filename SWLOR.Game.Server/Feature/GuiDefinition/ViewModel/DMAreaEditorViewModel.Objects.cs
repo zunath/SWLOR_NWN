@@ -251,6 +251,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 ? AreaEditor.RemoveNearestDoor(Player, session)
                 : AreaEditor.RemoveNearestSound(Player, session);
             RefreshCounts(session);
+
+            // The engine removes the object once this script has run, so the counts are read again afterwards.
+            DelayCommand(0.1f, () =>
+            {
+                if (Gui.IsWindowOpen(Player, GuiWindowType.DMAreaEditor))
+                    RefreshCounts(CurrentSession(Player));
+            });
             ShowStatus(message, ObjectKindValue == DoorKind ? "Removed the nearest door." : "Removed the nearest sound.");
         };
 

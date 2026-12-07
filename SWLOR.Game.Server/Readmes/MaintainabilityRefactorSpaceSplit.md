@@ -167,9 +167,9 @@ of "Parts". PR is the PR that moves the member.
 | 813-853 | `CheckShipLaunch` (private) | - | - | launch | d1 |
 | 855-864 | `GetFeatSlotNumber` | - | unit SpaceServiceTests 2 | stay | - |
 | 866-875 | `HighSlotToFeat` | - | unit SpaceServiceTests; engine SpaceModuleRangeEngineTests | stay | - |
-| 877-882 | `HighSlotFeat` (private) | - | - | stay (public, c2) | - |
+| 877-882 | `HighSlotFeat` (private) | - | - | static helper `ShipModuleSlotFeats.High` (c2) | - |
 | 884-893 | `LowSlotToFeat` | - | unit SpaceServiceTests | stay | - |
-| 895-901 | `LowSlotFeat` (private) | - | - | stay (public, c2) | - |
+| 895-901 | `LowSlotFeat` (private) | - | - | static helper `ShipModuleSlotFeats.Low` (c2) | - |
 | 903-914 | `HighFeatToSlot` | - | unit SpaceServiceTests | stay | - |
 | 916-928 | `LowFeatToSlot` | - | unit SpaceServiceTests | stay | - |
 | 930-952 | `ReloadPlayerTlkStrings` (private) | DB | - | entry | d2 |
@@ -395,7 +395,7 @@ Each part takes `ISpaceService space` (field `_space`) except the landing part, 
 | stat | `GetShipStatus` |
 | damage | `GetShipStatus`, `_shipNPCs` (as `NpcShips`); `ClearCurrentTarget` (target) |
 | activation | `GetShipStatus`, `GetFeatSlotNumber`, `IsOffensiveShipModule`, `ShipModuleFeats`, `_shipModules` (as the lookup); `GetCurrentTarget` (target); `ApplyShipModuleRecast` (recast) |
-| AI | `GetShipStatus`, `HighSlotFeat`, `LowSlotFeat`, `IsOffensiveShipModule`, `ApplyAutoShipRecovery`, `_shipModules`, `_shipNPCs`; `SetCurrentTarget` (target) |
+| AI | `GetShipStatus`, `ShipModuleSlotFeats.High` and `.Low` (static), `IsOffensiveShipModule`, `ApplyAutoShipRecovery`, `_shipModules`, `_shipNPCs`; `SetCurrentTarget` (target) |
 | launch | `IsPlayerInSpaceMode`, `CanPlayerUseShip`, `_shipClones`, `_playersInSpace`; `ClearCurrentTarget` (target); `EnterSpaceMode` (entry); `CloneShip` (exit) |
 | death | `IsPlayerInSpaceMode`, `GetShipModuleDetailByItemTag`, `ShipModuleFeats`, `_shipClones`, `_playersInSpace`; `ClearCurrentTarget`; `ClearShipModuleRecasts`; `RestoreCharacterAppearance`, `DestroyPilotClone` (appearance); `_pendingShipLaunches` (launch); `PilotReturnLocation.Clear` (static) |
 | entry | `IsPlayerInSpaceMode`, `IsShipAppearance`, `HighSlotToFeat`, `LowSlotToFeat`, `ShipModuleFeats`, `_shipModules`, `_shipTypes`, `_shipClones`, `_playersInSpace`; `RestoreShipModuleRecasts`; `ClonePlayerAndSit`; `WarpPlayerInsideShip` (exit) |
@@ -416,8 +416,11 @@ Every difference the token comparison finds must be one of these. "Receiver" mea
   `_space.` on `GetShipStatus`, `ClearCurrentTarget`. activation: `ShipModuleFeats` -> `_space.ShipModuleFeats`; `_shipModules[k]` ->
   `_space.GetShipModuleDetailByItemTag(k)`; receiver `_space.` on `GetShipStatus`, `GetFeatSlotNumber`, `IsOffensiveShipModule`,
   `GetCurrentTarget`, `ApplyShipModuleRecast`; cut D5 (one call in place of lines 1585-1626, which become `FireShipModule`'s body). AI:
-  `_shipNPCs` -> `_space.NpcShips` (lines 2324-2332); `_shipModules[k]` -> lookup; receiver `_space.` on `GetShipStatus`, `HighSlotFeat`,
-  `LowSlotFeat`, `IsOffensiveShipModule`, `ApplyAutoShipRecovery`, `SetCurrentTarget`; line 140 of `LoadSpaceSystem` becomes the body of
+  `_shipNPCs` -> `_space.NpcShips` (lines 2324-2332); `_shipModules[k]` -> lookup; receiver `_space.` on `GetShipStatus`,
+  `IsOffensiveShipModule`, `ApplyAutoShipRecovery`, `SetCurrentTarget`; `HighSlotFeat` and `LowSlotFeat` -> `ShipModuleSlotFeats.High` and
+  `ShipModuleSlotFeats.Low`, a new static helper in `Domain/Space` (two pure slot-to-feat formulas, no service, no state: the D7 form), which
+  `HighSlotToFeat` and `LowSlotToFeat` on the stay also call. The two NPC `Select` lambdas keep calling static methods, so they capture nothing
+  and stay cached (a call through `_space` would not compile on a static method, and an instance method would make both lambdas capture); line 140 of `LoadSpaceSystem` becomes the body of
   `ScheduleSpaceNpcAI` (D6). Callers: the ten weapon modules `Space.` -> `SpaceDamage.` on the damage calls; engine tests on
   `ActivateShipModule`, `ApplyShipDamage`, `ApplyHullDamage`.
 - **d1.** launch: `_shipClones` -> `_space.ShipClones`, `_playersInSpace` -> `_space.PlayersInSpace`; receiver `_space.` on
@@ -497,6 +500,14 @@ Every difference the token comparison finds must be one of these. "Receiver" mea
 
 - **Hot reload check** (`scripts/run-hot-reload-check.sh --reloads 2`, then `--engine-filter HotReloadPlayers --reloads 2`) on every PR that
   moves a handler or reload state; b skips it (tests only) with that reason.
+- **Cross-build reload** (c1 and d1, the two PRs that move reload state): the same-build check above cannot see a renamed key, so each also
+  boots the base build and reloads the head build once (`SWLOR.CLI --reload` with the head's published build, the #3708 forced-failure
+  procedure). Moved fields are compared under their former identity, `SpaceService.<field>` at the base against `<new class>.<field>` at the
+  head: d1's carried `_pendingShipLaunches` is read through `[ReloadCarriedFrom]` (`ReloadCarryHistoryTests` pins the old key), so a launch
+  pending at the base build still enters space mode after the reload; c1's `_dockPoints` is adopted, not carried (it is rebuilt by
+  `AdoptLandingPoint` from the starport properties), so the check compares each planet's dock list after the reload with the base boot's.
+  The reload digest snapshots name the class, so the PR regenerates them and lists each moved field as `old class.field -> new class.field`
+  with an equal value hash.
 
 | PR | Reload scenario |
 |---|---|
@@ -633,7 +644,7 @@ revamp head; "same" means no change to the master member):
 | `PilotReturnLocation` | `ClearPilotReturnLocation` (1113-1118, same) | - |
 
 Branch-only members have no revamp counterpart and stay as they are: `AssignLandingPointIds`, `AdoptLandingPoint`, `GetDockWaypoints`,
-`OnCarriedStateAdopted`, `ScheduleShipLaunchCheck`, `HighSlotFeat`, `LowSlotFeat`, and this map's new members.
+`OnCarriedStateAdopted`, `ScheduleShipLaunchCheck`, `ShipModuleSlotFeats` (was `HighSlotFeat` and `LowSlotFeat`), and this map's new members.
 
 The revamp's own files follow its seams: each becomes a part of `Space` named after the file (`Space<File>Service`, D1 form), above the
 parts it calls, unless the table above names its home.

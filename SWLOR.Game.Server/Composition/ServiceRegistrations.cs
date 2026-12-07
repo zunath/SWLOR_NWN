@@ -63,6 +63,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.ISavedEquipmentStatEffects, SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration.SavedEquipmentStatEffects>();
             services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.ISavedCharacterCacheWarmup, SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration.SavedCharacterGameRules>();
             services.AddSingleton<SWLOR.Game.Server.Domain.UI.IExamineItemWindowOpener, SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemWindowOpener>();
+            // The conversation window the conversation service opens and closes.
+            services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.IConversationWindow, SWLOR.Game.Server.Feature.GuiDefinition.ConversationWindowOpener>();
             // The power glove, horn and weapon hand fits the Character services seat after an equip, a colour refresh or a performance.
             services.AddSingleton<SWLOR.Game.Server.Domain.Character.IAppearanceFits, SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.AppearanceFits>();
             // The species head scale range the helmet renderer reads.

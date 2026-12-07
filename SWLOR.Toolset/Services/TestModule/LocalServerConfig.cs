@@ -70,7 +70,8 @@ namespace SWLOR.Toolset.Services.TestModule
         public static LocalServerConfig? TryRead(string serverFolder, out string error)
         {
             error = string.Empty;
-            var composeFile = Path.Combine(serverFolder, "docker-compose.yml");
+            // Absolute, because Compose runs from the server folder: a relative -f would be resolved a second time there.
+            var composeFile = Path.GetFullPath(Path.Combine(serverFolder, "docker-compose.yml"));
             if (!File.Exists(composeFile))
             {
                 error = $"No local server is deployed in {serverFolder}: it has no docker-compose.yml. " +

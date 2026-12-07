@@ -285,6 +285,25 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
+        [NonParallelizable]
+        public void ARelativeServerFolderGivesComposeAnAbsoluteFile()
+        {
+            var previousDirectory = Directory.GetCurrentDirectory();
+            LocalServerConfig? config;
+            try
+            {
+                Directory.SetCurrentDirectory(_repo);
+                config = LocalServerConfig.TryRead("debugserver", out _);
+            }
+            finally { Directory.SetCurrentDirectory(previousDirectory); }
+
+            config.Should().NotBeNull();
+            Path.IsPathFullyQualified(config!.ComposeFile).Should().BeTrue();
+            config.ComposeFile.Should().Be(Path.Combine(_repo, "debugserver", "docker-compose.yml"));
+            config.Folder.Should().Be(Path.Combine(_repo, "debugserver"));
+        }
+
+        [Test]
         public void TheFolderCheckGivesTheRunnersDefaultsUntilComposeFillsThemIn()
         {
             var config = LocalServerConfig.TryRead(Path.Combine(_repo, "debugserver"), out _)!;

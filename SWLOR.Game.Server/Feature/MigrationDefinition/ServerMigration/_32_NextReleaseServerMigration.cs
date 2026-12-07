@@ -32,7 +32,8 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration;
 /// <item>Applies the release's item rules to every saved item, in stored records and craft records here and in
 /// character files through player migration 27: stored Perfect Leather, Fiberplast and Electronics lose the stale
 /// NO_ECONOMY local so they stack with new copies, and dishes that could not be eaten are retagged FOOD with their
-/// current Food Bonus.</item>
+/// current Food Bonus; greatswords on a retired duplicate part (<see cref="RetiredWeaponParts"/>) move to the part
+/// it duplicated.</item>
 /// </list>
 /// </summary>
 public sealed class _32_NextReleaseServerMigration : IServerMigration
@@ -276,6 +277,7 @@ public sealed class _32_NextReleaseServerMigration : IServerMigration
         {
             changed |= RemoveStaleEconomyFlag(node);
             changed |= RepairFood(node);
+            changed |= MigrateRetiredWeaponParts(node);
             var droid = FindLocal(node, ConstructedDroidVariable, 3);
             if (droid != null)
             {

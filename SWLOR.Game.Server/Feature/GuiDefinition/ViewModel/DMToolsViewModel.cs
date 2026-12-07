@@ -333,14 +333,21 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             return false;
         }
 
+        // The instruction line is short, so the whole refusal also goes to the DM's message log.
+        private void RefuseAreaEdit(string areaError)
+        {
+            Instructions = areaError;
+            InstructionColor = GuiColor.Red;
+            DMPresence.SendMessage(Player, areaError);
+        }
+
         private bool EnsureEditingOwnership(uint placeable)
         {
             // A custom area takes one editor at a time, whichever tool they use.
             var areaError = AreaEditor.CheckObjectEdit(Player, GetArea(placeable));
             if (!string.IsNullOrEmpty(areaError))
             {
-                Instructions = areaError;
-                InstructionColor = GuiColor.Red;
+                RefuseAreaEdit(areaError);
                 return false;
             }
 
@@ -639,8 +646,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var areaError = AreaEditor.CheckObjectEdit(Player, area);
             if (!string.IsNullOrEmpty(areaError))
             {
-                Instructions = areaError;
-                InstructionColor = GuiColor.Red;
+                RefuseAreaEdit(areaError);
                 return;
             }
 
@@ -945,8 +951,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 var areaError = AreaEditor.CheckObjectEdit(Player, area);
                 if (!string.IsNullOrEmpty(areaError))
                 {
-                    Instructions = areaError;
-                    InstructionColor = GuiColor.Red;
+                    RefuseAreaEdit(areaError);
                     return;
                 }
 

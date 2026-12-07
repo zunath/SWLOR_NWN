@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Service.AreaEditorService;
+using SWLOR.Game.Server.Service.GuiService;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Service
@@ -178,6 +179,34 @@ namespace SWLOR.Game.Server.Service
             if (!_toolStates.ContainsKey(dm)) return;
 
             Gui.PublishRefreshEvent(dm, new AreaEditorRefreshEvent { CurrentAreaChanged = true }, entering);
+        }
+
+        /// <summary>
+        /// Moves a DM's open Area Editor windows to whatever the DM controls next when they possess a
+        /// creature or return to their avatar. A window left on the object the DM no longer controls
+        /// stays on their screen but stops receiving updates, so its status and tools would go stale.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnDMPossessBefore)]
+        [NWNEventHandler(ScriptName.OnDMPossessFullPowerBefore)]
+        public static void MoveWindowsOnPossession()
+        {
+            // Possessing starts on the avatar; returning to it starts on the possessed creature.
+            var current = OBJECT_SELF;
+            if (!GetIsDM(current) && !GetIsDMPossessed(current)) return;
+
+            var dm = DMPresence.GetDM(current);
+            foreach (var type in new[] { GuiWindowType.DMAreaEditor, GuiWindowType.DMAreaEditorMap })
+            {
+                // NUI windows belong to the client, so the object the DM controls right now finds them.
+                if (!Gui.IsWindowOpen(current, type)) continue;
+
+                // Possession has not settled while the event runs, so follow it on the next tick.
+                DelayCommand(0.1f, () =>
+                {
+                    DMPresence.CloseWindow(dm, type);
+                    DMPresence.ShowWindow(dm, type);
+                });
+            }
         }
 
         private static string BuildTag(string id)

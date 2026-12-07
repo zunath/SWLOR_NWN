@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Service.AreaEditorService;
 using SWLOR.Game.Server.Service.DMToolService;
@@ -57,38 +56,6 @@ namespace SWLOR.Game.Server.Service
 
             // The list of areas marks unsaved work, so open windows learn of the first change.
             if (!wasDirty) PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, AreaListChanged = true });
-        }
-
-        /// <summary>
-        /// Stops the game's own DM creator from adding an object to a custom area another DM is editing.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnDMSpawnObjectBefore)]
-        public static void RefuseSpawnInHeldArea()
-        {
-            if (IsCreatureSpawn()) return;
-
-            var error = CheckObjectEdit(OBJECT_SELF, StringToObject(EventsPlugin.GetEventData("AREA")));
-            if (string.IsNullOrEmpty(error)) return;
-
-            EventsPlugin.SkipEvent();
-            DMPresence.SendMessage(OBJECT_SELF, error);
-        }
-
-        /// <summary>
-        /// Counts an object the game's own DM creator added to a custom area as unsaved work there.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnDMSpawnObjectAfter)]
-        public static void NoteSpawnedObject()
-        {
-            if (IsCreatureSpawn() || !GetIsObjectValid(StringToObject(EventsPlugin.GetEventData("OBJECT")))) return;
-
-            NoteObjectEdit(OBJECT_SELF, StringToObject(EventsPlugin.GetEventData("AREA")));
-        }
-
-        private static bool IsCreatureSpawn()
-        {
-            return int.TryParse(EventsPlugin.GetEventData("OBJECT_TYPE"), out var type) &&
-                   (InternalObjectType)type == InternalObjectType.Creature;
         }
 
         /// <summary>

@@ -49,18 +49,30 @@ public class DeathRespawnServiceTests : DeathPartsTestBase
     }
 
     [Test]
-    public void ApplyPenalties_ReturnsTheTotalDebtAndTellsThePlayer()
+    public void ApplyPenalties_ReturnsOnlyTheDebtThisDeathAddedAndTellsThePlayerTheTotal()
     {
         Record.TotalSPAcquired = 120;
         Record.XPDebt = 10;
         _engine.SetReturn("GetAbilityScore", 10);
 
-        var total = _respawn.ApplyPenalties(Player);
+        var added = _respawn.ApplyPenalties(Player);
 
-        total.Should().Be(10 + 120 * 25);
-        Record.XPDebt.Should().Be(total);
+        added.Should().Be(120 * 25);
+        Record.XPDebt.Should().Be(10 + 120 * 25);
         _engine.CallsTo("SendMessageToPC").Select(call => (string)call.Arguments[1]!)
             .Should().Equal("3000 XP added to your debt. (Total: 3010 XP)");
+    }
+
+    [Test]
+    public void ApplyPenalties_ReturnsOnlyWhatTheCapLetTheDebtGrow()
+    {
+        Record.TotalSPAcquired = 120;
+        Record.XPDebt = 9999990;
+        _engine.SetReturn("GetAbilityScore", 10);
+
+        _respawn.ApplyPenalties(Player).Should().Be(9);
+
+        Record.XPDebt.Should().Be(9999999);
     }
 
     [Test]
@@ -69,7 +81,9 @@ public class DeathRespawnServiceTests : DeathPartsTestBase
         Record.XPDebt = 500;
         _engine.SetLocalInt(Player, "DEATH_DEBT_WAIVED", 1);
 
-        _respawn.ApplyPenalties(Player).Should().Be(500);
+        _respawn.ApplyPenalties(Player).Should().Be(0);
+
+        Record.XPDebt.Should().Be(500);
 
         _locals.Int(Player, "DEATH_DEBT_WAIVED").Should().Be(0);
         _engine.CallsTo("SendMessageToPC").Select(call => (string)call.Arguments[1]!).Should().Equal("Requiem spares you any XP debt.");
@@ -90,7 +104,7 @@ public class DeathRespawnServiceTests : DeathPartsTestBase
     {
         _respawn.WriteAudit(Player, 150);
 
-        _respawn.Logs.Should().ContainSingle().Which.Should().Be((LogGroup.Death, "RESPAWN - audit-1001 - 150 XP debt"));
+        _respawn.Logs.Should().ContainSingle().Which.Should().Be((LogGroup.Death, "RESPAWN - audit-1001 - 150 XP lost"));
     }
 
     [Test]

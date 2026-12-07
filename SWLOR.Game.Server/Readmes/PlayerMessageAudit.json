@@ -687,7 +687,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathRespawnService.cs",
-    "Line": 193,
+    "Line": 194,
     "Member": "ApplyPenalties",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"{newDebt} XP added to your debt. (Total: {dbPlayer.XPDebt} XP)\")"

@@ -7,7 +7,8 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
     /// The order in which the two records of a saved area (its listing and its contents) are written
     /// and, when a write fails, taken back. The database has no transactions and each record write is
     /// itself more than one command, so any write may fail half done: a write that reports failure may
-    /// still have stored its record.
+    /// still have stored its record, and a removal that reports failure may have taken its record out
+    /// of the list of areas without removing it.
     /// </summary>
     public static class AreaEditorStorage
     {
@@ -49,11 +50,16 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 
         /// <summary>
         /// Removes both records of a saved area, the listing first. The contents are removed only once the
-        /// listing is gone: if the listing cannot be removed, the contents stay, so the area that is left
-        /// behind is whole and can still be loaded or deleted.
+        /// listing is gone: if the listing cannot be removed, the contents stay and the listing is written
+        /// again, so the area that is left behind is whole, listed, and can still be loaded or deleted.
         /// </summary>
+        /// <param name="removeListing">Removes the listing record.</param>
+        /// <param name="removeContents">Removes the contents record.</param>
+        /// <param name="restoreListing">Writes the listing record again when the area still has its contents.</param>
+        /// <param name="report">Receives a description of anything that went wrong.</param>
         /// <returns>What is left of the area.</returns>
-        public static AreaEditorWithdrawal Withdraw(Action removeListing, Action removeContents, Action<string> report)
+        public static AreaEditorWithdrawal Withdraw(Action removeListing, Action removeContents, Action restoreListing,
+            Action<string> report)
         {
             try
             {
@@ -62,6 +68,15 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             catch (Exception ex)
             {
                 report($"The area's listing could not be removed, so its contents were kept. {ex}");
+                try
+                {
+                    restoreListing();
+                }
+                catch (Exception restoreEx)
+                {
+                    report($"The area's listing could not be written again, so the list of areas may not show it. {restoreEx}");
+                }
+
                 return AreaEditorWithdrawal.ListingKept;
             }
 

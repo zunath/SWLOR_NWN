@@ -121,7 +121,7 @@ namespace SWLOR.Game.Server.Service
             var error = LoadJson(saved, json, null, out session);
             if (!string.IsNullOrEmpty(error))
             {
-                RemoveStored(saved.Id);
+                RemoveStored(saved);
                 return error;
             }
 
@@ -331,7 +331,7 @@ namespace SWLOR.Game.Server.Service
                 UnloadSession(session);
             }
 
-            var withdrawal = RemoveStored(id);
+            var withdrawal = RemoveStored(saved);
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
             if (withdrawal == AreaEditorWithdrawal.ListingKept)
                 return "The database could not remove the area. Try deleting it again.";
@@ -386,7 +386,7 @@ namespace SWLOR.Game.Server.Service
             var result = AreaEditorStorage.Publish(isNew,
                 () => DB.Set(contents),
                 () => DB.Set(saved),
-                () => RemoveStored(saved.Id),
+                () => RemoveStored(saved),
                 problem => ReportStorageProblem(saved.Id, problem));
 
             if (result == AreaEditorPublishResult.Stored) return string.Empty;
@@ -398,11 +398,15 @@ namespace SWLOR.Game.Server.Service
             return NewAreaUnconfirmedMessage;
         }
 
-        private static AreaEditorWithdrawal RemoveStored(string id)
+        private static AreaEditorWithdrawal RemoveStored(AreaEditorSavedArea saved)
         {
+            var id = saved.Id;
+            var contentsId = AreaEditorSavedAreaData.IdFor(id);
             var withdrawal = AreaEditorStorage.Withdraw(
                 () => DB.Delete<AreaEditorSavedArea>(id),
-                () => DB.Delete<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)),
+                () => DB.Delete<AreaEditorSavedAreaData>(contentsId),
+                // A listing is only ever written for contents that exist.
+                () => { if (DB.Exists<AreaEditorSavedAreaData>(contentsId)) DB.Set(saved); },
                 problem => ReportStorageProblem(id, problem));
 
             // Anything short of a clean removal may leave contents no listing points at. The check

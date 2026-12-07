@@ -19,6 +19,8 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
             public bool ListingWriteFailsBeforeStoring;
             public bool ListingWriteFailsAfterStoring;
             public bool ListingRemovalFails;
+            public bool ListingRemovalFailsHalfDone;
+            public bool IsListed;
             public bool ContentsRemovalFails;
             public readonly List<string> Steps = new();
             public readonly List<string> Problems = new();
@@ -30,7 +32,7 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
 
             public AreaEditorWithdrawal Withdraw()
             {
-                return AreaEditorStorage.Withdraw(RemoveListing, RemoveContents, Problems.Add);
+                return AreaEditorStorage.Withdraw(RemoveListing, RemoveContents, RestoreListing, Problems.Add);
             }
 
             private void WriteContents()
@@ -46,13 +48,25 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
                 if (ListingWriteFailsBeforeStoring) throw new InvalidOperationException("listing write failed");
                 HasListing = true;
                 if (ListingWriteFailsAfterStoring) throw new InvalidOperationException("listing index write failed");
+                IsListed = true;
             }
 
+            // The listing leaves the list of areas first and is removed second, as in the database.
             private void RemoveListing()
             {
                 Steps.Add("remove listing");
                 if (ListingRemovalFails) throw new InvalidOperationException("listing removal failed");
+                IsListed = false;
+                if (ListingRemovalFailsHalfDone) throw new InvalidOperationException("listing record removal failed");
                 HasListing = false;
+            }
+
+            private void RestoreListing()
+            {
+                Steps.Add("restore listing");
+                if (!HasContents) return;
+                HasListing = true;
+                IsListed = true;
             }
 
             private void RemoveContents()
@@ -120,6 +134,7 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
                 "an area that may be listed must not be reported as not saved");
 
             Assert.That(store.HasListing, Is.True);
+            Assert.That(store.IsListed, Is.True, "the area that is left must show in the list of areas");
             Assert.That(store.HasContents, Is.True, "the listing that is left must still have its contents");
             Assert.That(store.Steps, Does.Not.Contain("remove contents"));
             Assert.That(store.Problems, Has.Count.EqualTo(2));
@@ -169,8 +184,31 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
             Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.ListingKept));
 
             Assert.That(store.HasListing && store.HasContents, Is.True);
-            Assert.That(store.Steps, Is.EqualTo(new[] { "remove listing" }));
+            Assert.That(store.Steps, Is.EqualTo(new[] { "remove listing", "restore listing" }));
             Assert.That(store.Problems, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Withdraw_ListingRemovalFailsHalfDone_PutsTheAreaBackInTheList()
+        {
+            // The listing left the list of areas, then its record could not be removed.
+            var store = new FakeStore { HasContents = true, HasListing = true, IsListed = true, ListingRemovalFailsHalfDone = true };
+
+            Assert.That(store.Withdraw(), Is.EqualTo(AreaEditorWithdrawal.ListingKept));
+
+            Assert.That(store.HasListing && store.HasContents, Is.True);
+            Assert.That(store.IsListed, Is.True, "an area that was kept must stay where a DM can find it");
+        }
+
+        [Test]
+        public void Publish_NewArea_ContentsNeverStored_DoesNotWriteAListing()
+        {
+            // Nothing was stored and the listing cannot be removed either: no listing may appear.
+            var store = new FakeStore { ContentsWriteFails = true, ListingRemovalFails = true };
+
+            Assert.That(store.Publish(true), Is.EqualTo(AreaEditorPublishResult.Unconfirmed));
+
+            Assert.That(store.HasListing || store.IsListed, Is.False, "a listing is only ever written for contents that exist");
         }
 
         [Test]

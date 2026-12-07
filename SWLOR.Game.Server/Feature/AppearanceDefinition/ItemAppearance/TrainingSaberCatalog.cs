@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
@@ -12,7 +13,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance
     /// </summary>
     public static class TrainingSaberCatalog
     {
-        private static readonly HashSet<string> Lightsabers = new(StringComparer.OrdinalIgnoreCase)
+        private static readonly FrozenSet<string> Lightsabers = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "saber_train_1",
             "saber_train_2",
@@ -23,9 +24,9 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance
             "asc_trnsaber",
             "prm_trnsaber",
             "vet_trnsaber"
-        };
+        }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
-        private static readonly HashSet<string> Saberstaffs = new(StringComparer.OrdinalIgnoreCase)
+        private static readonly FrozenSet<string> Saberstaffs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "trn_saberstaff_1",
             "trn_saberstaff_2",
@@ -36,7 +37,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance
             "asc_trnsabstaff",
             "prm_trnsabstaff",
             "vet_trnsabstaff"
-        };
+        }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
         public static IReadOnlyCollection<string> LightsaberResrefs => Lightsabers;
 

@@ -20,7 +20,7 @@ internal sealed class ContentAnalysis
 
     public NameTable Names { get; }
 
-    /// <summary>Refusals that belong to no single class (a name two classes share).</summary>
+    /// <summary>Refusals that belong to no single class; a name two classes share refuses each of them instead.</summary>
     public IReadOnlyList<Refusal> Refusals { get; }
 
     /// <summary>The converted singletons that become instance classes, by name.</summary>

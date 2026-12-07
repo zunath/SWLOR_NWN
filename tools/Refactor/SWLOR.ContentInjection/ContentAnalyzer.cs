@@ -17,20 +17,62 @@ internal static class ContentAnalyzer
     /// <summary>The most services a class takes (target 2): constructor service parameters, the factory and singletons counting one each.</summary>
     public const int MaximumServices = 10;
 
-    public static ContentAnalysis Analyze(IReadOnlyList<TreeFile> converted, NameTable names)
+    /// <summary>
+    /// Analyzes until no class is newly refused: a refused class stays as it is (a refused singleton keeps its static members, a refused
+    /// made type keeps its constructors), so the classes that call or create it must not convert against the shape it would have had.
+    /// Each pass runs on a fresh description with the refused classes held as they are. <paramref name="holds"/> are classes the caller
+    /// holds from the start (full name to the refusals that say why): singletons a caller elsewhere cannot take.
+    /// </summary>
+    public static ContentAnalysis Analyze(IReadOnlyList<TreeFile> converted, NameTable names, IReadOnlyDictionary<string, IReadOnlyList<Refusal>>? holds = null,
+        Func<DeclarationIndex>? declarations = null)
     {
-        var classes = new List<ContentClass>();
-        foreach (var file in converted)
+        var held = new Dictionary<string, IReadOnlyList<Refusal>>(holds ?? new Dictionary<string, IReadOnlyList<Refusal>>(), StringComparer.Ordinal);
+        while (true)
         {
-            foreach (var syntax in file.Root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(SyntaxHelpers.IsTopLevel))
-                classes.Add(Describe(file, syntax, names));
+            var analysis = AnalyzeOnce(converted, names, held, declarations);
+            var newlyRefused = analysis.Classes.Where(type => type.Refusals.Count > 0 && !held.ContainsKey(type.FullName)).ToList();
+            if (newlyRefused.Count == 0)
+                return analysis;
+
+            foreach (var type in newlyRefused)
+                held[type.FullName] = type.Refusals.ToList();
+        }
+    }
+
+    private static ContentAnalysis AnalyzeOnce(IReadOnlyList<TreeFile> converted, NameTable names, IReadOnlyDictionary<string, IReadOnlyList<Refusal>> held,
+        Func<DeclarationIndex>? index)
+    {
+        // The parts of a partial class (same namespace and name, every declaration partial) are one class.
+        var declarations = converted
+            .SelectMany(file => file.Root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(SyntaxHelpers.IsTopLevel)
+                .Select(syntax => new ContentClassPart(file, syntax)))
+            .ToList();
+        var classes = new List<ContentClass>();
+        foreach (var group in declarations.GroupBy(part => SyntaxHelpers.NamespaceOf(part.Syntax) + "." + part.Syntax.Identifier.ValueText, StringComparer.Ordinal))
+        {
+            var parts = group.ToList();
+            if (parts.Count > 1 && parts.All(part => part.Syntax.Modifiers.Any(SyntaxKind.PartialKeyword)))
+                classes.Add(Describe(OrderParts(parts), names));
+            else
+                classes.AddRange(parts.Select(part => Describe(new[] { part }, names)));
         }
 
-        var refusals = new List<Refusal>();
         foreach (var group in classes.GroupBy(type => type.Name, StringComparer.Ordinal).Where(group => group.Count() > 1))
         {
-            refusals.AddRange(group.Select(type => type.File.Refuse(type.Syntax,
-                $"{type.Name} is the name of {group.Count()} converted classes; the tool finds creation sites and callers by simple name, so it converts none of them.")));
+            foreach (var type in group)
+            {
+                type.Refusals.Add(type.Refuse(type.Syntax,
+                    $"{type.Name} is the name of {group.Count()} converted classes; the tool finds creation sites and callers by simple name, so it converts none of them."));
+            }
+        }
+
+        foreach (var type in classes)
+        {
+            if (!held.TryGetValue(type.FullName, out var refusals))
+                continue;
+            type.IsHeld = true;
+            foreach (var refusal in refusals.Where(refusal => !type.Refusals.Contains(refusal)))
+                type.Refusals.Add(refusal);
         }
 
         var byName = classes.GroupBy(type => type.Name, StringComparer.Ordinal).Where(group => group.Count() == 1)
@@ -50,21 +92,63 @@ internal static class ContentAnalyzer
 
         AddContent(classes, byName, names);
         RefuseCycles(classes, byName);
-        foreach (var type in classes.Where(type => type.CtorServices.Count > MaximumServices || type.IsSingleton && type.Needed.Count > MaximumServices))
-            type.Refusals.Add(type.File.Refuse(type.Syntax, $"{type.Name} would take {Math.Max(type.CtorServices.Count, type.Needed.Count)} services, more than {MaximumServices}: split it first."));
+        foreach (var type in classes.Where(type => !type.IsHeld && (type.CtorServices.Count > MaximumServices || type.IsSingleton && type.Needed.Count > MaximumServices)))
+            type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} would take {Math.Max(type.CtorServices.Count, type.Needed.Count)} services, more than {MaximumServices}: split it first."));
 
-        return new ContentAnalysis(classes, names, refusals);
+        if (index != null)
+        {
+            foreach (var type in classes.Where(type => !type.IsHeld && type.IsMadeWithServices && !type.Parts.Any(part => part.Syntax.Modifiers.Any(SyntaxKind.AbstractKeyword))))
+                AddCopies(type, index());
+        }
+
+        return new ContentAnalysis(classes, names, Array.Empty<Refusal>());
     }
 
-    private static ContentClass Describe(TreeFile file, ClassDeclarationSyntax syntax, NameTable names)
+    /// <summary>
+    /// The copy methods of its bases (<see cref="CopyMethod"/>) a made type with services does not override: the conversion writes an
+    /// override that passes its services when it has a constructor that takes services only ("Who builds what", <c>StatusEffectBase.Clone</c>),
+    /// else the type is refused.
+    /// </summary>
+    private static void AddCopies(ContentClass type, DeclarationIndex declarations)
     {
-        var type = new ContentClass(file, syntax, SyntaxHelpers.NamespaceOf(syntax));
-        type.BaseName = syntax.BaseList?.Types.Select(baseType => SyntaxHelpers.SimpleName(baseType.Type))
+        foreach (var copy in declarations.CopyMethods(type.Name))
+        {
+            if (type.AllMembers.OfType<MethodDeclarationSyntax>().Any(method => method.Identifier.ValueText == copy.Name && method.ParameterList.Parameters.Count == 0))
+                continue;
+
+            if (type.Base?.CtorServices.Count > 0 || !ContentRewriter.ValueShapes(type).Any(shape => ContentRewriter.Fits(shape, 0)))
+            {
+                type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} takes services, and {copy.Owner}.{copy.Name} copies it with Activator.CreateInstance(GetType()), " +
+                                                           $"which needs a constructor without parameters: override {copy.Name} by hand."));
+                continue;
+            }
+
+            type.Copies.Add(copy);
+        }
+    }
+
+    /// <summary>The parts of a partial class, the one that gets the added properties and constructor first: a part that already has an injected service or an instance constructor, else the part in the file named like the class, else the first by path.</summary>
+    private static IReadOnlyList<ContentClassPart> OrderParts(IReadOnlyList<ContentClassPart> parts)
+    {
+        var name = parts[0].Syntax.Identifier.ValueText;
+        return parts
+            .OrderBy(part => part.Syntax.Members.Any(member => member is ConstructorDeclarationSyntax constructor && !constructor.Modifiers.Any(SyntaxKind.StaticKeyword) ||
+                                                               member is PropertyDeclarationSyntax property && IsInjectedShape(property)) ? 0 : 1)
+            .ThenBy(part => Path.GetFileNameWithoutExtension(part.File.RelativePath) == name ? 0 : 1)
+            .ThenBy(part => part.File.RelativePath, StringComparer.Ordinal)
+            .ThenBy(part => part.Syntax.SpanStart)
+            .ToList();
+    }
+
+    private static ContentClass Describe(IReadOnlyList<ContentClassPart> parts, NameTable names)
+    {
+        var type = new ContentClass(parts, SyntaxHelpers.NamespaceOf(parts[0].Syntax));
+        type.BaseName = parts.SelectMany(part => part.Syntax.BaseList?.Types ?? default).Select(baseType => SyntaxHelpers.SimpleName(baseType.Type))
             .FirstOrDefault(name => name != null && !(name.Length > 1 && name[0] == 'I' && char.IsUpper(name[1])));
 
         var serviceTypes = names.Names.Values.GroupBy(service => service.Type, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-        foreach (var member in syntax.Members)
+        foreach (var member in type.AllMembers)
         {
             foreach (var name in SyntaxHelpers.MemberNames(member))
                 type.DeclaredNames.Add(name);
@@ -95,9 +179,9 @@ internal static class ContentAnalyzer
         }
 
         var instanceMembers = type.Members.Where(member => !member.IsStatic && !type.Injected.ContainsKey(member.Name)).ToArray();
-        type.IsSingletonCandidate = syntax.Modifiers.Any(SyntaxKind.StaticKeyword) ||
+        type.IsSingletonCandidate = parts.Any(part => part.Syntax.Modifiers.Any(SyntaxKind.StaticKeyword)) ||
                                     names.RegisteredSingletons.Contains(type.FullName) ||
-                                    !syntax.Modifiers.Any(SyntaxKind.AbstractKeyword) && type.BaseName == null && type.Members.Count > 0 &&
+                                    !parts.Any(part => part.Syntax.Modifiers.Any(SyntaxKind.AbstractKeyword)) && type.BaseName == null && type.Members.Count > 0 &&
                                     instanceMembers.All(member => member.Name == ".ctor");
         return type;
     }
@@ -161,13 +245,13 @@ internal static class ContentAnalyzer
             }
         }
 
-        foreach (var nested in type.Syntax.Members.OfType<BaseTypeDeclarationSyntax>())
+        foreach (var nested in type.AllMembers.OfType<BaseTypeDeclarationSyntax>())
         {
             if (nested.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier =>
                     SyntaxHelpers.IsReceiver(identifier) && names.TryGet(identifier.Identifier.ValueText, out _) ||
                     identifier.Parent is MemberAccessExpressionSyntax access && SyntaxHelpers.IsAccessor(access.Expression)))
             {
-                type.Refusals.Add(type.File.Refuse(nested, $"{type.Name}.{nested.Identifier.ValueText} is a nested type that reaches a service: move it out, or make it a collaborator the class passes its services to."));
+                type.Refusals.Add(type.Refuse(nested, $"{type.Name}.{nested.Identifier.ValueText} is a nested type that reaches a service: move it out, or make it a collaborator the class passes its services to."));
             }
         }
     }
@@ -184,11 +268,13 @@ internal static class ContentAnalyzer
             }
         }
 
+        // A held class stays as its text is: its static members stay static, whatever they reach.
+
         bool changed;
         do
         {
             changed = false;
-            foreach (var type in classes)
+            foreach (var type in classes.Where(type => !type.IsHeld))
             {
                 foreach (var member in type.Members.Where(member => !member.Reaches))
                 {
@@ -223,41 +309,45 @@ internal static class ContentAnalyzer
         foreach (var held in type.Injected.Values)
             type.Needed.Add(held.Name);
 
+        if (type.IsHeld)
+            return;
+
+        var builtOnce = BuiltOnce(type);
         if (type.IsSingletonCandidate)
         {
             if (!type.IsSingleton)
                 return;
 
             foreach (var member in type.Members.Where(member => member.Reaches))
-                AddReached(type, member, byName, names);
+                AddReached(type, member, builtOnce, byName, names);
 
             foreach (var member in type.Members)
             {
                 var node = member.Node;
                 if (member.Reaches && member.IsStatic && node is FieldDeclarationSyntax)
-                    type.Refusals.Add(type.File.Refuse(node, $"The static field {type.Name}.{member.Name} reads a service in its initializer: move the read to first use."));
+                    type.Refusals.Add(type.Refuse(node, $"The static field {type.Name}.{member.Name} reads a service in its initializer: move the read to first use."));
                 else if (member.Reaches && node is PropertyDeclarationSyntax { Initializer: not null })
-                    type.Refusals.Add(type.File.Refuse(node, $"The static property {type.Name}.{member.Name} reads a service in its initializer: move the read to first use."));
+                    type.Refusals.Add(type.Refuse(node, $"The static property {type.Name}.{member.Name} reads a service in its initializer: move the read to first use."));
                 else if (member.Reaches && member.Name == ".cctor")
-                    type.Refusals.Add(type.File.Refuse(node, $"The static constructor of {type.Name} reaches a service: move that work to first use."));
+                    type.Refusals.Add(type.Refuse(node, $"The static constructor of {type.Name} reaches a service: move that work to first use."));
                 else if (member.Reaches && node is MethodDeclarationSyntax method && method.ParameterList.Parameters.FirstOrDefault()?.Modifiers.Any(SyntaxKind.ThisKeyword) == true)
-                    type.Refusals.Add(type.File.Refuse(node, $"The extension method {type.Name}.{member.Name} reaches a service: an extension method cannot be an instance member."));
+                    type.Refusals.Add(type.Refuse(node, $"The extension method {type.Name}.{member.Name} reaches a service: an extension method cannot be an instance member."));
                 else if (member.Name == ".ctor" && !type.Injected.Any() && !names.RegisteredSingletons.Contains(type.FullName))
-                    type.Refusals.Add(type.File.Refuse(node, $"{type.Name} becomes a content singleton but declares a constructor of its own: remove it first."));
+                    type.Refusals.Add(type.Refuse(node, $"{type.Name} becomes a content singleton but declares a constructor of its own: remove it first."));
 
                 if (node is FieldDeclarationSyntax { } field && member.IsStatic && !field.Modifiers.Any(SyntaxKind.ConstKeyword) && !field.Modifiers.Any(SyntaxKind.ReadOnlyKeyword))
-                    type.Refusals.Add(type.File.Refuse(node, $"{type.Name}.{member.Name} is runtime state of a content singleton: move it to a service first."));
+                    type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is runtime state of a content singleton: move it to a service first."));
                 if (node is PropertyDeclarationSyntax { AccessorList: { } accessors } && member.IsStatic &&
                     accessors.Accessors.Any(accessor => accessor.IsKind(SyntaxKind.SetAccessorDeclaration) && accessor.Body == null && accessor.ExpressionBody == null))
-                    type.Refusals.Add(type.File.Refuse(node, $"{type.Name}.{member.Name} is runtime state of a content singleton: move it to a service first."));
+                    type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is runtime state of a content singleton: move it to a service first."));
             }
 
             foreach (var member in type.Members)
             {
-                foreach (var reference in member.OwnReferences.Where(reference => !reference.Invoked))
+                foreach (var reference in member.OwnReferences.Where(reference => !reference.Invoked && !IsBuiltOnce(builtOnce, member, reference.Node)))
                 {
                     if (type.Members.Any(other => other.Name == reference.Member && other.IsMethod && other.IsStatic && other.Reaches))
-                        type.Refusals.Add(type.File.Refuse(reference.Node, $"{type.Name}.{reference.Member} becomes an instance method and is used as a method group here: write a lambda (a method group of an instance method allocates a delegate on each use)."));
+                        type.Refusals.Add(type.Refuse(reference.Node, $"{type.Name}.{reference.Member} becomes an instance method and is used as a method group here: write a lambda (a method group of an instance method allocates a delegate on each use)."));
                 }
             }
         }
@@ -269,36 +359,30 @@ internal static class ContentAnalyzer
                 {
                     // Only the class calls it, and every caller in the class reaches a service too, so it is (or becomes) an instance member.
                     type.StaticToInstance.Add(member.Name);
-                    AddReached(type, member, byName, names);
+                    AddReached(type, member, builtOnce, byName, names);
                     continue;
                 }
 
                 if (member.IsStatic && member.Reaches)
                 {
-                    type.Refusals.Add(type.File.Refuse(member.Node, $"The static member {type.Name}.{member.Name} of made content reaches a service: move it (and its state) to a singleton or service; a handler there is renamed in HandlerRenames.txt."));
+                    type.Refusals.Add(type.Refuse(member.Node, $"The static member {type.Name}.{member.Name} of made content reaches a service: move it (and its state) to a singleton or service; a handler there is renamed in HandlerRenames.txt."));
                     continue;
                 }
 
                 if (!member.IsStatic && member.Reaches && member.Node is FieldDeclarationSyntax or PropertyDeclarationSyntax { Initializer: not null })
                 {
-                    type.Refusals.Add(type.File.Refuse(member.Node, $"The field initializer of {type.Name}.{member.Name} reads a service: an initializer runs before the constructor sets the service; move the read into the constructor."));
+                    type.Refusals.Add(type.Refuse(member.Node, $"The field initializer of {type.Name}.{member.Name} reads a service: an initializer runs before the constructor sets the service; move the read into the constructor."));
                     continue;
                 }
 
                 if (!member.IsStatic)
-                    AddReached(type, member, byName, names);
+                    AddReached(type, member, builtOnce, byName, names);
             }
 
             foreach (var member in type.Members)
             {
-                foreach (var reference in member.OwnReferences.Where(reference => !reference.Invoked && type.StaticToInstance.Contains(reference.Member)))
-                    type.Refusals.Add(type.File.Refuse(reference.Node, $"{type.Name}.{reference.Member} becomes an instance method and is used as a method group here: write a lambda (a method group of an instance method allocates a delegate on each use)."));
-            }
-
-            foreach (var constructor in type.Syntax.Members.OfType<ConstructorDeclarationSyntax>().Where(constructor => constructor.ExpressionBody != null))
-            {
-                if (type.Needed.Count > 0)
-                    type.Refusals.Add(type.File.Refuse(constructor, $"An expression-bodied constructor of {type.Name}: write it with a body first."));
+                foreach (var reference in member.OwnReferences.Where(reference => !reference.Invoked && type.StaticToInstance.Contains(reference.Member) && !IsBuiltOnce(builtOnce, member, reference.Node)))
+                    type.Refusals.Add(type.Refuse(reference.Node, $"{type.Name}.{reference.Member} becomes an instance method and is used as a method group here: write a lambda (a method group of an instance method allocates a delegate on each use)."));
             }
         }
     }
@@ -310,7 +394,52 @@ internal static class ContentAnalyzer
         method.AttributeLists.Count == 0 &&
         method.ParameterList.Parameters.FirstOrDefault()?.Modifiers.Any(SyntaxKind.ThisKeyword) != true;
 
-    private static void AddReached(ContentClass type, ContentMember member, IReadOnlyDictionary<string, ContentClass> byName, NameTable names)
+    /// <summary>
+    /// The methods of a definition (a class whose base list names an <c>I...Definition</c> interface, which discovery builds once at
+    /// boot and at each reload) that run only while it is built: its public parameterless <c>Build*</c> methods, and the private
+    /// methods only they call, outside a lambda. A delegate made there is made once per build, so a method group over an instance
+    /// method costs nothing per use.
+    /// </summary>
+    private static HashSet<string> BuiltOnce(ContentClass type)
+    {
+        var built = new HashSet<string>(StringComparer.Ordinal);
+        var isDefinition = type.Parts.Any(part => part.Syntax.BaseList?.Types.Any(baseType =>
+            SyntaxHelpers.SimpleName(baseType.Type) is { Length: > 1 } name && name[0] == 'I' && char.IsUpper(name[1]) && name.EndsWith("Definition", StringComparison.Ordinal)) == true);
+        if (!isDefinition)
+            return built;
+
+        foreach (var member in type.Members)
+        {
+            if (member.Node is MethodDeclarationSyntax { ParameterList.Parameters.Count: 0 } method && !member.IsStatic &&
+                member.Name.StartsWith("Build", StringComparison.Ordinal) && method.Modifiers.Any(SyntaxKind.PublicKeyword))
+                built.Add(member.Name);
+        }
+
+        bool changed;
+        do
+        {
+            changed = false;
+            foreach (var member in type.Members.Where(member => !built.Contains(member.Name) && IsPrivateHelper(member)))
+            {
+                var uses = type.Members.SelectMany(other => other.OwnReferences.Where(reference => reference.Member == member.Name).Select(reference => (Caller: other, reference.Node, reference.Invoked))).ToList();
+                if (uses.Count == 0 || !uses.All(use => use.Invoked && IsBuiltOnce(built, use.Caller, use.Node)))
+                    continue;
+
+                built.Add(member.Name);
+                changed = true;
+            }
+        }
+        while (changed);
+
+        return built;
+    }
+
+    /// <summary>True when <paramref name="node"/> in <paramref name="member"/> runs only while the definition is built (outside a lambda or local function).</summary>
+    private static bool IsBuiltOnce(HashSet<string> builtOnce, ContentMember member, SyntaxNode node) =>
+        builtOnce.Contains(member.Name) &&
+        !node.Ancestors().TakeWhile(ancestor => ancestor != member.Node).Any(ancestor => ancestor is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax);
+
+    private static void AddReached(ContentClass type, ContentMember member, HashSet<string> builtOnce, IReadOnlyDictionary<string, ContentClass> byName, NameTable names)
     {
         foreach (var lookup in member.Lookups)
             type.Needed.Add(lookup);
@@ -321,8 +450,8 @@ internal static class ContentAnalyzer
                 continue;
 
             type.Needed.Add(call.Singleton);
-            if (!call.Invoked)
-                type.Refusals.Add(type.File.Refuse(call.Node, $"{call.Singleton}.{call.Member} becomes an instance method and is used as a method group here: write a lambda."));
+            if (!call.Invoked && !IsBuiltOnce(builtOnce, member, call.Node))
+                type.Refusals.Add(type.Refuse(call.Node, $"{call.Singleton}.{call.Member} becomes an instance method and is used as a method group here: write a lambda."));
         }
     }
 
@@ -342,9 +471,9 @@ internal static class ContentAnalyzer
 
             changed = false;
             var made = classes.Where(type => type.IsMadeWithServices).Select(type => type.Name).ToHashSet(StringComparer.Ordinal);
-            foreach (var type in classes.Where(type => !type.Needed.Contains(ServiceName.ContentName)))
+            foreach (var type in classes.Where(type => !type.IsHeld && !type.Needed.Contains(ServiceName.ContentName)))
             {
-                var creates = type.Syntax.DescendantNodes().OfType<ObjectCreationExpressionSyntax>()
+                var creates = type.Parts.SelectMany(part => part.Syntax.DescendantNodes()).OfType<ObjectCreationExpressionSyntax>()
                     .Any(creation => SyntaxHelpers.SimpleName(creation.Type) is { } created && created != type.Name && made.Contains(created));
                 if (!creates)
                     continue;
@@ -356,7 +485,7 @@ internal static class ContentAnalyzer
                 }
                 else if (type.Refusals.All(refusal => !refusal.Reason.Contains("creates made content", StringComparison.Ordinal)))
                 {
-                    type.Refusals.Add(type.File.Refuse(type.Syntax, $"The static class {type.Name} creates made content with services but reaches no other service: convert it by hand (it becomes a singleton that takes IContentFactory)."));
+                    type.Refusals.Add(type.Refuse(type.Syntax, $"The static class {type.Name} creates made content with services but reaches no other service: convert it by hand (it becomes a singleton that takes IContentFactory)."));
                 }
             }
         }
@@ -377,6 +506,13 @@ internal static class ContentAnalyzer
         if (type.IsSingletonCandidate && !type.IsSingleton)
             return;
 
+        if (type.IsHeld)
+        {
+            foreach (var service in type.Injected.Values.Where(service => type.CtorServices.All(existing => existing.Name != service.Name)))
+                type.CtorServices.Add(service);
+            return;
+        }
+
         foreach (var name in type.Needed)
         {
             if (names.TryGet(name, out var service) && type.CtorServices.All(existing => existing.Name != service.Name))
@@ -387,14 +523,14 @@ internal static class ContentAnalyzer
     /// <summary>Content singletons that need each other, directly or through others: the container cannot build them, so none converts.</summary>
     private static void RefuseCycles(IReadOnlyList<ContentClass> classes, IReadOnlyDictionary<string, ContentClass> byName)
     {
-        var singletons = classes.Where(type => type.IsSingleton).ToArray();
+        var singletons = classes.Where(type => type.IsSingleton && !type.IsHeld).ToArray();
         var edges = singletons.ToDictionary(type => type,
             type => type.Needed.Where(name => byName.TryGetValue(name, out var other) && other.IsSingleton).Select(name => byName[name]).ToArray());
         foreach (var cycle in CycleFinder.Find(singletons, type => edges[type]))
         {
             var names = string.Join(", ", cycle.Select(type => type.Name).OrderBy(name => name, StringComparer.Ordinal));
             foreach (var type in cycle)
-                type.Refusals.Add(type.File.Refuse(type.Syntax, $"The content singletons {names} need each other, which the container cannot build: break the loop by hand first."));
+                type.Refusals.Add(type.Refuse(type.Syntax, $"The content singletons {names} need each other, which the container cannot build: break the loop by hand first."));
         }
     }
 }

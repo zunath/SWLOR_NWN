@@ -47,27 +47,62 @@ internal static class ContentInjectionRunner
         var names = NameTable.Load(root);
         var files = SourceTree.Load(root);
         var converted = files.Where(file => data.IsConverted(file.RelativePath)).ToList();
-        var analysis = ContentAnalyzer.Analyze(converted, names);
-        var refusals = new List<Refusal>(analysis.Refusals);
         TypeDirectory? directory = null;
         TypeDirectory Types() => directory ??= new TypeDirectory(files.Where(file => file.Kind == ProjectKind.Server));
+        DeclarationIndex? declarations = null;
+        DeclarationIndex Declarations() => declarations ??= new DeclarationIndex(files);
 
-        var changes = new List<(string Path, byte[] Bytes)>();
-        var texts = new Dictionary<TreeFile, string>();
-        if (converted.Count > 0 || names.RegisteredSingletons.Count > 0)
+        // A singleton converts only when every caller can take it (MaintainabilityRefactorContentInjection.md, "Static members other
+        // code calls"): one that a caller cannot take is held as it is, and the conversion runs again until no caller is left out.
+        var held = new Dictionary<string, IReadOnlyList<Refusal>>(StringComparer.Ordinal);
+        ContentAnalysis analysis;
+        List<Refusal> refusals;
+        List<(string Path, byte[] Bytes)> changes;
+        Dictionary<TreeFile, string> texts;
+        List<string> changed;
+        while (true)
         {
-            foreach (var file in files)
+            analysis = ContentAnalyzer.Analyze(converted, names, held, Declarations);
+            refusals = new List<Refusal>(analysis.Refusals);
+            changes = new List<(string Path, byte[] Bytes)>();
+            texts = new Dictionary<TreeFile, string>();
+            changed = new List<string>();
+            var untaken = new List<(string Singleton, Refusal Caller)>();
+            if (converted.Count > 0 || names.RegisteredSingletons.Count > 0)
             {
-                var result = ContentRewriter.Apply(file, analysis, converted.Contains(file), Types);
-                refusals.AddRange(result.Refusals);
-                if (string.Equals(result.Text, file.Text, StringComparison.Ordinal))
-                    continue;
+                foreach (var file in files)
+                {
+                    var result = ContentRewriter.Apply(file, analysis, converted.Contains(file), Types, Declarations);
+                    refusals.AddRange(result.Refusals);
+                    untaken.AddRange(result.Untaken);
+                    if (string.Equals(result.Text, file.Text, StringComparison.Ordinal))
+                        continue;
 
-                texts[file] = result.Text;
-                changes.Add((Path.Combine(root, file.RelativePath), file.Source.Encode(result.Text)));
-                log.WriteLine($"{file.RelativePath}: {result.Edits} edit(s)");
+                    texts[file] = result.Text;
+                    changes.Add((Path.Combine(root, file.RelativePath), file.Source.Encode(result.Text)));
+                    changed.Add($"{file.RelativePath}: {result.Edits} edit(s)");
+                }
+            }
+
+            var blocked = untaken.Where(entry => !held.ContainsKey(entry.Singleton)).GroupBy(entry => entry.Singleton, StringComparer.Ordinal).ToList();
+            if (blocked.Count == 0)
+                break;
+
+            foreach (var group in blocked)
+            {
+                var singleton = analysis.Classes.First(type => type.FullName == group.Key);
+                var callers = group.Select(entry => entry.Caller).Distinct()
+                    .OrderBy(caller => caller.Path, StringComparer.Ordinal).ThenBy(caller => caller.Line).ToList();
+                var shown = string.Join("; ", callers.Take(3).Select(caller => $"{caller.Path}:{caller.Line}")) + (callers.Count > 3 ? $"; {callers.Count - 3} more" : string.Empty);
+                held[group.Key] = new[]
+                {
+                    singleton.Refuse(singleton.Syntax, $"{singleton.Name} would become a content singleton, but {callers.Count} call(s) cannot take it ({shown}): it stays static until those callers convert.")
+                };
             }
         }
+
+        foreach (var line in changed)
+            log.WriteLine(line);
 
         var singletons = analysis.Singletons.Where(type => type.Refusals.Count == 0).Select(type => type.FullName)
             .Concat(names.RegisteredSingletons.Where(name => analysis.Classes.Any(type => type.FullName == name && type.Refusals.Count > 0)))

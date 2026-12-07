@@ -1,0 +1,160 @@
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace SWLOR.ContentInjection;
+
+/// <summary>
+/// What the files the tool reads declare, by simple name, for the questions a site's own syntax cannot answer: the types the fields
+/// and properties of a name are declared with, the parameter types of the methods and constructors of a name, and the base types and
+/// interfaces each type names. Syntax only, so a name two declarations share answers for both. Built once per run, on first use.
+/// </summary>
+internal sealed class DeclarationIndex
+{
+    private readonly Dictionary<string, HashSet<string>> _memberTypes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<IReadOnlyList<ParameterSyntax>>> _parameters = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _bases = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<CopyMethod>> _copies = new(StringComparer.Ordinal);
+
+    public DeclarationIndex(IEnumerable<TreeFile> files)
+    {
+        foreach (var file in files)
+        {
+            foreach (var node in file.Root.DescendantNodes())
+            {
+                switch (node)
+                {
+                    case FieldDeclarationSyntax field:
+                        foreach (var variable in field.Declaration.Variables)
+                            AddMember(variable.Identifier.ValueText, field.Declaration.Type);
+                        break;
+                    case PropertyDeclarationSyntax property:
+                        AddMember(property.Identifier.ValueText, property.Type);
+                        break;
+                    case MethodDeclarationSyntax method:
+                        AddParameters(method.Identifier.ValueText, method.ParameterList);
+                        if (IsCopy(method) && method.Parent is TypeDeclarationSyntax owner)
+                        {
+                            var access = string.Join(" ", method.Modifiers.Where(modifier => modifier.ValueText is "public" or "protected" or "internal").Select(modifier => modifier.ValueText));
+                            if (!_copies.TryGetValue(owner.Identifier.ValueText, out var copies))
+                                _copies[owner.Identifier.ValueText] = copies = new List<CopyMethod>();
+                            copies.Add(new CopyMethod(owner.Identifier.ValueText, SyntaxHelpers.NamespaceOf(owner), method.Identifier.ValueText, method.ReturnType.ToString(), access));
+                        }
+
+                        break;
+                    case ConstructorDeclarationSyntax constructor:
+                        AddParameters(constructor.Identifier.ValueText, constructor.ParameterList);
+                        break;
+                    case LocalFunctionStatementSyntax local:
+                        AddParameters(local.Identifier.ValueText, local.ParameterList);
+                        break;
+                    case TypeDeclarationSyntax { BaseList: { } bases } type:
+                        foreach (var baseType in bases.Types)
+                        {
+                            if (SyntaxHelpers.SimpleName(baseType.Type) is { } name)
+                                Add(_bases, type.Identifier.ValueText, name);
+                        }
+
+                        break;
+                }
+            }
+        }
+    }
+
+    /// <summary>True when the tree declares a field or property named <paramref name="member"/>.</summary>
+    public bool DeclaresMember(string member) => _memberTypes.ContainsKey(member);
+
+    /// <summary>True when a field or property named <paramref name="member"/> is declared with one of <paramref name="types"/> (simple names).</summary>
+    public bool MemberMayHold(string member, IReadOnlyDictionary<string, ContentClass> types) =>
+        _memberTypes.TryGetValue(member, out var declared) && declared.Any(types.ContainsKey);
+
+    /// <summary>True when the tree declares a method, local function or constructor named <paramref name="name"/>.</summary>
+    public bool DeclaresMethod(string name) => _parameters.ContainsKey(name);
+
+    /// <summary>
+    /// True when a method, local function or constructor named <paramref name="name"/> that takes <paramref name="count"/> arguments
+    /// declares one of <paramref name="types"/> at <paramref name="index"/> (or as a <c>params</c> element there).
+    /// </summary>
+    public bool ParameterMayTake(string name, int index, int count, IReadOnlyDictionary<string, ContentClass> types)
+    {
+        if (!_parameters.TryGetValue(name, out var lists))
+            return false;
+
+        foreach (var parameters in lists)
+        {
+            var hasParams = parameters.Count > 0 && parameters[^1].Modifiers.Any(modifier => modifier.ValueText == "params");
+            if (count > parameters.Count && !hasParams || count < parameters.Count(parameter => parameter.Default == null && !parameter.Modifiers.Any(modifier => modifier.ValueText == "params")))
+                continue;
+
+            var parameter = index < parameters.Count ? parameters[index] : hasParams ? parameters[^1] : null;
+            var type = parameter?.Type;
+            if (type is ArrayTypeSyntax array && parameter!.Modifiers.Any(modifier => modifier.ValueText == "params"))
+                type = array.ElementType;
+            if (type != null && TypeName(type) is { } typeName && types.ContainsKey(typeName))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Every base type and interface <paramref name="type"/> names, directly or through the types it names (by simple name).</summary>
+    public IReadOnlySet<string> Ancestors(string type)
+    {
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<string>();
+        pending.Push(type);
+        while (pending.Count > 0)
+        {
+            if (!_bases.TryGetValue(pending.Pop(), out var bases))
+                continue;
+            foreach (var name in bases.Where(found.Add))
+                pending.Push(name);
+        }
+
+        return found;
+    }
+
+    /// <summary>The copy methods the base types of <paramref name="type"/> declare (<see cref="CopyMethod"/>), one per name.</summary>
+    public IReadOnlyList<CopyMethod> CopyMethods(string type) =>
+        Ancestors(type).Where(_copies.ContainsKey).SelectMany(ancestor => _copies[ancestor])
+            .GroupBy(copy => copy.Name, StringComparer.Ordinal).Select(group => group.First()).ToList();
+
+    /// <summary><c>virtual T M() =&gt; (T)Activator.CreateInstance(GetType());</c>, with an expression or a body of one return.</summary>
+    private static bool IsCopy(MethodDeclarationSyntax method)
+    {
+        if (method.ParameterList.Parameters.Count != 0 || !method.Modifiers.Any(modifier => modifier.ValueText is "virtual" or "override"))
+            return false;
+
+        var returned = method.ExpressionBody?.Expression ?? (method.Body?.Statements is [ReturnStatementSyntax { Expression: { } expression }] ? expression : null);
+        while (returned is CastExpressionSyntax or ParenthesizedExpressionSyntax)
+            returned = returned is CastExpressionSyntax cast ? cast.Expression : ((ParenthesizedExpressionSyntax)returned).Expression;
+        return returned is InvocationExpressionSyntax
+        {
+            Expression: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "Activator" }, Name.Identifier.ValueText: "CreateInstance" },
+            ArgumentList.Arguments: [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }]
+        };
+    }
+
+    /// <summary>The simple name a member or parameter type names, <c>T?</c> as <c>T</c>; null for generic, array, tuple and predefined types.</summary>
+    private static string? TypeName(TypeSyntax type) => SyntaxHelpers.SimpleName(type is NullableTypeSyntax nullable ? nullable.ElementType : type);
+
+    private void AddMember(string name, TypeSyntax type)
+    {
+        if (!_memberTypes.TryGetValue(name, out var types))
+            _memberTypes[name] = types = new HashSet<string>(StringComparer.Ordinal);
+        if (TypeName(type) is { } typeName)
+            types.Add(typeName);
+    }
+
+    private void AddParameters(string name, ParameterListSyntax list)
+    {
+        if (!_parameters.TryGetValue(name, out var lists))
+            _parameters[name] = lists = new List<IReadOnlyList<ParameterSyntax>>();
+        lists.Add(list.Parameters.ToList());
+    }
+
+    private static void Add(Dictionary<string, HashSet<string>> map, string key, string value)
+    {
+        if (!map.TryGetValue(key, out var values))
+            map[key] = values = new HashSet<string>(StringComparer.Ordinal);
+        values.Add(value);
+    }
+}

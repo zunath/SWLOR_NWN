@@ -20,11 +20,8 @@ internal static class ReverseRewriter
         var edits = new List<TextEdit>();
         foreach (var invocation in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            if (invocation.Expression is not MemberAccessExpressionSyntax
-                {
-                    Expression: IdentifierNameSyntax { Identifier.ValueText: ServiceName.ContentName },
-                    Name: GenericNameSyntax { Identifier.ValueText: "Create" } create
-                })
+            if (invocation.Expression is not MemberAccessExpressionSyntax { Name: GenericNameSyntax { Identifier.ValueText: "Create" } create } access ||
+                !IsFactory(access.Expression))
             {
                 continue;
             }
@@ -47,6 +44,18 @@ internal static class ReverseRewriter
 
         return edits.Count == 0 ? (text, 0) : (TextEdit.Apply(text, edits), edits.Count);
     }
+
+    /// <summary>
+    /// The factories the forward run writes a creation against: <c>Content</c>, or <c>TestContent.WithoutServices</c> (by its short or
+    /// full name) in a static member of a test fixture without a container.
+    /// </summary>
+    private static bool IsFactory(ExpressionSyntax expression) => expression switch
+    {
+        IdentifierNameSyntax identifier => identifier.Identifier.ValueText == ServiceName.ContentName,
+        MemberAccessExpressionSyntax { Name.Identifier.ValueText: ContentRewriter.WithoutServices } withoutServices =>
+            withoutServices.Expression.ToString() is "TestContent" or ContentRewriter.TestContentNamespace + ".TestContent",
+        _ => false
+    };
 
     /// <summary>A property the forward run writes into a test fixture.</summary>
     public static bool IsFixtureProperty(PropertyDeclarationSyntax property)

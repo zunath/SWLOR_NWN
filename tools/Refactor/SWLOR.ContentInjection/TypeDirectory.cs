@@ -8,7 +8,29 @@ namespace SWLOR.ContentInjection;
 /// </summary>
 internal sealed class TypeDirectory
 {
+    /// <summary>The public, non-generic, top-level types of the base class library assemblies content uses, by simple name: their namespaces.</summary>
+    private static readonly Lazy<Dictionary<string, HashSet<string>>> ExternalTypes = new(() =>
+    {
+        var types = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var assemblies = new[]
+        {
+            typeof(object).Assembly, typeof(LinkedList<>).Assembly, typeof(Enumerable).Assembly,
+            typeof(System.Collections.Concurrent.ConcurrentDictionary<,>).Assembly, typeof(System.Text.Json.JsonSerializer).Assembly
+        };
+        foreach (var type in assemblies.Distinct().SelectMany(assembly => assembly.GetExportedTypes()))
+        {
+            if (type.IsNested || type.IsGenericTypeDefinition || type.Namespace == null)
+                continue;
+            if (!types.TryGetValue(type.Name, out var spaces))
+                types[type.Name] = spaces = new HashSet<string>(StringComparer.Ordinal);
+            spaces.Add(type.Namespace);
+        }
+
+        return types;
+    });
+
     private readonly Dictionary<string, HashSet<string>> _namespaces = new(StringComparer.Ordinal);
+    private HashSet<string>? _serverNamespaces;
 
     public TypeDirectory(IEnumerable<TreeFile> serverFiles)
     {
@@ -49,28 +71,49 @@ internal sealed class TypeDirectory
     /// <returns>Null when the type cannot be told apart from another of its name.</returns>
     public string? Qualify(string typeText, TreeFile declaringFile, TreeFile creator)
     {
-        if (SyntaxHelpers.IsPredefined(typeText) || !IsSimple(typeText.TrimEnd('?', '[', ']')))
+        var simple = typeText.TrimEnd('?', '[', ']');
+        if (SyntaxHelpers.IsPredefined(typeText) || !IsSimple(simple))
             return typeText;
 
-        var full = FullName(typeText.TrimEnd('?', '[', ']'), declaringFile);
+        var full = FullName(simple, declaringFile);
         if (full == null)
-            return null;
+        {
+            // A type of a library the server references (SWLOR.NWN.API's enums): the declaring file sees it through a using of a
+            // namespace the server does not declare, so it resolves the same in a creator that sees every such namespace too.
+            return !_namespaces.ContainsKey(simple) && SeesForeignNamespaces(declaringFile, creator) ? typeText : null;
+        }
 
         var space = full[..Math.Max(0, full.LastIndexOf('.'))];
         return space.Length == 0 || VisibleNamespaces(creator).Contains(space) ? typeText : space + "." + typeText;
     }
 
-    /// <summary>The full name of the simple type <paramref name="name"/> as <paramref name="file"/> sees it, or null when it is unknown or ambiguous.</summary>
+    /// <summary>
+    /// The full name of the simple type <paramref name="name"/> as <paramref name="file"/> sees it, or null when it is unknown or ambiguous.
+    /// A name the server does not declare is looked up among the public types of the base class library the server builds against
+    /// (<c>TimeProvider</c> is <c>System.TimeProvider</c>), and must name exactly one there.
+    /// </summary>
     public string? FullName(string name, TreeFile file)
     {
         if (!_namespaces.TryGetValue(name, out var spaces))
-            return null;
+            return ExternalTypes.Value.TryGetValue(name, out var external) && external.Count == 1 ? external.Single() + "." + name : null;
 
         var visible = VisibleNamespaces(file);
         var seen = spaces.Where(visible.Contains).ToArray();
         if (seen.Length == 1)
             return seen[0] + "." + name;
         return seen.Length == 0 && spaces.Count == 1 ? spaces.Single() + "." + name : null;
+    }
+
+    /// <summary>True when <paramref name="creator"/> sees every namespace <paramref name="declaringFile"/> imports that no server type is declared in.</summary>
+    private bool SeesForeignNamespaces(TreeFile declaringFile, TreeFile creator)
+    {
+        _serverNamespaces ??= _namespaces.Values.SelectMany(spaces => spaces).ToHashSet(StringComparer.Ordinal);
+        var visible = VisibleNamespaces(creator);
+        return declaringFile.Root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+            .Where(directive => directive.Alias == null && directive.StaticKeyword.ValueText.Length == 0 && directive.Name != null)
+            .Select(directive => directive.Name!.ToString())
+            .Where(space => !_serverNamespaces.Contains(space))
+            .All(visible.Contains);
     }
 
     private static bool IsSimple(string text) => text.Length > 0 && text.All(character => char.IsLetterOrDigit(character) || character == '_');

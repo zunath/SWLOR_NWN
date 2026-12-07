@@ -26,8 +26,9 @@ internal static class ContentRewriter
     public const string ContainerType = "FacadeContainer";
     public const string TestContentNamespace = "SWLOR.Game.Server.Tests.Support";
     public const string TestContentProject = "SWLOR.Game.Server.Tests/";
+    public const string WithoutServices = "WithoutServices";
 
-    public static FileRewrite Apply(TreeFile file, ContentAnalysis analysis, bool converted, Func<TypeDirectory> types)
+    public static FileRewrite Apply(TreeFile file, ContentAnalysis analysis, bool converted, Func<TypeDirectory> types, Func<DeclarationIndex> declarations)
     {
         var text = file.Text;
         var eol = file.Source.LineEnding;
@@ -36,18 +37,21 @@ internal static class ContentRewriter
         var usings = new SortedSet<string>(StringComparer.Ordinal);
         var fixtureLines = new Dictionary<ClassDeclarationSyntax, List<string>>();
         var needsAccessorImport = false;
-        var classes = converted ? analysis.Classes.Where(type => type.File == file).ToArray() : Array.Empty<ContentClass>();
+        var untaken = new List<(string Singleton, Refusal Caller)>();
+        var classes = converted ? analysis.Classes.Where(type => type.InFile(file)).ToArray() : Array.Empty<ContentClass>();
 
         foreach (var type in classes)
         {
             refusals.AddRange(type.Refusals);
             if (type.Refusals.Count == 0)
-                Convert(type, analysis, edits, usings, refusals, eol);
+                Convert(type, file, analysis, edits, usings, refusals, eol);
         }
 
         var made = analysis.MadeWithServices;
+        if (made.Count > 0 && text.Contains("Activator.CreateInstance", StringComparison.Ordinal))
+            RefuseCreationByType(file, made, refusals, declarations);
         if (made.Count > 0 || analysis.Singletons.Any())
-            RewriteUses(file, analysis, made, classes, edits, refusals, usings, fixtureLines, ref needsAccessorImport, types);
+            RewriteUses(file, analysis, made, classes, edits, refusals, usings, fixtureLines, ref needsAccessorImport, types, declarations, untaken);
 
         foreach (var (classSyntax, lines) in fixtureLines)
         {
@@ -57,7 +61,7 @@ internal static class ContentRewriter
         }
 
         if (refusals.Count > 0 || edits.Count == 0 && !needsAccessorImport && usings.Count == 0)
-            return new FileRewrite(text, refusals, 0);
+            return new FileRewrite(text, refusals, 0, untaken);
 
         var visible = TypeDirectory.VisibleNamespaces(file);
         var usingLines = usings.Where(space => !visible.Contains(space)).Select(space => "using " + space + ";").ToList();
@@ -74,27 +78,43 @@ internal static class ContentRewriter
             edits.Add(new TextEdit(at, 0, string.Concat(usingLines.Select(line => line + eol)) + (at == 0 ? eol : string.Empty)));
         }
 
-        return new FileRewrite(TextEdit.Apply(text, edits), refusals, edits.Count);
+        return new FileRewrite(TextEdit.Apply(text, edits), refusals, edits.Count, untaken);
     }
 
-    /// <summary>The edits that convert one class.</summary>
-    private static void Convert(ContentClass type, ContentAnalysis analysis, List<TextEdit> edits, SortedSet<string> usings, List<Refusal> refusals, string eol)
+    /// <summary>
+    /// The edits that convert the part of one class in <paramref name="file"/>: <c>static</c> and the <c>GameServices</c> prefix go in
+    /// every part; the properties and a new constructor go in the primary part, and each constructor gains its services where it is.
+    /// </summary>
+    private static void Convert(ContentClass type, TreeFile file, ContentAnalysis analysis, List<TextEdit> edits, SortedSet<string> usings, List<Refusal> refusals, string eol)
     {
-        var text = type.File.Text;
+        var text = file.Text;
+        var members = type.Members.Where(member => ContentClass.IsIn(member.Node, file)).ToList();
         if (type.IsSingleton)
         {
-            RemoveStatic(type.Syntax.Modifiers, edits, text);
-            foreach (var member in type.Members.Where(member => member.IsStatic && type.InstanceMembers.Contains(member.Name)))
+            foreach (var part in type.Parts.Where(part => part.File == file))
+            {
+                RemoveStatic(part.Syntax.Modifiers, edits, text);
+
+                // A public class takes the singleton through its public constructor, which the factory calls: the singleton is public too.
+                var internalModifier = part.Syntax.Modifiers.FirstOrDefault(modifier => modifier.IsKind(SyntaxKind.InternalKeyword));
+                if (internalModifier.RawKind != 0 && !part.Syntax.Modifiers.Any(SyntaxKind.ProtectedKeyword) &&
+                    analysis.Classes.Any(other => other != type && other.Needed.Contains(type.Name) && other.Refusals.Count == 0 && IsPublic(other)))
+                {
+                    edits.Add(new TextEdit(internalModifier.SpanStart, internalModifier.Span.Length, "public"));
+                }
+            }
+
+            foreach (var member in members.Where(member => member.IsStatic && type.InstanceMembers.Contains(member.Name)))
                 RemoveStatic(member.Node.Modifiers, edits, text);
         }
         else
         {
-            foreach (var member in type.Members.Where(member => member.IsStatic && type.StaticToInstance.Contains(member.Name)))
+            foreach (var member in members.Where(member => member.IsStatic && type.StaticToInstance.Contains(member.Name)))
                 RemoveStatic(member.Node.Modifiers, edits, text);
         }
 
         var becomeInstance = type.IsSingleton ? type.InstanceMembers : type.StaticToInstance;
-        foreach (var member in type.Members)
+        foreach (var member in members)
         {
             foreach (var access in member.ExplicitAccesses)
             {
@@ -115,23 +135,33 @@ internal static class ContentRewriter
         var own = desired.Where(service => type.Needed.Contains(service.Name)).ToList();
         var baseServices = type.Base?.CtorServices ?? new List<ServiceName>();
         var newProperties = own.Where(service => type.Injected.Values.All(held => held.Name != service.Name)).ToList();
-        foreach (var service in newProperties)
-            usings.Add(service.Namespace);
+        var primary = type.File == file;
+        if (primary)
+        {
+            // The properties go in the primary part only; another part names the services through them.
+            foreach (var service in newProperties)
+                usings.Add(service.Namespace);
+        }
 
-        var indent = MemberIndent(text, type.Syntax);
-        var propertyLines = newProperties.Select(service => $"{indent}private {service.Type} {type.PropertyName(service)} {{ get; }}{eol}").ToList();
-        var constructors = type.Syntax.Members.OfType<ConstructorDeclarationSyntax>().Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)).ToArray();
+        var indent = primary ? MemberIndent(text, type.Syntax) : string.Empty;
+        var propertyLines = primary ? newProperties.Select(service => $"{indent}private {service.Type} {type.PropertyName(service)} {{ get; }}{eol}").ToList() : new List<string>();
+        var constructors = type.AllMembers.OfType<ConstructorDeclarationSyntax>().Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)).ToArray();
 
         if (constructors.Length == 0)
         {
+            if (!primary)
+                return;
+
             var block = new System.Text.StringBuilder();
             foreach (var line in propertyLines)
                 block.Append(line);
             if (propertyLines.Count > 0)
                 block.Append(eol);
 
-            var access = type.Syntax.Modifiers.Any(SyntaxKind.AbstractKeyword) ? "protected" : "public";
+            var access = type.Parts.Any(part => part.Syntax.Modifiers.Any(SyntaxKind.AbstractKeyword)) ? "protected" : "public";
             var parameters = string.Join(", ", desired.Select(service => $"{service.Type} {Parameter(type, service)}"));
+            foreach (var service in desired)
+                usings.Add(service.Namespace);
             block.Append($"{indent}{access} {type.Name}({parameters}){eol}");
             if (baseServices.Count > 0)
                 block.Append($"{indent}    : base({string.Join(", ", baseServices.Select(service => Parameter(type, service)))}){eol}");
@@ -139,6 +169,7 @@ internal static class ContentRewriter
             foreach (var service in own)
                 block.Append($"{indent}    {type.PropertyName(service)} = {Parameter(type, service)};{eol}");
             block.Append($"{indent}}}{eol}{eol}");
+            block.Append(CopyOverrides(type, indent, eol, usings));
             edits.Add(new TextEdit(PropertyInsertPoint(type, text), 0, block.ToString()));
             return;
         }
@@ -146,15 +177,43 @@ internal static class ContentRewriter
         if (propertyLines.Count > 0)
             edits.Add(new TextEdit(PropertyInsertPoint(type, text), 0, string.Concat(propertyLines) + (type.Injected.Count == 0 ? eol : string.Empty)));
 
-        foreach (var constructor in constructors)
-            ExtendConstructor(type, analysis, constructor, desired, own, baseServices, edits, refusals, eol);
+        foreach (var constructor in constructors.Where(constructor => ContentClass.IsIn(constructor, file)))
+            ExtendConstructor(type, file, analysis, constructor, desired, own, baseServices, edits, refusals, usings, eol);
+
+        if (primary && type.Copies.Count > 0)
+        {
+            // After the last constructor of the primary part: a blank line, then each override.
+            var last = constructors.Where(constructor => ContentClass.IsIn(constructor, file)).OrderBy(constructor => constructor.SpanStart).LastOrDefault();
+            var overrides = CopyOverrides(type, indent, eol, usings);
+            edits.Add(last != null
+                ? new TextEdit(SyntaxHelpers.NextLineStart(text, last.Span.End), 0, eol + overrides[..^eol.Length])
+                : new TextEdit(PropertyInsertPoint(type, text), 0, overrides));
+        }
     }
 
-    /// <summary>Adds the services a constructor lacks: parameters after those it has, forwarded to <c>this</c> or the base, assigned to the properties.</summary>
-    private static void ExtendConstructor(ContentClass type, ContentAnalysis analysis, ConstructorDeclarationSyntax constructor, IReadOnlyList<ServiceName> desired,
-        IReadOnlyList<ServiceName> own, IReadOnlyList<ServiceName> baseServices, List<TextEdit> edits, List<Refusal> refusals, string eol)
+    /// <summary>The overrides of the copy methods <paramref name="type"/> gains, each building the type with the services it holds.</summary>
+    private static string CopyOverrides(ContentClass type, string indent, string eol, SortedSet<string> usings)
     {
-        var text = type.File.Text;
+        var block = new System.Text.StringBuilder();
+        var services = string.Join(", ", type.CtorServices.Select(type.PropertyName));
+        foreach (var copy in type.Copies)
+        {
+            if (copy.Namespace != type.Namespace)
+                usings.Add(copy.Namespace);
+            block.Append($"{indent}{copy.Access} override {copy.ReturnType} {copy.Name}(){eol}{indent}{{{eol}{indent}    return new {type.Name}({services});{eol}{indent}}}{eol}{eol}");
+        }
+
+        return block.ToString();
+    }
+
+    /// <summary>True when the class is declared <c>public</c>, so its constructors are reachable from anywhere.</summary>
+    private static bool IsPublic(ContentClass type) => type.Parts.Any(part => part.Syntax.Modifiers.Any(SyntaxKind.PublicKeyword));
+
+    /// <summary>Adds the services a constructor lacks: parameters after those it has, forwarded to <c>this</c> or the base, assigned to the properties.</summary>
+    private static void ExtendConstructor(ContentClass type, TreeFile file, ContentAnalysis analysis, ConstructorDeclarationSyntax constructor, IReadOnlyList<ServiceName> desired,
+        IReadOnlyList<ServiceName> own, IReadOnlyList<ServiceName> baseServices, List<TextEdit> edits, List<Refusal> refusals, SortedSet<string> usings, string eol)
+    {
+        var text = file.Text;
         var parameters = constructor.ParameterList.Parameters;
         var serviceTypes = analysis.Names.Names.Values.Select(service => service.Type).ToHashSet(StringComparer.Ordinal);
         var existing = parameters.TakeWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name)).ToList();
@@ -168,12 +227,14 @@ internal static class ContentRewriter
             var name = Parameter(type, service);
             if (parameters.Any(parameter => parameter.Identifier.ValueText == name.TrimStart('@')))
             {
-                refusals.Add(type.File.Refuse(constructor, $"A constructor of {type.Name} already has a parameter named {name}: rename it first."));
+                refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} already has a parameter named {name}: rename it first."));
                 return;
             }
         }
 
         var added = string.Join(", ", missing.Select(service => $"{service.Type} {Parameter(type, service)}"));
+        foreach (var service in missing)
+            usings.Add(service.Namespace);
         if (existing.Count > 0)
             edits.Add(new TextEdit(existing[^1].Span.End, 0, ", " + added));
         else if (parameters.Count > 0)
@@ -205,6 +266,20 @@ internal static class ContentRewriter
         }
 
         var assigned = missing.Where(service => own.Any(ownService => ownService.Name == service.Name)).ToList();
+        if (assigned.Count > 0 && constructor.ExpressionBody != null)
+        {
+            // `X(...) => expression;` becomes a body that sets the services, then runs the expression.
+            var indentation = SyntaxHelpers.IndentAt(text, constructor.SpanStart);
+            var from = (SyntaxNode?)constructor.Initializer ?? constructor.ParameterList;
+            var block = new System.Text.StringBuilder();
+            block.Append($"{eol}{indentation}{{{eol}");
+            foreach (var service in assigned)
+                block.Append($"{indentation}    {type.PropertyName(service)} = {Parameter(type, service)};{eol}");
+            block.Append($"{indentation}    {constructor.ExpressionBody.Expression};{eol}{indentation}}}");
+            edits.Add(new TextEdit(from.Span.End, constructor.SemicolonToken.Span.End - from.Span.End, block.ToString()));
+            return;
+        }
+
         if (assigned.Count == 0 || constructor.Body == null)
             return;
 
@@ -231,7 +306,7 @@ internal static class ContentRewriter
     /// <summary>Creation sites, Activator sites, singleton callers and subclasses of converted made types anywhere in the file.</summary>
     private static void RewriteUses(TreeFile file, ContentAnalysis analysis, IReadOnlyDictionary<string, ContentClass> made, IReadOnlyList<ContentClass> converted,
         List<TextEdit> edits, List<Refusal> refusals, SortedSet<string> usings, Dictionary<ClassDeclarationSyntax, List<string>> fixtureLines,
-        ref bool needsAccessorImport, Func<TypeDirectory> types)
+        ref bool needsAccessorImport, Func<TypeDirectory> types, Func<DeclarationIndex> declarations, List<(string Singleton, Refusal Caller)> untaken)
     {
         var text = file.Text;
         var mentions = made.Keys.Concat(analysis.Singletons.Select(type => type.Name)).Any(name => text.Contains(name, StringComparison.Ordinal));
@@ -239,12 +314,12 @@ internal static class ContentRewriter
             return;
 
         var declaredHere = file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Select(type => type.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
-        var convertedHere = converted.Where(Converts).Select(type => type.Syntax).ToHashSet();
+        var convertedHere = converted.Where(Converts).SelectMany(type => type.Parts).Where(part => part.File == file).Select(part => part.Syntax).ToHashSet();
 
         foreach (var declaration in file.Root.DescendantNodes().OfType<ClassDeclarationSyntax>())
         {
             var baseName = declaration.BaseList?.Types.Select(baseType => SyntaxHelpers.SimpleName(baseType.Type)).FirstOrDefault();
-            if (baseName != null && made.TryGetValue(baseName, out var baseType) && !convertedHere.Contains(declaration) && baseType.File != file)
+            if (baseName != null && made.TryGetValue(baseName, out var baseType) && !convertedHere.Contains(declaration) && !baseType.InFile(file))
                 refusals.Add(file.Refuse(declaration, $"{declaration.Identifier.ValueText} derives from {baseName}, which takes services: convert it in the same wave (list its file in tools/Refactor/ContentInjection.json)."));
         }
 
@@ -263,7 +338,7 @@ internal static class ContentRewriter
                 // Only a file that names a made type in code can build one with a new() the tool cannot type; a name in a string or a
                 // comment does not count. A creation it misses never compiles: made content has no constructor without its services.
                 namesMade ??= file.Root.DescendantTokens().Any(token => token.IsKind(SyntaxKind.IdentifierToken) && made.ContainsKey(token.ValueText));
-                if (creation is ImplicitObjectCreationExpressionSyntax && namesMade.Value)
+                if (creation is ImplicitObjectCreationExpressionSyntax untyped && namesMade.Value && MayBuildMade(untyped, made, declarations))
                     refusals.Add(file.Refuse(creation, "A target-typed new() whose type the tool cannot tell: if it builds made content with services, write Content.Create by hand."));
                 continue;
             }
@@ -274,11 +349,11 @@ internal static class ContentRewriter
                 continue;
             var typeText = type.ToString();
 
-            if (!made.TryGetValue(typeName, out var target) || declaredHere.Contains(typeName) && target.File != file)
+            if (!made.TryGetValue(typeName, out var target) || declaredHere.Contains(typeName) && !target.InFile(file))
                 continue;
 
             var owner = creation.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
-            if (owner != null && owner.Identifier.ValueText == target.Name && target.File == file)
+            if (owner != null && owner.Identifier.ValueText == target.Name && target.InFile(file))
             {
                 SelfCopy(target, creation, edits, refusals);
                 continue;
@@ -296,6 +371,9 @@ internal static class ContentRewriter
                 continue;
             }
 
+            if (PassesServices(target, creation.ArgumentList))
+                continue;
+
             var values = ValueTypes(target, creation.ArgumentList.Arguments.Count, file, types, out var problem);
             if (values == null)
             {
@@ -303,13 +381,14 @@ internal static class ContentRewriter
                 continue;
             }
 
-            if (!ProvideContent(file, analysis, creation, convertedHere, fixtureLines, refusals, ref needsAccessorImport))
+            var factory = ProvideContent(file, analysis, creation, convertedHere, fixtureLines, refusals, ref needsAccessorImport);
+            if (factory == null)
                 continue;
 
             // Only `new X` changes: the argument list keeps its text, so a creation inside the arguments is rewritten on its own.
             var end = creation is ObjectCreationExpressionSyntax withType ? withType.Type.Span.End : creation.NewKeyword.Span.End;
             var generic = string.Join(", ", new[] { typeText! }.Concat(values));
-            edits.Add(new TextEdit(creation.SpanStart, end - creation.SpanStart, $"{ServiceName.ContentName}.Create<{generic}>"));
+            edits.Add(new TextEdit(creation.SpanStart, end - creation.SpanStart, $"{factory}.Create<{generic}>"));
         }
 
         foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
@@ -331,12 +410,13 @@ internal static class ContentRewriter
                 continue;
             }
 
-            if (!ProvideContent(file, analysis, invocation, convertedHere, fixtureLines, refusals, ref needsAccessorImport))
+            var factory = ProvideContent(file, analysis, invocation, convertedHere, fixtureLines, refusals, ref needsAccessorImport);
+            if (factory == null)
                 continue;
 
             var typeText = activator.Name is GenericNameSyntax generic2 ? generic2.TypeArgumentList.Arguments[0].ToString()
                 : ((TypeOfExpressionSyntax)invocation.ArgumentList.Arguments[0].Expression).Type.ToString();
-            edits.Add(new TextEdit(invocation.SpanStart, invocation.Span.Length, $"{ServiceName.ContentName}.Create<{typeText}>()"));
+            edits.Add(new TextEdit(invocation.SpanStart, invocation.Span.Length, $"{factory}.Create<{typeText}>()"));
         }
 
         foreach (var access in file.Root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
@@ -360,7 +440,9 @@ internal static class ContentRewriter
                 continue;
             }
 
-            refusals.Add(file.Refuse(access, $"{singleton.Name}.{access.Name.Identifier.ValueText} becomes an instance member, and this caller cannot take {singleton.Name}: convert the caller in the same wave."));
+            var refusal = file.Refuse(access, $"{singleton.Name}.{access.Name.Identifier.ValueText} becomes an instance member, and this caller cannot take {singleton.Name}: convert the caller in the same wave.");
+            refusals.Add(refusal);
+            untaken.Add((singleton.FullName, refusal));
         }
     }
 
@@ -369,7 +451,7 @@ internal static class ContentRewriter
     {
         if (type.Base?.CtorServices.Count > 0)
         {
-            refusals.Add(type.File.Refuse(creation, $"{type.Name} copies itself, but its base takes services it does not hold: write the copy by hand."));
+            refusals.Add(type.Refuse(creation, $"{type.Name} copies itself, but its base takes services it does not hold: write the copy by hand."));
             return;
         }
 
@@ -385,66 +467,159 @@ internal static class ContentRewriter
     }
 
     /// <summary>
-    /// Makes <c>Content</c> mean a content factory where <paramref name="site"/> is: converted content has it injected; a unit test gets
-    /// a fixture property from its container; other code that is not converted uses the temporary <c>GameServices.Content</c>.
+    /// The factory a creation at <paramref name="site"/> calls, or null when it is refused: <c>Content</c>, which converted content has
+    /// injected, a unit test gets as a fixture property from its container, and code that is not converted reaches as the temporary
+    /// <c>GameServices.Content</c>; or, in a static member of a unit test without a container, <c>TestContent.WithoutServices</c>, the
+    /// factory such a fixture's <c>Content</c> would be.
     /// </summary>
-    private static bool ProvideContent(TreeFile file, ContentAnalysis analysis, SyntaxNode site, HashSet<ClassDeclarationSyntax> converted,
+    private static string? ProvideContent(TreeFile file, ContentAnalysis analysis, SyntaxNode site, HashSet<ClassDeclarationSyntax> converted,
         Dictionary<ClassDeclarationSyntax, List<string>> fixtureLines, List<Refusal> refusals, ref bool needsAccessorImport)
     {
         var owner = site.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
         if (owner != null && converted.Contains(owner))
-            return true;
-        if (owner != null && owner.Members.SelectMany(SyntaxHelpers.MemberNames).Contains(ServiceName.ContentName))
-            return true;
+            return ServiceName.ContentName;
+        if (owner != null && owner.Members.SelectMany(SyntaxHelpers.MemberNames).Contains(ServiceName.ContentName) && !InStaticContext(site, owner))
+            return ServiceName.ContentName;
 
         switch (file.Kind)
         {
             case ProjectKind.UnitTests:
+                var containers = owner == null ? Array.Empty<VariableDeclaratorSyntax>() : Containers(owner);
+                var testContent = TypeDirectory.VisibleNamespaces(file).Contains(TestContentNamespace) ? "TestContent" : TestContentNamespace + ".TestContent";
                 if (owner == null || InStaticContext(site, owner))
                 {
-                    refusals.Add(file.Refuse(site, "Made content is created in a static context of a test: the fixture's Content is an instance property, so convert this by hand."));
-                    return false;
+                    if (owner != null && containers.Length == 0 && file.RelativePath.StartsWith(TestContentProject, StringComparison.Ordinal))
+                        return testContent + "." + WithoutServices;
+
+                    refusals.Add(file.Refuse(site, containers.Length > 0
+                        ? "Made content is created in a static member of a test that has a container: Content comes from the container, an instance field, so make the member an instance member or choose the factory by hand."
+                        : "Made content is created in a static context of a test outside a fixture that can hold Content: convert this by hand."));
+                    return null;
                 }
 
                 var factory = TypeDirectory.VisibleNamespaces(file).Contains(ServiceName.ContentNamespace)
                     ? ServiceName.ContentType
                     : ServiceName.ContentNamespace + "." + ServiceName.ContentType;
-                var containers = owner.Members.OfType<FieldDeclarationSyntax>().Where(field => SyntaxHelpers.SimpleName(field.Declaration.Type) == ContainerType)
-                    .SelectMany(field => field.Declaration.Variables).ToArray();
                 if (containers.Length > 1)
                 {
                     refusals.Add(file.Refuse(owner, $"{owner.Identifier.ValueText} has {containers.Length} containers: choose the one Content comes from by hand."));
-                    return false;
+                    return null;
                 }
 
                 if (containers.Length == 1)
                 {
                     AddFixtureLine(fixtureLines, owner, $"private {factory} {ServiceName.ContentName} => {containers[0].Identifier.ValueText}.Content;");
-                    return true;
+                    return ServiceName.ContentName;
                 }
 
                 if (!file.RelativePath.StartsWith(TestContentProject, StringComparison.Ordinal))
                 {
                     refusals.Add(file.Refuse(owner, $"{owner.Identifier.ValueText} has no container and its project has no TestContent: give it Content by hand."));
-                    return false;
+                    return null;
                 }
 
-                var testContent = TypeDirectory.VisibleNamespaces(file).Contains(TestContentNamespace) ? "TestContent" : TestContentNamespace + ".TestContent";
-                AddFixtureLine(fixtureLines, owner, $"private {factory} {ServiceName.ContentName} {{ get; }} = {testContent}.WithoutServices;");
-                return true;
+                AddFixtureLine(fixtureLines, owner, $"private {factory} {ServiceName.ContentName} {{ get; }} = {testContent}.{WithoutServices};");
+                return ServiceName.ContentName;
 
             case ProjectKind.Tool:
                 refusals.Add(file.Refuse(site, "A tool creates made content with services: it takes IContentFactory once at its entry, by hand."));
-                return false;
+                return null;
 
             default:
                 if (file.IsServiceCode)
                 {
                     refusals.Add(file.Refuse(site, "A class the container builds creates made content: it takes IContentFactory as _content through its constructor, by hand."));
-                    return false;
+                    return null;
                 }
 
                 needsAccessorImport = true;
+                return ServiceName.ContentName;
+        }
+    }
+
+    /// <summary>
+    /// <c>Activator.CreateInstance</c> of a type held in a variable, cast to a type that made content with services derives from or
+    /// implements (the discovery loops of the catalogs, a test that builds every definition): it fails at run time once the type takes
+    /// services, and the build cannot tell, so the tool lists it. A literal type is rewritten (or refused) with the creation sites, and
+    /// <c>Activator.CreateInstance(GetType())</c>, a base class copying whatever it is, is left to the types that override the copy.
+    /// </summary>
+    private static void RefuseCreationByType(TreeFile file, IReadOnlyDictionary<string, ContentClass> made, List<Refusal> refusals, Func<DeclarationIndex> declarations)
+    {
+        foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            if (invocation.Expression is not MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "Activator" } } activator ||
+                activator.Name.Identifier.ValueText != "CreateInstance")
+            {
+                continue;
+            }
+
+            var literal = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? SyntaxHelpers.SimpleName(argument)
+                : invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf ? SyntaxHelpers.SimpleName(typeOf.Type) : null;
+            if (literal != null && made.ContainsKey(literal) ||
+                invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 })
+            {
+                continue;
+            }
+
+            SyntaxNode outer = invocation;
+            while (outer.Parent is ParenthesizedExpressionSyntax)
+                outer = outer.Parent;
+            var target = outer.Parent switch
+            {
+                CastExpressionSyntax cast => cast.Type,
+                BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AsExpression) && binary.Left == outer => binary.Right as TypeSyntax,
+                _ => null
+            };
+            if (target == null || SyntaxHelpers.SimpleName(target) is not { } targetName)
+                continue;
+
+            var builds = made.Values.Where(type => type.Name == targetName || declarations().Ancestors(type.Name).Contains(targetName))
+                .Select(type => type.Name).OrderBy(name => name, StringComparer.Ordinal).ToList();
+            if (builds.Count == 0)
+                continue;
+
+            var examples = string.Join(", ", builds.Take(3)) + (builds.Count > 3 ? $" and {builds.Count - 3} more" : string.Empty);
+            refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance builds a {targetName} by type, and made content with services is one ({examples}): " +
+                                                 $"build it with the content factory by hand (_content.Create<{targetName}>(type) in a service, Content.Create<{targetName}>(type) elsewhere)."));
+        }
+    }
+
+    /// <summary>
+    /// False when a target-typed <c>new()</c> the syntax cannot type still cannot build made content: no made type takes that many
+    /// values, or it is assigned to a member, or passed to a method or constructor, that the tree declares and never with a made type.
+    /// </summary>
+    private static bool MayBuildMade(ImplicitObjectCreationExpressionSyntax creation, IReadOnlyDictionary<string, ContentClass> made, Func<DeclarationIndex> declarations)
+    {
+        var count = creation.ArgumentList.Arguments.Count;
+        if (!made.Values.Any(type => ValueShapes(type).Any(shape => Fits(shape, count))))
+            return false;
+
+        SyntaxNode outer = creation;
+        while (outer.Parent is ParenthesizedExpressionSyntax)
+            outer = outer.Parent;
+        switch (outer.Parent)
+        {
+            case AssignmentExpressionSyntax assignment when assignment.Right == outer:
+                var member = assignment.Left switch
+                {
+                    MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
+                    IdentifierNameSyntax identifier when assignment.Parent is InitializerExpressionSyntax => identifier.Identifier.ValueText,
+                    _ => null
+                };
+                return member == null || !declarations().DeclaresMember(member) || declarations().MemberMayHold(member, made);
+
+            case ArgumentSyntax { NameColon: null } argument when argument.Parent is ArgumentListSyntax list:
+                var name = list.Parent switch
+                {
+                    InvocationExpressionSyntax { Expression: IdentifierNameSyntax identifier } => identifier.Identifier.ValueText,
+                    InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access } => access.Name.Identifier.ValueText,
+                    ObjectCreationExpressionSyntax created => SyntaxHelpers.SimpleName(created.Type),
+                    _ => null
+                };
+                return name == null || !declarations().DeclaresMethod(name) ||
+                       declarations().ParameterMayTake(name, list.Arguments.IndexOf(argument), list.Arguments.Count, made);
+
+            default:
                 return true;
         }
     }
@@ -459,10 +634,13 @@ internal static class ContentRewriter
 
     private static string? ContainerField(ClassDeclarationSyntax owner)
     {
-        var containers = owner.Members.OfType<FieldDeclarationSyntax>().Where(field => SyntaxHelpers.SimpleName(field.Declaration.Type) == ContainerType)
-            .SelectMany(field => field.Declaration.Variables).ToArray();
+        var containers = Containers(owner);
         return containers.Length == 1 ? containers[0].Identifier.ValueText : null;
     }
+
+    private static VariableDeclaratorSyntax[] Containers(ClassDeclarationSyntax owner) =>
+        owner.Members.OfType<FieldDeclarationSyntax>().Where(field => SyntaxHelpers.SimpleName(field.Declaration.Type) == ContainerType)
+            .SelectMany(field => field.Declaration.Variables).ToArray();
 
     private static bool InStaticContext(SyntaxNode site, ClassDeclarationSyntax owner) =>
         owner.Modifiers.Any(SyntaxKind.StaticKeyword) ||
@@ -470,26 +648,87 @@ internal static class ContentRewriter
 
     /// <summary>
     /// The type a target-typed <c>new(...)</c> builds, when the syntax names it: the type of the variable, field or property it
-    /// initializes or is assigned to (the element type when it is stored into a generic collection of the same file), the return type
-    /// of the method, property or local function it is returned from, or the parameter type of a method of the same file it is passed
-    /// to (every overload agreeing). Null when the tool cannot tell; <c>T?</c> is <c>T</c>.
+    /// initializes or is assigned to (also with <c>??=</c>; the element type when it is stored into a generic collection or an array of
+    /// the same file), the return type of the method, property or local function it is returned from, the parameter type of a method of
+    /// the same file it is passed to (every overload agreeing), or the element type of the array, collection or dictionary initializer
+    /// or collection expression it is an element of. Null when the tool cannot tell; <c>T?</c> is <c>T</c>.
     /// </summary>
     private static TypeSyntax? TargetType(ImplicitObjectCreationExpressionSyntax creation)
     {
-        var type = creation.Parent switch
+        var type = TargetTypeOf(creation);
+        return type == null || type.IsVar ? null : type;
+    }
+
+    private static TypeSyntax? TargetTypeOf(ExpressionSyntax expression)
+    {
+        var type = expression.Parent switch
         {
             EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } } => declaration.Type,
             EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax property } => property.Type,
             ArrowExpressionClauseSyntax arrow => ReturnType(arrow.Parent),
             ReturnStatementSyntax statement => ReturnType(statement.Ancestors().FirstOrDefault(IsFunction)),
             ArgumentSyntax argument => ParameterType(argument),
-            AssignmentExpressionSyntax assignment when assignment.Right == creation && assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) => AssignedType(assignment.Left),
+            ParenthesizedExpressionSyntax parenthesized => TargetTypeOf(parenthesized),
+            ConditionalExpressionSyntax conditional when conditional.Condition != expression => TargetTypeOf(conditional),
+            AssignmentExpressionSyntax { Left: ImplicitElementAccessSyntax, Parent: InitializerExpressionSyntax initializer } assignment when assignment.Right == expression =>
+                ElementType(CreatedType(initializer), dictionary: true),
+            AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } => null,
+            AssignmentExpressionSyntax assignment when assignment.Right == expression &&
+                                                       (assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) || assignment.IsKind(SyntaxKind.CoalesceAssignmentExpression)) =>
+                AssignedType(assignment.Left),
+            InitializerExpressionSyntax initializer => InitializedElementType(initializer, expression),
+            ExpressionElementSyntax { Parent: CollectionExpressionSyntax collection } => ElementType(TargetTypeOf(collection), dictionary: false),
             _ => null
         };
 
-        if (type is NullableTypeSyntax nullable)
-            type = nullable.ElementType;
-        return type == null || type.IsVar ? null : type;
+        return type is NullableTypeSyntax nullable ? nullable.ElementType : type;
+    }
+
+    /// <summary>The type of an element of <paramref name="initializer"/>: an array or a collection initializer, or one pair of a dictionary's.</summary>
+    private static TypeSyntax? InitializedElementType(InitializerExpressionSyntax initializer, ExpressionSyntax element)
+    {
+        if (initializer.IsKind(SyntaxKind.ComplexElementInitializerExpression))
+        {
+            // { key, value } in a dictionary's collection initializer: the type argument at the element's position.
+            var outer = initializer.Parent is InitializerExpressionSyntax collection ? CreatedType(collection) : null;
+            if (outer is QualifiedNameSyntax qualifiedOuter)
+                outer = qualifiedOuter.Right;
+            return outer is GenericNameSyntax pair && pair.TypeArgumentList.Arguments.Count == initializer.Expressions.Count
+                ? pair.TypeArgumentList.Arguments[initializer.Expressions.IndexOf(element)]
+                : null;
+        }
+
+        if (initializer.IsKind(SyntaxKind.ArrayInitializerExpression) || initializer.IsKind(SyntaxKind.CollectionInitializerExpression))
+            return ElementType(CreatedType(initializer), dictionary: false);
+        return null;
+    }
+
+    /// <summary>The type <paramref name="initializer"/> fills: the array or object it creates, or the variable, field or property an array initializer initializes.</summary>
+    private static TypeSyntax? CreatedType(InitializerExpressionSyntax initializer) => initializer.Parent switch
+    {
+        ArrayCreationExpressionSyntax array => array.Type,
+        ObjectCreationExpressionSyntax created => created.Type,
+        ImplicitObjectCreationExpressionSyntax implicitCreation => TargetTypeOf(implicitCreation),
+        EqualsValueClauseSyntax when initializer.IsKind(SyntaxKind.ArrayInitializerExpression) => TargetTypeOf(initializer),
+        _ => null
+    };
+
+    /// <summary>
+    /// The element type of a one-dimensional array or of a generic collection with one type argument; with
+    /// <paramref name="dictionary"/>, the value type of a generic type with two (what <c>[key] = value</c> stores).
+    /// </summary>
+    private static TypeSyntax? ElementType(TypeSyntax? collection, bool dictionary)
+    {
+        if (collection is NullableTypeSyntax nullable)
+            collection = nullable.ElementType;
+        if (collection is QualifiedNameSyntax qualified)
+            collection = qualified.Right;
+        return collection switch
+        {
+            ArrayTypeSyntax { RankSpecifiers.Count: 1 } array when !dictionary && array.RankSpecifiers[0].Rank == 1 => array.ElementType,
+            GenericNameSyntax generic when generic.TypeArgumentList.Arguments.Count == (dictionary ? 2 : 1) => generic.TypeArgumentList.Arguments[^1],
+            _ => null
+        };
     }
 
     private static bool IsFunction(SyntaxNode node) =>
@@ -610,14 +849,7 @@ internal static class ContentRewriter
     private static IReadOnlyList<string>? ValueTypes(ContentClass target, int count, TreeFile creator, Func<TypeDirectory> types, out string problem)
     {
         problem = string.Empty;
-        var serviceTypes = new HashSet<string>(target.CtorServices.Select(service => service.Type), StringComparer.Ordinal) { ServiceName.ContentType };
-        var constructors = target.Syntax.Members.OfType<ConstructorDeclarationSyntax>().Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)).ToArray();
-        var shapes = constructors.Length == 0
-            ? new List<IReadOnlyList<ParameterSyntax>> { Array.Empty<ParameterSyntax>() }
-            : constructors.Select(constructor => (IReadOnlyList<ParameterSyntax>)constructor.ParameterList.Parameters
-                .SkipWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name)).ToList()).ToList();
-
-        var fitting = shapes.Where(shape => shape.Count >= count && shape.Skip(count).All(parameter => parameter.Default != null)).ToList();
+        var fitting = ValueShapes(target).Where(shape => Fits(shape, count)).ToList();
         var candidates = fitting.Select(shape => shape.Take(count).Select(parameter => parameter.Type!.ToString()).ToList())
             .GroupBy(values => string.Join(",", values), StringComparer.Ordinal).ToList();
         if (candidates.Count == 0)
@@ -648,10 +880,47 @@ internal static class ContentRewriter
         return qualified;
     }
 
+    /// <summary>
+    /// True when <paramref name="arguments"/> already pass the services of a constructor of <paramref name="target"/> as leading names
+    /// (<c>new DisguiseSoundSetPicker(Cache, this)</c>): a private collaborator that its creator hands the services it holds, which
+    /// stays as written.
+    /// </summary>
+    private static bool PassesServices(ContentClass target, ArgumentListSyntax arguments)
+    {
+        var serviceTypes = new HashSet<string>(target.CtorServices.Select(service => service.Type), StringComparer.Ordinal) { ServiceName.ContentType };
+        foreach (var constructor in target.AllMembers.OfType<ConstructorDeclarationSyntax>().Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)))
+        {
+            var parameters = constructor.ParameterList.Parameters.ToList();
+            var leading = parameters.TakeWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name)).Count();
+            if (leading > 0 && Fits(parameters, arguments.Arguments.Count) &&
+                arguments.Arguments.Take(leading).All(argument => argument.NameColon == null &&
+                                                                 argument.Expression is IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax }))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The value parameters of each instance constructor of <paramref name="target"/> (what follows its services); one empty shape when it declares none.</summary>
+    internal static IReadOnlyList<IReadOnlyList<ParameterSyntax>> ValueShapes(ContentClass target)
+    {
+        var serviceTypes = new HashSet<string>(target.CtorServices.Select(service => service.Type), StringComparer.Ordinal) { ServiceName.ContentType };
+        var constructors = target.AllMembers.OfType<ConstructorDeclarationSyntax>().Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)).ToArray();
+        return constructors.Length == 0
+            ? new List<IReadOnlyList<ParameterSyntax>> { Array.Empty<ParameterSyntax>() }
+            : constructors.Select(constructor => (IReadOnlyList<ParameterSyntax>)constructor.ParameterList.Parameters
+                .SkipWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name)).ToList()).ToList();
+    }
+
+    /// <summary>True when a constructor whose values are <paramref name="shape"/> takes <paramref name="count"/> arguments (the rest optional).</summary>
+    internal static bool Fits(IReadOnlyList<ParameterSyntax> shape, int count) => shape.Count >= count && shape.Skip(count).All(parameter => parameter.Default != null);
+
     /// <summary>True when a lookup the conversion does not serve is left in the file, so the <c>GameServices</c> import stays.</summary>
     private static bool StillNeedsAccessor(TreeFile file, ContentAnalysis analysis, IReadOnlyList<ContentClass> converted)
     {
-        var convertedSyntax = converted.Where(Converts).Select(type => type.Syntax).ToArray();
+        var convertedSyntax = converted.Where(Converts).SelectMany(type => type.Parts).Where(part => part.File == file).Select(part => part.Syntax).ToArray();
         foreach (var identifier in file.Root.DescendantNodes().OfType<IdentifierNameSyntax>())
         {
             if (convertedSyntax.Any(syntax => syntax.Span.Contains(identifier.Span)))

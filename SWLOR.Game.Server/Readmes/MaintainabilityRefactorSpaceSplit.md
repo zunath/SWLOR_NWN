@@ -700,7 +700,8 @@ methods arrive over 150 lines (`ActivateShipModuleCore` 287, `RollWeaponShot` 20
 ## Progress
 
 P5-6a: this guide (2026-12-06). P5-6b: the test groundwork, `SpaceSource`, the two body readers repointed receiver-free and the activation
-and death transcripts (2026-12-06, "P5-6b as built" below).
+and death transcripts (2026-12-06, "P5-6b as built" below). P5-6c1: the landing part and the combat stat part (2026-12-07, "P5-6c1 as
+built" below; its engine, hot reload and client runs are still to come).
 
 ### P5-6b as built (2026-12-06)
 
@@ -799,3 +800,66 @@ reload check or client run applies ("Tests" skips them for b); the handoff says 
   goldens were written with `SWLOR_UPDATE_SNAPSHOTS=1` after the ASCII fix and matched without it on every later run, each from fresh
   benches. `SWLOR.Architecture.Tests` 300 passed, no baseline changed; `SWLOR.Game.Server.CharacterizationTests` 148 passed, no expectation
   changed. The unfiltered unit run was not made.
+
+### P5-6c1 as built (2026-12-07)
+
+Base `3f98524421` (P5-6b, P5-16v2 and the 2026-12-06 master sync); commits `8c75f348ff` (the split), `c753e3a5e3` (the tests),
+`e9f0261f2c` (the baselines) and this record. Moved bodies are token-identical but for the named rewrites (below).
+
+- **Landing part** (`Domain/Space/SpaceLandingPointService.cs`, 243 lines, map about 250; `ISpaceLandingPointService.cs`, 64 lines, the seven
+  public members): `_dockPoints` (**Adopted**), `_planet` and the constructor (1 service: Planet), `AssignLandingPointIds` (`BootOnly`,
+  `mod_load`), `LoadLandingPoints` (`Rerun`, `mod_load`), both at their old places in the manifest, `GetDockWaypoints` (private),
+  `RegisterLandingPoint`, `AdoptLandingPoint`, `RemoveLandingPoint`, `RemoveLandingPointByPropertyId`, `GetDockPointsByPlanet`.
+- **Combat stat part** (`SpaceCombatStatService.cs`, 178 lines, map about 190; `ISpaceCombatStatService.cs`, 43 lines, `CalculateChanceToHit`,
+  `GetShipAttack`, `GetShipDefense`, `GetAttackStat`): `_db`, `_stat`, `_space` and the constructor (3 services: DB, Stat, Space),
+  `CalculateChanceToHit`, `GetShipAccuracy` and `GetShipEvasion` (private), `GetShipAttack`, `GetShipDefense`, `GetAttackStat`.
+- **`SpaceService`:** 2,770 -> 2,394 lines and 19 -> 17 services (Planet and Stat leave); `ISpaceService.cs` 370 -> 284 lines (11
+  declarations leave). No `Lazy<>`, `Func<>`, new edge, cycle or static state; no type passes 10 services or 1,000 lines.
+- **Wiring:** `ServiceRegistrations.cs` (two `AddSingleton` lines under `// Space`), `GameServices.Space.cs` (`SpaceCombatStat`,
+  `SpaceLandingPoint`), `ConvertedServices.json` (the `Space` entry's `extras`), `RemovedFacades.json` (the `Space` facade's `members`: the
+  four stat members to `SpaceCombatStat`, the seven landing members to `SpaceLandingPoint`), `HandlerRenames.txt` 378 (branch column),
+  `ScriptHandlerOrder.txt` and `BootHandlerClassification.txt` (the two handlers' class), `ReloadAdoption.txt` (`_dockPoints` and the
+  `AssignLandingPointIds` line renamed, reasons unchanged), `ReloadDigestTests` (lists `SpaceLandingPointService`).
+- **Callers:** `StarportLayoutDefinition` (`RegisterLandingPoint`, `AdoptLandingPoint`) and `StructureChangedAction`
+  (`RemoveLandingPointByPropertyId`, `RemoveLandingPoint`) `Space.` -> `SpaceLandingPoint.`; `StarportDockDialog` takes
+  `ISpaceLandingPointService spaceLandingPoint` for `GetDockPointsByPlanet`; the ten weapon modules `Space.` -> `SpaceCombatStat.` on the
+  four stat calls (43 call sites; the modules reach `GameServices` through `using static`, so no constructor changes);
+  `StarshipDockReturnEngineTests` takes `ISpaceLandingPointService spaceLandingPoint` in place of `ISpaceService space`.
+- **Master porting:** from this PR, master's edits to `LoadLandingPoints`, `RegisterLandingPoint`, `RemoveLandingPoint`,
+  `RemoveLandingPointByPropertyId` and `GetDockPointsByPlanet` port by hand into `SpaceLandingPointService.cs`, and to the six stat members
+  into `SpaceCombatStatService.cs`, each with a Port log row; master's callers of the eleven public members are rewritten by
+  `Apply-FacadeRemoval.ps1` from the `members` above. `AssignLandingPointIds`, `GetDockWaypoints` and `AdoptLandingPoint` are branch-only.
+- **Tests:** the 11 landing tests moved from `SpaceServiceTests` to `Domain/Space/SpaceLandingPointServiceTests.cs` with their names (the
+  landing part fixture: a scripted `IPlanetService` and the engine fake); new `SpaceCombatStatServiceTests` (8 cases: chance to hit from accuracy
+  against evasion and zero without a ship, attack, a DM's NPC stats, defense, the attack stat's willpower choice in 3 cases);
+  `SpaceServiceTests.NewSpace()` and `SpaceModeQueryTests` lose `planet` and `stat`; `SpaceSource.Homes` adds the two part files after
+  `SpaceService.cs` for the 17 members that moved. Every needle and both transcript goldens pass unchanged.
+- **Departures from the map.** (1) No `ILandingPointRemoval`: the port does not exist yet (P5-12p adds it, "Waiting items"), so
+  `ISpaceLandingPointService` extends nothing; P5-12p makes it extend the port. (2) `DomainMap.json` is unchanged: it lists services, and the
+  parts sit in the `extras` of the `Space` entry, as in the earlier splits. (3) `StarshipDockReturnEngineTests` takes the part by constructor
+  (it had `ISpaceService` by constructor, not a `GameServices` call), so its rewrite is by hand, not through `RemovedFacades.json`. (4)
+  Files beyond the c1 row: `SpaceModeQueryTests.cs` (the constructor arguments), `SpaceSource.cs` (the homes) and `NamespaceMoves.json`
+  (the two `StructureChangedAction` text edits now find `SpaceLandingPoint.`, so `Move-SupportNamespaces -Check` still finds them).
+  `PlayerMessageAudit.json` is not regenerated: no moved body sends a player message.
+- **Verification.** One build (`-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly -m:2`), then `dotnet test --no-build` with two workers.
+  `SWLOR.Game.Server.Tests` filters: `SpaceLandingPoint` 16, `SpaceCombatStat` 13, `SpaceService` 15, `SpaceSource` 71,
+  `SpaceTranscript` 2, `SpaceModeQuery` 7, `PropertyOnDemandLoading` 12, `PlayerFacingNameBroadcast` 4, `StarportDock` 2, `ShipModule` 32,
+  `ShipModuleRangeRule` 12, `ReloadDigest` 10, `Reload` 145, `ReloadStateCarrier` 50, `ReloadAdoption` 4, `ReloadCarryHistory` 3,
+  `ReloadHooks` 5, `BootHandler` 14, `SplitBootHandler` 4, `ScriptHandler` 41, `ScriptHandlerOrder` 7, `HandlerRename` 353,
+  `PlayerSessionClassification` 4, `ConvertedService` 1036, `FacadeRemovalData` 7, `LazyDependencyCycle` 4, `GameServicesAllocation` 8,
+  `PlayerMessageAudit` 54 (1,466 tests in one run, 1,465 passed). The one failure,
+  `ShipModuleRecastTests.EveryActiveModule_HasAllSixNativeCooldownTextures`, reads `SWLOR_Haks` texture files, which the isolated worktree
+  has no checkout of; it reads no file this PR changes. `StarportLayout` and `StructureChanged` match no test (no test class has those
+  names; `StarshipDockReturnEngineTests` and `PropertyOnDemandLoadingTests` cover the two callers). `SWLOR.Game.Server.CharacterizationTests`
+  148 passed, no expectation changed. `SWLOR.Architecture.Tests` 300 passed after regenerating: `LargeTypes.txt` and `ServicesPerType.txt`
+  as above, and `DebtReport.md` (their totals, 6,456 -> 6,080 lines and 77 -> 75 services, and the existing `Space <-> World` pair at 13
+  Space-side members, was 12: the landing part's constructor takes the World `IPlanetService` while `SpaceService`'s still takes the World
+  `IAreaService`); no edge, cycle or upward-edge file changed. `Domain/Space` coverage 40.1% from the filtered run (floor 20). The seven
+  mechanical scripts pass `-Check` (`Move-SupportNamespaces` prints the base's three stale-text warnings, none for a file this PR changes).
+  Token comparison (Roslyn, base against head, modifiers and namespace ignored): with receivers ignored, the 18 moved class members and 11
+  interface declarations are identical (29 of 29); compared strictly, 26 are identical and 3 differ only by the named `_space.` receiver on
+  `GetShipStatus` (`CalculateChanceToHit` twice, `GetShipAccuracy`, `GetShipEvasion`). Callers (every member of the 14 caller files): 77
+  identical, 19 differ only by `Space.` -> `SpaceLandingPoint.` or `SpaceCombatStat.` or by the constructor parameter and its assignment, and
+  3 have no counterpart (the dialog's new `SpaceLandingPoint` property; the engine test's `Space` property, now `SpaceLandingPoint`).
+- **Not yet run:** the engine categories (base against head, both entries), the hot reload check and the client scenes: no Docker slot came
+  free for this item from 05:35 to 19:10 UTC. They are recorded here when they run.

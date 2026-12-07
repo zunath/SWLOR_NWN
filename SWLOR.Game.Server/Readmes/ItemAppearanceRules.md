@@ -56,6 +56,10 @@ clipping checks and dependent robe/part-skin regeneration.
   their numbers for new art. `RetiredAppearanceMigration` moves anything still on one to the bare
   option, the race's first head, helmet 1 or the Plain cloak (`SavedDataItemSweepTests`, filter
   `RetiredAppearances`).
+- `RetiredWeaponParts` lists weapon parts removed from the haks because another part had the same
+  geometry and textures (greatsword middle 42, Disc Guard, and top 104, Saw Blade). The release's item
+  visit moves saved weapons, and the part the editor remembered as a weapon's own, to the part each
+  duplicated; blueprints use that part. Never offer the retired numbers again or reuse them for new art.
 - Every catalog part needs a `tintmap.2da` row so palette and exact RGB colors reach it.
   Stock parts are imported with their stock PLT and converted like hak parts; a part that
   only has fixed artwork gets an authored palette from

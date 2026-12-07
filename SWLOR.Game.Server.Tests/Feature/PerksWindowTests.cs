@@ -321,6 +321,89 @@ public class PerksWindowTests
             .Should().BeEmpty();
     }
 
+    private static void SetPrivate(object target, string name, object value)
+    {
+        typeof(PerksViewModel)
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(target, value);
+    }
+
+    private static void SetSelectedPerkIndex(PerksViewModel model, int index)
+    {
+        typeof(PerksViewModel)
+            .GetProperty("SelectedPerkIndex", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(model, index);
+    }
+
+    // The view model only stores its services in its constructor, so the clicks that stop at a guard never reach them.
+    private static PerksViewModel NewModel() => TestContent.WithoutServices.Create<PerksViewModel>();
+
+    private static string ReadGuiSource(params string[] relativePath)
+    {
+        return File.ReadAllText(Path.Combine(new[]
+        {
+            FindRepositoryRoot().FullName, "SWLOR.Game.Server", "Feature", "GuiDefinition"
+        }.Concat(relativePath).ToArray()));
+    }
+
+    [Test]
+    public void ClearingTheSelection_DisablesBuyAndRefund()
+    {
+        var model = NewModel();
+        model.IsPerkSelected = true;
+        model.IsBuyEnabled = true;
+        model.IsRefundEnabled = true;
+
+        SetSelectedPerkIndex(model, -1);
+
+        model.IsPerkSelected.Should().BeFalse();
+        model.IsBuyEnabled.Should().BeFalse();
+        model.IsRefundEnabled.Should().BeFalse();
+    }
+
+    [TestCase(-1)]
+    [TestCase(0)]
+    [TestCase(3)]
+    public void RefundAndBuyClicks_WithNoValidSelection_DoNothing(int index)
+    {
+        // The list is empty, so every index is invalid. A click that got past the guard would reach
+        // the player lookup, which needs the engine, and throw here.
+        var model = NewModel();
+        SetPrivate(model, "_filteredPerks", new List<PerkType>());
+        SetPrivate(model, "_selectedPerkIndex", index);
+
+        var refund = () => model.OnClickRefund()();
+        var buy = () => model.OnClickBuyUpgrade()();
+
+        refund.Should().NotThrow();
+        buy.Should().NotThrow();
+    }
+
+    [Test]
+    public void RefundConfirm_AfterTheListChanged_ReloadsInsteadOfReadingAStaleIndex()
+    {
+        // The confirm callback of the refund prompt is PerkPurchaseService.Refund, which the view model passes to ShowModal.
+        var source = ReadGuiSource("PerksWindow", "PerkPurchaseService.cs").Replace("\r\n", "\n");
+        var confirm = source.Substring(source.IndexOf("public void Refund(IPerksHost host,", StringComparison.Ordinal));
+        var guard = confirm.IndexOf("if (host.SelectedPerkIndex < 0 || host.SelectedPerkIndex >= host.FilteredPerks.Count)", StringComparison.Ordinal);
+        var staleRead = confirm.IndexOf("var selectedPerk = host.FilteredPerks[host.SelectedPerkIndex];", StringComparison.Ordinal);
+
+        guard.Should().BeGreaterThanOrEqualTo(0);
+        staleRead.Should().BeGreaterThan(guard, "the confirm checks the index before it reads the list");
+        confirm.Substring(guard, staleRead - guard).Should().Contain("ReloadAndSelectPerk(host, promptedPerk);");
+    }
+
+    [Test]
+    public void LoadDetails_ReadsAClearedActiveBeastAsZero()
+    {
+        var source = ReadGuiSource("PerksWindow", "PerkListBuilder.cs");
+
+        source.Should().Contain("var beastSP = dbBeast?.UnallocatedSP ?? 0;");
+        source.Should().Contain("$\"Total SP: {dbBeast?.Level ?? 0} / {BeastMasteryService.MaxLevel}\"");
+        source.Should().NotContain("Available SP: {dbBeast.UnallocatedSP}");
+        source.Should().NotContain("Total SP: {dbBeast.Level}");
+    }
+
     private static string BuildStatusEffectDetail(PerkDetail detail, PerkLevel current, PerkLevel next)
     {
         return (string)typeof(PerkDetailText)

@@ -116,10 +116,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.PerksWindow
             }
             else if (host.IsInBeastPerksMode)
             {
+                // The active beast can be cleared from the Stables window while this window is open.
                 var dbBeast = DB.Get<Beast>(dbPlayer.ActiveBeastId);
-                host.AvailableSP = $"Available SP: {dbBeast.UnallocatedSP}";
-                host.TotalSP = $"Total SP: {dbBeast.Level} / {BeastMasteryService.MaxLevel}";
-                host.WindowTitle = $"Beast Perks - {dbBeast.UnallocatedSP} SP available";
+                var beastSP = dbBeast?.UnallocatedSP ?? 0;
+                host.AvailableSP = $"Available SP: {beastSP}";
+                host.TotalSP = $"Total SP: {dbBeast?.Level ?? 0} / {BeastMasteryService.MaxLevel}";
+                host.WindowTitle = $"Beast Perks - {beastSP} SP available";
             }
 
             var dateRefundAvailable = dbPlayer.DatePerkRefundAvailable ?? now;

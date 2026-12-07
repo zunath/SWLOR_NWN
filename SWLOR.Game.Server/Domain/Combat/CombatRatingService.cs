@@ -329,19 +329,27 @@ namespace SWLOR.Game.Server.Domain.Combat
         {
             var adjustment = GetAttackPercentAdjustment(creature, skillType);
 
-            adjustment += GetHighFPAndStaminaAttackAdjustment(creature);
-            adjustment += GetNearbyStatusTargetAttackAdjustment(creature);
-            adjustment += GetLowHPAttackAdjustment(creature);
-            adjustment += GetLowFPAttackAdjustment(creature);
+            // These conditional bonuses are worded as Attack, so they skip Force attacks.
+            if (skillType != SkillType.Force)
+            {
+                adjustment += GetHighFPAndStaminaAttackAdjustment(creature);
+                adjustment += GetNearbyStatusTargetAttackAdjustment(creature);
+                adjustment += GetLowHPAttackAdjustment(creature);
+                adjustment += GetLowFPAttackAdjustment(creature);
+            }
+
             return Math.Max(1, StatRules.ApplyPercentAdjustment(attack, adjustment));
         }
 
+        // Attack % and Force Attack % are separate stats: Attack % applies only to non-Force
+        // attacks and Force Attack % only to Force attacks.
         public int GetAttackPercentAdjustment(uint creature, SkillType skillType)
         {
-            return _stat.GetStatAdjustment(creature, StatType.AttackPercentAdjustment) +
-                   (skillType == SkillType.Force
-                       ? _stat.GetStatAdjustment(creature, StatType.ForceAttackPercentAdjustment)
-                       : 0);
+            return _stat.GetStatAdjustment(
+                creature,
+                skillType == SkillType.Force
+                    ? StatType.ForceAttackPercentAdjustment
+                    : StatType.AttackPercentAdjustment);
         }
 
         private int GetHighFPAndStaminaAttackAdjustment(uint creature)

@@ -14,14 +14,9 @@ namespace SWLOR.Game.Server.Domain.Character
     /// </summary>
     public class AppearanceRenderStateService : IAppearanceRenderStateService
     {
-        private const int BaseHeadScalePruneThreshold = 1024;
         private const int NeckProjectionPruneThreshold = 1024;
         private const int ShoulderProjectionPruneThreshold = 2048;
         private const int PartSkinProjectionMinimumPruneAt = 1024;
-
-        // Creature head scales captured while a helmet renders through the head. Runtime only:
-        // a fresh login or spawn starts unprojected, so a persisted value is never compounded.
-        private readonly Dictionary<uint, float> _baseHeadScales = new();
 
         private NeckModelCatalog _neckCatalog = new(Array.Empty<(string, string, string)>());
         private readonly Dictionary<uint, (uint Item, ushort Source, ushort Render)> _neckProjections = new();
@@ -43,27 +38,6 @@ namespace SWLOR.Game.Server.Domain.Character
 
         protected virtual bool ResourceExists(string resref) =>
             !string.IsNullOrEmpty(ResManGetAliasFor(resref, ResType.DDS));
-
-        public bool TryGetBaseHeadScale(uint creature, out float scale) =>
-            _baseHeadScales.TryGetValue(creature, out scale);
-
-        public bool HasBaseHeadScale(uint creature) => _baseHeadScales.ContainsKey(creature);
-
-        public float GetBaseHeadScale(uint creature) => _baseHeadScales[creature];
-
-        public void SetBaseHeadScale(uint creature, float scale) => _baseHeadScales[creature] = scale;
-
-        public void PruneBaseHeadScales()
-        {
-            if (_baseHeadScales.Count < BaseHeadScalePruneThreshold)
-                return;
-
-            foreach (var stale in _baseHeadScales.Keys.Where(key => !IsObjectValid(key)).ToList())
-                _baseHeadScales.Remove(stale);
-        }
-
-        public bool RemoveBaseHeadScale(uint creature, out float scale) =>
-            _baseHeadScales.Remove(creature, out scale);
 
         public NeckModelCatalog GetNeckCatalog() => _neckCatalog;
 

@@ -34,43 +34,6 @@ public class AppearanceRenderStateServiceTests
     public void SetUp() => _state = new TestState();
 
     [Test]
-    public void HeadScalesAreHeldPerCreatureAndReleasedOnce()
-    {
-        _state.HasBaseHeadScale(1).Should().BeFalse();
-        _state.TryGetBaseHeadScale(1, out _).Should().BeFalse();
-        var missing = () => _state.GetBaseHeadScale(1);
-        missing.Should().Throw<KeyNotFoundException>();
-
-        _state.SetBaseHeadScale(1, 1.25f);
-        _state.SetBaseHeadScale(1, 1.5f);
-
-        _state.HasBaseHeadScale(1).Should().BeTrue();
-        _state.GetBaseHeadScale(1).Should().Be(1.5f);
-        _state.TryGetBaseHeadScale(1, out var scale).Should().BeTrue();
-        scale.Should().Be(1.5f);
-        _state.RemoveBaseHeadScale(1, out var removed).Should().BeTrue();
-        removed.Should().Be(1.5f);
-        _state.RemoveBaseHeadScale(1, out _).Should().BeFalse();
-    }
-
-    [Test]
-    public void HeadScalesOfInvalidCreaturesAreDroppedOnlyOnceTheTableIsLarge()
-    {
-        for (uint creature = 1; creature < 1024; creature++)
-            _state.SetBaseHeadScale(creature, 1f);
-        _state.Invalid.Add(5);
-
-        _state.PruneBaseHeadScales();
-        _state.HasBaseHeadScale(5).Should().BeTrue("the table is below the prune size");
-
-        _state.SetBaseHeadScale(5000, 1f);
-        _state.PruneBaseHeadScales();
-
-        _state.HasBaseHeadScale(5).Should().BeFalse();
-        _state.HasBaseHeadScale(6).Should().BeTrue();
-    }
-
-    [Test]
     public void CatalogsStartEmptyAndAreReplacedWhenSet()
     {
         _state.GetNeckCatalog().Should().NotBeNull();

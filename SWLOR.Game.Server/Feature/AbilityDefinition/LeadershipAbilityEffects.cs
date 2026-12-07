@@ -96,8 +96,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
 
             foreach (var auraType in statusEffectTypes)
             {
-                if (auraType != statusEffectType)
-                    AbilityAura.RemoveAura(activator, auraType);
+                if (auraType != statusEffectType && AbilityAura.RemoveAura(activator, auraType))
+                    StatusEffectApplication.SendAuraDeactivationNotice(activator, auraType, statusEffectType);
             }
 
             AbilityAura.ApplyAura(activator, statusEffectType, true, true, false,

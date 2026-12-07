@@ -94,7 +94,10 @@ public class AbilityCastImpactServiceTests
         var recordAbility = ScriptedProxy.Create<ICombatRecordAbilityService>(out var recordProxy);
         recordProxy.On("RecordAbilityInterrupted", args => Log($"RecordInterrupted:{args[2]}"));
 
-        _service = new AbilityCastImpactService(steps, impactRun, enmity, _store, resources, recast, activity, recorder, recordAbility);
+        var melee = ScriptedProxy.Create<IMeleeTechniqueService>(out var meleeProxy);
+        meleeProxy.On("ApplyMissRecast", args => null);
+
+        _service = new AbilityCastImpactService(steps, impactRun, enmity, _store, resources, recast, activity, recorder, recordAbility, melee);
     }
 
     [TearDown]

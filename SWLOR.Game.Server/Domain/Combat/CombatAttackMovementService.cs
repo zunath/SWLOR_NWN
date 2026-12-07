@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
+using SWLOR.Game.Server.Extension;
 using static SWLOR.Game.Server.Native.OnAIActionAttackObject;
 
 namespace SWLOR.Game.Server.Domain.Combat
@@ -17,6 +18,7 @@ namespace SWLOR.Game.Server.Domain.Combat
     {
         private readonly Dictionary<uint, DateTime> _creatureAttackDelays = new();
         private readonly Dictionary<uint, float> _rangedRepositionDirections = new();
+        private readonly Dictionary<uint, uint> _originAttackPositionTargets = new();
 
         private readonly ICombatLeash _leash;
         private readonly ICombatAttackTimingService _attackTiming;
@@ -32,6 +34,9 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         /// <summary>The side a ranged attacker circles to when its line is blocked, by creature.</summary>
         public Dictionary<uint, float> RangedRepositionDirections => _rangedRepositionDirections;
+
+        /// <summary>The target each attacker that recorded exactly (0, 0, 0) was closing on, by creature.</summary>
+        public Dictionary<uint, uint> OriginAttackPositionTargets => _originAttackPositionTargets;
 
         public int MoveTowardAttackTarget(CNWSCreature pCreature, CNWSObjectActionNode pNode,
             CGameObject pGameObject, CNWSObject pTarget, CNWSArea pTargetArea, uint oidAttackTarget, Vector vTargetPosition,
@@ -81,8 +86,14 @@ namespace SWLOR.Game.Server.Domain.Combat
                 }
             }
 
-            if (pCreature.m_vLastAttackPosition != new Vector() &&
-                pCreature.m_vLastAttackPosition == pCreature.m_vPosition)
+            var vLastAttackPosition = pCreature.m_vLastAttackPosition;
+            if (HasRecordedAttackPosition(
+                    pCreature.m_idSelf,
+                    oidAttackTarget,
+                    vLastAttackPosition.x,
+                    vLastAttackPosition.y,
+                    vLastAttackPosition.z) &&
+                vLastAttackPosition.HasSameCoordinates(pCreature.m_vPosition))
             {
                 if (pCreature.m_bPlayerCharacter == 1)
                 {
@@ -121,7 +132,14 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
             else
             {
-                pCreature.m_vLastAttackPosition = pCreature.m_vPosition;
+                var vPosition = pCreature.m_vPosition;
+                pCreature.m_vLastAttackPosition = vPosition;
+                TrackOriginAttackPosition(
+                    pCreature.m_idSelf,
+                    oidAttackTarget,
+                    vPosition.x,
+                    vPosition.y,
+                    vPosition.z);
             }
 
             return QueueMoveToAttackTarget(pCreature, pNode, pGameObject, pTarget, oidAttackTarget, oidArea,
@@ -360,9 +378,32 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             _creatureAttackDelays.Remove(pCreature.m_idSelf);
             _rangedRepositionDirections.Remove(pCreature.m_idSelf);
+            _originAttackPositionTargets.Remove(pCreature.m_idSelf);
             _attackTiming.ClearAttackSwingDebt(pCreature.m_idSelf);
             pCreature.ChangeAttackTarget(pNode, OBJECT_INVALID);
             return true;
+        }
+
+        private static bool IsOrigin(float x, float y, float z)
+        {
+            return x == 0f && y == 0f && z == 0f;
+        }
+
+        private bool HasRecordedAttackPosition(uint attackerId, uint target, float lastX, float lastY, float lastZ)
+        {
+            if (!IsOrigin(lastX, lastY, lastZ))
+                return true;
+
+            return _originAttackPositionTargets.TryGetValue(attackerId, out var recordedTarget) &&
+                   recordedTarget == target;
+        }
+
+        private void TrackOriginAttackPosition(uint attackerId, uint target, float x, float y, float z)
+        {
+            if (IsOrigin(x, y, z))
+                _originAttackPositionTargets[attackerId] = target;
+            else
+                _originAttackPositionTargets.Remove(attackerId);
         }
     }
 }

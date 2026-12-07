@@ -40,7 +40,7 @@ public static class AbilityInternals
             FacadeForwarder.For<ICombatDamageModifiersService>(), FacadeForwarder.For<ICombatDamageTakenService>(), FacadeForwarder.For<ICombatDamageReflectionService>(), FacadeForwarder.For<ICombatFeedbackService>(),
             FacadeForwarder.For<ICombatCriticalHitEffectsService>(), magnitude, null!);
         var impactMessage = new AbilityImpactMessageService(null!, null!, FacadeForwarder.For<ICombatFeedbackService>());
-        var impactVisual = new AbilityImpactVisualService(null!);
+        var impactVisual = new AbilityImpactVisualService(null!, null!);
         var observers = Array.Empty<IAbilityImpactObserver>();
         var lifecycle = new AbilityImpactLifecycleService(impactState, null!, null!, damageDelivery, null!, FacadeForwarder.For<ICombatQueriesService>(),
             FacadeForwarder.For<ICombatAbilityBonusService>(), FacadeForwarder.For<ICombatQueuedAbilityBonusService>(), FacadeForwarder.For<ICombatAbilityHitRidersService>(), FacadeForwarder.For<ICombatResourcesService>(),

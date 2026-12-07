@@ -47,7 +47,7 @@ public class StatusAbilityEffectsTests
         var text = _bench.Run(() => result = _part.ToggleSelfStatus(Attacker, typeof(BleedStatusEffect)));
 
         result.Should().BeFalse();
-        text.Should().Contain("RemoveStatusEffect(Attacker, BleedStatusEffect").And.Contain("SendMessageToPC(Attacker,  deactivated.)");
+        text.Should().Contain("RemoveStatusEffect(Attacker, BleedStatusEffect").And.Contain("SendStanceDeactivationNotice(Attacker, BleedStatusEffect");
     }
 
     [Test]
@@ -55,7 +55,7 @@ public class StatusAbilityEffectsTests
     {
         var text = _bench.Run(() => _part.ApplyToggleStatus(Attacker, typeof(BleedStatusEffect), () => new BleedStatusEffect()));
 
-        text.IndexOf("RemoveOtherStanceStatuses", StringComparison.Ordinal).Should().BeLessThan(text.IndexOf("ApplyStatusEffect", StringComparison.Ordinal));
+        text.IndexOf("ReplaceStances", StringComparison.Ordinal).Should().BeLessThan(text.IndexOf("ApplyStatusEffect", StringComparison.Ordinal));
         text.Should().Contain("PlaySuccessfulImpactVisualEffect(Attacker, Attacker)");
     }
 

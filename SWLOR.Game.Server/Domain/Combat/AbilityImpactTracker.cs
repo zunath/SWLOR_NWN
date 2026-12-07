@@ -194,6 +194,14 @@ namespace SWLOR.Game.Server.Domain.Combat
             }
         }
 
+        /// <summary>
+        /// Every hit roll this impact made, in order, with its result. Unlike the impacted targets, misses are kept
+        /// so a missed shot still visibly fires, and repeated rolls at one target (Double Shot) stay separate.
+        /// </summary>
+        public List<(uint Target, bool Hit)> ShotTargets { get; } = new();
+
+        public void RecordShot(uint target, bool hit) => ShotTargets.Add((target, hit));
+
         public void RecordCriticalHit()
         {
             Summary.CriticalHitCount++;

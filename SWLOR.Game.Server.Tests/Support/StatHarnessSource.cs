@@ -28,6 +28,7 @@ internal static class StatHarnessSource
         .Replace("_combatRecorder.", "CombatRecorder.")
         .Replace("_playerFeedback.", "PlayerFeedback.")
         .Replace("_companions.", "BeastMastery.")
+        .Replace("_blueprints.", "NPCHitPointBlueprints.")
         .Replace("StatService.MaximumNPCHitPoints", "MaximumNPCHitPoints");
 
     private static MethodDeclarationSyntax MakeStatic(MethodDeclarationSyntax method) =>

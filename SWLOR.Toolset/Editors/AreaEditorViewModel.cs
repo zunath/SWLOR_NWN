@@ -447,8 +447,8 @@ namespace SWLOR.Toolset.Editors
                 }
                 OnPropertyChanged(nameof(CanRotateSelection));
 
-                // An object and a tile are never selected together - raise/lower would have no way to
-                // say which one it meant. Cleared here rather than only in the viewport so a
+                // An object and a tile are never selected together - copy or delete would have no way
+                // to say which one it meant. Cleared here rather than only in the viewport so a
                 // list-driven selection drops the tile highlight too.
                 if (instance != null)
                     SelectedTile = null;
@@ -555,7 +555,9 @@ namespace SWLOR.Toolset.Editors
                     ? $"Click an empty doorway to hang {_pendingPlacementResRef}... (Esc or right-click to cancel)"
                     : $"Click to place {_pendingPlacementResRef}... (Esc or right-click to cancel)"
             : _pendingTile is { } tile
-                ? tile.Terrain != null
+                ? tile.IsElevation
+                    ? "Left click raises, right click lowers (Esc to stop)"
+                : tile.Terrain != null
                     ? $"Click to paint {tile.Label}... (Esc or right-click to stop)"
                 : tile.Crosser != null
                     ? $"Click a grid edge to paint {tile.Label}... (Esc or right-click to stop)"
@@ -591,7 +593,17 @@ namespace SWLOR.Toolset.Editors
         /// nearest vertex, draws the red vertex-centred paint square, and reports vertex
         /// coordinates through the pick event.
         /// </summary>
-        public bool TilePlacementTargetsVertex => _pendingTile?.Terrain is { Length: > 0 };
+        public bool TilePlacementTargetsVertex => _pendingTile is { } entry && IsVertexBrush(entry);
+
+        /// <summary>
+        /// True while the Raise/Lower brush is armed: a right click on the map lowers the ground
+        /// instead of disarming, as in the reference toolset. Drives
+        /// AreaViewportControl.TilePlacementUsesRightClick.
+        /// </summary>
+        public bool TilePlacementUsesRightClick => _pendingTile?.IsElevation == true;
+
+        /// <summary>A brush that paints vertices and stays armed between clicks: a terrain, or Raise/Lower.</summary>
+        private static bool IsVertexBrush(TilePaletteEntry entry) => entry.IsElevation || entry.Terrain is { Length: > 0 };
 
         /// <summary>
         /// True while the armed palette entry is a crosser brush (road, bridge, wall - or the
@@ -710,6 +722,7 @@ namespace SWLOR.Toolset.Editors
             _tilePlacementModels = ResolveTileModels(entry);
             OnPropertyChanged(nameof(IsTilePlacementPending));
             OnPropertyChanged(nameof(TilePlacementTargetsVertex));
+            OnPropertyChanged(nameof(TilePlacementUsesRightClick));
             OnPropertyChanged(nameof(TilePlacementTargetsEdge));
             OnPropertyChanged(nameof(TilePlacementFootprint));
             OnPropertyChanged(nameof(TilePlacementModels));
@@ -733,6 +746,7 @@ namespace SWLOR.Toolset.Editors
             InvalidateTilePlacementValidity();
             OnPropertyChanged(nameof(IsTilePlacementPending));
             OnPropertyChanged(nameof(TilePlacementTargetsVertex));
+            OnPropertyChanged(nameof(TilePlacementUsesRightClick));
             OnPropertyChanged(nameof(TilePlacementTargetsEdge));
             OnPropertyChanged(nameof(TilePlacementModels));
             OnPropertyChanged(nameof(PlacementStatus));
@@ -753,27 +767,80 @@ namespace SWLOR.Toolset.Editors
             if (entry == null || entry.Crosser != null || _tileEditor == null)
                 return;
 
-            if (entry.Terrain == null)
+            var brush = IsVertexBrush(entry);
+            if (!brush)
                 _pendingTile = null;
-            var label = entry.Terrain is { Length: > 0 }
-                ? $"Paint {entry.Label} at vertex ({anchorColumn},{anchorRow})"
-                : $"Place {entry.Label} at ({anchorColumn},{anchorRow})";
+            var label = entry.IsElevation
+                ? $"Raise ground at vertex ({anchorColumn},{anchorRow})"
+                : entry.Terrain is { Length: > 0 }
+                    ? $"Paint {entry.Label} at vertex ({anchorColumn},{anchorRow})"
+                    : $"Place {entry.Label} at ({anchorColumn},{anchorRow})";
             var outcome = _tileEditor.CommitAt(anchorColumn, anchorRow, label);
-            if (entry.Terrain == null)
+            if (!brush)
                 _tileEditor.Cancel();
             if (outcome == AreaTileEditOutcome.OutOfBounds)
                 SceneStatus = $"'{entry.Label}' does not fit at ({anchorColumn},{anchorRow}).";
             else if (outcome == AreaTileEditOutcome.MissingTileset)
                 SceneStatus = "Terrain painting is unavailable (this area's tileset could not be read).";
-            if (entry.Terrain == null)
+            else if (outcome == AreaTileEditOutcome.Rejected && entry.IsElevation)
+                SceneStatus = ElevationRefusal(anchorColumn, anchorRow, raise: true);
+            if (!brush)
                 CompleteTilePlacementUi();
-            if (outcome == AreaTileEditOutcome.Changed)
-            {
-                InvalidateTilePlacementValidity();
-                Interlocked.Increment(ref _sceneInputRevision);
-                RequestSceneRefresh(immediate: true);
-                AfterHistoryChange();
-            }
+            PublishTileEdit(outcome);
+        }
+
+        /// <summary>
+        /// The armed brush's right click: the Raise/Lower brush lowers the ground at the vertex.
+        /// Called by the view; other brushes never receive it, because the viewport only reports a
+        /// right click while AreaViewportControl.TilePlacementUsesRightClick is on.
+        /// </summary>
+        public void CommitTileSecondary(int vertexColumn, int vertexRow)
+        {
+            if (_pendingTile is not { IsElevation: true } || _tileEditor == null)
+                return;
+
+            var outcome = _tileEditor.CommitSecondaryAt(
+                vertexColumn, vertexRow, $"Lower ground at vertex ({vertexColumn},{vertexRow})");
+            if (outcome == AreaTileEditOutcome.Rejected)
+                SceneStatus = ElevationRefusal(vertexColumn, vertexRow, raise: false);
+            else if (outcome == AreaTileEditOutcome.MissingTileset)
+                SceneStatus = "Raise/Lower is unavailable (this area's tileset could not be read).";
+            PublishTileEdit(outcome);
+        }
+
+        private void PublishTileEdit(AreaTileEditOutcome outcome)
+        {
+            if (outcome != AreaTileEditOutcome.Changed)
+                return;
+
+            InvalidateTilePlacementValidity();
+            Interlocked.Increment(ref _sceneInputRevision);
+            RequestSceneRefresh(immediate: true);
+            OnPropertyChanged(nameof(TileSelectionStatus));
+            AfterHistoryChange();
+        }
+
+        /// <summary>
+        /// Why a raise or lower changed nothing. The ground around a moved vertex becomes the
+        /// tileset's cliff pieces, so a change the tileset has no pieces for is refused as a whole.
+        /// </summary>
+        private string ElevationRefusal(int vertexColumn, int vertexRow, bool raise)
+        {
+            var verb = raise ? "raised" : "lowered";
+            if (!raise && LowestHeightAround(vertexColumn, vertexRow) is <= AreaTiles.MinimumHeightLevel)
+                return $"The ground at ({vertexColumn},{vertexRow}) is already at the lowest level.";
+
+            return $"The ground at ({vertexColumn},{vertexRow}) cannot be {verb}: " +
+                   "the tileset has no cliff pieces that fit the tiles around it.";
+        }
+
+        private int? LowestHeightAround(int vertexColumn, int vertexRow)
+        {
+            var area = new AreDocument(_areSession.Document);
+            return new[] { (vertexColumn, vertexRow), (vertexColumn - 1, vertexRow), (vertexColumn, vertexRow - 1), (vertexColumn - 1, vertexRow - 1) }
+                .Select(cell => AreaTiles.StateAt(area, cell.Item1, cell.Item2)?.HeightLevel)
+                .Where(level => level != null)
+                .Min();
         }
 
         private void CompleteTilePlacementUi()
@@ -783,6 +850,7 @@ namespace SWLOR.Toolset.Editors
             _tilePlacementModels = Array.Empty<RenderModel?>();
             OnPropertyChanged(nameof(IsTilePlacementPending));
             OnPropertyChanged(nameof(TilePlacementTargetsVertex));
+            OnPropertyChanged(nameof(TilePlacementUsesRightClick));
             OnPropertyChanged(nameof(TilePlacementTargetsEdge));
             OnPropertyChanged(nameof(TilePlacementModels));
             OnPropertyChanged(nameof(CanRotatePendingTile));
@@ -799,8 +867,8 @@ namespace SWLOR.Toolset.Editors
 
         /// <summary>
         /// The grid cell the builder has selected in the 3D view, or null when none is. The view
-        /// mirrors it onto <c>AreaViewportControl.SelectedTileCell</c> for the highlight, and the raise and
-        /// lower commands act on it.
+        /// mirrors it onto <c>AreaViewportControl.SelectedTileCell</c> for the highlight, and the tile
+        /// commands (copy, cut, variants) act on it.
         /// </summary>
         /// <remarks>
         /// Selecting a tile is what a click on open ground means, so it and
@@ -822,8 +890,6 @@ namespace SWLOR.Toolset.Editors
                 OnPropertyChanged(nameof(HasTileSelection));
                 OnPropertyChanged(nameof(TileSelectionStatus));
                 OnPropertyChanged(nameof(HasViewportHud));
-                RaiseTileCommand.NotifyCanExecuteChanged();
-                LowerTileCommand.NotifyCanExecuteChanged();
             }
         }
 
@@ -854,46 +920,6 @@ namespace SWLOR.Toolset.Editors
             OnPropertyChanged(nameof(SelectedTiles));
         }
 
-        [RelayCommand(CanExecute = nameof(HasTileSelection))]
-        private void RaiseTile() => AdjustSelectedTileElevation(1);
-
-        [RelayCommand(CanExecute = nameof(HasTileSelection))]
-        private void LowerTile() => AdjustSelectedTileElevation(-1);
-
-        /// <summary>
-        /// Moves the selected tile one height level, immediately. Aurora's model: the tile you can see
-        /// highlighted is the tile that moves, so pressing again steps it another level - rather than
-        /// arming a mode that the next map click resolves, which showed nothing about which cell was
-        /// going to change and cost a click per level.
-        /// </summary>
-        private void AdjustSelectedTileElevation(int delta)
-        {
-            if (_selectedTile is not { } cell || _tileEditor == null)
-                return;
-
-            var area = new AreDocument(_areSession.Document);
-            var current = AreaTiles.StateAt(area, cell.Column, cell.Row);
-            if (current == null)
-                return;
-            var direction = Math.Sign(delta);
-            if (current.Value.HeightLevel + direction < AreaTiles.MinimumHeightLevel)
-            {
-                SceneStatus = $"Tile ({cell.Column},{cell.Row}) is already at the minimum height " +
-                              $"{AreaTiles.MinimumHeightLevel}.";
-                return;
-            }
-
-            var verb = direction > 0 ? "Raise" : "Lower";
-            if (_tileEditor.AdjustSelectedHeight(
-                    direction, $"{verb} tile at ({cell.Column},{cell.Row})") != AreaTileEditOutcome.Changed)
-                return;
-
-            InvalidateTilePlacementValidity();
-            Interlocked.Increment(ref _sceneInputRevision);
-            RequestSceneRefresh(immediate: true);
-            OnPropertyChanged(nameof(TileSelectionStatus));
-            AfterHistoryChange();
-        }
         /// <summary>Drops the memoised answers - the grid they were computed against has changed.</summary>
         private void InvalidateTilePlacementValidity() => _tileEditor?.InvalidatePlacementValidity();
 
@@ -1428,7 +1454,8 @@ namespace SWLOR.Toolset.Editors
                 resolveStrRef,
                 openTlkRow,
                 Domain.GameData.Tlk.TlkService.IsEditableCustomStrRef);
-            PropertiesPage = new AreaPropertiesPageViewModel(areContext);
+            PropertiesPage = new AreaPropertiesPageViewModel(
+                areContext, choices: new SwlorAreaPropertyChoiceSource(lookups, _areSession.Document));
 
             foreach (var definition in AreaInstanceSectionCatalog.All)
             {
@@ -1717,6 +1744,9 @@ namespace SWLOR.Toolset.Editors
             AreaScene = null;
             GameResourceRevision++;
             _ = BuildSceneAsync(CaptureReselectKey());
+
+            // Lighting schemes, sky boxes and load screens are named from the HAK stack's 2DAs.
+            PropertiesPage.RefreshTlkLabels();
         }
 
         /// <summary>
@@ -1853,6 +1883,7 @@ namespace SWLOR.Toolset.Editors
 
             var tilesetCatalog = _tilesetCatalog;
             var tileModelCache = _tileModelCache;
+            var previewNight = PreviewNightLighting;
 
             try
             {
@@ -1861,8 +1892,10 @@ namespace SWLOR.Toolset.Editors
                 var scene = await Task.Run(() =>
                 {
                     var snapshots = DocumentSession.CaptureSnapshots(_areSession, _gitSession);
+                    var area = AreDocument.Parse(snapshots[0]);
+                    ApplyLightingPreview(area, previewNight);
                     return AreaSceneBuilder.Build(
-                        AreDocument.Parse(snapshots[0]), GitDocument.Parse(snapshots[1]),
+                        area, GitDocument.Parse(snapshots[1]),
                         tilesetCatalog, tileModelCache, _placeableAppearances, _doorTypes, _tileWalkmeshCache,
                         _waypointAppearances, ResolveCreatureModel);
                 });
@@ -2575,6 +2608,7 @@ namespace SWLOR.Toolset.Editors
         private void AfterHistoryChange()
         {
             UpdateTitle();
+            OnPropertyChanged(nameof(CanPreviewNight));
             UndoAreCommand.NotifyCanExecuteChanged();
             RedoAreCommand.NotifyCanExecuteChanged();
             UndoInstancesCommand.NotifyCanExecuteChanged();

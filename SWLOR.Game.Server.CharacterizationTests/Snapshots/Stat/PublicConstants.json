@@ -3,7 +3,7 @@
   "description": "Every public constant of the Stat class: base pools, deflection and guard caps, the combat readiness and NPC detection caps, the movement speed bounds and the beast regeneration tuning.",
   "seed": null,
   "inputs": "All public const fields of Stat, sorted by name.",
-  "rowCount": 15,
+  "rowCount": 16,
   "columns": ["constant", "=> type", "=> value"],
   "rows": [
     ["BaseFP", "Int32", 10],
@@ -20,6 +20,7 @@
     ["MaximumNPCDetection", "Int32", 50],
     ["MaximumShieldDeflectionChance", "Int32", 75],
     ["MinimumMovementSpeedMultiplier", "Single", 0],
+    ["NPCBaseMaxHitPointsVariable", "String", "NPC_BASE_MAX_HP"],
     ["SuppressNaturalRegenVariable", "String", "ENGINE_TEST_SUPPRESS_NATURAL_REGEN"]
   ]
 }

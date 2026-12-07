@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.NWN.API.NWScript.Enum.VisualEffect;
 
@@ -21,5 +22,17 @@ namespace SWLOR.Game.Server.Domain.Abilities
         /// while it is concealed, otherwise on it. Nothing when <paramref name="visuals"/> is null (no impact is tracked).
         /// </summary>
         void PlaySuccessfulImpactVisualEffect(AbilityImpactVisualEffects visuals, uint recipient);
+
+        /// <summary>
+        /// Fires a blaster bolt from the shooter at each target this impact rolled against, on each shot beat of its
+        /// authored pistol clip, whatever weapon is held. A missed target gets the miss variant of the bolt.
+        /// </summary>
+        void FireAuthoredShotBolts(uint activator, AbilityImpactTracker impact);
+
+        /// <summary>
+        /// A player's pistol shot used without a pistol: a rifle fires its own native shot, and a melee weapon or bare
+        /// hands play the mismatched-grip cast gesture, instead of the native Point Pistol pose.
+        /// </summary>
+        bool TryPlayPistolShotFallback(uint activator, AbilityDetail ability);
     }
 }

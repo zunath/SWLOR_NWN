@@ -17,7 +17,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Unarmed
                 builder.Create(FeatType.DirtyJab1, PerkType.DirtyJab)
                     .Name("Dirty Jab I")
                     .Level(1)
-                    .HasRecastDelay(RecastGroup.UnarmedOpener, 18f)
+                    .HasRecastDelay(RecastGroup.DirtyJab, 18f)
                     .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Com_Blood_Spark_Small),
                 new MeleeTechniqueDetail
                 {
@@ -34,7 +34,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Unarmed
                 builder.Create(FeatType.DirtyJab2, PerkType.DirtyJab)
                     .Name("Dirty Jab II")
                     .Level(2)
-                    .HasRecastDelay(RecastGroup.UnarmedOpener, 18f)
+                    .HasRecastDelay(RecastGroup.DirtyJab, 18f)
                     .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Com_Blood_Spark_Small),
                 new MeleeTechniqueDetail
                 {
@@ -51,7 +51,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Unarmed
                 builder.Create(FeatType.DirtyJab3, PerkType.DirtyJab)
                     .Name("Dirty Jab III")
                     .Level(3)
-                    .HasRecastDelay(RecastGroup.UnarmedOpener, 18f)
+                    .HasRecastDelay(RecastGroup.DirtyJab, 18f)
                     .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Com_Blood_Spark_Small),
                 new MeleeTechniqueDetail
                 {
@@ -68,7 +68,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Unarmed
                 builder.Create(FeatType.DirtyJab4, PerkType.DirtyJab)
                     .Name("Dirty Jab IV")
                     .Level(4)
-                    .HasRecastDelay(RecastGroup.UnarmedOpener, 18f)
+                    .HasRecastDelay(RecastGroup.DirtyJab, 18f)
                     .DisplaysVisualEffectOnDamage(VisualEffect.Vfx_Com_Blood_Spark_Small),
                 new MeleeTechniqueDetail
                 {

@@ -13,7 +13,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
         {
             var builder = new AbilityBuilder();
             ConfigurePairAttack(builder, FeatType.ClosingShot1, PerkType.ClosingShot,
-                "Closing Shot I", 1, RecastGroup.DoubleShot, 24f,
+                "Closing Shot I", 1, RecastGroup.ClosingShot, 24f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 6,
@@ -23,7 +23,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
                 });
 
             ConfigurePairAttack(builder, FeatType.ClosingShot2, PerkType.ClosingShot,
-                "Closing Shot II", 2, RecastGroup.DoubleShot, 24f,
+                "Closing Shot II", 2, RecastGroup.ClosingShot, 24f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 10,
@@ -33,7 +33,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
                 });
 
             ConfigurePairAttack(builder, FeatType.ClosingShot3, PerkType.ClosingShot,
-                "Closing Shot III", 3, RecastGroup.DoubleShot, 24f,
+                "Closing Shot III", 3, RecastGroup.ClosingShot, 24f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 14,

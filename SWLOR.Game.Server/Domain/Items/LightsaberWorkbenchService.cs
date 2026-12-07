@@ -270,15 +270,34 @@ namespace SWLOR.Game.Server.Domain.Items
             return OBJECT_INVALID;
         }
 
+        /// <summary>
+        /// Checks the saved character record against the workbench's requirements. A missing record belongs to a
+        /// creature that is not a saved player, such as one a DM possesses.
+        /// </summary>
+        public string ValidateRecord(Player dbPlayer)
+        {
+            if (dbPlayer == null)
+                return "Only players may use the workbench.";
+
+            if (dbPlayer.CharacterType != CharacterType.ForceSensitive)
+                return "Only force sensitive characters may use the workbench.";
+
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Validates whether a player may use the lightsaber workbench.
+        /// Returns an empty string when valid, otherwise the error to display.
+        /// </summary>
         public string ValidateAccess(uint player)
         {
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
                 return "Only players may use the workbench.";
 
             var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
-            if (dbPlayer.CharacterType != CharacterType.ForceSensitive)
-                return "Only force sensitive characters may use the workbench.";
+            var recordError = ValidateRecord(_db.Get<Player>(playerId));
+            if (recordError != string.Empty)
+                return recordError;
 
             if (_currency.GetCurrency(player, CurrencyType.KyberToken) < 1)
             {

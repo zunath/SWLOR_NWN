@@ -20,8 +20,6 @@ namespace SWLOR.Game.Server.Service
         private const string StoreFailedMessage = "The database could not store the area. Nothing was saved. Try again.";
         private const string SaveUnconfirmedMessage = "The database did not confirm the save. Save the area again.";
         private const string NewAreaUnconfirmedMessage = "The area may not be saved. Check the list before trying again.";
-        private const string DeleteRefusedMessage = "The database could not remove the area. Try deleting it again.";
-        private const string DeleteUnconfirmedNote = "Deleted. The database has not confirmed it yet.";
         private const string RemovalsUnreadMessage = "The database is not answering. Try again in a moment.";
 
         // A database write that failed is tried again every half minute until it works. A problem
@@ -459,7 +457,7 @@ namespace SWLOR.Game.Server.Service
             }
 
             var withdrawal = RemoveStored(id);
-            if (withdrawal == AreaEditorWithdrawal.Kept) return DeleteRefusedMessage;
+            if (withdrawal == AreaEditorWithdrawal.Kept) return AreaEditorStorage.DescribeDelete(withdrawal);
 
             // The removal has begun, so the area is gone for good: only now does the live area go.
             // Records the database has not let go of yet are the server's to remove.
@@ -468,7 +466,7 @@ namespace SWLOR.Game.Server.Service
 
             var unconfirmed = withdrawal == AreaEditorWithdrawal.Unconfirmed;
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} deleted custom area '{saved.Name}' ({id}){(unconfirmed ? "; the database has not confirmed it yet" : string.Empty)}.");
-            return unconfirmed ? DeleteUnconfirmedNote : string.Empty;
+            return AreaEditorStorage.DescribeDelete(withdrawal);
         }
 
         /// <summary>

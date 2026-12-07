@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -12,6 +13,12 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
     /// </summary>
     public static class AreaEditorStorage
     {
+        /// <summary>Shown when a delete changed nothing because its removal could not be recorded.</summary>
+        public const string DeleteRefusedMessage = "The database could not remove the area. Try deleting it again.";
+
+        /// <summary>Shown when a delete went ahead although the database has not confirmed it.</summary>
+        public const string DeleteUnconfirmedNote = "Deleted. The database has not confirmed it yet.";
+
         /// <summary>
         /// Writes the contents, then the listing, so a listing never points at contents that are missing.
         /// When a write fails for a new area, whatever was written is taken back.
@@ -124,6 +131,67 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 
             clearRecord();
             return true;
+        }
+
+        /// <summary>
+        /// Adds part of a stored listing, such as a link. That it is being added is recorded first, and
+        /// nothing is written when it cannot be recorded, so an addition the database does not confirm
+        /// is always on the record: it is taken back later, also after a restart.
+        /// </summary>
+        /// <param name="record">Records that the part is being added. Throws when it cannot be recorded.</param>
+        /// <param name="add">Writes the listing with the new part.</param>
+        /// <param name="clearRecord">Takes the finished addition off the record.</param>
+        /// <param name="report">Receives a description of anything that went wrong.</param>
+        /// <returns>How far the addition got.</returns>
+        public static AreaEditorAddition AddRecorded(Action record, Action add, Action clearRecord, Action<string> report)
+        {
+            try
+            {
+                record();
+            }
+            catch (Exception ex)
+            {
+                report($"It could not be recorded first, so nothing was written. {ex}");
+                return AreaEditorAddition.NotRecorded;
+            }
+
+            try
+            {
+                add();
+            }
+            catch (Exception ex)
+            {
+                report($"The write was not confirmed. It is recorded, so the server takes it back. {ex}");
+                return AreaEditorAddition.NotAdded;
+            }
+
+            try
+            {
+                clearRecord();
+                return AreaEditorAddition.Added;
+            }
+            catch (Exception ex)
+            {
+                report($"It is stored, but the record of it being added could not be cleared yet. {ex}");
+                return AreaEditorAddition.Unconfirmed;
+            }
+        }
+
+        /// <summary>
+        /// What a DM is told after deleting an area. A removal that could not be recorded changed
+        /// nothing and can be tried again. One the database did not confirm has gone ahead, so the
+        /// DM is not asked to delete again: the server finishes it.
+        /// </summary>
+        /// <param name="withdrawal">How far the removal got.</param>
+        /// <returns>An error message, a note, or an empty string when the area is simply gone.</returns>
+        public static string DescribeDelete(AreaEditorWithdrawal withdrawal)
+        {
+            return withdrawal switch
+            {
+                AreaEditorWithdrawal.Kept => DeleteRefusedMessage,
+                AreaEditorWithdrawal.Unconfirmed => DeleteUnconfirmedNote,
+                _ => string.Empty
+            };
         }
 
         /// <summary>

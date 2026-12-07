@@ -445,6 +445,85 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         }
 
         [Test]
+        public void AddRecorded_EverythingWorks_RecordsAddsThenClears()
+        {
+            var steps = new List<string>();
+
+            var addition = AreaEditorStorage.AddRecorded(
+                () => steps.Add("record"), () => steps.Add("add"), () => steps.Add("clear"), steps.Add);
+
+            Assert.That(addition, Is.EqualTo(AreaEditorAddition.Added));
+            Assert.That(steps, Is.EqualTo(new[] { "record", "add", "clear" }));
+        }
+
+        [Test]
+        public void AddRecorded_CannotBeRecorded_WritesNothing()
+        {
+            var added = false;
+            var cleared = false;
+            var problems = new List<string>();
+
+            var addition = AreaEditorStorage.AddRecorded(
+                () => throw new InvalidOperationException("no answer"), () => added = true, () => cleared = true, problems.Add);
+
+            Assert.That(addition, Is.EqualTo(AreaEditorAddition.NotRecorded));
+            Assert.That(added, Is.False, "nothing is written that a restart could not take back");
+            Assert.That(cleared, Is.False);
+            Assert.That(problems, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void AddRecorded_WriteNotConfirmed_StaysOnTheRecord()
+        {
+            var cleared = false;
+            var problems = new List<string>();
+
+            var addition = AreaEditorStorage.AddRecorded(
+                () => { }, () => throw new InvalidOperationException("no answer"), () => cleared = true, problems.Add);
+
+            Assert.That(addition, Is.EqualTo(AreaEditorAddition.NotAdded));
+            Assert.That(cleared, Is.False, "the record keeps it, so it is taken back later, after a restart too");
+            Assert.That(problems, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void AddRecorded_RecordCannotBeCleared_IsStoredButUnconfirmed()
+        {
+            var added = false;
+            var problems = new List<string>();
+
+            var addition = AreaEditorStorage.AddRecorded(
+                () => { }, () => added = true, () => throw new InvalidOperationException("no answer"), problems.Add);
+
+            Assert.That(addition, Is.EqualTo(AreaEditorAddition.Unconfirmed));
+            Assert.That(added, Is.True);
+            Assert.That(problems, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void DescribeDelete_RemovalNotConfirmed_SaysItIsDeletedAndNeverAsksToDeleteAgain()
+        {
+            var message = AreaEditorStorage.DescribeDelete(AreaEditorWithdrawal.Unconfirmed);
+
+            Assert.That(message, Is.EqualTo("Deleted. The database has not confirmed it yet."));
+            Assert.That(message, Does.Not.Contain("again"), "the removal has gone ahead and the server finishes it");
+        }
+
+        [Test]
+        public void DescribeDelete_NothingChanged_AsksToTryAgain()
+        {
+            Assert.That(AreaEditorStorage.DescribeDelete(AreaEditorWithdrawal.Kept),
+                Is.EqualTo("The database could not remove the area. Try deleting it again."));
+        }
+
+        [TestCase(AreaEditorWithdrawal.Removed)]
+        [TestCase(AreaEditorWithdrawal.Unfinished)]
+        public void DescribeDelete_AreaIsGone_SaysNothing(AreaEditorWithdrawal withdrawal)
+        {
+            Assert.That(AreaEditorStorage.DescribeDelete(withdrawal), Is.Empty);
+        }
+
+        [Test]
         public void RemoveRecorded_EverythingWorks_RecordsRemovesThenClears()
         {
             var steps = new List<string>();

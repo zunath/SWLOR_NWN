@@ -39,11 +39,10 @@ namespace SWLOR.Game.Server.Service
         private const string OutsideTriggerSuffix = "_OUT_T";
 
         // Links on their way out of a listing, as "<area Id>:<link Id>": removals that have begun, and
-        // links the database may hold although the write that made them reported failure. A removal is
-        // written to the record of removals before the listing changes and a failed link right after
-        // the failure, so either is finished later, also after a restart. To DMs these links do not
-        // exist: they are not listed, not built when the area loads, and taken out of the listing as
-        // soon as the database answers.
+        // links being made whose write the database has not confirmed. Either is written to the record
+        // of removals before the listing changes, so a write the database does not confirm is undone
+        // later, also after a restart. To DMs these links do not exist: they are not listed, not built
+        // when the area loads, and taken out of the listing as soon as the database answers.
         private static readonly HashSet<string> _pendingLinkRemovals = new();
 
         private static bool IsLinkLeaving(string areaId, string linkId)
@@ -91,7 +90,10 @@ namespace SWLOR.Game.Server.Service
         /// Links the marked outside spot to where the DM stands inside a custom area.
         /// Characters walking onto either end are sent to the other.
         /// </summary>
-        /// <returns>An error message, or an empty string on success.</returns>
+        /// <returns>
+        /// An error message, a note when the link is made but the database has not confirmed it yet,
+        /// or an empty string on success.
+        /// </returns>
         public static string CreateLink(uint dm, AreaEditorSession session)
         {
             if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
@@ -109,8 +111,8 @@ namespace SWLOR.Game.Server.Service
             var saved = GetSaved(session.Id);
             if (saved == null) return "That area no longer exists.";
 
-            // A link on its way out never lends its Id, and that includes one an earlier try made that
-            // the database may have stored all the same: finishing its removal would take the new link.
+            // A link on its way out never lends its Id, and that includes one an earlier try wrote
+            // without the database confirming it: finishing its removal would take the new link.
             if (string.IsNullOrEmpty(state.PendingLinkId) || _pendingLinkRemovals.Contains(LinkKey(session.Id, state.PendingLinkId)))
                 state.PendingLinkId = NewLinkId();
             // Links on their way out of the listing leave it with this write, and do not count.
@@ -137,34 +139,59 @@ namespace SWLOR.Game.Server.Service
             var linkError = CreateLinkObjects(session, link);
             if (!string.IsNullOrEmpty(linkError)) return linkError;
 
+            // The link is recorded as on its way out before the listing is written, and taken off the
+            // record once the listing holds it. A write the database does not confirm therefore always
+            // leaves a recorded link, which is taken out of the listing again, at the next start too.
+            var key = LinkKey(session.Id, link.Id);
             saved.Links.Add(link);
-            try
-            {
-                DB.Set(saved);
-            }
-            catch (Exception ex)
+            var addition = AreaEditorStorage.AddRecorded(
+                () =>
+                {
+                    _pendingLinkRemovals.Add(key);
+                    WritePendingRemovals();
+                },
+                () => DB.Set(saved),
+                () =>
+                {
+                    _pendingLinkRemovals.Remove(key);
+                    WritePendingRemovals();
+                },
+                problem => ReportStorageProblem(session.Id, $"Linking to '{link.OutsideAreaResref}': {problem}"));
+
+            if (addition == AreaEditorAddition.NotRecorded || addition == AreaEditorAddition.NotAdded)
             {
                 // A link nobody stored must not stay in the world: it would be gone at the next load,
                 // and a second try would build another beside it. The mark is kept for that second try.
-                // The database may hold the link all the same, so its removal is recorded like any other:
-                // the listing is written without it once the database answers, at the next start too.
-                ReportStorageProblem(session.Id, $"The link to '{link.OutsideAreaResref}' could not be stored. {ex}");
                 DestroyLinkObjects(session, link.Id);
                 saved.Links.Remove(link);
-                _pendingLinkRemovals.Add(LinkKey(session.Id, link.Id));
-                SyncPendingRemovals(1);
-                TakeBackLink(session.Id, link.Id, saved, 1);
+                if (addition == AreaEditorAddition.NotAdded)
+                {
+                    TakeBackLink(session.Id, link.Id, saved, 1);
+                }
+                else
+                {
+                    // Nothing was written to the listing. The record may list the link all the same,
+                    // which changes nothing, and it is written again without it.
+                    _pendingLinkRemovals.Remove(key);
+                    SyncPendingRemovals(1);
+                }
+
                 return "The database could not store the link. Try again.";
             }
+
+            // The listing holds the link. A record that still lists it is written again until the
+            // database takes it; should the server stop first, the link is taken back at the next start.
+            var unconfirmed = addition == AreaEditorAddition.Unconfirmed;
+            if (unconfirmed) SyncPendingRemovals(1);
 
             // The DM stands on the new inside end: it must not carry them off.
             HoldAtLink(controlled, LinkTagPrefix + link.Id + InsideTriggerSuffix);
             state.HasPendingLink = false;
             NoteChange(dm, session);
 
-            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} linked custom area '{session.Name}' ({session.Id}) to {link.OutsideAreaResref}.");
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} linked custom area '{session.Name}' ({session.Id}) to {link.OutsideAreaResref}{(unconfirmed ? "; the database has not confirmed it yet" : string.Empty)}.");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = session.Id, AreaListChanged = true });
-            return string.Empty;
+            return unconfirmed ? "Link created. The database has not confirmed it yet." : string.Empty;
         }
 
         // Makes sure the database does not keep a link that is on its way out: one that was removed,

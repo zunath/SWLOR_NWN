@@ -531,3 +531,29 @@ Each has a recommendation; the coordinator may settle them under the standing ru
   rewritten receiver-free and shown to match at the base.
 - **Counts move with in-flight work.** Site lines are at `aab2b54b2a`; d3d's lazy read is at 265 after P5-12i1. Each PR re-measures its sites and
   re-runs the constructor-graph scan with its edges before it starts.
+
+## As built
+
+### P5-15d4b
+
+- **Port and opener.** `IConversationWindow` (Foundation, 24 lines) has `FindOpenSession(player)`, `Open(player, session, tetherObject,
+  uiTarget)`, `Close(player, uiTarget)` and `DetachForReload(player)`. `ConversationWindowOpener` (`Feature/GuiDefinition`, 45 lines, 1 service:
+  `IGuiService`) builds the `ConversationPayload`, toggles, closes and detaches the conversation window, and reads the open
+  `ConversationViewModel`'s session. One `ServiceRegistrations` line follows the `IExamineItemWindowOpener` line (65);
+  `ConvertedServiceContainerTests` lists the port with the other ports content answers. `ConversationWindowOpenerTests` has 9 tests.
+- **`ConversationService.cs`** 513 -> 506 lines, 2 -> 2 services (`IGuiService` -> `IConversationWindow`, `IDisplayNameLookup`). The sites are the
+  measured ones above: usings 7-9 go, the field and constructor take the port, the window opens at 300-301 and 441-442 call `OpenWindow(player,
+  session, tetherObject, uiTarget)` instead of building the payload, and the four seams stay protected virtual and forward to the port. The row
+  had no `Lazy<>` parameter.
+- **Tests.** `ConversationServiceTests` 93 and `SnippetServiceTests` 26 forward `IConversationWindow`; the override at 802 overrides `OpenWindow`
+  and records the same payload it recorded before. The two default-seam tests keep their names and reach the GUI service through the opener;
+  `The_window_seams_default_to_the_window_port` is new.
+- **Baselines.** `UpwardEdges.txt` loses `ConversationService.cs: Foundation -> UI | 6` (34 -> 33 rows, 60 -> 54 members), `LogicToContent.txt`
+  loses `ConversationService.cs -> Feature/GuiDefinition | 2` (7 -> 6), and `DomainCycles.txt` loses `Foundation <-> UI | 4` (11 -> 10).
+  `CrossDomainEdges.txt` loses `Domain/Foundation -> Domain/UI | 6` and `Domain/Foundation -> Feature/GuiDefinition | 3`; `DebtReport.md`
+  follows. `EdgesIntoCoreAndPlatform.txt` (`Feature/GuiDefinition -> Domain/Foundation` 807 -> 810) changed only a member count and was left as
+  it was. No other debt line appears.
+- **Departures.** (1) `Open` and `OpenWindow` take `IConversationSession`, not `ConversationSession`: `OpenSession` holds the interface and the
+  payload takes it. (2) The opener holds the GUI service as the property `Gui` (the shape `ContentMemberShapes` requires of content), so its
+  bodies read `Gui.` where the service read `_gui.`; the service's field is `_window`. (3) The port has no `GameServices` property and no
+  `ConvertedServices.json` or `DomainMap.json` entry, like `IExamineItemWindowOpener`.

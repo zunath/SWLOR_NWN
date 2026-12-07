@@ -21,7 +21,7 @@ public class QueuedWeaponAbilityClearingConsumerTests
     private sealed class DeathSeam : DeathService
     {
         public DeathSeam(IEnumerable<IQueuedWeaponAbilityClearing> clearings)
-            : base(null!, null!, null!, null!, null!, null!, null!, null!, Array.Empty<ICreatureRevivedListener>(), null!, null!, clearings)
+            : base(null!, null!, null!, null!, null!, null!, null!, null!, Array.Empty<ICreatureRevivedListener>(), null!, null!, clearings, Array.Empty<IPlayerDeathListener>())
         {
         }
 

@@ -70,6 +70,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The name overrides, the chat display names, the AFK flag and the tell handler.</summary>
         public static IPlayerNameOverrideService PlayerNameOverride => FacadeAccessor.Resolve<IPlayerNameOverrideService>();
 
+        /// <summary>The effects a player keeps for a session and the ghost restore after a revive (the static class <c>PlayerTemporaryEffects</c> until it was converted).</summary>
+        public static IPlayerTemporaryEffectsService PlayerTemporaryEffects => FacadeAccessor.Resolve<IPlayerTemporaryEffectsService>();
+
         /// <summary>Racial appearances and race rules (the static facade <c>Race</c> until it was removed).</summary>
         public static IRaceService Race => FacadeAccessor.Resolve<IRaceService>();
 

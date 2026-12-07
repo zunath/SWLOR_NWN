@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,026 | 12,762 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,025 | 12,761 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 5 | 65 services | none over 10 services |
@@ -19,9 +19,9 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,026 files, 12,762 uses: 747 using directives and 12,015 uses in code (7,333 in a static context).
-- SWLOR.Game.Server: 560 file(s), 4,800 use(s) (Feature/ 521, Domain/ 38, Composition/ 1).
-- SWLOR.Game.Server.EngineTests: 247 file(s), 5,747 use(s).
+- 1,025 files, 12,761 uses: 745 using directives and 12,016 uses in code (7,326 in a static context).
+- SWLOR.Game.Server: 558 file(s), 4,788 use(s) (Feature/ 521, Domain/ 36, Composition/ 1).
+- SWLOR.Game.Server.EngineTests: 248 file(s), 5,758 use(s).
 - SWLOR.Game.Server.Tests: 190 file(s), 2,053 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
@@ -32,10 +32,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 3,991 (1,344 in a static context).
+- Content (Feature/) uses in code: 3,998 (1,349 in a static context).
 - Content (Feature/) types that use it: 519. Static classes: 58. Instance classes that use it from a static member: 195 (151 only from static members).
 
-Largest 15 of 1,026 (all in `StaticLookups.txt`):
+Largest 15 of 1,025 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -144,14 +144,14 @@ Largest 4 of 4 (all in `LogicToContent.txt`):
 
 - 11 pairs of domains depend on each other: 7 between logic (2 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 1 domains, Platform with 1.
-- Members both ways: 1,276.
+- Members both ways: 1,272.
 
 Largest 11 of 11 (all in `DomainCycles.txt`):
 
 | Entry | Edges | Detail |
 |---|---:|---|
 | `Gameplay content <-> UI content` | 10 | Gameplay content -> UI content: 2 edge(s), 2 member(s); UI content -> Gameplay content: 8 edge(s), 10 member(s) |
-| `Character <-> Platform` | 5 | Character -> Platform: 4 edge(s), 136 member(s); Platform -> Character: 1 edge(s), 1 member(s) |
+| `Character <-> Platform` | 5 | Character -> Platform: 4 edge(s), 132 member(s); Platform -> Character: 1 edge(s), 1 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |

@@ -165,7 +165,7 @@ part ties to the service it came from or serves (`StealthService`, `DMPresenceSe
 | `IMimicryResistanceQuery` (new; `int GetResistanceBonus(uint creature, ResistanceType resistance)`, `ResistanceType` is Foundation's) | Combat | `MimicryService` (Abilities; `IMimicryService` extends it) | appended alias to `IMimicryService` | `ResistanceService` | d2b |
 | `IDMWindowPresence` (exists, loses `ToggleWindow`) | UI | `DMPresenceControlService` | alias 159 to the part | `GuiService` 642, 689, 713 | d3a |
 | `IPlayerListRefresh` (exists) | Character | `PlayerListService` (Social), through the relay | alias 526 to the relay; `PlayerListService.RegisterPlayerListRefresh` (Rerun, `mod_cache_aft`) | the three publishers | d3c |
-| `IConversationWindow` (new; `FindOpenSession(player)`, `Open(player, ConversationSession, tetherObject, uiTarget)`, `Close(player, uiTarget)`, `DetachForReload(player)`) | Foundation | `Feature/GuiDefinition/ConversationWindowOpener` (content; takes `IGuiService`, builds `ConversationPayload`, reads `ConversationViewModel`) | appended `ServiceRegistrations` line (the `IExamineItemWindowOpener` line 65 precedent) | `ConversationService` | d4b |
+| `IConversationWindow` (new; `FindOpenSession(player)`, `Open(player, IConversationSession, tetherObject, uiTarget)`; the session parameter is the `IConversationSession` contract so the `ConversationMenuSession` that `ConversationMenuService.Start` passes still opens, `Close(player, uiTarget)`, `DetachForReload(player)`) | Foundation | `Feature/GuiDefinition/ConversationWindowOpener` (content; takes `IGuiService`, builds `ConversationPayload`, reads `ConversationViewModel`) | appended `ServiceRegistrations` line (the `IExamineItemWindowOpener` line 65 precedent) | `ConversationService` | d4b |
 
 No new boot list for d1b, d2, d3a, d3b, d3d, d3e or d4: those are queries (rule 2), a push (rule 1) or a method argument.
 
@@ -264,7 +264,7 @@ Every text change outside a plain move, a `Lazy<T>` -> `T` parameter change, a `
 - d3e: `PropertyCatalogService.CacheData` ends with `_area.RecordInstanceTemplateResrefs(GetAllInstanceAreaResrefs());` (new
   `IAreaService.RecordInstanceTemplateResrefs`); `AreaService` 78 reads its own list.
 - d4a: `ApplicationSettings` 80, 82, 84, 86, 89 read `RoleplayXPSettingDefaults.*`; the `Domain.Character` using goes.
-- d4b: `TogglePlayerWindow(uint, GuiPayloadBase, uint, uint)` -> `OpenWindow(uint player, ConversationSession session, uint tetherObject, uint
+- d4b: `TogglePlayerWindow(uint, GuiPayloadBase, uint, uint)` -> `OpenWindow(uint player, IConversationSession session, uint tetherObject, uint
   uiTarget)`; callers 300-301 and 441-442 pass the session instead of building the payload; the other seams forward to the port.
 
 ## Handlers and reload state

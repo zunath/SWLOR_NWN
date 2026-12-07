@@ -94,6 +94,13 @@ namespace SWLOR.Game.Server.Domain.Creatures
         AIFlag GetAIFlag(uint creature);
 
         /// <summary>
+        /// The random walk action of a profile: the creature drops its actions and walks to a random point, kept near home when it
+        /// has the ReturnHome flag.
+        /// </summary>
+        /// <param name="creature">The creature that walks.</param>
+        void RandomWalk(uint creature);
+
+        /// <summary>
         /// Forgets the AI state (phase, cooldowns, cached actions) of a creature.
         /// </summary>
         void ClearAIState(uint creature);

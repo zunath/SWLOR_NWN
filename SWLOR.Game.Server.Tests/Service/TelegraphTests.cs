@@ -411,7 +411,7 @@ public class TelegraphTests
     [Test]
     public void GeneratedWeaponAbilities_DoNotStackAPrecastTelegraphOnTopOfTheActivationDelay()
     {
-        // UsePerkFeat already draws a pre-cast telegraph from the activation delay. TelegraphDuration
+        // The cast presentation part already draws a pre-cast telegraph from the activation delay. TelegraphDuration
         // runs at impact, after the cast resolves, so deriving it from casting time would delay damage
         // twice and draw the shape twice. The generator must not emit it from CastingTime.
         var generator = File.ReadAllText(ResolveRepositoryPath("tools", "GenerateWeaponArchetypeImplementation.py"));

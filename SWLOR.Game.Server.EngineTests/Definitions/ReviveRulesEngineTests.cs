@@ -185,7 +185,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var denial = string.Empty;
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
             {
-                activated = UsePerkFeat.TryUseAbility(caster, body, FeatType.Resuscitation1, GetLocation(body));
+                activated = AbilityUse.TryUseAbility(caster, body, FeatType.Resuscitation1, GetLocation(body));
                 denial = AbilityActivation.GetLastActivationDenialReason();
             });
             return (activated, denial);

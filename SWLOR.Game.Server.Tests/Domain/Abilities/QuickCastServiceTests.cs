@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Core.NWNX.Enum;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Tests.Support;
@@ -16,7 +17,9 @@ namespace SWLOR.Game.Server.Tests.Domain.Abilities;
 /// <summary>
 /// The quick-cast instance: the saved flags, the displayed feat, the feat and quick bar rewrite, the handlers and the
 /// automatic cast. The engine and the NWNX creature and player plugins are recording fakes, the database an in-memory
-/// one, and the unconverted <c>Ability</c> registry and feature calls are answered by a subclass.
+/// one, and the unconverted <c>Ability</c> registry is answered by a subclass. The automatic cast is the use part's
+/// (<see cref="AbilityUseService.TryCast"/>, moved there from the quick cast service by the UsePerkFeat split): its tests
+/// run it on a use part that reads this quick cast double, with its native and use entry seams answered by a subclass.
 /// </summary>
 [TestFixture]
 public class QuickCastServiceTests
@@ -32,6 +35,7 @@ public class QuickCastServiceTests
     private FakePlayerPlugin _playerPlugin = null!;
     private InMemoryDBService _db = null!;
     private TestQuickCast _quickCast = null!;
+    private TestAbilityUse _abilityUse = null!;
     private FeatType _alias;
     private FeatType _original;
     private readonly HashSet<FeatType> _known = new();
@@ -79,6 +83,7 @@ public class QuickCastServiceTests
 
         _db = new InMemoryDBService().With(new Player { Id = "uuid-1001", Settings = new PlayerSettings() });
         _quickCast = new TestQuickCast(_db);
+        _abilityUse = new TestAbilityUse(_quickCast);
     }
 
     [TearDown]
@@ -323,27 +328,27 @@ public class QuickCastServiceTests
     [Test]
     public void TryCast_RefusesAnythingButTheAliasOfAPlayerCharacter()
     {
-        _quickCast.TryCast(Player, _original, out var error).Should().BeFalse();
+        _abilityUse.TryCast(Player, _original, out var error).Should().BeFalse();
         error.Should().Contain("only available for your player character");
 
         _isDm = true;
-        _quickCast.TryCast(Player, _alias, out error).Should().BeFalse();
+        _abilityUse.TryCast(Player, _alias, out error).Should().BeFalse();
         error.Should().Contain("only available for your player character");
     }
 
     [Test]
     public void TryCast_RefusesAnUnknownOrUnregisteredAbility()
     {
-        _quickCast.TryCast(Player, _alias, out var error).Should().BeFalse();
+        _abilityUse.TryCast(Player, _alias, out var error).Should().BeFalse();
         error.Should().Be("You do not know this ability.");
 
         _known.Add(_original);
-        _quickCast.TryCast(Player, _alias, out error).Should().BeFalse();
+        _abilityUse.TryCast(Player, _alias, out error).Should().BeFalse();
         error.Should().Be("You do not know this ability.", "the ability is not registered");
 
         _known.Clear();
         _quickCast.Abilities[_original] = Ability(hostile: false);
-        _quickCast.TryCast(Player, _alias, out error).Should().BeFalse();
+        _abilityUse.TryCast(Player, _alias, out error).Should().BeFalse();
         error.Should().Be("You do not know this ability.", "the player does not know it");
     }
 
@@ -353,12 +358,12 @@ public class QuickCastServiceTests
         _known.Add(_original);
         _quickCast.Abilities[_original] = Ability(hostile: false);
 
-        _quickCast.TryCast(Player, _alias, out var error).Should().BeFalse();
+        _abilityUse.TryCast(Player, _alias, out var error).Should().BeFalse();
         error.Should().Contain("Automatic targeting is disabled");
 
         Settings.SelfQuickCastEnabled = true;
         _quickCast.Abilities[_original].AllowsSelfQuickCast = false;
-        _quickCast.TryCast(Player, _alias, out error).Should().BeFalse();
+        _abilityUse.TryCast(Player, _alias, out error).Should().BeFalse();
         error.Should().Contain("Automatic targeting is disabled");
     }
 
@@ -368,12 +373,12 @@ public class QuickCastServiceTests
         _known.Add(_original);
         _quickCast.Abilities[_original] = Ability(hostile: false);
         Settings.SelfQuickCastEnabled = true;
-        _quickCast.Blocked = true;
+        _abilityUse.Blocked = true;
 
-        _quickCast.TryCast(Player, _alias, out var error).Should().BeFalse();
+        _abilityUse.TryCast(Player, _alias, out var error).Should().BeFalse();
 
         error.Should().Be("You cannot use an ability while incapacitated.");
-        _quickCast.Used.Should().BeEmpty();
+        _abilityUse.Used.Should().BeEmpty();
     }
 
     [Test]
@@ -383,10 +388,10 @@ public class QuickCastServiceTests
         _quickCast.Abilities[_original] = Ability(hostile: false);
         Settings.SelfQuickCastEnabled = true;
 
-        _quickCast.TryCast(Player, _alias, out var error).Should().BeTrue();
+        _abilityUse.TryCast(Player, _alias, out var error).Should().BeTrue();
 
         error.Should().BeEmpty();
-        _quickCast.Used.Should().Equal((Player, Player, _original));
+        _abilityUse.Used.Should().Equal((Player, Player, _original));
     }
 
     [Test]
@@ -395,9 +400,9 @@ public class QuickCastServiceTests
         _known.Add(_original);
         _quickCast.Abilities[_original] = Ability(hostile: false);
         Settings.SelfQuickCastEnabled = true;
-        _quickCast.UseResult = false;
+        _abilityUse.UseResult = false;
 
-        _quickCast.TryCast(Player, _alias, out _).Should().BeFalse();
+        _abilityUse.TryCast(Player, _alias, out _).Should().BeFalse();
     }
 
     [Test]
@@ -406,12 +411,12 @@ public class QuickCastServiceTests
         _known.Add(_original);
         _quickCast.Abilities[_original] = Ability(hostile: true);
         Settings.EnemyQuickCastEnabled = true;
-        _quickCast.QueuedTarget = Enemy;
+        _abilityUse.QueuedTarget = Enemy;
 
-        _quickCast.TryCast(Player, _alias, out var error).Should().BeTrue();
+        _abilityUse.TryCast(Player, _alias, out var error).Should().BeTrue();
 
         error.Should().BeEmpty();
-        _quickCast.Used.Should().Equal((Player, Enemy, _original));
+        _abilityUse.Used.Should().Equal((Player, Enemy, _original));
     }
 
     [TestCase("none")]
@@ -425,7 +430,7 @@ public class QuickCastServiceTests
         _known.Add(_original);
         _quickCast.Abilities[_original] = Ability(hostile: true);
         Settings.EnemyQuickCastEnabled = true;
-        _quickCast.QueuedTarget = problem switch
+        _abilityUse.QueuedTarget = problem switch
         {
             "none" => ObjectInvalid,
             "self" => Player,
@@ -436,10 +441,10 @@ public class QuickCastServiceTests
         _enemyArea = problem == "area" ? Area + 1 : Area;
         _enemyHostile = problem != "friendly";
 
-        _quickCast.TryCast(Player, _alias, out var error).Should().BeFalse();
+        _abilityUse.TryCast(Player, _alias, out var error).Should().BeFalse();
 
         error.Should().Be("Attack a living enemy first to use current-enemy targeting.");
-        _quickCast.Used.Should().BeEmpty();
+        _abilityUse.Used.Should().BeEmpty();
     }
 
     private sealed class TestQuickCast : QuickCastService
@@ -450,10 +455,6 @@ public class QuickCastServiceTests
         }
 
         public Dictionary<FeatType, AbilityDetail> Abilities { get; } = new();
-        public bool Blocked { get; set; }
-        public uint QueuedTarget { get; set; } = ObjectInvalid;
-        public bool UseResult { get; set; } = true;
-        public List<(uint Player, uint Target, FeatType Feat)> Used { get; } = new();
         public Action? OnRegistryRead { get; set; }
 
         protected override bool IsFeatRegistered(FeatType feat)
@@ -463,6 +464,42 @@ public class QuickCastServiceTests
         }
 
         protected override AbilityDetail GetAbilityDetail(FeatType feat) => Abilities[feat];
+    }
+
+    /// <summary>
+    /// The use part over the quick cast double: the settings, the original feat, the known feats and the flags come from the
+    /// double, the registry from the double's abilities, and the three seams the automatic cast took with it (the native
+    /// effects, the native queued attack and the use entry) are answered here.
+    /// </summary>
+    private sealed class TestAbilityUse : AbilityUseService
+    {
+        public TestAbilityUse(TestQuickCast quickCast)
+            : base(
+                Catalog(quickCast),
+                FacadeForwarder.For<IPerkService>(),
+                FacadeForwarder.For<IAbilityActivationService>(),
+                FacadeForwarder.For<ICombatRecorderService>(),
+                FacadeForwarder.For<ICombatRecordAbilityService>(),
+                FacadeForwarder.For<IMessagingService>(),
+                FacadeForwarder.For<IPlayerNameService>(),
+                FacadeForwarder.For<IAbilityWeaponUseService>(),
+                FacadeForwarder.For<IAbilityCastStartService>(),
+                quickCast)
+        {
+        }
+
+        public bool Blocked { get; set; }
+        public uint QueuedTarget { get; set; } = ObjectInvalid;
+        public bool UseResult { get; set; } = true;
+        public List<(uint Player, uint Target, FeatType Feat)> Used { get; } = new();
+
+        private static IAbilityCatalog Catalog(TestQuickCast quickCast)
+        {
+            var catalog = ScriptedProxy.Create<IAbilityCatalog>(out var proxy);
+            proxy.On("IsFeatRegistered", args => quickCast.Abilities.ContainsKey((FeatType)args[0]!))
+                .On("GetAbilityDetail", args => quickCast.Abilities[(FeatType)args[0]!]);
+            return catalog;
+        }
 
         protected override bool HasCastingBlockingEffect(uint player) => Blocked;
 

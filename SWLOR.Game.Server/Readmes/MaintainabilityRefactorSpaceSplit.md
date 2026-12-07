@@ -699,4 +699,103 @@ methods arrive over 150 lines (`ActivateShipModuleCore` 287, `RollWeaponShot` 20
 
 ## Progress
 
-P5-6a: this guide (2026-12-06).
+P5-6a: this guide (2026-12-06). P5-6b: the test groundwork, `SpaceSource`, the two body readers repointed receiver-free and the activation
+and death transcripts (2026-12-06, "P5-6b as built" below).
+
+### P5-6b as built (2026-12-06)
+
+Tests only; no production file changed. Base `f34b89d36b` (P5-6a); head the branch tip. Every later P5-6 PR runs the reader files, the reader
+tests and the two transcripts below unchanged: none edits a needle, a reader test or a line of a transcript. What a PR may still touch is
+`SpaceSource.Homes` (it adds the part files a move creates to the end of the lists of the members that move, and `path#Name` entries for the two
+cuts: `Domain/Space/SpaceModuleActivationService.cs#FireShipModule` under `ActivateShipModule` and `Domain/Space/SpaceNpcAIService.cs#ScheduleSpaceNpcAI`
+under `LoadSpaceSystem`, both c2; a member a part adds gets a key only when a needle names it), `SpaceSource.PropertyReceivers` and
+`SpaceSource.FieldReceivers` (only if a part or the field that holds it is named differently from this map), and the property a transcript test
+calls through (`Space` today: the PR that moves `HandleShipModuleFeats`, `ActivateShipModule`, `UseShipComputer`, `UpdateSpacePosition()` or
+`ApplyDeath` points that call at its part). **No in-game surface:** the PR changes no production code, so no CombatSim run, engine test, hot
+reload check or client run applies ("Tests" skips them for b); the handoff says so.
+
+- **Reader** (`Tests/Support/SpaceReader.cs`, instance, given a repository folder, a table of homes and the receiver names, so its tests run on
+  a small folder; `Tests/Support/SpaceSource.cs`, the static entry with the real table `Homes`, 133 keys: the 16 constants, state fields and
+  `ShipModuleFeats`, the 19 service fields and the constructor, and the 97 methods, overloads one key (`ApplyDeath`, `UpdateSpacePosition`);
+  every key has the one home `Domain/Space/SpaceService.cs`). A home is a file that holds the code of a member; a home that does not exist is
+  skipped. `Read()` (every home once, in table order), `Member(name)`, `Members(names)`, `HomeOf(name)`, `HomesOf(name)`, `Keys()`, `Paths()`, `Require(needles)`,
+  `Normalise`, `Flatten` and `WithoutModifiers`. `Member` finds a method, constructor, property or field in the homes of its key; overloads read
+  together; a member the split cuts across two homes reads as its pieces in the order of the homes, and a `path#Name` home holds the piece under
+  another name. A member without a key is an error that says to add it to `SpaceSource.Homes`; a key no home declares is an error that names the
+  homes read. `Normalise` drops the receivers the moves change, in code only (never in a string, a character or a comment): the fields a part
+  holds the stay part and the other parts in (`_space.`, `_target.`, `_recast.`, `_appearance.`, `_entry.`, `_exit.`, `_launch.`), the 13
+  parts' `GameServices` properties (`SpaceLandingPoint.` to `SpaceExamine.`, alone or after `GameServices.`) and `GameServices.`. Nothing else
+  is rewritten: `Space.` (the stay part's property; a needle that names it is written without it, as at 182), `other._space.`,
+  `_spaceObjects.`, `_db.`, `xSpaceDamage.`, `Composition.GameServices.Space.` and `nameof(SpaceDamage)` stay as they are. A member is found
+  by a walk of the types of each home that never enters a member, and each home is parsed once per reader. `Flatten` reads every run of whitespace as one space for a
+  needle that spans lines, and `WithoutModifiers` leaves out `public`, `private`, `protected`, `virtual`, `static` and the like from a
+  declaration needle.
+- **Needles** (the old test names and the meaning of every assertion are kept; a needle lost a receiver, never a member name or the code it
+  checks; each matches at the base, because the tests read the receiver-free text and pass). `PropertyOnDemandLoadingTests` 7:
+  `PlayerStarportDockpoints_AreRemovedByPropertyId` reads the two bodies through `SpaceSource.Member("RegisterLandingPoint")` and
+  `SpaceSource.Member("RemoveLandingPointByPropertyId")` in place of `File.ReadAllText` of `SpaceService.cs` and a cut by declaration text; the
+  cut checked each declaration by finding it, so the two declarations are now asserted outright, without modifiers (2 declaration needles), and
+  the 4 body needles are unchanged (none names a receiver); `EmergencyExit_OnlyRunsAfterDestinationResolves` checks `PerformEmergencyExit(area);`
+  in place of `Space.PerformEmergencyExit(area);` in `PropertyExitDialog.cs` (1 receiver-free needle; d1 changes that receiver).
+  `PlayerFacingNameBroadcastTests` 2: `CopiedPlayerObjects_UseGenericDisplaySafeNames` reads the space code through `SpaceSource.Read()` in place
+  of `SpaceService.cs` by path; its two needles (`var copy = CopyObject(player` and `SetName(copy, "Pilot");`) name no receiver and are
+  unchanged. The readers keyed by file name (`PlayerFacingNameBroadcastTests` 17, `CreditChargeContextTests` 23, `CraftingStyleStatusEffectTests`
+  204, `PlayerMessageAuditTests` 52) are unchanged; each changes in the PR that moves its member ("Tests"). No other unit test needle names a
+  receiver a later PR changes (`SupportCombatPointTests` searches the weapon modules for `Space.Restore*(`, which stay).
+- **New tests: the reader** (`Tests/Service/SpaceSourceTests.cs`, 71 cases): a member is found in the file it is declared in today and in each
+  of the 13 part files it can move to; the map has 13 parts, each with its own file; a member cut across two homes reads as both pieces in
+  order; a `path#Name` home holds the member under another name; overloads read together; a field, a constant, a property and the constructor
+  are members; a missing member and an unlisted member are errors; a missing home is skipped and the homes read once in order; a needle that
+  matches nothing fails with the needle; the receivers: the 7 fields and `GameServices.` (8 cases) and the 13 part properties with and without
+  `GameServices.` (13) are dropped, a receiver is dropped wherever it stands (5), 13 texts stay as they are (strings, comments, an interpolated
+  string, `other._space.`, `_spaceObjects.`, the other service fields, `Space.`, `SpaceObjectBuilder.`, `xSpaceDamage.`,
+  `Composition.GameServices.Space.`, `nameof(SpaceDamage)`, `_shipNPCs[target]`), a call before and after a move reads the same; `Flatten` and
+  `WithoutModifiers` (4); the table: every member of the real file has a key and every key is found, the first home of each key is
+  `SpaceService.cs`, and the real source reads the module recast with its `_recast.` receiver dropped.
+- **New tests: the transcripts** (`Tests/Domain/Space/SpaceTranscriptTests.cs` with the bench `Tests/Support/SpaceTranscriptBench.cs`; the
+  goldens `Tests/Fixtures/SpaceTranscripts/ShipModuleActivation.txt`, 15 scenarios in 324 lines, and `ShipDeath.txt`, 4 scenarios in 326
+  lines, kept LF by a new `.gitattributes` line, compared byte for byte by `CombatTranscriptBench.AssertGolden`; recorded at the base, which is
+  this PR's tree, since it changes no production code). The bench is the server's real container with the database replaced by the in-memory
+  one behind a recorder, each of the 18 engine services `SpaceService` takes besides the database replaced by a recording leaf, the engine fake
+  and the player, creature, object and events plugin fakes behind a recorder, and the shared `Random` seeded (20261206) and recorded; object ids
+  read as the scenario's names. The space code is the container's, so the parts write the same text. Activation: fires (a player's laser at an
+  NPC ship from the feat event, `HandleShipModuleFeats`; at a player's ship; a low-power repairer that falls back to the pilot's own ship when
+  the target is an asteroid; an NPC ship's laser at a player) and each refusal of `ActivateShipModule` (not a ship module, no ship, a slot past
+  the low-power slots, capacitor, module recast, global recast, target type, a target without a ship, too far, an NPC ship's offensive module
+  out of range (silent), the module's own check). Death: a pilot in space with two fitted modules (one drops, one does not) and a crewmate
+  aboard; a pilot whose saved hot bar does not load and whose stored appearance is unusable; a pilot whose launch is pending (uses the ship
+  computer, dies before the jump lands, arrives in the space area: the death forgets the launch, so the arrival does not enter space mode); a
+  player not in space. Each scenario ends with what it finds after the call (capacitor and recast lengths; active ship, hull, shield, modules,
+  ship hot bars, positions, appearance, recasts, hot bar, ship clones, players in space).
+- **Departures from the map.** (1) A transcript is one ordered list per scenario: engine and plugin calls (reads included), database calls,
+  neighbour calls, random draws and the probe modules' own lines interleaved, where the u5 cast transcript writes the engine calls and then the
+  neighbour calls; the interleaved list also pins the order across those seams, which a move could otherwise change unseen. (2)
+  `PerformEmergencyExit`: the map lists it among the bodies the test at 242 reads, but that test never read it; the file's only
+  `PerformEmergencyExit` needle is the dialog's call at 182, whose receiver d1 changes, so that needle is the one made receiver-free. (3) The
+  map's "the new properties' names" is read as the 13 parts' `GameServices` property names; `Space.` is not in the map's list and is not
+  dropped, so the one needle that named it lost it in the needle itself. (4) The stay part's field-to-property rewrites ("Named rewrites": `_shipNPCs` to `_space.NpcShips` and the like) are not normalised: no needle
+  names those fields. (5) `SpaceService` reads `DateTime.UtcNow`, not the clock seam, so the bench writes the first time in a call as `<time>`
+  and each later one as its distance from the first (`<time>+12s` for a recast), the after lines write recast lengths, and a character outside
+  printable ASCII (a color token's bytes) is written as its code. (6) The pending launch is made through `UseShipComputer`, not by writing
+  `_pendingShipLaunches` (which moves in d1), so the launch request is part of the death transcript too.
+- **Findings for later PRs** (nothing changed for them here). The bench reads five fields of the stay part by reflection (`_shipModules`,
+  `_shipTypes`, `_shipNPCs`, `_shipClones`, `_playersInSpace`); all stay in `SpaceService` ("Homes"), so no PR has to touch the bench (a PR may
+  read the new `NpcShips`, `ShipClones` and `PlayersInSpace` instead). The 18 recording leaves are the engine services the parts take between
+  them ("Homes"); a part that took another would get the real one from the container and its calls would be missing from the text.
+  `UseShipComputer` queues a `CheckShipLaunch` on the static `Scheduler`, which no unit test runs; once the death has forgotten the launch that
+  item does nothing. The homes the readers need: c1 adds the landing part to `RegisterLandingPoint` and `RemoveLandingPointByPropertyId`
+  (`PropertyOnDemandLoadingTests`), d2 the pilot appearance part to `ClonePlayerAndSit` (the stand-in `PlayerFacingNameBroadcastTests` reads
+  through `Read()`, which reads every home); the other moves add their parts the same way, though no needle reads those bodies today.
+- **Verification.** `dotnet build SWLOR.Game.Server.Tests` with `-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly -m:2` (four builds: the
+  first was cut off by a time limit, and the runs found the color token's control bytes in the first goldens and an 82 s key-coverage test,
+  both fixed), then `dotnet test --no-build` with two workers (the filters that read through `SpaceReader`, `SpaceSource`,
+  `PropertyOnDemandLoading` and `PlayerFacingNameBroadcast`, and `SpaceTranscript` again on the last build): `SpaceSource` 71, `PropertyOnDemandLoading` 12, `PlayerFacingNameBroadcast` 4, `CreditChargeContext` 1,
+  `CraftingStyleStatusEffect` 8, `SpaceService` 26, `SpaceModeQuery` 7, `ShipModuleDescription` 5, `SupportCombatPoint` 10,
+  `UsePerkFeatSource` 45, `StaticHelperSource` 46, `ClockSeamSourceGuard` 11 and `SpaceTranscript` 2 passed, and `PlayerMessageAudit` 53 of
+  54. `CharacterCompanionsSource` matches no test: the helper has no test class of its own (the tests that read through it run under their
+  own names). The one failure, `PlayerMessageAuditTests.MessageInventory_CoversEveryRuntimeCallSite`, fails at the base too: it reads only
+  production files and `PlayerMessageAudit.json`, none of which this PR changes, and its first difference is a row the audit file lists under
+  `StatusEffectService.cs` for a call the code holds in `StatusEffectApplicationService.cs` (not a space file; reported, not fixed here). The
+  goldens were written with `SWLOR_UPDATE_SNAPSHOTS=1` after the ASCII fix and matched without it on every later run, each from fresh
+  benches. `SWLOR.Architecture.Tests` 300 passed, no baseline changed; `SWLOR.Game.Server.CharacterizationTests` 148 passed, no expectation
+  changed. The unfiltered unit run was not made.

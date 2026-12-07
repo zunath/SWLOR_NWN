@@ -137,7 +137,27 @@ public static class SpaceSource
             "ModuleRecastSlots", "ApplyShipModuleRecast", "RestoreShipModuleRecasts", "ClearShipModuleRecasts"
         ];
 
-        return names.ToDictionary(name => name, _ => (IReadOnlyList<string>)[Home], StringComparer.Ordinal);
+        // The parts the members have moved to, each added after the file the member was declared in.
+        (string Part, string[] Members)[] moves =
+        [
+            ("Domain/Space/SpaceLandingPointService.cs",
+            [
+                "_dockPoints", "_planet", "AssignLandingPointIds", "LoadLandingPoints", "GetDockWaypoints", "RegisterLandingPoint",
+                "AdoptLandingPoint", "RemoveLandingPoint", "RemoveLandingPointByPropertyId", "GetDockPointsByPlanet"
+            ]),
+            ("Domain/Space/SpaceCombatStatService.cs",
+            [
+                "_stat", "CalculateChanceToHit", "GetShipAccuracy", "GetShipEvasion", "GetShipAttack", "GetShipDefense", "GetAttackStat"
+            ])
+        ];
+        var homes = names.ToDictionary(name => name, _ => new List<string> { Home }, StringComparer.Ordinal);
+        foreach (var (part, members) in moves)
+        {
+            foreach (var member in members)
+                homes[member].Add(part);
+        }
+
+        return homes.ToDictionary(entry => entry.Key, entry => (IReadOnlyList<string>)entry.Value, StringComparer.Ordinal);
     }
 
     private static string FindRepositoryRoot()

@@ -77,7 +77,7 @@ public sealed class SpaceReader
         var builder = new StringBuilder();
         foreach (var path in Paths())
         {
-            var text = Normalise(File.ReadAllText(path));
+            var text = NormalisedTree(path).GetText().ToString();
             builder.Append(text);
             if (!text.EndsWith('\n'))
                 builder.Append(Environment.NewLine);
@@ -194,7 +194,8 @@ public sealed class SpaceReader
         {
             var path = FullPath(home);
             var names = NamesIn(home, member);
-            foreach (var node in NormalisedTree(path).GetRoot().DescendantNodes())
+            // Members sit in a type, a namespace or the file itself; the walk never enters a member, so it stays small on a large file.
+            foreach (var node in NormalisedTree(path).GetRoot().DescendantNodes(HoldsMembers))
             {
                 if (names.Any(name => Declares(node, name)) && !found.Any(entry => entry.Node == node))
                     found.Add((path, node));
@@ -209,6 +210,9 @@ public sealed class SpaceReader
 
         return found;
     }
+
+    private static bool HoldsMembers(SyntaxNode node) =>
+        node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax;
 
     private static bool Declares(SyntaxNode node, string name) => node switch
     {

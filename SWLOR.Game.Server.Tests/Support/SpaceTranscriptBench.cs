@@ -34,7 +34,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// run the same scenarios through the parts and must write the same text: the tests call the space services by their interfaces.</para>
 /// <para>Determinism: the space code reads <c>DateTime.UtcNow</c>, so a time is written as <c>&lt;time&gt;</c> and a recast as its
 /// length; <c>Random</c> is seeded; the neighbours answer from what the scenario scripts. <c>DelayCommand</c> and
-/// <c>AssignCommand</c> are written and not run.</para>
+/// <c>AssignCommand</c> are written and not run. A string is written as ASCII (a color token's bytes as their codes).</para>
 /// </remarks>
 public sealed class SpaceTranscriptBench : IDisposable
 {

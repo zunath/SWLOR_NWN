@@ -22,6 +22,7 @@ namespace SWLOR.Game.Server.Service
         private const string NewAreaUnconfirmedMessage = "The area may not be saved. Check the list before trying again.";
         private const string DeleteRefusedMessage = "The database could not remove the area. Try deleting it again.";
         private const string DeleteUnconfirmedNote = "Deleted. The database has not confirmed it yet.";
+        private const string RemovalsUnreadMessage = "The database is not answering. Try again in a moment.";
 
         // A database write that failed is tried again every half minute until it works. A problem
         // that lasts is logged on every twentieth try, which is every ten minutes.
@@ -42,6 +43,9 @@ namespace SWLOR.Game.Server.Service
         // written: a write would drop the removals it lists.
         private static bool _pendingRemovalsRead;
 
+        // Set when the startup areas could not be loaded because the record of removals was unreadable.
+        private static bool _startupAreasWaiting;
+
         // Removals with a retry waiting, so each has one at a time, and whether a retry of the record alone waits.
         private static readonly HashSet<string> _removalRetries = new();
         private static bool _recordRetryWaiting;
@@ -61,6 +65,16 @@ namespace SWLOR.Game.Server.Service
             ResumeRemovals();
             RemoveUnlistedContents();
 
+            // No stored area is loaded before the record of removals has been read: one it lists is
+            // being removed. The startup areas are loaded by the retry that reads it.
+            if (_pendingRemovalsRead)
+                LoadStartupAreas();
+            else
+                _startupAreasWaiting = true;
+        }
+
+        private static void LoadStartupAreas()
+        {
             // An event finds its arrival point only in a loaded area, so those areas come first.
             var arrivals = GetEventArrivalAreaIds();
             var areas = GetSavedAreas()
@@ -284,6 +298,9 @@ namespace SWLOR.Game.Server.Service
             var saved = GetSaved(id);
             if (saved == null) return "That area no longer exists.";
 
+            var removal = CheckNotBeingRemoved(id);
+            if (!string.IsNullOrEmpty(removal)) return removal;
+
             var nameError = ValidateName(newName, id, out newName);
             if (!string.IsNullOrEmpty(nameError)) return nameError;
 
@@ -322,6 +339,9 @@ namespace SWLOR.Game.Server.Service
 
             var saved = GetSaved(id);
             if (saved == null) return "That area no longer exists.";
+
+            var removal = CheckNotBeingRemoved(id);
+            if (!string.IsNullOrEmpty(removal)) return removal;
 
             // The areas hosted events arrive in load at startup too, and before the marked ones.
             if (loadAtBoot && !saved.LoadAtBoot && !AreaEditorLimits.FitsAtStartup(id, GetStartupAreaIds(null)))
@@ -469,11 +489,7 @@ namespace SWLOR.Game.Server.Service
             // never called off: reading the record later, half way through, would bring that removal
             // back after the DM was told the area is kept.
             return AreaEditorStorage.WithdrawUnlessRecorded(
-                () =>
-                {
-                    if (!_pendingRemovalsRead) ReadPendingRemovals();
-                    return _pendingRemovals.Contains(id);
-                },
+                () => IsRemovalRecorded(id),
                 () =>
                 {
                     // A retry that is already waiting finishes it.
@@ -482,6 +498,24 @@ namespace SWLOR.Game.Server.Service
                 },
                 () => WithdrawStored(id),
                 problem => ReportStorageProblem(id, problem));
+        }
+
+        // Whether the record of removals lists an area. The record is read first when this run has not
+        // read it yet; throws while it cannot be read.
+        private static bool IsRemovalRecorded(string id)
+        {
+            if (!_pendingRemovalsRead) ReadPendingRemovals();
+            return _pendingRemovals.Contains(id);
+        }
+
+        // Why a stored area cannot be loaded or changed right now, or an empty string. An area the
+        // record of removals lists is being removed, and until the record has been read that is not
+        // known of any stored area: work on one would be lost when its removal is finished.
+        private static string CheckNotBeingRemoved(string id)
+        {
+            var status = AreaEditorStorage.ReadRemovalStatus(() => IsRemovalRecorded(id));
+            if (status == AreaEditorRemovalStatus.Unknown) return RemovalsUnreadMessage;
+            return status == AreaEditorRemovalStatus.Recorded ? "That area no longer exists." : string.Empty;
         }
 
         private static AreaEditorWithdrawal WithdrawStored(string id)
@@ -645,6 +679,12 @@ namespace SWLOR.Game.Server.Service
                 if (!_removalRetries.Contains(id)) FinishRemoval(id, 1);
             }
 
+            if (_startupAreasWaiting && _pendingRemovalsRead)
+            {
+                _startupAreasWaiting = false;
+                LoadStartupAreas();
+            }
+
             if (retry) RunLater(StorageRetrySeconds, () => ResumeRemovals(attempt + 1));
             return pending.Count;
         }
@@ -697,6 +737,9 @@ namespace SWLOR.Game.Server.Service
         {
             session = GetSessionById(saved.Id);
             if (session != null) return string.Empty;
+
+            var removal = CheckNotBeingRemoved(saved.Id);
+            if (!string.IsNullOrEmpty(removal)) return removal;
 
             if (_closingAreas.ContainsKey(saved.Id)) return "That area is still closing. Try again in a moment.";
             if (LoadedAreaCount >= AreaEditorLimits.MaxLoadedAreas)

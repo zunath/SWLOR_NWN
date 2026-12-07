@@ -92,6 +92,24 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         }
 
         /// <summary>
+        /// What the record of removals says about an area. An area it lists is being removed, and while
+        /// the record cannot be read that is not known of any stored area, so no stored area is loaded
+        /// or changed until it has been read: the work would be lost when the removal is finished.
+        /// </summary>
+        /// <param name="isRecorded">Reads the record and says whether it lists the area. Throws when it cannot be read.</param>
+        public static AreaEditorRemovalStatus ReadRemovalStatus(Func<bool> isRecorded)
+        {
+            try
+            {
+                return isRecorded() ? AreaEditorRemovalStatus.Recorded : AreaEditorRemovalStatus.NotRecorded;
+            }
+            catch (Exception)
+            {
+                return AreaEditorRemovalStatus.Unknown;
+            }
+        }
+
+        /// <summary>
         /// Removes an area for good after reading the record of removals, because what the record lists
         /// decides what a failure may leave behind. While the record cannot be read nothing is written or
         /// removed. A removal the record already lists, begun before the server last stopped, is finished

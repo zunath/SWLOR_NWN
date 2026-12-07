@@ -290,6 +290,27 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
         }
 
         [Test]
+        public void ReadRemovalStatus_RecordUnreadableThenRead_IsUnknownUntilTheRecordAnswers()
+        {
+            // The record lists the area, but the first read fails, as at a startup the database misses.
+            var readable = false;
+            Func<bool> isRecorded = () => readable ? true : throw new InvalidOperationException("the record could not be read");
+
+            Assert.That(AreaEditorStorage.ReadRemovalStatus(isRecorded), Is.EqualTo(AreaEditorRemovalStatus.Unknown),
+                "an area that may be on the record is neither loaded nor changed");
+
+            readable = true;
+            Assert.That(AreaEditorStorage.ReadRemovalStatus(isRecorded), Is.EqualTo(AreaEditorRemovalStatus.Recorded),
+                "once the record answers, the area it lists is known to be on its way out");
+        }
+
+        [Test]
+        public void ReadRemovalStatus_RecordDoesNotListTheArea_IsNotRecorded()
+        {
+            Assert.That(AreaEditorStorage.ReadRemovalStatus(() => false), Is.EqualTo(AreaEditorRemovalStatus.NotRecorded));
+        }
+
+        [Test]
         public void WithdrawUnlessRecorded_RecordCannotBeRead_KeepsTheAreaAndTouchesNothing()
         {
             var problems = new List<string>();

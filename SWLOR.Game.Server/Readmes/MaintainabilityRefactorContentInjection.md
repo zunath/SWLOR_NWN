@@ -653,6 +653,37 @@ service and captured nothing, which capture `this` after the conversion (almost 
 one evaluated per use allocates a delegate per call, so hot ones get a pin); multi-container fixtures; `Domain/` owner
 lines.
 
+**Wave readiness.** Cumulative dry runs of C1 to C10 on `c4cb64773d` changed these points of the tool (each has a rewriter
+test in `ContentInjectionWaveRewriterTests.cs`):
+
+- *A singleton waits for its callers.* A static class converts only when every caller can take it; otherwise it stays
+  static with one refusal naming the callers (and, when a caller's own class is refused, why), and its converted callers keep
+  their static calls. A refused singleton is held the same way.
+- *Partial classes* convert as one class: the properties and constructor go in the part that already has a constructor or an
+  injected service, else the file named like the class. Two converted classes with one simple name are both refused.
+- *Method groups built once.* In a class implementing an `I...Definition` interface, a method group in a public
+  parameterless `Build*` method, or in a private method only those call outside a lambda, may name a member that becomes an
+  instance member. Elsewhere it is still refused.
+- *Copies by type.* A made type whose base copies it with `Activator.CreateInstance(GetType())` (`StatusEffectBase.Clone`)
+  gets an override passing its services when it has a services-only constructor; otherwise (values, or a base with services)
+  it is refused.
+- *Discovery by type is listed:* `Activator.CreateInstance(type)` cast to a base or interface of made content with services
+  is a refusal, so the wave changes the line to `_content.Create<T>(type)` by hand.
+- *Names:* a generic base (`CraftMinigameViewModel<T, P>`) gets its services passed; a `GameServices` member typed as an
+  interface `ConvertedServices.json` cannot name (`AbilityImpactState`) is injected like a service; a using alias with a
+  service's name (`Slicing`) is no lookup.
+- *Static contexts:* static local functions that reach a service lose `static`; a constructor initializer that reads a
+  service, and made content creating itself in a static member (`EngineStoredItemConverter.Instance`), are refused. Static
+  members of tests without a container create through `TestContent.WithoutServices`.
+- *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
+  that no made constructor fits is no refusal. Expression-bodied constructors gain a block body; an internal singleton a
+  public class takes becomes public.
+- *Still missing for C9 and C10:* engine-test classes are classified like server content (static ones become content
+  singletons registered in the server's `ContentRegistrations.cs`), not as made content the runner builds; singletons of any
+  non-server project are registered there; and names are looked up across projects, so tool projects that share class names
+  (`Program`, `CommandLineOptions`) are refused. Until engine-test classes convert, a singleton an engine test calls stays
+  static (11 of the 24 held in the C8 run are held only by engine tests, and one more partly).
+
 ## Risks
 
 - *Larger objects.* A made object grows by 8 bytes per service it holds; status effects with services are created per

@@ -268,6 +268,27 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
             Assert.That(store.Problems, Has.Count.EqualTo(2));
         }
 
+        [TestCase(0, 3, 1)]
+        [TestCase(2, 3, 1)]
+        [TestCase(3, 3, 2)]
+        [TestCase(7, 3, 3)]
+        [TestCase(9, 3, 4)]
+        public void ReadAllIds_ReadsEveryPageUntilOneComesBackShort(int stored, int pageSize, int expectedReads)
+        {
+            var all = new List<string>();
+            for (var i = 0; i < stored; i++) all.Add($"contents-{i}");
+            var offsets = new List<int>();
+
+            var ids = AreaEditorStorage.ReadAllIds(offset =>
+            {
+                offsets.Add(offset);
+                return all.GetRange(offset, Math.Min(pageSize, all.Count - offset));
+            }, pageSize);
+
+            Assert.That(ids, Is.EqualTo(all), "records past the first page are read too");
+            Assert.That(offsets, Has.Count.EqualTo(expectedReads));
+        }
+
         [Test]
         public void WithdrawUnlessRecorded_RecordCannotBeRead_KeepsTheAreaAndTouchesNothing()
         {

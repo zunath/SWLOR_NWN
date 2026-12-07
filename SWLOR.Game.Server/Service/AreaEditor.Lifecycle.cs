@@ -28,6 +28,9 @@ namespace SWLOR.Game.Server.Service
         private const float StorageRetrySeconds = 30f;
         private const int StorageRetriesPerReport = 20;
 
+        // How many stored contents records the startup sweep reads at a time.
+        private const int ContentsPageSize = 200;
+
         // The engine drops a jump to a spot nobody can land on, so someone still inside a closing area
         // after this many tries is sent to the next way out.
         private const int TriesPerWayOut = 5;
@@ -320,8 +323,8 @@ namespace SWLOR.Game.Server.Service
             var saved = GetSaved(id);
             if (saved == null) return "That area no longer exists.";
 
-            if (loadAtBoot && !saved.LoadAtBoot &&
-                GetSavedAreas().Count(area => area.LoadAtBoot) >= AreaEditorLimits.MaxLoadedAreas)
+            // The areas hosted events arrive in load at startup too, and before the marked ones.
+            if (loadAtBoot && !saved.LoadAtBoot && !AreaEditorLimits.FitsAtStartup(id, GetStartupAreaIds(null)))
                 return $"{AreaEditorLimits.MaxLoadedAreas} areas load at startup already.";
 
             saved.LoadAtBoot = loadAtBoot;
@@ -658,8 +661,11 @@ namespace SWLOR.Game.Server.Service
             var removed = 0;
             try
             {
-                var query = new DBQuery<AreaEditorSavedAreaData>().AddPaging(AreaEditorLimits.MaxSavedAreas * 2, 0);
-                var unlisted = AreaEditorStorage.FindUnlisted(DB.SearchIds(query).ToList(),
+                // Every page is read before anything is removed, so no removal shifts a later page.
+                var contentsIds = AreaEditorStorage.ReadAllIds(
+                    offset => DB.SearchIds(new DBQuery<AreaEditorSavedAreaData>().AddPaging(ContentsPageSize, offset)).ToList(),
+                    ContentsPageSize);
+                var unlisted = AreaEditorStorage.FindUnlisted(contentsIds,
                     AreaEditorSavedAreaData.AreaIdOf, areaId => DB.Exists<AreaEditorSavedArea>(areaId));
                 foreach (var contentsId in unlisted)
                 {

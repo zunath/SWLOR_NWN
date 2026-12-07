@@ -262,22 +262,30 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Why a hosted event cannot arrive in an area, or an empty string. Every custom area an event
-        /// arrives in is loaded when the server starts, so events may arrive in no more custom areas
-        /// than can be loaded at once.
+        /// arrives in is loaded when the server starts, so it must fit among the areas loaded then.
         /// </summary>
         public static string CheckEventArrival(uint area, string eventId)
         {
             var session = GetSession(area);
             if (session == null) return string.Empty;
 
-            var others = HostedEvents.GetEvents()
-                .Where(hostedEvent => hostedEvent.Id != eventId)
+            return AreaEditorLimits.FitsAtStartup(session.Id, GetStartupAreaIds(eventId))
+                ? string.Empty
+                : $"An event's area loads at startup, and {AreaEditorLimits.MaxLoadedAreas} areas already do.";
+        }
+
+        // The saved areas loaded when the server starts: those hosted events arrive in, one event
+        // left out when its arrival point is about to move, and those marked to load at start.
+        private static HashSet<string> GetStartupAreaIds(string exceptEventId)
+        {
+            var ids = HostedEvents.GetEvents()
+                .Where(hostedEvent => hostedEvent.Id != exceptEventId)
                 .Select(hostedEvent => hostedEvent.ArrivalAreaResref ?? string.Empty)
                 .Where(key => key.StartsWith(ArrivalKeyPrefix, StringComparison.Ordinal))
-                .Select(key => key.Substring(ArrivalKeyPrefix.Length));
-            return AreaEditorLimits.CanEventArriveIn(session.Id, others)
-                ? string.Empty
-                : $"Events already arrive in {AreaEditorLimits.MaxLoadedAreas} custom areas, the most allowed.";
+                .Select(key => key.Substring(ArrivalKeyPrefix.Length))
+                .ToHashSet();
+            ids.UnionWith(GetSavedAreas().Where(saved => saved.LoadAtBoot).Select(saved => saved.Id));
+            return ids;
         }
 
         /// <summary>

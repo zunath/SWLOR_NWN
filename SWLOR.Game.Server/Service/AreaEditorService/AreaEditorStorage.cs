@@ -174,6 +174,21 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         }
 
         /// <summary>
+        /// Reads every Id of a paged search: page after page, from the offset each one starts at, until
+        /// a page comes back short.
+        /// </summary>
+        public static List<string> ReadAllIds(Func<int, IReadOnlyCollection<string>> readPageAt, int pageSize)
+        {
+            var ids = new List<string>();
+            while (true)
+            {
+                var page = readPageAt(ids.Count);
+                ids.AddRange(page);
+                if (page.Count == 0 || page.Count < pageSize) return ids;
+            }
+        }
+
+        /// <summary>
         /// The contents records no listing points at: what a removal leaves behind when the database fails
         /// after the listing is gone.
         /// </summary>

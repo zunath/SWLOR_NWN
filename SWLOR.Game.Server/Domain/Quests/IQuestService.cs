@@ -66,6 +66,12 @@ namespace SWLOR.Game.Server.Domain.Quests
         void RegisterQuestRules(IQuestRules rules);
 
         /// <summary>
+        /// Gives the registry the lifecycle that accepts, advances, abandons and completes its quests (<see cref="IQuestLifecycleSteps"/>).
+        /// The lifecycle reads this registry, so it registers itself from a boot handler instead of being taken through the constructor.
+        /// </summary>
+        void RegisterQuestLifecycle(IQuestLifecycleSteps lifecycle);
+
+        /// <summary>
         /// Removes a runtime-registered quest so it can no longer be accepted, advanced, or completed.
         /// Players who have already accepted the quest are unaffected until <see cref="LoadPlayerQuests"/> hardens their journal.
         /// </summary>

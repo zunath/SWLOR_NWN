@@ -52,6 +52,7 @@ mod_cache_bef  # run by EventRegistration.OnModulePreload through ExecuteScript
   action      SWLOR.Game.Server.Domain.Quests.QuestService.CacheData
   action      SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck
   action      SWLOR.Game.Server.Domain.Quests.QuestObjectiveService.RegisterQuestRules
+  action      SWLOR.Game.Server.Domain.Quests.QuestLifecycleService.RegisterQuestLifecycle
   action      SWLOR.Game.Server.Domain.Combat.RecastService.CacheRecastGroups
   action      SWLOR.Game.Server.Domain.Character.SkillService.CacheData
   action      SWLOR.Game.Server.Domain.Character.SkillService.LoadMappings

@@ -18,7 +18,7 @@ db_loaded (1)
 mod_content_chg (1)
   BootOnly    SWLOR.Game.Server.Domain.Foundation.WalkmeshService.LoadWalkmeshes
 
-mod_cache_bef (60)
+mod_cache_bef (61)
   Rerun       SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume
   Rerun       SWLOR.Game.Server.Domain.Abilities.AbilityRequirementCheckService.RegisterRequirementCheck
@@ -53,6 +53,7 @@ mod_cache_bef (60)
   Rerun       SWLOR.Game.Server.Domain.Quests.QuestService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck
   Rerun       SWLOR.Game.Server.Domain.Quests.QuestObjectiveService.RegisterQuestRules
+  Rerun       SWLOR.Game.Server.Domain.Quests.QuestLifecycleService.RegisterQuestLifecycle
   Rerun       SWLOR.Game.Server.Domain.Combat.RecastService.CacheRecastGroups
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.LoadMappings
@@ -159,5 +160,5 @@ app_shutdown (2)
 == TOTALS ==
 BootOnly    19
 NativeHook  16
-Rerun       100
+Rerun       101
 Retire      2

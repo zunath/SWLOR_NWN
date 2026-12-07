@@ -325,7 +325,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var message = AreaEditor.Unload(Player, session);
             LoadAreaList();
             RefreshSessionState(false);
-            ShowStatus(message, "Unloaded.");
+            ShowLastingStatus(message, "Unloaded.");
         }
 
         public Action OnClickDeleteArea() => () =>
@@ -347,7 +347,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _selectedAreaId = string.Empty;
             LoadAreaList();
             RefreshSessionState(false);
-            ShowStatus(message, "Deleted.");
+            ShowLastingStatus(message, "Deleted.");
         }
 
         public Action OnClickRenameArea() => () =>

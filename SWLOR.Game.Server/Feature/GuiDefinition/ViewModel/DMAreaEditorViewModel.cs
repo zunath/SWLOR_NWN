@@ -230,6 +230,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             SendWhenCutOff(StatusText);
         }
 
+        // For actions that can move the DM out of the area: arriving elsewhere redraws the status
+        // line, so the outcome also goes to the DM's message log whatever its length.
+        private void ShowLastingStatus(string message, string successText)
+        {
+            StatusText = string.IsNullOrEmpty(message) ? successText : message;
+            DMPresence.SendMessage(Player, StatusText);
+        }
+
         // The status line is a single line, so a message it would cut off also goes to the DM's
         // message log, where it shows in full.
         private void SendWhenCutOff(string message)

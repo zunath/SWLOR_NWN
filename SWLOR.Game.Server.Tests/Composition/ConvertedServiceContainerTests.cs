@@ -121,6 +121,8 @@ public class ConvertedServiceContainerTests
             .Append("ICombatRecordingState CombatRecordingState")
             .Append("ICompanionLookup CompanionQuery")
             .Append("IHeadScaleAppearance HeadScaleAppearance")
+            // The species head scale range Companions owns, which the species content answers: the static helmet renderer reaches it.
+            .Append("IRacialHeadScaleLimits RacialHeadScaleLimits")
             // The ability impact state store Combat owns: a store, not a service, reached by the content that reads an impact.
             .Append("IAbilityImpactState AbilityImpactState")
             // The recording session Combat owns: the state and queue of a recording, not a service, reached by the native damage and heal hooks.
@@ -194,6 +196,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IExplicitThrowAnimation" })
             // The fits Character owns, which the appearance fit content answers.
             .Concat(new[] { "IAppearanceFits" })
+            // The species head scale range Companions owns, which the species content answers.
+            .Concat(new[] { "IRacialHeadScaleLimits" })
             // Where the droid instruction rules register with the companion lookup at boot (it is built before the perks the rules read): the lookup's own instance, registered under its class so the alias does not depend on a cast of the lookup interface.
             .Concat(new[] { "IDroidInstructionsRegistry", "CompanionLookup" })
             // The field note and song reads Items owns for the key item icons, which the incubation field notes and the music answer: the same instances.

@@ -132,6 +132,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAbilityTargetCheckService, AbilityTargetCheckService>();
             services.AddSingleton<IAbilityTargetImpactService, AbilityTargetImpactService>();
             services.AddSingleton<IAbilityTargetingCacheService, AbilityTargetingCacheService>();
+            services.AddSingleton<IAbilityUseService, AbilityUseService>();
             services.AddSingleton<IAbilityWeaponQueueService, AbilityWeaponQueueService>();
             services.AddSingleton<IAbilityWeaponUseService, AbilityWeaponUseService>();
             services.AddSingleton<IAnimationPreviewCatalogService, AnimationPreviewCatalogService>();

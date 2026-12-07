@@ -85,7 +85,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                                LineOfSightVector(GetPosition(caster), GetPosition(stationary)),
                         "The stationary target must be visible before activation.");
                     ctx.Assert(GetIsReactionTypeHostile(stationary, caster), "The stationary target must be hostile to the caster.");
-                    ctx.Assert(UsePerkFeat.TryUseAbility(caster, dodger, feat, GetLocation(dodger)),
+                    ctx.Assert(AbilityUse.TryUseAbility(caster, dodger, feat, GetLocation(dodger)),
                         $"{feat} must activate successfully.");
                     var marker = Telegraph.GetTelegraphsInArea(ctx.Arena)
                         .Single(pair => pair.Value.Data.Creator == caster && pair.Value.Data.Shape == shape);

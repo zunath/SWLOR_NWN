@@ -138,7 +138,7 @@ public static class TwinPistolPvpBalanceEngineTests
                 ctx.SeedRandom(1);
                 stamina = Stat.GetCurrentStamina(actor);
                 health = GetCurrentHitPoints(target);
-                ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
                     $"The real Cadence finisher begins in the same batch as its earned charges: {AbilityActivation.GetLastActivationDenialReason()}");
             });
             await WaitFrames(ctx, () => AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor) is { AttributedDamage: > 0 } summary &&
@@ -441,7 +441,7 @@ public static class TwinPistolPvpBalanceEngineTests
             health = GetCurrentHitPoints(target);
             stamina = Stat.GetCurrentStamina(actor);
             ctx.SeedRandom(1);
-            ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, feat, GetLocation(target)),
+            ctx.Assert(AbilityUse.TryUseAbility(actor, target, feat, GetLocation(target)),
                 $"The actual ability is accepted: {AbilityActivation.GetLastActivationDenialReason()}");
             if (feat != FeatType.Headshot1) return;
             ctx.AssertEqual(stamina - Cost(feat), Stat.GetCurrentStamina(actor), "Headshot pays exactly once at real queue time");

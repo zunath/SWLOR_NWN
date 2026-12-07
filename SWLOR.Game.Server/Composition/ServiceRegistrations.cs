@@ -33,6 +33,7 @@ namespace SWLOR.Game.Server.Composition
             RegisterProcessAndCore(services);
             RegisterAbilitiesToCharacter(services);
             RegisterCombat(services);
+            RegisterCombatTracking(services);
             RegisterCompanionsToItems(services);
             RegisterQuestsToWorld(services);
         }
@@ -353,6 +354,14 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ITwinPistolMasteryService, TwinPistolMasteryService>();
             services.AddSingleton<IWeaponAttackEligibilityService, WeaponAttackEligibilityService>();
             services.AddSingleton<IWeaponDelayService, WeaponDelayService>();
+        }
+
+        // Combat, continued: RegisterCombat holds 150 lines, the long-method limit.
+        private static void RegisterCombatTracking(IServiceCollection services)
+        {
+            services.AddSingleton<ICombatGuardTrackingService, CombatGuardTrackingService>();
+            // The same instance, seen through the notice the attack settlement and the damage taken parts send when a hostile creature pressures a defender.
+            services.AddSingleton<IEmbattledPressureListener>(provider => provider.GetRequiredService<ICombatGuardTrackingService>());
         }
 
         private static void RegisterCompanionsToItems(IServiceCollection services)

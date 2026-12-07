@@ -129,6 +129,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The damage a guard returns on a guarded hit, a part of combat.</summary>
         public static ICombatGuardRetaliationService CombatGuardRetaliation => FacadeAccessor.Resolve<ICombatGuardRetaliationService>();
 
+        /// <summary>Who pressures, guards and wards whom: Embattled, the Guarded links and the recent hits on a protected ally, a part of combat.</summary>
+        public static ICombatGuardTrackingService CombatGuardTracking => FacadeAccessor.Resolve<ICombatGuardTrackingService>();
+
         /// <summary>The random damage roll, a part of combat.</summary>
         public static ICombatDamageRollService CombatDamageRoll => FacadeAccessor.Resolve<ICombatDamageRollService>();
 

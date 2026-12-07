@@ -11,7 +11,7 @@ public sealed class TestStatusEffectCombatEventService : StatusEffectCombatEvent
     private readonly StatusEffectBench _bench;
 
     public TestStatusEffectCombatEventService(StatusEffectBench bench, IStatusEffectService statusEffect)
-        : base(statusEffect, FacadeForwarder.LazyFor<IStatService>())
+        : base(statusEffect, FacadeForwarder.For<IStatService>())
     {
         _bench = bench;
     }

@@ -106,6 +106,12 @@ namespace SWLOR.Game.Server.Composition
         public static IStatRecordService StatRecord => FacadeAccessor.Resolve<IStatRecordService>();
 
         /// <summary>
+        /// The relay that tells every registered listener when the pools restore FP or Stamina (the pools' restore listener,
+        /// which <c>ResourceRestoredEffects</c> registers with at boot).
+        /// </summary>
+        public static IStatRestoreListenersService StatRestoreListeners => FacadeAccessor.Resolve<IStatRestoreListenersService>();
+
+        /// <summary>
         /// Status effects: the catalog, applying, reading and removing them, and their ticks (the static
         /// facade <c>StatusEffect</c> until it was removed). The pure duration rules and their constant are on
         /// <c>StatusEffectRules</c>.

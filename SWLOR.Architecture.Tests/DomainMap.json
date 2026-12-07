@@ -55,7 +55,7 @@
         "Stat", "Skill", "SkillRank", "SkillXP", "Perk", "PerkStatBonus", "PerkForceAffinity", "PerkGrantedFeat", "PerkRefund", "StatusEffect", "StatusEffectApplication", "StatusEffectCatalog", "StatusEffectCombatEvent", "StatusEffectDuration", "StatusEffectNative", "StatusEffectSession", "Race", "Achievement", "Activity",
         "PlayerDescriptor", "PlayerName", "PlayerKnownName", "PlayerNameOverride", "PlayerIntroduction", "Disguise",
         "EspionageInfiltration", "Language", "RoleplayXPDetection", "AppearanceRenderState", "TintMapState",
-        "TemporaryStatModifier", "MimicryTraitStats", "CreatureStat", "StatRecord"
+        "TemporaryStatModifier", "MimicryTraitStats", "CreatureStat", "StatRecord", "StatRestoreListeners"
       ],
       "featureFolders": [
         "PerkDefinition", "StatusEffectDefinition", "AppearanceDefinition"

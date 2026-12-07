@@ -185,6 +185,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICreatureStatService, CreatureStatService>();
             services.AddSingleton<IStatService, StatService>();
             services.AddSingleton<IStatRecordService, StatRecordService>();
+            services.AddSingleton<IStatRestoreListenersService, StatRestoreListenersService>();
             // The content ports of the status effect keys and the typed creators: no constructor parameters, so no construction cycle.
             services.AddSingleton<IStatusEffectKeyTable, SWLOR.Game.Server.Feature.StatusEffectDefinition.StatusEffectKeyTable>();
             services.AddSingleton<IStatusEffectFactory, SWLOR.Game.Server.Feature.StatusEffectDefinition.StatusEffectFactory>();
@@ -337,8 +338,8 @@ namespace SWLOR.Game.Server.Composition
             // The same instance, seen through the resistance type reads the equipment totals in Character own.
             services.AddSingleton<IResistanceTypes>(provider => provider.GetRequiredService<IResistanceService>());
             services.AddSingleton<IResourceRestoredEffectsService, ResourceRestoredEffectsService>();
-            // The same instance, seen through the listener the pools in Character own.
-            services.AddSingleton<IResourceRestoredListener>(provider => provider.GetRequiredService<IResourceRestoredEffectsService>());
+            // The listener the pools in Character own is Character's relay; this service registers with it at boot.
+            services.AddSingleton<IResourceRestoredListener>(provider => provider.GetRequiredService<IStatRestoreListenersService>());
             services.AddSingleton<IReviveHistoryService, ReviveHistoryService>();
             services.AddSingleton<IStealthService, StealthService>();
             // The same instance, seen through the stealth reads Espionage owns.

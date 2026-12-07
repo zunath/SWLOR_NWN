@@ -125,9 +125,8 @@ Lines at `aab2b54b2a`. "Seam" is a `protected virtual` one-liner that reads the 
   `QuestService.cs` 527 (the one caller).
 - **d3e.** `AreaService.cs` (177): field 17, constructor 26, assignment 29, `RemoveInstancesFromCache` 72-83 (the read at 78).
   `PropertyCatalogService.cs`: `CacheData` 46, `GetAllInstanceAreaResrefs` 287.
-- **d4a.** `ApplicationSettings.cs`: `using SWLOR.Game.Server.Domain.Character` 4; defaults read at 80, 82, 84, 86, 89. `OOCAllowance.cs` 12-15
-  (`DefaultDailyAllowance`, `DefaultDMPresentAllowance`, `DefaultEventAreaAllowance`, `DefaultPenaltyPercentPerMessage`). `OOCDetectionLoader.cs` 13
-  (`DefaultFilePath`). P5-12s does not edit `ApplicationSettings.cs` (its head and its map row's file list).
+- **d4a.** `ApplicationSettings.cs`: `using SWLOR.Game.Server.Domain.Character` 4; defaults read at 80, 82, 84, 86, 89. `OOCAllowance.cs` 12-15 (its four setting default
+  constants) and `OOCDetectionLoader.cs` 13 (its default path constant). P5-12s does not edit `ApplicationSettings.cs` (its head and its map row's file list).
 - **d4b.** `ConversationService.cs` (513): usings 7-9, field 32, constructor 39 (2 services), window opens 300-301 and 441-442, seams
   `FindOpenSession` 455-461, `DetachWindowForReload` 464-467, `TogglePlayerWindow` 473-476 (its signature names `GuiPayloadBase`),
   `ClosePlayerWindow` 481-484.

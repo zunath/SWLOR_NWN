@@ -50,13 +50,13 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IDBService _db;
         private readonly IQuickCastService _quickCast;
         private readonly IAbilityCatalog _catalog;
-        private readonly Lazy<IStatService> _stat;
+        private readonly IStatService _stat;
 
         public MimicryService(
             IDBService db,
             IQuickCastService quickCast,
             IAbilityCatalog catalog,
-            Lazy<IStatService> stat)
+            IStatService stat)
         {
             _db = db;
             _quickCast = quickCast;
@@ -265,6 +265,6 @@ namespace SWLOR.Game.Server.Domain.Abilities
         protected virtual IReadOnlyDictionary<FeatType, AbilityDetail> GetAllAbilityDetails() => _catalog.GetAllAbilityDetails();
 
         /// <summary>The unconverted <c>Stat</c> service.</summary>
-        protected virtual int GetStatAdjustment(uint creature, StatType stat) => _stat.Value.GetStatAdjustment(creature, stat);
+        protected virtual int GetStatAdjustment(uint creature, StatType stat) => _stat.GetStatAdjustment(creature, stat);
     }
 }

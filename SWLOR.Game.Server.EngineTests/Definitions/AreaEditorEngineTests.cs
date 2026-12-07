@@ -682,6 +682,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     "creating an event");
                 eventId = hostedEvent.Id;
                 ctx.AssertEqual(string.Empty, HostedEvents.SetArrivalPoint(host, eventId), "setting the arrival point in the custom area");
+                // A move replaces the event in the cache, so it is read again.
+                hostedEvent = HostedEvents.GetEvent(eventId);
 
                 var refusal = AreaEditor.Delete(dm, id);
                 ctx.Assert(refusal.Contains(hostedEvent.Name), $"deleting the area names the event that arrives there ('{refusal}')");
@@ -698,6 +700,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.AssertEqual(string.Empty, HostedEvents.ClearArrivalPoint(host, eventId), "clearing the arrival point");
                 ctx.AssertEqual(string.Empty, AreaEditor.Unload(dm, session), "unloading the area once no event arrives there");
                 await ctx.WaitUntilAsync(() => !GetIsObjectValid(liveArea), 30f, "the unloaded area is destroyed");
+                hostedEvent = HostedEvents.GetEvent(eventId);
                 hostedEvent.ArrivalAreaResref = arrivalKey;
                 DB.Set(hostedEvent);
                 ctx.Assert(string.IsNullOrEmpty(HostedEvents.GetArrivalAreaName(hostedEvent)), "the event cannot find an arrival area that is not loaded");

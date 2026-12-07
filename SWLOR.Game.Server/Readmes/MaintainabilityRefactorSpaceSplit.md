@@ -4,7 +4,7 @@ The plan for splitting `Domain/Space/SpaceService`: P5-6 in [MaintainabilityRefa
 `SpaceService`"; owner decision 5: the Space, Item and Droid splits come last). Status lives in
 [MaintainabilityRefactorStatus.md](MaintainabilityRefactorStatus.md) (row P5-6). The format follows the
 [character and companions map](MaintainabilityRefactorCharacterCompanionsSplit.md) and the [UsePerkFeat map](MaintainabilityRefactorUsePerkFeatSplit.md).
-This file goes away at cutover.
+This file goes away at cutover (the cutover step that deletes the `MaintainabilityRefactor*.md` guides also removes their entries from `Readmes/README.md`).
 
 Measured on `feature/maintainability-refactor` at `aab2b54b2a` (2026-12-06, after the 2026-12-06 master sync) with `wc -l`, a scan of member
 spans (doc comments and attributes included) that records for each member the services, fields and members it reads, the Phase 5 baselines
@@ -52,8 +52,11 @@ Settled under the refactor's standing rules (the owner delegated maintainability
 - **D6. The NPC AI schedules itself.** `LoadSpaceSystem` (stay) schedules `ProcessSpaceNPCAI` (AI part) at line 140, which would make the stay call
   up into the AI part. Line 140 moves into a new `[BootPhase(BootReload.Rerun)]` handler `ScheduleSpaceNpcAI` on the AI part, listed in
   `ScriptHandlerOrder.txt` right after `LoadSpaceSystem` in `mod_cache_bef` (the Mimicry `ScheduleWitnessSweep` precedent, a service split of
-  `SplitBootHandlerTests`). The scheduler orders items by due time and then by insertion; the AI timer (every second, no delay) and the recovery
-  timer (every second, first after 100 ms) never fall due together, so the order of the two schedule calls changes no tick.
+  `SplitBootHandlerTests`). The scheduler's comparer orders items by due time only, so equal deadlines do not keep insertion order. The AI timer (every
+  second, no delay) first falls due at 1.0 s and the recovery timer (every second, first after 100 ms) at 1.1 s, so on schedule they do not tie. After
+  a delayed frame both can be due in one pass and reschedule for the same time, and then the callback order is not guaranteed. That order does not
+  matter to either callback (the AI tick and the recovery tick share no write), so the c2 validation checks each timer on its own (its first
+  due time, its one-second cadence and its tick count) before and after the move, and never compares the interleaving of the two.
 - **D7. `PilotReturnLocation` stays a static helper in `Domain/Space`.** It reaches no service and holds no static state (P5-12 D4: such a
   member stays static); its two callers move to the exit part (`TryTake` in `WarpPlayerInsideShip`) and the death part (`Clear` in
   `ApplyDeath`). `TryCompleteShipLaunch` (launch part) writes the same two locals inline (lines 807-808); P5-6 moves it verbatim and adds no
@@ -164,9 +167,9 @@ of "Parts". PR is the PR that moves the member.
 | 813-853 | `CheckShipLaunch` (private) | - | - | launch | d1 |
 | 855-864 | `GetFeatSlotNumber` | - | unit SpaceServiceTests 2 | stay | - |
 | 866-875 | `HighSlotToFeat` | - | unit SpaceServiceTests; engine SpaceModuleRangeEngineTests | stay | - |
-| 877-882 | `HighSlotFeat` (private) | - | - | stay (public, c2) | - |
+| 877-882 | `HighSlotFeat` (private) | - | - | static helper `ShipModuleSlotFeats.High` (c2) | - |
 | 884-893 | `LowSlotToFeat` | - | unit SpaceServiceTests | stay | - |
-| 895-901 | `LowSlotFeat` (private) | - | - | stay (public, c2) | - |
+| 895-901 | `LowSlotFeat` (private) | - | - | static helper `ShipModuleSlotFeats.Low` (c2) | - |
 | 903-914 | `HighFeatToSlot` | - | unit SpaceServiceTests | stay | - |
 | 916-928 | `LowFeatToSlot` | - | unit SpaceServiceTests | stay | - |
 | 930-952 | `ReloadPlayerTlkStrings` (private) | DB | - | entry | d2 |
@@ -392,7 +395,7 @@ Each part takes `ISpaceService space` (field `_space`) except the landing part, 
 | stat | `GetShipStatus` |
 | damage | `GetShipStatus`, `_shipNPCs` (as `NpcShips`); `ClearCurrentTarget` (target) |
 | activation | `GetShipStatus`, `GetFeatSlotNumber`, `IsOffensiveShipModule`, `ShipModuleFeats`, `_shipModules` (as the lookup); `GetCurrentTarget` (target); `ApplyShipModuleRecast` (recast) |
-| AI | `GetShipStatus`, `HighSlotFeat`, `LowSlotFeat`, `IsOffensiveShipModule`, `ApplyAutoShipRecovery`, `_shipModules`, `_shipNPCs`; `SetCurrentTarget` (target) |
+| AI | `GetShipStatus`, `ShipModuleSlotFeats.High` and `.Low` (static), `IsOffensiveShipModule`, `ApplyAutoShipRecovery`, `_shipModules`, `_shipNPCs`; `SetCurrentTarget` (target) |
 | launch | `IsPlayerInSpaceMode`, `CanPlayerUseShip`, `_shipClones`, `_playersInSpace`; `ClearCurrentTarget` (target); `EnterSpaceMode` (entry); `CloneShip` (exit) |
 | death | `IsPlayerInSpaceMode`, `GetShipModuleDetailByItemTag`, `ShipModuleFeats`, `_shipClones`, `_playersInSpace`; `ClearCurrentTarget`; `ClearShipModuleRecasts`; `RestoreCharacterAppearance`, `DestroyPilotClone` (appearance); `_pendingShipLaunches` (launch); `PilotReturnLocation.Clear` (static) |
 | entry | `IsPlayerInSpaceMode`, `IsShipAppearance`, `HighSlotToFeat`, `LowSlotToFeat`, `ShipModuleFeats`, `_shipModules`, `_shipTypes`, `_shipClones`, `_playersInSpace`; `RestoreShipModuleRecasts`; `ClonePlayerAndSit`; `WarpPlayerInsideShip` (exit) |
@@ -413,8 +416,11 @@ Every difference the token comparison finds must be one of these. "Receiver" mea
   `_space.` on `GetShipStatus`, `ClearCurrentTarget`. activation: `ShipModuleFeats` -> `_space.ShipModuleFeats`; `_shipModules[k]` ->
   `_space.GetShipModuleDetailByItemTag(k)`; receiver `_space.` on `GetShipStatus`, `GetFeatSlotNumber`, `IsOffensiveShipModule`,
   `GetCurrentTarget`, `ApplyShipModuleRecast`; cut D5 (one call in place of lines 1585-1626, which become `FireShipModule`'s body). AI:
-  `_shipNPCs` -> `_space.NpcShips` (lines 2324-2332); `_shipModules[k]` -> lookup; receiver `_space.` on `GetShipStatus`, `HighSlotFeat`,
-  `LowSlotFeat`, `IsOffensiveShipModule`, `ApplyAutoShipRecovery`, `SetCurrentTarget`; line 140 of `LoadSpaceSystem` becomes the body of
+  `_shipNPCs` -> `_space.NpcShips` (lines 2324-2332); `_shipModules[k]` -> lookup; receiver `_space.` on `GetShipStatus`,
+  `IsOffensiveShipModule`, `ApplyAutoShipRecovery`, `SetCurrentTarget`; `HighSlotFeat` and `LowSlotFeat` -> `ShipModuleSlotFeats.High` and
+  `ShipModuleSlotFeats.Low`, a new static helper in `Domain/Space` (two pure slot-to-feat formulas, no service, no state: the D7 form), which
+  `HighSlotToFeat` and `LowSlotToFeat` on the stay also call. The two NPC `Select` lambdas keep calling static methods, so they capture nothing
+  and stay cached (a call through `_space` would not compile on a static method, and an instance method would make both lambdas capture); line 140 of `LoadSpaceSystem` becomes the body of
   `ScheduleSpaceNpcAI` (D6). Callers: the ten weapon modules `Space.` -> `SpaceDamage.` on the damage calls; engine tests on
   `ActivateShipModule`, `ApplyShipDamage`, `ApplyHullDamage`.
 - **d1.** launch: `_shipClones` -> `_space.ShipClones`, `_playersInSpace` -> `_space.PlayersInSpace`; receiver `_space.` on
@@ -494,16 +500,25 @@ Every difference the token comparison finds must be one of these. "Receiver" mea
 
 - **Hot reload check** (`scripts/run-hot-reload-check.sh --reloads 2`, then `--engine-filter HotReloadPlayers --reloads 2`) on every PR that
   moves a handler or reload state; b skips it (tests only) with that reason.
+- **Cross-build reload** (c1 and d1, the two PRs that move reload state): the same-build check above cannot see a renamed key, so each also
+  boots the base build and reloads the head build once (`SWLOR.CLI --reload` with the head's published build, the #3708 forced-failure
+  procedure). Moved fields are compared under their former identity, `SpaceService.<field>` at the base against `<new class>.<field>` at the
+  head: d1's carried `_pendingShipLaunches` is read through `[ReloadCarriedFrom]` (`ReloadCarryHistoryTests` pins the old key), so a launch
+  pending at the base build still enters space mode after the reload; c1's `_dockPoints` is adopted, not carried (it is rebuilt by
+  `AdoptLandingPoint` from the starport properties), so the check compares each planet's dock list after the reload with the base boot's.
+  The reload digest snapshots name the class, so the PR regenerates them and lists each moved field as `old class.field -> new class.field`
+  with an equal value hash.
 
 | PR | Reload scenario |
 |---|---|
 | c1 | The two `mod_load` handlers and the adopted `_dockPoints` change class: after each reload a planet's dock list equals the boot's (the rerun `LoadLandingPoints` registers the waypoints, the property adoption's `AdoptLandingPoint` the starport docks). |
-| c2 | The new `Rerun` handler: after each reload exactly one NPC AI tick and one recovery tick a second (an NPC ship in range engages once per second, not twice and not never). |
+| c2 | The new `Rerun` handler: after each reload exactly one NPC AI tick and one recovery tick a second. NPC ship state is runtime state and is lost on reload (`MaintainabilityRefactorHotReload.md`; the spawn handler does not replay for existing creatures), so after each reload the scenario spawns and registers a fresh NPC ship and checks that it engages a ship in range once per second, not twice and not never. |
 | d1 | The carried `_pendingShipLaunches` and its adopter change class: a reload while a launch is pending still enters space mode on arrival, and a launch that never starts still expires; a reload from a build before d1 reads the old key (`ReloadCarriedFrom`); a pilot in space keeps the ship clone and the in-space registry (unchanged keys); the `mod_exit` session handler and `ApplyDeath` after a reload. |
 | d2 | The `mod_enter` session handler (`LoginOnly`: a reload does not rerun it) with a player in space (`HotReloadPlayers`); the player list's in-space marker after a reload (the query, D8). |
 | e | The target and examine handlers move and `_spaceObjectInstances` (runtime) changes class: targeting an NPC ship and a space object after a reload, the target window refreshes. |
 
-- **Client evidence**, one NWN client at the base and at the head, same module, haks, character and steps, no waivers; a second client where a
+- **Client evidence**, one NWN client at the base and at the head, same module, haks, character and steps, no waivers (the owner rule, which
+  replaced the branch's old per-PR waiver; see owner decision 4 in `MaintainabilityRefactorPlan.md`); a second client where a
   scene needs an observer (damage messages reach players within 10 m). Message kinds and counts match; random numbers are compared by range. b has
   no in-game surface and says so in the handoff.
 
@@ -629,7 +644,7 @@ revamp head; "same" means no change to the master member):
 | `PilotReturnLocation` | `ClearPilotReturnLocation` (1113-1118, same) | - |
 
 Branch-only members have no revamp counterpart and stay as they are: `AssignLandingPointIds`, `AdoptLandingPoint`, `GetDockWaypoints`,
-`OnCarriedStateAdopted`, `ScheduleShipLaunchCheck`, `HighSlotFeat`, `LowSlotFeat`, and this map's new members.
+`OnCarriedStateAdopted`, `ScheduleShipLaunchCheck`, `ShipModuleSlotFeats` (was `HighSlotFeat` and `LowSlotFeat`), and this map's new members.
 
 The revamp's own files follow its seams: each becomes a part of `Space` named after the file (`Space<File>Service`, D1 form), above the
 parts it calls, unless the table above names its home.
@@ -690,8 +705,9 @@ methods arrive over 150 lines (`ActivateShipModuleCore` 287, `RollWeaponShot` 20
   the head with the allocation helper of `GameServicesAllocationTests`; an increase is a finding to fix.
 - **Carried keys.** The pending launches change class in d1. A reload from an older build reads the old key through `ReloadCarriedFrom`, and the
   carry history keeps both lines; the d1 test and the d1 hot reload check prove it.
-- **The AI tick's timing** (D6): the new handler runs in the same `mod_cache_bef` pass right after `LoadSpaceSystem`; the two timers never fall due
-  together, so no tick moves. The c2 reload scenario checks one tick a second.
+- **The AI tick's timing** (D6): the new handler runs in the same `mod_cache_bef` pass right after `LoadSpaceSystem`; the two timers first fall due 0.1 s
+  apart and may tie after a delayed frame, where the scheduler gives no order (D6). The c2 reload scenario checks one tick a second of each timer on
+  its own and never compares their callback order, which is not guaranteed and must not matter.
 - **Engine test churn.** 35 engine call sites and one reflection read in 8 files change receiver over c1 to e; the rewrite is scripted from
   `RemovedFacades.json` and the engine runs on both entries prove it.
 - **Master edits during the chain.** Master edits the space files about once a week; a sync between c1 and e ports by member with the master

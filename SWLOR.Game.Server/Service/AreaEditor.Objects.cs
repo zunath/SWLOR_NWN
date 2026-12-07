@@ -12,13 +12,13 @@ using NWNXLib = NWN.Native.API.NWNXLib;
 
 namespace SWLOR.Game.Server.Service
 {
-    // Doors and sounds: the two kinds of object the DM creator cannot place.
+    // Doors and sounds: the two kinds of object the DM creator cannot place and the DM chooser cannot remove.
     // Creatures, placeables, items, waypoints, triggers and encounters come from the DM creator;
     // the DM chooser finds and removes any of them. Those tools, and the placeable tools, ask
     // CheckObjectEdit before they change a custom area and tell NoteObjectEdit afterwards.
     public static partial class AreaEditor
     {
-        private const float SoundSearchRadius = 10f;
+        private const float RemovalSearchRadius = 10f;
 
         private static List<DMBlueprint> _doorBlueprints;
         private static List<DMBlueprint> _soundBlueprints;
@@ -113,34 +113,48 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Removes the door nearest the DM, within a few metres.
+        /// </summary>
+        /// <returns>A message for the DM.</returns>
+        public static string RemoveNearestDoor(uint dm, AreaEditorSession session)
+        {
+            return RemoveNearest(dm, session, GetDoors, "door");
+        }
+
+        /// <summary>
         /// Removes the sound nearest the DM, within a few metres.
         /// </summary>
         /// <returns>A message for the DM.</returns>
         public static string RemoveNearestSound(uint dm, AreaEditorSession session)
+        {
+            return RemoveNearest(dm, session, GetSounds, "sound");
+        }
+
+        private static string RemoveNearest(uint dm, AreaEditorSession session, System.Func<uint, List<uint>> find, string kind)
         {
             var error = BeginObjectEdit(dm, session, out var controlled);
             if (!string.IsNullOrEmpty(error)) return error;
 
             var position = GetPosition(controlled);
             var nearest = OBJECT_INVALID;
-            var nearestDistance = SoundSearchRadius;
-            foreach (var sound in GetSounds(session.Area))
+            var nearestDistance = RemovalSearchRadius;
+            foreach (var candidate in find(session.Area))
             {
-                var distance = System.Numerics.Vector3.Distance(position, GetPosition(sound));
+                var distance = System.Numerics.Vector3.Distance(position, GetPosition(candidate));
                 if (distance > nearestDistance) continue;
 
-                nearest = sound;
+                nearest = candidate;
                 nearestDistance = distance;
             }
 
-            if (!GetIsObjectValid(nearest)) return "No sound is within 10 metres of you.";
+            if (!GetIsObjectValid(nearest)) return $"No {kind} is within 10 metres of you.";
 
             var tag = GetTag(nearest);
             DestroyObject(nearest);
             session.IsDirty = true;
             NoteChange(dm, session);
-            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} removed sound '{tag}' from custom area '{session.Name}' ({session.Id}).");
-            return "Sound removed.";
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} removed {kind} '{tag}' from custom area '{session.Name}' ({session.Id}).");
+            return $"{char.ToUpperInvariant(kind[0])}{kind.Substring(1)} removed.";
         }
 
         /// <summary>
@@ -148,13 +162,7 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static (int Doors, int Sounds) CountDoorsAndSounds(AreaEditorSession session)
         {
-            var doors = 0;
-            for (var door = GetFirstObjectInArea(session.Area, ObjectType.Door);
-                 GetIsObjectValid(door);
-                 door = GetNextObjectInArea(session.Area, ObjectType.Door))
-                doors++;
-
-            return (doors, GetSounds(session.Area).Count);
+            return (GetDoors(session.Area).Count, GetSounds(session.Area).Count);
         }
 
         private static string BeginObjectEdit(uint dm, AreaEditorSession session, out uint controlled)
@@ -164,6 +172,17 @@ namespace SWLOR.Game.Server.Service
             if (!string.IsNullOrEmpty(error)) return error;
 
             return GetArea(controlled) == session.Area ? string.Empty : "Stand inside the custom area first.";
+        }
+
+        private static List<uint> GetDoors(uint area)
+        {
+            var doors = new List<uint>();
+            for (var door = GetFirstObjectInArea(area, ObjectType.Door);
+                 GetIsObjectValid(door);
+                 door = GetNextObjectInArea(area, ObjectType.Door))
+                doors.Add(door);
+
+            return doors;
         }
 
         // The scripted area listing leaves sound objects out, so they are read from the engine's own list.

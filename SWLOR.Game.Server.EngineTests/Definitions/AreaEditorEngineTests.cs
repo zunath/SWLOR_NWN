@@ -302,6 +302,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.WaitFrameAsync();
                 ctx.AssertEqual((1, 0), AreaEditor.CountDoorsAndSounds(session), "doors and sounds after removing the sound");
                 ctx.AssertEqual(string.Empty, AreaEditor.PlaceSound(dm, session, sounds[0].Resref), "placing a sound again");
+                ctx.AssertEqual("Door removed.", AreaEditor.RemoveNearestDoor(dm, session), "removing the nearest door");
+                await ctx.WaitFrameAsync();
+                ctx.AssertEqual((0, 1), AreaEditor.CountDoorsAndSounds(session), "doors and sounds after removing the door");
+                ctx.AssertEqual("No door is within 10 metres of you.", AreaEditor.RemoveNearestDoor(dm, session), "removing a door when none is left");
+                ctx.AssertEqual(string.Empty, AreaEditor.PlaceDoor(dm, session, doors[0].Resref), "placing a door again");
 
                 // A link: mark a spot in a regular area, then link it from inside the custom area.
                 ctx.Assert(!string.IsNullOrEmpty(AreaEditor.MarkLinkOutside(dm)), "the outside end cannot be marked inside a custom area");
@@ -590,7 +595,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
         }
 
-        [EngineTest("Area editor: an area a hosted event sends players to is not deleted", Category = "AreaEditor", TimeoutSeconds = 120f)]
+        [EngineTest("Area editor: an area a hosted event sends players to is neither unloaded nor deleted", Category = "AreaEditor", TimeoutSeconds = 120f)]
         public static async Task EventArrivalAreaIsKept(EngineTestContext ctx)
         {
             var dm = ctx.SpawnCreature(ActorResref);
@@ -619,6 +624,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                 var refusal = AreaEditor.Delete(dm, id);
                 ctx.Assert(refusal.Contains(hostedEvent.Name), $"deleting the area names the event that arrives there ('{refusal}')");
+                var unloadRefusal = AreaEditor.Unload(dm, session);
+                ctx.Assert(unloadRefusal.Contains(hostedEvent.Name), $"unloading the area names the event that arrives there ('{unloadRefusal}')");
                 ctx.Assert(DB.Exists<AreaEditorSavedArea>(id) && AreaEditor.GetSessionById(id) != null,
                     "the area is still saved and still loaded");
                 ctx.AssertEqual(GetName(session.Area), HostedEvents.GetArrivalAreaName(hostedEvent), "the event still has its arrival point");

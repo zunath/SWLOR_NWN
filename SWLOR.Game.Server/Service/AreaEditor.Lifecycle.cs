@@ -282,6 +282,7 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Removes a loaded custom area from the world. Unsaved changes are lost.
+        /// An area a hosted event sends players to stays loaded until the event has another arrival point.
         /// Everyone inside is sent out first: through the area's first link, or, when it has none, a player
         /// to their last regular location (their respawn point when that is gone) and a DM to the module's start.
         /// </summary>
@@ -290,6 +291,9 @@ namespace SWLOR.Game.Server.Service
         {
             if (session == null || !_sessionsById.ContainsKey(session.Id)) return "That area is not loaded.";
             if (!IsAuthorized(dm)) return "Only DMs can unload areas.";
+
+            var arrival = CheckNoEventArrives(session.Id);
+            if (!string.IsNullOrEmpty(arrival)) return arrival;
 
             var busy = CheckCanEdit(dm, session);
             if (!string.IsNullOrEmpty(busy)) return busy;
@@ -317,10 +321,8 @@ namespace SWLOR.Game.Server.Service
                 return "That area no longer exists.";
             }
 
-            var hostedEvent = HostedEvents.GetEvents()
-                .FirstOrDefault(candidate => candidate.ArrivalAreaResref == ArrivalKeyPrefix + id);
-            if (hostedEvent != null)
-                return $"The event '{hostedEvent.Name}' arrives here. Move its arrival point first.";
+            var arrival = CheckNoEventArrives(id);
+            if (!string.IsNullOrEmpty(arrival)) return arrival;
 
             var session = GetSessionById(id);
             if (session != null)
@@ -522,6 +524,17 @@ namespace SWLOR.Game.Server.Service
         {
             var live = JsonDump(ObjectToJson(session.Area));
             return AreaEditorAreaJson.PrepareForSave(live, name, tag, LinkTagPrefix, Weather.MistTag);
+        }
+
+        // A hosted event finds its arrival point in a custom area only while that area is loaded,
+        // so the area can be neither unloaded nor deleted until the event arrives somewhere else.
+        private static string CheckNoEventArrives(string id)
+        {
+            var hostedEvent = HostedEvents.GetEvents()
+                .FirstOrDefault(candidate => candidate.ArrivalAreaResref == ArrivalKeyPrefix + id);
+            return hostedEvent == null
+                ? string.Empty
+                : $"The event '{hostedEvent.Name}' arrives here. Move its arrival point first.";
         }
 
         private static void UnloadSession(AreaEditorSession session)

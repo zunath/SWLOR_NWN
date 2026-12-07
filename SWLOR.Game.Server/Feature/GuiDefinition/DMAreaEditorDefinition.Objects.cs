@@ -53,7 +53,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             col.AddRow(row =>
             {
                 AddButton(row, "Place Here", model => model.OnClickPlaceObject(), model => model.CanPlaceObject);
-                AddButton(row, "Remove Nearest Sound", model => model.OnClickRemoveSound(), model => model.HasSession, 190f);
+                row.AddButton()
+                    .BindText(model => model.RemoveNearestText)
+                    .SetWidth(190f)
+                    .SetHeight(ButtonHeight)
+                    .BindOnClicked(model => model.OnClickRemoveNearest())
+                    .BindIsEnabled(model => model.HasSession);
                 row.AddLabel()
                     .BindText(model => model.ObjectCounts)
                     .SetHorizontalAlign(NuiHorizontalAlign.Left)

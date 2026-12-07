@@ -27,6 +27,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             set
             {
                 Set(value);
+                RemoveNearestText = value == DoorKind ? "Remove Nearest Door" : "Remove Nearest Sound";
                 if (!_loading)
                 {
                     _selectedObjectResref = string.Empty;
@@ -64,6 +65,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public string ObjectsNotice { get => Get<string>(); set => Set(value); }
         public string ObjectCounts { get => Get<string>(); set => Set(value); }
+
+        // The removal button follows the kind shown: it removes the nearest door or the nearest sound.
+        public string RemoveNearestText { get => Get<string>(); set => Set(value); }
         public string LinkState { get => Get<string>(); set => Set(value); }
         public bool CanPlaceObject { get => Get<bool>(); set => Set(value); }
         public bool IsOutsideArea { get => Get<bool>(); set => Set(value); }
@@ -237,15 +241,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             ShowStatus(message, ObjectKindValue == DoorKind ? "Door placed here." : "Sound placed here.");
         };
 
-        public Action OnClickRemoveSound() => () =>
+        public Action OnClickRemoveNearest() => () =>
         {
             var session = CurrentSession(Player);
             if (session == null)
                 return;
 
-            var message = AreaEditor.RemoveNearestSound(Player, session);
+            var message = ObjectKindValue == DoorKind
+                ? AreaEditor.RemoveNearestDoor(Player, session)
+                : AreaEditor.RemoveNearestSound(Player, session);
             RefreshCounts(session);
-            ShowStatus(message, "Removed the nearest sound.");
+            ShowStatus(message, ObjectKindValue == DoorKind ? "Removed the nearest door." : "Removed the nearest sound.");
         };
 
         public Action OnClickMarkLink() => () =>

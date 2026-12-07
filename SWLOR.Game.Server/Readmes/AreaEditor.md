@@ -7,7 +7,7 @@ The in-game Area Editor lets DMs and admins build, store and reload custom areas
 - **Areas:** create an area (name, tileset, start terrain, size up to 32 x 32), load, enter, save, save a copy, rename, unload, delete, and mark an area to load when the server starts.
 - **Tiles:** paint terrain, roads and walls, raise and lower ground, place tiles, features and groups, rotate, pick, erase, copy and paste, fill the area, undo and redo. Tools are used by clicking the ground (Paint on Ground) or a square of the Area Map window.
 - **Settings:** day and night, sun and moon light, fog, skybox, weather, wind, music, ambient sound, PvP, resting and climate.
-- **Objects:** doors and sounds from the module's palettes, and links, which connect a spot in a regular area with a spot in the custom area. Creatures, placeables, items, stores, waypoints, triggers and encounters are placed with the DM Creator and removed with the Chooser.
+- **Objects:** doors and sounds from the module's palettes, each placed where the DM stands and removed with the Remove Nearest button, and links, which connect a spot in a regular area with a spot in the custom area. Creatures, placeables, items, stores, waypoints, triggers and encounters are placed with the DM Creator and removed with the Chooser.
 - **Export:** writes a saved area as module source files so it can become permanent content.
 
 ## Rules the design depends on
@@ -31,7 +31,7 @@ Saved areas are two Redis records, so listing areas never reads the large payloa
 
 A save writes the contents record first and the listing second (`AreaEditorStorage.Publish`). Tiles and settings share the contents record, so a failed write can never leave the settings of one save beside the tiles of another. The database has no transactions and a record write is more than one command, so a write that reports failure may still have stored its record. When storing a new area fails (Create, Save Copy), both records are therefore removed again, the listing first, and the contents only once the listing is gone: a listing is never left without contents. A failed save of an existing area removes nothing: its records hold the last save that worked or the new one, so the DM is told the save was not confirmed and to save again. A new area whose listing cannot be taken back may be stored whole, so the DM is told to look for it in the list. Delete removes the records in the same order. A removal can fail half done too and take the listing out of the list of areas without removing it, so when the listing cannot be removed it is written again: the area that is kept stays whole and listed. When the contents cannot be removed after the listing is gone, the area is deleted as far as any DM can tell, and the server removes the contents itself: it tries again every 30 seconds, and at every start it removes contents no listing points at (`AreaEditor.RemoveUnlistedContents`).
 
-An area a hosted event sends players to cannot be deleted until the event has another arrival point: the event stores the area's Id, and without the area nobody could join it.
+An area a hosted event sends players to can be neither unloaded nor deleted until the event has another arrival point: the event stores the area's Id and finds the area only while it is loaded, so without it nobody could join.
 
 Loading is `JsonToObject` on that JSON, then `Area.RegisterEvents`, the stored settings, and the link objects. Link waypoints and transitions are rebuilt at every load and never stored; their tags start `AREAEDIT_LINK_`.
 

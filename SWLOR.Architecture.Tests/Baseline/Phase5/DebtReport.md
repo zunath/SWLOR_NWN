@@ -14,7 +14,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 5. Deferred resolution | `DeferredResolution.txt` | 19 | 24 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 7 | 8 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 11 | 39 edges | none |
-| 8. Static entry points and static state | `StaticState.txt` | 113 | 206 members | each kept with an approved reason, or removed |
+| 8. Static entry points and static state | `StaticState.txt` | 58 | 107 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 34 | 60 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
@@ -169,30 +169,30 @@ Largest 11 of 11 (all in `DomainCycles.txt`):
 
 ## 8. Static entry points and static state
 
-- To classify: 113 types, 205 static fields, 1 static members that resolve from the container.
-- Logic (outside Feature/): 28 types, 57 fields; written after initialization (runtime state): 19 fields in 9 types.
-- Content (Feature/): 85 types, 148 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
+- To classify: 58 types, 106 static fields, 1 static members that resolve from the container.
+- Logic (outside Feature/): 23 types, 49 fields; written after initialization (runtime state): 19 fields in 9 types.
+- Content (Feature/): 35 types, 57 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 
-Largest 15 of 113 (all in `StaticState.txt`):
+Largest 15 of 58 (all in `StaticState.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile` | 8 | fields: CreaturePhysical, Devices, Force, Mimicry, Rifle, Staff, Throwing, Vibroblade |
 | `SWLOR.Game.Server.Native.LegacyItemProperties` | 7 | fields: BaseItemLabel, CostTableLabel, CostValueLabel, DamageBonusAmountByRow*, PropertiesListLabel, PropertyNameLabel, SubtypeLabel |
 | `SWLOR.Game.Server.Core.Scheduler` | 6 | fields: DeltaTime*, Time*, _clearCount*, _comparer, _scheduledItems*, _stopwatch* |
-| `SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier` | 6 | fields: DefaultOOCTerms, EmoticonPunctuation, OOCLabels, OOCMarkers, WordPunctuation, WordSeparators |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.CharacterSheetViewModel` | 6 | fields: BottomToggles, CraftingTable, ResistancesTable, StatsTable, Tabs, TopToggles |
-| `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DebugNuiGalleryViewModel` | 6 | fields: ColorCycle, ImageCycle, RowAToggles, RowBToggles, RowCToggles, Tabs |
-| `SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations` | 6 | fields: ArmorPaletteLabels, ArmorPartLabels, RenamedTextFields, RevisedPropertyCostTables, RootIcons, SimpleModelRootIcons |
 | `SWLOR.Game.Server.Core.ServerManager` | 5 | fields: Bootstrapper*, Executor*, MainLoop*, NativeInterop*, Scripts* |
-| `SWLOR.Game.Server.Feature.AppearanceDefinition.Preview.AppearancePartNames` | 4 | fields: LowerWidths, Names, SidedStems, UpperWidths |
+| `SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier` | 4 | fields: DefaultOOCTerms, EmoticonPunctuation, WordPunctuation, WordSeparators |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.AppearanceEditorViewModel` | 4 | fields: EditorTabs, EditorToggles, OutfitsToggles, SettingsToggles |
-| `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.PerformanceOptionsViewModel` | 4 | fields: AllRoutines, AllSets, TabToggles, Tabs |
-| `SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration` | 4 | fields: DroidParts, ModelLetters, RaceHeads, Slots |
-| `SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearances` | 4 | fields: ArmorParts, Cloaks, Heads, Helmets |
+| `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DebugNuiGalleryViewModel` | 4 | fields: RowAToggles, RowBToggles, RowCToggles, Tabs |
 | `SWLOR.Game.Server.Native.SavedPlayerClassLayout` | 4 | fields: ClassLabel, ClassListLabel, IsPCLabel, LevelLabel |
-| `SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponHandFit` | 3 | fields: Axes, RifleReadyTurn, RifleReadyTurnShortFrames |
+| `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.MarketBuyViewModel` | 3 | fields: ItemsTable, _categories*, _categoryTypes* |
+| `SWLOR.Game.Server.Feature.StatusEffectDefinition.GuardedStatusEffect` | 3 | fields: GuardedTargetsBySource*, RecentGuardedAllyHits*, SourceByGuardedTarget* |
+| `SWLOR.Game.Server.Native.PlayerFileCheckpoint` | 3 | fields: CharacterIdLabel, CraftSequenceLabel, FieldLabel |
+| `SWLOR.Game.Server.Core.ManagedEntryDepth` | 2 | fields: Current*, _recordingState* |
+| `SWLOR.Game.Server.Core.ReloadBootstrap` | 2 | fields: BootScripts, NestedScripts |
+| `SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveGripFits` | 2 | fields: AuthoredGripCenters, HandGripCenters |
+| `SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponHandFit` | 2 | fields: RifleReadyTurn, RifleReadyTurnShortFrames |
 
 ## 9. References up the domain order
 

@@ -71,9 +71,7 @@ public class ConvertedServicesTests
     /// </summary>
     private static readonly string[] SupportTypesOfUnconvertedServices =
     [
-        "SWLOR.Game.Server.Domain.Administration.DMSearchText",
         "SWLOR.Game.Server.Domain.Character.OOCDetectionModel",
-        "SWLOR.Game.Server.Domain.Character.OOCMessageScorer",
         "SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier",
         "SWLOR.Game.Server.Domain.Foundation.ActiveAbilityAnimationCatalog"
     ];
@@ -85,8 +83,8 @@ public class ConvertedServicesTests
     /// <c>Service</c>; a line goes when its type no longer breaks a rule (the list is kept tight). <c>PlayerTemporaryEffects</c>
     /// is a static class that left the content namespace whole with its event handlers (each handler keeps its name, event and place in the
     /// manifest); it stays here until its code is converted.
-    /// <c>ArmorAppearanceCatalog</c> and <c>ArmorPartAppearance</c> are static classes that left the content namespace whole with their constant
-    /// tables (the catalog of armor parts a body shows, and the model name parts); they stay here until their code is converted.
+    /// <c>ArmorAppearanceCatalog</c> is a static class that left the content namespace whole with its constant table (the catalog of
+    /// armor parts a body shows); it stays here until its code is converted.
     /// <c>PistolAnimationRemap</c> is a static class that left the content namespace whole with its five event handlers (each keeps its
     /// name, event and place in the manifest); <c>PistolAnimationService</c> only forwards to it, and P5-12o folds the static code into the service.
     /// </summary>
@@ -94,9 +92,6 @@ public class ConvertedServicesTests
     [
         "SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects",
         "SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap",
-        "SWLOR.Game.Server.Domain.Combat.RecastTimestamp",
-        "SWLOR.Game.Server.Domain.Companions.ArmorPartAppearance",
-        "SWLOR.Game.Server.Domain.Foundation.ColorToken",
         "SWLOR.Game.Server.Domain.Foundation.Random",
         "SWLOR.Game.Server.Domain.Items.ArmorAppearanceCatalog"
     ];

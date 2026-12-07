@@ -706,8 +706,8 @@ methods arrive over 150 lines (`ActivateShipModuleCore` 287, `RollWeaponShot` 20
 - **Carried keys.** The pending launches change class in d1. A reload from an older build reads the old key through `ReloadCarriedFrom`, and the
   carry history keeps both lines; the d1 test and the d1 hot reload check prove it.
 - **The AI tick's timing** (D6): the new handler runs in the same `mod_cache_bef` pass right after `LoadSpaceSystem`; the two timers first fall due 0.1 s
-  apart and may tie after a delayed frame, where the scheduler gives no order (D6). The c2 reload scenario checks one tick a second of each and
-  compares the callback order of the two timers, which is not guaranteed and must not matter.
+  apart and may tie after a delayed frame, where the scheduler gives no order (D6). The c2 reload scenario checks one tick a second of each timer on
+  its own and never compares their callback order, which is not guaranteed and must not matter.
 - **Engine test churn.** 35 engine call sites and one reflection read in 8 files change receiver over c1 to e; the rewrite is scripted from
   `RemovedFacades.json` and the engine runs on both entries prove it.
 - **Master edits during the chain.** Master edits the space files about once a week; a sync between c1 and e ports by member with the master

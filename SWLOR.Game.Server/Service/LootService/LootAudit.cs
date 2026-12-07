@@ -159,7 +159,7 @@ namespace SWLOR.Game.Server.Service.LootService
         /// <param name="acquirer">The creature that received the item.</param>
         /// <param name="item">The item received.</param>
         /// <param name="from">The container, creature, or bag the item came from, or OBJECT_INVALID.</param>
-        /// <param name="quantity">The quantity received, before it merged into a stack the receiver carries.</param>
+        /// <param name="quantity">The quantity received, before it merged into a stack the receiver carries, or 0 for a trade.</param>
         private static string BuildTakeEntry(uint acquirer, uint item, uint from, int quantity)
         {
             var taker = GetControllingPlayer(acquirer);
@@ -167,9 +167,14 @@ namespace SWLOR.Game.Server.Service.LootService
                 return null;
 
             var source = DescribeSource(taker, from);
-            return source == null
-                ? null
-                : $"{AuditDescription.DescribeActor(acquirer)} took {AuditDescription.DescribeItem(item, quantity)} from {source}";
+            if (source == null)
+                return null;
+
+            // A completed trade reports no stack size; the traded item arrives whole.
+            if (quantity <= 0)
+                quantity = GetItemStackSize(item);
+
+            return $"{AuditDescription.DescribeActor(acquirer)} took {AuditDescription.DescribeItem(item, quantity)} from {source}";
         }
 
         /// <summary>

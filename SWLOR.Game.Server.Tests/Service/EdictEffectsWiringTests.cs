@@ -107,7 +107,7 @@ public class EdictEffectsWiringTests
             "private void StartJob(IncubationJob job)");
 
         method.Should().Contain("EdictEffects.HasBreedersCharter(");
-        method.Should().Contain("EdictBonusRules.GetBreedersCharterBonus(stageGain, MaxStageIncrease)");
+        method.Should().Contain("EdictBonusRules.GetBreedersCharterBonus(stageGain, IncubationProjection.MaxStageIncrease)");
         method.Should().Contain("return GetStageTotal(stat, BreedersBonus(stageGain));");
 
         foreach (var stat in new[] { "AttackPurity", "AccuracyPurity", "EvasionPurity", "LearningPurity", "PhysicalDefensePurity", "ForceDefensePurity" })
@@ -117,12 +117,12 @@ public class EdictEffectsWiringTests
 
         // Mutation chance and the XP penalty never get it.
         method.Should().Contain("job.XPPenalty = GetStageTotal(IncubationStatType.XPPenalty);");
-        method.Should().Contain("job.MutationChance = GetProjectedMutationChance(");
+        method.Should().Contain("job.MutationChance = GetProjectedMutation(");
         method.Should().NotContain("PurityTotal(IncubationStatType.XPPenalty)").And.NotContain("PurityTotal(IncubationStatType.MutationChance)");
 
         // The bonus is added after the stage cap and before the 100% cap.
         ExtractMethod(ReadServerSource("Feature", "GuiDefinition", "ViewModel", "IncubatorViewModel.cs"), "private int GetStageTotal(")
-            .Should().Contain("return Math.Min(baseValue + Math.Clamp(stageValue, 0, MaxStageIncrease) + bonus, MaxStat);");
+            .Should().Contain("return IncubationProjection.ApplyStage(baseValue, stageValue, bonus).Total;");
     }
 
     [Test]

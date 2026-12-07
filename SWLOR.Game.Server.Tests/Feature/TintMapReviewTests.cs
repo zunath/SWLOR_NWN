@@ -912,12 +912,34 @@ public class TintMapReviewTests
     {
         foreach (var layer in Enum.GetValues<TintMapLayerType>())
         {
-            foreach (var colorId in new[] { 0, 17, 63, 127, 175 })
+            foreach (var colorId in new[] { 0, 17, 63, 127, 174 })
             {
                 var paletteColor = TintMapPaletteColors.GetColor(layer, colorId);
                 var resolvedColorId = TintMapPaletteColors.GetClosestColorId(layer, paletteColor);
 
                 TintMapPaletteColors.GetColor(layer, resolvedColorId).Should().Be(paletteColor);
+            }
+        }
+    }
+
+    [Test]
+    public void CustomColorsNeverResolveToTheTexturedRustSwatch()
+    {
+        // Bug report 2026-12: custom colors near the rust swatch took its rusted texture.
+        // It stays a preset, but neither the RGB shading row nor the robes' nearest-preset
+        // projection may resolve to it.
+        TintMapPaletteColors.TexturedColorId.Should().Be(175);
+        foreach (var layer in Enum.GetValues<TintMapLayerType>())
+        {
+            var rust = TintMapPaletteColors.GetColor(layer, TintMapPaletteColors.TexturedColorId);
+            rust.Should().Be(new TintMapColor(114, 97, 32), $"{layer} rust swatch midtone");
+            for (var red = -12; red <= 12; red += 4)
+            for (var green = -12; green <= 12; green += 4)
+            for (var blue = -12; blue <= 12; blue += 4)
+            {
+                var color = new TintMapColor((byte)(rust.Red + red), (byte)(rust.Green + green), (byte)(rust.Blue + blue));
+                TintMapPaletteColors.GetClosestColorId(layer, color).Should()
+                    .NotBe(TintMapPaletteColors.TexturedColorId, $"{layer} RGB {color}");
             }
         }
     }

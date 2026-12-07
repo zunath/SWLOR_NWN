@@ -42,6 +42,8 @@ namespace SWLOR.Toolset.Tests
                     var midtone = midtones[color];
                     if (Luminance(midtone) < 2.0)
                         continue; // black rows and skin row 31: see BlackClothRendersMatteBlackWithFirstRowCoverage
+                    if (color == TintMapPaletteColors.TexturedColorId)
+                        continue; // see CustomColorsNearTheRustSwatchShadeSmoothly
 
                     // Equal midtones resolve to the lowest ID, like the game's swatch lookup.
                     var chosen = TintMapPaletteColors.GetClosestColorId(layer, midtone);
@@ -55,6 +57,41 @@ namespace SWLOR.Toolset.Tests
                             $"{layer} swatch {color} sent as RGB {midtone}, shade {offset / 4} channel {offset % 4}");
                 }
             }
+        }
+
+        [Test]
+        public void OnlyTheRustSwatchIsTextured()
+        {
+            // A textured row's shade alternates between two ramps instead of rising.
+            foreach (var layer in Layers)
+            {
+                var baseRow = TintMapMaterialRegistry.GetLayer(layer).PaletteBaseRow;
+                var textured = Enumerable.Range(0, TintMapMaterialRegistry.PaletteColorCount)
+                    .Where(color => Ripple(Row(baseRow + color)) > 10)
+                    .ToList();
+                textured.Should().Equal(new[] { TintMapPaletteColors.TexturedColorId }, $"{layer}");
+            }
+        }
+
+        [TestCase(114, 97, 32)]
+        [TestCase(110, 95, 40)]
+        [TestCase(120, 100, 30)]
+        [TestCase(105, 90, 35)]
+        public void CustomColorsNearTheRustSwatchShadeSmoothly(byte red, byte green, byte blue)
+        {
+            // Bug report 2026-12: custom picker colors near the rust swatch (color 175, midtone
+            // 114,97,32 on every layer) sometimes rendered with its rusted texture.
+            var rgb = new TintMapColor(red, green, blue);
+            foreach (var layer in Layers)
+            {
+                TintMapPaletteColors.GetClosestColorId(layer, rgb).Should().NotBe(TintMapPaletteColors.TexturedColorId);
+                Ripple(Shade(layer, rgb)).Should().BeLessThan(2, $"{layer} RGB {rgb} shades without texture");
+            }
+
+            var cloth = TintMapMaterialRegistry.GetLayer(TintMapLayerType.Cloth1).PaletteBaseRow;
+            var rust = TintMapTextureRenderer.PaletteImageRow(_palette, cloth + TintMapPaletteColors.TexturedColorId);
+            Ripple(TintRgbShading.ShadeRow(rgb, _palette, rust, rust)).Should().BeGreaterThan(10,
+                "control: shaded with the rust row, the color takes its texture");
         }
 
         [TestCase(0, 0, 0)]
@@ -143,6 +180,14 @@ namespace SWLOR.Toolset.Tests
         {
             var row = Row(shaderRow);
             return new TintMapColor(row[128 * 4], row[128 * 4 + 1], row[128 * 4 + 2]);
+        }
+
+        /// <summary>Mean distance of each shade's luminance from its neighbours' average, in levels.</summary>
+        private static double Ripple(byte[] rgba)
+        {
+            double Shade(int shade) =>
+                rgba[shade * 4] * 0.2126 + rgba[shade * 4 + 1] * 0.7152 + rgba[shade * 4 + 2] * 0.0722;
+            return Enumerable.Range(1, 254).Average(shade => Math.Abs(Shade(shade) - (Shade(shade - 1) + Shade(shade + 1)) / 2));
         }
 
         private static double Luminance(TintMapColor color) =>

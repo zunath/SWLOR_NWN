@@ -94,9 +94,16 @@ internal static class ContentInjectionRunner
                 var callers = group.Select(entry => entry.Caller).Distinct()
                     .OrderBy(caller => caller.Path, StringComparer.Ordinal).ThenBy(caller => caller.Line).ToList();
                 var shown = string.Join("; ", callers.Take(3).Select(caller => $"{caller.Path}:{caller.Line}")) + (callers.Count > 3 ? $"; {callers.Count - 3} more" : string.Empty);
+
+                // A caller in a converted class that is refused this time round: once the singleton is held, that class may reach nothing and
+                // print no refusal of its own, so the hold names what keeps it from converting.
+                var owners = callers.Select(caller => analysis.Classes.FirstOrDefault(type => type.Refusals.Count > 0 && type.Parts.Any(part => Encloses(part, caller))))
+                    .OfType<ContentClass>().Distinct().ToList();
+                var why = string.Concat(owners.Select(owner => $" {owner.Name} does not convert: {owner.Refusals[0]}" +
+                                                                (owner.Refusals.Count > 1 ? $" ({owner.Refusals.Count - 1} more)" : string.Empty)));
                 held[group.Key] = new[]
                 {
-                    singleton.Refuse(singleton.Syntax, $"{singleton.Name} would become a content singleton, but {callers.Count} call(s) cannot take it ({shown}): it stays static until those callers convert.")
+                    singleton.Refuse(singleton.Syntax, $"{singleton.Name} would become a content singleton, but {callers.Count} call(s) cannot take it ({shown}): it stays static until those callers convert.{why}")
                 };
             }
         }
@@ -138,6 +145,11 @@ internal static class ContentInjectionRunner
             return Refused;
         return options.Mode == RunMode.Check && changes.Count > 0 ? Differs : Ok;
     }
+
+    /// <summary>Whether the refused line lies in this declaration of a class.</summary>
+    private static bool Encloses(ContentClassPart part, Refusal refusal) =>
+        part.File.RelativePath == refusal.Path &&
+        refusal.Line >= part.File.LineOf(part.Syntax.SpanStart) && refusal.Line <= part.File.LineOf(part.Syntax.Span.End);
 
     private static int Reverse(RunOptions options, TextWriter log)
     {

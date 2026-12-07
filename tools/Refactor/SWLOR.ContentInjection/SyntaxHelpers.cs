@@ -33,6 +33,30 @@ internal static class SyntaxHelpers
         _ => null
     };
 
+    /// <summary>The name of the class a base list entry names, with or without type arguments (<c>Base&lt;T&gt;</c> is <c>Base</c>).</summary>
+    public static string? BaseClassName(TypeSyntax type) => type switch
+    {
+        GenericNameSyntax generic => generic.Identifier.ValueText,
+        QualifiedNameSyntax qualified => BaseClassName(qualified.Right),
+        AliasQualifiedNameSyntax alias => BaseClassName(alias.Name),
+        _ => SimpleName(type)
+    };
+
+    /// <summary>
+    /// True when a using alias of the file or an enclosing namespace declares the identifier's name (<c>using Slicing = ...;</c>): the
+    /// alias wins over a <c>GameServices</c> member of the name, so the identifier is not a service lookup.
+    /// </summary>
+    public static bool IsAliased(IdentifierNameSyntax identifier)
+    {
+        var name = identifier.Identifier.ValueText;
+        return identifier.Ancestors().Any(node => node switch
+        {
+            CompilationUnitSyntax unit => unit.Usings.Any(directive => directive.Alias?.Name.Identifier.ValueText == name),
+            BaseNamespaceDeclarationSyntax space => space.Usings.Any(directive => directive.Alias?.Name.Identifier.ValueText == name),
+            _ => false
+        });
+    }
+
     /// <summary><c>GameServices</c>, <c>Composition.GameServices</c> or <c>SWLOR.Game.Server.Composition.GameServices</c>.</summary>
     public static bool IsAccessor(ExpressionSyntax expression) => expression switch
     {

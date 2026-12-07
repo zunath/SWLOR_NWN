@@ -124,6 +124,9 @@ internal static class ContentRewriter
 
             foreach (var reference in member.OwnReferences.Where(reference => reference.Qualified && becomeInstance.Contains(reference.Member)))
                 edits.Add(new TextEdit(reference.Node.SpanStart, reference.Node.Span.Length, reference.Member));
+
+            if (!member.IsStatic || becomeInstance.Contains(member.Name))
+                RemoveStaticFromLocalFunctions(member.Node, type.Needed, becomeInstance, edits, text);
         }
 
         if (!type.IsSingleton && !type.IsMadeWithServices)
@@ -318,8 +321,9 @@ internal static class ContentRewriter
 
         foreach (var declaration in file.Root.DescendantNodes().OfType<ClassDeclarationSyntax>())
         {
-            var baseName = declaration.BaseList?.Types.Select(baseType => SyntaxHelpers.SimpleName(baseType.Type)).FirstOrDefault();
-            if (baseName != null && made.TryGetValue(baseName, out var baseType) && !convertedHere.Contains(declaration) && !baseType.InFile(file))
+            // A class of the converted list that is refused says why itself; this is for one the list leaves out.
+            var baseName = declaration.BaseList?.Types.Select(baseType => SyntaxHelpers.BaseClassName(baseType.Type)).FirstOrDefault();
+            if (baseName != null && made.TryGetValue(baseName, out var baseType) && !converted.Any(type => type.Parts.Any(part => part.Syntax == declaration)) && !baseType.InFile(file))
                 refusals.Add(file.Refuse(declaration, $"{declaration.Identifier.ValueText} derives from {baseName}, which takes services: convert it in the same wave (list its file in tools/Refactor/ContentInjection.json)."));
         }
 
@@ -355,7 +359,7 @@ internal static class ContentRewriter
             var owner = creation.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
             if (owner != null && owner.Identifier.ValueText == target.Name && target.InFile(file))
             {
-                SelfCopy(target, creation, edits, refusals);
+                SelfCopy(target, owner, creation, edits, refusals);
                 continue;
             }
 
@@ -446,9 +450,16 @@ internal static class ContentRewriter
         }
     }
 
-    /// <summary>A class copying itself passes its own services first.</summary>
-    private static void SelfCopy(ContentClass type, BaseObjectCreationExpressionSyntax creation, List<TextEdit> edits, List<Refusal> refusals)
+    /// <summary>A class copying itself passes its own services first; one creating itself in a static member has none to pass and is refused.</summary>
+    private static void SelfCopy(ContentClass type, ClassDeclarationSyntax owner, BaseObjectCreationExpressionSyntax creation, List<TextEdit> edits, List<Refusal> refusals)
     {
+        if (InStaticContext(creation, owner))
+        {
+            refusals.Add(type.Refuse(creation, $"{type.Name} creates itself in a static member, which holds no services to pass: build it with the content factory " +
+                                               "by hand (a static instance of it becomes a content singleton)."));
+            return;
+        }
+
         if (type.Base?.CtorServices.Count > 0)
         {
             refusals.Add(type.Refuse(creation, $"{type.Name} copies itself, but its base takes services it does not hold: write the copy by hand."));
@@ -925,7 +936,8 @@ internal static class ContentRewriter
         {
             if (convertedSyntax.Any(syntax => syntax.Span.Contains(identifier.Span)))
                 continue;
-            if (SyntaxHelpers.IsReceiver(identifier) && analysis.Names.TryGet(identifier.Identifier.ValueText, out var service) && !service.IsSingleton)
+            if (SyntaxHelpers.IsReceiver(identifier) && analysis.Names.TryGet(identifier.Identifier.ValueText, out var service) && !service.IsSingleton &&
+                !SyntaxHelpers.IsAliased(identifier))
                 return true;
         }
 
@@ -966,6 +978,34 @@ internal static class ContentRewriter
     private static bool Converts(ContentClass type) => type.Refusals.Count == 0 && (type.IsSingleton || type.IsMadeWithServices);
 
     private static string Parameter(ContentClass type, ServiceName service) => SyntaxHelpers.ParameterName(type.PropertyName(service));
+
+    /// <summary>
+    /// A static local function or lambda reaches no instance member: one in an instance member that names a service or a member that
+    /// becomes an instance member (and declares no local of the name) loses <c>static</c>.
+    /// </summary>
+    private static void RemoveStaticFromLocalFunctions(SyntaxNode member, IReadOnlySet<string> services, IReadOnlySet<string> becomeInstance, List<TextEdit> edits, string text)
+    {
+        foreach (var node in member.DescendantNodes())
+        {
+            var modifiers = node switch
+            {
+                LocalFunctionStatementSyntax local => local.Modifiers,
+                AnonymousFunctionExpressionSyntax lambda => lambda.Modifiers,
+                _ => default
+            };
+            if (!modifiers.Any(SyntaxKind.StaticKeyword))
+                continue;
+
+            var locals = SyntaxHelpers.DeclaredLocals(node);
+            if (node.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier => !locals.Contains(identifier.Identifier.ValueText) &&
+                    (SyntaxHelpers.IsReceiver(identifier) && services.Contains(identifier.Identifier.ValueText) && !SyntaxHelpers.IsAliased(identifier) ||
+                     identifier.Parent is MemberAccessExpressionSyntax access && access.Name == identifier && SyntaxHelpers.IsAccessor(access.Expression) ||
+                     becomeInstance.Contains(identifier.Identifier.ValueText) && SyntaxHelpers.IsInvoked(identifier))))
+            {
+                RemoveStatic(modifiers, edits, text);
+            }
+        }
+    }
 
     private static void RemoveStatic(SyntaxTokenList modifiers, List<TextEdit> edits, string text)
     {

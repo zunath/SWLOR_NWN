@@ -143,7 +143,7 @@ internal static class ContentAnalyzer
     private static ContentClass Describe(IReadOnlyList<ContentClassPart> parts, NameTable names)
     {
         var type = new ContentClass(parts, SyntaxHelpers.NamespaceOf(parts[0].Syntax));
-        type.BaseName = parts.SelectMany(part => part.Syntax.BaseList?.Types ?? default).Select(baseType => SyntaxHelpers.SimpleName(baseType.Type))
+        type.BaseName = parts.SelectMany(part => part.Syntax.BaseList?.Types ?? default).Select(baseType => SyntaxHelpers.BaseClassName(baseType.Type))
             .FirstOrDefault(name => name != null && !(name.Length > 1 && name[0] == 'I' && char.IsUpper(name[1])));
 
         var serviceTypes = names.Names.Values.GroupBy(service => service.Type, StringComparer.Ordinal)
@@ -240,7 +240,7 @@ internal static class ContentAnalyzer
                     continue;
                 }
 
-                if (SyntaxHelpers.IsReceiver(identifier) && name != type.Name && names.TryGet(name, out var service) && !service.IsSingleton)
+                if (SyntaxHelpers.IsReceiver(identifier) && name != type.Name && names.TryGet(name, out var service) && !service.IsSingleton && !SyntaxHelpers.IsAliased(identifier))
                     member.Lookups.Add(name);
             }
         }
@@ -248,7 +248,7 @@ internal static class ContentAnalyzer
         foreach (var nested in type.AllMembers.OfType<BaseTypeDeclarationSyntax>())
         {
             if (nested.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier =>
-                    SyntaxHelpers.IsReceiver(identifier) && names.TryGet(identifier.Identifier.ValueText, out _) ||
+                    SyntaxHelpers.IsReceiver(identifier) && names.TryGet(identifier.Identifier.ValueText, out _) && !SyntaxHelpers.IsAliased(identifier) ||
                     identifier.Parent is MemberAccessExpressionSyntax access && SyntaxHelpers.IsAccessor(access.Expression)))
             {
                 type.Refusals.Add(type.Refuse(nested, $"{type.Name}.{nested.Identifier.ValueText} is a nested type that reaches a service: move it out, or make it a collaborator the class passes its services to."));
@@ -375,6 +375,12 @@ internal static class ContentAnalyzer
                     continue;
                 }
 
+                if (member.Node is ConstructorDeclarationSyntax { Initializer: { } initializer } constructor && ReadsService(initializer, constructor, names))
+                {
+                    type.Refusals.Add(type.Refuse(initializer, $"The constructor initializer of {type.Name} reads a service: it runs before the constructor sets the service; read it from the constructor's parameter by hand."));
+                    continue;
+                }
+
                 if (!member.IsStatic)
                     AddReached(type, member, builtOnce, byName, names);
             }
@@ -385,6 +391,16 @@ internal static class ContentAnalyzer
                     type.Refusals.Add(type.Refuse(reference.Node, $"{type.Name}.{reference.Member} becomes an instance method and is used as a method group here: write a lambda (a method group of an instance method allocates a delegate on each use)."));
             }
         }
+    }
+
+    /// <summary>True when the arguments of a <c>: this(...)</c> or <c>: base(...)</c> look a service up, by its name or through <c>GameServices</c>.</summary>
+    private static bool ReadsService(ConstructorInitializerSyntax initializer, ConstructorDeclarationSyntax constructor, NameTable names)
+    {
+        var locals = SyntaxHelpers.DeclaredLocals(constructor);
+        return initializer.ArgumentList.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier =>
+            identifier.Parent is MemberAccessExpressionSyntax access && access.Name == identifier && SyntaxHelpers.IsAccessor(access.Expression) ||
+            SyntaxHelpers.IsReceiver(identifier) && !locals.Contains(identifier.Identifier.ValueText) &&
+            names.TryGet(identifier.Identifier.ValueText, out var service) && !service.IsSingleton && !SyntaxHelpers.IsAliased(identifier));
     }
 
     /// <summary>A private static method that is no handler and no extension method: only its own class calls it.</summary>

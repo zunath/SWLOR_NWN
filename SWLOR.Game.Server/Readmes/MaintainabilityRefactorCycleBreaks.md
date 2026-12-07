@@ -125,9 +125,8 @@ Lines at `aab2b54b2a`. "Seam" is a `protected virtual` one-liner that reads the 
   `QuestService.cs` 527 (the one caller).
 - **d3e.** `AreaService.cs` (177): field 17, constructor 26, assignment 29, `RemoveInstancesFromCache` 72-83 (the read at 78).
   `PropertyCatalogService.cs`: `CacheData` 46, `GetAllInstanceAreaResrefs` 287.
-- **d4a.** `ApplicationSettings.cs`: `using SWLOR.Game.Server.Domain.Character` 4; defaults read at 80, 82, 84, 86, 89. `OOCAllowance.cs` 12-15
-  (`DefaultDailyAllowance`, `DefaultDMPresentAllowance`, `DefaultEventAreaAllowance`, `DefaultPenaltyPercentPerMessage`). `OOCDetectionLoader.cs` 13
-  (`DefaultFilePath`). P5-12s does not edit `ApplicationSettings.cs` (its head and its map row's file list).
+- **d4a.** `ApplicationSettings.cs`: `using SWLOR.Game.Server.Domain.Character` 4; defaults read at 80, 82, 84, 86, 89. `OOCAllowance.cs` 12-15 (its four setting default
+  constants) and `OOCDetectionLoader.cs` 13 (its default path constant). P5-12s does not edit `ApplicationSettings.cs` (its head and its map row's file list).
 - **d4b.** `ConversationService.cs` (513): usings 7-9, field 32, constructor 39 (2 services), window opens 300-301 and 441-442, seams
   `FindOpenSession` 455-461, `DetachWindowForReload` 464-467, `TogglePlayerWindow` 473-476 (its signature names `GuiPayloadBase`),
   `ClosePlayerWindow` 481-484.
@@ -165,7 +164,7 @@ part ties to the service it came from or serves (`StealthService`, `DMPresenceSe
 | `IMimicryResistanceQuery` (new; `int GetResistanceBonus(uint creature, ResistanceType resistance)`, `ResistanceType` is Foundation's) | Combat | `MimicryService` (Abilities; `IMimicryService` extends it) | appended alias to `IMimicryService` | `ResistanceService` | d2b |
 | `IDMWindowPresence` (exists, loses `ToggleWindow`) | UI | `DMPresenceControlService` | alias 159 to the part | `GuiService` 642, 689, 713 | d3a |
 | `IPlayerListRefresh` (exists) | Character | `PlayerListService` (Social), through the relay | alias 526 to the relay; `PlayerListService.RegisterPlayerListRefresh` (Rerun, `mod_cache_aft`) | the three publishers | d3c |
-| `IConversationWindow` (new; `FindOpenSession(player)`, `Open(player, ConversationSession, tetherObject, uiTarget)`, `Close(player, uiTarget)`, `DetachForReload(player)`) | Foundation | `Feature/GuiDefinition/ConversationWindowOpener` (content; takes `IGuiService`, builds `ConversationPayload`, reads `ConversationViewModel`) | appended `ServiceRegistrations` line (the `IExamineItemWindowOpener` line 65 precedent) | `ConversationService` | d4b |
+| `IConversationWindow` (new; `FindOpenSession(player)`, `Open(player, IConversationSession, tetherObject, uiTarget)`; the session parameter is the `IConversationSession` contract so the `ConversationMenuSession` that `ConversationMenuService.Start` passes still opens, `Close(player, uiTarget)`, `DetachForReload(player)`) | Foundation | `Feature/GuiDefinition/ConversationWindowOpener` (content; takes `IGuiService`, builds `ConversationPayload`, reads `ConversationViewModel`) | appended `ServiceRegistrations` line (the `IExamineItemWindowOpener` line 65 precedent) | `ConversationService` | d4b |
 
 No new boot list for d1b, d2, d3a, d3b, d3d, d3e or d4: those are queries (rule 2), a push (rule 1) or a method argument.
 
@@ -264,7 +263,7 @@ Every text change outside a plain move, a `Lazy<T>` -> `T` parameter change, a `
 - d3e: `PropertyCatalogService.CacheData` ends with `_area.RecordInstanceTemplateResrefs(GetAllInstanceAreaResrefs());` (new
   `IAreaService.RecordInstanceTemplateResrefs`); `AreaService` 78 reads its own list.
 - d4a: `ApplicationSettings` 80, 82, 84, 86, 89 read `RoleplayXPSettingDefaults.*`; the `Domain.Character` using goes.
-- d4b: `TogglePlayerWindow(uint, GuiPayloadBase, uint, uint)` -> `OpenWindow(uint player, ConversationSession session, uint tetherObject, uint
+- d4b: `TogglePlayerWindow(uint, GuiPayloadBase, uint, uint)` -> `OpenWindow(uint player, IConversationSession session, uint tetherObject, uint
   uiTarget)`; callers 300-301 and 441-442 pass the session instead of building the payload; the other seams forward to the port.
 
 ## Handlers and reload state

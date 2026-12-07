@@ -269,7 +269,18 @@ public class DeathServiceTests : DeathPartsTestBase
         Record.XPDebt.Should().Be(500);
         _engine.CallsTo("SendMessageToPC").Select(call => (string)call.Arguments[1]!).Should().Contain("Requiem spares you any XP debt.");
         _locals.Int(Player, "DEATH_DEBT_WAIVED").Should().Be(0);
-        _death.Logs.Should().ContainSingle().Which.Should().Be((LogGroup.Death, "RESPAWN - audit-1001 - 500 XP lost"));
+        _death.Logs.Should().ContainSingle().Which.Should().Be((LogGroup.Death, "RESPAWN - audit-1001 - 0 XP lost"));
+    }
+
+    [Test]
+    public void OnPlayerRespawn_AuditsOnlyTheXpThisDeathCostAPlayerWhoAlreadyHadDebt()
+    {
+        Record.XPDebt = 1000;
+
+        _death.OnPlayerRespawn();
+
+        Record.XPDebt.Should().Be(1150);
+        _death.Logs.Should().ContainSingle().Which.Should().Be((LogGroup.Death, "RESPAWN - audit-1001 - 150 XP lost"));
     }
 
     [Test]

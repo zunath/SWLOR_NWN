@@ -140,7 +140,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// Applies death penalties for a player.
         /// </summary>
         /// <param name="player">The player who we're applying penalties to</param>
-        /// <returns>The player's total XP debt after the penalty.</returns>
+        /// <returns>The XP debt this death added: none when a waiver spared it, and less than the penalty when the debt reached its cap.</returns>
         public int ApplyPenalties(uint player)
         {
             var playerId = GetObjectUUID(player);
@@ -149,7 +149,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             {
                 DeleteLocalInt(player, DebtWaivedVariable);
                 SendMessageToPC(player, "Requiem spares you any XP debt.");
-                return dbPlayer.XPDebt;
+                return 0;
             }
 
             int multiplier;
@@ -182,6 +182,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             newDebt -= (int)(newDebt * reductionBonus);
 
+            var debtBefore = dbPlayer.XPDebt;
             dbPlayer.XPDebt += newDebt;
 
             const int MaxDebt = 9999999;
@@ -192,18 +193,18 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             SendMessageToPC(player, $"{newDebt} XP added to your debt. (Total: {dbPlayer.XPDebt} XP)");
 
-            return dbPlayer.XPDebt;
+            return dbPlayer.XPDebt - debtBefore;
         }
 
         /// <summary>
         /// Writes an audit entry to the Death audit group.
         /// </summary>
         /// <param name="player">The player who respawned</param>
-        /// <param name="xpDebt">The player's total XP debt after the death's penalty, which a waived death leaves unchanged</param>
-        public void WriteAudit(uint player, int xpDebt)
+        /// <param name="xpLost">The XP debt the death added (<see cref="ApplyPenalties"/>), not the player's total debt</param>
+        public void WriteAudit(uint player, int xpLost)
         {
             var name = _playerName.GetAuditName(player);
-            var log = $"RESPAWN - {name} - {xpDebt} XP lost";
+            var log = $"RESPAWN - {name} - {xpLost} XP lost";
 
             WriteLog(LogGroup.Death, log);
         }

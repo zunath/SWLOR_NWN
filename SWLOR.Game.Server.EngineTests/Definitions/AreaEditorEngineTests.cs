@@ -752,6 +752,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                 ctx.Assert(removed >= 1, $"the sweep removed contents ({removed})");
                 ctx.Assert(!DB.Exists<AreaEditorSavedAreaData>(leftId), "contents no listing points at are removed");
+                var record = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
+                ctx.Assert(record == null || !record.AreaIds.Contains(AreaEditorSavedAreaData.AreaIdOf(leftId)),
+                    "the removal leaves the record of removals once it is finished");
                 ctx.Assert(DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)), "a listed area keeps its contents");
                 ctx.Assert(!string.IsNullOrEmpty(AreaEditor.GetStoredJson(id)), "the listed area can still be read");
             }
@@ -823,6 +826,86 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     if (DB.Exists<AreaEditorSavedArea>(id)) DB.Delete<AreaEditorSavedArea>(id);
                     if (DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)))
                         DB.Delete<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id));
+                }
+            }
+        }
+
+        [EngineTest("Area editor: a removal record unreadable at startup is read again, and its area is removed unloaded", Category = "AreaEditor", TimeoutSeconds = 180f)]
+        public static async Task UnreadRemovalRecordIsReadAgain(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            AreaEditor.SetAuthorizationOverride(true);
+            var ids = new List<string>();
+            try
+            {
+                // Two saved areas marked to load when the server starts.
+                var tileset = AreaEditor.GetTilesets().First();
+                foreach (var label in new[] { "Gone", "Kept" })
+                {
+                    ctx.AssertEqual(string.Empty,
+                        AreaEditor.Create(dm, UniqueName(label), tileset.ResRef, 4, 4, tileset.Terrains.FirstOrDefault(), out var session),
+                        $"creating the {label} area");
+                    ids.Add(session.Id);
+                    ctx.AssertEqual(string.Empty, AreaEditor.SetLoadAtBoot(dm, session.Id, true), "marking it to load at start");
+                    var liveArea = session.Area;
+                    ctx.AssertEqual(string.Empty, AreaEditor.Unload(dm, session), "unloading it");
+                    await ctx.WaitUntilAsync(() => !GetIsObjectValid(liveArea), 30f, "the unloaded area is destroyed");
+                }
+
+                var goneId = ids[0];
+                var keptId = ids[1];
+
+                // An earlier run began removing the first one and stopped before anything was removed.
+                var record = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId) ?? new AreaEditorPendingRemovals();
+                record.AreaIds.Add(goneId);
+                DB.Set(record);
+                await ctx.WaitFrameAsync();
+
+                // The database does not answer the first read of the record.
+                var reads = 0;
+                AreaEditor.SetRemovalRecordReadOverride(() =>
+                {
+                    reads++;
+                    if (reads == 1) throw new InvalidOperationException("The record of removals cannot be read (engine test).");
+                    return DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
+                });
+
+                AreaEditor.LoadBootAreas();
+                await ctx.WaitFrameAsync();
+
+                ctx.Assert(AreaEditor.GetSessionById(goneId) == null && AreaEditor.GetSessionById(keptId) == null,
+                    "no stored area is loaded while the record is unread");
+                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Load(dm, keptId, out _)), "a DM cannot load one meanwhile either");
+                ctx.AssertEqual(1, reads, "only the startup read has asked for the record so far");
+                ctx.Assert(DB.Exists<AreaEditorSavedArea>(goneId), "nothing is removed before the record is read");
+
+                // The retry reads it half a minute later.
+                await ctx.WaitUntilAsync(() => reads >= 2, 60f, "the record is read again");
+                await ctx.WaitFrameAsync();
+
+                ctx.Assert(AreaEditor.GetSessionById(goneId) == null, "the area the record lists is not loaded by the retry");
+                ctx.Assert(!DB.Exists<AreaEditorSavedArea>(goneId) && !DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(goneId)),
+                    "the area the record lists is removed");
+                ctx.Assert(AreaEditor.GetSessionById(keptId) != null, "the other startup area is loaded by the retry that read the record");
+
+                var after = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
+                ctx.Assert(after == null || !after.AreaIds.Contains(goneId), "the finished removal leaves the record");
+            }
+            finally
+            {
+                AreaEditor.SetRemovalRecordReadOverride(null);
+                try
+                {
+                    foreach (var id in ids)
+                    {
+                        DeleteLeftover(dm, id);
+                        if (DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id)))
+                            DB.Delete<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id));
+                    }
+                }
+                finally
+                {
+                    AreaEditor.SetAuthorizationOverride(null);
                 }
             }
         }

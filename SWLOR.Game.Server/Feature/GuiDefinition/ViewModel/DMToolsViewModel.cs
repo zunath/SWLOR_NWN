@@ -686,9 +686,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
 
             var movedCount = 0;
-            var changedCount = 0;
             var spawnedCount = 0;
             var skippedCount = 0;
+            // What the layout changed in the area, one line per placeable for the DM log.
+            var changes = new List<string>();
+            var spawned = new HashSet<uint>();
             foreach (var entry in layout.Entries)
             {
                 if (entry == null || entry.MatchIndex < 0 || string.IsNullOrWhiteSpace(entry.Resref))
@@ -724,6 +726,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     SetLocalString(spawn, "DM_SPAWNED_BY_NAME", dmName);
 
                     keyedPlaceables.Add(spawn);
+                    spawned.Add(spawn);
+                    changes.Add($"spawned placeable '{GetName(spawn)}' from layout '{layout.Name}'");
                     spawnedCount++;
                     spawnAttempts++;
                 }
@@ -742,18 +746,24 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 }
 
                 var target = new Vector3(entry.X, entry.Y, entry.Z);
-                if (IsMoved(GetPosition(placeable), target) || IsTurned(GetFacing(placeable), entry.Facing))
-                    changedCount++;
+                // A placeable the layout just spawned already stands where the layout puts it.
+                if (!spawned.Contains(placeable))
+                {
+                    var moved = IsMoved(GetPosition(placeable), target);
+                    var turned = IsTurned(GetFacing(placeable), entry.Facing);
+                    if (moved || turned)
+                        changes.Add($"{(moved ? "moved" : "turned")} placeable '{GetName(placeable)}' with layout '{layout.Name}'");
+                }
 
                 ObjectPlugin.SetPosition(placeable, target);
                 AssignCommand(placeable, () => SetFacing(entry.Facing));
                 movedCount++;
             }
 
-            // A layout that puts everything where it already is changes nothing in the area.
-            if (changedCount + spawnedCount > 0)
-                AreaEditor.NoteObjectEdit(Player, area,
-                    $"loaded placeable layout '{layout.Name}' ({changedCount} moved or turned, {spawnedCount} spawned)");
+            // A layout that puts everything where it already is changes nothing in the area,
+            // and a placeable it leaves as it was gets no line.
+            if (changes.Count > 0)
+                AreaEditor.NoteObjectEdits(Player, area, changes);
 
             RebuildPlaceables();
             Search();

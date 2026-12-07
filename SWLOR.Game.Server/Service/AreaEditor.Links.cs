@@ -38,21 +38,17 @@ namespace SWLOR.Game.Server.Service
         private const string InsideTriggerSuffix = "_IN_T";
         private const string OutsideTriggerSuffix = "_OUT_T";
 
-        // Links the database may still hold although they were not made, or were removed, because the
-        // write reported failure: "<area Id>:<link Id>". To DMs they do not exist: they are not listed,
-        // not built when the area loads, and taken out of the listing as soon as the database answers,
-        // unless the DM makes the link after all.
-        private static readonly HashSet<string> _unconfirmedLinks = new();
-
-        // Link removals that have begun, by the same key. They are written to the record of removals
-        // before the listing changes, so one the database does not confirm is finished later, also
-        // after a restart. To DMs these links do not exist either.
+        // Links on their way out of a listing, as "<area Id>:<link Id>": removals that have begun, and
+        // links the database may hold although the write that made them reported failure. A removal is
+        // written to the record of removals before the listing changes and a failed link right after
+        // the failure, so either is finished later, also after a restart. To DMs these links do not
+        // exist: they are not listed, not built when the area loads, and taken out of the listing as
+        // soon as the database answers.
         private static readonly HashSet<string> _pendingLinkRemovals = new();
 
         private static bool IsLinkLeaving(string areaId, string linkId)
         {
-            var key = LinkKey(areaId, linkId);
-            return _unconfirmedLinks.Contains(key) || _pendingLinkRemovals.Contains(key);
+            return _pendingLinkRemovals.Contains(LinkKey(areaId, linkId));
         }
 
         /// <summary>
@@ -113,9 +109,8 @@ namespace SWLOR.Game.Server.Service
             var saved = GetSaved(session.Id);
             if (saved == null) return "That area no longer exists.";
 
-            // A try that failed in the database may have stored its link all the same. This try carries
-            // the same Id, so it replaces that link instead of adding a second one.
-            // A link whose removal is recorded never lends its Id: finishing that removal would take the new link.
+            // A link on its way out never lends its Id, and that includes one an earlier try made that
+            // the database may have stored all the same: finishing its removal would take the new link.
             if (string.IsNullOrEmpty(state.PendingLinkId) || _pendingLinkRemovals.Contains(LinkKey(session.Id, state.PendingLinkId)))
                 state.PendingLinkId = NewLinkId();
             // Links on their way out of the listing leave it with this write, and do not count.
@@ -151,15 +146,16 @@ namespace SWLOR.Game.Server.Service
             {
                 // A link nobody stored must not stay in the world: it would be gone at the next load,
                 // and a second try would build another beside it. The mark is kept for that second try.
+                // The database may hold the link all the same, so its removal is recorded like any other:
+                // the listing is written without it once the database answers, at the next start too.
                 ReportStorageProblem(session.Id, $"The link to '{link.OutsideAreaResref}' could not be stored. {ex}");
                 DestroyLinkObjects(session, link.Id);
                 saved.Links.Remove(link);
-                _unconfirmedLinks.Add(LinkKey(session.Id, link.Id));
+                _pendingLinkRemovals.Add(LinkKey(session.Id, link.Id));
+                SyncPendingRemovals(1);
                 TakeBackLink(session.Id, link.Id, saved, 1);
                 return "The database could not store the link. Try again.";
             }
-
-            _unconfirmedLinks.Remove(LinkKey(session.Id, link.Id));
 
             // The DM stands on the new inside end: it must not carry them off.
             HoldAtLink(controlled, LinkTagPrefix + link.Id + InsideTriggerSuffix);
@@ -171,36 +167,31 @@ namespace SWLOR.Game.Server.Service
             return string.Empty;
         }
 
-        // Makes sure the database does not keep a link that was not made, or that was removed, when the
-        // write reported failure. The first try writes the listing it is given, which is the one the
-        // failed write was made from; later tries read the listing again, every half minute until the
-        // database takes it. It stops once the DM has made the link after all. A recorded removal is
-        // also taken off the record of removals once the listing is written.
-        private static void TakeBackLink(string areaId, string linkId, AreaEditorSavedArea listing, int attempt,
-            bool isRecorded = false)
+        // Makes sure the database does not keep a link that is on its way out: one that was removed,
+        // or one that was not made because the write reported failure. The first try writes the listing
+        // it is given, which is the one the failed write was made from; later tries read the listing
+        // again, every half minute until the database takes it. The link is then taken off the record
+        // of removals.
+        private static void TakeBackLink(string areaId, string linkId, AreaEditorSavedArea listing, int attempt)
         {
             var key = LinkKey(areaId, linkId);
-            var waiting = isRecorded ? _pendingLinkRemovals : _unconfirmedLinks;
-            if (!waiting.Contains(key)) return;
+            if (!_pendingLinkRemovals.Contains(key)) return;
 
             try
             {
                 var saved = listing ?? GetSaved(areaId);
                 if (saved != null && (saved.Links.RemoveAll(candidate => candidate.Id == linkId) > 0 || listing != null))
                     DB.Set(saved);
-                if (isRecorded)
-                    ClearPendingLinkRemoval(key);
-                else
-                    _unconfirmedLinks.Remove(key);
+                ClearPendingLinkRemoval(key);
                 return;
             }
             catch (Exception ex)
             {
                 if (attempt % StorageRetriesPerReport == 0)
-                    ReportStorageProblem(areaId, $"Link {linkId} may still be stored after {attempt} tries, and would come back when the server next starts; still trying. {ex}");
+                    ReportStorageProblem(areaId, $"Link {linkId} may still be stored after {attempt} tries; still trying. {ex}");
             }
 
-            RunLater(StorageRetrySeconds, () => TakeBackLink(areaId, linkId, null, attempt + 1, isRecorded));
+            RunLater(StorageRetrySeconds, () => TakeBackLink(areaId, linkId, null, attempt + 1));
         }
 
         private static void ClearPendingLinkRemoval(string key)
@@ -220,7 +211,7 @@ namespace SWLOR.Game.Server.Service
             var linkId = key.Substring(split + 1);
             var session = GetSessionById(areaId);
             if (session != null) DestroyLinkObjects(session, linkId);
-            TakeBackLink(areaId, linkId, null, 1, true);
+            TakeBackLink(areaId, linkId, null, 1);
         }
 
         private static string NewLinkId()
@@ -279,7 +270,7 @@ namespace SWLOR.Game.Server.Service
                     // out of the world now, and out of the listing as soon as the database answers,
                     // after a restart too once the record of removals holds it.
                     SyncPendingRemovals(1);
-                    TakeBackLink(id, linkId, saved, 1, true);
+                    TakeBackLink(id, linkId, saved, 1);
                 }
             }
 

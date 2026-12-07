@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
@@ -52,11 +53,23 @@ namespace SWLOR.Game.Server.Service
         /// </param>
         public static void NoteObjectEdit(uint dm, uint area, string change = "")
         {
+            NoteObjectEdits(dm, area, string.IsNullOrEmpty(change) ? Array.Empty<string>() : new[] { change });
+        }
+
+        /// <summary>
+        /// As <see cref="NoteObjectEdit"/>, for a tool that changes several objects in one go:
+        /// the area is told once and every change gets its own line in the DM log.
+        /// </summary>
+        /// <param name="dm">The DM avatar or the creature they possess.</param>
+        /// <param name="area">The area the objects were added to, moved in or removed from.</param>
+        /// <param name="changes">What the DM did to each object ("moved placeable 'Crate'").</param>
+        public static void NoteObjectEdits(uint dm, uint area, IEnumerable<string> changes)
+        {
             var session = GetSession(area);
             if (session == null) return;
 
             NoteObjectChange(dm, session);
-            if (!string.IsNullOrEmpty(change))
+            foreach (var change in changes)
                 Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} {change} in custom area '{session.Name}' ({session.Id}).");
         }
 

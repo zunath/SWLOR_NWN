@@ -55,6 +55,9 @@ namespace SWLOR.Game.Server.Service
         private static readonly HashSet<string> _removalRetries = new();
         private static bool _recordRetryWaiting;
 
+        // Set by the in-engine test harness only: stands in for the read of the stored record.
+        private static Func<AreaEditorPendingRemovals> _removalRecordReadOverride;
+
         // Unloaded areas the engine has not destroyed yet, by saved-area Id. They still count as loaded.
         private static readonly Dictionary<string, uint> _closingAreas = new();
 
@@ -69,14 +72,19 @@ namespace SWLOR.Game.Server.Service
         {
             _startupLoadPending = true;
             ResumeRemovals();
-            RemoveUnlistedContents();
 
             // No stored area is loaded before the record of removals has been read: one it lists is
-            // being removed. The startup areas are loaded by the retry that reads it.
+            // being removed. The startup areas are loaded by the retry that reads it, and contents
+            // without a listing are looked for then too, since their removal goes on that record.
             if (_pendingRemovalsRead)
+            {
+                RemoveUnlistedContents();
                 LoadStartupAreas();
+            }
             else
+            {
                 _startupAreasWaiting = true;
+            }
         }
 
         // "settled" holds the areas an earlier try already got an answer for, loaded or not.
@@ -661,7 +669,9 @@ namespace SWLOR.Game.Server.Service
         // Throws when the database cannot be read.
         private static void ReadPendingRemovals()
         {
-            var record = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
+            var record = _removalRecordReadOverride != null
+                ? _removalRecordReadOverride()
+                : DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
             foreach (var id in record?.AreaIds ?? new List<string>())
                 _pendingRemovals.Add(id);
             var linkKeys = (record?.LinkKeys ?? new List<string>()).Where(key => _pendingLinkRemovals.Add(key)).ToList();
@@ -670,6 +680,18 @@ namespace SWLOR.Game.Server.Service
             // Link removals an earlier run began are finished by whoever reads the record first.
             foreach (var key in linkKeys)
                 ResumeLinkRemoval(key);
+        }
+
+        /// <summary>
+        /// Replaces the read of the stored record of removals and makes this run read the record afresh.
+        /// Intended solely for the in-engine test harness, which uses it to stand in for a database that
+        /// does not answer when the server starts. Pass null to restore the real read.
+        /// Always restore in a finally block.
+        /// </summary>
+        public static void SetRemovalRecordReadOverride(Func<AreaEditorPendingRemovals> read)
+        {
+            _removalRecordReadOverride = read;
+            _pendingRemovalsRead = false;
         }
 
         /// <summary>
@@ -732,6 +754,7 @@ namespace SWLOR.Game.Server.Service
             if (_startupAreasWaiting && _pendingRemovalsRead)
             {
                 _startupAreasWaiting = false;
+                RemoveUnlistedContents();
                 LoadStartupAreas();
             }
 
@@ -743,12 +766,18 @@ namespace SWLOR.Game.Server.Service
         /// Removes stored contents that no listing points at: what a new area leaves behind when its listing
         /// could not be written and its removal could not be recorded either. A listing is only ever removed
         /// by a recorded removal, so contents without one belong to no area a DM still has.
-        /// Runs when the server starts.
+        /// Each is written to the record of removals before it is removed, so a removal the database
+        /// interrupts is finished by the retries or at the next start, even when the search that found
+        /// the contents no longer lists them.
+        /// Runs when the server starts, once the record of removals has been read.
         /// </summary>
-        /// <returns>How many contents records were removed.</returns>
+        /// <returns>How many contents records were found without a listing.</returns>
         public static int RemoveUnlistedContents()
         {
-            var removed = 0;
+            // The record is never written before it has been read, and nothing is removed unrecorded.
+            if (!_pendingRemovalsRead) return 0;
+
+            var found = 0;
             try
             {
                 // Every page is read before anything is removed, so no removal shifts a later page.
@@ -759,17 +788,21 @@ namespace SWLOR.Game.Server.Service
                     AreaEditorSavedAreaData.AreaIdOf, areaId => DB.Exists<AreaEditorSavedArea>(areaId));
                 foreach (var contentsId in unlisted)
                 {
-                    DB.Delete<AreaEditorSavedAreaData>(contentsId);
-                    removed++;
-                    Log.Write(LogGroup.Error, $"Custom area {AreaEditorSavedAreaData.AreaIdOf(contentsId)}: removed stored contents that no listing pointed at.", true);
+                    // A removal the record already lists is being finished as it is.
+                    var areaId = AreaEditorSavedAreaData.AreaIdOf(contentsId);
+                    if (!_pendingRemovals.Add(areaId)) continue;
+
+                    found++;
+                    Log.Write(LogGroup.Error, $"Custom area {areaId}: removing stored contents that no listing pointed at.", true);
+                    FinishRemoval(areaId, 1);
                 }
             }
             catch (Exception ex)
             {
-                Log.Write(LogGroup.Error, $"Custom area contents without a listing could not be removed. {ex}", true);
+                Log.Write(LogGroup.Error, $"Custom area contents without a listing could not be looked for. {ex}", true);
             }
 
-            return removed;
+            return found;
         }
 
         // Runs an action later on the module, so it still runs when the DM whose click started it has left.

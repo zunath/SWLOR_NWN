@@ -113,8 +113,17 @@ internal static class ContentAnalyzer
     {
         foreach (var copy in declarations.CopyMethods(type.Name))
         {
-            if (type.AllMembers.OfType<MethodDeclarationSyntax>().Any(method => method.Identifier.ValueText == copy.Name && method.ParameterList.Parameters.Count == 0))
+            var declared = type.AllMembers.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == copy.Name && method.ParameterList.Parameters.Count == 0).ToList();
+            if (declared.Any(method => method.Modifiers.Any(SyntaxKind.OverrideKeyword)))
                 continue;
+
+            if (declared.Count > 0)
+            {
+                // A same-named method that does not override leaves the base's copy by type in the virtual slot.
+                type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} takes services, and declares {copy.Name} without overriding {copy.Owner}.{copy.Name}, which copies it with " +
+                                                           "Activator.CreateInstance(GetType()): override it by hand."));
+                continue;
+            }
 
             if (type.Base?.CtorServices.Count > 0 || !ContentRewriter.ValueShapes(type).Any(shape => ContentRewriter.Fits(shape, 0)))
             {

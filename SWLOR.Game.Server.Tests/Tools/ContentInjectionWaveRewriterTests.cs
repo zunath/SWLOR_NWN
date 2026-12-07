@@ -592,6 +592,23 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_made_type_whose_same_named_method_hides_the_base_copy_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        const string hiding = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Hiding : EffectBase\n    {\n" +
+                              "        public new EffectBase Clone() => null;\n\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Hiding.cs", hiding);
+        Converted("SWLOR.Game.Server/Feature/Hiding.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Hiding takes services, and declares Clone without overriding EffectBase.Clone");
+        Text("SWLOR.Game.Server/Feature/Hiding.cs").Should().Be(hiding);
+    }
+
+    [Test]
     public void A_copy_by_type_of_an_object_with_extra_arguments_is_refused_and_left_alone()
     {
         Write("SWLOR.Game.Server/Feature/Burning.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");

@@ -4,9 +4,9 @@
     "net10.0": {
       "Nwn.Formats": {
         "type": "Direct",
-        "requested": "[0.1.0-preview.10, )",
-        "resolved": "0.1.0-preview.10",
-        "contentHash": "lddSkdr0a0TXsu6vdnvqCbOVqNIWmQIbrhH/8mHJWYDLQDmXiTGd4Mtp7NQvUZgmTSBNZSLmu431lJEXnPNrrQ=="
+        "requested": "[0.1.0-preview.11, )",
+        "resolved": "0.1.0-preview.11",
+        "contentHash": "YlUqC6CTBgjNHcol45I+zBMBIBTH66kztm90NkKbM5ZaXot7pAEBx8inTdeLIo+Ep2ZPLT7bDSoBYgLgN4+oTw=="
       }
     }
   }

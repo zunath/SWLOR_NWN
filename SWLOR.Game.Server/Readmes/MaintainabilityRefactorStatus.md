@@ -9,7 +9,8 @@ Last updated: 2026-11-07 (owner raised the usage stop to 95%; see "In flight").
 ## Resuming (any agent, any account)
 
 1. Read `AGENTS.md`, then this file, then the plan. The plan's owner decisions override the general rules
-   where they say so (client evidence per phase, nothing merged to `master` early).
+   where they say so (nothing merged to `master` early). Client evidence is per PR, base and head, like
+   everywhere else: the old per-phase waiver was withdrawn (owner decision 4).
 2. Work in your own worktree based on `feature/maintainability-refactor`, never in the main checkout:
 
    ```bash

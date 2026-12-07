@@ -404,9 +404,16 @@ internal static class ContentRewriter
             }
 
             var createdName = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? SyntaxHelpers.SimpleName(argument)
-                : invocation.ArgumentList.Arguments is [{ Expression: TypeOfExpressionSyntax typeOf }] ? SyntaxHelpers.SimpleName(typeOf.Type) : null;
+                : invocation.ArgumentList.Arguments is [{ Expression: TypeOfExpressionSyntax typeOf }, ..] ? SyntaxHelpers.SimpleName(typeOf.Type) : null;
             if (createdName == null || !made.ContainsKey(createdName))
                 continue;
+
+            if (invocation.ArgumentList.Arguments.Count > (activator.Name is GenericNameSyntax ? 0 : 1))
+            {
+                refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance of {createdName} with extra arguments: only the form without them is rewritten, and {createdName} takes services. " +
+                                                     "Build it with the content factory by hand."));
+                continue;
+            }
 
             if (file.Kind == ProjectKind.UnitTests)
             {

@@ -123,13 +123,24 @@ internal static class TargetTyping
         if (name == null)
             return null;
 
+        // Only what can bind at the call: the methods of the enclosing type and the local functions of the enclosing member. A type that
+        // may inherit a method of that name (a partial type, a base class) can bind elsewhere, so it is left untyped.
+        var owner = argument.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        if (owner == null || owner.Modifiers.Any(SyntaxKind.PartialKeyword) ||
+            owner.BaseList?.Types.Any(baseType => !(SyntaxHelpers.SimpleName(baseType.Type) is { Length: > 1 } baseName && baseName[0] == 'I' && char.IsUpper(baseName[1]))) == true)
+        {
+            return null;
+        }
+
         var index = list.Arguments.IndexOf(argument);
         var count = list.Arguments.Count;
-        var candidates = argument.SyntaxTree.GetRoot().DescendantNodes()
+        var enclosingMember = argument.Ancestors().OfType<MemberDeclarationSyntax>().LastOrDefault(member => member.Parent == owner);
+        var candidates = owner.Members.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == name).Select(method => (SyntaxNode)method)
+            .Concat(enclosingMember?.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Where(local => local.Identifier.ValueText == name) ?? Enumerable.Empty<SyntaxNode>())
             .Select(node => node switch
             {
-                MethodDeclarationSyntax method when method.Identifier.ValueText == name => method.ParameterList,
-                LocalFunctionStatementSyntax local when local.Identifier.ValueText == name => local.ParameterList,
+                MethodDeclarationSyntax method => method.ParameterList,
+                LocalFunctionStatementSyntax local => local.ParameterList,
                 _ => null
             })
             .OfType<ParameterListSyntax>()

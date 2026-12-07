@@ -529,4 +529,52 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
             .And.NotContain("Handing.cs:9:").And.NotContain("Handing.cs:10:").And.NotContain("Handing.cs:12:");
         Text("SWLOR.Game.Server/Feature/Handing.cs").Should().Be(user, "the refused file is left alone, and a creation passing the services it holds stays as written");
     }
+
+    [Test]
+    public void A_literal_activator_call_with_extra_arguments_is_refused_and_left_alone()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload), true);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("PayloadMaker.cs:7: Activator.CreateInstance of ExamineItemPayload with extra arguments");
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_copy_an_intermediate_base_overrides_with_its_own_logic_is_not_overridden_again_on_the_leaf()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/StatefulEffect.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class StatefulEffect : EffectBase\n    {\n" +
+                                                            "        public int Stacks { get; set; }\n\n        public override EffectBase Clone()\n        {\n            return null;\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : StatefulEffect\n    {\n" +
+                                                   "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().NotContain("Clone()");
+    }
+
+    [Test]
+    public void An_untyped_new_handed_to_a_call_a_same_named_method_of_another_class_declares_is_not_typed_from_it()
+    {
+        Write(PayloadPath, Payload);
+        const string user = "namespace SWLOR.Game.Server.Feature\n{\n    public class Other\n    {\n        public void Use(ExamineItemPayload payload)\n        {\n        }\n    }\n\n" +
+                            "    public class Holder : Base\n    {\n        public void Go(uint target)\n        {\n            Use(new(target));\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", user);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Holder.cs:14: A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(user);
+    }
 }

@@ -13,6 +13,7 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, List<IReadOnlyList<ParameterSyntax>>> _parameters = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _bases = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<CopyMethod>> _copies = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _otherOverrides = new(StringComparer.Ordinal);
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
     {
@@ -37,6 +38,11 @@ internal sealed class DeclarationIndex
                             if (!_copies.TryGetValue(owner.Identifier.ValueText, out var copies))
                                 _copies[owner.Identifier.ValueText] = copies = new List<CopyMethod>();
                             copies.Add(new CopyMethod(owner.Identifier.ValueText, SyntaxHelpers.NamespaceOf(owner), method.Identifier.ValueText, method.ReturnType.ToString(), access));
+                        }
+                        else if (method.ParameterList.Parameters.Count == 0 && method.Modifiers.Any(modifier => modifier.ValueText is "virtual" or "override") &&
+                                 method.Parent is TypeDeclarationSyntax overrider)
+                        {
+                            Add(_otherOverrides, overrider.Identifier.ValueText, method.Identifier.ValueText);
                         }
 
                         break;
@@ -115,7 +121,13 @@ internal sealed class DeclarationIndex
     /// <summary>The copy methods the base types of <paramref name="type"/> declare (<see cref="CopyMethod"/>), one per name.</summary>
     public IReadOnlyList<CopyMethod> CopyMethods(string type) =>
         Ancestors(type).Where(_copies.ContainsKey).SelectMany(ancestor => _copies[ancestor])
+            .Where(copy => !IsOverriddenBetween(type, copy))
             .GroupBy(copy => copy.Name, StringComparer.Ordinal).Select(group => group.First()).ToList();
+
+    /// <summary>True when a base type of <paramref name="type"/> that derives from the owner of <paramref name="copy"/> overrides it with its own logic.</summary>
+    private bool IsOverriddenBetween(string type, CopyMethod copy) =>
+        Ancestors(type).Any(ancestor => ancestor != copy.Owner && _otherOverrides.TryGetValue(ancestor, out var names) && names.Contains(copy.Name) &&
+                                        Ancestors(ancestor).Contains(copy.Owner));
 
     /// <summary><c>virtual T M() =&gt; (T)Activator.CreateInstance(GetType());</c>, with an expression or a body of one return.</summary>
     private static bool IsCopy(MethodDeclarationSyntax method)

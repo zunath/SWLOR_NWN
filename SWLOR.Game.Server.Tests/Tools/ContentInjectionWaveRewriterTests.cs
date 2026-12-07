@@ -619,7 +619,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
-        log.ToString().Should().Contain("Cloning.cs:7: Activator.CreateInstance(GetType()) in Cloning, which takes services, outside an inherited copy method");
+        log.ToString().Should().Contain("Cloning.cs:7: Activator.CreateInstance(GetType()) in Cloning, which takes services, builds it without them");
         Text("SWLOR.Game.Server/Feature/Cloning.cs").Should().Be(cloning);
     }
 
@@ -653,6 +653,86 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         log.ToString().Should().Contain("Cache.cs:10: Made content is created in a static member of Cache");
         Text("SWLOR.Game.Server/Feature/Cache.cs").Should().Be(holder);
+    }
+
+    [Test]
+    public void A_get_type_copy_method_declared_in_made_content_itself_is_refused()
+    {
+        const string cloning = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Cloning\n    {\n" +
+                               "        public virtual Cloning Clone()\n        {\n            return (Cloning)Activator.CreateInstance(GetType());\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Cloning.cs", cloning);
+        Converted("SWLOR.Game.Server/Feature/Cloning.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Activator.CreateInstance(GetType()) in Cloning, which takes services");
+        Text("SWLOR.Game.Server/Feature/Cloning.cs").Should().Be(cloning);
+    }
+
+    [Test]
+    [TestCase("        public void Go(uint target)\n        {\n            {\n                void Use(ExamineItemPayload payload)\n                {\n                }\n            }\n\n            Use(new(target));\n        }\n",
+        TestName = "local_function_of_a_disjoint_block")]
+    [TestCase("        private Box<ExamineItemPayload> _box;\n\n        public void Go(uint target)\n        {\n            _box[0] ??= new(target);\n        }\n",
+        TestName = "indexer_of_a_generic_type_that_is_no_known_collection")]
+    public void A_target_typed_new_whose_type_only_a_guess_would_give_is_refused(string members)
+    {
+        Write(PayloadPath, Payload);
+        var holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Box<T>\n    {\n        public object this[int index]\n        {\n            get => null;\n            set { }\n        }\n    }\n\n" +
+                     "    public class Holder\n    {\n" + members + "    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [Test]
+    public void A_pattern_variable_that_shadows_a_field_types_the_assignment_not_the_field()
+    {
+        Write(PayloadPath, Payload);
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        private ExamineItemPayload value;\n\n" +
+                              "        public void Go(object source, uint target)\n        {\n            if (source is object value)\n            {\n                value ??= new(target);\n            }\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath);
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [Test]
+    public void Made_content_created_in_a_static_local_function_of_an_instance_member_is_refused()
+    {
+        Write(PayloadPath, Payload);
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Cache\n    {\n        private int _count;\n\n" +
+                              "        public void Fill(uint target)\n        {\n            static ExamineItemPayload Make(uint value) => new(value);\n            Make(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Cache.cs", holder);
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Cache.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Made content is created in a static member of Cache");
+        Text("SWLOR.Game.Server/Feature/Cache.cs").Should().Be(holder);
+    }
+
+    [Test]
+    public void A_constructor_parameter_of_a_service_that_the_conversion_gives_a_new_property_is_refused()
+    {
+        const string thing = "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Thing\n    {\n" +
+                             "        public Thing(IItemService item)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Thing.cs", thing);
+        Converted("SWLOR.Game.Server/Feature/Thing.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("takes IItemService but never assigns it to a property");
+        Text("SWLOR.Game.Server/Feature/Thing.cs").Should().Be(thing);
     }
 
     [Test]

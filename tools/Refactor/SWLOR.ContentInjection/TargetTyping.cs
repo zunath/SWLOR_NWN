@@ -7,6 +7,13 @@ namespace SWLOR.ContentInjection;
 /// <summary>What a target-typed <c>new(...)</c> builds, read from the syntax around it (<see cref="TargetType"/>).</summary>
 internal static class TargetTyping
 {
+    /// <summary>The generic collections whose indexer and element type is their last type argument; any other generic type may index something else.</summary>
+    private static readonly HashSet<string> KnownCollections = new(StringComparer.Ordinal)
+    {
+        "List", "IList", "IReadOnlyList", "Dictionary", "IDictionary", "IReadOnlyDictionary", "SortedDictionary", "ConcurrentDictionary", "HashSet", "ISet", "Queue", "Stack",
+        "ICollection", "IReadOnlyCollection", "IEnumerable", "Collection", "ObservableCollection"
+    };
+
     /// <summary>
     /// The type a target-typed <c>new(...)</c> builds, when the syntax names it: the type of the variable, field or property it
     /// initializes or is assigned to (also with <c>??=</c>; the element type when it is stored into a generic collection or an array of
@@ -87,7 +94,7 @@ internal static class TargetTyping
         return collection switch
         {
             ArrayTypeSyntax { RankSpecifiers.Count: 1 } array when !dictionary && array.RankSpecifiers[0].Rank == 1 => array.ElementType,
-            GenericNameSyntax generic when generic.TypeArgumentList.Arguments.Count == (dictionary ? 2 : 1) => generic.TypeArgumentList.Arguments[^1],
+            GenericNameSyntax generic when KnownCollections.Contains(generic.Identifier.ValueText) && generic.TypeArgumentList.Arguments.Count == (dictionary ? 2 : 1) => generic.TypeArgumentList.Arguments[^1],
             _ => null
         };
     }
@@ -136,7 +143,7 @@ internal static class TargetTyping
         var count = list.Arguments.Count;
         var enclosingMember = argument.Ancestors().OfType<MemberDeclarationSyntax>().LastOrDefault(member => member.Parent == owner);
         var candidates = owner.Members.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == name).Select(method => (SyntaxNode)method)
-            .Concat(enclosingMember?.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Where(local => local.Identifier.ValueText == name) ?? Enumerable.Empty<SyntaxNode>())
+            .Concat(enclosingMember?.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Where(local => local.Identifier.ValueText == name && local.Parent != null && local.Parent.Span.Contains(argument.Span)) ?? Enumerable.Empty<SyntaxNode>())
             .Select(node => node switch
             {
                 MethodDeclarationSyntax method => method.ParameterList,
@@ -169,7 +176,7 @@ internal static class TargetTyping
                     type = qualified.Right;
                 return type switch
                 {
-                    GenericNameSyntax generic => generic.TypeArgumentList.Arguments[^1],
+                    GenericNameSyntax generic when KnownCollections.Contains(generic.Identifier.ValueText) => generic.TypeArgumentList.Arguments[^1],
                     ArrayTypeSyntax array => array.ElementType,
                     _ => null
                 };
@@ -190,6 +197,16 @@ internal static class TargetTyping
                     VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } variable
                         when variable.Identifier.ValueText == name && variable.Parent.Parent is not FieldDeclarationSyntax &&
                              (declaration.Parent is LocalDeclarationStatementSyntax local ? local.Parent : declaration.Parent) is { } scope && scope.Span.Contains(site.Span) => declaration.Type,
+                    SingleVariableDesignationSyntax designation when designation.Identifier.ValueText == name &&
+                        designation.Ancestors().OfType<StatementSyntax>().FirstOrDefault(statement => statement is BlockSyntax)?.Span.Contains(site.Span) == true =>
+                        designation.Parent switch
+                        {
+                            DeclarationPatternSyntax pattern => pattern.Type,
+                            DeclarationExpressionSyntax expression => expression.Type,
+                            _ => SyntaxFactory.IdentifierName("var")
+                        },
+                    ForEachStatementSyntax forEach when forEach.Identifier.ValueText == name && forEach.Span.Contains(site.Span) => forEach.Type,
+                    CatchDeclarationSyntax catchDeclaration when catchDeclaration.Identifier.ValueText == name && catchDeclaration.Parent?.Span.Contains(site.Span) == true => catchDeclaration.Type,
                     ParameterSyntax parameter when parameter.Identifier.ValueText == name && parameter.Parent?.Parent is { } owner && owner.Span.Contains(site.Span) =>
                         parameter.Type ?? (TypeSyntax)SyntaxFactory.IdentifierName("var"),
                     _ => null

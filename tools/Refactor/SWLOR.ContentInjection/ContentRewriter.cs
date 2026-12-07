@@ -221,6 +221,16 @@ internal static class ContentRewriter
         var serviceTypes = analysis.Names.Names.Values.Select(service => service.Type).ToHashSet(StringComparer.Ordinal);
         var existing = parameters.TakeWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name)).ToList();
         var existingTypes = existing.Select(parameter => SyntaxHelpers.SimpleName(parameter.Type!)).ToHashSet(StringComparer.Ordinal);
+        foreach (var parameter in existing)
+        {
+            var held = own.FirstOrDefault(service => service.Type == SyntaxHelpers.SimpleName(parameter.Type!));
+            if (held != null && type.Injected.Values.All(injected => injected.Name != held.Name))
+            {
+                refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} takes {held.Type} but never assigns it to a property, and the conversion adds one: assign {parameter.Identifier.ValueText} by hand."));
+                return;
+            }
+        }
+
         var missing = desired.Where(service => !existingTypes.Contains(service.Type)).ToList();
         if (missing.Count == 0)
             return;
@@ -592,11 +602,10 @@ internal static class ContentRewriter
             {
                 // The inherited copy method is the one place a base class copies whatever it is; the same call inside made content
                 // itself, or anywhere else a made type reaches, builds the type without its services.
-                var inCopy = invocation.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault() is { } enclosing && DeclarationIndex.IsCopy(enclosing);
                 var owner = invocation.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
-                if (!inCopy && owner != null && made.ContainsKey(owner.Identifier.ValueText))
+                if (owner != null && made.ContainsKey(owner.Identifier.ValueText))
                 {
-                    refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance(GetType()) in {owner.Identifier.ValueText}, which takes services, outside an inherited copy method: " +
+                    refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance(GetType()) in {owner.Identifier.ValueText}, which takes services, builds it without them (only a base class outside made content copies by type): " +
                                                          "build it with the content factory by hand."));
                 }
 
@@ -693,7 +702,9 @@ internal static class ContentRewriter
 
     private static bool InStaticContext(SyntaxNode site, ClassDeclarationSyntax owner) =>
         owner.Modifiers.Any(SyntaxKind.StaticKeyword) ||
-        site.Ancestors().OfType<MemberDeclarationSyntax>().TakeWhile(member => member != owner).Any(member => member.Modifiers.Any(SyntaxKind.StaticKeyword));
+        site.Ancestors().OfType<MemberDeclarationSyntax>().TakeWhile(member => member != owner).Any(member => member.Modifiers.Any(SyntaxKind.StaticKeyword)) ||
+        site.Ancestors().TakeWhile(node => node != owner).Any(node => node is LocalFunctionStatementSyntax local && local.Modifiers.Any(SyntaxKind.StaticKeyword) ||
+                                                                      node is AnonymousFunctionExpressionSyntax function && function.Modifiers.Any(SyntaxKind.StaticKeyword));
 
     /// <summary>
     /// The value types of a creation with <paramref name="count"/> arguments: the types of the first values of the constructors that take

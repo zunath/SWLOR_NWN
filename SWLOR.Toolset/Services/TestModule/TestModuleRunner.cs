@@ -8,7 +8,7 @@ namespace SWLOR.Toolset.Services.TestModule
     public sealed class TestModuleRunner
     {
         private readonly Func<Task<bool>> _saveAll;
-        private readonly Func<Task<bool>> _pack;
+        private readonly Func<string, Task<bool>> _pack;
         private readonly Func<string?> _moduleRoot;
         private readonly Func<string, Task<string?>> _resolveServerFolder;
         private readonly Func<Task<string?>> _resolveClient;
@@ -18,7 +18,7 @@ namespace SWLOR.Toolset.Services.TestModule
 
         public TestModuleRunner(
             Func<Task<bool>> saveAll,
-            Func<Task<bool>> pack,
+            Func<string, Task<bool>> pack,
             Func<string?> moduleRoot,
             Func<string, Task<string?>> resolveServerFolder,
             Func<Task<string?>> resolveClient,
@@ -71,7 +71,8 @@ namespace SWLOR.Toolset.Services.TestModule
                 return Stop("An open document could not be saved.");
 
             _log("[test] Packing the module...");
-            if (!await _pack().ConfigureAwait(true))
+            // The pack deploys to the same folder the server is run from.
+            if (!await _pack(serverFolder).ConfigureAwait(true))
                 return Stop("Packing the module failed - see the pack output above.");
 
             cancellation.ThrowIfCancellationRequested();
@@ -82,6 +83,16 @@ namespace SWLOR.Toolset.Services.TestModule
 
             if (running == true)
             {
+                // A restart reuses the container as it was created, so it must be this folder's server.
+                var runningFrom = await _server.ServerFolderAsync(config).ConfigureAwait(true);
+                if (runningFrom == null)
+                    return Stop($"Could not tell which folder the running server container {config.ServerContainer} " +
+                                "was created from, so it was not restarted. Stop it and try again.");
+                if (!LocalServerConfig.IsSameFolder(runningFrom, config.Folder))
+                    return Stop($"The running server container {config.ServerContainer} was created from {runningFrom}, " +
+                                $"not {config.Folder}, so restarting it would not load the packed module. Stop that " +
+                                $"server, or set localServerPath to {runningFrom}, and try again.");
+
                 _log("[test] The local server is running; restarting it to load the packed module...");
                 serverError = await _server.RestartAsync(config).ConfigureAwait(true);
             }

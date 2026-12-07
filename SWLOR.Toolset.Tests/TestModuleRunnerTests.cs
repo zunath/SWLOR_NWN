@@ -22,7 +22,9 @@ namespace SWLOR.Toolset.Tests
             public string? LaunchedPath;
 
             public Task<string?> CheckDockerAsync() { Steps.Add("docker"); return Task.FromResult(DockerError); }
+            public string? RunningFrom;
             public Task<bool?> IsServerRunningAsync(LocalServerConfig config) => Task.FromResult(Running);
+            public Task<string?> ServerFolderAsync(LocalServerConfig config) => Task.FromResult<string?>(RunningFrom ?? config.Folder);
             public Task<string?> StartAsync(LocalServerConfig config) { Steps.Add("start"); return Task.FromResult(StartError); }
             public Task<string?> RestartAsync(LocalServerConfig config) { Steps.Add("restart"); return Task.FromResult(RestartError); }
             public Task<string?> WaitUntilReadyAsync(LocalServerConfig config, CancellationToken cancellation) { Steps.Add("ready"); return Task.FromResult(ReadyError); }
@@ -40,7 +42,7 @@ namespace SWLOR.Toolset.Tests
             _repo = Path.Combine(Path.GetTempPath(), "swlor-testmod-" + Guid.NewGuid().ToString("N"));
             _moduleRoot = Path.Combine(_repo, "Module");
             Directory.CreateDirectory(_moduleRoot);
-            Directory.CreateDirectory(Path.Combine(_repo, "debugserver"));
+            Directory.CreateDirectory(Path.Combine(_repo, "debugserver", "modules"));
             File.WriteAllText(Path.Combine(_repo, "debugserver", "docker-compose.yml"),
                 "services:\n    swlor-server:\n        ports:\n            - \"5122:5121/udp\"\n");
             File.WriteAllText(Path.Combine(_repo, "debugserver", "swlor.env"), "NWN_PLAYERPASSWORD=pw1 \nOTHER=1\n");
@@ -56,7 +58,7 @@ namespace SWLOR.Toolset.Tests
             bool serverFound = true, string? serverFolder = null) =>
             new(
                 saveAll: () => { _steps.Add("save"); return Task.FromResult(saveOk); },
-                pack: () => { _steps.Add("pack"); return Task.FromResult(packOk); },
+                pack: folder => { _steps.Add("pack"); PackedTo = folder; return Task.FromResult(packOk); },
                 moduleRoot: () => moduleOpen ? _moduleRoot : null,
                 resolveServerFolder: root => Task.FromResult(
                     serverFound ? serverFolder ?? LocalServerConfig.ResolveFolder(root, null) : null),
@@ -64,6 +66,8 @@ namespace SWLOR.Toolset.Tests
                 server: _fakes,
                 launcher: _fakes,
                 log: line => _steps.Add("log:" + line));
+
+        private string? PackedTo;
 
         private string[] Actions => _steps.Where(s => !s.StartsWith("log:")).ToArray();
         private string LastLog => _steps.Last(s => s.StartsWith("log:"));
@@ -124,13 +128,49 @@ namespace SWLOR.Toolset.Tests
         {
             // A downloaded workspace has no debugserver beside it; the builder points at one elsewhere.
             var elsewhere = Path.Combine(_repo, "elsewhere", "debugserver");
-            Directory.CreateDirectory(elsewhere);
+            Directory.CreateDirectory(Path.Combine(elsewhere, "modules"));
             File.WriteAllText(Path.Combine(elsewhere, "docker-compose.yml"), "ports:\n  - \"5199:5121/udp\"\n");
             Directory.Delete(Path.Combine(_repo, "debugserver"), recursive: true);
 
             (await Runner(serverFolder: elsewhere).RunAsync()).Should().BeTrue();
 
             _fakes.LaunchedWith.Should().Equal("+connect", "127.0.0.1:5199");
+            PackedTo.Should().Be(elsewhere, "the pack deploys to the server Test Module runs");
+        }
+
+        [Test]
+        public async Task AServerWithoutAModulesFolderStopsBeforeSavingOrPacking()
+        {
+            // Pack could not deploy into it, so the server would run an old module.
+            Directory.Delete(Path.Combine(_repo, "debugserver", "modules"));
+
+            (await Runner().RunAsync()).Should().BeFalse();
+
+            Actions.Should().BeEmpty();
+            LastLog.Should().Contain("has no modules folder");
+        }
+
+        [Test]
+        public async Task AServerRunningFromAnotherFolderIsNotRestarted()
+        {
+            _fakes.Running = true;
+            _fakes.RunningFrom = Path.Combine(_repo, "other", "debugserver");
+
+            (await Runner().RunAsync()).Should().BeFalse();
+
+            Actions.Should().Equal("client", "docker", "save", "pack");
+            LastLog.Should().Contain("was created from").And.Contain("set localServerPath");
+        }
+
+        [Test]
+        public void FolderComparisonIgnoresTrailingSeparators()
+        {
+            var folder = Path.Combine(_repo, "debugserver");
+
+            LocalServerConfig.IsSameFolder(folder + Path.DirectorySeparatorChar, folder).Should().BeTrue();
+            LocalServerConfig.IsSameFolder(Path.Combine(_repo, "other"), folder).Should().BeFalse();
+            if (OperatingSystem.IsWindows())
+                LocalServerConfig.IsSameFolder(folder.ToUpperInvariant(), folder).Should().BeTrue();
         }
 
         [Test]
@@ -215,7 +255,7 @@ namespace SWLOR.Toolset.Tests
         public async Task ALaunchExceptionIsReportedNotThrown()
         {
             var runner = new TestModuleRunner(
-                () => Task.FromResult(true), () => Task.FromResult(true), () => _moduleRoot,
+                () => Task.FromResult(true), _ => Task.FromResult(true), () => _moduleRoot,
                 root => Task.FromResult(LocalServerConfig.ResolveFolder(root, null)),
                 () => Task.FromResult<string?>("C:\\x\\nwmain.exe"), _fakes, new ThrowingLauncher(),
                 line => _steps.Add("log:" + line));
@@ -335,6 +375,22 @@ namespace SWLOR.Toolset.Tests
             var failing = new FakeRunner { Respond = _ => new ProcessResult(1, "permission denied") };
             (await new DockerServerControl(failing).IsServerRunningAsync(Config)).Should().BeNull("an inspect error leaves the state unknown");
             (await new DockerServerControl(new ThrowingRunner()).IsServerRunningAsync(Config)).Should().BeNull();
+        }
+
+        [Test]
+        public async Task TheServerFolderIsReadFromTheComposeWorkingDirectoryLabel()
+        {
+            var runner = new FakeRunner { Respond = _ => new ProcessResult(0, "C:\\repo\\debugserver\n") };
+            (await new DockerServerControl(runner).ServerFolderAsync(Config)).Should().Be("C:\\repo\\debugserver");
+            runner.Calls.Single().Should().Be(
+                "docker inspect --format {{index .Config.Labels \"com.docker.compose.project.working_dir\"}} debugserver-swlor-server-1");
+
+            var unlabelled = new FakeRunner { Respond = _ => new ProcessResult(0, "<no value>\n") };
+            (await new DockerServerControl(unlabelled).ServerFolderAsync(Config)).Should().BeNull();
+
+            var failing = new FakeRunner { Respond = _ => new ProcessResult(1, "Error: No such object") };
+            (await new DockerServerControl(failing).ServerFolderAsync(Config)).Should().BeNull();
+            (await new DockerServerControl(new ThrowingRunner()).ServerFolderAsync(Config)).Should().BeNull();
         }
 
         [Test]

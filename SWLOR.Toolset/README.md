@@ -220,7 +220,8 @@ Phases 0–7 of [PLAN.md](PLAN.md) are complete. In practice:
   folder beside the module, else asked for once; a downloaded workspace has none beside it, so point it at
   a source checkout's deployed `debugserver`. Pack deploys to the same folder: the module, plus the
   rebuilt server assembly in a source checkout. It stops with a message in Output when Docker is not
-  running, no server or client is found, or the pack fails.
+  running, no server or client is found, the server folder has no `modules` folder, the running server
+  container was created from another folder, or the pack fails.
 
 `WORKLOG.md` records what each work package did and, more usefully, *why* — including the bugs found
 and the evidence behind each rule.

@@ -30,6 +30,12 @@ namespace SWLOR.Toolset.Services.TestModule
         /// </summary>
         Task<bool?> IsServerRunningAsync(LocalServerConfig config);
 
+        /// <summary>
+        /// The folder the server container was created from (its Compose working directory), or null
+        /// when Docker could not report one.
+        /// </summary>
+        Task<string?> ServerFolderAsync(LocalServerConfig config);
+
         /// <summary>Brings the compose stack up. Returns null on success, else the reason.</summary>
         Task<string?> StartAsync(LocalServerConfig config);
 

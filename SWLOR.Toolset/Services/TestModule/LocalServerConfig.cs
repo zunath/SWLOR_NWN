@@ -20,6 +20,17 @@ namespace SWLOR.Toolset.Services.TestModule
 
         private const string PasswordKey = "NWN_PLAYERPASSWORD";
 
+        /// <summary>The debugserver folder this configuration was read from.</summary>
+        public string Folder => Path.GetDirectoryName(ComposeFile) ?? ComposeFile;
+
+        /// <summary>Whether two folder paths name the same folder (case-insensitive on Windows).</summary>
+        public static bool IsSameFolder(string first, string second)
+        {
+            static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path.Trim()));
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            return string.Equals(Normalize(first), Normalize(second), comparison);
+        }
+
         /// <summary>The game client's command line for this server.</summary>
         public IReadOnlyList<string> ClientArguments()
         {
@@ -63,6 +74,14 @@ namespace SWLOR.Toolset.Services.TestModule
             {
                 error = $"No local server is deployed in {serverFolder}: it has no docker-compose.yml. " +
                         "Build SWLOR.Game.Server once in a source checkout (or run the CLI deploy) to create it.";
+                return null;
+            }
+
+            // Pack deploys the module into this folder; without it the server would run an old module.
+            if (!Directory.Exists(Path.Combine(serverFolder, "modules")))
+            {
+                error = $"The local server in {serverFolder} has no modules folder, so it cannot receive the packed " +
+                        "module. Run the CLI's full deploy (-o) once to create it.";
                 return null;
             }
 

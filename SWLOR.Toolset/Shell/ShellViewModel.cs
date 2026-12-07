@@ -864,8 +864,11 @@ namespace SWLOR.Toolset.Shell
         [RelayCommand(CanExecute = nameof(CanMutateModule))]
         private async Task PackModuleAsync() => await PackModuleCoreAsync().ConfigureAwait(true);
 
-        /// <summary>Saves, resolves stale scripts and packs. Returns true only when the pack succeeded.</summary>
-        private async Task<bool> PackModuleCoreAsync()
+        /// <summary>
+        /// Saves, resolves stale scripts and packs, deploying to <paramref name="serverFolder"/> (else the
+        /// configured or default debugserver folder). Returns true only when the pack succeeded.
+        /// </summary>
+        private async Task<bool> PackModuleCoreAsync(string? serverFolder = null)
         {
             var moduleRoot = _workspaceContext.Workspace?.ModuleRoot;
             if (moduleRoot == null)
@@ -900,7 +903,7 @@ namespace SWLOR.Toolset.Shell
                 }
 
                 StatusText = "Packing module...";
-                var serverFolder = Services.TestModule.LocalServerConfig.ResolveFolder(moduleRoot, _settings.LocalServerPath);
+                serverFolder ??= Services.TestModule.LocalServerConfig.ResolveFolder(moduleRoot, _settings.LocalServerPath);
                 var exitCode = await _packService.PackAsync(moduleRoot, serverFolder).ConfigureAwait(true);
                 StatusText = exitCode == 0 ? "Pack completed." : $"Pack failed (exit code {exitCode}) — see Output.";
                 return exitCode == 0;

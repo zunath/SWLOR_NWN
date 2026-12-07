@@ -50,6 +50,15 @@ namespace SWLOR.Toolset.Services.TestModule
                 : null;
         }
 
+        public async Task<string?> ServerFolderAsync(LocalServerConfig config)
+        {
+            var result = await TryRunAsync(
+                new[] { "inspect", "--format", "{{index .Config.Labels \"com.docker.compose.project.working_dir\"}}", config.ServerContainer },
+                QuickTimeout).ConfigureAwait(false);
+            var folder = result is { Succeeded: true } ? result.Output.Trim() : string.Empty;
+            return folder.Length == 0 || folder == "<no value>" ? null : folder;
+        }
+
         public async Task<string?> StartAsync(LocalServerConfig config)
         {
             var result = await TryRunAsync(

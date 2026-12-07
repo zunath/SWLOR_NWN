@@ -25,7 +25,7 @@ public sealed class StarshipDockReturnEngineTests
     private static readonly string[] StationAreas = { "zomb_abanstation", "zomb_abanstatio2", "zomb_abanstatio3" };
 
     public StarshipDockReturnEngineTests(IAreaService area, IConversationMenuService conversationMenu, IDBService db, IGuiService gui,
-        IPlanetService planet, IPropertyService property, IPropertyMaintenanceService propertyMaintenance, ISpaceService space)
+        IPlanetService planet, IPropertyService property, IPropertyMaintenanceService propertyMaintenance, ISpaceLandingPointService spaceLandingPoint)
     {
         Area = area;
         ConversationMenu = conversationMenu;
@@ -34,7 +34,7 @@ public sealed class StarshipDockReturnEngineTests
         Planet = planet;
         Property = property;
         PropertyMaintenance = propertyMaintenance;
-        Space = space;
+        SpaceLandingPoint = spaceLandingPoint;
     }
 
     private IAreaService Area { get; }
@@ -51,7 +51,7 @@ public sealed class StarshipDockReturnEngineTests
 
     private IPropertyMaintenanceService PropertyMaintenance { get; }
 
-    private ISpaceService Space { get; }
+    private ISpaceLandingPointService SpaceLandingPoint { get; }
 
     [EngineTest("A restart returns a ship left at the Abandoned Station to its last regular starport", Category = "StarshipDockReturn", TimeoutSeconds = 90f)]
     public async Task RestartReturnsShipFromStation(EngineTestContext ctx)
@@ -62,7 +62,7 @@ public sealed class StarshipDockReturnEngineTests
         var stationOrbit = GetWaypointByTag("Abandoned_Station_Orbit");
         var stationDock = GetObjectByTag("ABANDONED_STATION_DOCK");
         var viscaraDock = FindPlanetDock(GetArea(viscaraOrbit), PlanetType.Viscara);
-        var velesDock = Space.GetDockPointsByPlanet(PlanetType.Viscara).Values
+        var velesDock = SpaceLandingPoint.GetDockPointsByPlanet(PlanetType.Viscara).Values
             .Single(dock => dock.IsNPC && GetResRef(GetAreaFromLocation(dock.Location)) == "velesinterior");
         var veles = GetAreaFromLocation(velesDock.Location);
         var station = GetArea(stationLanding);

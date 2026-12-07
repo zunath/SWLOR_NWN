@@ -30,7 +30,7 @@ mod_load SWLOR.Game.Server.Domain.World.PropertyService.OnModuleLoad
   adopt AdoptProperties carry CarryProperties
 mod_load SWLOR.Game.Server.Domain.World.ShuttleService.DeliverOfflinePassengers
   adopt AdoptFlights
-mod_load SWLOR.Game.Server.Domain.Space.SpaceService.AssignLandingPointIds
+mod_load SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.AssignLandingPointIds
   nothing: The dock waypoints keep the ids it gave them: the rerun LoadLandingPoints registers them, and the property adoption registers the starport docks under theirs.
 mod_load SWLOR.Game.Server.Domain.World.WeatherService.InitializeWeather
   adopt AdoptWeather carry CarryWeather
@@ -68,7 +68,7 @@ SWLOR.Game.Server.Domain.Economy.GuildService.<DateTasksLoaded>k__BackingField
 SWLOR.Game.Server.Domain.Economy.GuildService._activeGuildTasks
 SWLOR.Game.Server.Domain.Economy.GuildService._activeGuildTasksByRank
 SWLOR.Game.Server.Domain.Economy.GuildService._guildTaskRotationByRank
-SWLOR.Game.Server.Domain.Space.SpaceService._dockPoints
+SWLOR.Game.Server.Domain.Space.SpaceLandingPointService._dockPoints
 SWLOR.Game.Server.Domain.World.PropertyLoadRegistryService._completedInstanceSpawnActions
 SWLOR.Game.Server.Domain.World.PropertyLoadRegistryService._propertyInstances
 SWLOR.Game.Server.Domain.World.PropertyLoadRegistryService._propertyLoadFailures

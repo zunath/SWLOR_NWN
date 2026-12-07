@@ -112,8 +112,8 @@ mod_load (49)
   Rerun       SWLOR.Game.Server.Domain.Combat.ResistanceService.LoadResistanceTypes
   Rerun       SWLOR.Game.Server.Domain.World.ShuttleService.LoadShuttleFlights
   BootOnly    SWLOR.Game.Server.Domain.World.ShuttleService.DeliverOfflinePassengers
-  BootOnly    SWLOR.Game.Server.Domain.Space.SpaceService.AssignLandingPointIds
-  Rerun       SWLOR.Game.Server.Domain.Space.SpaceService.LoadLandingPoints
+  BootOnly    SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.AssignLandingPointIds
+  Rerun       SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.LoadLandingPoints
   Rerun       SWLOR.Game.Server.Domain.Foundation.WalkmeshService.RetrieveWalkmeshes
   BootOnly    SWLOR.Game.Server.Domain.World.WeatherService.InitializeWeather
   Rerun       SWLOR.Game.Server.Domain.Social.PerformanceAudienceService.StartAudienceTick

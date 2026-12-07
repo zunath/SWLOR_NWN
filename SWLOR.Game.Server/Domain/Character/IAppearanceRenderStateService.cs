@@ -11,24 +11,6 @@ namespace SWLOR.Game.Server.Domain.Character
     /// </summary>
     public interface IAppearanceRenderStateService
     {
-        /// <summary>The creature's own head scale, when a helmet renders through its head.</summary>
-        bool TryGetBaseHeadScale(uint creature, out float scale);
-
-        /// <summary>Whether a base head scale is held for the creature.</summary>
-        bool HasBaseHeadScale(uint creature);
-
-        /// <summary>The held base head scale. Throws when none is held.</summary>
-        float GetBaseHeadScale(uint creature);
-
-        /// <summary>Holds (or replaces) the base head scale of a creature.</summary>
-        void SetBaseHeadScale(uint creature, float scale);
-
-        /// <summary>Drops the held base head scale of every invalid creature once the table is large.</summary>
-        void PruneBaseHeadScales();
-
-        /// <summary>Drops and returns the held base head scale; false when none was held.</summary>
-        bool RemoveBaseHeadScale(uint creature, out float scale);
-
         NeckModelCatalog GetNeckCatalog();
 
         void SetNeckCatalog(NeckModelCatalog catalog);

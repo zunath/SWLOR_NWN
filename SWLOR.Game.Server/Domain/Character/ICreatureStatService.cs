@@ -106,6 +106,15 @@ namespace SWLOR.Game.Server.Domain.Character
         /// <param name="restoreToFull">If true, restore current HP to the final maximum.</param>
         void SetNPCMaxHitPoints(uint creature, int desiredMaxHitPoints, bool restoreToFull = false);
 
+        /// <summary>An NPC's maximum HP before gear: its skin's NPCHP budget, or the maximum it had before gear HP was counted.</summary>
+        int GetNPCBaseMaxHP(uint creature);
+
+        /// <summary>True for a creature whose maximum HP is an NPC's (base plus worn gear), including one a DM possesses.</summary>
+        bool IsNPCHitPointHolder(uint creature);
+
+        /// <summary>Sets an NPC's maximum HP to its base plus the HP bonuses on the gear it wears.</summary>
+        void RefreshNPCMaxHitPoints(uint creature, bool restoreToFull = false);
+
         /// <summary>
         /// Restores an NPC's STM and FP.
         /// </summary>

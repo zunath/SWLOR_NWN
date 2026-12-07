@@ -17,6 +17,13 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// <summary>The side a ranged attacker circles to when its line is blocked, by creature.</summary>
         Dictionary<uint, float> RangedRepositionDirections { get; }
 
+        /// <summary>
+        /// The engine marks "no recorded attack position" with the zero vector, which is also a valid position. Attackers that
+        /// record exactly (0, 0, 0) are kept here with the target they were closing on, so the can't-reach check still sees
+        /// their recorded position.
+        /// </summary>
+        Dictionary<uint, uint> OriginAttackPositionTargets { get; }
+
         /// <summary>Starts the combat leash evade when the creature was pulled too far from home, and ends the attack on its target.</summary>
         bool TryCancelAttackForCombatLeash(CNWSCreature pCreature, CNWSObjectActionNode pNode, uint target);
 

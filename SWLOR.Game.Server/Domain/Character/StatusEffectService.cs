@@ -529,23 +529,24 @@ namespace SWLOR.Game.Server.Domain.Character
             RemoveStatusEffect(statusEffectClass, creature, source, sendsWornOffMessage, removeNativeEffect);
         }
 
-        public void RemoveOtherStanceStatuses(
+        /// <returns>The stance types that were active and have now ended.</returns>
+        public IReadOnlyList<Type> RemoveOtherStanceStatuses(
             uint creature,
             Type statusEffectType,
             bool sendsWornOffMessage = false,
             bool removeNativeEffect = true)
         {
             if (_statusCatalog.GetStatusEffectSourceType(statusEffectType) != StatusEffectSourceType.Stance)
-                return;
+                return Array.Empty<Type>();
 
             NotifyStanceChanged(creature);
 
-            RemoveStatusEffectBySourceType(
-                creature,
-                StatusEffectSourceType.Stance,
-                sendsWornOffMessage,
-                statusEffectType,
-                removeNativeEffect);
+            var removedTypes = GetCreatureStatusEffects(creature).GetAllBySourceType(StatusEffectSourceType.Stance)
+                .Select(effect => effect.GetType()).Where(type => type != statusEffectType).Distinct().ToList();
+
+            RemoveStatusEffectBySourceType(creature, StatusEffectSourceType.Stance, sendsWornOffMessage, statusEffectType, removeNativeEffect);
+
+            return removedTypes;
         }
 
         /// <summary>

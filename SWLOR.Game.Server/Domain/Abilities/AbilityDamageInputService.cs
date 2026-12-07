@@ -383,15 +383,15 @@ namespace SWLOR.Game.Server.Domain.Abilities
 
         private int ApplyNPCAbilitySourceAttackModifiers(uint activator, SkillType skillType, int attack)
         {
-            var adjustment = GetStatAdjustment(activator, StatType.AttackPercentAdjustment);
-            if (skillType == SkillType.Force)
-            {
-                adjustment += GetStatAdjustment(activator, StatType.ForceAttackPercentAdjustment);
-            }
+            var adjustment = GetAttackPercentAdjustment(activator, skillType);
 
-            adjustment += GetHighFPAndStaminaAttackAdjustment(activator);
-            adjustment += GetNearbyStatusTargetAttackAdjustment(activator);
-            adjustment += GetLowHPAttackAdjustment(activator);
+            // These conditional bonuses are worded as Attack, so they skip Force attacks.
+            if (skillType != SkillType.Force)
+            {
+                adjustment += GetHighFPAndStaminaAttackAdjustment(activator);
+                adjustment += GetNearbyStatusTargetAttackAdjustment(activator);
+                adjustment += GetLowHPAttackAdjustment(activator);
+            }
 
             return Math.Max(1, ApplyPercentAdjustment(attack, adjustment));
         }
@@ -443,6 +443,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
         }
 
         protected virtual int GetStatAdjustment(uint creature, StatType stat) => _stat.GetStatAdjustment(creature, stat);
+
+        protected virtual int GetAttackPercentAdjustment(uint creature, SkillType skillType) => _combatRating.GetAttackPercentAdjustment(creature, skillType);
 
         protected virtual int GetAttack(uint creature, AbilityType abilityType, SkillType skillType) => _combatRating.GetAttack(creature, abilityType, skillType);
 

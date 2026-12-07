@@ -1097,22 +1097,20 @@ namespace SWLOR.Game.Server.Domain.Space
         /// When a player enters the module, if they were piloting a ship, send them to the instance.
         /// Note that if the server rebooted since they logged off, the normal persistent locations script
         /// will take over and send them to the last dock they were at.
+        /// A player who is no longer piloting (for example, their ship was destroyed) or whose ship
+        /// interior is gone keeps their normal location instead.
         /// </summary>
         public void WarpPlayerInsideShip(uint player)
         {
+            var wasPiloting = IsPlayerInSpaceMode(player);
             ExitSpaceMode(player);
             _abilityAura.ReapplyPlayerAuraAOE(player);
 
-            if (!GetLocalBool(player, "SPACE_INSTANCE_LOCATION_SET"))
+            if (!PilotReturnLocation.TryTake(player, wasPiloting, out var location))
                 return;
-
-            var location = GetLocalLocation(player, "SPACE_INSTANCE_LOCATION");
 
             AssignCommand(player, () => ClearAllActions());
             AssignCommand(player, () => ActionJumpToLocation(location));
-
-            DeleteLocalLocation(player, "SPACE_INSTANCE_LOCATION");
-            DeleteLocalBool(player, "SPACE_INSTANCE_LOCATION_SET");
         }
 
         private void ClonePlayerAndSit(uint player, Location pilotLocation)
@@ -2280,6 +2278,7 @@ namespace SWLOR.Game.Server.Domain.Space
                 }
 
                 _shipClones.Remove(dbPlayer.ActiveShipId);
+                PilotReturnLocation.Clear(creature);
                 ClearShipModuleRecasts(creature, dbPlayer);
                 dbPlayer.ActiveShipId = Guid.Empty.ToString();
 

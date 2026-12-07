@@ -12,6 +12,16 @@ namespace SWLOR.Game.Server.Domain.Gameplay
         bool IsRestarting { get; }
 
         /// <summary>
+        /// Records that a restart reminder went out. A reminder within one hour of the restart is the restart warning.
+        /// </summary>
+        void RecordReminder(DateTime nowUtc, DateTime restartUtc);
+
+        /// <summary>
+        /// True once the restart warning has gone out until the automated restart window closes, or while a planned restart is booting players.
+        /// </summary>
+        bool IsNearRestart(DateTime nowUtc);
+
+        /// <summary>
         /// Starts a planned restart: saves the stances that survive it, then exports and boots every player with a message.
         /// </summary>
         /// <param name="message">What the booted players are told.</param>

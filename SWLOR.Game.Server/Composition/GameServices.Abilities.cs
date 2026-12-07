@@ -88,6 +88,15 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The per-target resolution of a hostile ability impact, a part of the ability service.</summary>
         public static IAbilityTargetImpactService AbilityTargetImpact => FacadeAccessor.Resolve<IAbilityTargetImpactService>();
 
+        /// <summary>The hit of a queued weapon ability: its <c>item_on_hit</c> handler and the shared hit entry, a part of the ability service.</summary>
+        public static IAbilityQueuedWeaponHitService AbilityQueuedWeaponHit => FacadeAccessor.Resolve<IAbilityQueuedWeaponHitService>();
+
+        /// <summary>Queues a weapon ability for the activator's next attack, a part of the ability service.</summary>
+        public static IAbilityWeaponQueueService AbilityWeaponQueue => FacadeAccessor.Resolve<IAbilityWeaponQueueService>();
+
+        /// <summary>The use step of a weapon ability: the activation action and the queue, a part of the ability service.</summary>
+        public static IAbilityWeaponUseService AbilityWeaponUse => FacadeAccessor.Resolve<IAbilityWeaponUseService>();
+
         /// <summary>The animation clips a DM or tester can preview (the static class <c>AnimationPreviewCatalog</c> until it was converted).</summary>
         public static IAnimationPreviewCatalogService AnimationPreviewCatalog => FacadeAccessor.Resolve<IAnimationPreviewCatalogService>();
 

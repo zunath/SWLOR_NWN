@@ -114,8 +114,11 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 if (awardsCombatPoints)
                     _combatPoint.AddCombatPoint(activator, target, skillType, 1);
                 ApplyMissedHostileAbilityEnmity(activator, target);
+                trackedImpact?.RecordShot(target, false);
                 return false;
             }
+
+            trackedImpact?.RecordShot(target, true);
 
             if (shouldResolveHit)
                 _impactMessage.SendCombatImpactResultMessage(activator, target, trackedImpact?.Ability, 1, hitRate);

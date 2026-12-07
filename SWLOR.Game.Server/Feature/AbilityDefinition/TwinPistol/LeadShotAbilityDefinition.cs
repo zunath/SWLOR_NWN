@@ -13,7 +13,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
         {
             var builder = new AbilityBuilder();
             ConfigurePairAttack(builder, FeatType.LeadShot1, PerkType.LeadShot,
-                "Lead Shot I", 1, RecastGroup.TwinVolley, 18f,
+                "Lead Shot I", 1, RecastGroup.LeadShot, 18f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 4,
@@ -22,7 +22,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
                 });
 
             ConfigurePairAttack(builder, FeatType.LeadShot2, PerkType.LeadShot,
-                "Lead Shot II", 2, RecastGroup.TwinVolley, 18f,
+                "Lead Shot II", 2, RecastGroup.LeadShot, 18f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 8,
@@ -31,7 +31,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
                 });
 
             ConfigurePairAttack(builder, FeatType.LeadShot3, PerkType.LeadShot,
-                "Lead Shot III", 3, RecastGroup.TwinVolley, 18f,
+                "Lead Shot III", 3, RecastGroup.LeadShot, 18f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 12,
@@ -40,7 +40,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.TwinPistol
                 });
 
             ConfigurePairAttack(builder, FeatType.LeadShot4, PerkType.LeadShot,
-                "Lead Shot IV", 4, RecastGroup.TwinVolley, 18f,
+                "Lead Shot IV", 4, RecastGroup.LeadShot, 18f,
                 new TwinPistolAbilitySpec
                 {
                     FlatPower = 16,

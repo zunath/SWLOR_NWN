@@ -241,6 +241,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 }
 
                 aura.Auras.RemoveAt(0);
+                _statusEffectApplication.SendAuraDeactivationNotice(activator, removeType, type);
             }
 
             aura.Auras.Add(new PlayerAuraDetail(type, targetsSelf, targetsParty, targetsEnemies, successfulImpactVisualEffect));
@@ -330,10 +331,9 @@ namespace SWLOR.Game.Server.Domain.Abilities
 
             // Aura is active and player wants to deactivate it.
             // Remove it from the list and send a notification message.
-            var effectName = _statusCatalog.GetStatusEffectName(type);
             if (RemoveAura(activator, type))
             {
-                SendMessageToPC(activator, ColorToken.Red($"Aura '{effectName}' deactivated."));
+                _statusEffectApplication.SendAuraDeactivationNotice(activator, type);
                 return false;
             }
 

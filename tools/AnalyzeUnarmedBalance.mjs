@@ -31,7 +31,8 @@ if (output) {
 const scratch = mkdtempSync(join(tmpdir(), 'swlor-unarmed-pvp-'));
 const cases = [];
 try {
-  for (const pair of ['martial-brawler', 'martial-katar', 'brawler-katar']) {
+  // The both-lines pairs are not equal investment; they measure what the second Unarmed line adds.
+  for (const pair of ['martial-brawler', 'martial-katar', 'brawler-katar', 'both-martial', 'both-brawler']) {
     const source = join(root, `SWLOR.CombatSim/Scenarios/unarmed-pvp-${pair}.json`);
     const original = JSON.parse(readFileSync(source, 'utf8'));
     for (const reverse of [false, true]) {

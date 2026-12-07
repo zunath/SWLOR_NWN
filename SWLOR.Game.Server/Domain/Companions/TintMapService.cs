@@ -112,6 +112,14 @@ namespace SWLOR.Game.Server.Domain.Companions
                 HelmetModelRenderer.Release(item);
         }
 
+        [NWNEventHandler(ScriptName.OnItemEquipValidateBefore)]
+        public void OnAppearanceItemEquipping()
+        {
+            var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
+            if (GetIsObjectValid(item) && GetItemInSlot(InventorySlot.Head, OBJECT_SELF) != item)
+                HelmetModelRenderer.ClearStaleProjectionMarker(item);
+        }
+
         [NWNEventHandler(ScriptName.OnItemEquipValidateAfter)]
         [NWNEventHandler(ScriptName.OnItemUnequipAfter)]
         public void OnAppearanceEquipmentChanged()

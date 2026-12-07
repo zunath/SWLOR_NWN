@@ -59,5 +59,17 @@ namespace SWLOR.Game.Server.Domain.Character
             float durationSeconds,
             CombatDamageType sourceDamageType,
             Type replacedStatusEffectType = null);
+
+        /// <summary>Tells a player which aura ended, and what replaced it when another aura did (<see cref="ToggleDeactivationNotice"/>).</summary>
+        void SendAuraDeactivationNotice(uint player, Type auraType, Type replacementType = null);
+
+        /// <summary>Tells a player which stance ended, and what replaced it when another stance did (<see cref="ToggleDeactivationNotice"/>).</summary>
+        void SendStanceDeactivationNotice(uint player, Type stanceType, Type replacementType = null);
+
+        /// <summary>
+        /// Ends every other stance on <paramref name="player"/> before <paramref name="newStanceType"/> is applied, and names
+        /// each stance that ended.
+        /// </summary>
+        void ReplaceStances(uint player, Type newStanceType);
     }
 }

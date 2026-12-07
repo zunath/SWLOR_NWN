@@ -18,11 +18,6 @@ public sealed class WeaponAbilityProbe : WeaponActiveAbilityDefinitionBase
     public static AbilityDetail Build(WeaponAbilityProbeShape shape, object profile)
     {
         var builder = new AbilityBuilder().Create(FeatType.GuardCounter3, PerkType.GuardCounter).Name("Probe").Level(3);
-        if (shape == WeaponAbilityProbeShape.PartyStatusByType)
-        {
-            ConfigurePartyStatus(builder, typeof(BleedStatusEffect), 10f, 5, true);
-            return builder.Build()[FeatType.GuardCounter3];
-        }
 
         if (shape == WeaponAbilityProbeShape.WeaponHelperWithStatus)
         {

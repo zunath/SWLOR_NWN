@@ -293,7 +293,7 @@ public static class TwinPistolCompanionArrivalEngineTests
                 ctx.AssertEqual(42, GetLocalInt(target, "RARE_BONUS_CHANCE"), "The arriving queued hit marks its loot bonus");
                 ctx.AssertEqual(0, Points(actor, target, SkillType.TwinPistol), "A replaced shot awards no ordinary Twin Pistol contribution");
                 ctx.AssertEqual(1, _damageEvents, "One arriving replacement applies one native damage payload");
-                await ctx.ExecuteInCreatureContextAsync(actor, () => UsePerkFeat.ResolveQueuedWeaponAbilityHit(actor, target, companion));
+                await ctx.ExecuteInCreatureContextAsync(actor, () => AbilityQueuedWeaponHit.ResolveQueuedWeaponAbilityHit(actor, target, companion));
                 ctx.AssertEqual(1, _damageEvents, "A repeated native callback cannot execute the consumed queue again");
             }
             else

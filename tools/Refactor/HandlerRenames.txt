@@ -64,6 +64,7 @@ SWLOR.Game.Server.Service.BeastMastery.UseIncubator SWLOR.Game.Server.Domain.Com
 SWLOR.Game.Server.Service.Droid.CacheData SWLOR.Game.Server.Domain.Companions.DroidService.CacheData SWLOR.Game.Server.Domain.Companions.DroidInstructionsService.RegisterInstructions
 SWLOR.Game.Server.Service.Droid.EditDroidAppearance SWLOR.Game.Server.Domain.Companions.DroidEventService.EditDroidAppearance
 SWLOR.Game.Server.Service.Droid.RemoveAssociate SWLOR.Game.Server.Domain.Companions.DroidDespawnService.RemoveAssociate
+SWLOR.Game.Server.Service.Droid.DespawnForSpace SWLOR.Game.Server.Domain.Companions.DroidDespawnService.DespawnForSpace
 SWLOR.Game.Server.Service.Droid.UseDroidAssemblyTerminal SWLOR.Game.Server.Domain.Companions.DroidEventService.UseDroidAssemblyTerminal
 SWLOR.Game.Server.Service.Droid.DroidOnPhysicalAttacked SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnPhysicalAttacked
 SWLOR.Game.Server.Service.Droid.DroidOnBlocked SWLOR.Game.Server.Domain.Companions.DroidEventService.DroidOnBlocked
@@ -95,7 +96,7 @@ SWLOR.Game.Server.Service.Ability.AddLeadershipCombatPoint SWLOR.Game.Server.Dom
 SWLOR.Game.Server.Service.Ability.ApplyAuraAOE SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ApplyAuraAOE
 SWLOR.Game.Server.Service.Ability.AuraEnter SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.AuraEnter
 SWLOR.Game.Server.Service.Ability.AuraExit SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.AuraExit
-SWLOR.Game.Server.Service.Ability.CacheData SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume SWLOR.Game.Server.Domain.Abilities.AbilityRequirementCheckService.RegisterRequirementCheck
+SWLOR.Game.Server.Service.Ability.CacheData SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume SWLOR.Game.Server.Domain.Abilities.AbilityQueuedWeaponHitService.RegisterQueuedWeaponAbilityHits SWLOR.Game.Server.Domain.Abilities.AbilityRequirementCheckService.RegisterRequirementCheck
 SWLOR.Game.Server.Service.Ability.ClearAurasOnDeath SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnDeath
 SWLOR.Game.Server.Service.Ability.ClearAurasOnExit SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnExit
 SWLOR.Game.Server.Service.Ability.ClearAurasOnSpaceEntry SWLOR.Game.Server.Domain.Abilities.AbilityAuraService.ClearAurasOnSpaceEntry
@@ -407,6 +408,7 @@ SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnAreaEnte
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnCreatureSpawn SWLOR.Game.Server.Domain.Companions.TintMapService.OnCreatureSpawn
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnAppearanceEquipmentChanged SWLOR.Game.Server.Domain.Companions.TintMapService.OnAppearanceEquipmentChanged
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnAppearanceItemUnequipped SWLOR.Game.Server.Domain.Companions.TintMapService.OnAppearanceItemUnequipped
+SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnAppearanceItemEquipping SWLOR.Game.Server.Domain.Companions.TintMapService.OnAppearanceItemEquipping
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnModuleEnter SWLOR.Game.Server.Domain.Companions.TintMapService.OnModuleEnter
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnModuleEquip SWLOR.Game.Server.Domain.Companions.TintMapService.OnModuleEquip
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnModuleUnacquire SWLOR.Game.Server.Domain.Companions.TintMapService.OnModuleUnacquire
@@ -444,3 +446,4 @@ SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariables SWLOR.Game.S
 SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnEquip SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariablesOnEquip
 SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnRest SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariablesOnRest
 SWLOR.Game.Server.Feature.UsePerkFeat.ForgetDestroyedQueuedWeaponAbility SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ForgetDestroyedQueuedWeaponAbility
+SWLOR.Game.Server.Feature.UsePerkFeat.ProcessQueuedWeaponAbility SWLOR.Game.Server.Domain.Abilities.AbilityQueuedWeaponHitService.ProcessQueuedWeaponAbility

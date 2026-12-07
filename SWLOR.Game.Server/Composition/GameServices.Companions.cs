@@ -4,6 +4,9 @@ namespace SWLOR.Game.Server.Composition
 {
     public static partial class GameServices
     {
+        /// <summary>The head scale range a species allows, answered by the species definitions (<c>IRacialHeadScaleLimits</c>).</summary>
+        public static IRacialHeadScaleLimits RacialHeadScaleLimits => FacadeAccessor.Resolve<IRacialHeadScaleLimits>();
+
         /// <summary>How many beasts a player may own (the static class <c>BeastStableCapacity</c> until it was converted).</summary>
         public static IBeastStableCapacityService BeastStableCapacity => FacadeAccessor.Resolve<IBeastStableCapacityService>();
 

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using NWN.Native.API;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
-using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Native;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -89,7 +88,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var travel = PairedRangedPresentation.FlightSeconds(GetDistanceBetween(actor, targetId));
                 if (queued)
                 {
-                    var applyQueuedHit = UsePerkFeat.CaptureQueuedWeaponAbilityHit(actor, targetId, weaponId, () =>
+                    var applyQueuedHit = _queuedWeaponAbility.CaptureQueuedWeaponAbilityHit(actor, targetId, weaponId, () =>
                     {
                         _abilityAura.RecordLeadershipWeaponHit(actor, targetId);
                         _loot.RecordWeaponHitFindBonuses(actor, targetId);

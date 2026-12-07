@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Entity;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -56,6 +57,12 @@ namespace SWLOR.Game.Server.Domain.Items
         /// or OBJECT_INVALID if none is carried.
         /// </summary>
         uint GetKyberTokenItem(uint player);
+
+        /// <summary>
+        /// Checks the saved character record against the workbench's requirements. A missing record belongs to a
+        /// creature that is not a saved player, such as one a DM possesses.
+        /// </summary>
+        string ValidateRecord(Player dbPlayer);
 
         /// <summary>
         /// Validates whether a player may use the lightsaber workbench.

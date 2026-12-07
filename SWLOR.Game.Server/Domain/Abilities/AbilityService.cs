@@ -889,13 +889,16 @@ namespace SWLOR.Game.Server.Domain.Abilities
         /// </summary>
         private void PlayCombatImpactAnimation(uint activator, Animation impactAnimation)
         {
-            var trackedAbility = _impactState.GetTrackedAbilityImpact(activator)?.Ability;
+            var trackedImpact = _impactState.GetTrackedAbilityImpact(activator);
+            var trackedAbility = trackedImpact?.Ability;
 
             // Queued weapon abilities resolve inside the engine's landed auto-attack. Playing a
             // scripted impact animation here would enqueue a second swing after the real hit,
             // which becomes especially visible after a lethal attack has already killed its target.
             if (trackedAbility?.ActivationType == AbilityActivationType.Weapon)
                 return;
+
+            _impactVisual.FireAuthoredShotBolts(activator, trackedImpact);
 
             var animation = impactAnimation == Animation.Invalid
                 ? trackedAbility?.ImpactAnimationType ?? Animation.Invalid
@@ -912,6 +915,9 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 _namedAnimation.Play(activator, authoredImpact, equipmentRequirement: trackedAbility.AnimationEquipmentRequirement);
                 return;
             }
+
+            if (_impactVisual.TryPlayPistolShotFallback(activator, trackedAbility))
+                return;
 
             // Native impact carriers must not reuse a preceding named clip's replacements.
             _namedAnimation.ReleaseForNativePlayback(activator);

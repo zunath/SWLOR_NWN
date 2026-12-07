@@ -19,7 +19,7 @@ namespace SWLOR.Game.Server.Feature
         {
             var area = OBJECT_SELF;
             var player = GetEnteringObject();
-            if (!GetIsPC(player) || GetIsDM(player)) return;
+            if (!GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
 
             var isMiniMapDisabled = GetLocalInt(area, AreaMiniMapVariable);
             if (isMiniMapDisabled == 1)

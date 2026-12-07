@@ -540,6 +540,30 @@ namespace SWLOR.Game.Server.Domain.Character
             SendMessageToPC(recipient, message);
         }
 
+        public void SendAuraDeactivationNotice(uint player, Type auraType, Type replacementType = null)
+        {
+            var replacementName = replacementType == null
+                ? null
+                : _statusCatalog.GetStatusEffectName(replacementType);
+            SendMessageToPC(player, ColorToken.Red(
+                ToggleDeactivationNotice.BuildAuraMessage(_statusCatalog.GetStatusEffectName(auraType), replacementName)));
+        }
+
+        public void SendStanceDeactivationNotice(uint player, Type stanceType, Type replacementType = null)
+        {
+            var replacementName = replacementType == null
+                ? null
+                : _statusCatalog.GetStatusEffectName(replacementType);
+            SendMessageToPC(player, ToggleDeactivationNotice.BuildStanceMessage(
+                _statusCatalog.GetStatusEffectName(stanceType), replacementName));
+        }
+
+        public void ReplaceStances(uint player, Type newStanceType)
+        {
+            foreach (var replacedType in _statusEffect.RemoveOtherStanceStatuses(player, newStanceType))
+                SendStanceDeactivationNotice(player, replacedType, newStanceType);
+        }
+
         protected virtual AbilityImpactSummary GetActiveAbilityImpactSummary(uint activator) => _activeImpact.GetActiveAbilityImpactSummary(activator);
     }
 }

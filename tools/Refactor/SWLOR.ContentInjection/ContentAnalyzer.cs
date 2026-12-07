@@ -536,12 +536,15 @@ internal static class ContentAnalyzer
         }
     }
 
-    /// <summary>Content singletons that need each other, directly or through others: the container cannot build them, so none converts.</summary>
+    /// <summary>
+    /// Content singletons that need each other, directly or through others: the container cannot build them, so none converts. A held
+    /// class (one registered already keeps its instance members) is no part of a loop the conversion makes.
+    /// </summary>
     private static void RefuseCycles(IReadOnlyList<ContentClass> classes, IReadOnlyDictionary<string, ContentClass> byName)
     {
         var singletons = classes.Where(type => type.IsSingleton && !type.IsHeld).ToArray();
         var edges = singletons.ToDictionary(type => type,
-            type => type.Needed.Where(name => byName.TryGetValue(name, out var other) && other.IsSingleton).Select(name => byName[name]).ToArray());
+            type => type.Needed.Where(name => byName.TryGetValue(name, out var other) && other.IsSingleton && !other.IsHeld).Select(name => byName[name]).ToArray());
         foreach (var cycle in CycleFinder.Find(singletons, type => edges[type]))
         {
             var names = string.Join(", ", cycle.Select(type => type.Name).OrderBy(name => name, StringComparer.Ordinal));

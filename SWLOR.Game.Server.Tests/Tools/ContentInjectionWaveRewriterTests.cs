@@ -216,6 +216,28 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_registered_singleton_that_is_held_is_no_part_of_a_loop_and_its_callers_still_take_it()
+    {
+        Write(NameTable.RegistrationsPath, "namespace SWLOR.Game.Server.Composition\n{\n    internal static class ContentRegistrations\n    {\n" +
+                                           "        public static void Add(IServiceCollection services)\n        {\n" +
+                                           "            services.AddSingleton<SWLOR.Game.Server.Feature.Held>();\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Held.cs", "using SWLOR.Game.Server.Domain.Economy;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Held\n    {\n" +
+                                                   "        private IBankService Bank { get; }\n\n        public Held(IBankService bank)\n        {\n            Bank = bank;\n        }\n\n" +
+                                                   "        public bool Run() => Bank.IsFull(1);\n\n        public static bool Check(uint id) => Item.GetName(id).Length > 0;\n\n" +
+                                                   "        public void Visit(System.Func<uint, bool> visit) { }\n\n        public void All() { Visit(Check); }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/User.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public static class User\n    {\n" +
+                                                   "        public static bool Use() => Held.Run() && Stat.Has(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Held.cs", "SWLOR.Game.Server/Feature/User.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Held.Check becomes an instance method and is used as a method group here");
+        Text("SWLOR.Game.Server/Feature/User.cs").Should().Contain("        public User(Held held, IStatService stat)\n");
+        Text(NameTable.RegistrationsPath).Should().Contain("AddSingleton<SWLOR.Game.Server.Feature.Held>()").And.Contain("AddSingleton<SWLOR.Game.Server.Feature.User>()");
+    }
+
+    [Test]
     public void A_using_alias_that_shares_the_name_of_a_service_is_no_lookup_of_it()
     {
         Write("SWLOR.Game.Server/Feature/Teller.cs", "using Bank = SWLOR.Game.Server.Domain.BankRules;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Teller\n    {\n" +

@@ -21,8 +21,7 @@ namespace SWLOR.Game.Server.Service
         private const string SaveUnconfirmedMessage = "The database did not confirm the save. Save the area again.";
         private const string NewAreaUnconfirmedMessage = "The area may not be saved. Check the list before trying again.";
         private const string DeleteRefusedMessage = "The database could not remove the area. Try deleting it again.";
-        private const string DeleteUnconfirmedMessage =
-            "The database did not answer. Nothing was removed, but the area may be removed when the server next starts. Try deleting it again.";
+        private const string DeleteUnconfirmedMessage = "The database did not answer. Delete the area again to be sure.";
 
         // A database write that failed is tried again every half minute, for ten minutes.
         private const float StorageRetrySeconds = 30f;

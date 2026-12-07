@@ -33,7 +33,7 @@ public sealed partial class TestAIService : AIService
     private TestAIService(AIBench bench, IPartyRoster party, ICompanionLookup beastMastery, IDMPresenceService dmPresence, RandomWalkWalkmesh walkmesh)
         : base(party, beastMastery, dmPresence, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<ICreatureStatService>(), FacadeForwarder.For<IStatusEffectService>(), walkmesh)
     {
-        Walkmesh = walkmesh;
+        RandomWalks = walkmesh;
         _bench = bench;
         Action = new TestAIActionService(bench, this);
         Decision = new TestAIDecisionService(this, Action);
@@ -42,7 +42,7 @@ public sealed partial class TestAIService : AIService
     }
 
     /// <summary>The walkmesh the in-bounds random walks go through; it keeps each walk's return-home flag.</summary>
-    public RandomWalkWalkmesh Walkmesh { get; }
+    public RandomWalkWalkmesh RandomWalks { get; }
 
     /// <summary>The enmity tables: enemy, then each creature on its table with the amount.</summary>
     public Dictionary<uint, Dictionary<uint, int>> Tables { get; } = new();

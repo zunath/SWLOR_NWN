@@ -524,7 +524,7 @@ public class AIServiceDecisionTests : AIServiceTestBase
         Bench.RunAssigned(Npc.Id);
         Bench.Engine.Calls.Select(call => call.Member).Where(member => member is "ClearAllActions" or "ActionRandomWalk")
             .Should().Equal("ClearAllActions", "ActionRandomWalk");
-        Service.Walkmesh.Walks.Should().Equal(returnsHome);
+        Service.RandomWalks.Walks.Should().Equal(returnsHome);
     }
 
     [Test]

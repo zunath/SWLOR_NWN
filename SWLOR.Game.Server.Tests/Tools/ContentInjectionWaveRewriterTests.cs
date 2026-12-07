@@ -547,6 +547,40 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_copy_by_type_of_an_object_with_extra_arguments_is_refused_and_left_alone()
+    {
+        Write("SWLOR.Game.Server/Feature/Burning.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string copier = "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Copier\n    {\n" +
+                              "        public object Copy() => Activator.CreateInstance(GetType(), true);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/Copier.cs", copier);
+        Converted("SWLOR.Game.Server/Feature/Burning.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Copier.cs:7: Activator.CreateInstance(GetType(), ...) with extra arguments");
+        Text("SWLOR.Game.Server/Domain/Copier.cs").Should().Be(copier);
+    }
+
+    [Test]
+    public void A_constructor_value_type_of_a_later_part_is_resolved_in_the_file_that_declares_it()
+    {
+        Write("SWLOR.Game.Server/Alpha/Node.cs", "namespace SWLOR.Game.Server.Alpha\n{\n    public class Node\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Beta/Node.cs", "namespace SWLOR.Game.Server.Beta\n{\n    public class Node\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Joined.A.cs", "using SWLOR.Game.Server.Beta;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public partial class Joined\n    {\n" +
+                                                       "        public Joined(Node node, int extra)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Joined.B.cs", "using SWLOR.Game.Server.Alpha;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public partial class Joined\n    {\n" +
+                                                       "        public Joined(Node node)\n        {\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Joiner.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Joiner\n    {\n" +
+                                                     "        public Joined Make(SWLOR.Game.Server.Alpha.Node node) => new Joined(node);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Joined.A.cs", "SWLOR.Game.Server/Feature/Joined.B.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Joiner.cs").Should().Contain("Content.Create<Joined, SWLOR.Game.Server.Alpha.Node>(node)");
+    }
+
+    [Test]
     public void A_copy_an_intermediate_base_overrides_with_its_own_logic_is_not_overridden_again_on_the_leaf()
     {
         Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +

@@ -574,8 +574,15 @@ internal static class ContentRewriter
             var literal = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? SyntaxHelpers.SimpleName(argument)
                 : invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf ? SyntaxHelpers.SimpleName(typeOf.Type) : null;
             if (literal != null && made.ContainsKey(literal) ||
-                invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 })
+                invocation.ArgumentList.Arguments is [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }])
             {
+                continue;
+            }
+
+            if (invocation.ArgumentList.Arguments is [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }, _, ..])
+            {
+                refusals.Add(file.Refuse(invocation, "Activator.CreateInstance(GetType(), ...) with extra arguments copies an object by type, and made content with services has no matching constructor: " +
+                                                     "build it with the content factory by hand."));
                 continue;
             }
 
@@ -686,19 +693,36 @@ internal static class ContentRewriter
             return null;
         }
 
-        var qualified = new List<string>();
-        foreach (var value in candidates[0].First())
+        // Each constructor's parameter types are spelled where that constructor is declared, so a part of a partial class that sees
+        // another type of the same simple name resolves its own; the parts must agree on the type.
+        var shapes = fitting.Where(shape => string.Join(",", shape.Take(count).Select(parameter => parameter.Type!.ToString())) == candidates[0].Key).ToList();
+        List<string>? qualified = null;
+        foreach (var shape in shapes)
         {
-            var text = SyntaxHelpers.IsPredefined(value) ? value : types().Qualify(value, target.File, creator);
-            if (text == null)
+            var declaring = shape.Count > 0 ? target.Parts.FirstOrDefault(part => part.Syntax.SyntaxTree == shape[0].SyntaxTree)?.File ?? target.File : target.File;
+            var resolved = new List<string>();
+            foreach (var value in shape.Take(count).Select(parameter => parameter.Type!.ToString()))
             {
-                problem = $"the tool cannot tell which type {value} is: write Content.Create by hand.";
+                var text = SyntaxHelpers.IsPredefined(value) ? value : types().Qualify(value, declaring, creator);
+                if (text == null)
+                {
+                    problem = $"the tool cannot tell which type {value} is: write Content.Create by hand.";
+                    return null;
+                }
+
+                resolved.Add(text);
+            }
+
+            if (qualified != null && !qualified.SequenceEqual(resolved, StringComparer.Ordinal))
+            {
+                problem = $"the parts of {target.Name} spell a constructor value type two ways ({string.Join(", ", qualified)} and {string.Join(", ", resolved)}): write Content.Create by hand.";
                 return null;
             }
 
-            qualified.Add(text);
+            qualified = resolved;
         }
 
+        qualified ??= new List<string>();
         return qualified;
     }
 

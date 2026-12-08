@@ -20,14 +20,16 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
     public class WeaponAbilityFriendlyTargets
     {
         private IAbilityService Ability { get; }
+        private ICombatGuardTrackingService CombatGuardTracking { get; }
         private IStatusEffectService StatusEffect { get; }
         private IStatusEffectApplicationService StatusEffectApplication { get; }
         private ITemporaryStatModifierService TemporaryStatModifier { get; }
         private WeaponAbilitySelfEffects WeaponAbilitySelfEffects { get; }
 
-        public WeaponAbilityFriendlyTargets(IAbilityService ability, IStatusEffectService statusEffect, IStatusEffectApplicationService statusEffectApplication, ITemporaryStatModifierService temporaryStatModifier, WeaponAbilitySelfEffects weaponAbilitySelfEffects)
+        public WeaponAbilityFriendlyTargets(IAbilityService ability, ICombatGuardTrackingService combatGuardTracking, IStatusEffectService statusEffect, IStatusEffectApplicationService statusEffectApplication, ITemporaryStatModifierService temporaryStatModifier, WeaponAbilitySelfEffects weaponAbilitySelfEffects)
         {
             Ability = ability;
+            CombatGuardTracking = combatGuardTracking;
             StatusEffect = statusEffect;
             StatusEffectApplication = statusEffectApplication;
             TemporaryStatModifier = temporaryStatModifier;
@@ -50,7 +52,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
             if (!profile.RequiresRecentWardHitTarget)
                 return string.Empty;
 
-            return WardBondStatusEffect.HasRecentWardHit(activator, target, profile.ProtectedTargetHitWindowSeconds)
+            return CombatGuardTracking.HasRecentWardHit(activator, target, profile.ProtectedTargetHitWindowSeconds)
                 ? string.Empty
                 : "Target has not recently attacked your ward.";
         }
@@ -66,7 +68,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
                 return validation;
 
             if (profile.RequiresGuardedTarget &&
-                !GuardedStatusEffect.IsActiveGuardedBySource(target, activator))
+                !CombatGuardTracking.IsActiveGuardedBySource(target, activator))
             {
                 return "Target is not guarded by you or is too far away.";
             }
@@ -79,12 +81,12 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
             return statusEffect.CanApply(target);
         }
 
-        public static uint ResolveFriendlyTarget(WeaponAbilityProfile profile, uint activator, uint target)
+        public uint ResolveFriendlyTarget(WeaponAbilityProfile profile, uint activator, uint target)
         {
             if (!profile.RequiresGuardedTarget)
                 return target;
 
-            return GuardedStatusEffect.GetActiveGuardedTarget(activator);
+            return CombatGuardTracking.GetActiveGuardedTarget(activator);
         }
 
         public bool ApplyFriendlyTargetStatus(WeaponAbilityProfile profile, uint activator, uint target, float duration)
@@ -142,7 +144,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
                     profile.SelfGuardPercent,
                     profile.SelfGuardDurationSeconds,
                     "GeneratedWeaponAbility:GuardingPlayerGuard");
-                GuardedStatusEffect.RefreshGuardBenefitsFromSource(activator);
+                CombatGuardTracking.RefreshGuardBenefitsFromSource(activator);
                 Ability.PlaySuccessfulImpactVisualEffect(activator, activator);
             }
         }
@@ -179,7 +181,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
                 duration <= 0)
                 return;
 
-            var guardedTarget = GuardedStatusEffect.GetActiveGuardedTarget(activator);
+            var guardedTarget = CombatGuardTracking.GetActiveGuardedTarget(activator);
             if (!GetIsObjectValid(guardedTarget))
                 return;
 

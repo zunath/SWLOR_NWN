@@ -328,9 +328,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {
                 Quest.RequestItemsFromPlayer(Player, questId);
             }
-            else if (quest.CanComplete(Player))
+            else if (QuestLifecycle.CanComplete(quest, Player))
             {
-                quest.Complete(Player, _guildMaster, null);
+                QuestLifecycle.Complete(quest, Player, _guildMaster, null);
             }
             else
             {

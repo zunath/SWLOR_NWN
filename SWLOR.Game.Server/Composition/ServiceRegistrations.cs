@@ -34,6 +34,7 @@ namespace SWLOR.Game.Server.Composition
             RegisterAbilitiesToCharacter(services);
             RegisterCombat(services);
             RegisterCombatDeath(services);
+            RegisterCombatTracking(services);
             RegisterCompanionsToItems(services);
             RegisterQuestsToWorld(services);
         }
@@ -372,6 +373,14 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPlayerDeathListener>(provider => provider.GetRequiredService<IReviveRulesService>());
         }
 
+        // Combat, continued: RegisterCombat holds 150 lines, the long-method limit.
+        private static void RegisterCombatTracking(IServiceCollection services)
+        {
+            services.AddSingleton<ICombatGuardTrackingService, CombatGuardTrackingService>();
+            // The same instance, seen through the notice the attack settlement and the damage taken parts send when a hostile creature pressures a defender.
+            services.AddSingleton<IEmbattledPressureListener>(provider => provider.GetRequiredService<ICombatGuardTrackingService>());
+        }
+
         private static void RegisterCompanionsToItems(IServiceCollection services)
         {
             // Companions
@@ -501,6 +510,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IQuestAdvancer>(provider => provider.GetRequiredService<IQuestService>());
             services.AddSingleton<IQuestContractBoardService, QuestContractBoardService>();
             services.AddSingleton<IQuestEncounterService, QuestEncounterService>();
+            services.AddSingleton<IQuestLifecycleService, QuestLifecycleService>();
             services.AddSingleton<IQuestObjectiveService, QuestObjectiveService>();
             services.AddSingleton<IQuestPrerequisiteService, QuestPrerequisiteService>();
             services.AddSingleton<IQuestRewardService, QuestRewardService>();

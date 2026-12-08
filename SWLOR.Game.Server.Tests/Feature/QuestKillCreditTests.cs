@@ -55,6 +55,8 @@ public class QuestKillCreditTests
                 private static readonly Enmity _enmity = new();
                 private static readonly Rules _rules = new();
                 private static Rules RequireQuestRules() => _rules;
+                private static readonly Lifecycle _lifecycle = new();
+                private static Lifecycle RequireQuestLifecycle() => _lifecycle;
                 METHOD
             }
             public sealed class Encounters
@@ -74,6 +76,11 @@ public class QuestKillCreditTests
                 public bool CountsKill(KillTargetObjective objective, uint player, uint creature) => objective.CountsKill(player, creature);
                 public void Advance(KillTargetObjective objective, uint player, string questId) => objective.Advance(player, questId);
             }
+            // The quest lifecycle (P5-12i2) is the one registered lifecycle; the harness counts the quest advances it is asked for.
+            public sealed class Lifecycle
+            {
+                public bool Advance(Detail detail, uint player, uint creature) => ++Quest.Advances > 0;
+            }
             public static class DB
             {
                 public static T Get<T>(string id) => (T)(object)new Player("player")
@@ -82,7 +89,6 @@ public class QuestKillCreditTests
             public class Detail
             {
                 public Dictionary<int, State> States = new() { [1] = new() };
-                public void Advance(uint player, uint creature) => Quest.Advances++;
             }
             public class State { public object[] GetObjectives() => new object[] { new KillTargetObjective() }; }
             public class KillTargetObjective

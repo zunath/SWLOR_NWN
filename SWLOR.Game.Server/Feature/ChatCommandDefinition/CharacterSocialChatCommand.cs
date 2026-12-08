@@ -225,7 +225,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                     var name = PlayerName.SanitizeKnownName(rawName);
                     if (target == user)
                     {
-                        PlayerDescriptor.SetUnknownDisplayName(user, name);
+                        PlayerDescriptorEdit.SetUnknownDisplayName(user, name);
                         SendMessageToPC(user, ColorToken.Green($"Public description set to '{name}'. Players who have not labeled your current identity will see this in gray."));
                         return;
                     }

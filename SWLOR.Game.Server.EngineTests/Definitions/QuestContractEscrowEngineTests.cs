@@ -24,7 +24,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 {
                     var item = CreateItemOnObject("nw_it_medkit001", worker, 3);
                     ctx.Track(item);
-                    var quest = QuestContractFactory.BuildQuest(contract);
+                    var quest = new QuestContractFactory(DB, Item, QuestContractBoard).BuildQuest(contract);
                     quest.CollectedItemHandler(worker, item);
                     ctx.Assert(!QuestContractBoard.HasPendingDeliveries(contract.AuthorPlayerId), "Author cannot claim partial turn-ins");
                     ctx.Assert(!QuestContractBoard.HasPendingDeliveries(GetObjectUUID(worker)), "Worker cannot reclaim and also retain active progress");

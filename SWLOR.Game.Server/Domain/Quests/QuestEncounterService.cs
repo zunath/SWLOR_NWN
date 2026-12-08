@@ -43,6 +43,9 @@ namespace SWLOR.Game.Server.Domain.Quests
         [ReloadState(ReloadStateKind.Runtime)]
         private readonly List<IQuestRules> _rules = new();
 
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IQuestLifecycleSteps> _lifecycles = new();
+
         private readonly IDBService _db;
         private readonly IDMPresenceService _presence;
         private readonly IEnmityService _enmity;
@@ -280,7 +283,7 @@ namespace SWLOR.Game.Server.Domain.Quests
 
                 if (killRequiredForQuestAndState)
                 {
-                    questDetail.Advance(player, encounterCreature);
+                    RequireQuestLifecycle().Advance(questDetail, player, encounterCreature);
                 }
             }
         }
@@ -297,6 +300,20 @@ namespace SWLOR.Game.Server.Domain.Quests
                 throw new InvalidOperationException("No quest rule checker is registered; its boot handler has not run.");
 
             return _rules[0];
+        }
+
+        public void RegisterQuestLifecycle(IQuestLifecycleSteps lifecycle)
+        {
+            if (!_lifecycles.Contains(lifecycle))
+                _lifecycles.Add(lifecycle);
+        }
+
+        private IQuestLifecycleSteps RequireQuestLifecycle()
+        {
+            if (_lifecycles.Count == 0)
+                throw new InvalidOperationException("No quest lifecycle is registered; its boot handler has not run.");
+
+            return _lifecycles[0];
         }
 
         private IReadOnlyList<uint> GetParticipantPlayers(uint encounterCreature)

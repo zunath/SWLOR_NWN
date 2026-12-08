@@ -19,7 +19,8 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// <b>Receivers.</b> The moves change the receiver of a call and nothing else, so the text is read with those receivers dropped
 /// (<see cref="Normalise"/>): <c>Name.</c> and <c>NameService.</c> for a type of the table or a <c>GameServices</c> property (code that
 /// moves into a service reads the others through injected fields), the same behind <c>GameServices.</c>, <c>_name.</c> for the field
-/// a caller holds the service in, and <c>requirement.</c> for the rule a checker reads. A needle is
+/// a caller holds the service in, <c>requirement.</c> for the rule a checker reads and <c>detail.</c> for the quest the quest lifecycle
+/// reads (P5-12i2). A needle is
 /// written without a receiver and matches before and after a move; nothing else is rewritten, so a changed condition, a removed or
 /// reordered call, or a different argument still fails a needle. A needle that names a declaration leaves out its modifiers, which
 /// a move may change (<c>static</c> dropped, <c>private</c> raised).
@@ -161,7 +162,7 @@ public static class StaticHelperSource
             ["QuestContractFactory.cs"] = ["Domain/Quests/QuestContractFactory.cs"],
             ["QuestContractPrerequisite.cs"] = ["Domain/Quests/QuestContractPrerequisite.cs", "Domain/Quests/QuestPrerequisiteService.cs"],
             ["QuestContractReward.cs"] = ["Domain/Quests/QuestContractReward.cs", "Domain/Quests/QuestRewardService.cs"],
-            ["QuestDetail.cs"] = ["Domain/Quests/QuestDetail.cs"],
+            ["QuestDetail.cs"] = ["Domain/Quests/QuestDetail.cs", "Domain/Quests/QuestLifecycleService.cs"],
             ["QuestObjectives.cs"] = ["Domain/Quests/QuestObjectives.cs", "Domain/Quests/QuestObjectiveService.cs"],
             ["QuestPrerequisites.cs"] = ["Domain/Quests/QuestPrerequisites.cs", "Domain/Quests/QuestPrerequisiteService.cs"],
             ["QuestRewards.cs"] = ["Domain/Quests/QuestRewards.cs", "Domain/Quests/QuestRewardService.cs"],

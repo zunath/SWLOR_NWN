@@ -194,7 +194,7 @@ public class StatusEffectServiceDefaultSeamsTests
     private sealed class DurationDefaults : StatusEffectDurationService
     {
         public DurationDefaults()
-            : base(null!, null!, null!, FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.For<IActiveAbilityImpact>(), null!)
+            : base(null!, null!, null!, FacadeForwarder.For<IStatService>(), FacadeForwarder.For<IActiveAbilityImpact>(), null!)
         {
         }
 
@@ -205,7 +205,7 @@ public class StatusEffectServiceDefaultSeamsTests
     private sealed class CombatEventsDefaults : StatusEffectCombatEventService
     {
         public CombatEventsDefaults()
-            : base(null!, FacadeForwarder.LazyFor<IStatService>())
+            : base(null!, FacadeForwarder.For<IStatService>())
         {
         }
 

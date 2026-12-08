@@ -623,7 +623,7 @@ public class GeneratedWeaponPerkBehaviorTests
             "AbilityDefinition",
             "Force",
             "CreepingTerrorAbilityDefinition.cs"));
-        creepingTerrorSource.Should().Contain("AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(activator,",
+        creepingTerrorSource.Should().Contain("AbilityRepeatedImpact.CaptureRepeatedAbilityImpact(activator,",
             "periodic field pulses are effects, not new attack attempts");
         abilitySource.Should().Contain("BeginAbilityImpact(activator, ability, 0, 0, countsAsAttackAttempt: false, sequence: sequence,",
             "recurring impacts must not consume a new activation's pending attack bonuses");
@@ -1826,11 +1826,11 @@ public class GeneratedWeaponPerkBehaviorTests
 
         source.Should().Contain("public string ValidateFriendlyTargetStatus(WeaponAbilityProfile profile, uint activator, uint target)");
         source.Should().Contain("target = ResolveFriendlyTarget(profile, activator, target);");
-        source.Should().Contain("public static uint ResolveFriendlyTarget(WeaponAbilityProfile profile, uint activator, uint target)");
+        source.Should().Contain("public uint ResolveFriendlyTarget(WeaponAbilityProfile profile, uint activator, uint target)");
         source.Should().Contain("You do not have an active Guarded target within range.");
-        source.Should().Contain("return GuardedStatusEffect.GetActiveGuardedTarget(activator);");
+        source.Should().Contain("return CombatGuardTracking.GetActiveGuardedTarget(activator);");
         source.Should().Contain("AbilityTargeting.ValidateFriendlyTarget(activator, target, false)");
-        source.Should().Contain("GuardedStatusEffect.IsActiveGuardedBySource(target, activator)");
+        source.Should().Contain("CombatGuardTracking.IsActiveGuardedBySource(target, activator)");
         source.Should().Contain("ApplyFriendlyTargetEffects(profile, activator, target, temporaryHPEffectKey)");
         source.Should().Contain("statusEffect.ReassignSource(activator)");
         source.Should().Contain("if (!profile.RequiresGuardedTarget)");

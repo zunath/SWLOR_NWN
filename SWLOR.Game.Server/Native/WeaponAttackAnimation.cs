@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using NWN.Native.API;
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Native;
@@ -13,8 +12,15 @@ namespace SWLOR.Game.Server.Native;
 /// The pure rules, the roll record, the packet projection and the hook install live here; the playbacks, their timing and the
 /// two per-object update hooks live in <c>ICombatSwingAnimationService</c>.
 /// </summary>
-public static unsafe class WeaponAttackAnimation
+public sealed unsafe class WeaponAttackAnimation
 {
+    private readonly IHookControl _hooks;
+
+    public WeaponAttackAnimation(IHookControl hooks)
+    {
+        _hooks = hooks;
+    }
+
     internal const int Attack = 9;
     internal const int Ready = 1;
     private const int AttackAction = 12;
@@ -112,9 +118,9 @@ public static unsafe class WeaponAttackAnimation
 
     [BootPhase(BootReload.NativeHook)]
     [NWNEventHandler(ScriptName.OnModuleLoad)]
-    public static void RegisterHooks()
+    public void RegisterHooks()
     {
-        NativeHookAccess.Hooks.Enable(NativeHookId.WeaponAttackAnimation);
+        _hooks.Enable(NativeHookId.WeaponAttackAnimation);
     }
 
     public static Dictionary<string, string> ReadAnimationReplacements(CNWSObject obj) =>

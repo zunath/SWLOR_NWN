@@ -129,6 +129,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The damage a guard returns on a guarded hit, a part of combat.</summary>
         public static ICombatGuardRetaliationService CombatGuardRetaliation => FacadeAccessor.Resolve<ICombatGuardRetaliationService>();
 
+        /// <summary>Who pressures, guards and wards whom: Embattled, the Guarded links and the recent hits on a protected ally, a part of combat.</summary>
+        public static ICombatGuardTrackingService CombatGuardTracking => FacadeAccessor.Resolve<ICombatGuardTrackingService>();
+
         /// <summary>The random damage roll, a part of combat.</summary>
         public static ICombatDamageRollService CombatDamageRoll => FacadeAccessor.Resolve<ICombatDamageRollService>();
 
@@ -255,6 +258,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Player dying, death and respawn (the facade <c>Service.Death</c> until it was removed).</summary>
         public static IDeathService Death => FacadeAccessor.Resolve<IDeathService>();
 
+        /// <summary>The moment a player starts dying, a part of death.</summary>
+        public static IDeathDyingService DeathDying => FacadeAccessor.Resolve<IDeathDyingService>();
+
         /// <summary>The respawn point, the respawn location, the death penalties and the death audit lines, a part of death.</summary>
         public static IDeathRespawnService DeathRespawn => FacadeAccessor.Resolve<IDeathRespawnService>();
 
@@ -306,8 +312,17 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>When players and beasts died and when a player was last revived mid-fight (the facade <c>Service.ReviveHistory</c> until it was removed).</summary>
         public static IReviveHistoryService ReviveHistory => FacadeAccessor.Resolve<IReviveHistoryService>();
 
+        /// <summary>The rules shared by Resuscitation and Revive Beast (the static class <c>ReviveRules</c> until it was converted).</summary>
+        public static IReviveRulesService ReviveRules => FacadeAccessor.Resolve<IReviveRulesService>();
+
         /// <summary>Stealth entry, detection and granted stealth (the facade <c>Service.Stealth</c> until it was removed).</summary>
         public static IStealthService Stealth => FacadeAccessor.Resolve<IStealthService>();
+
+        /// <summary>Whether a creature is in stealth or invisible and whether invisibility hides it, a part of stealth.</summary>
+        public static IStealthConcealmentService StealthConcealment => FacadeAccessor.Resolve<IStealthConcealmentService>();
+
+        /// <summary>The granted stealth window and blocked detection reads Espionage makes, a part of stealth.</summary>
+        public static IStealthEspionageQueryService StealthEspionageQuery => FacadeAccessor.Resolve<IStealthEspionageQueryService>();
 
         /// <summary>Player targeting mode (the facade <c>Service.Targeting</c> until it was removed).</summary>
         public static ITargetingService Targeting => FacadeAccessor.Resolve<ITargetingService>();

@@ -41,6 +41,9 @@ public class AbilityCastTranscriptTests
     private Dictionary<FeatType, AbilityDetail> _catalog = null!;
     private bool _companionAuthorized = true;
 
+    // The use entry, read from the fixture's own container (owner decision 9 of the static helper map).
+    private IAbilityUseService AbilityUse => _facades.Get<IAbilityUseService>();
+
     [SetUp]
     public void SetUp()
     {
@@ -205,13 +208,13 @@ public class AbilityCastTranscriptTests
         Section("instant", () =>
         {
             _catalog[Feat] = Probe();
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
             RunDelayed(0f);
         });
         Section("casted two seconds", () =>
         {
             _catalog[Feat] = Probe(2f);
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
             RunDelayed(2f);
         });
         Section("channelled three seconds", () =>
@@ -219,7 +222,7 @@ public class AbilityCastTranscriptTests
             var ability = Probe(3f);
             ability.IsChanneled = true;
             _catalog[Feat] = ability;
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
             RunDelayed(3f);
         });
         Section("activation action declines (a stance toggled off)", () =>
@@ -231,14 +234,14 @@ public class AbilityCastTranscriptTests
                 return false;
             };
             _catalog[Feat] = ability;
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
         });
         Section("delayed impact", () =>
         {
             var ability = Probe();
             ability.ImpactDelay = 1.5f;
             _catalog[Feat] = ability;
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
             RunDelayed(0f);
             RunDelayed(1.5f);
         });
@@ -247,7 +250,7 @@ public class AbilityCastTranscriptTests
             var ability = Probe();
             ability.ImpactDelay = 1.5f;
             _catalog[Feat] = ability;
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
             RunDelayed(0f);
             _engine.SetReturnHandler("GetIsObjectValid", args => (uint)args[0]! is Caster);
             RunDelayed(1.5f);
@@ -257,7 +260,7 @@ public class AbilityCastTranscriptTests
             var ability = Probe();
             ability.ImpactDelay = 1.5f;
             _catalog[Feat] = ability;
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
             RunDelayed(0f);
             _facades.Get<IAbilityInterruptionService>().InterruptAbilityActivation(Caster).Should().BeTrue();
             RunDelayed(1.5f);
@@ -265,7 +268,7 @@ public class AbilityCastTranscriptTests
         Section("interrupted mid-cast", () =>
         {
             _catalog[Feat] = Probe(2f);
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
             _facades.Get<IAbilityInterruptionService>().InterruptAbilityActivation(Caster).Should().BeTrue();
             RunDelayed(2f);
         });
@@ -273,14 +276,14 @@ public class AbilityCastTranscriptTests
         {
             var ability = Probe(2f);
             _catalog[Feat] = ability;
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
             ability.CustomValidation = (_, _, _, _) => "Not any more.";
             RunDelayed(2f);
         });
         Section("caster died during the cast", () =>
         {
             _catalog[Feat] = Probe(2f);
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
             _engine.SetReturn("GetCurrentHitPoints", 0);
             RunDelayed(2f);
         });
@@ -289,7 +292,7 @@ public class AbilityCastTranscriptTests
             var ability = Probe(2f);
             ability.IsHostileAbility = true;
             _catalog[Feat] = ability;
-            UsePerkFeat.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
+            AbilityUse.TryUseAbility(Caster, Target, Feat, Nowhere()).Should().BeTrue();
             _companionAuthorized = false;
             RunDelayed(2f);
         });

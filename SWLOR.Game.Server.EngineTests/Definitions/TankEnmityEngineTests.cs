@@ -312,7 +312,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.ExecuteInCreatureContextAsync(pet, () =>
                 {
                     ownerThreat = Enmity.GetEnmityTable(enemy)[owner.Creature];
-                    ctx.Assert(UsePerkFeat.TryUseAbility(pet, enemy, FeatType.Anger1, GetLocation(enemy)), "Beast Anger activates");
+                    ctx.Assert(AbilityUse.TryUseAbility(pet, enemy, FeatType.Anger1, GetLocation(enemy)), "Beast Anger activates");
                     ctx.AssertEqual(ownerThreat, Enmity.GetEnmityTable(enemy)[owner.Creature], "Taunt does not credit owner at impact");
                 });
                 await ctx.WaitUntilAsync(() => GetAttackTarget(enemy) == pet, 10f, "enemy to switch from owner to tank beast");
@@ -412,7 +412,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             string denial = null;
             await ctx.ExecuteInCreatureContextAsync(source, () =>
             {
-                used = UsePerkFeat.TryUseAbility(source, target, feat, GetLocation(target));
+                used = AbilityUse.TryUseAbility(source, target, feat, GetLocation(target));
                 denial = AbilityActivation.GetLastActivationDenialReason();
             });
             ctx.Assert(used, $"{feat} activates: {denial}");

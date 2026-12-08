@@ -67,6 +67,7 @@ The decisions of the map:
 - **`TwinPistolAbilityService` moves from Combat to Abilities** (328 lines). It is the one Combat service that applies ability
   impacts (`ApplyCombatImpact`, `CaptureRepeatedAbilityImpact`, `PlayAbilityImpactAnimation`), so it is an Abilities
   service sitting below the service it calls. Without the move Combat keeps 6 members pointing up (coordinator answer 1).
+  Since P5-16v1 it reaches `CaptureRepeatedAbilityImpact` on `AbilityRepeatedImpactService`, not the lifecycle.
 - **Moved code stays verbatim** except for how it reaches its dependencies and the three method splits above. The
   `protected virtual` seams move with their callers, so each part gets its own test double.
 - **A hit-roll and a damage-stage split is needed** because `ApplyHostileCombatImpact` and the damage formulas reach 11 to 15
@@ -258,7 +259,8 @@ The edges the guide's P5-3 rows name, with their members at `1f052cb3c` (`Upward
     nothing. `CapstoneProofService`'s `Lazy<IAbilityService>` becomes `IAbilityCatalog`.
   - **Space (3).** `ISpaceModeQuery` (row 6). `SpaceService` injects `IAbilityAuraService` for `ReapplyPlayerAuraAOE`.
   - **World (`TrapsService` -> `CaptureRepeatedAbilityImpact`, `GetSuccessfulImpactVisualEffect`)** is a down edge from World
-    and stays as a plain call to the lifecycle part and `IAbilityService`.
+    and stays as a plain call to the repeated impact part (`AbilityRepeatedImpactService`, the lifecycle's until P5-16v1) and
+    `IAbilityService`.
 
 If the container build test shows that an implementer above reaches an Abilities part (for example `MusicService` through
 `IPerformanceAudienceService`), that notice moves to a boot-time registration (rule 3, one list per observer interface) and
@@ -344,8 +346,8 @@ The tests that read `AbilityService.cs` by name are 27 files (`CombatDamageTests
 | `IsSingleTargetImpact` | IAbilityImpactState | 3 | 0 | 7 | 1 | 0 |
 | `AddActiveAbilityDefenseIgnorePercentAdjustment` | IAbilityImpactState | 0 | 1 | 2 | 0 | 0 |
 | `BeginAbilityImpact` | IAbilityImpactLifecycleService | 0 | 2 | 3 | 59 | 0 |
-| `CaptureRepeatedAbilityImpact` | IAbilityImpactLifecycleService (two overloads) | 2 | 3 | 2 | 3 | 0 |
-| `CaptureRepeatedAbilityImpactBatch` | IAbilityImpactLifecycleService | 0 | 1 | 1 | 0 | 0 |
+| `CaptureRepeatedAbilityImpact` | IAbilityRepeatedImpactService (two overloads; the lifecycle's until P5-16v1) | 2 | 3 | 2 | 3 | 0 |
+| `CaptureRepeatedAbilityImpactBatch` | IAbilityRepeatedImpactService (the lifecycle's until P5-16v1) | 0 | 1 | 1 | 0 | 0 |
 | `EndAbilityImpact` | IAbilityImpactLifecycleService | 0 | 3 | 1 | 59 | 0 |
 | `AbortAbilityImpact` | IAbilityImpactLifecycleService | 0 | 2 | 2 | 1 | 0 |
 | `RecordSuccessfulWeaponAbilityHit` | IPairedRangedTraitsService (Combat) | 1 | 0 | 0 | 0 | 0 |
@@ -610,6 +612,7 @@ per-target code of parts 10, 11 and 12 for P5-3f and calls the six parts. Where 
 - **The unscaled formula is part 16's,** as the range says (3310-3351), though it is mostly stages: it takes magnitude and
   resistance there (8 -> 10 services), and the four damage-dealt and damage-taken seams it shares with part 17 are copied, as the
   seams of earlier parts were. In part 17 it would have needed `HasCombatImpactDamage` from part 16 through the interface.
+  Since P5-16v1 the unscaled formula, its four seams and the late stages both formulas share are `AbilityIncomingDamageService`'s.
 - **Part 17 reaches Force affinity through `IPerkService`,** not the magnitude part (note 4): the formula scales by the hit's
   skill type and passes the impact's perk, while `ApplyActiveForceAffinityMagnitude` keys on the impact ability's own skill, so
   the swap would change which hits scale. With part 16 that is 10 services (map 9).
@@ -658,7 +661,7 @@ Parts 5, 10, 11 and 12 moved, each behind its interface and a `GameServices` pro
 
 | # | Part | Lines | Services | Members |
 |---|---|---:|---:|---|
-| 5 | `AbilityImpactLifecycleService` | 452 | 10: the store, melee technique, recorder, part 13, status effects, queries, ability bonus, ability impact, resources, hit effects | `BeginAbilityImpact`, the recurring and batched captures, `EndAbilityImpact`, `AbortAbilityImpact`, `BeginTelegraphedAbilityImpact`, `PrepareCombatImpactDamageBonuses` |
+| 5 | `AbilityImpactLifecycleService` | 452 | 10: the store, melee technique, recorder, part 13, status effects, queries, ability bonus, ability impact, resources, hit effects | `BeginAbilityImpact`, the recurring and batched captures (in `AbilityRepeatedImpactService` since P5-16v1), `EndAbilityImpact`, `AbortAbilityImpact`, `BeginTelegraphedAbilityImpact`, `PrepareCombatImpactDamageBonuses` |
 | 10 | `AbilityHitRollService` | 147 | 10: the observers, melee technique, parts 16, 18 and 15, combat point, enmity, activity, ability bonus, ability hit | `TryResolveHostileImpactHit` |
 | 11 | `AbilityTargetImpactService` | 162 | 9: the store, parts 10, 12, 14, 16 and 17, resources, ability impact, ability bonus | the per-target `ApplyHostileCombatImpact` |
 | 12 | `AbilityHostileImpactService` | 202 | 10: the store, the observers, combat point, enmity, resources, ability impact, parts 13, 18 and 14, the visual part | `ApplyHostileCombatImpact`, `ApplyHostileAbilityEnmity`, `CalculateHostileAbilityEnmity`, `ApplyCapturedAbilityDamageBonus` |
@@ -674,7 +677,8 @@ the notice it does not use with an empty method), registered as the same instanc
 `IEnumerable<IAbilityImpactObserver>` to an array once. Abilities no longer names World or Quests. `TwinPistolAbilityService` and
 its interface moved to `Domain/Abilities` with `SWLOR.TypeMoves` (two `DomainOrderTypeMoves.json` entries; its test file moved
 with it), its `GameServices` property and registration to the Abilities files; it takes the lifecycle for
-`CaptureRepeatedAbilityImpact` (7 -> 8 services), and Combat's 5 members up to Abilities for it are gone. No `[ReloadState]`
+`CaptureRepeatedAbilityImpact` (7 -> 8 services; `AbilityRepeatedImpactService` in its place since P5-16v1), and Combat's 5
+members up to Abilities for it are gone. No `[ReloadState]`
 field and no handler moved: the twin pistol service's two dictionaries carry no reload attribute, before or after, and the
 carrier keys only carried fields. No `Lazy<>` became a plain parameter: the three narrowed ones (`PartyService`, `AIService`,
 `CompanionControlService`) break cycles through services this item does not touch. Where the pull request differs from the map:
@@ -699,7 +703,8 @@ carrier keys only carried fields. No `Lazy<>` became a plain parameter: the thre
 - **The telegraphed begin is the lifecycle's.** The block of the delayed telegraph action that reads the status-applied bonus and
   begins the impact with the bonuses the cast captured became `IAbilityImpactLifecycleService.BeginTelegraphedAbilityImpact`,
   verbatim. In part 9 it would need the ability bonus service (11 services), and the resolved-bonus `BeginAbilityImpact` overload
-  stays private to the lifecycle. `PrepareCombatImpactDamageBonuses` is on the lifecycle's interface, since part 9 calls it.
+  stays private to the lifecycle (public on its interface since P5-16v1, for the repeated impact part).
+  `PrepareCombatImpactDamageBonuses` is on the lifecycle's interface, since part 9 calls it.
 - **The telegraphed impact splits at its delayed half.** The map named three helpers for `ApplyTelegraphedCombatImpact` (197
   lines); they would have saved about 45 lines. Its delayed half (build the action, draw the telegraph, defer the stamina cost)
   became `ScheduleTelegraphedCombatImpact`, verbatim, with the 36 values it reads as parameters (145 and 129 lines).
@@ -710,7 +715,8 @@ carrier keys only carried fields. No `Lazy<>` became a plain parameter: the thre
   branch (verbatim, the early returns becoming `false`), and gets the values the damage needs back in an `AbilityHitRoll`, a readonly
   struct in an `out` parameter, read into locals of the original names: no tuple, no closure, nothing allocated. The damage
   bonus closure stays in part 11 and captures what it captured, so a hit allocates what it did.
-- **The callers:** `TrapsService` takes the lifecycle for `CaptureRepeatedAbilityImpact` (9 -> 10 services). `RemovedFacades.json`
+- **The callers:** `TrapsService` takes the lifecycle for `CaptureRepeatedAbilityImpact` (9 -> 10 services;
+  `AbilityRepeatedImpactService` in its place since P5-16v1). `RemovedFacades.json`
   lists the members under their parts, and `Apply-FacadeRemoval.ps1` rewrote the content (`UsePerkFeat`,
   `WeaponActiveAbilityDefinitionBase`, `DeviceAbilityEffects` and four ability definitions), two unit tests and 20 engine test files.
 - **Tests:** `TestAbilityService` is part 9's double; the lifecycle, hit roll, per-target and hostile impact doubles came from its
@@ -782,7 +788,7 @@ The questions as the map asked them; the answers are under Decisions.
 1. **Move `TwinPistolAbilityService` (328 lines) from Combat to Abilities?** It applies ability impacts, so it sits above the
    service it calls. Recommended: yes, in P5-3f. Without it, Combat keeps `ApplyCombatImpact`,
    `CaptureRepeatedAbilityImpact`, `PlayAbilityImpactAnimation` and `GetActiveAbilityImpactSummary` pointing up (6 members) and
-   P5-7 would have to invert them.
+   P5-7 would have to invert them. (`CaptureRepeatedAbilityImpact` is `AbilityRepeatedImpactService`'s since P5-16v1.)
 2. **Who owns the party roster interface, `IPartyRoster`?** Combat also reads the party through `IPartyService` (several services,
    18 members) and P5-7 plans a Combat-owned interface for it. Recommended: P5-3c declares it in Combat and `PartyRosterService`
    implements it, so Abilities and P5-7 share one interface. The domain-order table says "interfaces Abilities owns"; a second,
@@ -791,3 +797,65 @@ The questions as the map asked them; the answers are under Decisions.
    (impact animation), `TwinPistolEquipmentValidation` (equipment denial) and `UsePerkFeat` (reload interrupt), all statics
    with handlers that P5-12 and P5-16 convert. Removing them now means converting those statics inside P5-3. Recommended: leave
    them behind their existing seams, and remove the other two (`AbilityTargeting`, `AuraStatusEffectBase`) here.
+
+## P5-16v1 as built
+
+- **Parts:** `AbilityIncomingDamageService` (6 services) holds `ApplyIncomingDamageStages`, the late damage stages that the
+  player formula (`CalculateCombatImpactDamage`) and the NPC formula (`CalculateNPCCombatImpactDamage`) of
+  `AbilityDamageStageService` ran word for word, now one method both formulas call at the same point. It also holds
+  `CalculateUnscaledCombatImpactDamage` (from the damage inputs) and the stage seams `ApplyDamageDealtModifiers`,
+  `ApplyIncomingPhysicalToForceConversion`, `ApplyTypedLeadershipDamageTakenModifier` and `ApplyDamageTakenModifiers`.
+  `AbilityRepeatedImpactService` (5 services) holds both `CaptureRepeatedAbilityImpact` overloads (the `Action` overload wraps the
+  generic one), `CaptureRepeatedAbilityImpactBatch` and the hit riders seam `ApplyAbilityImpactEffects`, all from the lifecycle,
+  which it calls for `PrepareCombatImpactDamageBonuses`, `BeginAbilityImpact`, `EndAbilityImpact` and `AbortAbilityImpact`. The
+  damage inputs drop to 10 services, the damage stages to 8 and the lifecycle to 9. The target impact part,
+  `TwinPistolAbilityService`, `TrapsService`, `DeviceAbilityEffects` and `CreepingTerrorAbilityDefinition` call the new parts.
+- **Hit point cost:** `HeavyVibrobladeHitPointCost` is a content singleton the container builds with the combat recorder, the
+  damage taken effects and the ability cost effects. It holds the payment (temporary HP absorbs it first, and it stops at 1 HP),
+  the refusal at 1 HP and the Might scaling of the cost, which sat in `HeavyVibrobladeActiveAbilityDefinitionBase`. The base
+  forwards to it (the payment through `GameServices`, the refusal and the percent as static calls), so Sacrificial Blade, Soul
+  Ascension, Soul Burst and Soul Storm keep their calls.
+- **Client scenes:** the base (`aab2b54b2a`) and the head (`ad7d0c97f2`) ran the same module, haks, copy of Agan Tarn (Force
+  Sensitive, the skills at 50) and steps on a live stack in CZ-220 - Maintenance Level. Every ability use was a hotbar key press
+  plus a click on the target or the ground; a temporary driver outside the repo only set up state and read it back, and
+  `/combatrecord` recorded every scene. Damage is rolled, so single values differ between the sides; the impacts, their pattern
+  and the fixed costs match.
+
+| Scene | Steps | Base | Head |
+| --- | --- | --- | --- |
+| 1 player formula | Force Lightning I on an outlaw | hit 57, Shock 12 and 11 | hit 50, Shock 13, 13 and 12 |
+| 2 NPC formula | a mynock's Sonic Shriek and Disorienting Screech hit the player | 8 and 3 Sonic | 7 and 2 Sonic |
+| 3 unscaled formula | Force Push I on an outlaw | 8 Force | 8 Force |
+| 4 action overload | Incendiary Field I, then Creeping Terror I, on three outlaws | each 1 cast and 10 pulses; field 8 hits of 45 to 58 Fire, terror 14 hits of 12 Force | the same pulses; field 8 hits of 48 to 74 Fire, terror 14 hits of 12 Force |
+| 5 generic overload | Blaster Beacon I, then Focused Burst I with twin pistols | beacon 9 shots of 30 to 42; burst 3 volleys, 5 hits (one miss) of 11 to 39 | beacon 9 shots of 30 to 42; burst 3 volleys, 6 hits of 10 to 39 |
+| 5 trap | a held mynock is released and flies onto a Razor Trap I | the trap fires once: 71 Physical and Bleed | the same, 71 |
+| 6 batch | Killzone Beacon on three outlaws | lightning batch 62, 83, 73; bolt batch 70, 70 (the 83 had killed one) | lightning batch 74, 77, 66; bolt batch 73, 66, 86 |
+| 7 Heavy Vibroblade | Sacrificial Blade, Soul Ascension, Soul Burst and Soul Storm at Might 10 and 20, Soul Burst at 1 HP, Soul Storm on 80 temporary HP | costs 16 (8%), 19 (10%), 58 and 58 at Might 10, 38 and 38 at Might 20; refused at 1 HP with "You need more than 1 HP to use this ability."; the 38 came off temporary HP and HP stayed 190 | the same costs, refusal and absorption |
+
+- **Scene notes:** at the base the trap first ran in scene 5 with an outlaw, which stayed put and shot, so the trap never fired;
+  both sides then ran it as its own step with a mynock. In the base's scene 7 a heal tick raised the 1 HP to 17 before the click,
+  so Soul Burst paid 16 and stopped at 1 HP; a repeat with no Soul Storm running refused it. The head refused it in the scene, and
+  its repeat refused it too.
+- **Changed methods and the scenes that reached them:**
+  - `ApplyIncomingDamageStages` with `ApplyIncomingPhysicalToForceConversion`, `ApplyTypedLeadershipDamageTakenModifier` and
+    `ApplyDamageTakenModifiers`: scene 1 (player formula), scene 2 (NPC formula) and the player's hits in scenes 4 to 7, except
+    the Creeping Terror pulses, which run their own damage over time stages. No defender had a conversion or Leadership effect,
+    so the first two seams returned the damage unchanged.
+  - `CalculateUnscaledCombatImpactDamage`, `HasCombatImpactDamage` and `ApplyDamageDealtModifiers`: scene 3.
+  - The formula choice in `AbilityTargetImpactService`: scenes 1 to 3 and the same hits of scenes 4 to 7.
+  - `CaptureRepeatedAbilityImpact` (`Action`): scene 4 (Incendiary Field through `DeviceAbilityEffects`, Creeping Terror) and the
+    trap (`TrapsService`). The generic overload: scene 5 (Blaster Beacon through `DeviceAbilityEffects`, Focused Burst through
+    `TwinPistolAbilityService` with its captured bonuses kept), and under every `Action` call.
+  - `CaptureRepeatedAbilityImpactBatch`: scene 6, both emitters.
+  - `ApplyAbilityImpactEffects` and the lifecycle calls of the repeated part: every pulse, shot and batch in scenes 4 to 6,
+    except `AbortAbilityImpact`, which runs only when an impact throws.
+  - `HeavyVibrobladeHitPointCost`: `SacrificeHitPoints(percent)` by Sacrificial Blade and Soul Ascension;
+    `SacrificeHitPoints(base, minimum)`, `GetHitPointCostPercent` and `CalculateHitPointCostPercent` by Soul Burst and Soul Storm
+    at both Might values; `PayHitPoints` by all of them, with the temporary HP case and, at the base, the stop at 1 HP;
+    `ValidateCanSpendHitPoints` by the refusal.
+  - Against the list: more than listed, scene 3 also reached the NPC formula (the outlaw's Precision Shot and Suppressing Shot
+    at the player once Force Push's knockdown ended), scene 4 and the trap reached the generic overload through the `Action`
+    one, and the hits of scenes 4 to 7 reached the player formula. Fewer: Signal Jammer, Shock Beacon and Shock
+    Trap did not run (Incendiary Field, Blaster Beacon and Razor Trap take the same calls), and no scene reached the Heavy
+    Vibroblade AI cost read (`HasAIHitPointCostPercent` to `GetHitPointCostPercent`), which only NPC users of Soul Burst and
+    Soul Storm run.

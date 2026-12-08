@@ -5,7 +5,6 @@ using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Feature;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -28,7 +27,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
         private readonly IEnmityChangeService _enmityChange;
         private readonly IEnmityAttackService _enmityAttack;
         private readonly IPerkService _perk;
-        private readonly IWalkmeshService _walkmesh;
+        private readonly IAbilityUseService _abilityUse;
 
         public AIActionService(
             IAbilityActivationService activation,
@@ -40,7 +39,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             IEnmityChangeService enmityChange,
             IEnmityAttackService enmityAttack,
             IPerkService perk,
-            IWalkmeshService walkmesh)
+            IAbilityUseService abilityUse)
         {
             _activation = activation;
             _ai = ai;
@@ -51,7 +50,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
             _enmityChange = enmityChange;
             _enmityAttack = enmityAttack;
             _perk = perk;
-            _walkmesh = walkmesh;
+            _abilityUse = abilityUse;
         }
 
         public AIActionEvaluation SelectAction(AIContext context)
@@ -279,11 +278,7 @@ namespace SWLOR.Game.Server.Domain.Creatures
                         });
                         break;
                     case AIActionType.RandomWalk:
-                        AssignCommand(context.Self, () =>
-                        {
-                            ClearAllActions();
-                            _walkmesh.ActionRandomWalkInBounds(_ai.GetAIFlag(context.Self).HasFlag(AIFlag.ReturnHome));
-                        });
+                        _ai.RandomWalk(context.Self);
                         break;
                     case AIActionType.Wait:
                         AssignCommand(context.Self, () => ActionWait(action.FloatValue));
@@ -457,6 +452,6 @@ namespace SWLOR.Game.Server.Domain.Creatures
             _activation.CanUseAbility(activator, target, feat, effectiveLevel, targetLocation);
 
         protected virtual bool TryUseAbility(uint creature, uint target, FeatType feat, Location targetLocation) =>
-            UsePerkFeat.TryUseAbility(creature, target, feat, targetLocation);
+            _abilityUse.TryUseAbility(creature, target, feat, targetLocation);
     }
 }

@@ -40,6 +40,12 @@ namespace SWLOR.Game.Server.Domain.Quests
         [ReloadState(ReloadStateKind.Carried)]
         private readonly Dictionary<uint, DateTime> _lastActivityByCreature = new();
 
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IQuestRules> _rules = new();
+
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IQuestLifecycleSteps> _lifecycles = new();
+
         private readonly IDBService _db;
         private readonly IDMPresenceService _presence;
         private readonly IEnmityService _enmity;
@@ -272,14 +278,42 @@ namespace SWLOR.Game.Server.Domain.Quests
                     }
 
                     killRequiredForQuestAndState = true;
-                    killTargetObjective.Advance(player, questId);
+                    RequireQuestRules().Advance(killTargetObjective, player, questId);
                 }
 
                 if (killRequiredForQuestAndState)
                 {
-                    questDetail.Advance(player, encounterCreature);
+                    RequireQuestLifecycle().Advance(questDetail, player, encounterCreature);
                 }
             }
+        }
+
+        public void RegisterQuestRules(IQuestRules rules)
+        {
+            if (!_rules.Contains(rules))
+                _rules.Add(rules);
+        }
+
+        private IQuestRules RequireQuestRules()
+        {
+            if (_rules.Count == 0)
+                throw new InvalidOperationException("No quest rule checker is registered; its boot handler has not run.");
+
+            return _rules[0];
+        }
+
+        public void RegisterQuestLifecycle(IQuestLifecycleSteps lifecycle)
+        {
+            if (!_lifecycles.Contains(lifecycle))
+                _lifecycles.Add(lifecycle);
+        }
+
+        private IQuestLifecycleSteps RequireQuestLifecycle()
+        {
+            if (_lifecycles.Count == 0)
+                throw new InvalidOperationException("No quest lifecycle is registered; its boot handler has not run.");
+
+            return _lifecycles[0];
         }
 
         private IReadOnlyList<uint> GetParticipantPlayers(uint encounterCreature)

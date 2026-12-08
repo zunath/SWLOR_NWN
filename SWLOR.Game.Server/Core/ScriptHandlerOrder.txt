@@ -37,6 +37,7 @@ mod_cache_bef  # run by EventRegistration.OnModulePreload through ExecuteScript
   action      SWLOR.Game.Server.Domain.Quests.FactionService.LoadFactions
   action      SWLOR.Game.Server.Domain.World.FishingService.CacheData
   action      SWLOR.Game.Server.Domain.Economy.GuildService.LoadData
+  action      SWLOR.Game.Server.Domain.Economy.GuildService.RegisterQuestRewardGiver
   action      SWLOR.Game.Server.Domain.Items.ItemService.CacheData
   action      SWLOR.Game.Server.Domain.Items.KeyItemService.LoadData
   action      SWLOR.Game.Server.Domain.Items.LootService.RegisterLootTables
@@ -51,6 +52,8 @@ mod_cache_bef  # run by EventRegistration.OnModulePreload through ExecuteScript
   action      SWLOR.Game.Server.Domain.World.PropertyService.CacheData
   action      SWLOR.Game.Server.Domain.Quests.QuestService.CacheData
   action      SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck
+  action      SWLOR.Game.Server.Domain.Quests.QuestObjectiveService.RegisterQuestRules
+  action      SWLOR.Game.Server.Domain.Quests.QuestLifecycleService.RegisterQuestLifecycle
   action      SWLOR.Game.Server.Domain.Combat.RecastService.CacheRecastGroups
   action      SWLOR.Game.Server.Domain.Character.SkillService.CacheData
   action      SWLOR.Game.Server.Domain.Character.SkillService.LoadMappings
@@ -62,6 +65,7 @@ mod_cache_bef  # run by EventRegistration.OnModulePreload through ExecuteScript
   action      SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService.StoreSpawns
   action      SWLOR.Game.Server.Domain.Character.StatService.CacheData
   action      SWLOR.Game.Server.Domain.Character.CreatureStatService.RegisterStatEffectListener
+  action      SWLOR.Game.Server.Domain.Combat.ResourceRestoredEffectsService.RegisterResourceRestoredListener
   action      SWLOR.Game.Server.Domain.Character.StatusEffectCatalogService.CacheData
   action      SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.RegisterStatusEffectListener
   action      SWLOR.Game.Server.Domain.Combat.CombatAbilityStatusAppliedService.RegisterStatusEffectListener
@@ -750,7 +754,7 @@ mod_death
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.OnDeath
 
 mod_dying
-  action      SWLOR.Game.Server.Domain.Combat.DeathService.OnPlayerDying
+  action      SWLOR.Game.Server.Domain.Combat.DeathDyingService.OnPlayerDying
   action      SWLOR.Game.Server.Feature.OrdinaryAttackCombatLifecycle.OnDying
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.OnDying
 
@@ -801,7 +805,7 @@ mod_enter
   action      SWLOR.Game.Server.Feature.PersistentMapPin.LoadMapPins
   action      SWLOR.Game.Server.Feature.PlayerInitialization.InitializePlayer
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.LoadPlayerStatusWindow
-  action      SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.ApplyTemporaryEffects
+  action      SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffectsService.ApplyTemporaryEffects
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnEnter
   action      SWLOR.Game.Server.Feature.ResearchInterruptions.SettleOnLogin
   action      SWLOR.Game.Server.Feature.SavedAnimationMappings.OnClientEnter
@@ -1142,7 +1146,7 @@ space_enter
 
 space_exit
   action      SWLOR.Game.Server.Feature.PlayerStatusWindow.RefreshStatusDisplayOnSpaceTransition
-  action      SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.RestoreGhostOnSpaceExit
+  action      SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffectsService.RestoreGhostOnSpaceExit
 
 spawn_despawn
   action      SWLOR.Game.Server.Feature.ItemDefinition.HarvesterItemDefinition.CleanupResourcePropPlaceables

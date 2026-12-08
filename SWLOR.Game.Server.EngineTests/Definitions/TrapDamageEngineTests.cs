@@ -30,7 +30,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitFrameAsync();
             var invoked = false;
             AbilityImpactLifecycle.BeginAbilityImpact(caster, AbilityCatalog.GetAbilityDetail(FeatType.RazorTrap1));
-            var trigger = AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(caster, () => invoked = true, baseDamage: 14);
+            var trigger = AbilityRepeatedImpact.CaptureRepeatedAbilityImpact(caster, () => invoked = true, baseDamage: 14);
             AbilityImpactLifecycle.EndAbilityImpact(caster);
             ObjectPlugin.SetCurrentHitPoints(caster, 0);
             ctx.Assert(GetIsObjectValid(caster) && GetCurrentHitPoints(caster) <= 0,

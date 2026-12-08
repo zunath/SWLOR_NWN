@@ -135,6 +135,11 @@ public class ConvertedServiceContainerTests
             .Append("WeaponAbilityFriendlyTargets WeaponAbilityFriendlyTargets")
             .Append("WeaponAbilityImpacts WeaponAbilityImpacts")
             .Append("WeaponAbilityStatusRiders WeaponAbilityStatusRiders")
+            // The legacy item property hook's install class (D16): a Native singleton, not a service, installed at module preload by
+            // EventRegistration.OnModulePreload, static content that reaches it here until it is converted.
+            .Append("LegacyItemProperties LegacyItemProperties")
+            // The Heavy Vibroblade hit point cost: a content singleton the unconverted Heavy Vibroblade ability base reaches here until it is converted.
+            .Append("HeavyVibrobladeHitPointCost HeavyVibrobladeHitPointCost")
             .OrderBy(text => text, StringComparer.Ordinal);
 
         typeof(GameServices).GetProperties(Declared).Select(property => $"{property.PropertyType.Name} {property.Name}")
@@ -159,7 +164,7 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "ISpaceModeQuery" })
             // The ability split: the music and capstone proof services as the hostile impact's observers.
             .Concat(new[] { "IAbilityImpactObserver" })
-            // The stat split: the restore riders as the pools' listener, which Combat answers.
+            // The stat split: the pools' restore listener, which Character's relay answers (the restore riders register with it).
             .Concat(new[] { "IResourceRestoredListener" })
             // The inversions: the lower-domain interfaces a higher service implements, and the two adapters Creatures answers.
             .Concat(new[] { "IAreaLookup", "ICityUpgradeLookup", "IQuestAdvancer", "IConcealmentQuery", "ICurrencyBalance",
@@ -213,8 +218,14 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IAbilityActivationInterruption" })
             // The queued weapon ability clearing port Combat owns, which the queued weapon ability part answers (the part is the service).
             .Concat(new[] { "IQueuedWeaponAbilityClearing" })
+            // The player death listener port Combat owns, which the revive rules answer (the revive rules are the service).
+            .Concat(new[] { "IPlayerDeathListener" })
+            // The style restore port Character owns, which the crafting style effects answer (the style effects are the service).
+            .Concat(new[] { "ICraftStyleRestore" })
             // The queued weapon ability hit port Combat owns, which the queued hit part answers (the part is the service).
             .Concat(new[] { "IQueuedWeaponAbilityHitListener" })
+            // The Embattled pressure notice Combat owns, which the guard tracking part answers (the part is the service).
+            .Concat(new[] { "IEmbattledPressureListener" })
             .ToArray();
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);
@@ -241,12 +252,12 @@ public class ConvertedServiceContainerTests
     }
 
     [Test]
-    public void Combat_lists_its_sixty_eight_parts_and_each_part_has_a_GameServices_property()
+    public void Combat_lists_its_sixty_nine_parts_and_each_part_has_a_GameServices_property()
     {
         // The cases above would pass vacuously if the list lost its parts. The ability split added the impact
-        // geometry and the ability magnitude; the combat split added the damage roll, the defense memory, the rate modifiers, the repeated-target stacks, the damage taken effects, the damage reflection, the ability activation cost, defense, offense and weapon parts, the dealt effects, the triggered damage, the auto-attack, critical hit and defeated enemy effects, the guarded hit, its effects and the guard retaliation, the queued ability bonuses and the ability hit adjustments, and the ability damage bonus, hit riders and area impact parts, and the ability weapon riders and status-applied parts; the native hooks split added the off-hand cycle, the paired ranged shot, the attack action's movement, round, swing, action and ready parts, the eight attack roll parts, and the damage roll's three parts (the roll, its target damage and the Force conversion stance), the four weapon damage parts (the weapon stats, the creature damage, its mitigation and the hit effects), and the presentation's two parts (the pistol launches and the swing animation), and the attack weapon part (the selected profiles, the rolls and the attack weapon); the UsePerkFeat split added the queued weapon ability and its dequeue.
+        // geometry and the ability magnitude; the combat split added the damage roll, the defense memory, the rate modifiers, the repeated-target stacks, the damage taken effects, the damage reflection, the ability activation cost, defense, offense and weapon parts, the dealt effects, the triggered damage, the auto-attack, critical hit and defeated enemy effects, the guarded hit, its effects and the guard retaliation, the queued ability bonuses and the ability hit adjustments, and the ability damage bonus, hit riders and area impact parts, and the ability weapon riders and status-applied parts; the native hooks split added the off-hand cycle, the paired ranged shot, the attack action's movement, round, swing, action and ready parts, the eight attack roll parts, and the damage roll's three parts (the roll, its target damage and the Force conversion stance), the four weapon damage parts (the weapon stats, the creature damage, its mitigation and the hit effects), and the presentation's two parts (the pistol launches and the swing animation), and the attack weapon part (the selected profiles, the rolls and the attack weapon); the UsePerkFeat split added the queued weapon ability and its dequeue; the move of the guard and Embattled state out of the status effects added the guard tracking part.
         var combat = ConvertedServiceFixtures.Load().Single(service => service.Name == "Combat");
-        combat.Parts.Should().HaveCount(68);
+        combat.Parts.Should().HaveCount(69);
         Rules(combat).Should().NotBeNull();
         combat.Parts.Should().OnlyContain(part => typeof(GameServices).GetProperty(part.Name.Substring(1, part.Name.Length - 1 - "Service".Length), BindingFlags.Public | BindingFlags.Static) != null);
     }

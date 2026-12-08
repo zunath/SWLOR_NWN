@@ -65,7 +65,7 @@ public class QuestContractEscrowTests
         contract.Status = QuestContractStatus.Fulfilled;
         Board.TryReleaseSubmission(abandoned, contract).Should().BeFalse();
         abandoned.PlayerId.Should().Be("worker");
-        QuestContractFactory.BuildQuest(contract).OnAbandonActions.Should().ContainSingle();
+        new QuestContractFactory(Db, FacadeForwarder.For<IItemService>(), Board).BuildQuest(contract).OnAbandonActions.Should().ContainSingle();
     }
 
     [Test]

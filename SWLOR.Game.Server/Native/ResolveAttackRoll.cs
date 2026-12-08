@@ -1,5 +1,4 @@
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
 
@@ -9,8 +8,15 @@ namespace SWLOR.Game.Server.Native
     /// The install of the native attack roll hook, the attack result constants the roll parts write, and the test for a
     /// landed result. The roll itself is <see cref="SWLOR.Game.Server.Domain.Combat.ICombatAttackRollService"/>.
     /// </summary>
-    public static unsafe class ResolveAttackRoll
+    public sealed unsafe class ResolveAttackRoll
     {
+        private readonly IHookControl _hooks;
+
+        public ResolveAttackRoll(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         // Attack result constants
         internal const int AttackResultAutomaticHit = 7;
         internal const int AttackResultRegularHit = 1;
@@ -25,9 +31,9 @@ namespace SWLOR.Game.Server.Native
 
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHook()
+        public void RegisterHook()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.ResolveAttackRoll);
+            _hooks.Enable(NativeHookId.ResolveAttackRoll);
         }
 
         /// <summary>

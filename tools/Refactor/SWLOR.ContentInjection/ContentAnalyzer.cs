@@ -57,6 +57,18 @@ internal static class ContentAnalyzer
                 classes.AddRange(parts.Select(part => Describe(new[] { part }, names)));
         }
 
+        // A partial class converts only with every part: a part the list leaves out would keep calling members that become instance members.
+        if (index != null)
+        {
+            foreach (var type in classes.Where(type => type.Syntax.Modifiers.Any(SyntaxKind.PartialKeyword)))
+            {
+                var listed = type.Parts.Select(part => part.File.RelativePath).ToHashSet(StringComparer.Ordinal);
+                var omitted = index().PartialFiles(DeclarationIndex.PartialKey(type.Syntax)).Where(path => !listed.Contains(path)).OrderBy(path => path, StringComparer.Ordinal).ToList();
+                if (omitted.Count > 0)
+                    type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} is a partial class and {omitted[0]} holds another part that the list leaves out: list every file of its parts in tools/Refactor/ContentInjection.json."));
+            }
+        }
+
         foreach (var group in classes.GroupBy(type => type.Name, StringComparer.Ordinal).Where(group => group.Count() > 1))
         {
             foreach (var type in group)

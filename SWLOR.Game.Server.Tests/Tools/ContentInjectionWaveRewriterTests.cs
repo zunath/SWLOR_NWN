@@ -959,6 +959,22 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_partial_class_with_a_part_the_list_leaves_out_is_refused()
+    {
+        const string first = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Halves\n    {\n        public string A() => Item.GetName(1);\n    }\n}\n";
+        const string second = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Halves\n    {\n        public string B() => A();\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Halves.A.cs", first);
+        Write("SWLOR.Game.Server/Feature/Halves.B.cs", second);
+        Converted("SWLOR.Game.Server/Feature/Halves.A.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Halves is a partial class and SWLOR.Game.Server/Feature/Halves.B.cs holds another part that the list leaves out");
+        Text("SWLOR.Game.Server/Feature/Halves.A.cs").Should().Be(first);
+    }
+
+    [Test]
     public void A_method_group_in_an_overload_of_a_build_method_is_refused_as_per_use()
     {
         const string definition = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class OverloadDefinition : IThingListDefinition\n    {\n" +

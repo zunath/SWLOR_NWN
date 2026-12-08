@@ -14,11 +14,20 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, HashSet<string>> _bases = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<CopyMethod>> _copies = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _otherOverrides = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _partialFiles = new(StringComparer.Ordinal);
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
     {
         foreach (var file in files)
         {
+            foreach (var part in file.Root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(type => SyntaxHelpers.IsTopLevel(type) && type.Modifiers.Any(modifier => modifier.ValueText == "partial")))
+            {
+                var key = PartialKey(part);
+                if (!_partialFiles.TryGetValue(key, out var paths))
+                    _partialFiles[key] = paths = new HashSet<string>(StringComparer.Ordinal);
+                paths.Add(file.RelativePath);
+            }
+
             foreach (var node in file.Root.DescendantNodes())
             {
                 switch (node)
@@ -100,6 +109,13 @@ internal sealed class DeclarationIndex
 
         return false;
     }
+
+    /// <summary>The key a partial class's parts share: namespace, name and type parameter count.</summary>
+    public static string PartialKey(ClassDeclarationSyntax type) =>
+        SyntaxHelpers.NamespaceOf(type) + "." + type.Identifier.ValueText + "`" + (type.TypeParameterList?.Parameters.Count ?? 0);
+
+    /// <summary>The files that declare a part of the partial class with <paramref name="key"/> (<see cref="PartialKey"/>).</summary>
+    public IReadOnlySet<string> PartialFiles(string key) => _partialFiles.TryGetValue(key, out var paths) ? paths : new HashSet<string>();
 
     /// <summary>Every base type and interface <paramref name="type"/> names, directly or through the types it names (by simple name).</summary>
     public IReadOnlySet<string> Ancestors(string type)

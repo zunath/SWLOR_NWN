@@ -58,6 +58,20 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Log($"Area editor catalog: {tilesets.Count} tilesets read in {clock.ElapsedMilliseconds} ms.");
                 ctx.Assert(tilesets.Count > 0, "the module offers at least one usable tileset");
 
+                // Every installed tileset is offered, so the ones the module's own areas use are all among them.
+                var offered = new HashSet<string>(tilesets.Select(candidate => candidate.ResRef), StringComparer.OrdinalIgnoreCase);
+                var inUse = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                for (var area = GetFirstArea(); GetIsObjectValid(area); area = GetNextArea())
+                {
+                    var resref = GetTilesetResRef(area);
+                    if (!string.IsNullOrWhiteSpace(resref)) inUse.Add(resref);
+                }
+                var missing = inUse.Where(resref => !offered.Contains(resref)).OrderBy(resref => resref).ToList();
+                ctx.Log($"Area editor catalog: module areas use {inUse.Count} tilesets; {tilesets.Count - inUse.Count(offered.Contains)} more are offered.");
+                ctx.Assert(missing.Count == 0, $"every tileset a module area uses is offered (missing: {string.Join(", ", missing)})");
+                // Sea Ships is a base game tileset no module area uses.
+                ctx.Assert(offered.Contains("tss13"), "a base game tileset no module area uses is offered too");
+
                 var tileset = tilesets.OrderByDescending(candidate => candidate.Terrains.Count).First();
                 ctx.Assert(tileset.Terrains.Count > 0, $"tileset {tileset.ResRef} lists its terrains");
 

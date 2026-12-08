@@ -35,6 +35,10 @@ namespace SWLOR.Game.Server.Service
 
         private static readonly Dictionary<string, AreaEditorTileset> _tilesets = new(StringComparer.OrdinalIgnoreCase);
         private static List<AreaEditorTileset> _usableTilesets;
+
+        // Where the search for installed tilesets stops if the engine never reports the end of its list.
+        private const int MaxTilesetsListed = 1000;
+
         private static string _templateJson;
 
         private static readonly Dictionary<string, AreaEditorSession> _sessionsById = new();
@@ -43,18 +47,19 @@ namespace SWLOR.Game.Server.Service
         private static bool? _authorizationOverride;
 
         /// <summary>
-        /// The tilesets a custom area can use: every tileset one of the module's own areas uses,
-        /// so each is known to be installed and working. Read once, on first use.
+        /// The tilesets a custom area can use: every tileset the server has, from the module's haks and
+        /// the base game, whether or not one of the module's own areas uses it. Read once, on first use.
         /// </summary>
         public static IReadOnlyList<AreaEditorTileset> GetTilesets()
         {
             if (_usableTilesets != null) return _usableTilesets;
 
             var resrefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (var area = GetFirstArea(); GetIsObjectValid(area); area = GetNextArea())
+            for (var nth = 1; nth <= MaxTilesetsListed; nth++)
             {
-                var resref = GetTilesetResRef(area);
-                if (!string.IsNullOrWhiteSpace(resref)) resrefs.Add(resref);
+                var resref = ResManFindPrefix(string.Empty, ResType.SET, nth, true);
+                if (string.IsNullOrWhiteSpace(resref)) break;
+                resrefs.Add(resref);
             }
 
             _usableTilesets = resrefs

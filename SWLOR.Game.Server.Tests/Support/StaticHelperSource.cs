@@ -19,7 +19,8 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// <b>Receivers.</b> The moves change the receiver of a call and nothing else, so the text is read with those receivers dropped
 /// (<see cref="Normalise"/>): <c>Name.</c> and <c>NameService.</c> for a type of the table or a <c>GameServices</c> property (code that
 /// moves into a service reads the others through injected fields), the same behind <c>GameServices.</c>, <c>_name.</c> for the field
-/// a caller holds the service in, and <c>requirement.</c> for the rule a checker reads. A needle is
+/// a caller holds the service in, <c>requirement.</c> for the rule a checker reads and <c>detail.</c> for the quest the quest lifecycle
+/// reads (P5-12i2). A needle is
 /// written without a receiver and matches before and after a move; nothing else is rewritten, so a changed condition, a removed or
 /// reordered call, or a different argument still fails a needle. A needle that names a declaration leaves out its modifiers, which
 /// a move may change (<c>static</c> dropped, <c>private</c> raised).
@@ -85,9 +86,9 @@ public static class StaticHelperSource
             ["AIScore.cs"] = ["Domain/Creatures/AIScore.cs", "Domain/Creatures/AIScoreService.cs"],
             ["AITarget.cs"] = ["Domain/Creatures/AITarget.cs", "Domain/Creatures/AITargetService.cs"],
             ["AbilityEffectScaling.cs"] = ["Domain/Combat/AbilityEffectScaling.cs"],
-            ["AbilityRequirementFP.cs"] = ["Domain/Abilities/AbilityRequirementFP.cs", "Domain/Abilities/AbilityRequirementCheckService.cs"],
+            ["AbilityRequirementFP.cs"] = ["Domain/Character/AbilityRequirementFP.cs", "Domain/Abilities/AbilityRequirementCheckService.cs"],
             ["AbilityRequirementItem.cs"] = ["Domain/Abilities/AbilityRequirementItem.cs", "Domain/Abilities/AbilityRequirementCheckService.cs"],
-            ["AbilityRequirementStamina.cs"] = ["Domain/Abilities/AbilityRequirementStamina.cs", "Domain/Abilities/AbilityRequirementCheckService.cs"],
+            ["AbilityRequirementStamina.cs"] = ["Domain/Character/AbilityRequirementStamina.cs", "Domain/Abilities/AbilityRequirementCheckService.cs"],
             ["AbilityTargeting.cs"] = ["Domain/Combat/AbilityTargeting.cs"],
             ["AnimationPreviewCatalog.cs"] = ["Domain/Abilities/AnimationPreviewCatalog.cs", "Domain/Abilities/AnimationPreviewCatalogService.cs"],
             ["ArmorPartAppearance.cs"] = ["Domain/Companions/ArmorPartAppearance.cs"],
@@ -135,7 +136,6 @@ public static class StaticHelperSource
             ["MutationRequirementDayOfWeek.cs"] = ["Domain/Companions/MutationRequirementDayOfWeek.cs", "Domain/Companions/BeastIncubationService.cs"],
             ["MutationRequirementEnzyme.cs"] = ["Domain/Companions/MutationRequirementEnzyme.cs", "Domain/Companions/BeastIncubationService.cs"],
             ["MutationRequirementMinimumChance.cs"] = ["Domain/Companions/MutationRequirementMinimumChance.cs", "Domain/Companions/BeastIncubationService.cs"],
-            ["NativeHookAccess.cs"] = ["Composition/NativeHookAccess.cs"],
             ["NeckAppearance.cs"] = ["Domain/Companions/NeckAppearance.cs"],
             ["NeckAppearanceSerializationHook.cs"] = ["Domain/Companions/NeckAppearanceSerializationHook.cs"],
             ["NeckModelRenderer.cs"] = ["Domain/Companions/NeckModelRenderer.cs"],
@@ -162,7 +162,7 @@ public static class StaticHelperSource
             ["QuestContractFactory.cs"] = ["Domain/Quests/QuestContractFactory.cs"],
             ["QuestContractPrerequisite.cs"] = ["Domain/Quests/QuestContractPrerequisite.cs", "Domain/Quests/QuestPrerequisiteService.cs"],
             ["QuestContractReward.cs"] = ["Domain/Quests/QuestContractReward.cs", "Domain/Quests/QuestRewardService.cs"],
-            ["QuestDetail.cs"] = ["Domain/Quests/QuestDetail.cs"],
+            ["QuestDetail.cs"] = ["Domain/Quests/QuestDetail.cs", "Domain/Quests/QuestLifecycleService.cs"],
             ["QuestObjectives.cs"] = ["Domain/Quests/QuestObjectives.cs", "Domain/Quests/QuestObjectiveService.cs"],
             ["QuestPrerequisites.cs"] = ["Domain/Quests/QuestPrerequisites.cs", "Domain/Quests/QuestPrerequisiteService.cs"],
             ["QuestRewards.cs"] = ["Domain/Quests/QuestRewards.cs", "Domain/Quests/QuestRewardService.cs"],

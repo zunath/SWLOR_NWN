@@ -240,19 +240,19 @@ public class ReloadDigestTests
             "SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService",
             "SWLOR.Game.Server.Domain.Economy.GuildService",
             "SWLOR.Game.Server.Domain.Space.SpaceLandingPointService",
+            "SWLOR.Game.Server.Domain.Economy.StoreStockService",
             "SWLOR.Game.Server.Domain.Space.SpaceService",
             "SWLOR.Game.Server.Domain.World.PropertyLoaderService",
             "SWLOR.Game.Server.Domain.World.PropertyLoadRegistryService",
             "SWLOR.Game.Server.Domain.World.ShuttleStateService",
             "SWLOR.Game.Server.Domain.World.WeatherService",
-            "SWLOR.Game.Server.Feature.StoreManagement",
         }).And.Contain(ReloadStateCarrier.CarriedClasses(ScriptHandlerTestSupport.GameAssembly).Select(entry => entry.Type.FullName),
             "the carried state is compared with the old build's at quiescence as the adopted state is (P4-15)");
         lines.Select(line => line.Name).Should().Contain(new[]
         {
             "SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService._spawns",
             "SWLOR.Game.Server.Domain.Economy.GuildService.DateTasksLoaded",
-            "SWLOR.Game.Server.Feature.StoreManagement._stores",
+            "SWLOR.Game.Server.Domain.Economy.StoreStockService._stores",
             "SWLOR.Game.Server.Domain.Character.StatusEffectService._creatureEffects",
             "SWLOR.Game.Server.Domain.Social.PartyRosterService._parties",
         });

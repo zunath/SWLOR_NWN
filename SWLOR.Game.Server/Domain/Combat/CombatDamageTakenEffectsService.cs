@@ -31,6 +31,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatRecorderService _combatRecorder;
         private readonly ICombatDefenseMemoryService _defenseMemory;
         private readonly IAbilityActivationInterruption[] _activationInterruptions;
+        private readonly IEmbattledPressureListener[] _embattledPressureListeners;
 
         public CombatDamageTakenEffectsService(
             ICombatResourcesService resources,
@@ -43,7 +44,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ITemporaryStatModifierService temporaryStatModifier,
             ICombatRecorderService combatRecorder,
             ICombatDefenseMemoryService defenseMemory,
-            IEnumerable<IAbilityActivationInterruption> activationInterruptions)
+            IEnumerable<IAbilityActivationInterruption> activationInterruptions,
+            IEnumerable<IEmbattledPressureListener> embattledPressureListeners)
         {
             _resources = resources;
             _attackTiming = attackTiming;
@@ -56,6 +58,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _combatRecorder = combatRecorder;
             _defenseMemory = defenseMemory;
             _activationInterruptions = activationInterruptions.ToArray();
+            _embattledPressureListeners = embattledPressureListeners.ToArray();
         }
 
         [NWNEventHandler(ScriptName.OnCreatureDamagedAfter)]
@@ -100,7 +103,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (GetIsObjectValid(attacker) && GetIsReactionTypeHostile(attacker, defender))
             {
                 _combatActivity.TrackHostileDefensiveCombatEntryActivity(defender, attacker);
-                EmbattledStatusEffect.Refresh(defender, attacker);
+                foreach (var listener in _embattledPressureListeners)
+                    listener.RefreshEmbattled(defender, attacker);
             }
         }
 

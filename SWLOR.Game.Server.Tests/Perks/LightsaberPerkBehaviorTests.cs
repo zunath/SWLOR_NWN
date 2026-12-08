@@ -293,7 +293,7 @@ public class LightsaberPerkBehaviorTests
         var resolve = NativeCombatSource.AttackRoll();
 
         // Attack resolution refreshes Embattled regardless of hit/miss/deflect outcome.
-        resolve.Should().Contain("EmbattledStatusEffect.Refresh(defender.m_idSelf, attacker.m_idSelf)");
+        resolve.Should().Contain("RefreshEmbattled(defender.m_idSelf, attacker.m_idSelf)");
     }
 
     [Test]

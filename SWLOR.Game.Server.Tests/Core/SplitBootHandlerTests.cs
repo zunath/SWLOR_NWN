@@ -56,6 +56,7 @@ public class SplitBootHandlerTests
         "SWLOR.Game.Server.Service.Skill.CacheXPChartData",
         // Quest rules (P5-12i1): the objective checker registers with the quest registry and the encounters out of Quest.CacheData.
         // (Quest.CacheData is listed above.) The guild service registers the guild reward giver with the quest rewards out of Guild.LoadData.
+        // Quest lifecycle (P5-12i2): the lifecycle registers with the quest registry and the encounters out of Quest.CacheData (listed above).
         "SWLOR.Game.Server.Service.Guild.LoadData",
     };
 

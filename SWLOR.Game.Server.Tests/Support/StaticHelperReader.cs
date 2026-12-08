@@ -22,7 +22,7 @@ public sealed class StaticHelperReader
     private readonly Regex _typeReceiver;
     private readonly Regex _fieldReceiver;
     private readonly Regex _requirementReceiver = new(
-        @"(?<![\w.@])requirement\.(?=[A-Za-z_])",
+        @"(?<![\w.@])(?:requirement|detail)\.(?=[A-Za-z_])",
         RegexOptions.CultureInvariant);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SyntaxTree> _normalisedTrees = new(StringComparer.OrdinalIgnoreCase);
 
@@ -161,8 +161,9 @@ public sealed class StaticHelperReader
 
     /// <summary>
     /// Drops the receivers the conversion changes from a file's text: <c>GameServices.X.</c>, <c>X.</c> and <c>XService.</c> for a
-    /// helper or rule type of the table, <c>_x.</c> for the field a caller holds its service in, and <c>requirement.</c> for the rule a
-    /// checker reads. Only code is rewritten: string and character literals and comments keep their text. Everything else stays.
+    /// helper or rule type of the table, <c>_x.</c> for the field a caller holds its service in, <c>requirement.</c> for the rule a
+    /// checker reads and <c>detail.</c> for the quest the quest lifecycle reads. Only code is rewritten: string and character literals
+    /// and comments keep their text. Everything else stays.
     /// </summary>
     public string Normalise(string text)
     {

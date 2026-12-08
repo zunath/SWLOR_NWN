@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Abilities;
@@ -27,6 +29,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatForceConversionStanceService _forceConversion;
         private readonly ICombatAttackWeaponService _attackWeapon;
         private readonly ICombatQueuedWeaponAbilityService _queuedWeaponAbility;
+        private readonly IEmbattledPressureListener[] _embattledPressureListeners;
 
         public CombatAttackSettlementService(
             ICombatDamageTakenEffectsService damageTakenEffects,
@@ -38,7 +41,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatActivityService activity,
             ICombatForceConversionStanceService forceConversion,
             ICombatAttackWeaponService attackWeapon,
-            ICombatQueuedWeaponAbilityService queuedWeaponAbility)
+            ICombatQueuedWeaponAbilityService queuedWeaponAbility,
+            IEnumerable<IEmbattledPressureListener> embattledPressureListeners)
         {
             _damageTakenEffects = damageTakenEffects;
             _recorder = recorder;
@@ -50,6 +54,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _forceConversion = forceConversion;
             _attackWeapon = attackWeapon;
             _queuedWeaponAbility = queuedWeaponAbility;
+            _embattledPressureListeners = embattledPressureListeners.ToArray();
         }
 
         public void ApplyRollResult(CNWSCreature attacker, CNWSCreature defender, CNWSCreatureStats attackerStats,
@@ -94,7 +99,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             // Embattled ramps from every attempted hostile attack (hit, miss, or deflect), not only
             // landed hits. Refresh no-ops unless the defender owns the trait.
             if (GetIsReactionTypeHostile(attacker.m_idSelf, defender.m_idSelf))
-                EmbattledStatusEffect.Refresh(defender.m_idSelf, attacker.m_idSelf);
+            {
+                foreach (var listener in _embattledPressureListeners)
+                    listener.RefreshEmbattled(defender.m_idSelf, attacker.m_idSelf);
+            }
 
             Log.Write(LogGroup.Attack, $"Resolving NWN defensive effects");
             // Resolve any defensive effects (like concealment).  Do this after all the above so that the attack data is

@@ -18,8 +18,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// <see cref="InspiredStatusEffect"/>, and reads as an <see cref="IInspiredStatusEffect"/> that holds the data it was applied with;</item>
     /// <item>its remaining duration reads the same through the interface and through the service, and is the time recorded before the reload
     /// less the time that passed;</item>
-    /// <item>the static state of <see cref="InspiredStatusEffect"/> (the Standing Ovation cooldown by player, carried across builds) still
-    /// holds the entry written before the first reload.</item>
+    /// <item>the Standing Ovation cooldown by player (<see cref="StandingOvationService"/>, carried across builds) still holds the entry
+    /// written before the first reload.</item>
     /// </list>
     /// Reload is off in the normal engine sweep, so there the scenario skips; it runs with <c>scripts/run-hot-reload-check.sh
     /// --engine-filter HotReloadPlayers --reloads 2</c>.
@@ -35,14 +35,17 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         // One per loaded build: a run whose token differs from the module's is the first run of a new generation.
         private static readonly string GenerationToken = Guid.NewGuid().ToString("N");
 
-        public HotReloadInspiredEngineTests(IStatusEffectService statusEffect, IPerformanceInspiredService inspired)
+        public HotReloadInspiredEngineTests(IStatusEffectService statusEffect, IPerformanceInspiredService inspired,
+            IStandingOvationService standingOvation)
         {
             StatusEffects = statusEffect;
             Inspired = inspired;
+            StandingOvation = standingOvation;
         }
 
         private IStatusEffectService StatusEffects { get; }
         private IPerformanceInspiredService Inspired { get; }
+        private IStandingOvationService StandingOvation { get; }
 
         [EngineTest("An Inspired effect is found by key and by type with the same remaining time and static state across hot reloads", Category = "HotReloadPlayers", TimeoutSeconds = 180f)]
         public async Task InspiredSurvivesReloads(EngineTestContext ctx)
@@ -113,7 +116,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             SetLocalInt(module, Prefix + "PREPARED", 1);
         }
 
-        /// <summary>The effect is on the player, found by key and by type, reads the same through the interface, and the static state is kept.</summary>
+        /// <summary>The effect is on the player, found by key and by type, reads the same through the interface, and the carried cooldown is kept.</summary>
         private double Verify(EngineTestContext ctx, uint creature)
         {
             var module = GetModule();
@@ -148,18 +151,20 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
 
             var ovations = Ovations();
-            ctx.Assert(ovations.Contains(OvationKey), "the static Standing Ovation table still holds the entry written before the reload");
-            ctx.AssertEqual(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), (DateTime)ovations[OvationKey]!, "the static entry is unchanged");
+            ctx.Assert(ovations.Contains(OvationKey), "the carried Standing Ovation table still holds the entry written before the reload");
+            ctx.AssertEqual(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), (DateTime)ovations[OvationKey]!, "the carried entry is unchanged");
+            ctx.AssertEqual(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), StandingOvation.GetLastOvation(OvationKey),
+                "the service reads the carried entry");
             return throughInterface;
         }
 
         private static string Describe(InspiredEffectData data) =>
             $"xp={data.XPBonusPercent};might={data.Might};requiem={data.Requiem}";
 
-        private static IDictionary Ovations()
+        private IDictionary Ovations()
         {
-            var field = typeof(InspiredStatusEffect).GetField("_lastOvationByPlayer", BindingFlags.NonPublic | BindingFlags.Static);
-            return (IDictionary)field!.GetValue(null)!;
+            var field = typeof(StandingOvationService).GetField("_lastOvationByPlayer", BindingFlags.NonPublic | BindingFlags.Instance);
+            return (IDictionary)field!.GetValue(StandingOvation)!;
         }
 
         /// <summary>The last phase: removes the effect and the probe entry, takes the player offline and lets the runner destroy the arena again.</summary>

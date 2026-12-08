@@ -570,6 +570,9 @@ Each has a recommendation; the coordinator may settle them under the standing ru
   messages and costs on both sides; the requirement objects report `Domain.Abilities` at the base and `Domain.Character` at the head.
 ## Progress
 
+P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d3b: the
+disguise identity part, the descriptor edit part and `PlayerNameRules`, freeing the three Character lazies (2026-12-08, "P5-15d3b" under
+"As built").
 P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d3e: the instance template push (2026-12-08, "As built" below).
 
 ### P5-15d1a as built (2026-12-07)
@@ -674,6 +677,45 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   the observer's recorded audio; peak pixel change at the looter 20-25 against 179-188); a clouded looter does not spot a player at Stealth 0
   beside it, then detects at once when the cloud ends (with the Espionage infiltration XP).
 
+### P5-15d3b
+
+- **Parts.** `DisguiseIdentityService` (Character, 1 service: `IDBService`, 81 lines) answers `IDisguiseIdentityService` with
+  `BuildIdentityKey`, `IsDisguiseIdentityKey`, `GetIdentityKey`, `ShouldScrambleAccountName` and both `GetActiveDisguise`.
+  `PlayerDescriptorEditService` (Character, 4 services: `IDBService`, `IPlayerKnownNameService`, `IPlayerNameOverrideService`,
+  `IDisguiseIdentityService`, 61 lines) answers `IPlayerDescriptorEditService` with `SetUnknownDisplayName` and its two seams
+  (`WriteStructuredLog`, `GetDisguiseIdentityKey`). `PlayerNameRules` (static, 40 lines) holds `SanitizeKnownName`. Each part has a
+  `GameServices` property (`DisguiseIdentity`, `PlayerDescriptorEdit`), a `ConvertedServices.json` and `DomainMap.json` entry and its own
+  tests (`DisguiseIdentityServiceTests` 11, `PlayerNameRulesTests` 10, three new `PlayerDescriptorServiceTests`).
+- **Holders.** `DisguiseService.cs` 884 -> 851 lines, 9 -> 10 services (the identity part); its seven moved members are one-line forwards
+  (`GetDisplayDescriptor` to the descriptor service). `PlayerDescriptorService.cs` 334 -> 315 lines, 5 -> 2 services (`IDBService`, the identity
+  part); it gains `GetDisplayDescriptor` and loses `SetUnknownDisplayName`. `PlayerNameService.cs` 447 -> 425 lines, 3 -> 3 services (the
+  database, the identity part, the descriptor service plain); `SanitizeKnownName` forwards to the rule. `CharacterSocialChatCommand` 228 calls
+  the edit part. `ServiceRegistrations.cs` 170 and 180 register the parts; `RegisterAbilitiesToCharacter` is 120 lines.
+- **Baselines.** `DeferredResolution.txt` loses `PlayerDescriptorService.cs -> Character (inside) | 1` and
+  `PlayerNameService.cs -> Character (inside) | 2` (16 -> 13 deferred parameters); `DebtReport.md` follows and counts one more Character
+  member reaching Platform (the edit part's own `WriteStructuredLog` seam: `Character <-> Platform` 133 -> 134, members both ways
+  1,255 -> 1,256). No debt line is added. `CrossDomainEdges.txt` and `EdgesIntoCoreAndPlatform.txt` changed only in member counts (most from
+  earlier merges) and were left as they were. `PlayerMessageAudit.json` is unchanged (no moved body sends a player message).
+- **Moved code.** 144 members compared base against head (the moved members and every member of the four files that stay): 115
+  token-identical, 29 different, each a named rewrite: `DisguiseService.IdentityKeyPrefix` in the part's two key members; the display
+  descriptor through `_identity.GetActiveDisguise` and its own `GetUnknownDisplayName`; `PlayerNameRules.SanitizeKnownName` in the five
+  descriptor sites; `static` on the rule; the seams and `GetAuditIdentity` reading `_identity` or `_playerDescriptor`; the forwards, fields and
+  constructors; the chat command's receiver.
+- **Departures.** (1) `PlayerDescriptorService.GetDisguiseIdentityKey` (the lazy seam 329-331) reads `_identity.GetIdentityKey`, the same
+  member the edit part's copy reads; the map names no text for it. (2) Test files the map does not list: `PlayerTellTranscriptTests` scripts
+  the two parts' leaves, and its `PlayerTell.txt` transcript relabels 45 lines (27 `Disguise.GetIdentityKey` -> `DisguiseIdentity.GetIdentityKey`,
+  18 `Disguise.GetDisplayDescriptor` -> `PlayerDescriptor.GetDisplayDescriptor`; arguments, results and order unchanged);
+  `DisguiseServiceTests` passes the identity part to its two `BenchDisguises`; the `PlayerIdentityAuditTests` harness renames its descriptor
+  shim to `PlayerDescriptorEdit` (the chat command's call) and gains a `PlayerNameRules` shim. (3) `PlayerDescriptorServiceTests` scripts
+  `UtilPlugin.StripColors`, since the descriptor now calls the static rule.
+- **Engine.** 65/65 on both entries at base and head with identical outcomes; no hot reload check (the row moves no handler or reload state).
+- **Client** (base and head, two clients, same steps, identical results). `/name A tall scarred pilot` aimed at oneself: the player sees
+  "Agan Tarn [A tall scarred pilot]", and the observer sees the gray "A tall scarred pilot" over the player, on the player's chat lines
+  and in the native Player List. `/name Cale` aimed at the observer: the player sees "Cale [Quiet Humanoid]" over the observer and on the
+  observer's chat lines, while the observer still sees its own name. With the player's own account setting off, a disguise ("A hooded
+  spacer", Hide Account Name on) was activated through `/disguises`, Activate and Yes: the observer sees "A hooded spacer" over the player,
+  on the player's chat lines and in the Player List, and the player's leave message shows a random account name. The driver's name and
+  scramble readbacks and the PublicDescriptors, PrivateNames and PlayerName logs match line for line once times and IDs are masked.
 ### P5-15d3e
 
 - **Push.** `IAreaService.RecordInstanceTemplateResrefs(IEnumerable<string>)` (51 -> 58 lines) records the instance template area resrefs;

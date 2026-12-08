@@ -4,8 +4,6 @@ namespace SWLOR.Game.Server.Domain.Character
 {
     public interface IPlayerDescriptorService
     {
-        void SetUnknownDisplayName(uint player, string name);
-
         bool EnsureUnknownDisplayName(uint player);
 
         string GenerateUnknownDisplayName(Player dbPlayer);
@@ -18,5 +16,8 @@ namespace SWLOR.Game.Server.Domain.Character
         string GetUnknownDisplayName(Player dbPlayer);
 
         string GetUnknownDisplayNameByPlayerId(string targetPlayerId);
+
+        /// <summary>The descriptor others see for the player: the worn disguise's descriptor, or the base one when it has none.</summary>
+        string GetDisplayDescriptor(uint player);
     }
 }

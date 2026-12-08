@@ -49,7 +49,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(GetIsDM(dm.Creature), "staff observer uses the native DM branch");
                 foreach (var observer in new[] { first, second })
                     observer.Update(player => player.Settings.ShowDescriptorsForNamedPlayers = false);
-                PlayerDescriptor.SetUnknownDisplayName(target.Creature, Descriptor);
+                PlayerDescriptorEdit.SetUnknownDisplayName(target.Creature, Descriptor);
                 GameServices.PlayerKnownName.SetKnownName(first.Creature, target.Creature, FirstLabel);
                 GameServices.PlayerKnownName.SetKnownName(second.Creature, target.Creature, SecondLabel);
                 PlayerNameOverride.RefreshNameOverridesForPlayer(target.Creature);

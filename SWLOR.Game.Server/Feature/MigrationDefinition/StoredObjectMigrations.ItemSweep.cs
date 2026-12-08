@@ -388,7 +388,7 @@ internal static partial class StoredObjectMigrations
     }
 
     /// <summary>
-    /// <see cref="Item.GetIconResref"/> for every root type a conversion produces. Helmets, cloaks, armor and
+    /// <see cref="ItemDisplay.GetIconResref"/> for every root type a conversion produces. Helmets, cloaks, armor and
     /// composite weapons are not simple models, so their icon depends only on the base item; gloves and
     /// shuriken are simple models whose icon is named by model. Checked against the engine by
     /// <c>SavedDataItemSweepMatchesEngine</c>.

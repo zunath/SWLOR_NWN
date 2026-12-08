@@ -22,11 +22,13 @@ namespace SWLOR.Game.Server.Domain.Economy
 
         private readonly IDBService _db;
         private readonly IItemService _item;
+        private readonly IItemDisplayService _itemDisplay;
 
-        public BankService(IDBService db, IItemService item)
+        public BankService(IDBService db, IItemService item, IItemDisplayService itemDisplay)
         {
             _db = db;
             _item = item;
+            _itemDisplay = itemDisplay;
         }
 
         public long GetItemCount(string playerId)
@@ -101,7 +103,7 @@ namespace SWLOR.Game.Server.Domain.Economy
                 Resref = GetResRef(item),
                 Quantity = GetItemStackSize(item),
                 Data = ObjectPlugin.Serialize(item),
-                IconResref = _item.GetIconResref(item),
+                IconResref = _itemDisplay.GetIconResref(item),
                 DepositedTicks = DateTime.UtcNow.Ticks
             };
 
@@ -191,7 +193,7 @@ namespace SWLOR.Game.Server.Domain.Economy
 
         private void RemoveLegacyItemProperties(uint item)
         {
-            if (!_item.IsLegacyItem(item))
+            if (!_itemDisplay.IsLegacyItem(item))
                 return;
 
             for (var ip = GetFirstItemProperty(item); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(item))

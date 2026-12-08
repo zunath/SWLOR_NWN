@@ -776,7 +776,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 case ExtraHotbarSlotType.Item:
                     var item = ExtraHotbars.FindItem(Player, slot.ItemResref);
                     var quantity = ExtraHotbars.CountItems(Player, slot.ItemResref);
-                    icon = GetIsObjectValid(item) ? Item.GetIconResref(item) : Cache.GetItemIconByResref(slot.ItemResref);
+                    icon = GetIsObjectValid(item) ? ItemDisplay.GetIconResref(item) : Cache.GetItemIconByResref(slot.ItemResref);
                     tooltip = $"{slot.ItemName} ({quantity})";
                     count = quantity.ToString();
                     break;
@@ -855,7 +855,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return new[] { string.Empty };
 
             return GetIsObjectValid(item)
-                ? Item.GetIconLayers(item)
+                ? ItemDisplay.GetIconLayers(item)
                 : new[] { Cache.GetItemIconByResref(equipItem.ItemResref) };
         }
 

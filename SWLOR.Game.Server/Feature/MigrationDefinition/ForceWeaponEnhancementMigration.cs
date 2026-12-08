@@ -127,7 +127,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
 
         private static bool MigrateItem(uint item)
         {
-            if (Item.IsEconomyRestricted(item)) return false;
+            if (ItemDisplay.IsEconomyRestricted(item)) return false;
             var changed = false;
             var properties = new List<SWLOR.NWN.API.Engine.ItemProperty>();
             for (var ip = GetFirstItemProperty(item); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(item))

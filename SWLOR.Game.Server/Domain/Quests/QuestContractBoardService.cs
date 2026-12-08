@@ -45,6 +45,7 @@ namespace SWLOR.Game.Server.Domain.Quests
         private readonly ICacheService _cache;
         private readonly IGuiService _gui;
         private readonly IItemService _item;
+        private readonly IItemDisplayService _itemDisplay;
         private readonly QuestContractFactory _factory;
 
         public QuestContractBoardService(
@@ -53,7 +54,8 @@ namespace SWLOR.Game.Server.Domain.Quests
             IAuthorizationService authorization,
             ICacheService cache,
             IGuiService gui,
-            IItemService item)
+            IItemService item,
+            IItemDisplayService itemDisplay)
         {
             _db = db;
             _quests = quests;
@@ -61,7 +63,8 @@ namespace SWLOR.Game.Server.Domain.Quests
             _cache = cache;
             _gui = gui;
             _item = item;
-            _factory = new QuestContractFactory(_db, _item, this);
+            _itemDisplay = itemDisplay;
+            _factory = new QuestContractFactory(_db, _itemDisplay, this);
         }
 
         /// <summary>
@@ -228,7 +231,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             if (GetItemCursedFlag(item) || GetPlotFlag(item))
                 return "This item cannot be used as a contract reward.";
 
-            if (_item.IsLegacyItem(item))
+            if (_itemDisplay.IsLegacyItem(item))
                 return "Legacy items cannot be used as a contract reward.";
 
             var rewardItem = new QuestContractItem
@@ -237,7 +240,7 @@ namespace SWLOR.Game.Server.Domain.Quests
                 Name = GetName(item),
                 Resref = GetResRef(item),
                 StackSize = GetItemStackSize(item),
-                IconResref = _item.GetIconResref(item)
+                IconResref = _itemDisplay.GetIconResref(item)
             };
 
             draft.RewardItems.Add(rewardItem);

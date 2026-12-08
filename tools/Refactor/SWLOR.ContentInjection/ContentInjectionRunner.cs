@@ -84,18 +84,16 @@ internal static class ContentInjectionRunner
                 }
             }
 
-            // A partial class converts as a unit: when a file that holds one of its parts is refused (and so stays as written), the other
-            // parts cannot be written either, or the parts would disagree (a static part beside an instance part).
+            // A class converts as a unit with every file that holds one of its parts: a refused file stays as written, so a class declared in it
+            // is held (its singleton is not registered, its other parts are not written), or the parts would disagree (static beside instance).
             var refusedPaths = refusals.Where(refusal => refusal.Line > 0).Select(refusal => refusal.Path).ToHashSet(StringComparer.Ordinal);
-            var split = analysis.Classes.Where(type => type.Refusals.Count == 0 && type.Parts.Count > 1 && !held.ContainsKey(type.FullName) &&
+            var split = analysis.Classes.Where(type => type.Refusals.Count == 0 && !held.ContainsKey(type.FullName) &&
                                                        type.Parts.Any(part => refusedPaths.Contains(part.File.RelativePath))).ToList();
             foreach (var type in split)
             {
-                var part = type.Parts.First(candidate => refusedPaths.Contains(candidate.File.RelativePath));
-                held[type.FullName] = new[]
-                {
-                    type.Refuse(type.Syntax, $"{type.Name} is a partial class and {part.File.RelativePath} is refused, so its parts stay as written together: convert it when that file converts.")
-                };
+                // The held class carries the refusals of the file that keeps it as written, so the next pass still reports them.
+                var paths = type.Parts.Select(part => part.File.RelativePath).Where(refusedPaths.Contains).ToHashSet(StringComparer.Ordinal);
+                held[type.FullName] = refusals.Where(refusal => refusal.Line > 0 && paths.Contains(refusal.Path)).Distinct().ToList();
             }
 
             if (split.Count > 0)

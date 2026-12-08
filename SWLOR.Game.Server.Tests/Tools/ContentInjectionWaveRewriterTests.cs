@@ -802,6 +802,40 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_collection_another_namespace_qualifies_does_not_type_an_indexer_assignment_like_a_standard_one()
+    {
+        Write(PayloadPath, Payload);
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        private Custom.List<ExamineItemPayload> _box;\n\n" +
+                              "        public void Go(uint target)\n        {\n            _box[0] ??= new(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [Test]
+    public void A_singleton_declared_in_a_file_that_a_refused_creation_keeps_unchanged_is_held_with_it()
+    {
+        Write(PayloadPath, Payload);
+        const string mixed = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Mixed\n    {\n        public static void Go() { Bank.IsFull(1); }\n    }\n\n" +
+                             "    public class Other\n    {\n        public void Use(ExamineItemPayload payload)\n        {\n        }\n    }\n\n" +
+                             "    public class Maker : Other\n    {\n        public void Make(uint target)\n        {\n            Use(new(target));\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Mixed.cs", mixed);
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Mixed.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("A target-typed new() whose type the tool cannot tell");
+        log.ToString().Should().NotContain("AddSingleton<SWLOR.Game.Server.Feature.Mixed>");
+        Text("SWLOR.Game.Server/Feature/Mixed.cs").Should().Be(mixed);
+    }
+
+    [Test]
     public void A_partial_class_whose_other_part_sits_in_a_refused_file_is_left_as_written_in_every_part()
     {
         const string first = "namespace SWLOR.Game.Server.Feature\n{\n    public static partial class Split\n    {\n        public static void A() { Bank.IsFull(1); }\n    }\n}\n";
@@ -816,7 +850,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
-        log.ToString().Should().Contain("Split is a partial class and SWLOR.Game.Server/Feature/Split.B.cs is refused");
+        log.ToString().Should().Contain("Twin is the name of 2 converted classes");
         Text("SWLOR.Game.Server/Feature/Split.A.cs").Should().Be(first);
         Text("SWLOR.Game.Server/Feature/Split.B.cs").Should().Be(second);
     }

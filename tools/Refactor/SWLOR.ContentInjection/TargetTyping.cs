@@ -89,14 +89,35 @@ internal static class TargetTyping
     {
         if (collection is NullableTypeSyntax nullable)
             collection = nullable.ElementType;
-        if (collection is QualifiedNameSyntax qualified)
-            collection = qualified.Right;
+        collection = Standard(collection);
         return collection switch
         {
             ArrayTypeSyntax { RankSpecifiers.Count: 1 } array when !dictionary && array.RankSpecifiers[0].Rank == 1 => array.ElementType,
             GenericNameSyntax generic when KnownCollections.Contains(generic.Identifier.ValueText) && generic.TypeArgumentList.Arguments.Count == (dictionary ? 2 : 1) => generic.TypeArgumentList.Arguments[^1],
             _ => null
         };
+    }
+
+    /// <summary>
+    /// <paramref name="type"/> with a System namespace prefix removed; null for a type another namespace qualifies, or whose name the same file
+    /// declares itself, since either is not the standard collection the name suggests.
+    /// </summary>
+    private static TypeSyntax? Standard(TypeSyntax? type)
+    {
+        if (type is QualifiedNameSyntax qualified)
+        {
+            if (!qualified.Left.ToString().StartsWith("System.", StringComparison.Ordinal))
+                return null;
+            type = qualified.Right;
+        }
+
+        if (type is GenericNameSyntax generic &&
+            type.SyntaxTree.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any(declaration => declaration.Identifier.ValueText == generic.Identifier.ValueText))
+        {
+            return null;
+        }
+
+        return type;
     }
 
     private static bool IsFunction(SyntaxNode node) =>
@@ -172,8 +193,7 @@ internal static class TargetTyping
                 return DeclaredType(left, member.Identifier.ValueText, membersOnly: true);
             case ElementAccessExpressionSyntax { Expression: IdentifierNameSyntax collection }:
                 var type = DeclaredType(collection, collection.Identifier.ValueText);
-                if (type is QualifiedNameSyntax qualified)
-                    type = qualified.Right;
+                type = Standard(type);
                 return type switch
                 {
                     GenericNameSyntax generic when KnownCollections.Contains(generic.Identifier.ValueText) => generic.TypeArgumentList.Arguments[^1],

@@ -118,7 +118,8 @@ internal sealed class RealGameBuild
         throw new InvalidOperationException($"{gameAssemblyPath} embeds no {ManifestResourceName}.");
     }
 
-    private static string RepositoryRoot()
+    /// <summary>The repository root above the test's folder (the folder of <c>SWLOR.Game.Server.sln</c>).</summary>
+    internal static string RepositoryRoot()
     {
         for (var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); directory != null; directory = directory.Parent)
         {

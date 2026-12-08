@@ -10,7 +10,7 @@ using static SWLOR.Game.Server.Tests.Support.CombatTranscriptBench;
 namespace SWLOR.Game.Server.Tests.Domain.Combat;
 
 /// <summary>
-/// The ordered call-and-draw transcripts of the death handlers (<c>DeathService</c> and the login handler of <c>DeathRespawnService</c>) and of <c>CombatService</c>'s handlers, taken
+/// The ordered call-and-draw transcripts of the death handlers (<c>DeathService</c>, the dying handler of <c>DeathDyingService</c> and the login handler of <c>DeathRespawnService</c>) and of <c>CombatService</c>'s handlers, taken
 /// before either is split. The death handlers run for a player killed by a creature, by a player, and by a player in subdual mode,
 /// with and without a recording; the combat handlers run the defeated-enemy effects, the exit cleanup, the tracker refresh with
 /// every tracker configured and with none, and the six-second facing cleanup. Regenerate with <c>SWLOR_UPDATE_SNAPSHOTS=1</c>
@@ -33,6 +33,7 @@ public class CombatDeathTranscriptTests
     {
         using var bench = new CombatTranscriptBench(DeathLeaves);
         var death = bench.Get<IDeathService>();
+        var dying = bench.Get<IDeathDyingService>();
         var respawn = bench.Get<IDeathRespawnService>();
         // The player being killed holds some skill points so the penalty has a size; the killer is a player in one scenario.
         var defender = bench.Db.Get<Player>("uuid-Defender");
@@ -51,12 +52,12 @@ public class CombatDeathTranscriptTests
         bench.Step("dying: the fatal damage is prevented", () =>
         {
             prevent = true;
-            death.OnPlayerDying();
+            dying.OnPlayerDying();
         });
         bench.Step("dying: nothing prevents it", () =>
         {
             prevent = false;
-            death.OnPlayerDying();
+            dying.OnPlayerDying();
         });
         bench.Step("death: killed by a creature", () =>
         {

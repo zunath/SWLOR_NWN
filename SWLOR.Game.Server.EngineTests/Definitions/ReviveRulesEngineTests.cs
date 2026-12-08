@@ -30,7 +30,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var stamina = Stat.GetCurrentStamina(caster);
                 var (activated, denial) = await TryReviveAsync(ctx, caster, body);
                 ctx.Assert(!activated, "the revive is refused");
-                ctx.AssertEqual(ReviveRules.HostilePlayerNearbyMessage, denial, "denial reason");
+                ctx.AssertEqual(ReviveRulesService.HostilePlayerNearbyMessage, denial, "denial reason");
                 ctx.AssertEqual(stamina, Stat.GetCurrentStamina(caster), "a refused revive spends no STM");
 
                 ChangeToStandardFaction(caster, StandardFaction.Defender);
@@ -64,9 +64,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                 var (activated, denial) = await TryReviveAsync(ctx, caster, body);
                 ctx.Assert(!activated, "the revive is refused right after party damage");
-                ctx.AssertEqual(ReviveRules.PartyRecentlyDamagedMessage, denial, "denial reason");
+                ctx.AssertEqual(ReviveRulesService.PartyRecentlyDamagedMessage, denial, "denial reason");
 
-                await ctx.DelaySecondsAsync(ReviveRules.PartyDamageWindowSeconds + 0.5f);
+                await ctx.DelaySecondsAsync(ReviveRulesService.PartyDamageWindowSeconds + 0.5f);
                 (activated, denial) = await TryReviveAsync(ctx, caster, body);
                 ctx.Assert(activated, $"the revive works after 15 seconds without damage: {denial}");
                 await ctx.WaitUntilAsync(() => !GetIsDead(body), 8f, "the body to be revived");
@@ -86,13 +86,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 ctx.Assert(!GetIsReactionTypeHostile(player.Creature, caster), "the player is not hostile to the caster");
                 ReviveRules.RecordPlayerDeath(body, player.Creature);
-                ctx.Assert(!GameServices.CombatActivity.HasRecentDamageTaken(caster, ReviveRules.PartyDamageWindowSeconds), "nobody in the party was hit");
+                ctx.Assert(!GameServices.CombatActivity.HasRecentDamageTaken(caster, ReviveRulesService.PartyDamageWindowSeconds), "nobody in the party was hit");
 
                 var (activated, denial) = await TryReviveAsync(ctx, caster, body);
                 ctx.Assert(!activated, "the revive is refused right after the kill");
-                ctx.AssertEqual(ReviveRules.PartyRecentlyDamagedMessage, denial, "denial reason");
+                ctx.AssertEqual(ReviveRulesService.PartyRecentlyDamagedMessage, denial, "denial reason");
 
-                await ctx.DelaySecondsAsync(ReviveRules.PartyDamageWindowSeconds + 0.5f);
+                await ctx.DelaySecondsAsync(ReviveRulesService.PartyDamageWindowSeconds + 0.5f);
                 (activated, denial) = await TryReviveAsync(ctx, caster, body);
                 ctx.Assert(activated, $"the revive works 15 seconds after the kill: {denial}");
                 await ctx.WaitUntilAsync(() => !GetIsDead(body), 8f, "the body to be revived");
@@ -185,7 +185,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var denial = string.Empty;
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
             {
-                activated = UsePerkFeat.TryUseAbility(caster, body, FeatType.Resuscitation1, GetLocation(body));
+                activated = AbilityUse.TryUseAbility(caster, body, FeatType.Resuscitation1, GetLocation(body));
                 denial = AbilityActivation.GetLastActivationDenialReason();
             });
             return (activated, denial);

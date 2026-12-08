@@ -87,7 +87,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// <summary>Whether the activator's impact is a single-target impact.</summary>
         bool IsTrackedAbilitySingleTarget(uint activator);
 
-        /// <summary>The creature's current cast or channel, if one is active (the state <c>UsePerkFeat</c> runs on).</summary>
+        /// <summary>The creature's current cast or channel, if one is active (the state the cast parts run on).</summary>
         bool TryGetActiveAbilityActivation(uint activator, out AbilityActiveActivation activation);
 
         /// <summary>Records the creature's current cast or channel, replacing any earlier one.</summary>

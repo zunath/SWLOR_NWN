@@ -177,7 +177,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             var activated = false;
             await ctx.ExecuteInCreatureContextAsync(player, () =>
-                activated = UsePerkFeat.TryUseAbility(player, player, feat, GetLocation(player)));
+                activated = AbilityUse.TryUseAbility(player, player, feat, GetLocation(player)));
             return activated;
         }
 

@@ -8,7 +8,8 @@ namespace SWLOR.Game.Host.Reload;
 /// <summary>
 /// Answers the reload signal, the way the package's <c>GameDevelopmentReloadHandler</c> does (an immutable candidate per
 /// id, one activation per id), with a receipt per attempt in the reload folder and in the server log: Accepted when the
-/// candidate is found, then Rejected with the reason, Applied with the pause, RestartRequired or Failed. The package's
+/// candidate is found, then Rejected with the reason, Applied with the pause, AppliedWithErrors with the pause and the failed
+/// reload steps, RestartRequired or Failed. The package's
 /// <c>GameReloadSignalWatcher</c> calls it each time the signal file changes, one call at a time, off the engine thread.
 /// </summary>
 public sealed class ReloadSignalHandler
@@ -162,12 +163,16 @@ public sealed class ReloadSignalHandler
     private ReloadReceipt ReceiptFor(Guid generationId, ReloadAttempt attempt)
     {
         var report = attempt.Report;
+        var pause = string.Create(CultureInfo.InvariantCulture,
+            $"No engine frame ran from the old build's quiescence to the new build's activation (drain {report.Drain.TotalMilliseconds:F0} ms, " +
+            $"dispose and activation {report.ApplyPause.TotalMilliseconds:F0} ms).");
         var (status, detail) = report.Outcome switch
         {
-            ReloadOutcome.Applied => (ReloadReceiptStatus.Applied, string.Create(CultureInfo.InvariantCulture,
-                $"Generation {report.ActiveGeneration} is running the candidate. No engine frame ran from the old build's quiescence " +
-                $"to the new build's activation (drain {report.Drain.TotalMilliseconds:F0} ms, dispose and activation " +
-                $"{report.ApplyPause.TotalMilliseconds:F0} ms).")),
+            ReloadOutcome.Applied when attempt.FailedSteps.Count > 0 => (ReloadReceiptStatus.AppliedWithErrors,
+                $"Generation {report.ActiveGeneration} is running the candidate, but {attempt.FailedSteps.Count} of its reload steps failed: " +
+                $"{string.Join(", ", attempt.FailedSteps)}. What they set up may be missing: restart the server, or reload a fixed build " +
+                $"(the server log has each step's exception). {pause}"),
+            ReloadOutcome.Applied => (ReloadReceiptStatus.Applied, $"Generation {report.ActiveGeneration} is running the candidate. {pause}"),
             ReloadOutcome.RejectedBeforeTeardown => (ReloadReceiptStatus.Rejected, report.Detail),
             ReloadOutcome.RestartRequired => (ReloadReceiptStatus.RestartRequired, "The server needs a restart: " + report.Detail),
             _ => (ReloadReceiptStatus.Failed, $"Unknown reload outcome {report.Outcome}: {report.Detail}")

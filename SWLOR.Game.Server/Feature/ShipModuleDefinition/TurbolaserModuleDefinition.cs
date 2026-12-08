@@ -94,7 +94,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
 
                                         DelayCommand(0.3f, () =>
                                         {
-                                            Space.ApplyShipDamage(activator, target, damage);
+                                            SpaceDamage.ApplyShipDamage(activator, target, damage);
                                         });
                                     });
                                 }

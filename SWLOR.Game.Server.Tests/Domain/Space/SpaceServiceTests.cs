@@ -39,8 +39,8 @@ public class SpaceServiceTests
     private static SpaceService NewSpace()
     {
         return new SpaceService(
-            abilityAura: null!, abilityCooldownVisual: null!, leash: null!, area: null!, db: null!, enmity: null!, enmityChange: null!, gui: null!,
-            messaging: null!, perk: null!, playerName: null!, property: null!, race: null!, recast: null!,
+            abilityAura: null!, abilityCooldownVisual: null!, area: null!, db: null!, enmityChange: null!, gui: null!,
+            property: null!, race: null!, recast: null!,
             creatureStat: null!, statusEffect: null!, tintMap: null!);
     }
 
@@ -105,6 +105,50 @@ public class SpaceServiceTests
         _space.Invoking(x => x.GetShipModuleDetailByItemTag("ship_laser_1")).Should().Throw<KeyNotFoundException>();
     }
 
+    [Test]
+    public void NpcShips_IsTheRegistryTheInstanceKeeps()
+    {
+        var registry = typeof(SpaceService)
+            .GetField("_shipNPCs", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(_space)!;
+
+        ((object)_space.NpcShips).Should().BeSameAs(registry, "the spawn, death and leash handlers keep this one");
+        _space.NpcShips.Should().BeEmpty();
+        NewSpace().NpcShips.Should().NotBeSameAs(_space.NpcShips);
+    }
+
+    // ---- module types and recovery
+
+    [TestCase(ShipModuleType.CombatLaser, true)]
+    [TestCase(ShipModuleType.IonCannon, true)]
+    [TestCase(ShipModuleType.Missile, true)]
+    [TestCase(ShipModuleType.StormCannon, true)]
+    [TestCase(ShipModuleType.AssaultConcussionMissile, true)]
+    [TestCase(ShipModuleType.LaserBattery, true)]
+    [TestCase(ShipModuleType.QuadLaser, true)]
+    [TestCase(ShipModuleType.BeamLaser, true)]
+    [TestCase(ShipModuleType.ProtonBomb, true)]
+    [TestCase(ShipModuleType.TurboLaser, false)]
+    [TestCase(ShipModuleType.ShieldRepairer, false)]
+    [TestCase(ShipModuleType.MiningLaser, false)]
+    public void IsOffensiveShipModule_NamesTheNineWeaponsTheAiAndTheRangeCheckTreatAsOffensive(ShipModuleType type, bool offensive)
+    {
+        _space.IsOffensiveShipModule(type).Should().Be(offensive);
+    }
+
+    [Test]
+    public void ApplyAutoShipRecovery_RestoresAShieldPointEachRechargeCycleAndACapacitorPointEachCall()
+    {
+        var status = new ShipStatus { Shield = 5, MaxShield = 10, ShieldRechargeRate = 2, Capacitor = 7, MaxCapacitor = 8 };
+
+        _space.ApplyAutoShipRecovery(111, status);
+        (status.Shield, status.ShieldCycle, status.Capacitor).Should().Be((5, 1, 8));
+
+        _space.ApplyAutoShipRecovery(111, status);
+        (status.Shield, status.ShieldCycle, status.Capacitor).Should().Be((6, 0, 8), "the capacitor stops at its maximum");
+        _engine.CountOf("ExecuteScript").Should().Be(3, "two capacitor updates and one shield update; an NPC ship has no target window");
+    }
+
     // ---- hot reload
 
     [Test]
@@ -128,8 +172,8 @@ public class SpaceServiceTests
     private sealed class LaunchRecordingSpace : SpaceService
     {
         public LaunchRecordingSpace()
-            : base(abilityAura: null!, abilityCooldownVisual: null!, leash: null!, area: null!, db: null!, enmity: null!, enmityChange: null!, gui: null!,
-                messaging: null!, perk: null!, playerName: null!, property: null!, race: null!, recast: null!,
+            : base(abilityAura: null!, abilityCooldownVisual: null!, area: null!, db: null!, enmityChange: null!, gui: null!,
+                property: null!, race: null!, recast: null!,
                 creatureStat: null!, statusEffect: null!, tintMap: null!)
         {
         }

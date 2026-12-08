@@ -80,7 +80,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                                     AssignCommand(activator, () =>
                                     {
                                         ApplyEffectToObject(DurationType.Temporary, beam, target, 0.2f);
-                                        Space.ApplyShipDamage(activator, target, damage);
+                                        SpaceDamage.ApplyShipDamage(activator, target, damage);
                                     });
                                 }
                                 else

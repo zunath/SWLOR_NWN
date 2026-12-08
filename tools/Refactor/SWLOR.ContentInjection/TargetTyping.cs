@@ -21,6 +21,16 @@ internal static class TargetTyping
     }
 
     /// <summary>The generic collections whose indexer and element type is their last type argument; any other generic type may index something else.</summary>
+    /// <summary>True when every using of <paramref name="root"/> (not an alias or a static using) names a namespace of a library the tool knows.</summary>
+    public static bool UsesOnlyKnownLibraries(SyntaxNode root) =>
+        !root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+            .Where(directive => directive.Alias == null && directive.StaticKeyword.ValueText.Length == 0 && directive.Name != null)
+            .Select(directive => directive.Name!.ToString())
+            .Any(space => !KnownLibraries.Any(library => space == library || space.StartsWith(library + ".", StringComparison.Ordinal)));
+
+    /// <summary>True when <paramref name="name"/> is a standard generic collection name.</summary>
+    public static bool IsKnownCollection(string name) => KnownCollections.Contains(name);
+
     private static readonly HashSet<string> KnownCollections = new(StringComparer.Ordinal)
     {
         "List", "IList", "IReadOnlyList", "Dictionary", "IDictionary", "IReadOnlyDictionary", "SortedDictionary", "ConcurrentDictionary", "HashSet", "ISet", "Queue", "Stack",

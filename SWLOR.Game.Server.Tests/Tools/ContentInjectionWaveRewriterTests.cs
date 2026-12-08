@@ -1621,4 +1621,18 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
+
+    [Test]
+    public void A_generic_constructor_value_whose_name_an_unknown_import_could_bind_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/Made.cs", "using System.Collections.Generic;\nusing Custom.Collections;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Made\n    {\n        public Made(List<int> input)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string maker = "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public object Go() => new Made(null);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted("SWLOR.Game.Server/Domain/Made.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
 }

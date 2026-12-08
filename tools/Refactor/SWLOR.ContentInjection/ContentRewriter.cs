@@ -935,8 +935,9 @@ internal static class ContentRewriter
         var outer = SyntaxFactory.ParseTypeName(value);
         if (outer is QualifiedNameSyntax { Right: GenericNameSyntax } qualified)
             return qualified.Left.ToString() is var left && (left == "System" || left.StartsWith("System.", StringComparison.Ordinal));
-        return outer is GenericNameSyntax generic && !TargetTyping.DeclaredNames.Contains(generic.Identifier.ValueText) &&
-               !TypeDirectory.HasAlias(declaring, generic.Identifier.ValueText) && !TypeDirectory.HasAlias(creator, generic.Identifier.ValueText);
+        return outer is GenericNameSyntax generic && TargetTyping.IsKnownCollection(generic.Identifier.ValueText) && !TargetTyping.DeclaredNames.Contains(generic.Identifier.ValueText) &&
+               !TypeDirectory.HasAlias(declaring, generic.Identifier.ValueText) && !TypeDirectory.HasAlias(creator, generic.Identifier.ValueText) &&
+               TargetTyping.UsesOnlyKnownLibraries(declaring.Root) && TargetTyping.UsesOnlyKnownLibraries(creator.Root);
     }
 
     /// <summary>True when every type argument of a generic type spelled <paramref name="value"/> is a predefined type (<c>List&lt;string&gt;</c>), which no using or nested type changes.</summary>

@@ -1,15 +1,30 @@
 using System.Text;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.Quests;
 using SWLOR.Game.Server.Core;
 using SWLOR.NWN.API.NWNX;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Quests
 {
-    public static class QuestContractFactory
+    /// <summary>
+    /// Builds the runtime quests of published contracts. The contract board creates it in its constructor and passes itself, so the
+    /// factory and the board need no lookup of each other.
+    /// </summary>
+    public class QuestContractFactory
     {
+        private readonly IDBService _db;
+        private readonly IItemService _item;
+        private readonly IQuestContractBoardService _questContractBoard;
+
+        public QuestContractFactory(IDBService db, IItemService item, IQuestContractBoardService questContractBoard)
+        {
+            _db = db;
+            _item = item;
+            _questContractBoard = questContractBoard;
+        }
+
         /// <summary>
         /// Builds the runtime quest Id for a given contract. Deterministic so it can be recomputed
         /// anywhere a contract Id is available without needing to build the full quest.
@@ -27,8 +42,8 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// prerequisite (contract eligibility) and reward (escrow payout) are contract-specific.
         /// </summary>
         /// <param name="contract">The contract to build a runtime quest for.</param>
-        /// <returns>A quest detail ready to be registered with <see cref="Quest.RegisterRuntimeQuest"/>.</returns>
-        public static QuestDetail BuildQuest(QuestContract contract)
+        /// <returns>A quest detail ready to be registered with <see cref="IQuestService.RegisterRuntimeQuest"/>.</returns>
+        public QuestDetail BuildQuest(QuestContract contract)
         {
             var quest = new QuestDetail
             {
@@ -45,7 +60,7 @@ namespace SWLOR.Game.Server.Domain.Quests
 
             quest.Prerequisites.Add(new QuestContractPrerequisite(contract.Id));
             quest.Rewards.Add(new QuestContractReward(contract.Id));
-            quest.OnAbandonActions.Add(player => QuestContractBoard.ReleaseSubmissions(contract.Id, GetObjectUUID(player)));
+            quest.OnAbandonActions.Add(player => _questContractBoard.ReleaseSubmissions(contract.Id, GetObjectUUID(player)));
 
             var state = new QuestStateDetail
             {
@@ -82,33 +97,33 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// Holds objective items for this player's attempt. Only a completed attempt delivers them to
         /// the author; abandoned or unsuccessful attempts return their submissions to the player.
         /// </summary>
-        private static void HandleCollectedItem(string contractId, uint player, uint item)
+        private void HandleCollectedItem(string contractId, uint player, uint item)
         {
-            var contract = DB.Get<QuestContract>(contractId);
+            var contract = _db.Get<QuestContract>(contractId);
             var contractItem = new QuestContractItem
             {
                 Data = ObjectPlugin.Serialize(item),
                 Name = GetName(item),
                 Resref = GetResRef(item),
                 StackSize = GetItemStackSize(item),
-                IconResref = Item.GetIconResref(item)
+                IconResref = _item.GetIconResref(item)
             };
 
             if (contract == null || contract.Status != QuestContractStatus.Published || contract.CompletionsRemaining <= 0)
             {
                 var playerId = GetObjectUUID(player);
-                var refund = QuestContractBoard.GetOrCreatePendingDelivery(playerId, contractId, contract?.Title ?? "Unavailable contract");
+                var refund = _questContractBoard.GetOrCreatePendingDelivery(playerId, contractId, contract?.Title ?? "Unavailable contract");
                 refund.Items.Add(contractItem);
-                DB.Set(refund);
+                _db.Set(refund);
 
                 SendMessageToPC(player, "This contract is no longer active. Your items have been placed in a delivery - claim them at any contract board.");
                 Log.Write(LogGroup.QuestContract, $"{GetName(player)} [{playerId}] turned in item '{contractItem.Name}' for inactive contract '{contractId}'. The item was routed back to them as a delivery.");
                 return;
             }
 
-            var delivery = QuestContractBoard.GetOrCreateSubmission(GetObjectUUID(player), contract);
+            var delivery = _questContractBoard.GetOrCreateSubmission(GetObjectUUID(player), contract);
             delivery.Items.Add(contractItem);
-            DB.Set(delivery);
+            _db.Set(delivery);
         }
     }
 }

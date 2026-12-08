@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Character;
@@ -9,9 +8,12 @@ using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
+    /// <summary>
+    /// Iron Guard Cover: the guard covers an ally in range. The recent hits on a covered ally live in
+    /// <see cref="ICombatGuardTrackingService"/>.
+    /// </summary>
     public sealed class IronGuardCoverStatusEffect : StatusEffectBase
     {
-        private static readonly Dictionary<(uint Source, uint Attacker), DateTime> RecentGuardedAllyHits = new();
         private readonly float _rangeMeters;
         private readonly int _protectedHitDamageBonus;
 
@@ -70,7 +72,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             if (GetIsObjectValid(attacker) && GetIsReactionTypeHostile(attacker, Source))
             {
                 EnmityChange.ModifyEnmity(Source, attacker, Math.Max(1, damage));
-                RecentGuardedAllyHits[(Source, attacker)] = DateTime.UtcNow;
+                CombatGuardTracking.NoteIronGuardCoverHit(Source, attacker);
             }
 
             var damageBonus = Math.Max(
@@ -86,23 +88,6 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
                    !GetIsDead(Source) &&
                    GetArea(Source) == GetArea(creature) &&
                    GetDistanceBetween(Source, creature) <= _rangeMeters;
-        }
-
-        public static bool HasRecentGuardedAllyHit(uint source, uint attacker, int windowSeconds)
-        {
-            if (!GetIsObjectValid(source) ||
-                !GetIsObjectValid(attacker) ||
-                windowSeconds <= 0 ||
-                !RecentGuardedAllyHits.TryGetValue((source, attacker), out var hitTime))
-            {
-                return false;
-            }
-
-            if ((DateTime.UtcNow - hitTime).TotalSeconds <= windowSeconds)
-                return true;
-
-            RecentGuardedAllyHits.Remove((source, attacker));
-            return false;
         }
     }
 }

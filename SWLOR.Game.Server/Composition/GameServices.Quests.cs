@@ -19,6 +19,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The quest encounters (the facade <c>SWLOR.Game.Server.Domain.Quests.QuestEncounter</c> until it was removed).</summary>
         public static IQuestEncounterService QuestEncounter => FacadeAccessor.Resolve<IQuestEncounterService>();
 
+        /// <summary>What a quest does for a player: accept, advance, abandon, complete (a part of the quest service, which <c>QuestDetail</c> handed over in P5-12i2).</summary>
+        public static IQuestLifecycleService QuestLifecycle => FacadeAccessor.Resolve<IQuestLifecycleService>();
+
         /// <summary>What the quest objectives do (a part of the quest service, which the objective types handed over in P5-12i1).</summary>
         public static IQuestObjectiveService QuestObjective => FacadeAccessor.Resolve<IQuestObjectiveService>();
 

@@ -6,7 +6,7 @@ using SWLOR.Game.Server.IntegrationTests.Support;
 
 namespace SWLOR.Game.Server.IntegrationTests.Chains;
 
-/// <summary>A quest from acceptance to completion: the quest registry, the quest detail and the player's record in Redis.</summary>
+/// <summary>A quest from acceptance to completion: the quest registry, the quest lifecycle and the player's record in Redis.</summary>
 [TestFixture]
 public class QuestChainTests : IntegrationTestBase
 {
@@ -16,6 +16,7 @@ public class QuestChainTests : IntegrationTestBase
     public void RegisterQuest()
     {
         ConfigurePlayer();
+        ServerCaches.EnsureQuests();
         var quests = new QuestBuilder()
             .Create(QuestId, "Two Steps")
             .AddState()

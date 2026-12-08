@@ -45,6 +45,7 @@ namespace SWLOR.Game.Server.Domain.Quests
         private readonly ICacheService _cache;
         private readonly IGuiService _gui;
         private readonly IItemService _item;
+        private readonly QuestContractFactory _factory;
 
         public QuestContractBoardService(
             IDBService db,
@@ -60,6 +61,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             _cache = cache;
             _gui = gui;
             _item = item;
+            _factory = new QuestContractFactory(_db, _item, this);
         }
 
         /// <summary>
@@ -85,7 +87,7 @@ namespace SWLOR.Game.Server.Domain.Quests
                     continue;
                 }
 
-                var quest = QuestContractFactory.BuildQuest(contract);
+                var quest = _factory.BuildQuest(contract);
                 _quests.RegisterRuntimeQuest(quest);
                 registeredCount++;
             }
@@ -430,7 +432,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             draft.DateExpires = DateTime.UtcNow.AddDays(ContractDurationDays);
             _db.Set(draft);
 
-            var quest = QuestContractFactory.BuildQuest(draft);
+            var quest = _factory.BuildQuest(draft);
             _quests.RegisterRuntimeQuest(quest);
 
             Log.Write(LogGroup.QuestContract, $"{GetName(player)} [{draft.AuthorPlayerId}] published contract '{draft.Id}' ('{draft.Title}') for {totalCost} credits ({fee} posting fee).");

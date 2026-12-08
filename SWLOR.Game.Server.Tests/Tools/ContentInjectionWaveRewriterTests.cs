@@ -1448,4 +1448,51 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         log.ToString().Should().Contain("pass them through base(...) by hand");
         Text("SWLOR.Game.Server/Feature/Guarding.cs").Should().Be(guarding);
     }
+
+    [Test]
+    public void An_activation_of_made_content_through_a_using_alias_is_refused()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "using System;\nusing PayloadAlias = SWLOR.Game.Server.Feature.ExamineItemPayload;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make() => Activator.CreateInstance(typeof(PayloadAlias));\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("a using alias of ExamineItemPayload");
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_cast_activation_with_a_null_forgiving_operator_is_refused()
+    {
+        Write("SWLOR.Game.Server/Feature/ThingDefinition.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class ThingDefinition : IThingListDefinition\n    {\n" +
+                                                              "        public void BuildThings() { Item.GetName(1); }\n    }\n}\n");
+        const string catalog = "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class ThingCatalog\n    {\n" +
+                               "        public object Load(Type type) => (IThingListDefinition)Activator.CreateInstance(type)!;\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/ThingCatalog.cs", catalog);
+        Converted("SWLOR.Game.Server/Feature/ThingDefinition.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("ThingCatalog.cs:7: Activator.CreateInstance builds a IThingListDefinition by type");
+        Text("SWLOR.Game.Server/Domain/ThingCatalog.cs").Should().Be(catalog);
+    }
+
+    [Test]
+    public void A_singleton_with_a_static_event_is_refused()
+    {
+        const string singleton = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        public static event Action Bought;\n\n        public static void Activate() { Currency.TakeCurrency(1, 1); }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Buy.cs", singleton);
+        Converted("SWLOR.Game.Server/Feature/Buy.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("declares a static event");
+        Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Be(singleton);
+    }
 }

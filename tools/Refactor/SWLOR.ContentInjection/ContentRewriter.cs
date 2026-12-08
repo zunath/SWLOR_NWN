@@ -484,6 +484,14 @@ internal static class ContentRewriter
 
             var createdName = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? SyntaxHelpers.SimpleName(argument)
                 : invocation.ArgumentList.Arguments is [{ Expression: TypeOfExpressionSyntax typeOf }, ..] ? SyntaxHelpers.SimpleName(typeOf.Type) : null;
+            if (createdName != null && !made.ContainsKey(createdName) &&
+                file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == createdName) is { } aliasDirective &&
+                SyntaxHelpers.SimpleName(SyntaxFactory.ParseTypeName(aliasDirective.NamespaceOrType.ToString())) is { } aliasTarget && made.ContainsKey(aliasTarget))
+            {
+                refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance of {createdName}, a using alias of {aliasTarget}, which takes services: build it with the content factory by hand."));
+                continue;
+            }
+
             if (createdName == null || !made.ContainsKey(createdName))
                 continue;
 
@@ -739,7 +747,7 @@ internal static class ContentRewriter
             }
 
             SyntaxNode outer = invocation;
-            while (outer.Parent is ParenthesizedExpressionSyntax)
+            while (outer.Parent is ParenthesizedExpressionSyntax || outer.Parent is PostfixUnaryExpressionSyntax postfix && postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression))
                 outer = outer.Parent;
             var target = outer.Parent switch
             {

@@ -406,6 +406,9 @@ internal static class ContentAnalyzer
                     type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is runtime state of a content singleton: move it to a service first."));
             }
 
+            foreach (var staticEvent in type.AllMembers.Where(node => node is EventFieldDeclarationSyntax or EventDeclarationSyntax && node.Modifiers.Any(SyntaxKind.StaticKeyword)))
+                type.Refusals.Add(type.Refuse(staticEvent, $"{type.Name} declares a static event, which keeps its subscribers across container lifetimes: move it to a service first."));
+
             foreach (var member in type.Members)
             {
                 foreach (var reference in member.OwnReferences.Where(reference => !reference.Invoked && !IsBuiltOnce(builtOnce, member, reference.Node)))

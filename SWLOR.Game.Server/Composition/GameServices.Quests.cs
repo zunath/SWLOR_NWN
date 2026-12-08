@@ -18,5 +18,14 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The quest encounters (the facade <c>SWLOR.Game.Server.Domain.Quests.QuestEncounter</c> until it was removed).</summary>
         public static IQuestEncounterService QuestEncounter => FacadeAccessor.Resolve<IQuestEncounterService>();
+
+        /// <summary>What the quest objectives do (a part of the quest service, which the objective types handed over in P5-12i1).</summary>
+        public static IQuestObjectiveService QuestObjective => FacadeAccessor.Resolve<IQuestObjectiveService>();
+
+        /// <summary>Whether a player meets a quest prerequisite (a part of the quest service, which the prerequisite types handed over in P5-12i1).</summary>
+        public static IQuestPrerequisiteService QuestPrerequisite => FacadeAccessor.Resolve<IQuestPrerequisiteService>();
+
+        /// <summary>What the quest rewards do (a part of the quest service, which the reward types handed over in P5-12i1).</summary>
+        public static IQuestRewardService QuestReward => FacadeAccessor.Resolve<IQuestRewardService>();
     }
 }

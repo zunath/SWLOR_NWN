@@ -60,11 +60,11 @@ namespace SWLOR.Game.Server.Domain.Quests
             return changed;
         }
 
-        public bool IsComplete(uint player, string questID)
+        public bool IsComplete(IQuestObjectiveService objectives, uint player, string questID)
         {
             foreach (var objective in Objectives)
             {
-                if (!objective.Value.IsComplete(player, questID))
+                if (!objectives.IsComplete(objective.Value, player, questID))
                 {
                     return false;
                 }

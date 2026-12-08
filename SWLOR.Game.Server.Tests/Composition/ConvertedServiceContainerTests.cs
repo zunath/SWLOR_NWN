@@ -138,6 +138,8 @@ public class ConvertedServiceContainerTests
             // The legacy item property hook's install class (D16): a Native singleton, not a service, installed at module preload by
             // EventRegistration.OnModulePreload, static content that reaches it here until it is converted.
             .Append("LegacyItemProperties LegacyItemProperties")
+            // The Heavy Vibroblade hit point cost: a content singleton the unconverted Heavy Vibroblade ability base reaches here until it is converted.
+            .Append("HeavyVibrobladeHitPointCost HeavyVibrobladeHitPointCost")
             .OrderBy(text => text, StringComparer.Ordinal);
 
         typeof(GameServices).GetProperties(Declared).Select(property => $"{property.PropertyType.Name} {property.Name}")
@@ -162,7 +164,7 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "ISpaceModeQuery" })
             // The ability split: the music and capstone proof services as the hostile impact's observers.
             .Concat(new[] { "IAbilityImpactObserver" })
-            // The stat split: the restore riders as the pools' listener, which Combat answers.
+            // The stat split: the pools' restore listener, which Character's relay answers (the restore riders register with it).
             .Concat(new[] { "IResourceRestoredListener" })
             // The inversions: the lower-domain interfaces a higher service implements, and the two adapters Creatures answers.
             .Concat(new[] { "IAreaLookup", "ICityUpgradeLookup", "IQuestAdvancer", "IConcealmentQuery", "ICurrencyBalance",
@@ -216,6 +218,10 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IAbilityActivationInterruption" })
             // The queued weapon ability clearing port Combat owns, which the queued weapon ability part answers (the part is the service).
             .Concat(new[] { "IQueuedWeaponAbilityClearing" })
+            // The player death listener port Combat owns, which the revive rules answer (the revive rules are the service).
+            .Concat(new[] { "IPlayerDeathListener" })
+            // The style restore port Character owns, which the crafting style effects answer (the style effects are the service).
+            .Concat(new[] { "ICraftStyleRestore" })
             // The queued weapon ability hit port Combat owns, which the queued hit part answers (the part is the service).
             .Concat(new[] { "IQueuedWeaponAbilityHitListener" })
             .ToArray();

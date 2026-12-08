@@ -115,7 +115,7 @@ public static class SlamActivationEngineTests
             ctx.MakeHostile(target);
             ApplyEffectToObject(DurationType.Temporary, EffectTemporaryHitpoints(5000), target, 120f);
             await ctx.ExecuteInCreatureContextAsync(player, () =>
-                ctx.Assert(UsePerkFeat.TryUseAbility(player, target, FeatType.Slam1, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(player, target, FeatType.Slam1, GetLocation(target)),
                     $"Slam I works after hand-in: {AbilityActivation.GetLastActivationDenialReason()}"));
             await ctx.WaitUntilAsync(() => !Activity.IsBusy(player), 3f, "Slam I to finish before fixture cleanup");
         }
@@ -150,7 +150,7 @@ public static class SlamActivationEngineTests
             await ctx.ExecuteInCreatureContextAsync(player, () =>
             {
                 ctx.Assert(!Activity.IsBusy(player), "A fresh player starts idle.");
-                ctx.Assert(UsePerkFeat.TryUseAbility(player, target, FeatType.Slam1, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(player, target, FeatType.Slam1, GetLocation(target)),
                     $"Slam I starts: {AbilityActivation.GetLastActivationDenialReason()}");
             });
             await ctx.WaitUntilAsync(() => AbilityImpactState.GetLastCompletedAbilityImpactSummary(player) != null,
@@ -160,7 +160,7 @@ public static class SlamActivationEngineTests
             ctx.Assert(GetCurrentHitPoints(target) < hpBefore, "Slam I damages its target.");
             await ctx.ExecuteInCreatureContextAsync(player, () =>
             {
-                ctx.Assert(!UsePerkFeat.TryUseAbility(player, target, FeatType.Slam1, GetLocation(target)),
+                ctx.Assert(!AbilityUse.TryUseAbility(player, target, FeatType.Slam1, GetLocation(target)),
                     "A repeated Slam I is rejected during its cooldown.");
                 ctx.Assert(!AbilityActivation.GetLastActivationDenialReason().Contains("busy"),
                     $"The cooldown rejection must not be busy: {AbilityActivation.GetLastActivationDenialReason()}");

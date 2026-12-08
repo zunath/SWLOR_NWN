@@ -51,5 +51,11 @@ namespace SWLOR.Game.Server.Domain.Quests
 
         /// <summary>Refreshes the activator visibility of every player in the area.</summary>
         void RefreshVisibilityForArea(uint area);
+
+        /// <summary>
+        /// Gives the encounters the rule checker they ask when a kill credits a quest (<see cref="IQuestRules"/>); it registers itself from
+        /// a boot handler.
+        /// </summary>
+        void RegisterQuestRules(IQuestRules rules);
     }
 }

@@ -1,6 +1,4 @@
-using SWLOR.Game.Server.Domain.Creatures;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Quests
 {
@@ -17,7 +15,5 @@ namespace SWLOR.Game.Server.Domain.Quests
         {
             ProofKey = proofKey;
         }
-
-        public override bool CountsKill(uint player, uint creature) => CapstoneProof.HasProof(player, creature, ProofKey);
     }
 }

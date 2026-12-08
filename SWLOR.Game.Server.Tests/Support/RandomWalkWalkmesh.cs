@@ -12,7 +12,14 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// </summary>
 public sealed class RandomWalkWalkmesh : IWalkmeshService
 {
-    public void ActionRandomWalkInBounds(bool returnsHome) => ActionRandomWalk();
+    /// <summary>The return-home flag of each in-bounds random walk, in order.</summary>
+    public List<bool> Walks { get; } = new();
+
+    public void ActionRandomWalkInBounds(bool returnsHome)
+    {
+        Walks.Add(returnsHome);
+        ActionRandomWalk();
+    }
 
     public void LoadWalkmeshes() => throw new NotSupportedException();
 

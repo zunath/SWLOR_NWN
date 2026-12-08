@@ -32,6 +32,7 @@ public abstract class AbilityServiceTestBase
     protected CombatImpactGeometryService Geometry => Bench.Geometry;
     protected TestCombatAbilityMagnitudeService Magnitude => Bench.Magnitude;
     protected TestAbilityImpactLifecycleService Lifecycle => Bench.Lifecycle;
+    protected TestAbilityRepeatedImpactService RepeatedImpact => Bench.RepeatedImpact;
     protected TestAbilityActivationService Activation => Bench.Activation;
     protected TestAbilityAuraService Aura => Bench.Aura;
     protected TestAbilityHitRollService HitRoll => Bench.HitRoll;
@@ -43,6 +44,7 @@ public abstract class AbilityServiceTestBase
     protected AbilityImpactVisualService ImpactVisual => Bench.ImpactVisual;
     protected TestAbilityDamageInputService DamageInput => Bench.DamageInput;
     protected TestAbilityDamageStageService DamageStage => Bench.DamageStage;
+    protected TestAbilityIncomingDamageService IncomingDamage => Bench.IncomingDamage;
     protected TestAbilityStatusApplicationService StatusApplication => Bench.StatusApplication;
     protected AbilityImmunityService Immunity => Bench.Immunity;
 

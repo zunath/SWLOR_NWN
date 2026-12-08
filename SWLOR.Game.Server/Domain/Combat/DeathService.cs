@@ -13,7 +13,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
-    /// Player dying, death and respawn. The respawn point, the respawn location, the XP debt penalty and the audit lines are in
+    /// Player death and respawn. The moment a player starts dying is in <see cref="DeathDyingService"/>. The respawn point, the respawn location, the XP debt penalty and the audit lines are in
     /// <see cref="DeathRespawnService"/>. The logic that used to be static in
     /// <c>Service.Death</c> is moved here unchanged; the event handlers run on the container's instance, and static callers
     /// reach it through <c>GameServices.Death</c>. Calls into the unconverted <c>Combat</c>, <c>Ability</c>, <c>StatusEffect</c>,
@@ -34,7 +34,8 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatRecordDamageService _combatRecordDamage;
         private readonly ICreatureRevivedListener[] _revivedListeners;
         private readonly IQueuedWeaponAbilityClearing[] _queuedAbilityClearings;
-        private readonly ICombatDamageTakenService _damageTaken;
+        private readonly IPlayerDeathListener[] _deathListeners;
+        private readonly IPlayerTemporaryEffectsService _playerTemporaryEffects;
         private readonly IDeathRespawnService _respawn;
 
         public DeathService(
@@ -47,9 +48,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatRecorderService combatRecorder,
             ICombatRecordDamageService combatRecordDamage,
             IEnumerable<ICreatureRevivedListener> revivedListeners,
-            ICombatDamageTakenService damageTaken,
+            IPlayerTemporaryEffectsService playerTemporaryEffects,
             IDeathRespawnService respawn,
-            IEnumerable<IQueuedWeaponAbilityClearing> queuedAbilityClearings)
+            IEnumerable<IQueuedWeaponAbilityClearing> queuedAbilityClearings,
+            IEnumerable<IPlayerDeathListener> deathListeners)
         {
             _db = db;
             _namedAnimation = namedAnimation;
@@ -60,19 +62,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             _combatRecorder = combatRecorder;
             _combatRecordDamage = combatRecordDamage;
             _revivedListeners = revivedListeners.ToArray();
-            _damageTaken = damageTaken;
+            _playerTemporaryEffects = playerTemporaryEffects;
             _respawn = respawn;
             _queuedAbilityClearings = queuedAbilityClearings.ToArray();
-        }
-
-        [NWNEventHandler(ScriptName.OnModuleDying)]
-        public void OnPlayerDying()
-        {
-            var player = GetLastPlayerDying();
-            if (TryPreventFatalDamageAndGrantTemporaryHP(player, 0, restoreToOneHP: true))
-                return;
-
-            ApplyEffectToObject(DurationType.Instant, EffectDeath(), player);
+            _deathListeners = deathListeners.ToArray();
         }
 
         [NWNEventHandler(ScriptName.OnModuleDeath)]
@@ -192,17 +185,17 @@ namespace SWLOR.Game.Server.Domain.Combat
             _respawn.WriteAudit(player, xpDebt);
         }
 
-        protected virtual bool TryPreventFatalDamageAndGrantTemporaryHP(uint defender, int damage, bool restoreToOneHP) =>
-            _damageTaken.TryPreventFatalDamageAndGrantTemporaryHP(defender, damage, restoreToOneHP);
-
         protected virtual void ClearQueuedAbility(uint player)
         {
             foreach (var clearing in _queuedAbilityClearings)
                 clearing.ClearQueuedAbility(player);
         }
 
-        protected virtual void RecordPlayerDeath(uint deceased, uint killer) =>
-            ReviveRules.RecordPlayerDeath(deceased, killer);
+        protected virtual void RecordPlayerDeath(uint deceased, uint killer)
+        {
+            foreach (var listener in _deathListeners)
+                listener.OnPlayerDied(deceased, killer);
+        }
 
         protected virtual void ClearStatusEffectsOnDeath(uint player) => _statusEffect.ClearStatusEffectsOnDeath(player);
 
@@ -218,7 +211,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         protected virtual IDisposable BeginRespawnAttribution() => _combatRecorder.BeginRespawnAttribution();
 
-        protected virtual void RestoreGhostAfterRevive(uint creature) => Domain.Character.PlayerTemporaryEffects.RestoreGhostAfterRevive(creature);
+        protected virtual void RestoreGhostAfterRevive(uint creature) => _playerTemporaryEffects.RestoreGhostAfterRevive(creature);
 
         /// <summary>
         /// Tells the services that keep state by area of effect (the ability auras) that the creature was revived in place, as

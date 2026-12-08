@@ -132,7 +132,7 @@ public class GameServicesAllocationTests
     [Test]
     public void The_ability_cost_scope_every_activation_opens_allocates_nothing_while_no_recording_runs()
     {
-        // UsePerkFeat opens a cost scope on every activation: one read of the accessor's slot and one interface call, which
+        // The shared activation steps open a cost scope on every activation: one read of the accessor's slot and one interface call, which
         // returns the inactive scope before it reads anything else.
         var instance = _host.Provider.GetRequiredService<ICombatRecordAbilityService>();
         var scope = default(CombatRecordAbilityCostScope);

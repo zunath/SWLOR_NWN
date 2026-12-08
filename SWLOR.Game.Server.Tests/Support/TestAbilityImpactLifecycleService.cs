@@ -7,8 +7,9 @@ namespace SWLOR.Game.Server.Tests.Support;
 
 /// <summary>
 /// The impact lifecycle of the ability split (<c>Readmes/MaintainabilityRefactorAbilitySplit.md</c>, part 5) over the bench's
-/// impact state store, melee technique, recorder, status effect and delivery stand-ins, with its calls into the combat services
-/// answered by the bench, as <see cref="TestAbilityService"/> answered them before the move.
+/// impact state store, melee technique, status effect and delivery stand-ins, with its calls into the combat services
+/// answered by the bench, as <see cref="TestAbilityService"/> answered them before the move. The recurring and batched
+/// impacts are the repeated impact part's (<see cref="TestAbilityRepeatedImpactService"/>).
 /// </summary>
 public sealed class TestAbilityImpactLifecycleService : AbilityImpactLifecycleService
 {
@@ -18,11 +19,10 @@ public sealed class TestAbilityImpactLifecycleService : AbilityImpactLifecycleSe
         AbilityBench bench,
         IAbilityImpactState impactState,
         IMeleeTechniqueService meleeTechnique,
-        ICombatRecorderService combatRecorder,
         IAbilityDamageDeliveryService damageDelivery,
         IStatusEffectCombatEventService statusEffectCombatEvents)
-        : base(impactState, meleeTechnique, combatRecorder, damageDelivery, statusEffectCombatEvents, FacadeForwarder.For<ICombatQueriesService>(),
-            FacadeForwarder.For<ICombatAbilityBonusService>(), FacadeForwarder.For<ICombatQueuedAbilityBonusService>(), FacadeForwarder.For<ICombatAbilityHitRidersService>(),
+        : base(impactState, meleeTechnique, damageDelivery, statusEffectCombatEvents, FacadeForwarder.For<ICombatQueriesService>(),
+            FacadeForwarder.For<ICombatAbilityBonusService>(), FacadeForwarder.For<ICombatQueuedAbilityBonusService>(),
             FacadeForwarder.For<ICombatResourcesService>(), FacadeForwarder.For<ICombatCriticalHitEffectsService>())
     {
         _bench = bench;
@@ -87,10 +87,6 @@ public sealed class TestAbilityImpactLifecycleService : AbilityImpactLifecycleSe
 
     // The damage inputs answer the same through their own (TestAbilityDamageInputService).
     protected override CombatDamageType GetCombatImpactWeaponDamageType(uint activator, SkillType skillType, bool usesQueuedNaturalWeapon) => _bench.WeaponDamageType;
-
-    // The telegraphed impact answers the same through its own (TestAbilityService).
-    protected override void ApplyAbilityImpactEffects(uint activator, AbilityImpactSummary summary) =>
-        Log($"ApplyAbilityImpactEffects:{activator}:{summary.ImpactedTargetCount}");
 
     protected override int RefundCriticalRangedAbilityStaminaCost(uint creature, AbilityDetail ability)
     {

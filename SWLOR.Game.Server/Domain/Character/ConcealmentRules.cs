@@ -4,8 +4,8 @@ namespace SWLOR.Game.Server.Domain.Character
 {
     /// <summary>
     /// Whether a creature is hidden from other players, read straight from the engine: no state and no services, so the status
-    /// effect service can ask it without reaching up to Combat. <c>StealthService</c> answers its own concealment reads from the
-    /// same rule (its invisibility read keeps the native pre-check in front of it).
+    /// effect service can ask it without reaching up to Combat. <c>StealthConcealmentService</c> answers stealth's concealment reads
+    /// from the same rule (its invisibility read keeps the native pre-check in front of it).
     /// </summary>
     public static class ConcealmentRules
     {

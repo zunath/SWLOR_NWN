@@ -53,7 +53,7 @@ public class PlayerNameChatCommandTests
             "CharacterSocialChatCommand.cs"));
 
         source.Should().Contain("PlayerKnownName.SetKnownName(user, target, name);");
-        source.Should().Contain("PlayerDescriptor.SetUnknownDisplayName(user, name);");
+        source.Should().Contain("SetUnknownDisplayName(user, name);");
         source.Should().Contain("PlayerKnownName.ForgetKnownName(user, target);");
         source.Should().Contain("Log.WriteStructured(");
         source.Should().Contain("LogGroup.PrivateNames");
@@ -82,7 +82,7 @@ public class PlayerNameChatCommandTests
         source.Should().Contain("PlayerKnownName.ValidateKnownNameInput(rawName)");
         source.Should().Contain("SendMessageToPC(user, ColorToken.Red(validationError));");
         source.Should().Contain("PlayerKnownName.ValidateKnownNameAssignment(user, target, name)");
-        source.Should().Contain("PlayerDescriptor.SetUnknownDisplayName(user, name);");
+        source.Should().Contain("SetUnknownDisplayName(user, name);");
         source.Should().NotContain("catch (ArgumentException ex)");
         source.Should().NotContain("ColorToken.Red(ex.Message)");
 

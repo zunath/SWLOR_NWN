@@ -49,12 +49,12 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                 .ActivatedAction((activator, activatorShipStatus, target, targetShipStatus, moduleBonus) =>
                 {
                     var attackBonus = activatorShipStatus.EMDamage;
-                    var attackerStat = Space.GetAttackStat(activator);
-                    var attack = Space.GetShipAttack(activator, attackBonus);
+                    var attackerStat = SpaceCombatStat.GetAttackStat(activator);
+                    var attack = SpaceCombatStat.GetShipAttack(activator, attackBonus);
                     var moduleDamage = dmg + moduleBonus / 2;
 
                     var defenseBonus = targetShipStatus.EMDefense * 2;
-                    var defense = Space.GetShipDefense(target, defenseBonus);
+                    var defense = SpaceCombatStat.GetShipDefense(target, defenseBonus);
                     var defenderStat = GetAbilityScore(target, AbilityType.Vitality);
                     var damage = GameServices.CombatDamageRoll.CalculateDamage(
                         attack,
@@ -64,7 +64,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                         defenderStat,
                         0);
 
-                    var chanceToHit = Space.CalculateChanceToHit(activator, target);
+                    var chanceToHit = SpaceCombatStat.CalculateChanceToHit(activator, target);
                     var roll = Random.D100(1);
                     var isHit = roll <= chanceToHit;
 

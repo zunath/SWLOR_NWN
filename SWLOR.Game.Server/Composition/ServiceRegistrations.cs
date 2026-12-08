@@ -65,6 +65,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.ISavedEquipmentStatEffects, SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration.SavedEquipmentStatEffects>();
             services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.ISavedCharacterCacheWarmup, SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration.SavedCharacterGameRules>();
             services.AddSingleton<SWLOR.Game.Server.Domain.UI.IExamineItemWindowOpener, SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemWindowOpener>();
+            // The conversation window the conversation service opens and closes.
+            services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.IConversationWindow, SWLOR.Game.Server.Feature.GuiDefinition.ConversationWindowOpener>();
             // The power glove, horn and weapon hand fits the Character services seat after an equip, a colour refresh or a performance.
             services.AddSingleton<SWLOR.Game.Server.Domain.Character.IAppearanceFits, SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.AppearanceFits>();
             // The species head scale range the helmet renderer reads.
@@ -168,6 +170,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IActivityService, ActivityService>();
             services.AddSingleton<IAppearanceRenderStateService, AppearanceRenderStateService>();
             services.AddSingleton<IDisguiseService, DisguiseService>();
+            services.AddSingleton<IDisguiseIdentityService, DisguiseIdentityService>();
             services.AddSingleton<IEspionageInfiltrationService, EspionageInfiltrationService>();
             services.AddSingleton<ILanguageService, LanguageService>();
             services.AddSingleton<IMimicryTraitStatsService, MimicryTraitStatsService>();
@@ -177,6 +180,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPerkGrantedFeatService, PerkGrantedFeatService>();
             services.AddSingleton<IPerkRefundService, PerkRefundService>();
             services.AddSingleton<IPlayerDescriptorService, PlayerDescriptorService>();
+            services.AddSingleton<IPlayerDescriptorEditService, PlayerDescriptorEditService>();
             services.AddSingleton<IPlayerIntroductionService, PlayerIntroductionService>();
             services.AddSingleton<IPlayerNameService, PlayerNameService>();
             services.AddSingleton<IDisplayNameLookup>(provider => provider.GetRequiredService<IPlayerNameService>());
@@ -395,6 +399,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IBeastSpawnService, BeastSpawnService>();
             services.AddSingleton<IBeastEventService, BeastEventService>();
             services.AddSingleton<IBeastIncubationService, BeastIncubationService>();
+            services.AddSingleton<IBeastEggHelpService, BeastEggHelpService>();
             // The same instance, seen through the corpse reads the loot owns.
             services.AddSingleton<IBeastCorpseInfo>(provider => provider.GetRequiredService<IBeastMasteryService>());
             services.AddSingleton<IDroidInstructionsService, DroidInstructionsService>();
@@ -468,6 +473,7 @@ namespace SWLOR.Game.Server.Composition
 
             // Economy
             services.AddSingleton<IBankService, BankService>();
+            services.AddSingleton<IBankWaypointService, BankWaypointService>();
             services.AddSingleton<ICasinoSlotService, CasinoSlotService>();
             services.AddSingleton<ICurrencyService, CurrencyService>();
             // The same instance, seen through the balance read the lightsaber workbench owns.
@@ -475,6 +481,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IGuildService, GuildService>();
             services.AddSingleton<IGuildTaskXpService, GuildTaskXpService>();
             services.AddSingleton<IPlayerMarketService, PlayerMarketService>();
+            services.AddSingleton<IMarketCategoryService, MarketCategoryService>();
+            services.AddSingleton<IStoreStockService, StoreStockService>();
 
             // Gameplay
             services.AddSingleton<IServerRestartService, ServerRestartService>();
@@ -516,6 +524,8 @@ namespace SWLOR.Game.Server.Composition
             // Space
             services.AddSingleton<IPlayerShipAccessService, PlayerShipAccessService>();
             services.AddSingleton<ISpaceService, SpaceService>();
+            services.AddSingleton<ISpaceCombatStatService, SpaceCombatStatService>();
+            services.AddSingleton<ISpaceLandingPointService, SpaceLandingPointService>();
             // The space mode read Abilities owns for its activation checks.
             services.AddSingleton<ISpaceModeQuery, SpaceModeQuery>();
 
@@ -551,6 +561,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPerformanceWatchingService, PerformanceWatchingService>();
             services.AddSingleton<IPerformanceFlourishService, PerformanceFlourishService>();
             services.AddSingleton<IPerformanceWatchingWindowService, PerformanceWatchingWindowService>();
+            services.AddSingleton<IStandingOvationService, StandingOvationService>();
             services.AddSingleton<IPlayerListService, PlayerListService>();
             // The same instance, seen through the refresh request the holocom owns.
             services.AddSingleton<IPlayerListRefresh>(provider => provider.GetRequiredService<IPlayerListService>());

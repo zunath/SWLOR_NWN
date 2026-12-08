@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 public sealed partial class BenchPlayerNameService : PlayerNameService
 {
     public BenchPlayerNameService(IDBService db, IPlayerListRefresh list, IPortraitTellGuard portraits)
-        : base(db, FacadeForwarder.LazyFor<IDisguiseService>(), FacadeForwarder.LazyFor<IPlayerDescriptorService>())
+        : base(db, FacadeForwarder.For<IDisguiseIdentityService>(), FacadeForwarder.For<IPlayerDescriptorService>())
     {
         Overrides = new BenchPlayerNameOverrideService(this, list, portraits);
         KnownNames = new PlayerKnownNameService(db, this, Overrides, list);

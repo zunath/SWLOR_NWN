@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
 
 namespace SWLOR.Game.Server.Domain.Character
@@ -5,14 +6,15 @@ namespace SWLOR.Game.Server.Domain.Character
     /// <summary>
     /// Each character gets a daily allowance of OOC messages, with extra allowances in event areas
     /// and while a DM is present. Every OOC message past the allowances reduces the next RP XP award.
-    /// The limits are configured in swlor.env (see ApplicationSettings); these are the fallbacks.
+    /// The limits are configured in swlor.env (see ApplicationSettings); the fallbacks are
+    /// RoleplayXPSettingDefaults' (Core), which these constants alias.
     /// </summary>
     public static class OOCAllowance
     {
-        public const int DefaultDailyAllowance = 20;
-        public const int DefaultDMPresentAllowance = 50;
-        public static readonly int? DefaultEventAreaAllowance = null; // null = unlimited
-        public const int DefaultPenaltyPercentPerMessage = 10;
+        public const int DefaultDailyAllowance = RoleplayXPSettingDefaults.DefaultDailyAllowance;
+        public const int DefaultDMPresentAllowance = RoleplayXPSettingDefaults.DefaultDMPresentAllowance;
+        public static readonly int? DefaultEventAreaAllowance = RoleplayXPSettingDefaults.DefaultEventAreaAllowance;
+        public const int DefaultPenaltyPercentPerMessage = RoleplayXPSettingDefaults.DefaultPenaltyPercentPerMessage;
         public const int MaxPenaltySteps = 100;
 
         // The allowance day starts at the scheduled daily restart time. It is clock-based so

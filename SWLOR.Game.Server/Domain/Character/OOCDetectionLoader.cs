@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
+using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Domain.Character
 {
@@ -10,7 +11,7 @@ namespace SWLOR.Game.Server.Domain.Character
     /// </summary>
     public static class OOCDetectionLoader
     {
-        public const string DefaultFilePath = "/nwn/home/rpxp-ooc-detection.json";
+        public const string DefaultFilePath = RoleplayXPSettingDefaults.DefaultFilePath;
 
         public static bool TryLoad(string path, out OOCDetectionModel model, out string error)
         {

@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Character;
@@ -9,12 +7,15 @@ using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
+    /// <summary>
+    /// Ward Bond: the source wards an ally in range and shares its ward Defense. The recent hits on a warded ally live in
+    /// <see cref="ICombatGuardTrackingService"/>.
+    /// </summary>
     public sealed class WardBondStatusEffect : StatusEffectBase
     {
         private const string SourceWardDefenseGroup = "WardBond:SourceDefense";
         private const float SourceWardDefenseRefreshSeconds = 1.5f;
 
-        private static readonly Dictionary<(uint Source, uint Attacker), DateTime> RecentWardHits = new();
         private readonly float _rangeMeters;
 
         public override string Name => "Ward Bond";
@@ -88,7 +89,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
                 return;
 
             if (GetIsObjectValid(attacker) && GetIsReactionTypeHostile(attacker, Source))
-                RecentWardHits[(Source, attacker)] = DateTime.UtcNow;
+                CombatGuardTracking.NoteWardHit(Source, attacker);
 
             var damageBonus = Stat.GetStatAdjustment(Source, StatType.WardSharedDamageNextSkillAbilityDamageBonus);
             var window = Stat.GetStatAdjustment(Source, StatType.WardSharedDamageNextSkillAbilityWindowSeconds);
@@ -162,23 +163,6 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         {
             TemporaryStatModifier.Consume(creature, StatType.PhysicalDefensePercentAdjustment, SourceWardDefenseGroup);
             TemporaryStatModifier.Consume(creature, StatType.ForceDefensePercentAdjustment, SourceWardDefenseGroup);
-        }
-
-        public static bool HasRecentWardHit(uint source, uint attacker, int windowSeconds)
-        {
-            if (!GetIsObjectValid(source) ||
-                !GetIsObjectValid(attacker) ||
-                windowSeconds <= 0 ||
-                !RecentWardHits.TryGetValue((source, attacker), out var hitTime))
-            {
-                return false;
-            }
-
-            if ((DateTime.UtcNow - hitTime).TotalSeconds <= windowSeconds)
-                return true;
-
-            RecentWardHits.Remove((source, attacker));
-            return false;
         }
     }
 }

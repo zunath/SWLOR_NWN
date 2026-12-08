@@ -24,9 +24,9 @@ public class StatusEffectFactoryTests : StatusEffectServiceTestBase
     private static string CreatorName(MethodInfo method) => method.Name;
 
     [Test]
-    public void TheFactoryHasFortyCreatorsIncludingCreateInspired()
+    public void TheFactoryHasFortyOneCreatorsIncludingCreateInspired()
     {
-        Creators().Should().HaveCount(40);
+        Creators().Should().HaveCount(41);
         Creators().Select(CreatorName).Should().Contain("CreateInspired");
         Creators().Select(CreatorName).Should().OnlyHaveUniqueItems();
     }

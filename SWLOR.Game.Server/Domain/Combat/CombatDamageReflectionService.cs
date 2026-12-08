@@ -27,6 +27,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatRecorderService _combatRecorder;
         private readonly IMessagingService _messaging;
         private readonly IPlayerNameService _playerName;
+        private readonly ICombatGuardTrackingService _guardTracking;
 
         public CombatDamageReflectionService(
             ICombatQueriesService queries,
@@ -36,7 +37,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectApplicationService statusEffectApplication,
             ICombatRecorderService combatRecorder,
             IMessagingService messaging,
-            IPlayerNameService playerName)
+            IPlayerNameService playerName,
+            ICombatGuardTrackingService guardTracking)
         {
             _queries = queries;
             _resources = resources;
@@ -46,6 +48,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _combatRecorder = combatRecorder;
             _messaging = messaging;
             _playerName = playerName;
+            _guardTracking = guardTracking;
         }
 
         public void ApplyDamageReflectionEffects(
@@ -176,7 +179,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var (reflectPercent, capPercent) = GetRangedDeflectionReflectionRates(
                 _stat.GetStatAdjustment(defender, StatType.RangedDeflectionReflectionPercent),
                 _stat.GetStatAdjustment(defender, StatType.RangedDeflectionReflectionCapPercent),
-                EmbattledStatusEffect.GetStackCount(defender),
+                _guardTracking.GetEmbattledStackCount(defender),
                 _stat.GetStatAdjustment(defender, StatType.EmbattledHighStackThreshold),
                 _stat.GetStatAdjustment(defender, StatType.EmbattledHighStackDeflectionReflectionBonusPercent),
                 _stat.GetStatAdjustment(defender, StatType.RangedDeflectionReflectionOverridePercent),

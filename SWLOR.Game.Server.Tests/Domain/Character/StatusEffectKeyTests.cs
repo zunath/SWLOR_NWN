@@ -17,13 +17,13 @@ public class StatusEffectKeyTests : StatusEffectServiceTestBase
     public static IEnumerable<StatusEffectKey> Keys() => Enum.GetValues<StatusEffectKey>().Where(key => key != StatusEffectKey.Invalid);
 
     [Test]
-    public void TheEnumHasSeventyOneKeysNumberedFromOneInOrdinalOrder()
+    public void TheEnumHasSeventyFourKeysNumberedFromOneInOrdinalOrder()
     {
         var keys = Keys().ToList();
 
-        keys.Should().HaveCount(71);
+        keys.Should().HaveCount(74);
         ((int)StatusEffectKey.Invalid).Should().Be(0);
-        keys.Select(key => (int)key).Should().Equal(Enumerable.Range(1, 71));
+        keys.Select(key => (int)key).Should().Equal(Enumerable.Range(1, 74));
         keys.Select(key => key.ToString()).Should().Equal(keys.Select(key => key.ToString()).OrderBy(name => name, StringComparer.Ordinal));
     }
 
@@ -42,7 +42,7 @@ public class StatusEffectKeyTests : StatusEffectServiceTestBase
     [Test]
     public void NoTwoKeysShareAClass()
     {
-        Keys().Select(key => Table.GetStatusEffectType(key)).Distinct().Should().HaveCount(71);
+        Keys().Select(key => Table.GetStatusEffectType(key)).Distinct().Should().HaveCount(74);
     }
 
     [TestCaseSource(nameof(Keys))]

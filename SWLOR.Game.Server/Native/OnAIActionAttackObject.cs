@@ -1,12 +1,18 @@
 using NWN.Native.API;
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Native
 {
-    public static unsafe class OnAIActionAttackObject
+    public sealed unsafe class OnAIActionAttackObject
     {
+        private readonly IHookControl _hooks;
+
+        public OnAIActionAttackObject(IHookControl hooks)
+        {
+            _hooks = hooks;
+        }
+
         internal const int ACTION_IN_PROGRESS = 1;
         internal const int ACTION_COMPLETE = 2;
         internal const int ACTION_FAILED = 3;
@@ -51,9 +57,9 @@ namespace SWLOR.Game.Server.Native
 
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void RegisterHook()
+        public void RegisterHook()
         {
-            NativeHookAccess.Hooks.Enable(NativeHookId.OnAIActionAttackObject);
+            _hooks.Enable(NativeHookId.OnAIActionAttackObject);
         }
 
 

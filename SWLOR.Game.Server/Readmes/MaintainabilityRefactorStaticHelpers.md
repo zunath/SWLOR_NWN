@@ -1387,8 +1387,8 @@ handlers keep their events, positions and Rerun or BootOnly (`ScriptHandlerOrder
   home; filter `StatusEffect|HotReloadPlayers|HotReloadSpawns|StoreInventory|Market|BankListing|PropertyStorage|PropertyInstancePlayers|
   PropertyDeletion|ItemClaimSpace|DMToolbar|AppearanceEditor|RetiredAppearances|Neck|PerformancePerks|PerformanceInstruments|Incubation|
   Characterization`): 158 tests on each of host and native entry. All four runs: 134 passed, 6 failed, 18 skipped, per-test outcomes identical
-  (0 differences). The 6 failures fail at the base too (5 `AppearanceEditor` binding transcripts that differ at line 130, and the cloak option
-  fixture); the 18 skips are the hot reload scenarios, which skip without a reload by design. No characterization snapshot changed.
+  (0 differences). The 6 failures are `AppearanceEditor` tests that fail at the base too (4 binding transcripts that differ at line 130, the
+  drag-batch binding budget, and the cloak option fixture); the 18 skips are the hot reload scenarios, which skip without a reload by design. No characterization snapshot changed.
 - **Hot reload** (`scripts/run-hot-reload-check.sh --engine-filter HotReloadPlayers --reloads 2`, from a scratch copy with its own compose
   project and server home, with the digest lines saved before teardown): passed at base and head. 2 reloads applied each time (pauses 129 and
   128 s at base, 125 and 119 s at head), `reran=100 adopted=9 failed=0` in each generation, `HotReloadPlayers` 17/17 in each of the three
@@ -1418,7 +1418,8 @@ handlers keep their events, positions and Rerun or BootOnly (`ScriptHandlerOrder
   4. **`/spawnegg help`** (`BeastEggHelpService`): after the driver authorizes the client's own key as a DM (an `AuthorizedDM` record, no key
      logged), the typed command prints the same 11 lines (usage, "Available beast types:", 9 lines of names). Capture `s4-01`.
   5. **Bank** (`BankWaypointService`): the driver founds a city with a bank in `tat_anc_flatlnd2` through the property service's own calls; a
-     click on the door "Bank - Style 1" (from inside the door recess; from outside the character stops short of it, at both sides) enters the
+     click on the door "Bank - Style 1" (with the character jumped into the door recess; at the base, clicks from outside stopped short of the
+     door) enters the
      instance, whose spawn records 4 bank waypoints and creates 4 terminals; a terminal click opens the Bank window (0 / 120 items). The
      waypoint table has no production reader (departure 4), so the driver reads it. Captures `s5-16`, `s5-17`, `s5-19`.
   6. **Appearance** (`RacialAppearanceRegistry`): `/customize` opens the Appearance Editor on head 1 (Short Stubble); Next part goes to head 3

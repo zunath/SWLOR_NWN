@@ -802,6 +802,26 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_partial_class_whose_other_part_sits_in_a_refused_file_is_left_as_written_in_every_part()
+    {
+        const string first = "namespace SWLOR.Game.Server.Feature\n{\n    public static partial class Split\n    {\n        public static void A() { Bank.IsFull(1); }\n    }\n}\n";
+        const string second = "namespace SWLOR.Game.Server.Feature\n{\n    public static partial class Split\n    {\n        public static void B() { }\n    }\n\n" +
+                              "    public static class Twin\n    {\n        public static void Do() { Bank.IsFull(1); }\n    }\n}\n";
+        const string other = "namespace SWLOR.Game.Server.Feature.Two\n{\n    public static class Twin\n    {\n        public static void Do() { Bank.IsFull(2); }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Split.A.cs", first);
+        Write("SWLOR.Game.Server/Feature/Split.B.cs", second);
+        Write("SWLOR.Game.Server/Feature/Two/Twin.cs", other);
+        Converted("SWLOR.Game.Server/Feature/Split.A.cs", "SWLOR.Game.Server/Feature/Split.B.cs", "SWLOR.Game.Server/Feature/Two/Twin.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Split is a partial class and SWLOR.Game.Server/Feature/Split.B.cs is refused");
+        Text("SWLOR.Game.Server/Feature/Split.A.cs").Should().Be(first);
+        Text("SWLOR.Game.Server/Feature/Split.B.cs").Should().Be(second);
+    }
+
+    [Test]
     public void A_generic_copy_by_type_of_a_class_that_takes_services_is_refused()
     {
         Write("SWLOR.Game.Server/Domain/GenericBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class GenericBase\n    {\n" +

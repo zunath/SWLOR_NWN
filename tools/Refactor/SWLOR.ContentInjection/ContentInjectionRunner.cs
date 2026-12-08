@@ -84,6 +84,23 @@ internal static class ContentInjectionRunner
                 }
             }
 
+            // A partial class converts as a unit: when a file that holds one of its parts is refused (and so stays as written), the other
+            // parts cannot be written either, or the parts would disagree (a static part beside an instance part).
+            var refusedPaths = refusals.Where(refusal => refusal.Line > 0).Select(refusal => refusal.Path).ToHashSet(StringComparer.Ordinal);
+            var split = analysis.Classes.Where(type => type.Refusals.Count == 0 && type.Parts.Count > 1 && !held.ContainsKey(type.FullName) &&
+                                                       type.Parts.Any(part => refusedPaths.Contains(part.File.RelativePath))).ToList();
+            foreach (var type in split)
+            {
+                var part = type.Parts.First(candidate => refusedPaths.Contains(candidate.File.RelativePath));
+                held[type.FullName] = new[]
+                {
+                    type.Refuse(type.Syntax, $"{type.Name} is a partial class and {part.File.RelativePath} is refused, so its parts stay as written together: convert it when that file converts.")
+                };
+            }
+
+            if (split.Count > 0)
+                continue;
+
             var blocked = untaken.Where(entry => !held.ContainsKey(entry.Singleton)).GroupBy(entry => entry.Singleton, StringComparer.Ordinal).ToList();
             if (blocked.Count == 0)
                 break;

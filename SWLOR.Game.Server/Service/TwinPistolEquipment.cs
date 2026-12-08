@@ -89,6 +89,7 @@ public static class TwinPistolEquipment
             for (var ip = GetFirstItemProperty(main); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(main))
                 if (IsMirroredProperty(GetItemPropertyType(ip))) AddItemProperty(DurationType.Permanent, ip, spare);
             CopyAppearance(main, spare);
+            CopyScale(main, spare);
 
             Pairs[creature] = (main, spare);
             SetLocalObject(main, CompanionVariable, spare);
@@ -139,8 +140,37 @@ public static class TwinPistolEquipment
         {
             // Invalidate observer caches for the same-ID held item; the nested tint pass cannot re-enter.
             if (CopyAppearance(main, spare)) EquippedItemAppearance.Refresh(creature, spare);
+            CopyScale(main, spare);
         }
         finally { RefreshingAppearance.Remove(creature); }
+    }
+
+    /// <summary>
+    /// Scales an object. Either gun of a linked pair scales the owned pistol, which keeps the scale, and the
+    /// generated gun copies it. Only scale is shared: the held guns' translations are per-hand seating
+    /// (<see cref="WeaponHandFit"/>), so the right hand's move would misplace the left gun.
+    /// </summary>
+    public static void SetScale(uint target, float scale)
+    {
+        var owner = ResolveTransformOwner(target);
+        SetObjectVisualTransform(owner, ObjectVisualTransform.Scale, scale);
+        var spare = GetLocalObject(owner, CompanionVariable);
+        if (IsPairItem(owner) && IsLinkedPair(GetItemPossessor(owner), owner, spare) && !IsDestroyingCompanion(spare))
+            CopyScale(owner, spare);
+    }
+
+    private static uint ResolveTransformOwner(uint target)
+    {
+        if (!IsGeneratedCompanion(target)) return target;
+        var main = GetLocalObject(target, MainWeaponVariable);
+        return IsLinkedPair(GetLocalObject(target, OwnerVariable), main, target) ? main : target;
+    }
+
+    private static void CopyScale(uint main, uint spare)
+    {
+        var scale = GetObjectVisualTransform(main, ObjectVisualTransform.Scale);
+        if (Math.Abs(GetObjectVisualTransform(spare, ObjectVisualTransform.Scale) - scale) > .0001f)
+            SetObjectVisualTransform(spare, ObjectVisualTransform.Scale, scale);
     }
 
     private static bool CopyAppearance(uint main, uint spare)

@@ -1321,7 +1321,8 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                     // Allows the scale value to be a decimal number.
                     var finalValue = float.TryParse(args[0], out var value) ? value : 1f;
 
-                    SetObjectVisualTransform(target, ObjectVisualTransform.Scale, finalValue);
+                    // Either gun of a Twin Pistols pair scales both.
+                    TwinPistolEquipment.SetScale(target, finalValue);
 
                     // Lets the DM know what he set the scale to, but round it to the third decimal place.
                     var targetName = GetName(target);

@@ -54,7 +54,7 @@ namespace SWLOR.CLI
             };
             var reloadOption = new Option<bool>("--reload")
             {
-                Description = "Hot reload: builds SWLOR.Game.Server in Release, publishes it as a candidate into the server home's dotnet/generations/<id>/, signals the running server (SWLOR_HOT_RELOAD=true) and prints its receipt."
+                Description = "Hot reload: builds SWLOR.Game.Server in Release, publishes it as a candidate into the server home's dotnet/generations/<id>/, signals the running server (SWLOR_HOT_RELOAD=true) and prints its receipt. Exits 0 only when the receipt is Applied (AppliedWithErrors, where reload steps failed, exits 1)."
             };
             var serverHomeOption = new Option<string>("--server-home")
             {

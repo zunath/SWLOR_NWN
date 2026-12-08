@@ -32,6 +32,7 @@ public class ReviveRulesDecisionTests
     private Scripted _party = null!;
     private Scripted _activity = null!;
     private IReviveHistoryService _history = null!;
+    private FacadeContainer _container = null!;
     private readonly HashSet<uint> _players = new();
     private readonly HashSet<uint> _playerControlled = new();
     private readonly Dictionary<(uint, string), bool> _localBools = new();
@@ -98,16 +99,18 @@ public class ReviveRulesDecisionTests
         _activity = (Scripted)(object)DispatchProxy.Create<ICombatActivityService, Scripted>();
         _activity.Handlers["HasRecentDamageTaken"] = args => _damaged.Contains((uint)args[0]!);
 
-        var container = new FacadeContainer(services =>
+        _container = new FacadeContainer(services =>
         {
             services.Replace(ServiceDescriptor.Singleton(typeof(IPvpCombatService), _pvp));
             services.Replace(ServiceDescriptor.Singleton(typeof(IPartyRoster), _party));
             services.Replace(ServiceDescriptor.Singleton(typeof(ICombatActivityService), _activity));
         });
-        _scopes.Add(container);
-        _scopes.Add(container.Install());
-        _history = container.Get<IReviveHistoryService>();
+        _scopes.Add(_container);
+        _scopes.Add(_container.Install());
+        _history = _container.Get<IReviveHistoryService>();
     }
+
+    private IReviveRulesService ReviveRules => _container.Get<IReviveRulesService>();
 
     [TearDown]
     public void TearDown()
@@ -126,6 +129,25 @@ public class ReviveRulesDecisionTests
 
         _engine.CallsTo("SetLocalBool").Single().Arguments.Should().Equal(Body, "REVIVE_KILLED_BY_PLAYER", true);
         _history.GetDeathTime("uuid-" + Body).Should().NotBeNull();
+    }
+
+    [Test]
+    public void ThePlayerDeathListener_RecordsADeathLikeRecordPlayerDeath()
+    {
+        _playerControlled.Add(Stranger);
+
+        ((IPlayerDeathListener)ReviveRules).OnPlayerDied(Body, Stranger);
+
+        _engine.CallsTo("SetLocalBool").Single().Arguments.Should().Equal(Body, "REVIVE_KILLED_BY_PLAYER", true);
+        _history.GetDeathTime("uuid-" + Body).Should().NotBeNull();
+    }
+
+    [Test]
+    public void TheContainerHandsOutOneServiceThatTakesTheFourServicesTheMapNames()
+    {
+        ReviveRules.Should().BeOfType<ReviveRulesService>().And.BeSameAs(_container.Get<IPlayerDeathListener>());
+        typeof(ReviveRulesService).GetConstructors().Single().GetParameters().Select(parameter => parameter.ParameterType)
+            .Should().Equal(typeof(ICombatActivityService), typeof(IPartyRoster), typeof(IPvpCombatService), typeof(IReviveHistoryService));
     }
 
     [Test]
@@ -155,8 +177,8 @@ public class ReviveRulesDecisionTests
         _nearbyPlayers.Add(Stranger);
         _hostilePairs.Add(Stranger);
 
-        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRules.HostilePlayerNearbyMessage);
-        ReviveRules.ValidateReviveBeast(Caster, "beast-1").Should().Be(ReviveRules.HostilePlayerNearbyMessage);
+        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRulesService.HostilePlayerNearbyMessage);
+        ReviveRules.ValidateReviveBeast(Caster, "beast-1").Should().Be(ReviveRulesService.HostilePlayerNearbyMessage);
     }
 
     [Test]
@@ -173,7 +195,7 @@ public class ReviveRulesDecisionTests
         });
         _hostilePairs.Add(Stranger);
 
-        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRules.HostilePlayerNearbyMessage);
+        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRulesService.HostilePlayerNearbyMessage);
     }
 
     [Test]
@@ -204,7 +226,7 @@ public class ReviveRulesDecisionTests
         _localBools[(Body, "REVIVE_KILLED_BY_PLAYER")] = true;
         _history.RecordDeath("uuid-" + Body, DateTime.UtcNow);
 
-        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRules.PartyRecentlyDamagedMessage);
+        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRulesService.PartyRecentlyDamagedMessage);
 
         _history.RecordDeath("uuid-" + Body, DateTime.UtcNow.AddSeconds(-16));
         ReviveRules.ValidateResuscitation(Caster, Body).Should().BeEmpty();
@@ -219,7 +241,7 @@ public class ReviveRulesDecisionTests
         _distance[Member] = 3f;
         _damaged.Add(Member);
 
-        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRules.PartyRecentlyDamagedMessage);
+        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRulesService.PartyRecentlyDamagedMessage);
 
         _damaged.Clear();
         ReviveRules.ValidateResuscitation(Caster, Body).Should().BeEmpty();
@@ -235,7 +257,7 @@ public class ReviveRulesDecisionTests
         _dead.Add(Member);
         _history.RecordDeath("uuid-" + Member, DateTime.UtcNow);
 
-        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRules.PartyRecentlyDamagedMessage);
+        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRulesService.PartyRecentlyDamagedMessage);
 
         _history.RecordDeath("uuid-" + Member, DateTime.UtcNow.AddMinutes(-1));
         ReviveRules.ValidateResuscitation(Caster, Body).Should().BeEmpty();
@@ -259,7 +281,7 @@ public class ReviveRulesDecisionTests
         _localBools[(Caster, "REVIVE_BEAST_KILLED_BY_PLAYER_beast-1")] = true;
         _history.RecordDeath("uuid-" + Caster + ":beast-1", DateTime.UtcNow);
 
-        ReviveRules.ValidateReviveBeast(Caster, "beast-1").Should().Be(ReviveRules.PartyRecentlyDamagedMessage);
+        ReviveRules.ValidateReviveBeast(Caster, "beast-1").Should().Be(ReviveRulesService.PartyRecentlyDamagedMessage);
         ReviveRules.ValidateReviveBeast(Caster, "beast-2").Should().BeEmpty();
     }
 
@@ -273,7 +295,7 @@ public class ReviveRulesDecisionTests
         ReviveRules.RecordResuscitation(Caster, Body);
 
         _history.GetLastMidFightRevive("uuid-" + Body).Should().NotBeNull();
-        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRules.MidFightLockoutMessage);
+        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRulesService.MidFightLockoutMessage);
 
         _inCombat.Clear();
         ReviveRules.ValidateResuscitation(Caster, Body).Should().BeEmpty("the lockout only applies while a fight is on");
@@ -301,7 +323,7 @@ public class ReviveRulesDecisionTests
 
         _livingEnemy = Enemy;
         _distance[Enemy] = 10f;
-        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRules.MidFightLockoutMessage);
+        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRulesService.MidFightLockoutMessage);
 
         _distance[Enemy] = 30f;
         ReviveRules.ValidateResuscitation(Caster, Body).Should().BeEmpty("the enemy is too far away");
@@ -309,6 +331,6 @@ public class ReviveRulesDecisionTests
         _livingEnemy = ObjectInvalid;
         _partyNearCaster.Add(Member);
         _inCombat.Add(Member);
-        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRules.MidFightLockoutMessage);
+        ReviveRules.ValidateResuscitation(Caster, Body).Should().Be(ReviveRulesService.MidFightLockoutMessage);
     }
 }

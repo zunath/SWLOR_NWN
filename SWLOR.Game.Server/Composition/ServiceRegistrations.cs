@@ -33,6 +33,7 @@ namespace SWLOR.Game.Server.Composition
             RegisterProcessAndCore(services);
             RegisterAbilitiesToCharacter(services);
             RegisterCombat(services);
+            RegisterCombatDeath(services);
             RegisterCompanionsToItems(services);
             RegisterQuestsToWorld(services);
         }
@@ -126,14 +127,17 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAbilityImpactMessageService, AbilityImpactMessageService>();
             services.AddSingleton<IAbilityImpactRunService, AbilityImpactRunService>();
             services.AddSingleton<IAbilityImpactVisualService, AbilityImpactVisualService>();
+            services.AddSingleton<IAbilityIncomingDamageService, AbilityIncomingDamageService>();
             services.AddSingleton<IAbilityQueuedWeaponHitService, AbilityQueuedWeaponHitService>();
             // The same instance, seen through the port Combat owns for resolving a queued weapon ability's hit.
             services.AddSingleton<IQueuedWeaponAbilityHitListener>(provider => provider.GetRequiredService<IAbilityQueuedWeaponHitService>());
+            services.AddSingleton<IAbilityRepeatedImpactService, AbilityRepeatedImpactService>();
             services.AddSingleton<IAbilityRequirementCheckService, AbilityRequirementCheckService>();
             services.AddSingleton<IAbilityStatusApplicationService, AbilityStatusApplicationService>();
             services.AddSingleton<IAbilityTargetCheckService, AbilityTargetCheckService>();
             services.AddSingleton<IAbilityTargetImpactService, AbilityTargetImpactService>();
             services.AddSingleton<IAbilityTargetingCacheService, AbilityTargetingCacheService>();
+            services.AddSingleton<IAbilityUseService, AbilityUseService>();
             services.AddSingleton<IAbilityWeaponQueueService, AbilityWeaponQueueService>();
             services.AddSingleton<IAbilityWeaponUseService, AbilityWeaponUseService>();
             services.AddSingleton<IAnimationPreviewCatalogService, AnimationPreviewCatalogService>();
@@ -179,6 +183,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IDisplayNameLookup>(provider => provider.GetRequiredService<IPlayerNameService>());
             services.AddSingleton<IPlayerKnownNameService, PlayerKnownNameService>();
             services.AddSingleton<IPlayerNameOverrideService, PlayerNameOverrideService>();
+            services.AddSingleton<IPlayerTemporaryEffectsService, PlayerTemporaryEffectsService>();
             services.AddSingleton<IRaceService, RaceService>();
             services.AddSingleton<IRoleplayXPDetectionService, RoleplayXPDetectionService>();
             services.AddSingleton<ISkillService, SkillService>();
@@ -187,6 +192,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICreatureStatService, CreatureStatService>();
             services.AddSingleton<IStatService, StatService>();
             services.AddSingleton<IStatRecordService, StatRecordService>();
+            services.AddSingleton<IStatRestoreListenersService, StatRestoreListenersService>();
             // The content ports of the status effect keys and the typed creators: no constructor parameters, so no construction cycle.
             services.AddSingleton<IStatusEffectKeyTable, SWLOR.Game.Server.Feature.StatusEffectDefinition.StatusEffectKeyTable>();
             services.AddSingleton<IStatusEffectFactory, SWLOR.Game.Server.Feature.StatusEffectDefinition.StatusEffectFactory>();
@@ -339,14 +345,14 @@ namespace SWLOR.Game.Server.Composition
             // The same instance, seen through the resistance type reads the equipment totals in Character own.
             services.AddSingleton<IResistanceTypes>(provider => provider.GetRequiredService<IResistanceService>());
             services.AddSingleton<IResourceRestoredEffectsService, ResourceRestoredEffectsService>();
-            // The same instance, seen through the listener the pools in Character own.
-            services.AddSingleton<IResourceRestoredListener>(provider => provider.GetRequiredService<IResourceRestoredEffectsService>());
+            // The listener the pools in Character own is Character's relay; this service registers with it at boot.
+            services.AddSingleton<IResourceRestoredListener>(provider => provider.GetRequiredService<IStatRestoreListenersService>());
             services.AddSingleton<IReviveHistoryService, ReviveHistoryService>();
             services.AddSingleton<IStealthService, StealthService>();
-            // The same instance, seen through the stealth reads Espionage owns.
-            services.AddSingleton<IEspionageStealthQuery>(provider => provider.GetRequiredService<IStealthService>());
-            // The same instance, seen through the concealment read the messaging owns.
-            services.AddSingleton<IConcealmentQuery>(provider => provider.GetRequiredService<IStealthService>());
+            services.AddSingleton<IStealthEspionageQueryService, StealthEspionageQueryService>();
+            services.AddSingleton<IEspionageStealthQuery>(provider => provider.GetRequiredService<IStealthEspionageQueryService>());
+            services.AddSingleton<IStealthConcealmentService, StealthConcealmentService>();
+            services.AddSingleton<IConcealmentQuery>(provider => provider.GetRequiredService<IStealthConcealmentService>());
             services.AddSingleton<ILightsaberAudioService, LightsaberAudioService>();
             services.AddSingleton<ITargetingService, TargetingService>();
             services.AddSingleton<ITelegraphService, TelegraphService>();
@@ -355,6 +361,15 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ITwinPistolMasteryService, TwinPistolMasteryService>();
             services.AddSingleton<IWeaponAttackEligibilityService, WeaponAttackEligibilityService>();
             services.AddSingleton<IWeaponDelayService, WeaponDelayService>();
+        }
+
+        // The death service's own part and the revive rules it raises on a death; a method of their own because RegisterCombat is at the method length limit.
+        private static void RegisterCombatDeath(IServiceCollection services)
+        {
+            services.AddSingleton<IDeathDyingService, DeathDyingService>();
+            services.AddSingleton<IReviveRulesService, ReviveRulesService>();
+            // The same instance, seen through the listener the death service raises when a player dies.
+            services.AddSingleton<IPlayerDeathListener>(provider => provider.GetRequiredService<IReviveRulesService>());
         }
 
         private static void RegisterCompanionsToItems(IServiceCollection services)
@@ -413,6 +428,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICraftResearchExperimentService, CraftResearchExperimentService>();
             services.AddSingleton<ICraftSessionsService, CraftSessionsService>();
             services.AddSingleton<ICraftStyleEffectsService, CraftStyleEffectsService>();
+            // The same instance, seen through the style restore the ghost restore after a revive in Character owns.
+            services.AddSingleton<ICraftStyleRestore>(provider => provider.GetRequiredService<ICraftStyleEffectsService>());
             services.AddSingleton<IProspectingService, ProspectingService>();
             services.AddSingleton<IProspectingSessionsService, ProspectingSessionsService>();
             services.AddSingleton<IScavengeService, ScavengeService>();
@@ -484,6 +501,9 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IQuestAdvancer>(provider => provider.GetRequiredService<IQuestService>());
             services.AddSingleton<IQuestContractBoardService, QuestContractBoardService>();
             services.AddSingleton<IQuestEncounterService, QuestEncounterService>();
+            services.AddSingleton<IQuestObjectiveService, QuestObjectiveService>();
+            services.AddSingleton<IQuestPrerequisiteService, QuestPrerequisiteService>();
+            services.AddSingleton<IQuestRewardService, QuestRewardService>();
 
             // Space
             services.AddSingleton<IPlayerShipAccessService, PlayerShipAccessService>();

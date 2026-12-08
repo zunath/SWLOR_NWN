@@ -51,13 +51,13 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 activator, AbilityImpactState.GetActiveAbilityImpactSummary(activator)?.Ability) ?? (impact => impact());
             if (emitter.IsAreaPulse && !emitter.HasShotVisual)
             {
-                var applyAreaPulse = AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(activator,
+                var applyAreaPulse = AbilityRepeatedImpact.CaptureRepeatedAbilityImpact(activator,
                     () => ApplyAreaHostilePulse(emitter), baseDamage: baseDamage);
                 emitter.ApplyPulse = () => inCostContext(applyAreaPulse);
             }
             else if (emitter.IsAreaPulse)
             {
-                var createBatch = AbilityImpactLifecycle.CaptureRepeatedAbilityImpactBatch<uint>(activator,
+                var createBatch = AbilityRepeatedImpact.CaptureRepeatedAbilityImpactBatch<uint>(activator,
                     target => ApplySingleHostilePulseImpact(emitter, target), baseDamage: baseDamage);
                 emitter.CreateAreaImpactBatch = count =>
                 {
@@ -68,7 +68,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
             }
             else
             {
-                var applyTargetPulse = AbilityImpactLifecycle.CaptureRepeatedAbilityImpact<uint>(activator,
+                var applyTargetPulse = AbilityRepeatedImpact.CaptureRepeatedAbilityImpact<uint>(activator,
                     target => ApplySingleHostilePulseImpact(emitter, target), baseDamage: baseDamage);
                 emitter.ApplyTargetImpact = target => inCostContext(() => applyTargetPulse(target));
                 emitter.ApplyPulse = () => ApplySingleHostilePulse(emitter);

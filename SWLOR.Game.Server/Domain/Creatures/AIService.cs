@@ -277,6 +277,20 @@ namespace SWLOR.Game.Server.Domain.Creatures
             return (AIFlag) flagValue;
         }
 
+        /// <summary>
+        /// The random walk action of a profile (moved from the <c>RandomWalk</c> case of <c>AIActionService.ExecuteAction</c>
+        /// unchanged): the creature drops its actions and walks to a random point, kept near home when it has the ReturnHome flag.
+        /// </summary>
+        /// <param name="creature">The creature that walks.</param>
+        public void RandomWalk(uint creature)
+        {
+            AssignCommand(creature, () =>
+            {
+                ClearAllActions();
+                _walkmesh.ActionRandomWalkInBounds(GetAIFlag(creature).HasFlag(AIFlag.ReturnHome));
+            });
+        }
+
         public IReadOnlyList<uint> BuildAllies(uint creature)
         {
             var master = GetMaster(creature);

@@ -59,11 +59,11 @@ public class QuestContractFactoryTests
 
         quest.Prerequisites.Should().ContainSingle();
         var prerequisite = quest.Prerequisites[0].Should().BeOfType<QuestContractPrerequisite>().Which;
-        GetPrivateField(prerequisite, "_contractId").Should().Be(contract.Id);
+        prerequisite.ContractId.Should().Be(contract.Id);
 
         quest.Rewards.Should().ContainSingle();
         var reward = quest.Rewards[0].Should().BeOfType<QuestContractReward>().Which;
-        GetPrivateField(reward, "_contractId").Should().Be(contract.Id);
+        reward.ContractId.Should().Be(contract.Id);
         reward.IsSelectable.Should().BeFalse();
     }
 
@@ -123,12 +123,5 @@ public class QuestContractFactoryTests
         return (int)typeof(CollectItemObjective)
             .GetField("_quantity", BindingFlags.Instance | BindingFlags.NonPublic)!
             .GetValue(objective)!;
-    }
-
-    private static string GetPrivateField(object instance, string fieldName)
-    {
-        return (string)instance.GetType()
-            .GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(instance)!;
     }
 }

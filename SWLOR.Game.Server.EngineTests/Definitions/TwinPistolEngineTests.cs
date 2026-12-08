@@ -402,7 +402,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.SetNPCResources(actor, 100, 100);
                     ctx.SetNPCPerkLevel(actor, PerkType.Headshot, 1);
                     CreaturePlugin.AddFeat(actor, FeatType.Headshot1);
-                    ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)), "Cross-trained Headshot queues through the normal feat pipeline");
+                    ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)), "Cross-trained Headshot queues through the normal feat pipeline");
                     ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "The replacement waits for a landed weapon roll");
                     ActionAttack(target);
                 });
@@ -462,7 +462,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var initial = native.m_pcCombatRound.m_nCurrentAttack;
                 await ctx.ExecuteInCreatureContextAsync(actor, () =>
                 {
-                    ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
+                    ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
                         "The cross-trained ability queues for the first landed hand");
                     ActionAttack(target);
                 });
@@ -715,7 +715,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     {
                         SWLOR.Game.Server.Domain.Abilities.HostileAbilityDelay.EndForTesting(actor);
                         GameServices.AbilityImpactState.ClearLastCompletedAbilityImpactSummary(actor);
-                        ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, feat, GetLocation(target)),
+                        ctx.Assert(AbilityUse.TryUseAbility(actor, target, feat, GetLocation(target)),
                             $"{feat} validation: {GameServices.AbilityActivation.GetLastActivationDenialReason()}");
                         ctx.Assert(TwinPistolAbility.HasActiveActivation(actor), "The cast captures its weapon and trait state");
                         TwinPistolCombatLifecycle.Reconcile();

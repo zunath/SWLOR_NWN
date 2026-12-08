@@ -26,8 +26,7 @@ Feature/AbilityDefinition -> Domain/Companions | 11
 # Abilities -> Creatures (1 edge)
 Feature/AbilityDefinition -> Domain/Creatures | 36
 
-# Abilities -> Gameplay (2 edges)
-Domain/Abilities -> Feature.UsePerkFeat | 1
+# Abilities -> Gameplay (1 edge)
 Feature/AbilityDefinition -> Feature.UsePerkFeat | 3
 
 # Abilities -> Items (2 edges)
@@ -152,9 +151,6 @@ Feature/AIDefinition -> Domain/Character | 5
 # Creatures -> Combat (1 edge)
 Domain/Creatures -> Domain/Combat | 78
 
-# Creatures -> Gameplay (1 edge)
-Domain/Creatures -> Feature.UsePerkFeat | 1
-
 # Creatures -> UI (1 edge)
 Domain/Creatures -> Domain/UI | 1
 
@@ -238,7 +234,7 @@ Feature.DMToolbarWindow -> Domain/Administration | 6
 Feature.RoleplayXP -> Domain/Administration | 1
 Feature.ServerTasks -> Domain/Administration | 1
 
-# Gameplay -> Character (25 edges)
+# Gameplay -> Character (24 edges)
 Domain/Gameplay -> Domain/Character | 3
 Feature.AchievementProgression -> Domain/Character | 6
 Feature.Auditing -> Domain/Character | 3
@@ -262,7 +258,6 @@ Feature.TwinPistolCombatLifecycle -> Domain/Character | 1
 Feature.UnarmedMastery -> Domain/Character | 3
 Feature.UnarmedTechniqueProfile -> Domain/Character | 2
 Feature.UnarmedTechniqueProfile -> Feature/StatusEffectDefinition | 1
-Feature.UsePerkFeat -> Domain/Character | 4
 Feature/EquipmentStatActions -> Domain/Character | 20
 
 # Gameplay -> Combat (18 edges)
@@ -408,9 +403,6 @@ Domain/Quests -> Domain/Crafting | 1
 Domain/Quests -> Domain/Creatures | 2
 Feature/QuestDefinition -> Domain/Creatures | 1
 
-# Quests -> Economy (1 edge)
-Domain/Quests -> Domain/Economy | 4
-
 # Quests -> Items (2 edges)
 Domain/Quests -> Domain/Items | 16
 Feature/QuestDefinition -> Domain/Items | 75
@@ -445,8 +437,7 @@ Feature/ChatCommandDefinition -> Domain/Crafting | 4
 # Social -> Creatures (1 edge)
 Feature/ChatCommandDefinition -> Domain/Creatures | 1
 
-# Social -> Gameplay (4 edges)
-Domain/Social -> Feature.UsePerkFeat | 1
+# Social -> Gameplay (3 edges)
 Feature/ChatCommandDefinition -> Domain/Gameplay | 1
 Feature/ChatCommandDefinition -> Feature.ArmorDisplay | 1
 Feature/ChatCommandDefinition -> Feature.ServerTasks | 1

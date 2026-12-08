@@ -89,8 +89,8 @@ public class StealthAggroListenerTests
     private sealed class ListenerStealth : StealthService
     {
         public ListenerStealth()
-            : base(FacadeForwarder.For<IPerkService>(), FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.LazyFor<IStatusEffectService>(), FacadeForwarder.LazyFor<IStatusEffectApplicationService>(), FacadeForwarder.For<IEnmityService>(),
-                FacadeForwarder.LazyFor<IEspionageInfiltrationService>())
+            : base(FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IStatService>(), FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<IEnmityService>(),
+                FacadeForwarder.For<IEspionageInfiltrationService>(), new StealthConcealmentService(), new StealthEspionageQueryService(FacadeForwarder.For<IStatService>()))
         {
         }
 

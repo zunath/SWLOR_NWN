@@ -35,6 +35,20 @@
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                activator,\n                receiver => $\"{_playerName.GetDisplayName(receiver, activator)}'s ability has been interrupted.\")"
   },
   {
+    "File": "SWLOR.Game.Server/Domain/Abilities/AbilityUseService.cs",
+    "Line": 122,
+    "Member": "TryUseAbility",
+    "Delivery": "Retained",
+    "Call": "_messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{_playerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {_playerName.GetDisplayName(receiver, target)}.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Abilities/AbilityUseService.cs",
+    "Line": 129,
+    "Member": "TryUseAbility",
+    "Delivery": "Retained",
+    "Call": "_messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{_playerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"
+  },
+  {
     "File": "SWLOR.Game.Server/Domain/Abilities/AbilityWeaponUseService.cs",
     "Line": 56,
     "Member": "QueueReadiedWeaponAbility",
@@ -673,21 +687,21 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathRespawnService.cs",
-    "Line": 193,
+    "Line": 194,
     "Member": "ApplyPenalties",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"{newDebt} XP added to your debt. (Total: {dbPlayer.XPDebt} XP)\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
-    "Line": 112,
+    "Line": 105,
     "Member": "OnPlayerDeath",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have been subdued.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/DeathService.cs",
-    "Line": 113,
+    "Line": 106,
     "Member": "OnPlayerDeath",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                    player,\n                    receiver => $\"{_playerName.GetDisplayName(receiver, player)} has been subdued by {_playerName.GetDisplayName(receiver, hostile)}.\")"
@@ -750,28 +764,28 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/StealthService.cs",
-    "Line": 106,
+    "Line": 112,
     "Member": "GateStealthEntry",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, ColorToken.Red(\"You have not learned to move unseen. The Stealth perk is required.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/StealthService.cs",
-    "Line": 113,
+    "Line": 119,
     "Member": "GateStealthEntry",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, ColorToken.Red(\"You cannot enter stealth while in combat.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/StealthService.cs",
-    "Line": 274,
+    "Line": 280,
     "Member": "BreakStealthOnDamageDealt",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(attacker, \"Your attack gives away your position.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/StealthService.cs",
-    "Line": 759,
+    "Line": 756,
     "Member": "ExitDetectedPlayerStealth",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(target, ColorToken.Red(\"You have been detected and are forced out of stealth.\"))"
@@ -799,14 +813,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/BeastEventService.cs",
-    "Line": 86,
+    "Line": 89,
     "Member": "OnAcquireItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(master, \"Beasts cannot hold items.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Companions/BeastEventService.cs",
-    "Line": 210,
+    "Line": 213,
     "Member": "OpenStablesMenu",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"Only players may use this terminal.\"))"
@@ -1065,7 +1079,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Creatures/AIActionService.cs",
-    "Line": 292,
+    "Line": 287,
     "Member": "ExecuteAction",
     "Delivery": "Retained",
     "Call": "SpeakString(action.Text)"
@@ -1086,14 +1100,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Economy/GuildService.cs",
-    "Line": 131,
+    "Line": 135,
     "Member": "GiveGuildPoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You earned {amount} {detail.Name} guild points\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Economy/GuildService.cs",
-    "Line": 142,
+    "Line": 146,
     "Member": "GiveGuildPoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green(\"You've reached rank \" + dbGuild.Rank + \" in the \" + detail.Name + \"!\"))"
@@ -1128,7 +1142,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Foundation/ConversationService.cs",
-    "Line": 372,
+    "Line": 368,
     "Member": "NotifyStartFailure",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This conversation could not be opened. The error has been logged.\"))"
@@ -1393,13 +1407,6 @@
     "Call": "SendMessageToPC(player, $\"Your wardrobe now holds {limit} outfits.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Quests/CombatObjective.cs",
-    "Line": 51,
-    "Member": "Advance",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, $\"[{Quest.GetQuestById(questId).Name}] {Description}: {Amount - progress.CombatProgresses[Key]} / {Amount}\")"
-  },
-  {
     "File": "SWLOR.Game.Server/Domain/Quests/FactionService.cs",
     "Line": 90,
     "Member": "AdjustPlayerFactionStanding",
@@ -1440,13 +1447,6 @@
     "Member": "AdjustPlayerFactionPoints",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You lost {Math.Abs(adjustBy)} points with the {factionDetail.Name} faction.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Quests/KillTargetObjective.cs",
-    "Line": 62,
-    "Member": "Advance",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, statusMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
@@ -1512,20 +1512,6 @@
     "Call": "SendMessageToPC(player, \"This contract is no longer active. Your items have been placed in a delivery - claim them at any contract board.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestContractReward.cs",
-    "Line": 38,
-    "Member": "GiveReward",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, $\"The contract '{contract.Title}' is no longer active. No reward could be paid.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestContractReward.cs",
-    "Line": 49,
-    "Member": "GiveReward",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, $\"Your reward for '{contract.Title}' is ready. Any items or credits you could not receive remain claimable at any Contract Board.\")"
-  },
-  {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
     "Line": 109,
     "Member": "CanAccept",
@@ -1583,175 +1569,203 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 88,
+    "Line": 91,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You are not ready to use this object.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 96,
+    "Line": 99,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This encounter object is missing its encounter ID. Please inform an admin.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 102,
+    "Line": 105,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This encounter is already active.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 110,
+    "Line": 113,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You need {Time.GetTimeLongIntervals(remainingCooldown, false)} before you can call this encounter again.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 118,
+    "Line": 121,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This encounter object is missing its creature resref. Please inform an admin.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 126,
+    "Line": 129,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"The encounter failed to start. Please inform an admin.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 141,
+    "Line": 144,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"The encounter has begun.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 523,
+    "Line": 540,
     "Member": "SendMessageToNearbyPlayers",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(receiver, message)"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestObjectives.cs",
-    "Line": 103,
-    "Member": "Advance",
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestObjectiveService.cs",
+    "Line": 216,
+    "Member": "AdvanceCollectItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, statusMessage)"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestRewards.cs",
-    "Line": 73,
-    "Member": "GiveReward",
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestObjectiveService.cs",
+    "Line": 278,
+    "Member": "AdvanceKillTarget",
     "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, $\"You earned {Amount} XP!\")"
+    "Call": "SendMessageToPC(player, statusMessage)"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestObjectiveService.cs",
+    "Line": 320,
+    "Member": "AdvanceCombat",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, $\"[{_quest.GetQuestById(questId).Name}] {objective.Description}: {objective.Amount - progress.CombatProgresses[objective.Key]} / {objective.Amount}\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestRewardService.cs",
+    "Line": 162,
+    "Member": "GiveXP",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, $\"You earned {reward.Amount} XP!\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestRewardService.cs",
+    "Line": 255,
+    "Member": "GiveContract",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, $\"The contract '{contract.Title}' is no longer active. No reward could be paid.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestRewardService.cs",
+    "Line": 266,
+    "Member": "GiveContract",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, $\"Your reward for '{contract.Title}' is ready. Any items or credits you could not receive remain claimable at any Contract Board.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 212,
+    "Line": 215,
     "Member": "LoadPlayerQuests",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"One or more quests in your journal are no longer available (e.g. a cancelled or expired contract) and have been removed.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 429,
+    "Line": 446,
     "Member": "RequestItemsFromPlayer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have not accepted this quest yet.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 436,
+    "Line": 453,
     "Member": "RequestItemsFromPlayer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have already completed this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 450,
+    "Line": 467,
     "Member": "RequestItemsFromPlayer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"There are no items to turn in for this quest. This is likely a bug. Please let the staff know.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 616,
+    "Line": 633,
     "Member": "OpenItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This quest collector is not available to you.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 620,
+    "Line": 637,
     "Member": "OpenItemCollector",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Please place the items you would like to turn in for this quest into the container. If you want to cancel this process, move away from the container.\", player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 631,
+    "Line": 648,
     "Member": "OpenItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, text)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 694,
+    "Line": 711,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This quest collector is no longer available to you.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 703,
+    "Line": 720,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"That item is not required for this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 714,
+    "Line": 731,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This quest is no longer available.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 729,
+    "Line": 746,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, rejection)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 780,
+    "Line": 797,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You need {dbPlayer.Quests[questId].ItemProgresses[resref]}x {itemName} to complete this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 847,
+    "Line": 864,
     "Member": "TriggerAndPlaceableProgression",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"QUEST_ID variable not set on object. Please inform admin this quest is bugged. (QuestID: \" + questId + \")\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 853,
+    "Line": 870,
     "Member": "TriggerAndPlaceableProgression",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"QUEST_STATE variable not set on object. Please inform admin this quest is bugged. (QuestID: \" + questId + \")\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 873,
+    "Line": 890,
     "Member": "TriggerAndPlaceableProgression",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, questMessage)"
@@ -1891,35 +1905,35 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 133,
+    "Line": 135,
     "Member": "ToggleActionMode",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red($\"You cannot use {GetActionModeName(mode)}.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 145,
+    "Line": 147,
     "Member": "UseAbility",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You do not know this ability.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 154,
+    "Line": 156,
     "Member": "UseAbility",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, error)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 199,
+    "Line": 201,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You do not have that item.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/ExtraHotbarsService.cs",
-    "Line": 206,
+    "Line": 208,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"That item cannot be used.\"))"
@@ -4012,45 +4026,45 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 129,
-    "Member": "MainPageInit",
+    "Line": 133,
+    "Member": "DockAt",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You cannot dock while being targeted.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 140,
-    "Member": "MainPageInit",
+    "Line": 156,
+    "Member": "DockAt",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, ColorToken.Red(\"Your active ship is no longer available for docking.\"))"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
+    "Line": 224,
+    "Member": "TryGetDockableStarport",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This starport is no longer available for docking.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 158,
-    "Member": "MainPageInit",
+    "Line": 242,
+    "Member": "TryGetDockableStarport",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(message))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 171,
-    "Member": "MainPageInit",
+    "Line": 255,
+    "Member": "TryGetDockableStarport",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This starport is still loading. Please try again shortly.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 184,
-    "Member": "MainPageInit",
+    "Line": 268,
+    "Member": "TryGetDockableStarport",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This starport is still loading. Please try again shortly.\"))"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportDockDialog.cs",
-    "Line": 205,
-    "Member": "MainPageInit",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, ColorToken.Red(\"Your active ship is no longer available for docking.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/DialogDefinition/StarportFlightsDialog.cs",
@@ -6623,23 +6637,9 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 87,
+    "Line": 54,
     "Member": "UseFeat",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, error)"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 147,
-    "Member": "TryUseAbility",
-    "Delivery": "Retained",
-    "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name} on {PlayerName.GetDisplayName(receiver, target)}.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Feature/UsePerkFeat.cs",
-    "Line": 154,
-    "Member": "TryUseAbility",
-    "Delivery": "Retained",
-    "Call": "Messaging.SendMessageNearbyToPlayers(\n                                activator,\n                                receiver => $\"{PlayerName.GetDisplayName(receiver, activator)} readies {ability.Name}.\")"
   }
 ]

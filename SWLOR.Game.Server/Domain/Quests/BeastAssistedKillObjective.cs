@@ -1,6 +1,4 @@
-using SWLOR.Game.Server.Domain.Creatures;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Quests
 {
@@ -14,7 +12,5 @@ namespace SWLOR.Game.Server.Domain.Quests
             : base(group, amount)
         {
         }
-
-        public override bool CountsKill(uint player, uint creature) => CapstoneProof.HasOwnedBeastHit(player, creature);
     }
 }

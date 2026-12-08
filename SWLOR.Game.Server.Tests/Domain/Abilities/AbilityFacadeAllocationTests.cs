@@ -65,7 +65,9 @@ public class AbilityFacadeAllocationTests
             services.Replace(ServiceDescriptor.Singleton<IAbilityStatusApplicationService>(_world.StatusApplication));
             services.Replace(ServiceDescriptor.Singleton<IAbilityDamageInputService>(_world.DamageInput));
             services.Replace(ServiceDescriptor.Singleton<IAbilityDamageStageService>(_world.DamageStage));
+            services.Replace(ServiceDescriptor.Singleton<IAbilityIncomingDamageService>(_world.IncomingDamage));
             services.Replace(ServiceDescriptor.Singleton<IAbilityImpactLifecycleService>(_world.Lifecycle));
+            services.Replace(ServiceDescriptor.Singleton<IAbilityRepeatedImpactService>(_world.RepeatedImpact));
             services.Replace(ServiceDescriptor.Singleton<IAbilityHitRollService>(_world.HitRoll));
             services.Replace(ServiceDescriptor.Singleton<IAbilityTargetImpactService>(_world.TargetImpact));
             services.Replace(ServiceDescriptor.Singleton<IAbilityHostileImpactService>(_world.HostileImpact));

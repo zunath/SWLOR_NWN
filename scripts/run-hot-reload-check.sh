@@ -462,7 +462,7 @@ for reload in $(seq 1 "$RELOADS"); do
             --server-home "$(native_path "$SERVER_HOME")" \
             --server-output "$(native_path "$CANDIDATE_OUTPUT_DIR")" \
             --reload-timeout "$RELOAD_TIMEOUT_SECONDS"; then
-        echo "Reload $reload did not apply." >&2
+        echo "Reload $reload did not apply cleanly (its receipt above says why)." >&2
         failed=1
         break
     fi

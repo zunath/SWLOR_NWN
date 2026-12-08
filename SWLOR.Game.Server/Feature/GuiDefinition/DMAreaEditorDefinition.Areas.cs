@@ -57,7 +57,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 AddButton(row, "Enter", model => model.OnClickEnterArea(), model => model.IsAreaLoaded);
                 AddButton(row, "Save", model => model.OnClickSaveArea(), model => model.IsAreaLoaded);
                 AddButton(row, "Unload", model => model.OnClickUnloadArea(), model => model.IsAreaLoaded);
-                AddButton(row, "Map", model => model.OnClickAreaMap(), model => model.HasSession);
+                AddButton(row, "Map", model => model.OnClickAreaMap(), model => model.CanOpenAreaMap);
             });
             col.AddRow(row =>
             {

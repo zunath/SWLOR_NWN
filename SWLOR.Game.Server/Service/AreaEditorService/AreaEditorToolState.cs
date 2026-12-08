@@ -33,6 +33,13 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 
         public AreaEditorBrush Brush { get; set; } = AreaEditorBrush.Corner;
 
+        /// <summary>
+        /// The loaded custom area the DM opened the map of without standing in it, by saved-area Id.
+        /// The map and the tile tools work on it until the DM walks into a custom area or it is unloaded.
+        /// Empty when none was opened: the tools then work on the area the DM stands in.
+        /// </summary>
+        public string OutsideAreaId { get; set; } = string.Empty;
+
         // The terrain painted by the Terrain tool.
         public string Terrain { get; set; } = string.Empty;
 

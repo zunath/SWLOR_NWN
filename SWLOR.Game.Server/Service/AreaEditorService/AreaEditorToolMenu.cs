@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// <summary>How many lines, counted from the top, place something.</summary>
         public const int PlaceCount = 5;
 
-        public const string NoAreaReason = "Enter a custom area to edit its tiles.";
+        public const string NoAreaReason = "Enter a custom area, or use Map on the Areas tab.";
 
         public static IReadOnlyList<AreaEditorToolMenuItem> Items { get; } = new[]
         {

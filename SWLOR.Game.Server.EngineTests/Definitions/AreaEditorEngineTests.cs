@@ -968,6 +968,125 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
         }
 
+        [EngineTest("Area editor: an area with nowhere to stand is built from outside, then entered", Category = "AreaEditor", TimeoutSeconds = 300f)]
+        public static async Task BuildFromOutside(EngineTestContext ctx)
+        {
+            var dm = ctx.SpawnCreature(ActorResref);
+            var home = GetLocation(dm);
+            AreaEditor.SetAuthorizationOverride(true);
+            var ids = new List<string>();
+            try
+            {
+                var state = AreaEditor.GetToolState(dm);
+                state.OutsideAreaId = string.Empty;
+                ctx.Assert(AreaEditor.GetBuildSession(dm) == null, "outside every custom area, with none opened, there is nothing to build in");
+                AreaEditorSession previous = null;
+
+                // Rooms and ships are features and groups in these tilesets: none of their terrains can be stood on.
+                foreach (var resref in new[] { "dag01", "tss13", "swp01" })
+                {
+                    var tileset = AreaEditor.GetTilesets()
+                        .FirstOrDefault(candidate => string.Equals(candidate.ResRef, resref, StringComparison.OrdinalIgnoreCase));
+                    ctx.Assert(tileset != null, $"tileset {resref} is offered");
+                    ctx.AssertEqual(string.Empty,
+                        AreaEditor.Create(dm, UniqueName(resref), tileset.ResRef, 8, 8, tileset.Terrains.FirstOrDefault(), out var session),
+                        $"creating an area in {resref}");
+                    ids.Add(session.Id);
+                    await ctx.WaitFrameAsync();
+
+                    ctx.Assert(!HasLanding(dm, session.Area), $"a new {resref} area has nowhere to stand");
+                    ctx.AssertEqual(AreaEditor.NowhereToStandText, AreaEditor.Enter(dm, session), $"entering a new {resref} area");
+                    await ctx.WaitFrameAsync();
+                    ctx.Assert(GetArea(dm) != session.Area, "a refused Enter leaves the DM where they are");
+
+                    ctx.AssertEqual(string.Empty, AreaEditor.OpenForBuilding(dm, session), $"opening the {resref} area from outside");
+                    ctx.Assert(AreaEditor.GetBuildSession(dm) == session, "the tile tools work on the area opened from outside");
+
+                    // Stamp rooms until one gives a floor; which ones do varies by tileset.
+                    state.Tool = AreaEditorTool.Tile;
+                    state.Orientation = 0;
+                    AreaEditorPaletteEntry floor = null;
+                    var tried = 0;
+                    foreach (var entry in tileset.Entries.OrderBy(candidate =>
+                                 candidate.Kind == AreaEditorPaletteKind.Group ? 0 : candidate.Kind == AreaEditorPaletteKind.Feature ? 1 : 2))
+                    {
+                        if (tried >= 80) break;
+
+                        // A stamp can be refused, or put down the tile that is already there.
+                        state.Entry = entry;
+                        if (!string.IsNullOrEmpty(AreaEditor.UseTool(dm, session, 35f, 35f)) || !session.History.CanUndo) continue;
+
+                        tried++;
+                        await ctx.WaitFrameAsync();
+                        if (HasLanding(dm, session.Area))
+                        {
+                            floor = entry;
+                            break;
+                        }
+
+                        ctx.AssertEqual(string.Empty, AreaEditor.Undo(dm, session), $"taking back {entry.Label}");
+                    }
+
+                    ctx.Assert(floor != null, $"one of the first {tried} stamps in {resref} gives somewhere to stand");
+                    ctx.Log($"Area editor: {resref} got a floor from {floor.Kind} '{floor.Label}' after {tried} stamps.");
+                    ctx.Assert(session.IsDirty && LiveMatchesGrid(session), "a stamp from outside changes the live tiles");
+                    ctx.Assert(GetArea(dm) != session.Area, "the DM built it without standing in it");
+
+                    ctx.AssertEqual(string.Empty, AreaEditor.Enter(dm, session), $"entering the {resref} area once it has a floor");
+                    await ctx.WaitUntilAsync(() => GetArea(dm) == session.Area, 15f, $"the DM arrives in the {resref} area");
+                    ctx.Assert(AreaEditor.GetCurrentSession(dm) == session && AreaEditor.GetBuildSession(dm) == session,
+                        "the tools stay on the area once the DM stands in it");
+
+                    // Opening the area the DM stands in lets the choice go: the tools are on it either way.
+                    ctx.AssertEqual(string.Empty, AreaEditor.OpenForBuilding(dm, session), "opening the area the DM stands in");
+                    ctx.Assert(state.OutsideAreaId.Length == 0 && AreaEditor.GetBuildSession(dm) == session,
+                        "the area the DM stands in needs no choice");
+                    ctx.AssertEqual(string.Empty, AreaEditor.StartGroundPainting(dm), "painting the ground of the area the tools are on");
+
+                    if (previous != null)
+                    {
+                        // Another area can be opened while standing in a custom area, and the ground stays out of it.
+                        ctx.AssertEqual(string.Empty, AreaEditor.OpenForBuilding(dm, previous), "opening another area while standing in one");
+                        ctx.Assert(AreaEditor.GetBuildSession(dm) == previous && AreaEditor.GetCurrentSession(dm) == session,
+                            "the tools work on the opened area, not the one the DM stands in");
+                        ctx.AssertEqual(AreaEditor.ToolsElsewhereText, AreaEditor.StartGroundPainting(dm),
+                            "painting the ground while the tools are on another area");
+
+                        ctx.AssertEqual(string.Empty, AreaEditor.Unload(dm, previous), "unloading the opened area");
+                        ctx.Assert(AreaEditor.GetBuildSession(dm) == session && state.OutsideAreaId.Length == 0,
+                            "an unloaded area is let go, and the tools go back to the area the DM stands in");
+                    }
+
+                    previous = session;
+                    AssignCommand(dm, () =>
+                    {
+                        ClearAllActions(true);
+                        JumpToLocation(home);
+                    });
+                    await ctx.WaitUntilAsync(() => GetArea(dm) != session.Area, 15f, "the DM leaves the area");
+                    ctx.Assert(AreaEditor.GetBuildSession(dm) == null, "outside again, with none opened, there is nothing to build in");
+                }
+            }
+            finally
+            {
+                try
+                {
+                    foreach (var id in ids)
+                        DeleteLeftover(dm, id);
+                }
+                finally
+                {
+                    AreaEditor.SetAuthorizationOverride(null);
+                }
+            }
+        }
+
+        // True when a jump into the area has somewhere to put the creature.
+        private static bool HasLanding(uint dm, uint area)
+        {
+            return DMObjectSearch.GetAreaJumpLocations(area).Any(location => DMPresence.CanLandAt(dm, location));
+        }
+
         private static void DeleteLeftover(uint dm, string id)
         {
             if (!string.IsNullOrEmpty(id) && DB.Exists<AreaEditorSavedArea>(id))

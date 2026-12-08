@@ -16,7 +16,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public const string MapPartial = "DMAREAEDITORMAP_EMPTY";
         public const string CanvasElement = "dmareaeditormap_canvas";
 
-        private const string NoAreaText = "Enter a custom area to see its map.";
+        private const string NoAreaText = "Enter a custom area, or use Map on the Areas tab.";
 
         private string _areaId;
         private int _width;
@@ -42,7 +42,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public void Refresh(AreaEditorRefreshEvent payload)
         {
-            var session = AreaEditor.GetCurrentSession(Player);
+            var session = AreaEditor.GetBuildSession(Player);
             if (session == null || session.Id != _areaId || payload.CurrentAreaChanged || payload.AreaListChanged)
             {
                 ShowCurrentArea();
@@ -59,7 +59,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var payload = NuiGetEventPayload();
             if ((NuiMouseButton)JsonGetInt(JsonObjectGet(payload, "mouse_btn")) != NuiMouseButton.Left) return;
 
-            var session = AreaEditor.GetCurrentSession(Player);
+            var session = AreaEditor.GetBuildSession(Player);
             if (session == null || session.Id != _areaId)
             {
                 ShowCurrentArea();
@@ -79,10 +79,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             StatusText = string.IsNullOrEmpty(message) ? DescribeArea(session) : message;
         };
 
-        // Draws the map of the custom area the DM is standing in, or the empty view when there is none.
+        // Draws the map of the custom area the DM opened or is standing in, or the empty view when there is none.
         private void ShowCurrentArea()
         {
-            var session = AreaEditor.GetCurrentSession(Player);
+            var session = AreaEditor.GetBuildSession(Player);
             if (session == null)
             {
                 _areaId = null;

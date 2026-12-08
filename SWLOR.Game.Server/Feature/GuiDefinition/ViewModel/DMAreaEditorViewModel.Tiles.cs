@@ -120,10 +120,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void RefreshTilesTab()
         {
-            RefreshTileSession(CurrentSession(Player));
+            RefreshTileSession(BuildSession(Player));
         }
 
-        // Reads the DM's tool choices again and checks them against the tileset of the area they stand in.
+        // Reads the DM's tool choices again and checks them against the tileset of the area they build in.
         private void RefreshTileSession(AreaEditorSession session)
         {
             if (session != null)
@@ -182,7 +182,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             ShowMenu();
 
             FacingText = $"Facing: {state.Orientation * 90} degrees";
-            var inArea = CurrentSession(Player) != null;
+            var inArea = BuildSession(Player) != null;
             IsTileTool = inArea && state.PlaceTool == AreaEditorTool.Tile;
             UsesBrush = inArea && (state.Tool == AreaEditorTool.Terrain || state.Tool == AreaEditorTool.Raise ||
                                    state.Tool == AreaEditorTool.Lower);
@@ -198,7 +198,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void ShowMenu()
         {
             var state = AreaEditor.GetToolState(Player);
-            var tileset = CurrentSession(Player)?.Tileset;
+            var tileset = BuildSession(Player)?.Tileset;
             for (var index = 0; index < AreaEditorToolMenu.Items.Count; index++)
             {
                 var why = AreaEditorToolMenu.WhyUnavailable(AreaEditorToolMenu.Items[index], tileset);
@@ -221,7 +221,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             // what was sent. Every button is sent again, so the pressed lines are the ones in use.
             ForgetMenuButtons();
 
-            var session = CurrentSession(Player);
+            var session = BuildSession(Player);
             var item = AreaEditorToolMenu.Items[index];
             if (session == null || !AreaEditorToolMenu.IsAvailable(item, session.Tileset))
             {
@@ -269,7 +269,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void BuildPalette(bool showChosen)
         {
             var state = AreaEditor.GetToolState(Player);
-            var tileset = CurrentSession(Player)?.Tileset;
+            var tileset = BuildSession(Player)?.Tileset;
             _paletteItems.Clear();
 
             if (tileset != null)
@@ -421,7 +421,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void ShowChosenPreview()
         {
             var state = AreaEditor.GetToolState(Player);
-            var tileset = CurrentSession(Player)?.Tileset;
+            var tileset = BuildSession(Player)?.Tileset;
             var content = AreaEditorPreviewContent.Empty();
             var name = string.Empty;
 
@@ -535,7 +535,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnClickUndo() => () =>
         {
-            var session = CurrentSession(Player);
+            var session = BuildSession(Player);
             if (session == null)
                 return;
 
@@ -546,7 +546,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnClickRedo() => () =>
         {
-            var session = CurrentSession(Player);
+            var session = BuildSession(Player);
             if (session == null)
                 return;
 
@@ -557,7 +557,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnClickFillArea() => () =>
         {
-            var session = CurrentSession(Player);
+            var session = BuildSession(Player);
             if (session == null)
                 return;
 
@@ -575,10 +575,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void Fill(string areaId, string terrain)
         {
-            var session = CurrentSession(Player);
+            var session = BuildSession(Player);
             if (session == null || session.Id != areaId)
             {
-                ShowStatus("You are no longer in that area. Nothing was changed.");
+                ShowStatus("You are no longer editing that area. Nothing was changed.");
                 return;
             }
 

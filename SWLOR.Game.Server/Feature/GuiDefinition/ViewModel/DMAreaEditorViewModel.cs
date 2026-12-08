@@ -65,10 +65,23 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public string StatusText { get => Get<string>(); set => Set(value); }
 
-        // True while the DM stands in a custom area. Every tile, settings and object control needs it.
+        // True while the DM stands in a custom area. Every settings and object control needs it, and so
+        // does painting on the ground.
         public bool HasSession { get => Get<bool>(); set => Set(value); }
 
+        // True while the tile tools have an area to work on: a loaded one opened with the Areas tab's
+        // Map button, or else the one the DM stands in.
+        public bool CanBuild { get => Get<bool>(); set => Set(value); }
+
+        // True while the tile tools are on the area the DM stands in, so a click on the ground can use them.
+        public bool CanPaintGround { get => Get<bool>(); set => Set(value); }
+
+        // The area the tile tools were last shown for, so a change of it is noticed.
+        private string _buildAreaId = string.Empty;
+
         private static AreaEditorSession CurrentSession(uint player) => AreaEditor.GetCurrentSession(player);
+
+        private static AreaEditorSession BuildSession(uint player) => AreaEditor.GetBuildSession(player);
 
         protected override void Initialize(GuiPayloadBase initialPayload)
         {
@@ -80,6 +93,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             TabToggles.SyncTo(AreasTabId, value => TabToggleValue = value);
             StatusText = NoAreaText;
             HasSession = false;
+            CanBuild = false;
+            CanPaintGround = false;
+            _buildAreaId = string.Empty;
 
             InitializeAreas();
             InitializeTiles();
@@ -158,6 +174,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
 
             var session = CurrentSession(Player);
+            var build = BuildSession(Player);
 
             // Any DM's save, rename, delete or link reaches every open window. It must not throw away
             // settings this DM has typed but not applied, nor, when it is about another area, the
@@ -165,7 +182,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (payload.AreaListChanged)
             {
                 LoadAreaList();
-                if (HasSession != (session != null) || (session != null && payload.AreaId == session.Id))
+                if (HasSession != (session != null) || _buildAreaId != (build?.Id ?? string.Empty) ||
+                    (build != null && payload.AreaId == build.Id))
                     RefreshSessionState(false);
                 return;
             }
@@ -190,27 +208,33 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
 
             // What is left is about one area's contents, and only windows showing that area follow it.
-            if (session == null || payload.AreaId != session.Id) return;
-
             if (payload.ObjectsChanged)
             {
-                RefreshCounts(session);
+                if (session != null && payload.AreaId == session.Id)
+                    RefreshCounts(session);
                 return;
             }
 
             // Tile changes: only the undo and redo state and the unsaved marker move.
-            UpdateEditState(session);
+            if (build != null && payload.AreaId == build.Id)
+                UpdateEditState(build);
         }
 
-        // Re-reads everything that depends on the area the DM stands in. The settings are read again
-        // when asked, or when the DM now stands in another area than the one they were read for.
+        // Re-reads everything that depends on the area the DM stands in or builds in from outside. The
+        // settings are read again when asked, or when the DM now stands in another area than the one
+        // they were read for.
         private void RefreshSessionState(bool reloadSettings)
         {
             var session = CurrentSession(Player);
+            var build = BuildSession(Player);
             HasSession = session != null;
+            CanBuild = build != null;
+            CanPaintGround = session != null && build == session;
+            _buildAreaId = build?.Id ?? string.Empty;
+            UpdateAreaActions();
 
             SettingsNotice = session == null ? "Enter a custom area to edit its settings." : string.Empty;
-            RefreshTileSession(session);
+            RefreshTileSession(build);
             RefreshObjectSession(session);
 
             if (reloadSettings || _settingsLoadedFor != (session?.Id ?? string.Empty))
@@ -261,12 +285,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private string DescribeContext()
         {
-            var session = CurrentSession(Player);
+            var session = BuildSession(Player);
             if (session == null)
                 return NoAreaText;
 
-            return $"Editing: {session.Name} ({session.Grid.Width} x {session.Grid.Height}, {session.Tileset.Name})" +
-                   (session.IsDirty ? " - unsaved changes" : string.Empty);
+            // From outside the tileset is left out, so the longer start still fits the line.
+            var unsaved = session.IsDirty ? " - unsaved changes" : string.Empty;
+            return CurrentSession(Player) != session
+                ? $"Editing from outside: {session.Name} ({session.Grid.Width} x {session.Grid.Height}){unsaved}"
+                : $"Editing: {session.Name} ({session.Grid.Width} x {session.Grid.Height}, {session.Tileset.Name}){unsaved}";
         }
 
         private static string ToHex(int color) => (color & 0xFFFFFF).ToString("X6", CultureInfo.InvariantCulture);

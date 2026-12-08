@@ -45,7 +45,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 {
                     work.AddRow(find =>
                     {
-                        AddTextInput(find, model => model.PaletteSearch, 40, model => model.HasSession, "Search all", 160f);
+                        AddTextInput(find, model => model.PaletteSearch, 40, model => model.CanBuild, "Search all", 160f);
                         find.AddColumn(pager => pager.AddPagination(
                                 model => model.PalettePageNumbers,
                                 model => model.PalettePageIndex,
@@ -62,11 +62,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                     work.AddRow(actions =>
                     {
-                        AddButton(actions, "Paint on Ground", model => model.OnClickPaintOnGround(), model => model.HasSession, 140f);
-                        AddButton(actions, "Map", model => model.OnClickTilesMap(), model => model.HasSession, 70f);
+                        AddButton(actions, "Paint on Ground", model => model.OnClickPaintOnGround(), model => model.CanPaintGround, 140f);
+                        AddButton(actions, "Map", model => model.OnClickTilesMap(), model => model.CanBuild, 70f);
                         AddButton(actions, "Undo", model => model.OnClickUndo(), model => model.CanUndo, 80f);
                         AddButton(actions, "Redo", model => model.OnClickRedo(), model => model.CanRedo, 80f);
-                        AddButton(actions, "Fill Area", model => model.OnClickFillArea(), model => model.HasSession, 100f);
+                        AddButton(actions, "Fill Area", model => model.OnClickFillArea(), model => model.CanBuild, 100f);
                     });
                 });
             });

@@ -182,6 +182,9 @@ namespace SWLOR.Game.Server.Service
             return string.Empty;
         }
 
+        /// <summary>What a DM is told when they try to paint the ground they stand on while their tools are on another area.</summary>
+        public const string ToolsElsewhereText = "Your tools are on another area. Use Map on the Areas tab for this one.";
+
         /// <summary>
         /// Lets a DM use their tool by clicking the ground of the custom area they stand in. Every click
         /// applies the tool and asks for the next one; cancelling the cursor (right click or Escape) ends it.
@@ -191,6 +194,9 @@ namespace SWLOR.Game.Server.Service
         {
             var session = GetCurrentSession(dm);
             if (session == null) return "Stand in a custom area first.";
+
+            // The tools, and the choices made for them, belong to the area opened with Map.
+            if (GetBuildSession(dm) != session) return ToolsElsewhereText;
 
             // Putting the cursor up changes nothing, and the tool may only read the area. Each click
             // is checked when it comes (UseTool), so another DM's hold stops a change, never the cursor.
@@ -206,9 +212,10 @@ namespace SWLOR.Game.Server.Service
             var controlled = DMPresence.GetControlledCreature(DMPresence.GetDM(dm));
             Targeting.EnterTargetingMode(controlled, ObjectType.All, message, target =>
             {
-                // The DM may have walked out, or the area may have been unloaded, since the cursor came up.
+                // The DM may have walked out, the area may have been unloaded, or the DM may have opened
+                // another area's map, since the cursor came up.
                 var session = GetCurrentSession(dm);
-                if (session == null || session.Id != areaId) return;
+                if (session == null || session.Id != areaId || GetBuildSession(dm) != session) return;
 
                 // A ground click arrives as the area itself; a clicked object stands for the ground under it.
                 if (target == session.Area || (GetIsObjectValid(target) && GetArea(target) == session.Area))

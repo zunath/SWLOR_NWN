@@ -530,6 +530,9 @@ namespace SWLOR.Game.Server.Service
             return AreaEditorStorage.DescribeDelete(withdrawal);
         }
 
+        /// <summary>What a DM is told when a custom area has no ground to stand on yet.</summary>
+        public const string NowhereToStandText = "Nowhere to stand there yet. Use Map to build a floor first.";
+
         /// <summary>
         /// Moves a DM into a loaded custom area.
         /// </summary>
@@ -542,6 +545,10 @@ namespace SWLOR.Game.Server.Service
             // A jump inside the same area is not an arrival, so landing on a link end would carry the DM out.
             if (GetArea(DMPresence.GetControlledCreature(DMPresence.GetDM(dm))) == session.Area)
                 return "You are already in that area.";
+
+            // A new area in a tileset whose floors are all features and groups has no ground to stand on.
+            if (!DMObjectSearch.GetAreaJumpLocations(session.Area).Any(location => DMPresence.CanLandAt(dm, location)))
+                return NowhereToStandText;
 
             DMPresence.JumpToArea(dm, session.Area, $"custom area '{session.Name}'");
             return string.Empty;

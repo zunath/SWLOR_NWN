@@ -150,6 +150,42 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// The custom area a DM's map and tile tools work on: the loaded area they opened from outside
+        /// (<see cref="OpenForBuilding"/>), or else the one they stand in. Null when neither.
+        /// </summary>
+        public static AreaEditorSession GetBuildSession(uint actor)
+        {
+            var state = GetToolState(actor);
+            var opened = GetSessionById(state.OutsideAreaId);
+            if (opened != null) return opened;
+
+            // An opened area that was unloaded is let go, so loading it again does not bring it back unasked.
+            state.OutsideAreaId = string.Empty;
+            return GetCurrentSession(actor);
+        }
+
+        /// <summary>
+        /// Puts a DM's map and tile tools on a loaded custom area, whether or not they stand in it. A new
+        /// area in a tileset whose floors are all features and groups has nowhere to stand, so it cannot be
+        /// entered until something is placed in it. The area stays the DM's build area until they walk into
+        /// a custom area, open another, or it is unloaded.
+        /// </summary>
+        /// <returns>An error message, or an empty string on success.</returns>
+        public static string OpenForBuilding(uint dm, AreaEditorSession session)
+        {
+            var error = CheckAccess(dm, session);
+            if (!string.IsNullOrEmpty(error)) return error;
+
+            // The area the DM stands in needs no choice: letting the choice go puts the tools back on it.
+            GetToolState(dm).OutsideAreaId = GetCurrentSession(dm) == session ? string.Empty : session.Id;
+
+            // The DM's own windows follow the choice the way they follow a walk into another area.
+            var owner = DMPresence.GetDM(dm);
+            Gui.PublishRefreshEvent(owner, new AreaEditorRefreshEvent { CurrentAreaChanged = true }, DMPresence.GetControlledCreature(owner));
+            return string.Empty;
+        }
+
+        /// <summary>
         /// A DM's tool choices, kept for as long as they stay logged in.
         /// </summary>
         public static AreaEditorToolState GetToolState(uint actor)
@@ -181,7 +217,11 @@ namespace SWLOR.Game.Server.Service
             if (!GetIsPC(entering) && !GetIsDMPossessed(entering)) return;
 
             var dm = DMPresence.GetDM(entering);
-            if (!_toolStates.ContainsKey(dm)) return;
+            if (!_toolStates.TryGetValue(dm, out var state)) return;
+
+            // Walking into a custom area puts the tools on it: the area opened from outside is let go.
+            if (GetSession(GetArea(entering)) != null)
+                state.OutsideAreaId = string.Empty;
 
             Gui.PublishRefreshEvent(dm, new AreaEditorRefreshEvent { CurrentAreaChanged = true }, entering);
         }

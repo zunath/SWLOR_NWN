@@ -43,6 +43,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public bool CanLoadArea { get => Get<bool>(); set => Set(value); }
         public bool IsAreaLoaded { get => Get<bool>(); set => Set(value); }
 
+        // True when the Map button has a map to show: the chosen area is loaded, or the DM stands in a custom area.
+        public bool CanOpenAreaMap { get => Get<bool>(); set => Set(value); }
+
         public bool LoadAtBoot
         {
             get => Get<bool>();
@@ -109,6 +112,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             HasAreaSelection = false;
             CanLoadArea = false;
             IsAreaLoaded = false;
+            CanOpenAreaMap = false;
             LoadAtBoot = false;
 
             NewAreaName = string.Empty;
@@ -296,6 +300,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             HasAreaSelection = area != null;
             CanLoadArea = area != null && !loaded;
             IsAreaLoaded = loaded;
+            CanOpenAreaMap = loaded || CurrentSession(Player) != null;
             Quietly(() => LoadAtBoot = area != null && area.LoadAtBoot);
 
             AreaDetail = area == null
@@ -499,7 +504,28 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             ShowStatus(message, loadAtBoot ? "This area will load when the server starts." : "This area will no longer load at startup.");
         }
 
-        public Action OnClickAreaMap() => () => DMPresence.ToggleWindow(Player, GuiWindowType.DMAreaEditorMap);
+        // Opens the map of the chosen loaded area, and puts the tile tools on it, whether or not the DM
+        // stands in it. With no loaded area chosen, the map is the one of the area the DM stands in.
+        public Action OnClickAreaMap() => () =>
+        {
+            var area = FindSelectedArea();
+            var session = (area == null ? null : AreaEditor.GetSessionById(area.Id)) ?? CurrentSession(Player);
+            if (session == null)
+                return;
+
+            // The map closes on a second press, like a toggle, when it already shows this area.
+            if (AreaEditor.GetBuildSession(Player) == session && Gui.IsWindowOpen(Player, GuiWindowType.DMAreaEditorMap))
+            {
+                DMPresence.CloseWindow(Player, GuiWindowType.DMAreaEditorMap);
+                return;
+            }
+
+            var message = AreaEditor.OpenForBuilding(Player, session);
+            if (string.IsNullOrEmpty(message))
+                DMPresence.ShowWindow(Player, GuiWindowType.DMAreaEditorMap);
+
+            ShowStatus(message);
+        };
 
         public Action OnClickCreateArea() => () =>
         {

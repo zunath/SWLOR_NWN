@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Feature;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -17,7 +18,7 @@ namespace SWLOR.Game.Server.Domain.Foundation
         private const string PlaybackTokenVariable = "_NAMED_ANIMATION_PLAYBACK";
         private readonly NamedAnimationPlayback _playback;
         [ReloadState(ReloadStateKind.Runtime)]
-        private IExplicitThrowAnimation _explicitThrow;
+        private readonly List<IExplicitThrowAnimation> _explicitThrows = new();
 
         public NamedAnimationService()
         {
@@ -31,7 +32,8 @@ namespace SWLOR.Game.Server.Domain.Foundation
         /// </summary>
         public void RegisterExplicitThrowAnimation(IExplicitThrowAnimation explicitThrow)
         {
-            _explicitThrow = explicitThrow;
+            if (!_explicitThrows.Contains(explicitThrow))
+                _explicitThrows.Add(explicitThrow);
         }
 
         public void Queue(uint creature, AnimationClip clip, float? durationSeconds = null,
@@ -185,8 +187,13 @@ namespace SWLOR.Game.Server.Domain.Foundation
             public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
         }
 
-        private IExplicitThrowAnimation RequireExplicitThrow() =>
-            _explicitThrow ?? throw new InvalidOperationException(
-                "The explicit throw play is not registered; the pistol animation service registers it at module cache.");
+        private IExplicitThrowAnimation RequireExplicitThrow()
+        {
+            if (_explicitThrows.Count == 0)
+                throw new InvalidOperationException(
+                    "The explicit throw play is not registered; the pistol animation service registers it at module cache.");
+
+            return _explicitThrows[0];
+        }
     }
 }

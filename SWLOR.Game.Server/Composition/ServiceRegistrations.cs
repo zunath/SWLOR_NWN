@@ -115,6 +115,8 @@ namespace SWLOR.Game.Server.Composition
             // The same instance, seen through the interface Character owns for the domains below Abilities.
             services.AddSingleton<IAbilityCatalog>(provider => provider.GetRequiredService<IAbilityCatalogService>());
             services.AddSingleton<IAbilityCooldownVisualService, AbilityCooldownVisualService>();
+            // The same instance, seen through the recast delay display Combat owns.
+            services.AddSingleton<IRecastDelayDisplay>(provider => provider.GetRequiredService<IAbilityCooldownVisualService>());
             services.AddSingleton<IAbilityDamageDeliveryService, AbilityDamageDeliveryService>();
             services.AddSingleton<IAbilityDamageInputService, AbilityDamageInputService>();
             services.AddSingleton<IAbilityDamageStageService, AbilityDamageStageService>();
@@ -143,6 +145,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IFieldEngineerPulseEmittersService, FieldEngineerPulseEmittersService>();
             services.AddSingleton<IForceControlCooldownsService, ForceControlCooldownsService>();
             services.AddSingleton<IMimicryService, MimicryService>();
+            // The same instance, seen through the trait resistance read Combat owns.
+            services.AddSingleton<IMimicryResistanceQuery>(provider => provider.GetRequiredService<IMimicryService>());
             services.AddSingleton<IMimicryLoadoutService, MimicryLoadoutService>();
             services.AddSingleton<IMimicryWitnessService, MimicryWitnessService>();
             services.AddSingleton<IQuickCastService, QuickCastService>();

@@ -532,9 +532,9 @@ public class ResistanceServiceTests
             return group;
         }
 
-        private static IMimicryService CreateMimicry(out ScriptedProxy script)
+        private static IMimicryResistanceQuery CreateMimicry(out ScriptedProxy script)
         {
-            return ScriptedProxy.Create<IMimicryService>(out script);
+            return ScriptedProxy.Create<IMimicryResistanceQuery>(out script);
         }
 
         protected override NPCStats GetNPCStats(uint npc) => NpcStats;

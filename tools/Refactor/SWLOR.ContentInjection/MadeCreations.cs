@@ -8,7 +8,9 @@ namespace SWLOR.ContentInjection;
 /// The made types with services a file creates, in every form the rewriter changes or refuses: <c>new X(...)</c>; a target-typed
 /// <c>new(...)</c> (the type the syntax gives it, or each made type an untyped one may build); <c>Activator.CreateInstance</c> of a literal
 /// type, also through a using alias of the Activator type; <c>Activator.CreateInstance&lt;T&gt;()</c> of a type parameter constrained to made
-/// content or a type it derives from; and an Activator call by type cast to such a type. A using alias of a made type is that type. A refused
+/// content or a type it derives from; an Activator call by type cast to such a type; and a copy by type
+/// (<c>Activator.CreateInstance(GetType(), ...)</c>) outside a copy method the analysis overrides, which builds whatever derives from its class.
+/// A using alias of a made type is that type. A refused
 /// file keeps each of these as written, so the runner holds the types they name.
 /// </summary>
 internal static class MadeCreations
@@ -77,6 +79,16 @@ internal static class MadeCreations
                         AddBuilding(constraint);
                 }
 
+                continue;
+            }
+
+            // A copy by type builds whatever derives from the class it is in. Made content overrides a copy method of the shape the
+            // analysis knows in its own file, so only another copy by type (extra arguments, another shape) builds it here.
+            if (invocation.ArgumentList.Arguments is [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }, ..] &&
+                invocation.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } owner)
+            {
+                if (!DeclarationIndex.InCopyMethod(invocation))
+                    AddBuilding(owner.Identifier.ValueText);
                 continue;
             }
 

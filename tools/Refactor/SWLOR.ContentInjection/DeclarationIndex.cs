@@ -1,3 +1,5 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace SWLOR.ContentInjection;
@@ -179,15 +181,35 @@ internal sealed class DeclarationIndex
         Ancestors(type).Any(ancestor => ancestor != copy.Owner && _otherOverrides.TryGetValue(ancestor, out var names) && names.Contains(copy.Name) &&
                                         Ancestors(ancestor).Contains(copy.Owner));
 
-    /// <summary><c>virtual T M() =&gt; (T)Activator.CreateInstance(GetType());</c>, with an expression or a body of one return.</summary>
+    /// <summary>True when <paramref name="invocation"/> is the copy by type of a copy method (<see cref="IsCopy"/>), which made content deriving from its type overrides.</summary>
+    internal static bool InCopyMethod(SyntaxNode invocation) =>
+        invocation.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault() is { Parent: TypeDeclarationSyntax } method && IsCopy(method);
+
+    /// <summary>
+    /// <c>virtual T M() =&gt; (T)Activator.CreateInstance(GetType());</c>, with an expression or a body of one return; the result may also
+    /// be converted with <c>as T</c>, parenthesized or marked <c>!</c>.
+    /// </summary>
     internal static bool IsCopy(MethodDeclarationSyntax method)
     {
         if (method.ParameterList.Parameters.Count != 0 || !method.Modifiers.Any(modifier => modifier.ValueText is "virtual" or "override"))
             return false;
 
         var returned = method.ExpressionBody?.Expression ?? (method.Body?.Statements is [ReturnStatementSyntax { Expression: { } expression }] ? expression : null);
-        while (returned is CastExpressionSyntax or ParenthesizedExpressionSyntax)
-            returned = returned is CastExpressionSyntax cast ? cast.Expression : ((ParenthesizedExpressionSyntax)returned).Expression;
+        while (true)
+        {
+            var inner = returned switch
+            {
+                CastExpressionSyntax cast => cast.Expression,
+                ParenthesizedExpressionSyntax parenthesized => parenthesized.Expression,
+                PostfixUnaryExpressionSyntax postfix when postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression) => postfix.Operand,
+                BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AsExpression) => binary.Left,
+                _ => null
+            };
+            if (inner == null)
+                break;
+            returned = inner;
+        }
+
         return returned is InvocationExpressionSyntax
         {
             Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "CreateInstance", Expression: { } receiver },

@@ -243,6 +243,26 @@ internal static class ContentRewriter
         return block.ToString();
     }
 
+    /// <summary>
+    /// True when a statement of the constructor itself (or its expression body) assigns <paramref name="parameter"/> to one of
+    /// <paramref name="properties"/>: <c>Item = item;</c> or <c>this.Item = item;</c>. One inside a branch, a nested block, a lambda or a
+    /// local function may not run, and an assignment to another member leaves the property unset.
+    /// </summary>
+    private static bool AssignsProperty(ConstructorDeclarationSyntax constructor, IReadOnlySet<string> properties, string parameter)
+    {
+        var expressions = constructor.ExpressionBody != null
+            ? new[] { constructor.ExpressionBody.Expression }
+            : constructor.Body?.Statements.OfType<ExpressionStatementSyntax>().Select(statement => statement.Expression) ?? Enumerable.Empty<ExpressionSyntax>();
+        return expressions.OfType<AssignmentExpressionSyntax>().Any(assignment =>
+            assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && assignment.Right is IdentifierNameSyntax right && right.Identifier.ValueText == parameter &&
+            assignment.Left switch
+            {
+                IdentifierNameSyntax left => properties.Contains(left.Identifier.ValueText),
+                MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: IdentifierNameSyntax member } => properties.Contains(member.Identifier.ValueText),
+                _ => false
+            });
+    }
+
     /// <summary>True when the class is declared <c>public</c>, so its constructors are reachable from anywhere.</summary>
     private static bool IsPublic(ContentClass type) => type.Parts.Any(part => part.Syntax.Modifiers.Any(SyntaxKind.PublicKeyword));
 
@@ -266,8 +286,7 @@ internal static class ContentRewriter
 
             // The property exists, but this constructor has to put the parameter in it (or hand it to another constructor that does).
             if (held != null && constructor.Initializer?.ThisOrBaseKeyword.IsKind(SyntaxKind.ThisKeyword) != true &&
-                !((SyntaxNode?)constructor.Body ?? constructor.ExpressionBody)!.DescendantNodesAndSelf().OfType<AssignmentExpressionSyntax>()
-                    .Any(assignment => assignment.Right is IdentifierNameSyntax right && right.Identifier.ValueText == parameter.Identifier.ValueText))
+                !AssignsProperty(constructor, type.Injected.Where(entry => entry.Value.Name == held.Name).Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal), parameter.Identifier.ValueText))
             {
                 refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} takes {held.Type} but does not assign it to its property: assign {parameter.Identifier.ValueText} by hand."));
                 return;
@@ -772,6 +791,16 @@ internal static class ContentRewriter
                 {
                     refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance(GetType()) in {owner.Identifier.ValueText}, which takes services, builds it without them (only a base class outside made content copies by type): " +
                                                          "build it with the content factory by hand."));
+                }
+                else if (owner != null && !DeclarationIndex.InCopyMethod(invocation) &&
+                         made.Values.Where(type => declarations().Ancestors(type.Name).Contains(owner.Identifier.ValueText)).Select(type => type.Name)
+                             .OrderBy(name => name, StringComparer.Ordinal).ToList() is { Count: > 0 } derived)
+                {
+                    // Only a copy method of the one shape the analysis knows gets an override in each made type; any other copy by type
+                    // would build made content without its services.
+                    var copied = string.Join(", ", derived.Take(3)) + (derived.Count > 3 ? $" and {derived.Count - 3} more" : string.Empty);
+                    refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance(GetType()) in {owner.Identifier.ValueText} copies by type outside a copy method the tool overrides " +
+                                                         $"(virtual T M() => (T)Activator.CreateInstance(GetType())), and made content with services derives from it ({copied}): override the copy by hand."));
                 }
 
                 continue;

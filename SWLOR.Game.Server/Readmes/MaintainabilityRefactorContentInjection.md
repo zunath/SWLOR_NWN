@@ -672,7 +672,8 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   instance member. Elsewhere it is still refused.
 - *Copies by type.* A made type whose base copies it with `Activator.CreateInstance(GetType())` (`StatusEffectBase.Clone`)
   gets an override passing its services when it has a services-only constructor; otherwise (values, or a base with services)
-  it is refused.
+  it is refused. The copy method is a virtual parameterless method returning that call (cast, `as`, `!` and parentheses
+  allowed); any other copy by type in a base of made content with services is refused.
 - *Discovery by type is listed:* `Activator.CreateInstance(type)` cast to a base or interface of made content with services
   is a refusal, so the wave changes the line to `_content.Create<T>(type)` by hand.
 - *A refused file holds what it reaches.* It stays as written, so a class with a part in it, a base with services that a

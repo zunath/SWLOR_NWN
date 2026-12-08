@@ -172,10 +172,13 @@ internal static class SyntaxHelpers
         root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name &&
                                                                               directive.NamespaceOrType.ToString() is "System" or "global::System");
 
-    /// <summary>True when a using alias of the file names the Activator type (<c>using A = System.Activator;</c>).</summary>
+    /// <summary>
+    /// True when a using alias of the file names the framework Activator type (<c>using A = System.Activator;</c>, or with <c>global::</c>);
+    /// an alias of another type named Activator (<c>Vendor.Activator</c>) is not it.
+    /// </summary>
     public static bool IsActivatorAlias(SyntaxNode root, string name) =>
         root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name &&
-                                                                              directive.NamespaceOrType.ToString().EndsWith("Activator", StringComparison.Ordinal));
+                                                                              directive.NamespaceOrType.ToString() is "System.Activator" or "global::System.Activator");
 
     /// <summary>The name of the type a using alias of the file stands for (<c>using P = Feature.Payload;</c> gives <c>Payload</c>), or null when no alias has the name.</summary>
     public static string? AliasTarget(SyntaxNode root, string name) =>

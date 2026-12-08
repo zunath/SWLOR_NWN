@@ -1574,6 +1574,26 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void Made_content_a_refused_copy_by_type_with_arguments_may_build_stays_as_written()
+    {
+        const string copier = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Copier\n    {\n" +
+                              "        public object Copy(uint target) => Activator.CreateInstance(GetType(), target);\n    }\n}\n";
+        const string copied = "namespace SWLOR.Game.Server.Feature\n{\n    public class Copied : Copier\n    {\n        public Copied(uint target)\n        {\n        }\n\n" +
+                              "        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Copier.cs", copier);
+        Write("SWLOR.Game.Server/Feature/Copied.cs", copied);
+        Converted("SWLOR.Game.Server/Feature/Copied.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Copier.cs:7: Activator.CreateInstance(GetType(), ...) with extra arguments")
+            .And.Contain("Copied takes services, but SWLOR.Game.Server/Feature/Copier.cs creates it and does not convert");
+        Text("SWLOR.Game.Server/Feature/Copied.cs").Should().Be(copied);
+        Text("SWLOR.Game.Server/Feature/Copier.cs").Should().Be(copier);
+    }
+
+    [Test]
     public void A_creation_through_a_using_alias_of_made_content_is_refused()
     {
         Write(PayloadPath, Payload);
@@ -1723,6 +1743,89 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         log.ToString().Should().Contain("does not assign it to its property");
         Text("SWLOR.Game.Server/Feature/Held.cs").Should().Be(held);
+    }
+
+    [TestCase("_other = item;")]
+    [TestCase("if (item != null)\n            {\n                Item = item;\n            }")]
+    [TestCase("System.Action set = () => Item = item;\n            set();")]
+    public void A_service_parameter_the_constructor_puts_anywhere_but_its_property_is_refused(string body)
+    {
+        var held = "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Held\n    {\n        private object _other;\n\n" +
+                   "        private IItemService Item { get; }\n\n        public Held(IItemService item)\n        {\n            " + body + "\n        }\n\n" +
+                   "        public string Name() => Item.GetName(1) + _other;\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Held.cs", held);
+        Converted("SWLOR.Game.Server/Feature/Held.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("does not assign it to its property");
+        Text("SWLOR.Game.Server/Feature/Held.cs").Should().Be(held);
+    }
+
+    [Test]
+    public void A_service_parameter_assigned_through_this_to_its_property_is_taken()
+    {
+        Write("SWLOR.Game.Server/Feature/Held.cs", "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Held\n    {\n" +
+                                                   "        private IItemService Item { get; }\n\n        public Held(IItemService item)\n        {\n            this.Item = item;\n        }\n\n" +
+                                                   "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Held.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+    }
+
+    [Test]
+    public void An_alias_of_a_custom_type_named_Activator_is_not_the_framework_one()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "using A = Vendor.Activator;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make() => A.CreateInstance(typeof(ExamineItemPayload), true);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+        Text(PayloadPath).Should().NotBe(Payload, "the custom call builds nothing the tool converts");
+    }
+
+    [TestCase("return (EffectBase)Activator.CreateInstance(GetType())!;")]
+    [TestCase("return Activator.CreateInstance(GetType()) as EffectBase;")]
+    [TestCase("return (EffectBase)(Activator.CreateInstance(GetType())!);")]
+    public void A_copy_method_whose_result_is_marked_or_converted_is_overridden(string body)
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            " + body + "\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Burning.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning : EffectBase\n    {\n" +
+                                                      "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Burning.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Burning.cs").Should().Contain("        public override EffectBase Clone()\n        {\n            return new Burning(Item);\n        }\n");
+    }
+
+    [Test]
+    public void A_copy_by_type_of_another_shape_is_refused_and_the_made_content_it_copies_stays_as_written()
+    {
+        const string effectBase = "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                  "        public virtual EffectBase Clone()\n        {\n            var copy = (EffectBase)Activator.CreateInstance(GetType());\n            return copy;\n        }\n    }\n}\n";
+        const string burning = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning : EffectBase\n    {\n" +
+                               "        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", effectBase);
+        Write("SWLOR.Game.Server/Feature/Burning.cs", burning);
+        Converted("SWLOR.Game.Server/Feature/Burning.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("EffectBase.cs:9: Activator.CreateInstance(GetType()) in EffectBase copies by type outside a copy method the tool overrides")
+            .And.Contain("Burning takes services, but SWLOR.Game.Server/Domain/EffectBase.cs creates it and does not convert");
+        Text("SWLOR.Game.Server/Domain/EffectBase.cs").Should().Be(effectBase);
+        Text("SWLOR.Game.Server/Feature/Burning.cs").Should().Be(burning);
     }
 
     [Test]

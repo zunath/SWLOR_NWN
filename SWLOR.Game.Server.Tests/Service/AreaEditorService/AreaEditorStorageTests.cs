@@ -589,5 +589,52 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService
             Assert.That(AreaEditorSavedAreaData.AreaIdOf("1234"), Is.Empty);
             Assert.That(AreaEditorSavedAreaData.AreaIdOf(null), Is.Empty);
         }
+
+        /// <summary>Checks a write that succeeds is stored without reading anything back.</summary>
+        [Test]
+        public void WriteAndCheck_WriteSucceeds_IsStored()
+        {
+            var reads = 0;
+            var outcome = AreaEditorStorage.WriteAndCheck(() => { }, () => { reads++; return false; }, _ => { });
+
+            Assert.That(outcome, Is.EqualTo(AreaEditorWriteOutcome.Stored));
+            Assert.That(reads, Is.Zero);
+        }
+
+        /// <summary>Checks a write that fails after storing the value counts as stored.</summary>
+        [Test]
+        public void WriteAndCheck_WriteFailsAfterStoring_IsStored()
+        {
+            var problems = new List<string>();
+            var outcome = AreaEditorStorage.WriteAndCheck(
+                () => throw new InvalidOperationException("index"), () => true, problems.Add);
+
+            Assert.That(outcome, Is.EqualTo(AreaEditorWriteOutcome.Stored));
+            Assert.That(problems, Has.Count.EqualTo(1));
+        }
+
+        /// <summary>Checks a write that fails before storing the value is not stored.</summary>
+        [Test]
+        public void WriteAndCheck_WriteFailsBeforeStoring_IsNotStored()
+        {
+            var outcome = AreaEditorStorage.WriteAndCheck(
+                () => throw new InvalidOperationException("down"), () => false, _ => { });
+
+            Assert.That(outcome, Is.EqualTo(AreaEditorWriteOutcome.NotStored));
+        }
+
+        /// <summary>Checks a failed write whose result cannot be read back is unknown, and both failures are reported.</summary>
+        [Test]
+        public void WriteAndCheck_WriteAndReadBackFail_IsUnknown()
+        {
+            var problems = new List<string>();
+            var outcome = AreaEditorStorage.WriteAndCheck(
+                () => throw new InvalidOperationException("down"),
+                () => throw new InvalidOperationException("still down"),
+                problems.Add);
+
+            Assert.That(outcome, Is.EqualTo(AreaEditorWriteOutcome.Unknown));
+            Assert.That(problems, Has.Count.EqualTo(2));
+        }
     }
 }

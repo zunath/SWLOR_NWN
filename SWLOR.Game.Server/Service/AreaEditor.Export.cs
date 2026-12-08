@@ -13,6 +13,10 @@ namespace SWLOR.Game.Server.Service
         private const string ExportFolderName = "area_exports";
         private const int MaxResrefLength = 16;
 
+        // The area variables that are settings. The rest are notes the editor and other systems keep on a
+        // loaded area, and a permanent area must not start with them.
+        private static readonly string[] ExportedVariables = { WeatherClimateVariable };
+
         /// <summary>
         /// Writes a saved area as the three module source files (are, git and gic JSON) into the server's
         /// export folder. A developer copies them into the module's are, git and gic folders and repacks.
@@ -43,7 +47,15 @@ namespace SWLOR.Game.Server.Service
                 !string.IsNullOrEmpty(ResManGetAliasFor(resref, ResType.ARE)))
                 return "The module already has an area with that resref.";
 
-            var files = AreaEditorAreaJson.ToModuleFiles(GetStoredJson(id), resref, saved.Name, resref);
+            // Tiles and settings are one record, so the export is the area as one save left it.
+            var contents = DB.Get<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(id));
+            var settings = contents?.Settings?.Normalized(GetClimates());
+            // An area with a climate takes its weather from the planet's; any other keeps the weather chosen for it.
+            var weather = settings != null && settings.Climate == NoWeatherClimate
+                ? settings.Weather
+                : AreaEditorAreaJson.WeatherClear;
+            var files = AreaEditorAreaJson.ToModuleFiles(ReadStoredJson(contents), resref, saved.Name, resref,
+                weather, ExportedVariables);
             if (files == null) return "The stored area is missing or damaged.";
 
             var root = ApplicationSettings.Get().LogDirectory;

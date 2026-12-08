@@ -20,6 +20,19 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         private const string CreatureList = "Creature List";
         private const string PlaceableList = "Placeable List";
         private const string AreaProperties = "AreaProperties";
+        private const string VariableList = "VarTable";
+
+        /// <summary>Clear weather, as the game numbers it.</summary>
+        public const int WeatherClear = 0;
+
+        /// <summary>Rain, as the game numbers it.</summary>
+        public const int WeatherRain = 1;
+
+        /// <summary>Snow, as the game numbers it.</summary>
+        public const int WeatherSnow = 2;
+
+        // A module area's chance of rain or snow, in percent, when that weather was chosen for it.
+        private const int AlwaysChance = 100;
         private static readonly string[] LinkObjectLists = { "TriggerList", "WaypointList" };
 
         // Every instance list the GIT part can hold, for building an empty area.
@@ -200,7 +213,17 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// Splits area JSON into the three module source files (the format under Module/are, Module/git
         /// and Module/gic) so a saved area can become permanent content. Null when the input is not area JSON.
         /// </summary>
-        public static AreaEditorModuleFiles ToModuleFiles(string json, string resref, string name, string tag)
+        /// <param name="weather">
+        /// The weather chosen for the area, as the game numbers it (0 clear, 1 rain, 2 snow). A loaded area
+        /// holds it as live state its JSON does not carry; a module area's is its chance of rain or snow.
+        /// </param>
+        /// <param name="keptVariables">
+        /// The area variables that are settings. Every other one is left out: what the editor and other
+        /// systems note on a loaded area would otherwise start the permanent area in a state it was never in.
+        /// Null keeps them all.
+        /// </param>
+        public static AreaEditorModuleFiles ToModuleFiles(string json, string resref, string name, string tag,
+            int weather = WeatherClear, IEnumerable<string> keptVariables = null)
         {
             if (!TryParse(json, out _, out var are, out var git)) return null;
 
@@ -208,6 +231,13 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             git = (JObject)git.DeepClone();
             SetIdentity(are, name, tag);
             SetValue(are, "ResRef", resref);
+            SetValue(are, "ChanceRain", weather == WeatherRain ? AlwaysChance : 0);
+            SetValue(are, "ChanceSnow", weather == WeatherSnow ? AlwaysChance : 0);
+            if (keptVariables != null)
+            {
+                var kept = new HashSet<string>(keptVariables, StringComparer.Ordinal);
+                DropWhere(git, VariableList, item => !kept.Contains(ReadString(item, "Name")));
+            }
             foreach (var script in new[] { "OnEnter", "OnExit", "OnHeartbeat", "OnUserDefined" })
                 SetValue(are, script, string.Empty);
             SetValue(git, CreatureList, new JArray());

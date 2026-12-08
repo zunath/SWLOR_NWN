@@ -376,4 +376,66 @@ public class AreaEditorAreaJsonTests
         JObject.Parse(untouched)["ARE"]!["value"]!["SunFogAmount"]!["value"]!.Value<int>().Should().Be(99,
             "without a look the live values are kept");
     }
+
+    // The template with the fields an engine area always has for its weather, and with area variables.
+    private static string WithWeatherAndVariables()
+    {
+        var area = JObject.Parse(Template);
+        var are = (JObject)area["ARE"]!["value"]!;
+        are["ChanceRain"] = new JObject { ["type"] = "int", ["value"] = 0 };
+        are["ChanceSnow"] = new JObject { ["type"] = "int", ["value"] = 0 };
+        var variables = new JArray();
+        foreach (var name in new[] { "AREA_EDITOR_WEATHER", "VAR_WEATHER_CLIMATE", "TINT_MAP_COMPAT_REFRESHED" })
+        {
+            variables.Add(new JObject
+            {
+                ["__struct_id"] = 0,
+                ["Name"] = new JObject { ["type"] = "cexostring", ["value"] = name },
+                ["Type"] = new JObject { ["type"] = "dword", ["value"] = 1 },
+                ["Value"] = new JObject { ["type"] = "int", ["value"] = 1 }
+            });
+        }
+
+        ((JObject)area["GIT"]!["value"]!)["VarTable"] = new JObject { ["type"] = "list", ["value"] = variables };
+        return area.ToString();
+    }
+
+    /// <summary>
+    /// Checks the weather chosen for an area, which a loaded area holds as live state, is exported as
+    /// the module area's chance of rain or snow.
+    /// </summary>
+    [TestCase(AreaEditorAreaJson.WeatherClear, 0, 0)]
+    [TestCase(AreaEditorAreaJson.WeatherRain, 100, 0)]
+    [TestCase(AreaEditorAreaJson.WeatherSnow, 0, 100)]
+    public void ToModuleFiles_WritesTheChosenWeather(int weather, int rain, int snow)
+    {
+        var files = AreaEditorAreaJson.ToModuleFiles(WithWeatherAndVariables(), "my_cave", "My Cave", "MY_CAVE", weather);
+
+        var are = JObject.Parse(files.Are);
+        ((int)are["ChanceRain"]!["value"]!).Should().Be(rain);
+        ((int)are["ChanceSnow"]!["value"]!).Should().Be(snow);
+    }
+
+    /// <summary>
+    /// Checks an export keeps only the area variables that are settings: the notes the editor and other
+    /// systems keep on a loaded area would start the permanent area in a state it was never in.
+    /// </summary>
+    [Test]
+    public void ToModuleFiles_KeepsOnlyTheVariablesThatAreSettings()
+    {
+        var files = AreaEditorAreaJson.ToModuleFiles(WithWeatherAndVariables(), "my_cave", "My Cave", "MY_CAVE",
+            AreaEditorAreaJson.WeatherClear, new[] { "VAR_WEATHER_CLIMATE" });
+
+        var names = List(JObject.Parse(files.Git), "VarTable").Select(row => (string)row["Name"]!["value"]!);
+        names.Should().Equal("VAR_WEATHER_CLIMATE");
+    }
+
+    /// <summary>Checks an export asked to keep every variable drops none.</summary>
+    [Test]
+    public void ToModuleFiles_WithoutAListOfVariables_KeepsThemAll()
+    {
+        var files = AreaEditorAreaJson.ToModuleFiles(WithWeatherAndVariables(), "my_cave", "My Cave", "MY_CAVE");
+
+        List(JObject.Parse(files.Git), "VarTable").Should().HaveCount(3);
+    }
 }

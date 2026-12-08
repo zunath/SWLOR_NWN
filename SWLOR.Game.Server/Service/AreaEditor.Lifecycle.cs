@@ -360,8 +360,21 @@ namespace SWLOR.Game.Server.Service
 
             var oldName = saved.Name;
             saved.Name = newName;
-            DB.Set(saved);
+            // A write that fails may have stored the name before it failed, so what is stored decides.
+            var outcome = AreaEditorStorage.WriteAndCheck(
+                () => DB.Set(saved),
+                () => string.Equals(DB.Get<AreaEditorSavedArea>(id)?.Name, newName, StringComparison.Ordinal),
+                problem => ReportStorageProblem(id, problem));
+            if (outcome == AreaEditorWriteOutcome.NotStored) return AreaEditorStorage.RenameRefusedMessage;
+            // An area that is not loaded has nothing to keep in step with its listing.
+            if (outcome == AreaEditorWriteOutcome.Unknown && session == null)
+            {
+                PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
+                return AreaEditorStorage.RenameUnknownMessage;
+            }
 
+            // A loaded area takes the name even when the database has not confirmed it: its next save
+            // writes the name it carries, so it must not carry the old one over a listing that was renamed.
             if (session != null)
             {
                 session.Name = newName;
@@ -371,9 +384,10 @@ namespace SWLOR.Game.Server.Service
                 NoteChange(dm, session);
             }
 
-            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} renamed custom area '{oldName}' ({id}) to '{newName}'.");
+            var unconfirmed = outcome == AreaEditorWriteOutcome.Unknown;
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} renamed custom area '{oldName}' ({id}) to '{newName}'{(unconfirmed ? "; the database has not confirmed it yet" : string.Empty)}.");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
-            return string.Empty;
+            return unconfirmed ? AreaEditorStorage.RenameUnconfirmedNote : string.Empty;
         }
 
         /// <summary>
@@ -772,6 +786,11 @@ namespace SWLOR.Game.Server.Service
         /// <returns>How many contents records were found without a listing.</returns>
         public static int RemoveUnlistedContents()
         {
+            return RemoveUnlistedContents(1);
+        }
+
+        private static int RemoveUnlistedContents(int attempt)
+        {
             // The record is never written before it has been read, and nothing is removed unrecorded.
             if (!_pendingRemovalsRead) return 0;
 
@@ -797,7 +816,9 @@ namespace SWLOR.Game.Server.Service
             }
             catch (Exception ex)
             {
-                Log.Write(LogGroup.Error, $"Custom area contents without a listing could not be looked for. {ex}", true);
+                // What was found before the search failed is being removed; the rest is looked for again.
+                Log.Write(LogGroup.Error, $"Custom area contents without a listing could not be looked for (try {attempt}); still trying. {ex}", true);
+                RunLater(StorageRetrySeconds, () => RemoveUnlistedContents(attempt + 1));
             }
 
             return found;

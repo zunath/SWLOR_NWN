@@ -19,6 +19,45 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// <summary>Shown when a delete went ahead although the database has not confirmed it.</summary>
         public const string DeleteUnconfirmedNote = "Deleted. The database has not confirmed it yet.";
 
+        /// <summary>Shown when a rename changed nothing because the database refused it.</summary>
+        public const string RenameRefusedMessage = "The database could not store the new name. Try again.";
+
+        /// <summary>Shown when a loaded area took its new name although the database has not confirmed it.</summary>
+        public const string RenameUnconfirmedNote = "Renamed. The database has not confirmed it yet. Save the area to store the name.";
+
+        /// <summary>Shown when the database answered neither the rename of an area that is not loaded nor the check after it.</summary>
+        public const string RenameUnknownMessage = "The database is not answering. Check the area's name in a moment.";
+
+        /// <summary>
+        /// Writes a value and says what became of it. A write that fails may have stored the value
+        /// before it failed, so the stored value is read back; when that fails too, the outcome is unknown.
+        /// </summary>
+        /// <param name="write">Writes the value.</param>
+        /// <param name="isStored">Reads the stored value and says whether it is the one written.</param>
+        /// <param name="report">Takes a description of each failure.</param>
+        public static AreaEditorWriteOutcome WriteAndCheck(Action write, Func<bool> isStored, Action<string> report)
+        {
+            try
+            {
+                write();
+                return AreaEditorWriteOutcome.Stored;
+            }
+            catch (Exception ex)
+            {
+                report($"A write failed; reading back what is stored. {ex}");
+            }
+
+            try
+            {
+                return isStored() ? AreaEditorWriteOutcome.Stored : AreaEditorWriteOutcome.NotStored;
+            }
+            catch (Exception ex)
+            {
+                report($"What a failed write stored could not be read. {ex}");
+                return AreaEditorWriteOutcome.Unknown;
+            }
+        }
+
         /// <summary>
         /// Writes the contents, then the listing, so a listing never points at contents that are missing.
         /// When a write fails for a new area, whatever was written is taken back.

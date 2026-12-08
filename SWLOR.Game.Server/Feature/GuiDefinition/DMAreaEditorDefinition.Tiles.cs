@@ -1,138 +1,157 @@
 using System.Linq.Expressions;
 using SWLOR.Game.Server.Core.Beamdog;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
+using SWLOR.Game.Server.Service.AreaEditorService;
 using SWLOR.Game.Server.Service.GuiService.Component;
 
 namespace SWLOR.Game.Server.Feature.GuiDefinition
 {
     public partial class DMAreaEditorDefinition
     {
-        // The client draws each toggle 150 wide, whatever width its row is given: four fit the panel.
-        private const float ToolToggleWidth = 620f;
+        // The menu down the left of the tab: what to place, then the editing tools. In the client the row
+        // that holds the menu took its height from the column beside it, and a taller menu was drawn over
+        // the buttons that followed the row. So the menu stays shorter than that column, and the tab's
+        // other buttons sit in that column instead of in a row beneath.
+        private const float MenuWidth = 120f;
+        private const float MenuButtonHeight = 24f;
 
         // One palette choice: a button showing the choice's map picture, with its name beneath.
         private const float PaletteButtonWidth = 90f;
-        private const float PaletteButtonHeight = 62f;
-        private const float PalettePictureSize = 54f;
+        private const float PaletteButtonHeight = 58f;
+        private const float PalettePictureSize = 50f;
         private const float PalettePagerWidth = 216f;
 
         private static readonly GuiColor SelectionColor = new GuiColor(255, 215, 80);
 
         private static void AddTilesTab(GuiGroup<DMAreaEditorViewModel> host) => AddPanel(host, col =>
         {
-            col.AddRow(row => row.AddToggles()
-                .AddOption("Terrain")
-                .AddOption("Roads and Walls")
-                .AddOption("Raise")
-                .AddOption("Lower")
-                .BindSelectedValue(model => model.ToolRowA)
-                .BindIsEnabled(model => model.HasSession)
-                .SetWidth(ToolToggleWidth)
-                .SetHeight(28f));
-            col.AddRow(row => row.AddToggles()
-                .AddOption("Place Tile")
-                .AddOption("Rotate")
-                .AddOption("Pick")
-                .AddOption("Erase")
-                .BindSelectedValue(model => model.ToolRowB)
-                .BindIsEnabled(model => model.HasSession)
-                .SetWidth(ToolToggleWidth)
-                .SetHeight(28f));
-            col.AddRow(row =>
-            {
-                row.AddToggles()
-                    .AddOption("Copy")
-                    .AddOption("Paste")
-                    .BindSelectedValue(model => model.ToolRowC)
-                    .BindIsEnabled(model => model.HasSession)
-                    .SetWidth(310f)
-                    .SetHeight(28f);
-                AddCaption(row, "Brush", 50f);
-                row.AddToggles()
-                    .AddOption("Corner")
-                    .AddOption("Whole Tile")
-                    .BindSelectedValue(model => model.BrushValue)
-                    .BindIsEnabled(model => model.UsesBrush)
-                    .SetWidth(310f)
-                    .SetHeight(28f);
-            });
             AddBoundLine(col, model => model.ToolHint);
 
             col.AddRow(row =>
             {
-                AddCaption(row, "Show", 50f);
-                row.AddComboBox()
-                    .AddOption("All", 0)
-                    .AddOption("Tiles", 1)
-                    .AddOption("Features", 2)
-                    .AddOption("Groups", 3)
-                    .BindSelectedIndex(model => model.PaletteKindValue)
-                    .BindIsEnabled(model => model.IsTileTool)
-                    .SetWidth(120f)
-                    .SetHeight(ButtonHeight);
-                AddTextInput(row, model => model.PaletteSearch, 40, model => model.IsTileTool, "Search tiles", 190f);
-                row.AddColumn(pager => pager.AddPagination(
-                        model => model.PalettePageNumbers,
-                        model => model.PalettePageIndex,
-                        model => model.OnClickPreviousPalettePage(),
-                        model => model.OnClickNextPalettePage())
-                    .SetPageSelectorWidth(110f)).SetWidth(PalettePagerWidth);
-            });
-
-            col.AddRow(row =>
-            {
-                row.AddColumn(grid =>
+                row.AddColumn(menu =>
                 {
-                    // Each line of choices is a row of pictures over a row of names.
-                    for (var line = 0; line < DMAreaEditorViewModel.PaletteRows; line++)
+                    AddMenuHeading(menu, "Place");
+                    for (var index = 0; index < AreaEditorToolMenu.Items.Count; index++)
                     {
-                        var first = line * DMAreaEditorViewModel.PaletteColumns;
-                        grid.AddRow(cells =>
-                        {
-                            for (var column = 0; column < DMAreaEditorViewModel.PaletteColumns; column++)
-                                AddPaletteButton(cells, first + column);
-                        });
-                        grid.AddRow(cells =>
-                        {
-                            for (var column = 0; column < DMAreaEditorViewModel.PaletteColumns; column++)
-                                AddPaletteLabel(cells, first + column);
-                        });
-                    }
-                });
-                row.AddColumn(preview =>
-                {
-                    // The chosen item as it will be placed, north at the top. Its drawing is set at run time.
-                    preview.AddRow(canvas => canvas.AddPartialView(DMAreaEditorViewModel.PreviewElement)
-                        .SetWidth(DMAreaEditorViewModel.PreviewPanelSize)
-                        .SetHeight(DMAreaEditorViewModel.PreviewPanelSize));
-                    preview.AddRow(name => name.AddLabel()
-                        .BindText(model => model.PreviewName)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Center)
-                        .SetWidth(DMAreaEditorViewModel.PreviewPanelSize)
-                        .SetHeight(20f));
-                    preview.AddRow(facing => facing.AddLabel()
-                        .BindText(model => model.FacingText)
-                        .SetHorizontalAlign(NuiHorizontalAlign.Center)
-                        .SetWidth(DMAreaEditorViewModel.PreviewPanelSize)
-                        .SetHeight(20f));
-                    preview.AddRow(turn => turn.AddButton()
-                        .SetText("Turn")
-                        .SetWidth(DMAreaEditorViewModel.PreviewPanelSize)
-                        .SetHeight(ButtonHeight)
-                        .BindOnClicked(model => model.OnClickTurn())
-                        .BindIsEnabled(model => model.IsTileTool));
-                }).SetWidth(DMAreaEditorViewModel.PreviewPanelSize + 8f);
-            });
+                        if (index == AreaEditorToolMenu.PlaceCount)
+                            AddMenuHeading(menu, "Tools");
 
-            col.AddRow(row =>
-            {
-                AddButton(row, "Paint on Ground", model => model.OnClickPaintOnGround(), model => model.HasSession, 150f);
-                AddButton(row, "Map", model => model.OnClickTilesMap(), model => model.HasSession);
-                AddButton(row, "Undo", model => model.OnClickUndo(), model => model.CanUndo);
-                AddButton(row, "Redo", model => model.OnClickRedo(), model => model.CanRedo);
-                AddButton(row, "Fill Area", model => model.OnClickFillArea(), model => model.HasSession);
+                        AddMenuButton(menu, index);
+                    }
+                }).SetWidth(MenuWidth + 8f);
+
+                row.AddColumn(work =>
+                {
+                    work.AddRow(find =>
+                    {
+                        AddTextInput(find, model => model.PaletteSearch, 40, model => model.HasChoices, "Search", 160f);
+                        find.AddColumn(pager => pager.AddPagination(
+                                model => model.PalettePageNumbers,
+                                model => model.PalettePageIndex,
+                                model => model.OnClickPreviousPalettePage(),
+                                model => model.OnClickNextPalettePage())
+                            .SetPageSelectorWidth(110f)).SetWidth(PalettePagerWidth);
+                    });
+
+                    work.AddRow(choices =>
+                    {
+                        choices.AddColumn(AddPaletteGrid);
+                        choices.AddColumn(AddPreview).SetWidth(DMAreaEditorViewModel.PreviewPanelSize + 8f);
+                    });
+
+                    work.AddRow(actions =>
+                    {
+                        AddButton(actions, "Paint on Ground", model => model.OnClickPaintOnGround(), model => model.HasSession, 140f);
+                        AddButton(actions, "Map", model => model.OnClickTilesMap(), model => model.HasSession, 70f);
+                        AddButton(actions, "Undo", model => model.OnClickUndo(), model => model.CanUndo, 80f);
+                        AddButton(actions, "Redo", model => model.OnClickRedo(), model => model.CanRedo, 80f);
+                        AddButton(actions, "Fill Area", model => model.OnClickFillArea(), model => model.HasSession, 100f);
+                    });
+                });
             });
         });
+
+        private static void AddMenuHeading(GuiColumn<DMAreaEditorViewModel> menu, string text)
+        {
+            menu.AddRow(row => row.AddLabel()
+                .SetText(text)
+                .SetHorizontalAlign(NuiHorizontalAlign.Left)
+                .SetVerticalAlign(NuiVerticalAlign.Middle)
+                .SetWidth(MenuWidth)
+                .SetHeight(20f));
+        }
+
+        // One line of the menu: pressed in while it is the one in use, greyed out when the tileset lacks it.
+        private static void AddMenuButton(GuiColumn<DMAreaEditorViewModel> menu, int index)
+        {
+            menu.AddRow(row => row.AddToggleButton()
+                .SetText(AreaEditorToolMenu.Items[index].Label)
+                .SetId($"dmareaeditor_menu_{index}")
+                .SetWidth(MenuWidth)
+                .SetHeight(MenuButtonHeight)
+                .BindIsToggled(Bind<bool>($"Menu{index}Toggled"))
+                .BindIsEnabled(Bind<bool>($"Menu{index}Enabled"))
+                .BindDisabledTooltip(Bind<string>($"Menu{index}Why"))
+                .BindOnClicked(model => model.OnClickMenu(index)));
+        }
+
+        // Each line of choices is a row of pictures over a row of names.
+        private static void AddPaletteGrid(GuiColumn<DMAreaEditorViewModel> grid)
+        {
+            for (var line = 0; line < DMAreaEditorViewModel.PaletteRows; line++)
+            {
+                var first = line * DMAreaEditorViewModel.PaletteColumns;
+                grid.AddRow(cells =>
+                {
+                    for (var column = 0; column < DMAreaEditorViewModel.PaletteColumns; column++)
+                        AddPaletteButton(cells, first + column);
+                });
+                grid.AddRow(cells =>
+                {
+                    for (var column = 0; column < DMAreaEditorViewModel.PaletteColumns; column++)
+                        AddPaletteLabel(cells, first + column);
+                });
+            }
+        }
+
+        // The chosen item as it will be placed, north at the top, with the options of the tool in use.
+        private static void AddPreview(GuiColumn<DMAreaEditorViewModel> preview)
+        {
+            // The drawing is set at run time.
+            preview.AddRow(canvas => canvas.AddPartialView(DMAreaEditorViewModel.PreviewElement)
+                .SetWidth(DMAreaEditorViewModel.PreviewPanelSize)
+                .SetHeight(DMAreaEditorViewModel.PreviewPanelSize));
+            preview.AddRow(name => name.AddLabel()
+                .BindText(model => model.PreviewName)
+                .SetHorizontalAlign(NuiHorizontalAlign.Center)
+                .SetWidth(DMAreaEditorViewModel.PreviewPanelSize)
+                .SetHeight(20f));
+            preview.AddRow(facing => facing.AddLabel()
+                .BindText(model => model.FacingText)
+                .SetHorizontalAlign(NuiHorizontalAlign.Center)
+                .SetWidth(DMAreaEditorViewModel.PreviewPanelSize)
+                .SetHeight(20f));
+            preview.AddRow(turn => turn.AddButton()
+                .SetText("Turn")
+                .SetWidth(DMAreaEditorViewModel.PreviewPanelSize)
+                .SetHeight(ButtonHeight)
+                .BindOnClicked(model => model.OnClickTurn())
+                .BindIsEnabled(model => model.IsTileTool));
+            preview.AddRow(caption => caption.AddLabel()
+                .SetText("Brush")
+                .SetHorizontalAlign(NuiHorizontalAlign.Center)
+                .SetVerticalAlign(NuiVerticalAlign.Bottom)
+                .SetWidth(DMAreaEditorViewModel.PreviewPanelSize)
+                .SetHeight(20f));
+            preview.AddRow(brush => brush.AddComboBox()
+                .AddOption("Corner", 0)
+                .AddOption("Whole Tile", 1)
+                .BindSelectedIndex(model => model.BrushValue)
+                .BindIsEnabled(model => model.UsesBrush)
+                .SetWidth(DMAreaEditorViewModel.PreviewPanelSize)
+                .SetHeight(ButtonHeight));
+        }
 
         private static void AddPaletteButton(GuiRow<DMAreaEditorViewModel> cells, int cell)
         {

@@ -19,6 +19,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public string Palette12Image { get => Get<string>(); set => Set(value); }
         public string Palette13Image { get => Get<string>(); set => Set(value); }
         public string Palette14Image { get => Get<string>(); set => Set(value); }
+        public string Palette15Image { get => Get<string>(); set => Set(value); }
 
         public string Palette0Label { get => Get<string>(); set => Set(value); }
         public string Palette1Label { get => Get<string>(); set => Set(value); }
@@ -35,6 +36,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public string Palette12Label { get => Get<string>(); set => Set(value); }
         public string Palette13Label { get => Get<string>(); set => Set(value); }
         public string Palette14Label { get => Get<string>(); set => Set(value); }
+        public string Palette15Label { get => Get<string>(); set => Set(value); }
 
         public bool Palette0Visible { get => Get<bool>(); set => Set(value); }
         public bool Palette1Visible { get => Get<bool>(); set => Set(value); }
@@ -51,6 +53,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public bool Palette12Visible { get => Get<bool>(); set => Set(value); }
         public bool Palette13Visible { get => Get<bool>(); set => Set(value); }
         public bool Palette14Visible { get => Get<bool>(); set => Set(value); }
+        public bool Palette15Visible { get => Get<bool>(); set => Set(value); }
 
         public bool Palette0HasPicture { get => Get<bool>(); set => Set(value); }
         public bool Palette1HasPicture { get => Get<bool>(); set => Set(value); }
@@ -67,6 +70,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public bool Palette12HasPicture { get => Get<bool>(); set => Set(value); }
         public bool Palette13HasPicture { get => Get<bool>(); set => Set(value); }
         public bool Palette14HasPicture { get => Get<bool>(); set => Set(value); }
+        public bool Palette15HasPicture { get => Get<bool>(); set => Set(value); }
 
         public bool Palette0Selected { get => Get<bool>(); set => Set(value); }
         public bool Palette1Selected { get => Get<bool>(); set => Set(value); }
@@ -83,6 +87,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public bool Palette12Selected { get => Get<bool>(); set => Set(value); }
         public bool Palette13Selected { get => Get<bool>(); set => Set(value); }
         public bool Palette14Selected { get => Get<bool>(); set => Set(value); }
+        public bool Palette15Selected { get => Get<bool>(); set => Set(value); }
 
         public string Terrain0Image { get => Get<string>(); set => Set(value); }
         public string Terrain1Image { get => Get<string>(); set => Set(value); }

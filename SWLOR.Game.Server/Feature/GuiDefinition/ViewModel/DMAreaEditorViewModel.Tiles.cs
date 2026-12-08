@@ -10,10 +10,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
     public partial class DMAreaEditorViewModel
     {
         /// <summary>Picture buttons per row of the palette.</summary>
-        public const int PaletteColumns = 5;
+        public const int PaletteColumns = 4;
 
         /// <summary>Rows of picture buttons on one palette page.</summary>
-        public const int PaletteRows = 3;
+        public const int PaletteRows = 4;
 
         /// <summary>The group that holds the preview drawing.</summary>
         public const string PreviewElement = "dmareaeditor_preview";
@@ -22,50 +22,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public const float PreviewPanelSize = AreaEditorPreviewLayout.Size + 12f;
 
         private const int PaletteCellsPerPage = PaletteColumns * PaletteRows;
-        private const int ToolsPerRow = 4;
         private const string RemoveCrosserText = "(Remove)";
-        private const string NoAreaHint = "Enter a custom area to edit its tiles.";
 
         private readonly List<(string Text, string Value, AreaEditorPaletteEntry Entry, string Image)> _paletteItems = new();
 
-        // The picture binds the client already has, by bind name: a page turn resends only what changed.
-        private readonly Dictionary<string, object> _pictureBinds = new();
+        // The binds the client already has, by bind name: a page turn or a menu click resends only what changed.
+        private readonly Dictionary<string, object> _sentBinds = new();
         private AreaEditorTileset _paletteTileset;
-        private AreaEditorTool _paletteTool = AreaEditorTool.Terrain;
 
-        // Three rows of tool toggles hold tools 0-3, 4-7 and 8-9; a row without the chosen tool shows -1.
-        public int ToolRowA
-        {
-            get => Get<int>();
-            set
-            {
-                Set(value);
-                if (!_loading && value >= 0)
-                    SelectTool((AreaEditorTool)value);
-            }
-        }
-
-        public int ToolRowB
-        {
-            get => Get<int>();
-            set
-            {
-                Set(value);
-                if (!_loading && value >= 0)
-                    SelectTool((AreaEditorTool)(value + ToolsPerRow));
-            }
-        }
-
-        public int ToolRowC
-        {
-            get => Get<int>();
-            set
-            {
-                Set(value);
-                if (!_loading && value >= 0)
-                    SelectTool((AreaEditorTool)(value + 2 * ToolsPerRow));
-            }
-        }
+        // The menu line the palette was last filled for. Another line starts on the page of its own choice.
+        private int _paletteMenuIndex = -1;
 
         public int BrushValue
         {
@@ -75,17 +41,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 Set(value);
                 if (!_loading && Enum.IsDefined(typeof(AreaEditorBrush), value))
                     AreaEditor.GetToolState(Player).Brush = (AreaEditorBrush)value;
-            }
-        }
-
-        public int PaletteKindValue
-        {
-            get => Get<int>();
-            set
-            {
-                Set(value);
-                if (!_loading)
-                    BuildPalette(true);
             }
         }
 
@@ -117,22 +72,20 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public string ToolHint { get => Get<string>(); set => Set(value); }
         public string FacingText { get => Get<string>(); set => Set(value); }
         public bool IsTileTool { get => Get<bool>(); set => Set(value); }
+        public bool HasChoices { get => Get<bool>(); set => Set(value); }
         public bool UsesBrush { get => Get<bool>(); set => Set(value); }
         public bool CanUndo { get => Get<bool>(); set => Set(value); }
         public bool CanRedo { get => Get<bool>(); set => Set(value); }
 
         private void InitializeTiles()
         {
-            ToolRowA = 0;
-            ToolRowB = -1;
-            ToolRowC = -1;
             BrushValue = 0;
-            PaletteKindValue = 0;
             PaletteSearch = string.Empty;
             PalettePageNumbers = new GuiBindingList<GuiComboEntry>();
             PalettePageIndex = 0;
             PreviewName = string.Empty;
-            ToolHint = NoAreaHint;
+            ToolHint = AreaEditorToolMenu.NoAreaReason;
+            ShowMenu();
             for (var cell = 0; cell < PaletteCellsPerPage; cell++)
                 ShowPaletteCell(cell, false, string.Empty, string.Empty, false);
             ShowPreview(AreaEditorPreviewContent.Empty());
@@ -141,6 +94,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             SetGroupLayout(PreviewElement, JsonParse(AreaEditorPreviewLayout.Build()));
             FacingText = "Facing: 0 degrees";
             IsTileTool = false;
+            HasChoices = false;
             UsesBrush = false;
             CanUndo = false;
             CanRedo = false;
@@ -148,22 +102,19 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void WatchTiles()
         {
-            WatchOnClient(model => model.ToolRowA);
-            WatchOnClient(model => model.ToolRowB);
-            WatchOnClient(model => model.ToolRowC);
             WatchOnClient(model => model.BrushValue);
-            WatchOnClient(model => model.PaletteKindValue);
             WatchOnClient(model => model.PaletteSearch);
             WatchOnClient(model => model.PalettePageIndex);
         }
 
         private void RepublishTileInputs()
         {
-            OnPropertyChanged(nameof(ToolRowA));
-            OnPropertyChanged(nameof(ToolRowB));
-            OnPropertyChanged(nameof(ToolRowC));
+            // The menu buttons are inputs too: a tab switch does not send them again by itself.
+            for (var index = 0; index < AreaEditorToolMenu.Items.Count; index++)
+                _sentBinds.Remove(MenuToggledBind(index));
+            ShowMenu();
+
             OnPropertyChanged(nameof(BrushValue));
-            OnPropertyChanged(nameof(PaletteKindValue));
             OnPropertyChanged(nameof(PaletteSearch));
             OnPropertyChanged(nameof(PalettePageNumbers));
             OnPropertyChanged(nameof(PalettePageIndex));
@@ -183,7 +134,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (!ReferenceEquals(_paletteTileset, session?.Tileset))
             {
                 _paletteTileset = session?.Tileset;
-                _paletteTool = (AreaEditorTool)(-1);
+                _paletteMenuIndex = -1;
             }
 
             SyncToolState();
@@ -201,64 +152,79 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (!string.IsNullOrEmpty(state.Crosser) && !tileset.Crossers.Contains(state.Crosser))
                 state.Crosser = string.Empty;
 
-            if (state.Entry != null && !tileset.Entries.Contains(state.Entry))
-                state.Entry = null;
+            state.KeepOnlyEntriesOf(tileset.Entries);
+
+            // A tool this tileset cannot use gives way to the first line it can.
+            var item = AreaEditorToolMenu.Items[AreaEditorToolMenu.IndexOf(state.Tool, state.TileKind)];
+            if (!AreaEditorToolMenu.IsAvailable(item, tileset))
+                Use(state, AreaEditorToolMenu.FirstAvailable(tileset));
         }
 
-        // Shows the DM's tool choices in the window: the toggles, brush, facing and palette.
+        private static void Use(AreaEditorToolState state, AreaEditorToolMenuItem item)
+        {
+            if (item == null)
+                return;
+
+            state.Tool = item.Tool;
+            if (item.Tool == AreaEditorTool.Tile)
+                state.TileKind = item.Kind;
+        }
+
+        // Shows the DM's tool choices in the window: the menu, brush, facing and palette.
         private void SyncToolState()
         {
             var state = AreaEditor.GetToolState(Player);
-            var tool = (int)state.Tool;
+            var menuIndex = AreaEditorToolMenu.IndexOf(state.Tool, state.TileKind);
 
-            Quietly(() =>
-            {
-                ToolRowA = tool < ToolsPerRow ? tool : -1;
-                ToolRowB = tool >= ToolsPerRow && tool < 2 * ToolsPerRow ? tool - ToolsPerRow : -1;
-                ToolRowC = tool >= 2 * ToolsPerRow ? tool - 2 * ToolsPerRow : -1;
-                BrushValue = (int)state.Brush;
-            });
+            Quietly(() => BrushValue = (int)state.Brush);
+            ShowMenu();
 
             FacingText = $"Facing: {state.Orientation * 90} degrees";
             var inArea = CurrentSession(Player) != null;
             IsTileTool = inArea && state.Tool == AreaEditorTool.Tile;
+            HasChoices = inArea && AreaEditorToolMenu.Items[menuIndex].HasChoices;
             UsesBrush = inArea && (state.Tool == AreaEditorTool.Terrain || state.Tool == AreaEditorTool.Raise ||
                                    state.Tool == AreaEditorTool.Lower);
-            ToolHint = inArea ? GetToolHint(state.Tool) : NoAreaHint;
+            ToolHint = inArea ? GetToolHint(state.Tool) : AreaEditorToolMenu.NoAreaReason;
 
-            BuildPalette(_paletteTool != state.Tool);
-            _paletteTool = state.Tool;
+            BuildPalette(_paletteMenuIndex != menuIndex);
+            _paletteMenuIndex = menuIndex;
         }
 
-        private void SelectTool(AreaEditorTool tool)
+        private static string MenuToggledBind(int index) => $"Menu{index}Toggled";
+
+        // Shows which line of the menu is in use and which lines the tileset offers.
+        private void ShowMenu()
         {
+            var state = AreaEditor.GetToolState(Player);
+            var tileset = CurrentSession(Player)?.Tileset;
+            var chosen = AreaEditorToolMenu.IndexOf(state.Tool, state.TileKind);
+            for (var index = 0; index < AreaEditorToolMenu.Items.Count; index++)
+            {
+                var why = AreaEditorToolMenu.WhyUnavailable(AreaEditorToolMenu.Items[index], tileset);
+                SetCachedBind(MenuToggledBind(index), index == chosen);
+                SetCachedBind($"Menu{index}Enabled", why.Length == 0);
+                SetCachedBind($"Menu{index}Why", why);
+            }
+        }
+
+        public Action OnClickMenu(int index) => () =>
+        {
+            // The client pressed the button in or out by itself, so it no longer shows what was sent.
+            _sentBinds.Remove(MenuToggledBind(index));
+
             var session = CurrentSession(Player);
-            if (session == null)
+            var item = AreaEditorToolMenu.Items[index];
+            if (session == null || !AreaEditorToolMenu.IsAvailable(item, session.Tileset))
             {
-                RefuseToolChange();
+                ShowMenu();
                 return;
             }
 
-            if ((tool == AreaEditorTool.Raise || tool == AreaEditorTool.Lower) && !session.Tileset.CanChangeHeight)
-            {
-                RefuseToolChange();
-                ShowStatus("This tileset has no ground height to change.");
-                return;
-            }
-
-            AreaEditor.GetToolState(Player).Tool = tool;
+            Use(AreaEditor.GetToolState(Player), item);
             SyncToolState();
             ShowStatus(string.Empty);
-        }
-
-        // Puts the toggles back on the tool still in use.
-        private void RefuseToolChange()
-        {
-            SyncToolState();
-            _refusedInputs.Add(nameof(ToolRowA));
-            _refusedInputs.Add(nameof(ToolRowB));
-            _refusedInputs.Add(nameof(ToolRowC));
-        }
+        };
 
         private static string GetToolHint(AreaEditorTool tool)
         {
@@ -277,7 +243,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 case AreaEditorTool.Rotate:
                     return "Click a tile to turn it a quarter turn.";
                 case AreaEditorTool.Pick:
-                    return "Click a tile to make it your Place Tile choice, facing included.";
+                    return "Click a tile to make it your choice under Tiles, facing included.";
                 case AreaEditorTool.Erase:
                     return "Click a tile to reset it to plain ground.";
                 case AreaEditorTool.Copy:
@@ -289,8 +255,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
         }
 
-        // Fills the palette for the chosen tool: terrains, roads and walls, or the tileset's tiles.
-        private void BuildPalette(bool resetPage)
+        // Fills the palette for the chosen menu line: terrains, roads and walls, or the tileset's tiles,
+        // features or groups. The search narrows any of them.
+        private void BuildPalette(bool showChosen)
         {
             var state = AreaEditor.GetToolState(Player);
             var tileset = CurrentSession(Player)?.Tileset;
@@ -301,53 +268,48 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 switch (state.Tool)
                 {
                     case AreaEditorTool.Terrain:
-                        foreach (var terrain in tileset.Terrains)
+                        foreach (var terrain in tileset.Terrains.Where(MatchesSearch))
                             _paletteItems.Add((terrain, terrain, null, GetTerrainImage(tileset, terrain)));
                         break;
 
                     case AreaEditorTool.Crosser:
                         _paletteItems.Add((RemoveCrosserText, string.Empty, null, string.Empty));
-                        foreach (var crosser in tileset.Crossers)
+                        foreach (var crosser in tileset.Crossers.Where(MatchesSearch))
                             _paletteItems.Add((crosser, crosser, null, GetCrosserImage(tileset, crosser)));
                         break;
 
                     case AreaEditorTool.Tile:
-                        AddTileItems(tileset);
+                        AddTileItems(tileset, state.TileKind);
                         break;
                 }
             }
 
-            if (resetPage)
-                Quietly(() => PalettePageIndex = 0);
+            // Start on the page that holds the choice, so a picked tile or a list gone back to shows it.
+            if (showChosen)
+            {
+                var chosen = _paletteItems.FindIndex(item => IsPaletteItemChosen(item, state));
+                Quietly(() => PalettePageIndex = Math.Max(0, chosen) / PaletteCellsPerPage);
+            }
 
             ShowPalettePage();
         }
 
-        private void AddTileItems(AreaEditorTileset tileset)
+        private bool MatchesSearch(string label)
         {
             var search = (PaletteSearch ?? string.Empty).Trim();
+            return search.Length == 0 || (label ?? string.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private void AddTileItems(AreaEditorTileset tileset, AreaEditorPaletteKind kind)
+        {
             foreach (var entry in tileset.Entries)
             {
-                if (!MatchesKind(entry.Kind))
+                if (entry.Kind != kind || !MatchesSearch(entry.Label))
                     continue;
 
                 var label = entry.Label ?? string.Empty;
-                if (search.Length > 0 && label.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0)
-                    continue;
-
                 var text = entry.Columns * entry.Rows > 1 ? $"{label} ({entry.Columns} x {entry.Rows})" : label;
                 _paletteItems.Add((text, string.Empty, entry, entry.Icon ?? string.Empty));
-            }
-        }
-
-        private bool MatchesKind(AreaEditorPaletteKind kind)
-        {
-            switch (PaletteKindValue)
-            {
-                case 1: return kind == AreaEditorPaletteKind.Tile;
-                case 2: return kind == AreaEditorPaletteKind.Feature;
-                case 3: return kind == AreaEditorPaletteKind.Group;
-                default: return true;
             }
         }
 
@@ -404,20 +366,20 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void ShowPaletteCell(int cell, bool visible, string label, string image, bool selected)
         {
-            SetPictureBind($"Palette{cell}Visible", visible);
-            SetPictureBind($"Palette{cell}Label", label);
-            SetPictureBind($"Palette{cell}Image", image);
-            SetPictureBind($"Palette{cell}HasPicture", visible && image.Length > 0);
-            SetPictureBind($"Palette{cell}Selected", visible && selected);
+            SetCachedBind($"Palette{cell}Visible", visible);
+            SetCachedBind($"Palette{cell}Label", label);
+            SetCachedBind($"Palette{cell}Image", image);
+            SetCachedBind($"Palette{cell}HasPicture", visible && image.Length > 0);
+            SetCachedBind($"Palette{cell}Selected", visible && selected);
         }
 
         // Sends a picture bind unless the client already has this value.
-        private void SetPictureBind<T>(string bindName, T value)
+        private void SetCachedBind<T>(string bindName, T value)
         {
-            if (_pictureBinds.TryGetValue(bindName, out var last) && Equals(last, value))
+            if (_sentBinds.TryGetValue(bindName, out var last) && Equals(last, value))
                 return;
 
-            _pictureBinds[bindName] = value;
+            _sentBinds[bindName] = value;
             Set(value, bindName);
         }
 
@@ -476,10 +438,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         // Sends an array bind unless the client already has this value.
         private void SetJsonBind(string bindName, string json)
         {
-            if (_pictureBinds.TryGetValue(bindName, out var last) && Equals(last, json))
+            if (_sentBinds.TryGetValue(bindName, out var last) && Equals(last, json))
                 return;
 
-            _pictureBinds[bindName] = json;
+            _sentBinds[bindName] = json;
             Set(new GuiJsonText(json), bindName);
         }
 

@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace SWLOR.Game.Server.Service.AreaEditorService
 {
     /// <summary>
@@ -15,8 +18,41 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         // The road, stream or wall drawn by the Crosser tool. Empty erases.
         public string Crosser { get; set; } = string.Empty;
 
-        // The tile, feature or group stamped by the Tile tool.
-        public AreaEditorPaletteEntry Entry { get; set; }
+        // Which of the Tile tool's lists is in use: tiles, features or groups.
+        public AreaEditorPaletteKind TileKind { get; set; } = AreaEditorPaletteKind.Tile;
+
+        // The choice made in each of those lists, so going back to a list finds its choice again.
+        private readonly Dictionary<AreaEditorPaletteKind, AreaEditorPaletteEntry> _entries = new();
+
+        /// <summary>
+        /// The tile, feature or group stamped by the Tile tool: the choice of the list in use.
+        /// Setting one moves the tool to that entry's list.
+        /// </summary>
+        public AreaEditorPaletteEntry Entry
+        {
+            get => _entries.TryGetValue(TileKind, out var entry) ? entry : null;
+            set
+            {
+                if (value == null)
+                {
+                    _entries.Remove(TileKind);
+                    return;
+                }
+
+                TileKind = value.Kind;
+                _entries[value.Kind] = value;
+            }
+        }
+
+        /// <summary>Forgets every choice that is not one of a tileset's entries.</summary>
+        public void KeepOnlyEntriesOf(IReadOnlyCollection<AreaEditorPaletteEntry> entries)
+        {
+            foreach (var kind in _entries.Keys.ToList())
+            {
+                if (!entries.Contains(_entries[kind]))
+                    _entries.Remove(kind);
+            }
+        }
 
         // Quarter turns counter-clockwise applied to a single stamped tile.
         public int Orientation { get; set; }

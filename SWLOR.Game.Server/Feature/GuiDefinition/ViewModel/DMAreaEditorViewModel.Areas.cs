@@ -202,11 +202,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 var visible = tileset != null && index < count;
                 var terrain = visible ? tileset.Terrains[index] : string.Empty;
                 var image = visible ? GetTerrainImage(tileset, terrain) : string.Empty;
-                SetPictureBind($"Terrain{cell}Visible", visible);
-                SetPictureBind($"Terrain{cell}Label", terrain);
-                SetPictureBind($"Terrain{cell}Image", image);
-                SetPictureBind($"Terrain{cell}HasPicture", image.Length > 0);
-                SetPictureBind($"Terrain{cell}Selected", visible && index == SelectedTerrainValue);
+                SetCachedBind($"Terrain{cell}Visible", visible);
+                SetCachedBind($"Terrain{cell}Label", terrain);
+                SetCachedBind($"Terrain{cell}Image", image);
+                SetCachedBind($"Terrain{cell}HasPicture", image.Length > 0);
+                SetCachedBind($"Terrain{cell}Selected", visible && index == SelectedTerrainValue);
             }
 
             HasTerrainPages = count > TerrainPictureCount;

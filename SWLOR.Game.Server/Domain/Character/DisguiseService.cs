@@ -16,8 +16,9 @@ namespace SWLOR.Game.Server.Domain.Character
     /// login handler and the constants are here.
     /// </summary>
     /// <remarks>
-    /// <c>PlayerName</c>, <c>PlayerDescriptor</c> and <c>PlayerIntroduction</c> reach this service through the
-    /// <c>Disguise</c> facade (their own <c>protected virtual</c> wrappers), so this service can take them by interface.
+    /// The identity reads (the active disguise, the identity keys and the account name scramble) are on
+    /// <see cref="IDisguiseIdentityService"/>, which the player names and the descriptors take, so this service can take them by
+    /// interface; its identity members forward to that part, and the descriptor others see to <see cref="IPlayerDescriptorService"/>.
     /// </remarks>
     public class DisguiseService : IDisguiseService
     {
@@ -41,6 +42,7 @@ namespace SWLOR.Game.Server.Domain.Character
         private readonly IPlayerNameOverrideService _playerNameOverride;
         private readonly IPlayerDescriptorService _playerDescriptor;
         private readonly IStatService _stat;
+        private readonly IDisguiseIdentityService _identity;
 
         public DisguiseService(
             IDBService db,
@@ -51,7 +53,8 @@ namespace SWLOR.Game.Server.Domain.Character
             IPlayerKnownNameService playerKnownName,
             IPlayerNameOverrideService playerNameOverride,
             IPlayerDescriptorService playerDescriptor,
-            IStatService stat)
+            IStatService stat,
+            IDisguiseIdentityService identity)
         {
             _db = db;
             _cache = cache;
@@ -62,6 +65,7 @@ namespace SWLOR.Game.Server.Domain.Character
             _playerNameOverride = playerNameOverride;
             _playerDescriptor = playerDescriptor;
             _stat = stat;
+            _identity = identity;
         }
 
         [PlayerSession(PlayerReload.LoginOnly,
@@ -86,74 +90,37 @@ namespace SWLOR.Game.Server.Domain.Character
 
         public string BuildIdentityKey(string disguiseId)
         {
-            return $"{IdentityKeyPrefix}{disguiseId}";
+            return _identity.BuildIdentityKey(disguiseId);
         }
 
         public bool IsDisguiseIdentityKey(string identityKey)
         {
-            return !string.IsNullOrWhiteSpace(identityKey) &&
-                   identityKey.StartsWith(IdentityKeyPrefix, StringComparison.OrdinalIgnoreCase);
+            return _identity.IsDisguiseIdentityKey(identityKey);
         }
 
         public string GetIdentityKey(uint player)
         {
-            var activeDisguise = GetActiveDisguise(player);
-            return activeDisguise == null
-                ? GetObjectUUID(player)
-                : BuildIdentityKey(activeDisguise.Id);
+            return _identity.GetIdentityKey(player);
         }
 
         public string GetDisplayDescriptor(uint player)
         {
-            var activeDisguise = GetActiveDisguise(player);
-            return activeDisguise == null
-                ? _playerDescriptor.GetUnknownDisplayName(player)
-                : string.IsNullOrWhiteSpace(activeDisguise.Descriptor)
-                    ? _playerDescriptor.GetUnknownDisplayName(player)
-                    : activeDisguise.Descriptor;
+            return _playerDescriptor.GetDisplayDescriptor(player);
         }
 
         public bool ShouldScrambleAccountName(uint player)
         {
-            var activeDisguise = GetActiveDisguise(player);
-            if (activeDisguise != null)
-                return activeDisguise.ScrambleAccountId;
-
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
-            return dbPlayer?.Settings?.ScrambleAccountName ?? true;
+            return _identity.ShouldScrambleAccountName(player);
         }
 
         public PlayerDisguise GetActiveDisguise(uint player)
         {
-            if (!GetIsObjectValid(player) || !GetIsPC(player) || GetIsDM(player))
-                return null;
-
-            var playerId = GetObjectUUID(player);
-            if (string.IsNullOrWhiteSpace(playerId))
-                return null;
-
-            var dbPlayer = _db.Get<Player>(playerId);
-            return GetActiveDisguise(dbPlayer);
+            return _identity.GetActiveDisguise(player);
         }
 
         public PlayerDisguise GetActiveDisguise(Player dbPlayer)
         {
-            if (dbPlayer == null ||
-                string.IsNullOrWhiteSpace(dbPlayer.ActiveDisguiseId))
-            {
-                return null;
-            }
-
-            var disguise = _db.Get<PlayerDisguise>(dbPlayer.ActiveDisguiseId);
-            if (disguise == null ||
-                disguise.IsRetired ||
-                disguise.PlayerId != dbPlayer.Id)
-            {
-                return null;
-            }
-
-            return disguise;
+            return _identity.GetActiveDisguise(dbPlayer);
         }
 
         public List<PlayerDisguise> GetDisguises(string playerId, bool retired)

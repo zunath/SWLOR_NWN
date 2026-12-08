@@ -1,6 +1,4 @@
-using SWLOR.Game.Server.Domain.Character;
-
-namespace SWLOR.Game.Server.Domain.Abilities
+namespace SWLOR.Game.Server.Domain.Character
 {
     /// <summary>
     /// Adds a stamina requirement to activate a perk.

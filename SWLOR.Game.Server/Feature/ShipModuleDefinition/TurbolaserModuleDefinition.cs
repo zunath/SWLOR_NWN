@@ -48,15 +48,15 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                 .ActivatedAction((activator, activatorShipStatus, target, targetShipStatus, moduleBonus) =>
                 {
                     var attackBonus = activatorShipStatus.ThermalDamage;
-                    var attackerStat = Space.GetAttackStat(activator);
-                    var attack = Space.GetShipAttack(activator, attackBonus);
+                    var attackerStat = SpaceCombatStat.GetAttackStat(activator);
+                    var attack = SpaceCombatStat.GetShipAttack(activator, attackBonus);
 
                     var moduleDamage = dmg + moduleBonus * 3;
                     var defenseBonus = targetShipStatus.ThermalDefense * 2;
-                    var defense = Space.GetShipDefense(target, defenseBonus);
+                    var defense = SpaceCombatStat.GetShipDefense(target, defenseBonus);
                     var defenderStat = GetAbilityScore(target, AbilityType.Vitality);
 
-                    var chanceToHit = Space.CalculateChanceToHit(activator, target);
+                    var chanceToHit = SpaceCombatStat.CalculateChanceToHit(activator, target);
 
                     // Subcapital ships are harder to hit. Even with very high accuracy, the starting chance to hit is 50% and it caps out at 70% instead of 95%.
                     if (!targetShipStatus.CapitalShip)

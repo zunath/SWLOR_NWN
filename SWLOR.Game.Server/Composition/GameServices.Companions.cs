@@ -25,6 +25,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Incubators, mutations, eggs, DNA extraction and the incubator property cleanup, a part of beast mastery.</summary>
         public static IBeastIncubationService BeastIncubation => FacadeAccessor.Resolve<IBeastIncubationService>();
 
+        /// <summary>The help text of the DM command /spawnegg (static on the DM spawn chat commands until it moved).</summary>
+        public static IBeastEggHelpService BeastEggHelp => FacadeAccessor.Resolve<IBeastEggHelpService>();
+
         /// <summary>Player droids: the controller data, with the spawn, restore, inventory, event and despawn parts below (the static class <c>Droid</c> until it was converted).</summary>
         public static IDroidService Droid => FacadeAccessor.Resolve<IDroidService>();
 

@@ -33,9 +33,8 @@ SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveHandFitO
 SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponHandFit | 2
 SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponHandFitCatalog | 2
 SWLOR.Game.Server.Feature.AppearanceDefinition.Preview.AppearancePartNames | 1
-SWLOR.Game.Server.Feature.AppearanceDefinition.Species.RacialAppearanceRegistry | 2
+SWLOR.Game.Server.Feature.AppearanceDefinition.Species.RacialAppearanceRegistry | 1
 SWLOR.Game.Server.Feature.ChatCommandDefinition.DMCommunicationChatCommand | 1
-SWLOR.Game.Server.Feature.ChatCommandDefinition.DMSpawnChatCommand | 1
 SWLOR.Game.Server.Feature.EventRegistration | 1
 SWLOR.Game.Server.Feature.GuiDefinition.PerformanceFootworkDefinition | 2
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.AppearanceEditorViewModel | 4
@@ -44,7 +43,7 @@ SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.CharacterSheetViewModel | 6
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DMPlayerExamineViewModel | 1
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DebugNuiGalleryViewModel | 4
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.HoloNetViewModel | 1
-SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.MarketBuyViewModel | 3
+SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.MarketBuyViewModel | 1
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.PerformanceOptionsViewModel | 2
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.PlayerGuideTopicCatalog | 1
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ResearchViewModel | 1
@@ -53,10 +52,7 @@ SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.TrainingStoreViewModel | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration._26_ConvertCraftingPerksToRanks | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.EngineStoredItemConverter | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.SavedDataStoredItemConverter | 1
-SWLOR.Game.Server.Feature.PropertyLayoutDefinition.BankLayoutDefinition | 1
 SWLOR.Game.Server.Feature.QuestDefinition.CapstoneProofDefinitions | 1
-SWLOR.Game.Server.Feature.StatusEffectDefinition.InspiredStatusEffect | 2
-SWLOR.Game.Server.Feature.StoreManagement | 1
 SWLOR.Game.Server.Native.ClientJsonUtf8Guard | 2
 SWLOR.Game.Server.Native.LegacyItemProperties | 7
 SWLOR.Game.Server.Native.PairedRangedPresentation | 2

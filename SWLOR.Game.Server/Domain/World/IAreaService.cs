@@ -33,6 +33,13 @@ namespace SWLOR.Game.Server.Domain.World
         void RemoveInstancesFromCache();
 
         /// <summary>
+        /// Records the area resrefs of the property instance templates, which <see cref="RemoveInstancesFromCache"/> removes
+        /// from the area cache. The property catalog calls it as the module cache builds it; each call replaces the last list.
+        /// </summary>
+        /// <param name="resrefs">The area resrefs of the property instance templates.</param>
+        void RecordInstanceTemplateResrefs(IEnumerable<string> resrefs);
+
+        /// <summary>
         /// Retrieves list of all areas.
         /// </summary>
         /// <returns>AreasByResref cache.</returns>

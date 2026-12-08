@@ -239,6 +239,74 @@ public class AreaEditorMapContentTests
         Colors(content.Binds, AreaEditorMapLayout.ShadeBind(2)).Should().Equal((255, 255, 255, 78));
     }
 
+    /// <summary>
+    /// Checks an area whose tiles hold labels, with more raised tiles than the game client can label, drops
+    /// every label and lightens the raised tiles instead, and stays within what the client can draw.
+    /// </summary>
+    [Test]
+    public void Build_MoreRaisedTilesThanLabelsFit_AreLightenedWithoutLabels()
+    {
+        const int side = 25;
+        var cell = AreaEditorMapLayout.GetCellPixels(side, side);
+        var blocks = AreaEditorMapLayout.GetBlocks(side, side, cell);
+        var raised = AreaEditorGrid.Filled(side, side, new AreaEditorTile(AreaEditorTestTileset.Grass, 0, 1));
+        var tiles = Enumerable.Range(0, side * side)
+            .Select(index => new AreaEditorTile(AreaEditorTestTileset.Grass, 0, index < 40 ? 1 : 0))
+            .ToArray();
+        var few = new AreaEditorGrid(side, side, tiles);
+
+        var crowded = AreaEditorMapContent.Build(raised, Tileset, Picture, cell, blocks);
+        var roomy = AreaEditorMapContent.Build(few, Tileset, Picture, cell, blocks);
+
+        cell.Should().BeGreaterThanOrEqualTo(AreaEditorMapLayout.MinLabelCellPixels, "the test needs tiles that hold labels");
+        crowded.VertexCount.Should().BeLessThanOrEqualTo(AreaEditorMapLayout.MaxVertices);
+        roomy.VertexCount.Should().BeLessThanOrEqualTo(AreaEditorMapLayout.MaxVertices);
+        for (var column = 0; column < side; column++)
+        {
+            Flags(crowded.Binds, AreaEditorMapLayout.LabelShownBind(column)).Distinct().Should().Equal(false);
+            Texts(crowded.Binds, AreaEditorMapLayout.LabelBind(column)).Distinct().Should().Equal(string.Empty);
+            Colors(crowded.Binds, AreaEditorMapLayout.ShadeBind(column)).Distinct().Should().Equal((255, 255, 255, 26));
+        }
+
+        // The first forty tiles are the south rows of the first columns: the last entries of their arrays.
+        Flags(roomy.Binds, AreaEditorMapLayout.LabelShownBind(0)).Last().Should().BeTrue("labels that fit are drawn");
+        Texts(roomy.Binds, AreaEditorMapLayout.LabelBind(0)).Last().Should().Be("+1");
+        Colors(roomy.Binds, AreaEditorMapLayout.ShadeBind(0)).Last().Should().Be((255, 255, 255, 26));
+    }
+
+    /// <summary>
+    /// Checks an area of turned and raised tiles whose labels do not fit stays within what the client can
+    /// draw, and gives the room the labels would have taken to the lightening.
+    /// </summary>
+    [Test]
+    public void Build_TurnedAndRaisedTilesWhoseLabelsDoNotFit_StayWithinTheClientsRoom()
+    {
+        const int side = 25;
+        var cell = AreaEditorMapLayout.GetCellPixels(side, side);
+        var blocks = AreaEditorMapLayout.GetBlocks(side, side, cell);
+        var every = AreaEditorGrid.Filled(side, side, new AreaEditorTile(AreaEditorTestTileset.RoadStraight, 1, 1));
+        var tiles = Enumerable.Range(0, side * side)
+            .Select(index => new AreaEditorTile(AreaEditorTestTileset.RoadStraight, 1, index < 300 ? 1 : 0))
+            .ToArray();
+        var some = new AreaEditorGrid(side, side, tiles);
+
+        var all = AreaEditorMapContent.Build(every, Tileset, Picture, cell, blocks);
+        var part = AreaEditorMapContent.Build(some, Tileset, Picture, cell, blocks);
+
+        all.VertexCount.Should().BeLessThanOrEqualTo(AreaEditorMapLayout.MaxVertices);
+        part.VertexCount.Should().BeLessThanOrEqualTo(AreaEditorMapLayout.MaxVertices);
+        for (var column = 0; column < side; column++)
+        {
+            Flags(all.Binds, AreaEditorMapLayout.LabelShownBind(column)).Distinct().Should().Equal(false);
+            Texts(all.Binds, AreaEditorMapLayout.LabelBind(column)).Distinct().Should().Equal(string.Empty);
+            Flags(part.Binds, AreaEditorMapLayout.LabelShownBind(column)).Distinct().Should().Equal(false);
+            Texts(part.Binds, AreaEditorMapLayout.LabelBind(column)).Distinct().Should().Equal(string.Empty);
+        }
+
+        // Three hundred labels do not fit over 625 backgrounds, but their lightening does.
+        Colors(part.Binds, AreaEditorMapLayout.ShadeBind(0)).Last().Should().Be((255, 255, 255, 26));
+    }
+
     /// <summary>Checks tiles too small to hold a label are shaded only.</summary>
     [Test]
     public void Build_SmallTiles_AreShadedWithoutALabel()

@@ -13,8 +13,10 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
     /// A turned tile is drawn as one background of the colour most of it has, and over it only the blocks
     /// whose colour differs from that. What the whole map draws is kept within
     /// <see cref="AreaEditorMapLayout.MaxVertices"/>: the turned tiles share what room there is equally,
-    /// each spending its share on the blocks that differ most from its background, and raised tiles are
-    /// lightened only while that leaves every turned tile a fair share.
+    /// each spending its share on the blocks that differ most from its background. A raised tile is
+    /// labelled with its level only when the labels of every raised tile fit, and then lightened too only
+    /// while that leaves every turned tile a fair share. Without labels the lightening is the one sign of
+    /// its height, so it comes before the blocks.
     /// </remarks>
     public sealed class AreaEditorMapContent
     {
@@ -22,15 +24,12 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         private const int MaxShadeLevels = 4;
         private const int ShadeAlphaPerLevel = 26;
 
-        // A height label is a dark patch and its text.
-        private const int LabelVertices = AreaEditorMapLayout.ShapeVertices + 2 * AreaEditorMapLayout.ImageVertices;
-
         // A block this close to its tile's background is never drawn: the eye does not miss it. It has to
         // stay below the steps the base game picture pack stores colours in, or a dirt road over grass,
         // which differs from the grass by a step or two, would vanish into the background.
         private const int SmallestDifference = 6;
 
-        // Raised tiles are lightened only while every turned tile can still draw this many blocks.
+        // Labelled raised tiles are lightened only while every turned tile can still draw this many blocks.
         private const int FairShare = 8;
 
         // An odd step visits every block of a tile once, since a tile holds a power of two of them.
@@ -85,6 +84,7 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             var imageCount = 0;
             var backgroundCount = 0;
             var raisedCount = 0;
+            var labelVertices = 0;
             for (var column = 0; column < width; column++)
             {
                 for (var y = 0; y < height; y++)
@@ -93,7 +93,10 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                     var look = AreaEditorTileLook.For(tileset, tile, getPicture);
                     looks[column, y] = look;
                     if (tile.Height > 0)
+                    {
                         raisedCount++;
+                        labelVertices += GetLabelVertices(tile.Height);
+                    }
 
                     switch (look.Kind)
                     {
@@ -121,13 +124,17 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                 }
             }
 
-            // What is always drawn, then what room is left for lightening raised tiles and for blocks.
+            // What is always drawn, then the height labels when all of them fit, then what room is left
+            // for lightening raised tiles and for blocks.
             var always = AreaEditorMapLayout.GetLineCount(width, height) * AreaEditorMapLayout.ShapeVertices +
                          imageCount * AreaEditorMapLayout.ImageVertices +
-                         backgroundCount * AreaEditorMapLayout.ShapeVertices +
-                         (hasLabels ? raisedCount * LabelVertices : 0);
+                         backgroundCount * AreaEditorMapLayout.ShapeVertices;
+            var labelled = hasLabels && always + labelVertices <= AreaEditorMapLayout.MaxVertices;
+            if (labelled)
+                always += labelVertices;
+
             var room = (AreaEditorMapLayout.MaxVertices - always) / AreaEditorMapLayout.ShapeVertices;
-            var shade = raisedCount + CountBlocks(ranked, FairShare) <= room;
+            var shade = raisedCount + (labelled ? CountBlocks(ranked, FairShare) : 0) <= room;
             if (shade)
                 room -= raisedCount;
 
@@ -189,8 +196,10 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                     shades.Add(raised && shade
                         ? AreaEditorDrawing.Color(255, 255, 255, (byte)(Math.Min(MaxShadeLevels, level) * ShadeAlphaPerLevel))
                         : AreaEditorDrawing.Clear);
-                    labels.Add(AreaEditorDrawing.Text(raised ? "+" + level.ToString(CultureInfo.InvariantCulture) : string.Empty));
-                    labelShown.Add(raised ? "true" : "false");
+                    // The text has no switch of its own: a label that is not drawn has no text either.
+                    var hasLabel = raised && labelled;
+                    labels.Add(AreaEditorDrawing.Text(hasLabel ? "+" + level.ToString(CultureInfo.InvariantCulture) : string.Empty));
+                    labelShown.Add(hasLabel ? "true" : "false");
                 }
 
                 for (var block = 0; block < perTile; block++)
@@ -208,6 +217,13 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             }
 
             return new AreaEditorMapContent(binds, imageCount, blockCount, vertexCount);
+        }
+
+        // A height label is a dark patch and its text: a plus sign and the level.
+        private static int GetLabelVertices(int level)
+        {
+            var letters = 1 + level.ToString(CultureInfo.InvariantCulture).Length;
+            return AreaEditorMapLayout.ShapeVertices + letters * AreaEditorMapLayout.ImageVertices;
         }
 
         // The colour that the most blocks are close to: drawn once under the tile, it leaves the fewest blocks to draw.

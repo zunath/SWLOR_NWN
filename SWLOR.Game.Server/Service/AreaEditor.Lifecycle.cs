@@ -407,6 +407,16 @@ namespace SWLOR.Game.Server.Service
                 : JObject.Parse(stored).Value<string>(nameof(AreaEditorSavedArea.Name));
         }
 
+        // Whether the database holds a saved area as loading at startup, read past the records this
+        // frame already holds. Null when there is no such area.
+        private static bool? ReadStoredLoadAtBoot(string id)
+        {
+            var stored = DB.GetRawJson<AreaEditorSavedArea>(id);
+            return string.IsNullOrEmpty(stored)
+                ? null
+                : JObject.Parse(stored).Value<bool?>(nameof(AreaEditorSavedArea.LoadAtBoot));
+        }
+
         /// <summary>
         /// Sets whether a saved area loads when the server starts.
         /// </summary>
@@ -425,8 +435,28 @@ namespace SWLOR.Game.Server.Service
             if (loadAtBoot && !saved.LoadAtBoot && !AreaEditorLimits.FitsAtStartup(id, GetStartupAreaIds(null)))
                 return $"{AreaEditorLimits.MaxLoadedAreas} areas load at startup already.";
 
+            var before = saved.LoadAtBoot;
             saved.LoadAtBoot = loadAtBoot;
-            DB.Set(saved);
+            // A write that fails may have stored the setting before it failed, so what is stored decides.
+            var outcome = AreaEditorStorage.WriteAndCheck(
+                () => DB.Set(saved),
+                () => ReadStoredLoadAtBoot(id) == loadAtBoot,
+                problem => ReportStorageProblem(id, problem));
+            if (outcome == AreaEditorWriteOutcome.NotStored)
+            {
+                saved.LoadAtBoot = before;
+                return AreaEditorStorage.StartupRefusedMessage;
+            }
+
+            // Nobody knows what is stored: the record held this frame goes back to what it was, and
+            // every list reads the area again.
+            if (outcome == AreaEditorWriteOutcome.Unknown)
+            {
+                saved.LoadAtBoot = before;
+                PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
+                return AreaEditorStorage.StartupUnknownMessage;
+            }
+
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} set custom area '{saved.Name}' ({id}) to {(loadAtBoot ? "load" : "not load")} at startup.");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
             return string.Empty;

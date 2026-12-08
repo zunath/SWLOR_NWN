@@ -1593,4 +1593,32 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         log.ToString().Should().Contain("derives from a class that may hold its container");
         Text("SWLOR.Game.Server.Tests/Feature/DerivedPayloadTests.cs").Should().Be(fixture);
     }
+
+    [Test]
+    public void A_singleton_with_a_static_readonly_collection_is_refused()
+    {
+        const string singleton = "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        private static readonly Dictionary<int, int> Seen = new();\n\n        public static void Activate() { Currency.TakeCurrency(1, 1); Seen[1] = 2; }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Buy.cs", singleton);
+        Converted("SWLOR.Game.Server/Feature/Buy.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("is a static readonly collection that can change");
+        Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Be(singleton);
+    }
+
+    [Test]
+    public void A_generic_constructor_value_through_a_namespace_alias_named_like_System_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/Made.cs", "using SystemExtra;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Made\n    {\n        public Made(SystemExtra.Node<int> input)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public object Go() => new Made(null);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted("SWLOR.Game.Server/Domain/Made.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
 }

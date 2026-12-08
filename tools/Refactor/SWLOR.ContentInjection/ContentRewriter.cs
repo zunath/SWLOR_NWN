@@ -934,7 +934,7 @@ internal static class ContentRewriter
     {
         var outer = SyntaxFactory.ParseTypeName(value);
         if (outer is QualifiedNameSyntax { Right: GenericNameSyntax } qualified)
-            return qualified.Left.ToString().StartsWith("System", StringComparison.Ordinal);
+            return qualified.Left.ToString() is var left && (left == "System" || left.StartsWith("System.", StringComparison.Ordinal));
         return outer is GenericNameSyntax generic && !TargetTyping.DeclaredNames.Contains(generic.Identifier.ValueText) &&
                !TypeDirectory.HasAlias(declaring, generic.Identifier.ValueText) && !TypeDirectory.HasAlias(creator, generic.Identifier.ValueText);
     }

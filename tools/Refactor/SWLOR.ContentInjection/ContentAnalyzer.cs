@@ -116,6 +116,15 @@ internal static class ContentAnalyzer
         return new ContentAnalysis(classes, names, Array.Empty<Refusal>());
     }
 
+    private static readonly HashSet<string> MutableCollections = new(StringComparer.Ordinal)
+    {
+        "Dictionary", "List", "HashSet", "Queue", "Stack", "SortedDictionary", "SortedList", "SortedSet", "LinkedList", "ConcurrentDictionary", "ConcurrentQueue", "ConcurrentStack",
+        "ConcurrentBag", "StringBuilder", "Random", "IDictionary", "IList", "ISet", "ICollection"
+    };
+
+    private static bool IsMutableCollection(TypeSyntax type) => type is GenericNameSyntax generic ? MutableCollections.Contains(generic.Identifier.ValueText)
+        : type is IdentifierNameSyntax identifier && MutableCollections.Contains(identifier.Identifier.ValueText);
+
     /// <summary>
     /// The copy methods of its bases (<see cref="CopyMethod"/>) a made type with services does not override: the conversion writes an
     /// override that passes its services when it has a constructor that takes services only ("Who builds what", <c>StatusEffectBase.Clone</c>),
@@ -401,6 +410,8 @@ internal static class ContentAnalyzer
 
                 if (node is FieldDeclarationSyntax { } field && member.IsStatic && !field.Modifiers.Any(SyntaxKind.ConstKeyword) && !field.Modifiers.Any(SyntaxKind.ReadOnlyKeyword))
                     type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is runtime state of a content singleton: move it to a service first."));
+                if (node is FieldDeclarationSyntax readonlyField && member.IsStatic && readonlyField.Modifiers.Any(SyntaxKind.ReadOnlyKeyword) && IsMutableCollection(readonlyField.Declaration.Type))
+                    type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is a static readonly collection that can change, which stays shared when the class becomes a content singleton: move it to a service first."));
                 if (node is PropertyDeclarationSyntax { AccessorList: { } accessors } && member.IsStatic &&
                     accessors.Accessors.Any(accessor => accessor.IsKind(SyntaxKind.SetAccessorDeclaration) && accessor.Body == null && accessor.ExpressionBody == null))
                     type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is runtime state of a content singleton: move it to a service first."));

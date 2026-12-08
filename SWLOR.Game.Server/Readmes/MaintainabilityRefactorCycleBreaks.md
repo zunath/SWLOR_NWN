@@ -556,7 +556,15 @@ Each has a recommendation; the coordinator may settle them under the standing ru
 - **Checks.** Roslyn token comparison, base against head: 6 of 6 members identical (2 classes, 2 constructors, 2 properties); outside the
   types only the namespace and the dropped using differ, and `StaticHelperSource.BuildHomes` differs in the 2 path strings only. CombatSim
   team-fight, solo-boss, twin-pistol-barrage and twin-pistol-crossfire (seed 1, 50 runs, Markdown and JSON) are byte-identical. Unit filters
-  (the 10 the brief names plus `ClockSeam`, `AbilitySource` and the row test classes): 1,883 tests, 1,863 passed; the 20 failures fail the same
+  (the 10 standard filters plus `ClockSeam`, `AbilitySource` and the row test classes): 1,883 tests, 1,863 passed; the 20 failures fail the same
   way at the base (the worktree has no `SWLOR_Haks` checkout: missing `feat.2da`/`iprp_droidperk.2da`, and repository-root lookups that walk
   out to the main checkout). CharacterizationTests 148 of 148 (no expectation changed), CombatSim.Tests 904 of 904, Architecture.Tests 300 of
   300 after the regeneration; the 7 mechanical scripts exit 0 in `-Check` mode. No reload check: the move changes no service or handler.
+- **Engine tests** (`Ability|AbilityBehavior|Composition|Characterization`, 153 tests in 33 categories), base against head: host entry 152 of
+  153 on both sides, native entry 152 of 153 on both sides, no per-test outcome difference and no characterization snapshot output. The one
+  failure on all four runs is `SpawnReachability` (the `Ability` substring picks it up): `pw_sc_emfbackr`'s adept spawn point sits farther
+  from the entrance than its specialist point, a module data finding unrelated to this move. No rerun was needed.
+- **Client** (live stack, real hotbar clicks, the test character in `veles_sewers` with natural regeneration held off), base against head: Force
+  Lightning I at 0 FP is refused with "Not enough FP. (Required: 4)", and at 43 FP it casts (43 -> 39); Deflector Shield I at 0 stamina is
+  refused with "Not enough stamina. (Required: 3)", and at 25 it is used (25 -> 22, the shield's temporary hit points land). The same
+  messages and costs on both sides; the requirement objects report `Domain.Abilities` at the base and `Domain.Character` at the head.

@@ -408,6 +408,13 @@ internal static class ContentAnalyzer
                     continue;
                 }
 
+                if (member.Node is ConstructorDeclarationSyntax { Initializer: { } calls } && calls.ArgumentList.DescendantNodes().OfType<MemberAccessExpressionSyntax>().Any(access =>
+                        access.Expression is IdentifierNameSyntax receiver && byName.TryGetValue(receiver.Identifier.ValueText, out var called) && called != type && called.IsSingleton))
+                {
+                    type.Refusals.Add(type.Refuse(calls, $"The constructor initializer of {type.Name} calls a singleton that becomes an instance: it runs before the constructor sets the property, so read it from the constructor's parameter by hand."));
+                    continue;
+                }
+
                 if (member.Node is ConstructorDeclarationSyntax { Initializer: { } initializer } constructor && ReadsService(initializer, constructor, names))
                 {
                     type.Refusals.Add(type.Refuse(initializer, $"The constructor initializer of {type.Name} reads a service: it runs before the constructor sets the service; read it from the constructor's parameter by hand."));

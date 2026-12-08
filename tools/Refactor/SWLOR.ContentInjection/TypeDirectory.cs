@@ -75,6 +75,10 @@ internal sealed class TypeDirectory
         if (SyntaxHelpers.IsPredefined(typeText) || !IsSimple(simple))
             return typeText;
 
+        // A using alias with this name stands for another type in either file; the tool does not resolve it.
+        if (HasAlias(declaringFile, simple) || HasAlias(creator, simple))
+            return null;
+
         var full = FullName(simple, declaringFile);
         if (full == null)
         {
@@ -86,6 +90,9 @@ internal sealed class TypeDirectory
         var space = full[..Math.Max(0, full.LastIndexOf('.'))];
         return space.Length == 0 || VisibleNamespaces(creator).Contains(space) ? typeText : space + "." + typeText;
     }
+
+    private static bool HasAlias(TreeFile file, string name) =>
+        file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name);
 
     /// <summary>
     /// The full name of the simple type <paramref name="name"/> as <paramref name="file"/> sees it, or null when it is unknown or ambiguous.

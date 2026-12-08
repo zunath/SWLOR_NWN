@@ -959,6 +959,37 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_constructor_initializer_that_calls_a_singleton_is_refused()
+    {
+        const string singleton = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Prices\n    {\n        public static int Base() { return Currency.TakeCurrency(1, 1); }\n    }\n}\n";
+        const string made = "namespace SWLOR.Game.Server.Feature\n{\n    public class Shop : ShopBase\n    {\n        public Shop() : base(Prices.Base())\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n\n" +
+                            "    public class ShopBase\n    {\n        public ShopBase(int price)\n        {\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Prices.cs", singleton);
+        Write("SWLOR.Game.Server/Feature/Shop.cs", made);
+        Converted("SWLOR.Game.Server/Feature/Prices.cs", "SWLOR.Game.Server/Feature/Shop.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("The constructor initializer of Shop calls a singleton that becomes an instance");
+    }
+
+    [Test]
+    public void A_constructor_type_spelled_through_a_using_alias_is_not_resolved()
+    {
+        Write("SWLOR.Game.Server/Alpha/Node.cs", "namespace SWLOR.Game.Server.Alpha\n{\n    public class Node\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Reader.cs", "using EntityNode = SWLOR.Game.Server.Alpha.Node;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Reader\n    {\n" +
+                                                     "        public Reader(EntityNode node)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string opener = "namespace SWLOR.Game.Server.Feature\n{\n    public class Opener\n    {\n        public Reader Open(SWLOR.Game.Server.Alpha.Node node) => new Reader(node);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Opener.cs", opener);
+        Converted("SWLOR.Game.Server/Feature/Reader.cs");
+
+        Run(RunMode.Apply);
+
+        Text("SWLOR.Game.Server/Feature/Opener.cs").Should().NotContain("Content.Create<Reader, EntityNode>");
+    }
+
+    [Test]
     public void A_partial_class_with_a_part_the_list_leaves_out_is_refused()
     {
         const string first = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Halves\n    {\n        public string A() => Item.GetName(1);\n    }\n}\n";

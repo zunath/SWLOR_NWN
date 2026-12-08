@@ -482,8 +482,15 @@ internal static class ContentRewriter
                 continue;
             }
 
-            var createdName = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? SyntaxHelpers.SimpleName(argument)
-                : invocation.ArgumentList.Arguments is [{ Expression: TypeOfExpressionSyntax typeOf }, ..] ? SyntaxHelpers.SimpleName(typeOf.Type) : null;
+            var createdType = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? argument
+                : invocation.ArgumentList.Arguments is [{ Expression: TypeOfExpressionSyntax typeOf }, ..] ? typeOf.Type : null;
+            var createdName = createdType == null ? null : SyntaxHelpers.BaseClassName(createdType);
+            if (createdName != null && made.ContainsKey(createdName) && createdType is GenericNameSyntax or QualifiedNameSyntax { Right: GenericNameSyntax })
+            {
+                refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance of the generic type {createdType}, whose class takes services: build it with the content factory by hand."));
+                continue;
+            }
+
             if (createdName != null && !made.ContainsKey(createdName) &&
                 file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == createdName) is { } aliasDirective &&
                 SyntaxHelpers.SimpleName(SyntaxFactory.ParseTypeName(aliasDirective.NamespaceOrType.ToString())) is { } aliasTarget && made.ContainsKey(aliasTarget))
@@ -706,8 +713,8 @@ internal static class ContentRewriter
                 continue;
             }
 
-            var literal = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? SyntaxHelpers.SimpleName(argument)
-                : invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf ? SyntaxHelpers.SimpleName(typeOf.Type) : null;
+            var literal = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? SyntaxHelpers.BaseClassName(argument)
+                : invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf ? SyntaxHelpers.BaseClassName(typeOf.Type) : null;
             if (literal != null && made.ContainsKey(literal))
                 continue;
 

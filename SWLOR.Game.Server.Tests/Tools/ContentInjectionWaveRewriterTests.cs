@@ -1495,4 +1495,36 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         log.ToString().Should().Contain("declares a static event");
         Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Be(singleton);
     }
+
+    [Test]
+    public void An_activation_of_a_constructed_generic_made_class_is_refused()
+    {
+        const string generic = "namespace SWLOR.Game.Server.Feature\n{\n    public class Wrapped<T>\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Wrapped.cs", generic);
+        const string creator = "using System;\nusing SWLOR.Game.Server.Feature;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Maker\n    {\n        public object Make() => Activator.CreateInstance<Wrapped<int>>();\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/Maker.cs", creator);
+        Converted("SWLOR.Game.Server/Feature/Wrapped.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Maker.cs:8: Activator.CreateInstance of the generic type Wrapped<int>");
+        Text("SWLOR.Game.Server/Domain/Maker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_globally_qualified_activator_call_is_treated_like_the_short_form()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "namespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make() => global::System.Activator.CreateInstance(typeof(ExamineItemPayload), true);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("PayloadMaker.cs:5: Activator.CreateInstance of ExamineItemPayload with extra arguments");
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
 }

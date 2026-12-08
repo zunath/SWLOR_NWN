@@ -164,7 +164,7 @@ internal static class SyntaxHelpers
     /// <summary><c>Activator</c> or <c>System.Activator</c>.</summary>
     public static bool IsActivatorType(ExpressionSyntax expression) =>
         expression is IdentifierNameSyntax { Identifier.ValueText: "Activator" } ||
-        expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Activator", Expression: IdentifierNameSyntax { Identifier.ValueText: "System" } };
+        expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Activator" } access && access.Expression.ToString() is "System" or "global::System";
 
     public static bool IsPredefined(string type) => Predefined.Contains(type.TrimEnd('?', '[', ']'));
 

@@ -47,7 +47,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.SetNPCResources(attacker, 100, 100);
                     ctx.SetNPCPerkLevel(attacker, PerkType.ForceSheath, 1);
                     CreaturePlugin.AddFeat(attacker, FeatType.ForceSheath1);
-                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, FeatType.ForceSheath1, GetLocation(target)),
+                    ctx.Assert(AbilityUse.TryUseAbility(attacker, target, FeatType.ForceSheath1, GetLocation(target)),
                         "Force Sheath queues through normal activation");
                     ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), "The ability waits for a landed weapon hit");
                     ActionAttack(target);

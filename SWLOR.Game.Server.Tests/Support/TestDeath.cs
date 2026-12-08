@@ -17,7 +17,7 @@ internal sealed partial class TestDeath : DeathService
         IPlayerNameService names,
         TestDeathRespawn respawn)
         : base(db, animation, messaging, names, StatusEffectStandIns.Keys(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ICombatRecordDamageService>(),
-            Array.Empty<ICreatureRevivedListener>(), FacadeForwarder.For<ICombatDamageTakenService>(), respawn, Array.Empty<IQueuedWeaponAbilityClearing>())
+            Array.Empty<ICreatureRevivedListener>(), FacadeForwarder.For<IPlayerTemporaryEffectsService>(), respawn, Array.Empty<IQueuedWeaponAbilityClearing>(), Array.Empty<IPlayerDeathListener>())
     {
         _respawn = respawn;
     }
@@ -26,14 +26,7 @@ internal sealed partial class TestDeath : DeathService
     private readonly TestDeathRespawn _respawn;
     public List<(LogGroup Group, string Details)> Logs => _respawn.Logs;
     public List<TestWaiver> Waivers { get; } = new();
-    public bool PreventFatal { get; set; }
     public bool Recording { get; set; }
-
-    protected override bool TryPreventFatalDamageAndGrantTemporaryHP(uint defender, int damage, bool restoreToOneHP)
-    {
-        Calls.Add($"TryPreventFatalDamage:{defender}:{damage}:{restoreToOneHP}");
-        return PreventFatal;
-    }
 
     protected override void ClearQueuedAbility(uint player) => Calls.Add($"ClearQueuedAbility:{player}");
 

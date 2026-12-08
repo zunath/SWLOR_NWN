@@ -184,7 +184,7 @@ public static class MeleeTechniqueLifecycleEngineTests
             // Match the directional hostility check used by ability activation and target-bound technique state.
             context.Assert(GetIsReactionTypeHostile(target, caster),
                 $"{ability.Name}: native target {target} (PC={GetIsPC(target)}) is hostile to caster {caster} (PC={GetIsPC(caster)}).");
-            context.Assert(UsePerkFeat.TryUseAbility(caster, target, feat, GetLocation(target)),
+            context.Assert(AbilityUse.TryUseAbility(caster, target, feat, GetLocation(target)),
                 $"{ability.Name} starts: {AbilityActivation.GetLastActivationDenialReason()}");
         });
         await context.WaitUntilAsync(() => AbilityImpactState.GetLastCompletedAbilityImpactSummary(caster)?.Ability == ability,

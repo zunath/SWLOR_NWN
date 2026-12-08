@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.EngineTests.Characterization;
 
 /// <summary>
 /// Output locking for abilities: a representative set of abilities from every skill, each activated through the real
-/// <c>UsePerkFeat.TryUseAbility</c> pipeline between fixed creatures with the fixtures of its ability behavior case
+/// <c>AbilityUse.TryUseAbility</c> pipeline between fixed creatures with the fixtures of its ability behavior case
 /// (weapon, perk levels, wounds, pre-applied effects), under a frozen clock with the shared Random seeded for every
 /// ability. Each row records whether the ability was accepted, what it cost, the damage or healing it dealt, the
 /// status effects it applied with their remaining durations and whether it queued for the next hit.

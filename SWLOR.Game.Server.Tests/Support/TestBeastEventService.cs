@@ -1,5 +1,6 @@
 #nullable enable
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Domain.Creatures;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -20,7 +21,7 @@ public sealed class TestBeastEventService : BeastEventService
     private readonly TestBeastMastery _host;
 
     public TestBeastEventService(TestBeastMastery host, IDBService db)
-        : base(db, FacadeForwarder.For<ICompanionControlService>(), FacadeForwarder.For<ICreatureStatService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IGuiService>(), host)
+        : base(db, FacadeForwarder.For<ICompanionControlService>(), FacadeForwarder.For<ICreatureStatService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IGuiService>(), host, FacadeForwarder.For<IReviveRulesService>())
     {
         _host = host;
     }

@@ -48,7 +48,7 @@ internal static class ContentRewriter
         }
 
         var made = analysis.MadeWithServices;
-        if (made.Count > 0 && text.Contains("Activator.CreateInstance", StringComparison.Ordinal))
+        if (made.Count > 0 && text.Contains("CreateInstance", StringComparison.Ordinal))
             RefuseCreationByType(file, made, refusals, declarations);
         if (made.Count > 0 || analysis.Singletons.Any())
         {
@@ -714,6 +714,15 @@ internal static class ContentRewriter
     {
         foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
+            // A using alias of the Activator type itself: the call carries no Activator text the passes below look for.
+            if (made.Count > 0 && invocation.Expression is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax aliasReceiver, Name.Identifier.ValueText: "CreateInstance" } &&
+                file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == aliasReceiver.Identifier.ValueText &&
+                                                                                        directive.NamespaceOrType.ToString().EndsWith("Activator", StringComparison.Ordinal)))
+            {
+                refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance through the using alias {aliasReceiver.Identifier.ValueText}: made content with services cannot be built by type, so build it with the content factory by hand."));
+                continue;
+            }
+
             if (invocation.Expression is not MemberAccessExpressionSyntax activator || !SyntaxHelpers.IsActivatorType(activator.Expression) ||
                 activator.Name.Identifier.ValueText != "CreateInstance")
             {

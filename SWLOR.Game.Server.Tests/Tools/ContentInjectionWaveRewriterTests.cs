@@ -1635,4 +1635,20 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
+
+    [Test]
+    public void An_alias_of_the_Activator_type_is_refused()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "using A = System.Activator;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make() => A.CreateInstance(typeof(ExamineItemPayload));\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("through the using alias A");
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
 }

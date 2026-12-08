@@ -309,6 +309,35 @@ internal static class ContentRewriter
         }
 
         var missing = desired.Where(service => !existingTypes.Contains(service.Type)).ToList();
+
+        // A base constructor that gains services takes them ahead of its values, so every service of the base has to reach base(...):
+        // passed there already, among the leading arguments, by the parameter that holds it; or one this constructor gains, which the
+        // conversion adds to base(...) (to the base(...) it writes when there is none, which names a parameter this constructor already
+        // has by its usual name). base(), base(id) and no initializer pass none of those this constructor already has.
+        if (baseServices.Count > 0 && constructor.Initializer?.ThisOrBaseKeyword.IsKind(SyntaxKind.ThisKeyword) != true)
+        {
+            var reaching = (constructor.Initializer?.ArgumentList.Arguments.AsEnumerable() ?? Enumerable.Empty<ArgumentSyntax>())
+                .Select(argument => argument.Expression is IdentifierNameSyntax identifier
+                    ? existing.FirstOrDefault(parameter => parameter.Identifier.ValueText == identifier.Identifier.ValueText)
+                    : null)
+                .TakeWhile(parameter => parameter != null)
+                .Select(parameter => SyntaxHelpers.SimpleName(parameter!.Type!)!)
+                .Concat(missing.Select(service => service.Type))
+                .ToHashSet(StringComparer.Ordinal);
+            if (constructor.Initializer == null && baseServices.Any(service => missing.Any(gained => gained.Name == service.Name)))
+            {
+                reaching.UnionWith(baseServices.Where(service => existing.Any(parameter =>
+                    SyntaxHelpers.SimpleName(parameter.Type!) == service.Type && parameter.Identifier.Text == Parameter(type, service))).Select(service => service.Type));
+            }
+
+            if (baseServices.FirstOrDefault(service => !reaching.Contains(service.Type)) is { } unpassed)
+            {
+                refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} does not pass {unpassed.Type} among the first arguments of base(...), and its base takes it as a service " +
+                                                      "ahead of its values: pass them through base(...) by hand."));
+                return;
+            }
+        }
+
         if (missing.Count == 0)
         {
             // Chained to a constructor that gains services: pass the ones this constructor already holds.
@@ -321,10 +350,6 @@ internal static class ContentRewriter
                 if (notPassed.Count > 0)
                     InsertArguments(chain.ArgumentList, passedNames.Count, notPassed, edits);
             }
-
-            // A base constructor that gains services needs them passed through base(...): that is not written when this constructor already has them.
-            if (baseServices.Count > 0 && (constructor.Initializer == null || constructor.Initializer.ThisOrBaseKeyword.IsKind(SyntaxKind.BaseKeyword) && constructor.Initializer.ArgumentList.Arguments.Count == 0))
-                refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} already takes its services, and its base takes services too: pass them through base(...) by hand."));
 
             return;
         }
@@ -783,17 +808,18 @@ internal static class ContentRewriter
             if (literal != null && made.ContainsKey(literal))
                 continue;
 
-            // Activator.CreateInstance<T>() of a type parameter whose constraint names made content, or a type it derives from.
-            if (activator.Name is GenericNameSyntax && literal != null && invocation.Ancestors().Any(ancestor => ancestor switch
-                {
-                    MethodDeclarationSyntax method => ConstraintMayBeMade(method.TypeParameterList, method.ConstraintClauses, literal, made, declarations),
-                    LocalFunctionStatementSyntax local => ConstraintMayBeMade(local.TypeParameterList, local.ConstraintClauses, literal, made, declarations),
-                    TypeDeclarationSyntax type => ConstraintMayBeMade(type.TypeParameterList, type.ConstraintClauses, literal, made, declarations),
-                    _ => false
-                }))
+            // Activator.CreateInstance<T>() or Activator.CreateInstance(typeof(T)) of a type parameter: a caller may pass made content,
+            // unless the constraints rule every made type out (struct, or a type no made content is or derives from).
+            if (literal != null && MadeTypesAllowed(invocation, literal, made, declarations) is { } allowed)
             {
-                refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance<{literal}>() builds a {literal} by type, and {literal} is constrained to made content with services or a type it derives from: " +
-                                                     "build it with the content factory by hand."));
+                if (allowed.Count > 0)
+                {
+                    var form = activator.Name is GenericNameSyntax ? $"Activator.CreateInstance<{literal}>()" : $"Activator.CreateInstance(typeof({literal}))";
+                    var passable = string.Join(", ", allowed.Take(3)) + (allowed.Count > 3 ? $" and {allowed.Count - 3} more" : string.Empty);
+                    refusals.Add(file.Refuse(invocation, $"{form} builds a {literal} by type, and {literal} may be made content with services (nothing it is constrained to rules out {passable}): " +
+                                                         "build it with the content factory by hand."));
+                }
+
                 continue;
             }
 
@@ -889,16 +915,44 @@ internal static class ContentRewriter
         static string Spelled(string type) => SyntaxHelpers.SimpleName(SyntaxFactory.ParseTypeName(type)) ?? type;
     }
 
-    private static bool ConstraintMayBeMade(TypeParameterListSyntax? parameters, SyntaxList<TypeParameterConstraintClauseSyntax> clauses, string parameter, IReadOnlyDictionary<string, ContentClass> made,
-        Func<DeclarationIndex> declarations)
+    /// <summary>
+    /// For a type parameter named <paramref name="parameter"/> that the innermost enclosing method, local function or type declares, the
+    /// made types with services its constraints let a caller pass: not after <c>struct</c> or <c>unmanaged</c>, and each type it is
+    /// constrained to is the made type, a base or interface of it, or another type parameter. Null when no enclosing declaration
+    /// declares a type parameter of that name.
+    /// </summary>
+    private static List<string>? MadeTypesAllowed(SyntaxNode site, string parameter, IReadOnlyDictionary<string, ContentClass> made, Func<DeclarationIndex> declarations)
     {
-        if (parameters == null || parameters.Parameters.All(candidate => candidate.Identifier.ValueText != parameter))
-            return false;
+        var typeParameters = new HashSet<string>(StringComparer.Ordinal);
+        (TypeParameterListSyntax? List, SyntaxList<TypeParameterConstraintClauseSyntax> Clauses)? declaring = null;
+        foreach (var ancestor in site.Ancestors())
+        {
+            var (list, clauses) = ancestor switch
+            {
+                MethodDeclarationSyntax method => (method.TypeParameterList, method.ConstraintClauses),
+                LocalFunctionStatementSyntax local => (local.TypeParameterList, local.ConstraintClauses),
+                TypeDeclarationSyntax type => (type.TypeParameterList, type.ConstraintClauses),
+                _ => (null, default)
+            };
+            if (list == null)
+                continue;
 
-        // Every base class and interface of made content, however far up.
-        var bases = made.Values.SelectMany(type => declarations().Ancestors(type.Name)).ToHashSet(StringComparer.Ordinal);
-        return clauses.Where(clause => clause.Name.Identifier.ValueText == parameter).SelectMany(clause => clause.Constraints).OfType<TypeConstraintSyntax>()
-            .Select(constraint => constraint.Type is GenericNameSyntax generic ? generic.Identifier.ValueText : SyntaxHelpers.SimpleName(constraint.Type)).OfType<string>().Any(name => made.ContainsKey(name) || bases.Contains(name));
+            typeParameters.UnionWith(list.Parameters.Select(candidate => candidate.Identifier.ValueText));
+            if (declaring == null && list.Parameters.Any(candidate => candidate.Identifier.ValueText == parameter))
+                declaring = (list, clauses);
+        }
+
+        if (declaring is not { } found)
+            return null;
+
+        var constraints = found.Clauses.Where(clause => clause.Name.Identifier.ValueText == parameter).SelectMany(clause => clause.Constraints).ToList();
+        if (constraints.Any(constraint => constraint.IsKind(SyntaxKind.StructConstraint) || constraint is TypeConstraintSyntax { Type: IdentifierNameSyntax { Identifier.ValueText: "unmanaged" } }))
+            return new List<string>();
+
+        var required = constraints.OfType<TypeConstraintSyntax>().Select(constraint => SyntaxHelpers.BaseClassName(constraint.Type))
+            .Where(name => name is not null and not "notnull" && !typeParameters.Contains(name)).Select(name => name!).ToList();
+        return made.Values.Where(type => required.All(name => name == type.Name || declarations().Ancestors(type.Name).Contains(name)))
+            .Select(type => type.Name).OrderBy(name => name, StringComparer.Ordinal).ToList();
     }
 
     /// <summary>

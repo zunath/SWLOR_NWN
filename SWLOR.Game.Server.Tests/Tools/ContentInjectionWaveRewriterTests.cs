@@ -943,6 +943,41 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         log.ToString().Should().Contain("Activator.CreateInstance<T>() builds a T by type");
     }
 
+    [TestCase("public virtual T Clone<T>() => Activator.CreateInstance<T>();", "Activator.CreateInstance<T>() builds a T by type")]
+    [TestCase("public virtual T Clone<T>() where T : class => Activator.CreateInstance<T>();", "Activator.CreateInstance<T>() builds a T by type")]
+    [TestCase("public virtual T Clone<T>() where T : notnull, new() => (T)Activator.CreateInstance(typeof(T));", "Activator.CreateInstance(typeof(T)) builds a T by type")]
+    [TestCase("public virtual T Clone<T, TBase>() where T : TBase => (T)Activator.CreateInstance(typeof(T), 1);", "Activator.CreateInstance(typeof(T)) builds a T by type")]
+    public void An_activation_of_a_type_parameter_nothing_rules_made_content_out_of_is_refused(string member, string reason)
+    {
+        var copyable = "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class Copyable\n    {\n        " + member + "\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/Copyable.cs", copyable);
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : Copyable\n    {\n" +
+                                                   "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Copyable.cs:7: " + reason + ", and T may be made content with services (nothing it is constrained to rules out Leaf)");
+        Text("SWLOR.Game.Server/Domain/Copyable.cs").Should().Be(copyable);
+    }
+
+    [TestCase("public T Make<T>() where T : struct => Activator.CreateInstance<T>();")]
+    [TestCase("public T Make<T>() where T : unmanaged => Activator.CreateInstance<T>();")]
+    [TestCase("public T Make<T>() where T : Exception, new() => (T)Activator.CreateInstance(typeof(T));")]
+    public void An_activation_of_a_type_parameter_whose_constraints_rule_made_content_out_is_no_refusal(string member)
+    {
+        var maker = "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Maker\n    {\n        " + member + "\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/Maker.cs", maker);
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Domain/Maker.cs").Should().Be(maker);
+    }
+
     [Test]
     public void Made_content_created_in_a_type_nested_in_a_converted_class_is_refused()
     {
@@ -1433,11 +1468,15 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
 
-    [Test]
-    public void A_constructor_that_already_takes_its_services_and_chains_to_a_base_that_gains_them_is_refused()
+    [TestCase("", "public Guarding(IItemService item) : base()", "")]
+    [TestCase("        protected Bond(uint id)\n        {\n        }\n\n", "public Guarding(IItemService item, uint id) : base(id)", "")]
+    [TestCase("        protected Bond(uint id)\n        {\n        }\n\n", "public Guarding(IItemService item, uint id) : base(id)", " + Stat.GetName(3)")]
+    [TestCase("        protected Bond(uint id)\n        {\n        }\n\n", "public Guarding(IItemService item, uint id) : base(id + 1u, item)", "")]
+    public void A_constructor_that_already_takes_a_service_its_base_gains_and_does_not_pass_it_first_is_refused(string bondConstructor, string guardingConstructor, string otherUse)
     {
-        const string bond = "namespace SWLOR.Game.Server.Feature\n{\n    public abstract class Bond\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
-        const string guarding = "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Guarding : Bond\n    {\n        private IItemService Item { get; }\n\n        public Guarding(IItemService item) : base()\n        {\n            Item = item;\n        }\n\n        public string Other() => Item.GetName(2);\n    }\n}\n";
+        var bond = "namespace SWLOR.Game.Server.Feature\n{\n    public abstract class Bond\n    {\n" + bondConstructor + "        public string Name() => Item.GetName(1);\n    }\n}\n";
+        var guarding = "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Guarding : Bond\n    {\n        private IItemService Item { get; }\n\n        " +
+                       guardingConstructor + "\n        {\n            Item = item;\n        }\n\n        public string Other() => Item.GetName(2)" + otherUse + ";\n    }\n}\n";
         Write("SWLOR.Game.Server/Feature/Bond.cs", bond);
         Write("SWLOR.Game.Server/Feature/Guarding.cs", guarding);
         Converted("SWLOR.Game.Server/Feature/Bond.cs", "SWLOR.Game.Server/Feature/Guarding.cs");
@@ -1445,7 +1484,26 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
-        log.ToString().Should().Contain("pass them through base(...) by hand");
+        log.ToString().Should().Contain("A constructor of Guarding does not pass IItemService among the first arguments of base(...)");
+        Text("SWLOR.Game.Server/Feature/Guarding.cs").Should().Be(guarding);
+    }
+
+    [Test]
+    public void A_constructor_that_passes_its_bases_services_first_keeps_its_base_call()
+    {
+        const string bond = "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public abstract class Bond\n    {\n        private IItemService Item { get; }\n\n" +
+                            "        protected Bond(IItemService item, uint id)\n        {\n            Item = item;\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        const string guarding = "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Guarding : Bond\n    {\n" +
+                                "        private IItemService Item { get; }\n\n        public Guarding(IItemService item, uint id) : base(item, id)\n        {\n            Item = item;\n        }\n\n" +
+                                "        public string Other() => Item.GetName(2);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Bond.cs", bond);
+        Write("SWLOR.Game.Server/Feature/Guarding.cs", guarding);
+        Converted("SWLOR.Game.Server/Feature/Bond.cs", "SWLOR.Game.Server/Feature/Guarding.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Bond.cs").Should().Be(bond);
         Text("SWLOR.Game.Server/Feature/Guarding.cs").Should().Be(guarding);
     }
 
@@ -1959,13 +2017,18 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Named.cs").Should().Contain("IItemService item", "Item binds to the GameServices member the inner namespace imports");
     }
 
-    [Test]
-    public void A_target_typed_new_passed_to_an_in_class_method_that_cannot_take_the_other_arguments_is_not_typed_from_it()
+    [TestCase("\"x\"", "int count", "string text")]
+    [TestCase("1.5", "int count", "double amount")]
+    [TestCase("5L", "int count", "long amount")]
+    [TestCase("300", "byte count", "int amount")]
+    [TestCase("1.5f", "decimal count", "float amount")]
+    [TestCase("'c'", "short count", "char letter")]
+    public void A_target_typed_new_passed_to_an_in_class_method_that_cannot_take_the_other_arguments_is_not_typed_from_it(string other, string inClass, string extension)
     {
         Write(PayloadPath, Payload);
-        const string maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n" +
-                             "        public void Go() => this.Use(new(5u), \"x\");\n\n        private void Use(ExamineItemPayload payload, int count)\n        {\n        }\n    }\n\n" +
-                             "    public static class MakerExtensions\n    {\n        public static void Use(this Maker maker, object value, string text)\n        {\n        }\n    }\n}\n";
+        var maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n" +
+                    "        public void Go() => this.Use(new(5u), " + other + ");\n\n        private void Use(ExamineItemPayload payload, " + inClass + ")\n        {\n        }\n    }\n\n" +
+                    "    public static class MakerExtensions\n    {\n        public static void Use(this Maker maker, object value, " + extension + ")\n        {\n        }\n    }\n}\n";
         Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
         Converted(PayloadPath);
 
@@ -1976,8 +2039,29 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
 
+    [TestCase("1", "double amount")]
+    [TestCase("200", "byte count")]
+    [TestCase("5L", "ulong count")]
+    [TestCase("1.5f", "double amount")]
+    [TestCase("'c'", "int count")]
+    public void A_target_typed_new_passed_to_an_in_class_method_whose_literal_arguments_convert_is_typed_from_it(string other, string inClass)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Maker.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n" +
+                                                    "        public void Go() => this.Use(new(5u), " + other + ");\n\n        private void Use(ExamineItemPayload payload, " + inClass + ")\n        {\n        }\n    }\n}\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Contain("this.Use(Content.Create<ExamineItemPayload, uint>(5u), " + other + ")");
+    }
+
     [TestCase("using Vendor.Tools;\n", "Vendor.GameServices.Item.GetName(1)")]
     [TestCase("using GameServices = Vendor.GameServices;\n", "GameServices.Item.GetName(1)")]
+    [TestCase("using Comp = Vendor.Composition;\n", "Comp.GameServices.Item.GetName(1)")]
+    [TestCase("using Comp = Vendor.Composition;\n", "Comp::GameServices.Item.GetName(1)")]
+    [TestCase("using Services = Vendor.GameServices;\n", "Services.Item.GetName(1)")]
     public void A_receiver_named_GameServices_that_is_not_the_framework_one_is_no_lookup(string usings, string call)
     {
         var custom = usings + "\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Custom\n    {\n        public string Name() => " + call + ";\n    }\n}\n";
@@ -1988,6 +2072,25 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
 
         Text("SWLOR.Game.Server/Feature/Custom.cs").Should().Be(custom);
+    }
+
+    [TestCase("using Comp = SWLOR.Game.Server.Composition;\n", "Comp.GameServices.Item.GetName(1)")]
+    [TestCase("using Comp = global::SWLOR.Game.Server.Composition;\n", "Comp::GameServices.Item.GetName(1)")]
+    [TestCase("using Server = SWLOR.Game.Server;\n", "Server.Composition.GameServices.Item.GetName(1)")]
+    [TestCase("using Services = SWLOR.Game.Server.Composition.GameServices;\n", "Services.Item.GetName(1)")]
+    // Namespace SWLOR.Game.Server holds Composition, so the name binds there before the file's alias.
+    [TestCase("using Composition = Vendor.Composition;\n", "Composition.GameServices.Item.GetName(1)")]
+    public void A_framework_GameServices_reached_through_a_using_alias_or_an_enclosing_namespace_is_a_lookup(string usings, string call)
+    {
+        var custom = usings + "\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Custom\n    {\n        public string Name() => " + call + ";\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Custom.cs", custom);
+        Converted("SWLOR.Game.Server/Feature/Custom.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        var converted = Text("SWLOR.Game.Server/Feature/Custom.cs");
+        converted.Should().Contain("private IItemService Item { get; }").And.Contain("public string Name() => Item.GetName(1);").And.NotContain("GameServices.Item");
     }
 
     [Test]

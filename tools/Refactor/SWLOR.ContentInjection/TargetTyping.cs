@@ -209,7 +209,7 @@ internal static class TargetTyping
     /// <summary>
     /// False when <paramref name="argument"/> cannot bind to <paramref name="parameter"/>, so the method is not applicable (a call
     /// through <c>this.</c> then goes on to extension methods): another <c>ref</c>, <c>out</c> or <c>in</c>, or a literal a predefined
-    /// parameter type cannot take (<c>"x"</c> for an <c>int</c>). True whenever the syntax cannot tell.
+    /// parameter type cannot take (<c>"x"</c>, <c>1.5</c> or <c>5L</c> for an <c>int</c>, <c>300</c> for a <c>byte</c>). True whenever the syntax cannot tell.
     /// </summary>
     private static bool MayAccept(ParameterSyntax parameter, ArgumentSyntax argument)
     {
@@ -227,18 +227,43 @@ internal static class TargetTyping
         if (type == "object" || !SyntaxHelpers.IsPredefined(type))
             return true;
 
-        var numeric = type is "byte" or "sbyte" or "short" or "ushort" or "int" or "uint" or "long" or "ulong" or "float" or "double" or "decimal" or "nint" or "nuint";
         return literal.Kind() switch
         {
             SyntaxKind.StringLiteralExpression => type == "string",
             SyntaxKind.Utf8StringLiteralExpression => false,
-            SyntaxKind.CharacterLiteralExpression => type == "char" || numeric,
+            SyntaxKind.CharacterLiteralExpression => type is "char" or "ushort" or "int" or "uint" or "long" or "ulong" or "float" or "double" or "decimal" or "nint" or "nuint",
             SyntaxKind.TrueLiteralExpression or SyntaxKind.FalseLiteralExpression => type == "bool",
-            SyntaxKind.NumericLiteralExpression => numeric,
+            SyntaxKind.NumericLiteralExpression => NumberConverts(literal.Token.Value, type),
             SyntaxKind.NullLiteralExpression => type == "string" || nullable,
             _ => true
         };
     }
+
+    /// <summary>
+    /// True when a numeric literal of <paramref name="value"/> (the type its digits and suffix give it: <c>1</c> is an int, <c>1.5</c>
+    /// a double, <c>5u</c> a uint) converts implicitly to the predefined type <paramref name="type"/>: a widening numeric conversion,
+    /// or an int constant in range of a smaller or unsigned type (<c>300</c> is no byte), or a non-negative long constant to ulong.
+    /// </summary>
+    private static bool NumberConverts(object? value, string type) => value switch
+    {
+        int number => type switch
+        {
+            "int" or "long" or "float" or "double" or "decimal" or "nint" => true,
+            "sbyte" => number is >= sbyte.MinValue and <= sbyte.MaxValue,
+            "byte" => number is >= byte.MinValue and <= byte.MaxValue,
+            "short" => number is >= short.MinValue and <= short.MaxValue,
+            "ushort" => number is >= ushort.MinValue and <= ushort.MaxValue,
+            "uint" or "ulong" or "nuint" => number >= 0,
+            _ => false
+        },
+        uint => type is "uint" or "long" or "ulong" or "float" or "double" or "decimal" or "nuint",
+        long number => type is "long" or "float" or "double" or "decimal" || type == "ulong" && number >= 0,
+        ulong => type is "ulong" or "float" or "double" or "decimal",
+        float => type is "float" or "double",
+        double => type == "double",
+        decimal => type == "decimal",
+        _ => true
+    };
 
     /// <summary>The declared type of what <paramref name="left"/> names (a local, parameter, field or property of the file), or its element type when it indexes a generic collection or an array.</summary>
     private static TypeSyntax? AssignedType(ExpressionSyntax left)

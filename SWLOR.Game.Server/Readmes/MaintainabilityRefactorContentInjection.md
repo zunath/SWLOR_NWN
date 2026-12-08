@@ -681,9 +681,13 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   a using alias of that name binds another where it is called, and a tree that declares a type named `Activator` is not
   converted at all.
 - *Leading services.* The content factory injects every leading constructor parameter of a registered type, so made content
-  whose constructor takes a registered type it does not use as a service before its values is refused.
+  whose constructor takes a registered type it does not use as a service before its values is refused. A constructor that
+  already takes a service its base gains passes it among the first arguments of `base(...)` (by the parameter that holds
+  it), or it is refused: the tool adds base services only to constructors that gain them.
 - *Discovery by type is listed:* `Activator.CreateInstance(type)` cast to a base or interface of made content with services
-  is a refusal, so the wave changes the line to `_content.Create<T>(type)` by hand.
+  is a refusal, so the wave changes the line to `_content.Create<T>(type)` by hand. So is `Activator.CreateInstance<T>()` or
+  `Activator.CreateInstance(typeof(T))` of a type parameter unless its constraints rule made content out (`struct`,
+  `unmanaged`, or a type no made content is or derives from).
 - *A refused file holds what it reaches.* It stays as written, so a class with a part in it, a base with services that a
   class in it derives from, and made content with services it creates in any form (`new X(...)`, a target-typed `new(...)`,
   `Activator.CreateInstance` of a literal type, a constrained type parameter or a cast) stay as written too, each with a
@@ -692,13 +696,16 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   interface `ConvertedServices.json` cannot name (`AbilityImpactState`) is injected like a service; a using alias with a
   service's name (`Slicing`) is no lookup, unless a `using static GameServices` of a namespace nearer the use binds the
   name first. A receiver named `GameServices` is the framework one only bare (no alias of that name binding another type)
-  or qualified by `SWLOR.Game.Server.Composition` or a trailing part of it.
+  or qualified by `SWLOR.Game.Server.Composition` or a trailing part of it; a using alias of that namespace or type
+  (`Comp.GameServices`, `Comp::GameServices`, `Services.Item`) is resolved where it binds, after the namespaces on the
+  path to it that enclose the use (`Composition` inside `SWLOR.Game.Server` is the framework namespace).
 - *Static contexts:* static local functions that reach a service lose `static`; a constructor initializer that reads a
   service, and made content creating itself in a static member (`EngineStoredItemConverter.Instance`), are refused. Static
   members of tests without a container create through `TestContent.WithoutServices`.
 - *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
   that no made constructor fits is no refusal. A method of the class that a `new(...)` is passed to types it only when the
-  other arguments may bind to that method (matching `ref`/`out`/`in`, literals a predefined parameter type takes). Expression-bodied constructors gain a block body; an internal singleton a
+  other arguments may bind to that method (matching `ref`/`out`/`in`, literals a predefined parameter type takes, a
+  numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`). Expression-bodied constructors gain a block body; an internal singleton a
   public class takes becomes public.
 - *Still missing for C9 and C10:* engine-test classes are classified like server content (static ones become content
   singletons registered in the server's `ContentRegistrations.cs`), not as made content the runner builds; singletons of any

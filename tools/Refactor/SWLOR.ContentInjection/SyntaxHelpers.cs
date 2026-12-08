@@ -49,25 +49,95 @@ internal static class SyntaxHelpers
     public static bool IsAliased(IdentifierNameSyntax identifier) => AliasDirective(identifier, identifier.Identifier.ValueText, gameServicesBinds: true) != null;
 
     /// <summary>
-    /// The framework <c>GameServices</c>: the bare name (unless a using alias of that name binds another type), or qualified by
-    /// <c>SWLOR.Game.Server.Composition</c>, a trailing part of it (<c>Composition.GameServices</c>) or <c>global::</c>. Another receiver
-    /// named GameServices (<c>Vendor.GameServices</c>) is not it.
+    /// The framework <c>GameServices</c>: the bare name (unless a using alias of that name binds another type), a using alias of it
+    /// (<c>using Services = SWLOR.Game.Server.Composition.GameServices;</c>), or qualified by <c>SWLOR.Game.Server.Composition</c>, a
+    /// trailing part of it (<c>Composition.GameServices</c>), <c>global::</c>, or a using alias of one of those namespaces
+    /// (<c>Comp.GameServices</c> or <c>Comp::GameServices</c> with <c>using Comp = SWLOR.Game.Server.Composition;</c>). The leftmost
+    /// name is read where it is written (<see cref="LeftmostBinding"/>). Another receiver named GameServices (<c>Vendor.GameServices</c>) is not it.
     /// </summary>
     public static bool IsAccessor(ExpressionSyntax expression) => expression switch
     {
-        IdentifierNameSyntax identifier => identifier.Identifier.ValueText == AccessorClass &&
-                                           AliasDirective(identifier, AccessorClass)?.NamespaceOrType.ToString() is null or AccessorFullName or "global::" + AccessorFullName,
-        MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText == AccessorClass && IsAccessorNamespace(access.Expression.ToString()),
+        IdentifierNameSyntax identifier => LeftmostBinding(identifier, identifier.Identifier.ValueText) is { } bound
+            ? NamesAccessor(bound)
+            : identifier.Identifier.ValueText == AccessorClass,
+        MemberAccessExpressionSyntax or AliasQualifiedNameSyntax or QualifiedNameSyntax => NamesAccessor(Resolved(expression)),
         _ => false
     };
 
-    private const string AccessorFullName = "SWLOR.Game.Server.Composition." + AccessorClass;
+    private const string AccessorNamespace = "SWLOR.Game.Server.Composition";
+    private const string AccessorFullName = AccessorNamespace + "." + AccessorClass;
 
-    private static bool IsAccessorNamespace(string text)
+    /// <summary>True when a dotted name, its leftmost name resolved, names the framework <c>GameServices</c>.</summary>
+    private static bool NamesAccessor(string name)
     {
-        const string space = "SWLOR.Game.Server.Composition";
-        return text == space || text == "global::" + space || space.EndsWith("." + text, StringComparison.Ordinal);
+        var dot = name.LastIndexOf('.');
+        return dot > 0 && name[(dot + 1)..] == AccessorClass && IsAccessorNamespace(name[..dot]);
     }
+
+    /// <summary>
+    /// The text of a dotted name with its leftmost name resolved where it is written: <c>Comp.GameServices</c> and
+    /// <c>Comp::GameServices</c> are <c>SWLOR.Game.Server.Composition.GameServices</c> with <c>using Comp = SWLOR.Game.Server.Composition;</c>.
+    /// The left of <c>::</c> is only ever an alias; an extern alias stays as written, so it names no namespace the tool knows.
+    /// </summary>
+    private static string Resolved(ExpressionSyntax expression) => expression switch
+    {
+        IdentifierNameSyntax identifier => LeftmostBinding(identifier, identifier.Identifier.ValueText) ?? identifier.Identifier.ValueText,
+        AliasQualifiedNameSyntax qualified when qualified.Alias.Identifier.ValueText != "global" =>
+            (AliasDirective(qualified, qualified.Alias.Identifier.ValueText)?.NamespaceOrType.ToString() ?? qualified.Alias.Identifier.ValueText + "::") + "." + qualified.Name.Identifier.ValueText,
+        MemberAccessExpressionSyntax access => Resolved(access.Expression) + "." + access.Name.Identifier.ValueText,
+        QualifiedNameSyntax qualified => Resolved(qualified.Left) + "." + qualified.Right.Identifier.ValueText,
+        _ => expression.ToString()
+    };
+
+    /// <summary>
+    /// What the leftmost name <paramref name="name"/> of a dotted name binds to at <paramref name="site"/>, as C# looks it up: one namespace
+    /// level at a time from the innermost, a namespace member of the level first, then the using aliases of a declaration of that level.
+    /// The only namespace members the syntax knows are those on the path to the framework <c>GameServices</c> (<c>Composition</c> inside
+    /// namespace <c>SWLOR.Game.Server</c> or deeper), which give their full name; an alias gives its target as written. Null when
+    /// neither binds the name.
+    /// </summary>
+    private static string? LeftmostBinding(SyntaxNode site, string name)
+    {
+        foreach (var node in site.Ancestors())
+        {
+            switch (node)
+            {
+                case BaseNamespaceDeclarationSyntax space:
+                    var outer = NamespaceOf(space);
+                    var level = outer.Length == 0 ? space.Name.ToString() : outer + "." + space.Name;
+                    if (AccessorPath(level, name) is { } member)
+                        return member;
+                    if (space.Usings.FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name) is { } alias)
+                        return alias.NamespaceOrType.ToString();
+
+                    // A dotted declaration (namespace A.B.C) is a level for each part; only the innermost holds its usings.
+                    for (var dot = level.LastIndexOf('.'); dot > outer.Length; dot = level.LastIndexOf('.'))
+                    {
+                        level = level[..dot];
+                        if (AccessorPath(level, name) is { } enclosing)
+                            return enclosing;
+                    }
+
+                    break;
+                case CompilationUnitSyntax unit:
+                    if (AccessorPath(string.Empty, name) is { } root)
+                        return root;
+                    return unit.Usings.FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name)?.NamespaceOrType.ToString();
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The full name of <paramref name="name"/> as a member of the namespace <paramref name="level"/> when it is on the path to the framework <c>GameServices</c>, else null.</summary>
+    private static string? AccessorPath(string level, string name)
+    {
+        var candidate = level.Length == 0 ? name : level + "." + name;
+        return candidate == AccessorFullName || AccessorFullName.StartsWith(candidate + ".", StringComparison.Ordinal) ? candidate : null;
+    }
+
+    private static bool IsAccessorNamespace(string text) =>
+        text == AccessorNamespace || text == "global::" + AccessorNamespace || AccessorNamespace.EndsWith("." + text, StringComparison.Ordinal);
 
     /// <summary>True when <paramref name="expression"/> is the target of a call.</summary>
     public static bool IsInvoked(ExpressionSyntax expression) => expression.Parent is InvocationExpressionSyntax invocation && invocation.Expression == expression;

@@ -30,6 +30,9 @@ namespace SWLOR.Game.Server.Domain.Quests
         private readonly Dictionary<NPCGroupType, List<string>> _npcsWithKillQuests = new();
         private readonly Dictionary<GuildType, Dictionary<int, List<QuestDetail>>> _questsByGuildType = new();
 
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IQuestRules> _rules = new();
+
         private readonly IDBService _db;
         private readonly IQuestEncounterService _encounters;
         private readonly IActivityService _activity;
@@ -250,6 +253,20 @@ namespace SWLOR.Game.Server.Domain.Quests
             _perk.RegisterRequirementCheck(this);
         }
 
+        public void RegisterQuestRules(IQuestRules rules)
+        {
+            if (!_rules.Contains(rules))
+                _rules.Add(rules);
+        }
+
+        private IQuestRules RequireQuestRules()
+        {
+            if (_rules.Count == 0)
+                throw new InvalidOperationException("No quest rule checker is registered; its boot handler has not run.");
+
+            return _rules[0];
+        }
+
         PerkRequirementCategory IPerkRequirementCheck.Category => PerkRequirementCategory.Quest;
 
         string IPerkRequirementCheck.CheckRequirements(IPerkRequirement perkRequirement, Player dbPlayer, Entity.Beast activeBeast)
@@ -332,10 +349,10 @@ namespace SWLOR.Game.Server.Domain.Quests
 
                 var objective = state.GetObjectives().OfType<CombatObjective>()
                     .FirstOrDefault(candidate => candidate.Key == key);
-                if (objective == null || objective.IsComplete(player, questId))
+                if (objective == null || RequireQuestRules().IsComplete(objective, player, questId))
                     continue;
 
-                objective.Advance(player, questId);
+                RequireQuestRules().Advance(objective, player, questId);
                 quest.Advance(player, source);
             }
         }
@@ -578,10 +595,10 @@ namespace SWLOR.Game.Server.Domain.Quests
                             {
                                 if (killTargetObjective.Group != npcGroupType ||
                                     distance > killTargetObjective.MaximumCreditDistance) continue;
-                                if (!killTargetObjective.CountsKill(member, creature)) continue;
+                                if (!RequireQuestRules().CountsKill(killTargetObjective, member, creature)) continue;
 
                                 killRequiredForQuestAndState = true;
-                                killTargetObjective.Advance(member, questId);
+                                RequireQuestRules().Advance(killTargetObjective, member, questId);
                             }
                         }
 
@@ -722,7 +739,7 @@ namespace SWLOR.Game.Server.Domain.Quests
 
             if (collectItemObjective != null)
             {
-                var rejection = collectItemObjective.GetCollectTurnInRejectionMessage(player, item);
+                var rejection = RequireQuestRules().GetCollectTurnInRejectionMessage(collectItemObjective, player, item);
                 if (rejection != string.Empty)
                 {
                     _item.ReturnItem(player, item);

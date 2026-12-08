@@ -10,7 +10,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     /// What the revive history keeps across hot reloads (MaintainabilityRefactorHotReload.md). The scenario spans
     /// generations of the build, so it keeps its state on the module and runs in phases, one per generation like
     /// <see cref="HotReloadPlayersEngineTests"/>: the first run leaves a headless player online beside a caster and an enemy, records the
-    /// player's death and a mid-fight revive through <see cref="ReviveRules"/>, and checks that the next revive is refused; every later run,
+    /// player's death and a mid-fight revive through <see cref="ReviveRulesService"/>, and checks that the next revive is refused; every later run,
     /// in the build it ran in, checks that
     /// <list type="bullet">
     /// <item>the revive history resolved from the container is this build's <see cref="ReviveHistoryService"/> (the type of this build's
@@ -82,7 +82,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.AssertEqual(string.Empty, ReviveRules.ValidateResuscitation(caster, body), "no revive has been recorded yet");
             ReviveRules.RecordPlayerDeath(body, enemy);
             ReviveRules.RecordResuscitation(caster, body);
-            ctx.AssertEqual(ReviveRules.MidFightLockoutMessage, ReviveRules.ValidateResuscitation(caster, body),
+            ctx.AssertEqual(ReviveRulesService.MidFightLockoutMessage, ReviveRules.ValidateResuscitation(caster, body),
                 "a second mid-fight revive is refused right after the first");
 
             var id = GetObjectUUID(body);
@@ -133,18 +133,18 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             // The lockout lasts five minutes of real time and a reload can take minutes on a busy machine, so the answer now is the
             // lockout while the recorded revive is inside that window and none once it has lapsed; the recorded time decides either way.
             var recorded = revives[id];
-            ctx.Assert(ReviveRules.IsWithinMidFightLockout(history.GetLastMidFightRevive(id), recorded.AddSeconds(30)),
+            ctx.Assert(ReviveRulesService.IsWithinMidFightLockout(history.GetLastMidFightRevive(id), recorded.AddSeconds(30)),
                 "the revive recorded before the reload is inside the lockout half a minute after it was recorded");
             // The clock is read on both sides of the validation: when both readings are on the same side of expiry the answer is exact,
             // and when the lockout lapsed between them either answer is right (the validation read the clock somewhere inside).
-            var lockedBefore = ReviveRules.IsWithinMidFightLockout(recorded, DateTime.UtcNow);
+            var lockedBefore = ReviveRulesService.IsWithinMidFightLockout(recorded, DateTime.UtcNow);
             var actual = ReviveRules.ValidateResuscitation(caster, body);
-            var lockedAfter = ReviveRules.IsWithinMidFightLockout(recorded, DateTime.UtcNow);
-            var expected = lockedBefore ? ReviveRules.MidFightLockoutMessage : string.Empty;
+            var lockedAfter = ReviveRulesService.IsWithinMidFightLockout(recorded, DateTime.UtcNow);
+            var expected = lockedBefore ? ReviveRulesService.MidFightLockoutMessage : string.Empty;
             if (lockedBefore == lockedAfter)
                 ctx.AssertEqual(expected, actual, "the lockout recorded before the reload still decides a mid-fight revive after it");
             else
-                ctx.Assert(actual == ReviveRules.MidFightLockoutMessage || actual.Length == 0,
+                ctx.Assert(actual == ReviveRulesService.MidFightLockoutMessage || actual.Length == 0,
                     "the lockout lapsed during the check, so either answer is the recorded lockout deciding");
             // Each generation records the next revive itself, so the build after it adopts a revive this build wrote.
             ReviveRules.RecordResuscitation(caster, body);

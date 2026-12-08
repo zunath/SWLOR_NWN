@@ -97,7 +97,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 // A second Force Lightning during its recast is refused.
                 var refused = false;
                 await ctx.ExecuteInCreatureContextAsync(attacker, () =>
-                    refused = !UsePerkFeat.TryUseAbility(attacker, target, FeatType.ForceLightning1, GetLocation(target)));
+                    refused = !AbilityUse.TryUseAbility(attacker, target, FeatType.ForceLightning1, GetLocation(target)));
                 ctx.Assert(refused, "Force Lightning I is refused during its recast");
 
                 // The healer's ability interrupts the attacker's Benevolence cast.
@@ -582,7 +582,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 // Activating the active stance turns it off.
                 CreaturePlugin.AddFeat(attacker, FeatType.SoulDevourerStance1);
                 await ctx.ExecuteInCreatureContextAsync(attacker, () =>
-                    UsePerkFeat.TryUseAbility(attacker, attacker, FeatType.SoulDevourerStance1, GetLocation(attacker)));
+                    AbilityUse.TryUseAbility(attacker, attacker, FeatType.SoulDevourerStance1, GetLocation(attacker)));
                 await ctx.WaitUntilAsync(
                     () => !StatusEffect.HasStatusEffect<SoulDevourerStanceStatusEffect>(attacker),
                     10f,
@@ -748,7 +748,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var denial = string.Empty;
                 await ctx.ExecuteInCreatureContextAsync(medic, () =>
                 {
-                    started = UsePerkFeat.TryUseAbility(medic, body, FeatType.Resuscitation1, GetLocation(body));
+                    started = AbilityUse.TryUseAbility(medic, body, FeatType.Resuscitation1, GetLocation(body));
                     denial = AbilityActivation.GetLastActivationDenialReason();
                 });
                 ctx.Assert(started, $"the revive cast starts: {denial}");
@@ -954,7 +954,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var denial = string.Empty;
                 await ctx.ExecuteInCreatureContextAsync(player, () =>
                 {
-                    activated = UsePerkFeat.TryUseAbility(player, player, FeatType.ReviveBeast1, GetLocation(player));
+                    activated = AbilityUse.TryUseAbility(player, player, FeatType.ReviveBeast1, GetLocation(player));
                     denial = AbilityActivation.GetLastActivationDenialReason();
                 });
                 ctx.Assert(activated, $"Revive Beast activates: {denial}");
@@ -1204,7 +1204,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var denial = string.Empty;
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
             {
-                used = UsePerkFeat.TryUseAbility(caster, target, feat, GetLocation(target));
+                used = AbilityUse.TryUseAbility(caster, target, feat, GetLocation(target));
                 if (!used)
                     denial = AbilityActivation.GetLastActivationDenialReason();
             });

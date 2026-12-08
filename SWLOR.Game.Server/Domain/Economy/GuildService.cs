@@ -18,11 +18,13 @@ namespace SWLOR.Game.Server.Domain.Economy
     /// The guilds: the logic and state that used to be a static class, moved here unchanged. The event
     /// handlers run on the container's instance; static callers reach it through <c>GameServices.Guild</c>.
     /// </summary>
-    public class GuildService : IGuildService
+    public class GuildService : IGuildService, IQuestRewardGiver
     {
         private readonly IDBService _db;
         private readonly IPerkService _perk;
         private readonly IQuestService _quest;
+        private readonly IQuestRewardService _questReward;
+        private readonly IGuildTaskXpService _guildTaskXp;
         private readonly Dictionary<GuildType, GuildAttribute> _activeGuilds = new Dictionary<GuildType, GuildAttribute>();
         private readonly Dictionary<int, int> _rankProgression = new Dictionary<int, int>
         {
@@ -46,11 +48,13 @@ namespace SWLOR.Game.Server.Domain.Economy
         /// <summary>The key the guild tasks are carried under across a hot reload (<see cref="ReloadCarry"/>).</summary>
         private const string GuildTaskCarryKey = "guildTasks";
 
-        public GuildService(IDBService db, IPerkService perk, IQuestService quest)
+        public GuildService(IDBService db, IPerkService perk, IQuestService quest, IQuestRewardService questReward, IGuildTaskXpService guildTaskXp)
         {
             _db = db;
             _perk = perk;
             _quest = quest;
+            _questReward = questReward;
+            _guildTaskXp = guildTaskXp;
         }
 
         public int MaxRank { get; private set; }
@@ -358,5 +362,21 @@ namespace SWLOR.Game.Server.Domain.Economy
         {
             return _rankProgression[rank];
         }
+
+        /// <summary>
+        /// The guild rewards of a quest need the guilds and the guild task XP, which sit above the quests, so the quest rewards reach them
+        /// through this registered giver. A reload rebuilds the quest rewards' list, so the boot handler that registers the giver runs again.
+        /// </summary>
+        [BootPhase(BootReload.Rerun)]
+        [NWNEventHandler(ScriptName.OnModuleCacheBefore)]
+        public void RegisterQuestRewardGiver()
+        {
+            _questReward.RegisterRewardGiver(this);
+        }
+
+        SkillType IQuestRewardGiver.GetGuildTaskXpSkill(GuildType guild) => _guildTaskXp.SkillOf(guild);
+
+        int IQuestRewardGiver.CalculateGuildTaskXp(uint player, GuildType guild, string resref, int quantity, bool playerProduced) =>
+            _guildTaskXp.Calculate(player, guild, resref, quantity, playerProduced);
     }
 }

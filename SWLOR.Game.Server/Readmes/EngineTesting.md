@@ -27,7 +27,7 @@ The in-engine test system closes that gap. When the server boots with
 and executed inside the live NWN server, after the module has finished loading. Tests run against
 real spawned creatures in an instanced arena and exercise the real systems directly:
 
-- **Real feat activation** - `UsePerkFeat.TryUseAbility` is called exactly as it would be from a
+- **Real feat activation** - `AbilityUse.TryUseAbility` is called exactly as it would be from a
   player's feat use, including activation delays, FP/Stamina costs, and impact effects.
 - **Real status-effect ticks** - effects are applied through `StatusEffect.ApplyStatusEffect` and
   observed on the shared status-effect tick interval, not simulated.
@@ -326,7 +326,7 @@ two, but still poll rather than assume synchronous application.
 ### Worked example
 
 This is `AbilityActivationEngineTests` (`SWLOR.Game.Server.EngineTests/Definitions/AbilityActivationEngineTests.cs`)
-in full - it drives a real ability through `UsePerkFeat.TryUseAbility` and verifies both the FP
+in full - it drives a real ability through `AbilityUse.TryUseAbility` and verifies both the FP
 spend and the resulting status effect. Note that all NWScript functions (`GetLocation`,
 `GetIsObjectValid`, `AssignCommand`, ...) are available unqualified inside test methods - the
 project globally imports `SWLOR.NWN.API.NWScript.NWScript` (see `GlobalUsings.cs`):
@@ -343,7 +343,7 @@ public static class AbilityActivationEngineTests
         var npc = ctx.SpawnCreature("nw_rat001");
         ctx.SetNPCResources(npc, StartingFP, StartingStamina);
 
-        var used = UsePerkFeat.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc));
+        var used = AbilityUse.TryUseAbility(npc, npc, FeatType.Renewal1, GetLocation(npc));
         ctx.Assert(used, "TryUseAbility should report success activating Renewal I on its caster.");
 
         // Renewal I has a 1s activation delay before its impact (and cost deduction) apply;
@@ -367,7 +367,7 @@ Beyond hand-written suites, per-ability coverage is data-driven. Each ability tr
 be equipped, and which observable outcomes to assert (status effects and stat adjustments on the
 activator/target, status removal, healing, revival health, temporary HP, movement, target damage,
 FP/Stamina cost, and recast). The shared `AbilityBehaviorExecutor` turns every case into a live
-activation through `UsePerkFeat.TryUseAbility`:
+activation through `AbilityUse.TryUseAbility`:
 
 - **Casted** abilities assert declared status effects/damage after the activation delay, plus costs
   and recast. Damage assertions also require the caster to be the target's last damager, so a
@@ -682,7 +682,7 @@ What they record (snapshot area in brackets):
 |---|---|
 | Weapon attacks, one per weapon class (14) [`Combat/WeaponAttacks.*`] | 30 swings through the native `ResolveAttackRoll` and `GetDamageRoll` hooks: hit, critical, miss, physical damage |
 | Weapon procs, melee and ranged (2) [`Combat/WeaponProcs.*`] | The same swings with damage, bleed, poison and stamina-restore riders: damage, stamina, status effects on the target |
-| Abilities, one per skill (20) [`Ability/*`] | Representative abilities through `UsePerkFeat.TryUseAbility`: accepted or denied, impact summary, FP and stamina spent, HP change, status effects with remaining seconds, queued state, recast (seconds from the frozen clock until the cooldown the activation started ends) |
+| Abilities, one per skill (20) [`Ability/*`] | Representative abilities through `AbilityUse.TryUseAbility` (the snapshot still labels the path `UsePerkFeat.TryUseAbility`): accepted or denied, impact summary, FP and stamina spent, HP change, status effects with remaining seconds, queued state, recast (seconds from the frozen clock until the cooldown the activation started ends) |
 | Status effects (1) [`StatusEffect/TickingAndExpiry`] | Bleed, poison, burn, regeneration, stat buffs, stun, extend and refresh, stepped a second at a time over a frozen clock |
 | Kill (1) [`Skill/KillXP`, `Loot/KillCorpse`] | Skill XP a headless player earns from combat points when a real module creature dies, and the corpse loot |
 | Loot tables (1) [`Loot/TableDraws`] | `Loot.SpawnLoot` draws from eight table setups: items, stack sizes, item properties, gold |
@@ -882,7 +882,7 @@ runs as a shake-out.
 - **No real player client.** Flows that require an actual connected PC - NUI-driven perk purchase
   UI, DB-backed player character persistence, GUI button/event handling - are not covered. Tests
   drive spawned NPC actors directly through the same shared pipeline code a player action would
-  eventually reach (e.g. `UsePerkFeat.TryUseAbility`, `StatusEffect`, `Perk.GetPerkLevel`), rather
+  eventually reach (e.g. `AbilityUse.TryUseAbility`, `StatusEffect`, `Perk.GetPerkLevel`), rather
   than simulating a client.
 - **Base-game blueprint resrefs are assumed present.** The shipped suites spawn stock blueprints
   like `nw_rat001` and `nw_bandit001` from the module's palette; this is only verified at runtime

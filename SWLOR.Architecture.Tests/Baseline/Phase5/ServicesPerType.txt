@@ -11,4 +11,3 @@
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
 SWLOR.Game.Server.Domain.Space.SpaceService | 19
-SWLOR.Game.Server.Feature.UsePerkFeat | 12

@@ -699,7 +699,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.MakeHostile(deliveryTarget);
                     ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), deliveryTarget, 30f);
                     await ctx.ExecuteInCreatureContextAsync(caster, () =>
-                        ctx.Assert(UsePerkFeat.TryUseAbility(caster, caster, FeatType.SoulStrike1, GetLocation(caster)), "Soul Strike queues while idle"));
+                        ctx.Assert(AbilityUse.TryUseAbility(caster, caster, FeatType.SoulStrike1, GetLocation(caster)), "Soul Strike queues while idle"));
                     ctx.Assert(CombatQueuedWeaponAbility.IsWeaponAbilityQueued(caster, FeatType.SoulStrike1), "queued delivery is pending before the opener");
                     await Cast(ctx, caster, target, FeatType.Jab4);
                     AssignCommand(caster, () => ClearAllActions());
@@ -1126,7 +1126,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var stamina = Stat.GetCurrentStamina(caster);
             AbilityImpactState.ClearLastCompletedAbilityImpactSummary(caster);
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
-                ctx.Assert(UsePerkFeat.TryUseAbility(caster, target, FeatType.PerfectForm1, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(caster, target, FeatType.PerfectForm1, GetLocation(target)),
                     $"Perfect Form starts with Finish: {AbilityActivation.GetLastActivationDenialReason()}"));
             return stamina;
         }
@@ -1136,7 +1136,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var stamina = Stat.GetCurrentStamina(caster);
             var started = true;
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
-                started = UsePerkFeat.TryUseAbility(caster, target, FeatType.PerfectForm1, GetLocation(target)));
+                started = AbilityUse.TryUseAbility(caster, target, FeatType.PerfectForm1, GetLocation(target)));
             ctx.Assert(!started, $"Perfect Form cannot start {setup}");
             ctx.AssertEqual("Perfect Form requires your Finish against this enemy.", AbilityActivation.GetLastActivationDenialReason(),
                 $"the refusal {setup} names the missing Finish");
@@ -1169,7 +1169,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var ability = AbilityCatalog.GetAbilityDetail(feat);
             AbilityImpactState.ClearLastCompletedAbilityImpactSummary(caster);
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
-                ctx.Assert(UsePerkFeat.TryUseAbility(caster, target, feat, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(caster, target, feat, GetLocation(target)),
                     $"{ability.Name} starts: {AbilityActivation.GetLastActivationDenialReason()}"));
             await ctx.WaitUntilAsync(() => AbilityImpactState.GetLastCompletedAbilityImpactSummary(caster)?.Ability == ability,
                 6f, $"{ability.Name} to complete its actual activation");

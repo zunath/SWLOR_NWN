@@ -103,6 +103,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The use step of a weapon ability: the activation action and the queue, a part of the ability service.</summary>
         public static IAbilityWeaponUseService AbilityWeaponUse => FacadeAccessor.Resolve<IAbilityWeaponUseService>();
 
+        /// <summary>The use entry of an ability and the automatic-targeting cast of a quick cast alias, a part of the ability service.</summary>
+        public static IAbilityUseService AbilityUse => FacadeAccessor.Resolve<IAbilityUseService>();
+
         /// <summary>The animation clips a DM or tester can preview (the static class <c>AnimationPreviewCatalog</c> until it was converted).</summary>
         public static IAnimationPreviewCatalogService AnimationPreviewCatalog => FacadeAccessor.Resolve<IAnimationPreviewCatalogService>();
 

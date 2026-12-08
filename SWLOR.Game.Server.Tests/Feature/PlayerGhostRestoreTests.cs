@@ -55,11 +55,12 @@ public class PlayerGhostRestoreTests
         engine.SetReturnHandler("GetIsPC", _ => true);
         engine.SetReturnHandler("GetIsDead", args => (uint)args[0]! == diedAgain);
         using var engineScope = NWScriptRuntime.Override(engine);
-        PlayerTemporaryEffects.RestoreGhostAfterRevive(revived);
-        PlayerTemporaryEffects.RestoreGhostAfterRevive(diedAgain);
+        var effects = facades.Get<IPlayerTemporaryEffectsService>();
+        effects.RestoreGhostAfterRevive(revived);
+        effects.RestoreGhostAfterRevive(diedAgain);
         locals.ClearCalls();
 
-        PlayerTemporaryEffects.RestoreGhostForReload(new[] { revived, diedAgain, notRevived });
+        effects.RestoreGhostForReload(new[] { revived, diedAgain, notRevived });
 
         engine.CallsTo("ApplyEffectToObject").Select(call => call.Arguments[2]).Should().Equal(new object[] { revived },
             "a player who died again gets it at the next revive, and one not revived already has it");

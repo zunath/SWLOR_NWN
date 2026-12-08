@@ -20,11 +20,20 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, HashSet<string>> _partialFiles = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _hiders = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _typeNamespaces = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _typeIdentities = new(StringComparer.Ordinal);
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
     {
         foreach (var file in files)
         {
+            // Every type by simple name, with where it is declared (namespace, enclosing types, arity): the parts of a partial type share one.
+            foreach (var declared in file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>())
+            {
+                var enclosing = declared.Ancestors().OfType<BaseTypeDeclarationSyntax>().Reverse().Select(outer => outer.Identifier.ValueText);
+                var arity = declared is TypeDeclarationSyntax { TypeParameterList: { } typeParameters } ? typeParameters.Parameters.Count : 0;
+                Add(_typeIdentities, declared.Identifier.ValueText, string.Join(".", enclosing.Prepend(SyntaxHelpers.NamespaceOf(declared))) + "`" + arity);
+            }
+
             foreach (var part in file.Root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(type => SyntaxHelpers.IsTopLevel(type) && type.Modifiers.Any(modifier => modifier.ValueText == "partial")))
             {
                 var key = PartialKey(part);
@@ -158,6 +167,19 @@ internal sealed class DeclarationIndex
         Ancestors(type).Where(_copies.ContainsKey).SelectMany(ancestor => _copies[ancestor])
             .Where(copy => !IsOverriddenBetween(type, copy))
             .GroupBy(copy => copy.Name, StringComparer.Ordinal).Select(group => group.First()).ToList();
+
+    /// <summary>
+    /// When a base of <paramref name="type"/> declares a copy method, the first of <paramref name="type"/> and its bases whose simple name
+    /// the tree declares more than once (another namespace, a nested type, another arity): the index reads bases, copies and overrides by
+    /// simple name, so it cannot tell which declaration the chain goes through. Null when the chain is unambiguous or copies nothing.
+    /// </summary>
+    public string? AmbiguousCopyChain(string type)
+    {
+        var chain = Ancestors(type).Prepend(type).ToList();
+        if (!chain.Any(_copies.ContainsKey))
+            return null;
+        return chain.Where(name => _typeIdentities.TryGetValue(name, out var identities) && identities.Count > 1).OrderBy(name => name, StringComparer.Ordinal).FirstOrDefault();
+    }
 
     /// <summary>True when the return type of <paramref name="copy"/> is predefined or a type declared in the namespace the generated override imports.</summary>
     public bool ReturnTypeResolves(CopyMethod copy) =>

@@ -24,7 +24,7 @@ internal static class MadeCreations
         void AddNamed(TypeSyntax? type)
         {
             var name = type == null ? null : SyntaxHelpers.BaseClassName(type);
-            if (name != null && !made.ContainsKey(name) && type is IdentifierNameSyntax && SyntaxHelpers.AliasTarget(file.Root, name) is { } aliased)
+            if (name != null && !made.ContainsKey(name) && type is IdentifierNameSyntax && SyntaxHelpers.AliasTarget(type, name) is { } aliased)
                 name = aliased;
             if (name != null && made.ContainsKey(name))
                 names.Add(name);
@@ -63,7 +63,7 @@ internal static class MadeCreations
         {
             if (invocation.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "CreateInstance" } activator ||
                 !SyntaxHelpers.IsActivatorType(activator.Expression) &&
-                !(activator.Expression is IdentifierNameSyntax alias && SyntaxHelpers.IsActivatorAlias(file.Root, alias.Identifier.ValueText)))
+                !(activator.Expression is IdentifierNameSyntax alias && SyntaxHelpers.IsActivatorAlias(alias, alias.Identifier.ValueText)))
             {
                 continue;
             }

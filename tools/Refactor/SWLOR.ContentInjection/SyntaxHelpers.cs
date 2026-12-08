@@ -46,16 +46,7 @@ internal static class SyntaxHelpers
     /// True when a using alias of the file or an enclosing namespace declares the identifier's name (<c>using Slicing = ...;</c>): the
     /// alias wins over a <c>GameServices</c> member of the name, so the identifier is not a service lookup.
     /// </summary>
-    public static bool IsAliased(IdentifierNameSyntax identifier)
-    {
-        var name = identifier.Identifier.ValueText;
-        return identifier.Ancestors().Any(node => node switch
-        {
-            CompilationUnitSyntax unit => unit.Usings.Any(directive => directive.Alias?.Name.Identifier.ValueText == name),
-            BaseNamespaceDeclarationSyntax space => space.Usings.Any(directive => directive.Alias?.Name.Identifier.ValueText == name),
-            _ => false
-        });
-    }
+    public static bool IsAliased(IdentifierNameSyntax identifier) => AliasDirective(identifier, identifier.Identifier.ValueText) != null;
 
     /// <summary><c>GameServices</c>, <c>Composition.GameServices</c> or <c>SWLOR.Game.Server.Composition.GameServices</c>.</summary>
     public static bool IsAccessor(ExpressionSyntax expression) => expression switch
@@ -167,28 +158,42 @@ internal static class SyntaxHelpers
     /// </summary>
     public static bool IsActivatorType(ExpressionSyntax expression) =>
         expression is IdentifierNameSyntax { Identifier.ValueText: "Activator" } identifier &&
-        (AliasTarget(identifier.SyntaxTree.GetRoot(), "Activator") == null || IsActivatorAlias(identifier.SyntaxTree.GetRoot(), "Activator")) ||
+        (AliasDirective(identifier, "Activator") == null || IsActivatorAlias(identifier, "Activator")) ||
         expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Activator" } access &&
         (access.Expression.ToString() is "System" or "global::System" ||
-         access.Expression is IdentifierNameSyntax alias && AliasesSystem(access.SyntaxTree.GetRoot(), alias.Identifier.ValueText));
-
-    private static bool AliasesSystem(SyntaxNode root, string name) =>
-        root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name &&
-                                                                              directive.NamespaceOrType.ToString() is "System" or "global::System");
+         access.Expression is IdentifierNameSyntax alias && AliasDirective(alias, alias.Identifier.ValueText)?.NamespaceOrType.ToString() is "System" or "global::System");
 
     /// <summary>
-    /// True when a using alias of the file names the framework Activator type (<c>using A = System.Activator;</c>, or with <c>global::</c>);
-    /// an alias of another type named Activator (<c>Vendor.Activator</c>) is not it.
+    /// The using alias named <paramref name="name"/> that binds where <paramref name="site"/> is: one of the innermost enclosing namespace
+    /// that declares it, else of the file. An alias of a sibling namespace does not reach the site. Null when none does.
     /// </summary>
-    public static bool IsActivatorAlias(SyntaxNode root, string name) =>
-        root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name &&
-                                                                              directive.NamespaceOrType.ToString() is "System.Activator" or "global::System.Activator");
+    public static UsingDirectiveSyntax? AliasDirective(SyntaxNode site, string name)
+    {
+        foreach (var node in site.Ancestors())
+        {
+            var usings = node switch
+            {
+                BaseNamespaceDeclarationSyntax space => space.Usings,
+                CompilationUnitSyntax unit => unit.Usings,
+                _ => default
+            };
+            if (usings.FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name) is { } directive)
+                return directive;
+        }
 
-    /// <summary>The name of the type a using alias of the file stands for (<c>using P = Feature.Payload;</c> gives <c>Payload</c>), or null when no alias has the name.</summary>
-    public static string? AliasTarget(SyntaxNode root, string name) =>
-        root.DescendantNodes().OfType<UsingDirectiveSyntax>().FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name) is { } directive
-            ? BaseClassName(directive.NamespaceOrType)
-            : null;
+        return null;
+    }
+
+    /// <summary>
+    /// True when the using alias <paramref name="name"/> that binds at <paramref name="site"/> names the framework Activator type
+    /// (<c>using A = System.Activator;</c>, or with <c>global::</c>); an alias of another type named Activator (<c>Vendor.Activator</c>) is not it.
+    /// </summary>
+    public static bool IsActivatorAlias(SyntaxNode site, string name) =>
+        AliasDirective(site, name)?.NamespaceOrType.ToString() is "System.Activator" or "global::System.Activator";
+
+    /// <summary>The name of the type the using alias <paramref name="name"/> that binds at <paramref name="site"/> stands for (<c>using P = Feature.Payload;</c> gives <c>Payload</c>), or null when no alias of the name binds there.</summary>
+    public static string? AliasTarget(SyntaxNode site, string name) =>
+        AliasDirective(site, name) is { } directive ? BaseClassName(directive.NamespaceOrType) : null;
 
     /// <summary>True for a type the creator can always name (<c>int</c>, <c>string?</c>, <c>uint[]</c>).</summary>
     public static bool IsPredefined(string type) => Predefined.Contains(type.TrimEnd('?', '[', ']'));

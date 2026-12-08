@@ -132,6 +132,13 @@ internal static class ContentAnalyzer
     /// </summary>
     private static void AddCopies(ContentClass type, DeclarationIndex declarations)
     {
+        if (declarations.AmbiguousCopyChain(type.Name) is { } ambiguous)
+        {
+            type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} takes services and a base of it copies by type (Activator.CreateInstance(GetType())), but the tree declares more than one type named {ambiguous}, " +
+                                                       "and the tool reads bases and overrides by simple name: override the copy by hand."));
+            return;
+        }
+
         foreach (var copy in declarations.CopyMethods(type.Name))
         {
             // Only a method of the same name and arity overrides or hides the copy: Clone() leaves Clone<T>() inherited.

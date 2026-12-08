@@ -280,6 +280,16 @@ internal static class ContentRewriter
         var serviceTypes = analysis.Names.Names.Values.Select(service => service.Type).ToHashSet(StringComparer.Ordinal);
         var existing = parameters.TakeWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name)).ToList();
         var existingTypes = existing.Select(parameter => SyntaxHelpers.SimpleName(parameter.Type!)).ToHashSet(StringComparer.Ordinal);
+
+        // The content factory injects every leading parameter of a registered type, while the creations the tool writes pass whatever
+        // follows the services the class takes as values: a registered type the class does not take would be both.
+        if (type.IsMadeWithServices && existing.FirstOrDefault(parameter => desired.All(service => service.Type != SyntaxHelpers.SimpleName(parameter.Type!))) is { } stray)
+        {
+            refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} takes {stray.Type} {stray.Identifier.ValueText} before its values, a registered type {type.Name} does not take as a service: " +
+                                                  "the content factory would inject it, so remove it or move it after the values by hand."));
+            return;
+        }
+
         foreach (var parameter in existing)
         {
             var held = own.FirstOrDefault(service => service.Type == SyntaxHelpers.SimpleName(parameter.Type!));
@@ -452,7 +462,7 @@ internal static class ContentRewriter
             var typeText = type.ToString();
 
             // A using alias of made content builds it under another name, which the rewrite does not follow.
-            if (type is IdentifierNameSyntax && !made.ContainsKey(typeName) && SyntaxHelpers.AliasTarget(file.Root, typeName) is { } aliasTarget && made.ContainsKey(aliasTarget))
+            if (type is IdentifierNameSyntax && !made.ContainsKey(typeName) && SyntaxHelpers.AliasTarget(type, typeName) is { } aliasTarget && made.ContainsKey(aliasTarget))
             {
                 refusals.Add(file.Refuse(creation, $"{typeName} is a using alias of {aliasTarget}, which takes services, and the tool does not rewrite a creation through an alias: write Content.Create by hand."));
                 continue;
@@ -531,8 +541,8 @@ internal static class ContentRewriter
                 continue;
             }
 
-            if (createdName != null && !made.ContainsKey(createdName) &&
-                file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == createdName) is { } aliasDirective &&
+            if (createdName != null && !made.ContainsKey(createdName) && createdType is IdentifierNameSyntax &&
+                SyntaxHelpers.AliasDirective(createdType, createdName) is { } aliasDirective &&
                 SyntaxHelpers.SimpleName(SyntaxFactory.ParseTypeName(aliasDirective.NamespaceOrType.ToString())) is { } aliasTarget && made.ContainsKey(aliasTarget))
             {
                 refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance of {createdName}, a using alias of {aliasTarget}, which takes services: build it with the content factory by hand."));
@@ -574,7 +584,7 @@ internal static class ContentRewriter
             };
             // A using alias stands for another type: a caller that reaches a singleton through one is not rewritten, so it is refused.
             if (receiverName != null && access.Expression is IdentifierNameSyntax &&
-                file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == receiverName) is { } aliasDirective &&
+                SyntaxHelpers.AliasDirective(access.Expression, receiverName) is { } aliasDirective &&
                 SyntaxHelpers.SimpleName(aliasDirective.NamespaceOrType as TypeSyntax ?? SyntaxFactory.ParseTypeName(aliasDirective.NamespaceOrType.ToString())) is { } aliasTarget &&
                 analysis.ByName.TryGetValue(aliasTarget, out var aliased) && aliased.IsSingleton && aliased.Refusals.Count == 0 && aliased.InstanceMembers.Contains(access.Name.Identifier.ValueText) &&
                 !access.Ancestors().OfType<InvocationExpressionSyntax>().Any(call => call.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" }))
@@ -756,7 +766,7 @@ internal static class ContentRewriter
         {
             // A using alias of the Activator type itself: the call carries no Activator text the passes below look for.
             if (made.Count > 0 && invocation.Expression is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax aliasReceiver, Name.Identifier.ValueText: "CreateInstance" } &&
-                SyntaxHelpers.IsActivatorAlias(file.Root, aliasReceiver.Identifier.ValueText))
+                SyntaxHelpers.IsActivatorAlias(aliasReceiver, aliasReceiver.Identifier.ValueText))
             {
                 refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance through the using alias {aliasReceiver.Identifier.ValueText}: made content with services cannot be built by type, so build it with the content factory by hand."));
                 continue;

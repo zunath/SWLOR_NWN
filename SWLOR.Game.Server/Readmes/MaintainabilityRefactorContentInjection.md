@@ -676,8 +676,12 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   gets an override passing its services when it has a services-only constructor; otherwise (values, or a base with services)
   it is refused. The copy method is a virtual parameterless method returning that call (cast, `as`, `!` and parentheses
   allowed); any other copy by type in a base of made content with services is refused. Overrides match the copy by name and
-  arity (`Clone()` does not override `Clone<T>()`). A bare `Activator` is the framework type unless a using alias of that
-  name binds another, and a tree that declares a type named `Activator` is not converted at all.
+  arity (`Clone()` does not override `Clone<T>()`), and a made type whose chain of bases names a type the tree declares more
+  than once is refused, since bases and overrides are read by simple name. A bare `Activator` is the framework type unless
+  a using alias of that name binds another where it is called, and a tree that declares a type named `Activator` is not
+  converted at all.
+- *Leading services.* The content factory injects every leading constructor parameter of a registered type, so made content
+  whose constructor takes a registered type it does not use as a service before its values is refused.
 - *Discovery by type is listed:* `Activator.CreateInstance(type)` cast to a base or interface of made content with services
   is a refusal, so the wave changes the line to `_content.Create<T>(type)` by hand.
 - *A refused file holds what it reaches.* It stays as written, so a class with a part in it, a base with services that a

@@ -1896,6 +1896,56 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void An_Activator_alias_of_a_sibling_namespace_does_not_reach_the_call()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "namespace Vendor.Tools\n{\n    using Activator = Vendor.Activator;\n}\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload), 5u);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("PayloadMaker.cs:10: Activator.CreateInstance of ExamineItemPayload with extra arguments");
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_registered_type_before_the_values_that_the_class_does_not_take_as_a_service_is_refused()
+    {
+        const string strayed = "using SWLOR.Game.Server.Domain.Economy;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Strayed\n    {\n        private readonly string _id;\n\n" +
+                               "        public Strayed(IBankService bank, string id)\n        {\n            _id = id;\n        }\n\n        public string Name() => Item.GetName(1) + _id;\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Strayed.cs", strayed);
+        Converted("SWLOR.Game.Server/Feature/Strayed.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Strayed.cs:9: A constructor of Strayed takes IBankService bank before its values");
+        Text("SWLOR.Game.Server/Feature/Strayed.cs").Should().Be(strayed);
+    }
+
+    [Test]
+    public void Made_content_whose_copy_chain_names_a_type_the_tree_declares_twice_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Middle.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public abstract class Middle : EffectBase\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Other/Middle.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Other\n{\n    public class Middle : EffectBase\n    {\n" +
+                                                   "        public override EffectBase Clone() => null;\n    }\n}\n");
+        const string burning = "namespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning : Middle\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Burning.cs", burning);
+        Converted("SWLOR.Game.Server/Feature/Burning.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Burning takes services and a base of it copies by type (Activator.CreateInstance(GetType())), but the tree declares more than one type named Middle");
+        Text("SWLOR.Game.Server/Feature/Burning.cs").Should().Be(burning);
+    }
+
+    [Test]
     public void A_standard_generic_constructor_value_is_refused_because_no_signature_can_name_it()
     {
         Write("SWLOR.Game.Server/Domain/Made.cs", "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Made\n    {\n        public Made(List<int> input)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");

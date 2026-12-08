@@ -195,13 +195,49 @@ internal static class TargetTyping
             })
             .OfType<ParameterListSyntax>()
             .Where(parameters => parameters.Parameters.Count >= count && parameters.Parameters.Skip(count).All(parameter => parameter.Default != null) &&
-                                 !parameters.Parameters.Any(parameter => parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)))
+                                 !parameters.Parameters.Any(parameter => parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)) &&
+                                 list.Arguments.Select((other, position) => (other, position)).Where(entry => entry.position != index)
+                                     .All(entry => MayAccept(parameters.Parameters[entry.position], entry.other)))
             .Select(parameters => parameters.Parameters[index].Type)
             .ToList();
 
         if (candidates.Count == 0 || candidates.Any(type => type == null) || candidates.Select(type => type!.ToString()).Distinct(StringComparer.Ordinal).Count() != 1)
             return null;
         return candidates[0];
+    }
+
+    /// <summary>
+    /// False when <paramref name="argument"/> cannot bind to <paramref name="parameter"/>, so the method is not applicable (a call
+    /// through <c>this.</c> then goes on to extension methods): another <c>ref</c>, <c>out</c> or <c>in</c>, or a literal a predefined
+    /// parameter type cannot take (<c>"x"</c> for an <c>int</c>). True whenever the syntax cannot tell.
+    /// </summary>
+    private static bool MayAccept(ParameterSyntax parameter, ArgumentSyntax argument)
+    {
+        var parameterKind = parameter.Modifiers.FirstOrDefault(modifier => modifier.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword or SyntaxKind.InKeyword).Kind();
+        var argumentKind = argument.RefKindKeyword.Kind();
+        if (parameterKind != argumentKind && !(parameterKind == SyntaxKind.InKeyword && argumentKind == SyntaxKind.None))
+            return false;
+
+        if (argument.Expression is not LiteralExpressionSyntax literal || parameter.Type == null)
+            return true;
+
+        var type = parameter.Type.ToString();
+        var nullable = type.EndsWith('?');
+        type = type.TrimEnd('?');
+        if (type == "object" || !SyntaxHelpers.IsPredefined(type))
+            return true;
+
+        var numeric = type is "byte" or "sbyte" or "short" or "ushort" or "int" or "uint" or "long" or "ulong" or "float" or "double" or "decimal" or "nint" or "nuint";
+        return literal.Kind() switch
+        {
+            SyntaxKind.StringLiteralExpression => type == "string",
+            SyntaxKind.Utf8StringLiteralExpression => false,
+            SyntaxKind.CharacterLiteralExpression => type == "char" || numeric,
+            SyntaxKind.TrueLiteralExpression or SyntaxKind.FalseLiteralExpression => type == "bool",
+            SyntaxKind.NumericLiteralExpression => numeric,
+            SyntaxKind.NullLiteralExpression => type == "string" || nullable,
+            _ => true
+        };
     }
 
     /// <summary>The declared type of what <paramref name="left"/> names (a local, parameter, field or property of the file), or its element type when it indexes a generic collection or an array.</summary>

@@ -46,16 +46,28 @@ internal static class SyntaxHelpers
     /// True when a using alias of the file or an enclosing namespace declares the identifier's name (<c>using Slicing = ...;</c>): the
     /// alias wins over a <c>GameServices</c> member of the name, so the identifier is not a service lookup.
     /// </summary>
-    public static bool IsAliased(IdentifierNameSyntax identifier) => AliasDirective(identifier, identifier.Identifier.ValueText) != null;
+    public static bool IsAliased(IdentifierNameSyntax identifier) => AliasDirective(identifier, identifier.Identifier.ValueText, gameServicesBinds: true) != null;
 
-    /// <summary><c>GameServices</c>, <c>Composition.GameServices</c> or <c>SWLOR.Game.Server.Composition.GameServices</c>.</summary>
+    /// <summary>
+    /// The framework <c>GameServices</c>: the bare name (unless a using alias of that name binds another type), or qualified by
+    /// <c>SWLOR.Game.Server.Composition</c>, a trailing part of it (<c>Composition.GameServices</c>) or <c>global::</c>. Another receiver
+    /// named GameServices (<c>Vendor.GameServices</c>) is not it.
+    /// </summary>
     public static bool IsAccessor(ExpressionSyntax expression) => expression switch
     {
-        IdentifierNameSyntax identifier => identifier.Identifier.ValueText == AccessorClass,
-        MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText == AccessorClass,
-        AliasQualifiedNameSyntax alias => alias.Name.Identifier.ValueText == AccessorClass,
+        IdentifierNameSyntax identifier => identifier.Identifier.ValueText == AccessorClass &&
+                                           AliasDirective(identifier, AccessorClass)?.NamespaceOrType.ToString() is null or AccessorFullName or "global::" + AccessorFullName,
+        MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText == AccessorClass && IsAccessorNamespace(access.Expression.ToString()),
         _ => false
     };
+
+    private const string AccessorFullName = "SWLOR.Game.Server.Composition." + AccessorClass;
+
+    private static bool IsAccessorNamespace(string text)
+    {
+        const string space = "SWLOR.Game.Server.Composition";
+        return text == space || text == "global::" + space || space.EndsWith("." + text, StringComparison.Ordinal);
+    }
 
     /// <summary>True when <paramref name="expression"/> is the target of a call.</summary>
     public static bool IsInvoked(ExpressionSyntax expression) => expression.Parent is InvocationExpressionSyntax invocation && invocation.Expression == expression;
@@ -164,10 +176,12 @@ internal static class SyntaxHelpers
          access.Expression is IdentifierNameSyntax alias && AliasDirective(alias, alias.Identifier.ValueText)?.NamespaceOrType.ToString() is "System" or "global::System");
 
     /// <summary>
-    /// The using alias named <paramref name="name"/> that binds where <paramref name="site"/> is: one of the innermost enclosing namespace
-    /// that declares it, else of the file. An alias of a sibling namespace does not reach the site. Null when none does.
+    /// The using alias named <paramref name="name"/> that binds where <paramref name="site"/> is. Lookup goes outward one namespace body
+    /// at a time, then the file: at each, an alias of the name binds first. With <paramref name="gameServicesBinds"/> (the name is a
+    /// <c>GameServices</c> member), a <c>using static GameServices</c> of a body binds the name there, before any alias further out.
+    /// An alias of a sibling namespace never reaches the site. Null when no alias binds.
     /// </summary>
-    public static UsingDirectiveSyntax? AliasDirective(SyntaxNode site, string name)
+    public static UsingDirectiveSyntax? AliasDirective(SyntaxNode site, string name, bool gameServicesBinds = false)
     {
         foreach (var node in site.Ancestors())
         {
@@ -179,6 +193,8 @@ internal static class SyntaxHelpers
             };
             if (usings.FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name) is { } directive)
                 return directive;
+            if (gameServicesBinds && usings.Any(directive => directive.StaticKeyword.ValueText.Length > 0 && SimpleName(directive.NamespaceOrType) == AccessorClass))
+                return null;
         }
 
         return null;

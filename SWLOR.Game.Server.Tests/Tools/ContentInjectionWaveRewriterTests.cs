@@ -1946,6 +1946,51 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_using_static_GameServices_of_an_inner_namespace_binds_before_an_alias_further_out()
+    {
+        const string named = "namespace SWLOR.Game.Server\n{\n    using Item = System.Object;\n\n    namespace Feature\n    {\n        using static SWLOR.Game.Server.Composition.GameServices;\n\n" +
+                             "        public class Named\n        {\n            public string Name() => Item.GetName(1);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Named.cs", named);
+        Converted("SWLOR.Game.Server/Feature/Named.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Named.cs").Should().Contain("IItemService item", "Item binds to the GameServices member the inner namespace imports");
+    }
+
+    [Test]
+    public void A_target_typed_new_passed_to_an_in_class_method_that_cannot_take_the_other_arguments_is_not_typed_from_it()
+    {
+        Write(PayloadPath, Payload);
+        const string maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n" +
+                             "        public void Go() => this.Use(new(5u), \"x\");\n\n        private void Use(ExamineItemPayload payload, int count)\n        {\n        }\n    }\n\n" +
+                             "    public static class MakerExtensions\n    {\n        public static void Use(this Maker maker, object value, string text)\n        {\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Maker.cs:5: A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
+
+    [TestCase("using Vendor.Tools;\n", "Vendor.GameServices.Item.GetName(1)")]
+    [TestCase("using GameServices = Vendor.GameServices;\n", "GameServices.Item.GetName(1)")]
+    public void A_receiver_named_GameServices_that_is_not_the_framework_one_is_no_lookup(string usings, string call)
+    {
+        var custom = usings + "\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Custom\n    {\n        public string Name() => " + call + ";\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Custom.cs", custom);
+        Converted("SWLOR.Game.Server/Feature/Custom.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Custom.cs").Should().Be(custom);
+    }
+
+    [Test]
     public void A_standard_generic_constructor_value_is_refused_because_no_signature_can_name_it()
     {
         Write("SWLOR.Game.Server/Domain/Made.cs", "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Made\n    {\n        public Made(List<int> input)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");

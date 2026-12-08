@@ -690,12 +690,15 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   refusal naming the file. A creation through a using alias of made content is refused.
 - *Names:* a generic base (`CraftMinigameViewModel<T, P>`) gets its services passed; a `GameServices` member typed as an
   interface `ConvertedServices.json` cannot name (`AbilityImpactState`) is injected like a service; a using alias with a
-  service's name (`Slicing`) is no lookup.
+  service's name (`Slicing`) is no lookup, unless a `using static GameServices` of a namespace nearer the use binds the
+  name first. A receiver named `GameServices` is the framework one only bare (no alias of that name binding another type)
+  or qualified by `SWLOR.Game.Server.Composition` or a trailing part of it.
 - *Static contexts:* static local functions that reach a service lose `static`; a constructor initializer that reads a
   service, and made content creating itself in a static member (`EngineStoredItemConverter.Instance`), are refused. Static
   members of tests without a container create through `TestContent.WithoutServices`.
 - *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
-  that no made constructor fits is no refusal. Expression-bodied constructors gain a block body; an internal singleton a
+  that no made constructor fits is no refusal. A method of the class that a `new(...)` is passed to types it only when the
+  other arguments may bind to that method (matching `ref`/`out`/`in`, literals a predefined parameter type takes). Expression-bodied constructors gain a block body; an internal singleton a
   public class takes becomes public.
 - *Still missing for C9 and C10:* engine-test classes are classified like server content (static ones become content
   singletons registered in the server's `ContentRegistrations.cs`), not as made content the runner builds; singletons of any

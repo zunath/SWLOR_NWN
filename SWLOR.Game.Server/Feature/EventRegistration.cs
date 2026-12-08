@@ -30,7 +30,7 @@ namespace SWLOR.Game.Server.Feature
         {
             // Stored item migrations run in the cache events below. Install the
             // legacy property conversion before any of those native item loads.
-            Native.LegacyItemProperties.RegisterHook();
+            LegacyItemProperties.RegisterHook();
             var serverConfig = DB.Get<ModuleCache>("SWLOR_CACHE") ?? new ModuleCache();
 
             Console.WriteLine("Hooking all module events.");

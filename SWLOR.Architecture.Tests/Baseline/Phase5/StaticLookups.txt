@@ -385,6 +385,7 @@ SWLOR.Game.Server.Tests/Feature/SpearAppearanceTests.cs | 2
 SWLOR.Game.Server.Tests/Feature/StanceStatusEffectTests.cs | 30
 SWLOR.Game.Server.Tests/Feature/StarportFlightsDialogTests.cs | 4
 SWLOR.Game.Server.Tests/Feature/StarportFlightsTerminalPlacementTests.cs | 2
+SWLOR.Game.Server.Tests/Native/NativeHookHandlerTests.cs | 1
 SWLOR.Game.Server.Tests/Perks/AgriculturePerkLineTests.cs | 3
 SWLOR.Game.Server.Tests/Perks/AgriculturePerkLines.cs | 2
 SWLOR.Game.Server.Tests/Perks/CombatReleaseBalanceAuditTests.cs | 2
@@ -474,7 +475,6 @@ SWLOR.Game.Server.Tests/Service/WeaponDeflectionTests.cs | 37
 SWLOR.Game.Server.Tests/Support/AbilityCache.cs | 2
 SWLOR.Game.Server.Tests/Support/CommunicationBench.cs | 3
 SWLOR.Game.Server.Tests/Support/SavedCharacterTestData.cs | 1
-SWLOR.Game.Server/Composition/NativeHookAccess.cs | 1
 SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs | 2
 SWLOR.Game.Server/Domain/Character/StatusEffectBase.cs | 11
 SWLOR.Game.Server/Domain/Character/TemporaryHitPointEffects.cs | 15
@@ -723,7 +723,7 @@ SWLOR.Game.Server/Feature/EquipmentStatActions/EquipmentFieldStatActions.cs | 25
 SWLOR.Game.Server/Feature/EquipmentStatActions/EquipmentRatingStatActions.cs | 30
 SWLOR.Game.Server/Feature/EquipmentStatActions/EquipmentVitalStatActions.cs | 21
 SWLOR.Game.Server/Feature/EquipmentStats.cs | 36
-SWLOR.Game.Server/Feature/EventRegistration.cs | 4
+SWLOR.Game.Server/Feature/EventRegistration.cs | 5
 SWLOR.Game.Server/Feature/Grip.cs | 3
 SWLOR.Game.Server/Feature/GuiDefinition/KeyItemsDefinition.cs | 2
 SWLOR.Game.Server/Feature/GuiDefinition/SkillsDefinition.cs | 2

@@ -135,6 +135,9 @@ public class ConvertedServiceContainerTests
             .Append("WeaponAbilityFriendlyTargets WeaponAbilityFriendlyTargets")
             .Append("WeaponAbilityImpacts WeaponAbilityImpacts")
             .Append("WeaponAbilityStatusRiders WeaponAbilityStatusRiders")
+            // The legacy item property hook's install class (D16): a Native singleton, not a service, installed at module preload by
+            // EventRegistration.OnModulePreload, static content that reaches it here until it is converted.
+            .Append("LegacyItemProperties LegacyItemProperties")
             // The Heavy Vibroblade hit point cost: a content singleton the unconverted Heavy Vibroblade ability base reaches here until it is converted.
             .Append("HeavyVibrobladeHitPointCost HeavyVibrobladeHitPointCost")
             .OrderBy(text => text, StringComparer.Ordinal);

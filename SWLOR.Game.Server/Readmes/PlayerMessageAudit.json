@@ -309,14 +309,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 548,
+    "Line": 549,
     "Member": "SendAuraDeactivationNotice",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\n                ToggleDeactivationNotice.BuildAuraMessage(_statusCatalog.GetStatusEffectName(auraType), replacementName)))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 557,
+    "Line": 558,
     "Member": "SendStanceDeactivationNotice",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ToggleDeactivationNotice.BuildStanceMessage(\n                _statusCatalog.GetStatusEffectName(stanceType), replacementName))"

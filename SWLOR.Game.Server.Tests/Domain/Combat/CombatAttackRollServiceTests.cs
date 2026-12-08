@@ -141,7 +141,9 @@ public class CombatAttackRollServiceTests
             File.Exists(Path.Combine(folder, gone + ".cs")).Should().BeFalse(gone + ".cs moved into the Combat parts");
 
         typeof(ResolveAttackRoll).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-            .Select(method => method.Name).Should().BeEquivalentTo("RegisterHook", "IsSuccessfulAttackResult");
+            .Select(method => method.Name).Should().BeEquivalentTo("IsSuccessfulAttackResult");
+        typeof(ResolveAttackRoll).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+            .Select(method => method.Name).Should().BeEquivalentTo(new[] { "RegisterHook" }, "the install is the singleton's (D16)");
         foreach (var constant in new[] { "AttackResultAutomaticHit", "AttackResultRegularHit", "AttackResultDeflect", "AttackResultCriticalHit",
                      "AttackResultMiss", "DefaultMissedBy", "DefaultToHitMod", "DefaultToHitRoll" })
             typeof(ResolveAttackRoll).GetField(constant, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!

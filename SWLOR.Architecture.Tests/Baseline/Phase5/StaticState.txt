@@ -12,7 +12,6 @@
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
 SWLOR.Game.Server.ApplicationSettings | 1
-SWLOR.Game.Server.Composition.NativeHookAccess | 1
 SWLOR.Game.Server.Core.Async.Awaiters.SynchronizationContextAwaiter | 1
 SWLOR.Game.Server.Core.Async.NwTask | 1
 SWLOR.Game.Server.Core.ManagedEntryDepth | 2

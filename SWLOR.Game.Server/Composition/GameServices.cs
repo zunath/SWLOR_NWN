@@ -22,5 +22,11 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Whether a combat recording runs, as the platform sees it (<c>ICombatRecordingState</c>).</summary>
         public static ICombatRecordingState CombatRecordingState => FacadeAccessor.Resolve<ICombatRecordingState>();
 
+        /// <summary>
+        /// The legacy item property hook's install class (<c>Native/LegacyItemProperties</c>), a container-built singleton, for the
+        /// one static caller that installs it at module preload (<c>EventRegistration.OnModulePreload</c>) until that class is converted.
+        /// </summary>
+        public static Native.LegacyItemProperties LegacyItemProperties => FacadeAccessor.Resolve<Native.LegacyItemProperties>();
+
     }
 }

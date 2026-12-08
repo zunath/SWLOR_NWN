@@ -23,10 +23,10 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         public const string RenameRefusedMessage = "The database could not store the new name. Try again.";
 
         /// <summary>Shown when a loaded area took its new name although the database has not confirmed it.</summary>
-        public const string RenameUnconfirmedNote = "Renamed. The database has not confirmed it yet. Save the area to store the name.";
+        public const string RenameUnconfirmedNote = "Renamed. The database has not confirmed it yet. Save to store it.";
 
         /// <summary>Shown when the database answered neither the rename of an area that is not loaded nor the check after it.</summary>
-        public const string RenameUnknownMessage = "The database is not answering. Check the area's name in a moment.";
+        public const string RenameUnknownMessage = "The database is not answering. Check the name in a moment.";
 
         /// <summary>
         /// Writes a value and says what became of it. A write that fails may have stored the value

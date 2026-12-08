@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
@@ -363,12 +364,18 @@ namespace SWLOR.Game.Server.Service
             // A write that fails may have stored the name before it failed, so what is stored decides.
             var outcome = AreaEditorStorage.WriteAndCheck(
                 () => DB.Set(saved),
-                () => string.Equals(DB.Get<AreaEditorSavedArea>(id)?.Name, newName, StringComparison.Ordinal),
+                () => string.Equals(ReadStoredName(id), newName, StringComparison.Ordinal),
                 problem => ReportStorageProblem(id, problem));
-            if (outcome == AreaEditorWriteOutcome.NotStored) return AreaEditorStorage.RenameRefusedMessage;
+            if (outcome == AreaEditorWriteOutcome.NotStored)
+            {
+                saved.Name = oldName;
+                return AreaEditorStorage.RenameRefusedMessage;
+            }
+
             // An area that is not loaded has nothing to keep in step with its listing.
             if (outcome == AreaEditorWriteOutcome.Unknown && session == null)
             {
+                saved.Name = oldName;
                 PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
                 return AreaEditorStorage.RenameUnknownMessage;
             }
@@ -388,6 +395,16 @@ namespace SWLOR.Game.Server.Service
             Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} renamed custom area '{oldName}' ({id}) to '{newName}'{(unconfirmed ? "; the database has not confirmed it yet" : string.Empty)}.");
             PublishRefresh(new AreaEditorRefreshEvent { AreaId = id, AreaListChanged = true });
             return unconfirmed ? AreaEditorStorage.RenameUnconfirmedNote : string.Empty;
+        }
+
+        // The name the database holds for a saved area, read past the records this frame already holds:
+        // the one being renamed carries the new name whether or not it was stored. Null when there is none.
+        private static string ReadStoredName(string id)
+        {
+            var stored = DB.GetRawJson<AreaEditorSavedArea>(id);
+            return string.IsNullOrEmpty(stored)
+                ? null
+                : JObject.Parse(stored).Value<string>(nameof(AreaEditorSavedArea.Name));
         }
 
         /// <summary>

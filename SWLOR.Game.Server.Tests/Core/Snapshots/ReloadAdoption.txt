@@ -44,7 +44,7 @@ mod_load SWLOR.Game.Server.Feature.FeedbackMessageConfiguration.ConfigureFeedbac
   nothing: The feedback message settings stay in the engine.
 mod_load SWLOR.Game.Server.Feature.ServerTasks.ProcessBootUp
   nothing: The play options and bans stay set in the engine, and a reload sends no boot notification.
-mod_load SWLOR.Game.Server.Feature.StoreManagement.ProcessStores
+mod_load SWLOR.Game.Server.Domain.Economy.StoreStockService.ProcessStores
   nothing: The marks and prices stay on the store items in the engine, and the store list is carried.
 mod_load SWLOR.Game.Server.Feature.TlkOverrides.OverrideTlks
   nothing: The TLK overrides stay in the engine.
@@ -127,11 +127,13 @@ SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._deathAt
 SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._lastMidFightReviveAt
 SWLOR.Game.Server.Domain.Combat.StealthService._lastTimedExitGeneration
 SWLOR.Game.Server.Domain.Combat.TwinPistolEquipmentService._pairs
+SWLOR.Game.Server.Domain.Economy.StoreStockService._stores
 SWLOR.Game.Server.Domain.Quests.QuestEncounterService._activeCreaturesByEncounterId
 SWLOR.Game.Server.Domain.Quests.QuestEncounterService._lastActivityByCreature
 SWLOR.Game.Server.Domain.Social.PartyRosterService._creatureToParty
 SWLOR.Game.Server.Domain.Social.PartyRosterService._parties
 SWLOR.Game.Server.Domain.Social.PartyRosterService._partyLeaders
+SWLOR.Game.Server.Domain.Social.StandingOvationService._lastOvationByPlayer
 SWLOR.Game.Server.Domain.Space.SpaceService._pendingShipLaunches
 SWLOR.Game.Server.Domain.Space.SpaceService._playersInSpace
 SWLOR.Game.Server.Domain.Space.SpaceService._shipClones
@@ -144,5 +146,3 @@ SWLOR.Game.Server.Domain.World.ShuttleStateService._boardingNotBeforeUtc
 SWLOR.Game.Server.Domain.World.ShuttleStateService._boardings
 SWLOR.Game.Server.Domain.World.ShuttleStateService._missedBoardings
 SWLOR.Game.Server.Domain.World.WeatherService._exposures
-SWLOR.Game.Server.Feature.StatusEffectDefinition.InspiredStatusEffect._lastOvationByPlayer
-SWLOR.Game.Server.Feature.StoreManagement._stores

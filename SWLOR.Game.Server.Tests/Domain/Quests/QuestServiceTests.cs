@@ -140,7 +140,8 @@ public class QuestServiceTests
         var encounters = QuestServices.CreateEncounters(_db);
         _service = new TestQuestService(_db, encounters);
         _capstoneProof = ScriptedProxy.Create<ICapstoneProofService>(out _capstoneProofScript);
-        QuestServices.RegisterRules(_db, _service, encounters, _capstoneProof);
+        var rules = QuestServices.RegisterRules(_db, _service, encounters, _capstoneProof);
+        QuestServices.RegisterLifecycle(_db, _service, encounters, rules);
     }
 
     [TearDown]

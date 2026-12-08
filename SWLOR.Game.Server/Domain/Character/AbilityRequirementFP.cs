@@ -1,6 +1,4 @@
-using SWLOR.Game.Server.Domain.Character;
-
-namespace SWLOR.Game.Server.Domain.Abilities
+namespace SWLOR.Game.Server.Domain.Character
 {
     /// <summary>
     /// Adds an FP requirement to activate a perk.

@@ -67,12 +67,20 @@ public class DMChatCommandTests
             "ChatCommandDefinition",
             "DMSpawnChatCommand.cs"));
 
+        var helpSource = File.ReadAllText(Path.Combine(
+            root.FullName,
+            "SWLOR.Game.Server",
+            "Domain",
+            "Companions",
+            "BeastEggHelpService.cs"));
+
         dmChatCommandSource.Should().Contain("BeastMastery.GetAllBeastTypes()")
+            .And.Contain("foreach (var message in BeastEggHelp.SpawnBeastEggHelpMessages)")
+            .And.Contain("BeastIncubation.CreateBeastEgg(beastType, user)");
+        helpSource.Should().Contain("_beastMastery.GetAllBeastTypes()")
             .And.Contain("Usage: /spawnegg <beast type>")
             .And.Contain("[NWNEventHandler(ScriptName.OnModuleCacheAfter)]")
-            .And.Contain("_spawnBeastEggHelpMessages = messages.ToArray()")
-            .And.Contain("foreach (var message in _spawnBeastEggHelpMessages)")
-            .And.Contain("BeastIncubation.CreateBeastEgg(beastType, user)");
+            .And.Contain("_spawnBeastEggHelpMessages = messages.ToArray()");
     }
 
     [Test]

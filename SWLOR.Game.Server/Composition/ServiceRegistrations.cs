@@ -397,6 +397,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IBeastSpawnService, BeastSpawnService>();
             services.AddSingleton<IBeastEventService, BeastEventService>();
             services.AddSingleton<IBeastIncubationService, BeastIncubationService>();
+            services.AddSingleton<IBeastEggHelpService, BeastEggHelpService>();
             // The same instance, seen through the corpse reads the loot owns.
             services.AddSingleton<IBeastCorpseInfo>(provider => provider.GetRequiredService<IBeastMasteryService>());
             services.AddSingleton<IDroidInstructionsService, DroidInstructionsService>();
@@ -470,6 +471,7 @@ namespace SWLOR.Game.Server.Composition
 
             // Economy
             services.AddSingleton<IBankService, BankService>();
+            services.AddSingleton<IBankWaypointService, BankWaypointService>();
             services.AddSingleton<ICasinoSlotService, CasinoSlotService>();
             services.AddSingleton<ICurrencyService, CurrencyService>();
             // The same instance, seen through the balance read the lightsaber workbench owns.
@@ -477,6 +479,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IGuildService, GuildService>();
             services.AddSingleton<IGuildTaskXpService, GuildTaskXpService>();
             services.AddSingleton<IPlayerMarketService, PlayerMarketService>();
+            services.AddSingleton<IMarketCategoryService, MarketCategoryService>();
+            services.AddSingleton<IStoreStockService, StoreStockService>();
 
             // Gameplay
             services.AddSingleton<IServerRestartService, ServerRestartService>();
@@ -510,6 +514,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IQuestAdvancer>(provider => provider.GetRequiredService<IQuestService>());
             services.AddSingleton<IQuestContractBoardService, QuestContractBoardService>();
             services.AddSingleton<IQuestEncounterService, QuestEncounterService>();
+            services.AddSingleton<IQuestLifecycleService, QuestLifecycleService>();
             services.AddSingleton<IQuestObjectiveService, QuestObjectiveService>();
             services.AddSingleton<IQuestPrerequisiteService, QuestPrerequisiteService>();
             services.AddSingleton<IQuestRewardService, QuestRewardService>();
@@ -552,6 +557,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPerformanceWatchingService, PerformanceWatchingService>();
             services.AddSingleton<IPerformanceFlourishService, PerformanceFlourishService>();
             services.AddSingleton<IPerformanceWatchingWindowService, PerformanceWatchingWindowService>();
+            services.AddSingleton<IStandingOvationService, StandingOvationService>();
             services.AddSingleton<IPlayerListService, PlayerListService>();
             // The same instance, seen through the refresh request the holocom owns.
             services.AddSingleton<IPlayerListRefresh>(provider => provider.GetRequiredService<IPlayerListService>());

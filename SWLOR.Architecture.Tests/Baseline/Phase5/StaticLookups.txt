@@ -190,8 +190,8 @@ SWLOR.Game.Server.EngineTests/Definitions/PropertyInstancePlayersEngineTests.cs 
 SWLOR.Game.Server.EngineTests/Definitions/PropertyItemStorageSelectionEngineTests.cs | 15
 SWLOR.Game.Server.EngineTests/Definitions/PvpCombatEngineTests.cs | 68
 SWLOR.Game.Server.EngineTests/Definitions/QuestCollectorEngineTests.cs | 58
-SWLOR.Game.Server.EngineTests/Definitions/QuestContractEscrowEngineTests.cs | 63
-SWLOR.Game.Server.EngineTests/Definitions/QuestContractQuantityEngineTests.cs | 18
+SWLOR.Game.Server.EngineTests/Definitions/QuestContractEscrowEngineTests.cs | 66
+SWLOR.Game.Server.EngineTests/Definitions/QuestContractQuantityEngineTests.cs | 24
 SWLOR.Game.Server.EngineTests/Definitions/QuickCastEngineTests.cs | 43
 SWLOR.Game.Server.EngineTests/Definitions/RandomSpawnLocationEngineTests.cs | 7
 SWLOR.Game.Server.EngineTests/Definitions/RandomWalkCoverageEngineTests.cs | 4
@@ -283,7 +283,7 @@ SWLOR.Game.Server.EngineTests/GlobalUsings.cs | 1
 SWLOR.Game.Server.IntegrationTests/Chains/PerkRefundChainTests.cs | 5
 SWLOR.Game.Server.IntegrationTests/Chains/PlayerFirstEntryTests.cs | 2
 SWLOR.Game.Server.IntegrationTests/Chains/SkillRankUpTests.cs | 10
-SWLOR.Game.Server.IntegrationTests/Support/ServerCaches.cs | 7
+SWLOR.Game.Server.IntegrationTests/Support/ServerCaches.cs | 9
 SWLOR.Game.Server.Tests/AI/AIModelTests.cs | 25
 SWLOR.Game.Server.Tests/AI/AIProfileValidationTests.cs | 14
 SWLOR.Game.Server.Tests/AI/AbilityAISettingsSnapshotTests.cs | 2
@@ -494,8 +494,6 @@ SWLOR.Game.Server/Domain/Companions/PartSkinModelRenderer.cs | 8
 SWLOR.Game.Server/Domain/Companions/ShoulderModelRenderer.cs | 7
 SWLOR.Game.Server/Domain/Companions/TintMapMaterialRegistry.cs | 5
 SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs | 28
-SWLOR.Game.Server/Domain/Quests/QuestContractFactory.cs | 8
-SWLOR.Game.Server/Domain/Quests/QuestDetail.cs | 37
 SWLOR.Game.Server/Domain/Space/SpaceObjectBuilder.cs | 3
 SWLOR.Game.Server/Domain/UI/GuiViewModelBase.cs | 4
 SWLOR.Game.Server/Domain/UI/GuiWindowBuilder.cs | 7
@@ -765,7 +763,7 @@ SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ExtraHotbarSlotPickerViewModel
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ExtraHotbarViewModel.cs | 33
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/FabricatorCraftViewModel.cs | 26
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ForgeViewModel.cs | 30
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/GuildTasksViewModel.cs | 21
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/GuildTasksViewModel.cs | 23
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/HoloNetViewModel.cs | 7
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/IntroductionsViewModel.cs | 5
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/KeyItemsViewModel.cs | 7
@@ -779,7 +777,7 @@ SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ManageCitizenshipViewModel.cs 
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ManageCityViewModel.cs | 33
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ManageDMsViewModel.cs | 9
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ManageStructuresViewModel.cs | 44
-SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketBuyViewModel.cs | 18
+SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketBuyViewModel.cs | 19
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MarketListingViewModel.cs | 24
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/MusicPickerViewModel.cs | 27
 SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/NotesViewModel.cs | 21
@@ -874,7 +872,7 @@ SWLOR.Game.Server/Feature/PlayerRest.cs | 4
 SWLOR.Game.Server/Feature/PlayerStatusWindow.cs | 25
 SWLOR.Game.Server/Feature/PowerGlovePairLifecycle.cs | 49
 SWLOR.Game.Server/Feature/ProceduralTreasure.cs | 2
-SWLOR.Game.Server/Feature/PropertyLayoutDefinition/BankLayoutDefinition.cs | 6
+SWLOR.Game.Server/Feature/PropertyLayoutDefinition/BankLayoutDefinition.cs | 7
 SWLOR.Game.Server/Feature/PropertyLayoutDefinition/StarportLayoutDefinition.cs | 20
 SWLOR.Game.Server/Feature/QuestDefinition/AgricultureGuildQuestDefinition.cs | 2
 SWLOR.Game.Server/Feature/QuestDefinition/BeastMasteryCapstoneQuestDefinition.cs | 15
@@ -982,7 +980,7 @@ SWLOR.Game.Server/Feature/StatusEffectDefinition/HemorrhageStatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/HostileAbilityPartyBuffStatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/ImmobilizedStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/InfectionStatusEffect.cs | 5
-SWLOR.Game.Server/Feature/StatusEffectDefinition/InspiredStatusEffect.cs | 5
+SWLOR.Game.Server/Feature/StatusEffectDefinition/InspiredStatusEffect.cs | 7
 SWLOR.Game.Server/Feature/StatusEffectDefinition/IronGuardCoverStatusEffect.cs | 10
 SWLOR.Game.Server/Feature/StatusEffectDefinition/KnockdownStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/MarkedForDeathStatusEffect.cs | 2

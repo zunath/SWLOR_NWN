@@ -1,0 +1,1233 @@
+== SWLOR.Game.Server.Feature.MigrationDefinition.ArkanianArmorStatRevisionCatalog.Changes
+  map ignore-case
+  "ark_armor" => [LootStatChange(110, 95, 0, HPBonus(90)), LootStatChange(32, 28, 1, Defense(94)), LootStatChange(25, 0, 2, Defense(94)), LootStatChange(3, 2, 0, STMRegen(120)), LootStatChange(50, 40, 6, RequiresSkill(131))]
+== SWLOR.Game.Server.Feature.MigrationDefinition.BuildingIconMigration.Models
+  map ignore-case
+  "structure_5000" => 151
+  "structure_5001" => 152
+  "structure_5002" => 153
+  "structure_5003" => 154
+  "structure_5004" => 155
+  "structure_5005" => 156
+  "structure_5006" => 156
+  "structure_5007" => 156
+  "structure_5008" => 156
+  "structure_5009" => 157
+  "structure_5010" => 157
+  "structure_5011" => 157
+  "structure_5012" => 157
+  "structure_5013" => 158
+  "structure_5014" => 158
+  "structure_5015" => 158
+  "structure_5016" => 158
+  "structure_5017" => 159
+== SWLOR.Game.Server.Feature.MigrationDefinition.DroidWeaponSkillMigration.Groups
+  sequence
+  (Unarmed(128), [Katar(122), Staff(123)])
+  (TwinPistol(129), [Pistol(124), Rifle(125), Throwing(126)])
+== SWLOR.Game.Server.Feature.MigrationDefinition.EnzymeBaseItemMigration.Enzymes
+  map ignore-case
+  "hydrolase_blue" => (Electronics5(519), 1)
+  "hydrolase_orange" => (Electronics5(519), 2)
+  "hydrolase_purple" => (Electronics5(519), 3)
+  "hydrolase_red" => (Electronics5(519), 4)
+  "hydrolase_white" => (Electronics5(519), 5)
+  "isomerase_blue" => (Electronics4(518), 11)
+  "isomerase_green" => (Electronics4(518), 12)
+  "isomerase_orange" => (Electronics4(518), 13)
+  "isomerase_red" => (Electronics4(518), 14)
+  "isomerase_yellow" => (Electronics4(518), 15)
+  "lyase_black" => (Electronics5(519), 6)
+  "lyase_blue" => (Electronics5(519), 7)
+  "lyase_green" => (Electronics5(519), 8)
+  "lyase_orange" => (Electronics5(519), 9)
+  "lyase_red" => (Electronics5(519), 10)
+== SWLOR.Game.Server.Feature.MigrationDefinition.EquipmentTypeMigration.Corrections
+  map ignore-case
+  "absdef_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "adamguard_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "alpharhy_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "apexbite_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "brawl_wraps" => (Bracer(78), Gloves(36), 126, Arms(3))
+  "bunkerbreakcr" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "canyonbulwrkcr" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "cryptwardencr" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "darkhung_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "deadhand_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "deccommand_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "deton_cestus" => (Bracer(78), Gloves(36), 126, Arms(3))
+  "detonite_knuck" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "eclipse_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "embunker_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "emcocktail_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "fang_gaunt" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "flurrychampcr" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "forcebane_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "forcebeast_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "forgewrightcr" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "guardmst_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "hexweave" => (Bracer(78), Cloak(80), 117, Cloak(6))
+  "holdline_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "infconduit_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "invictuscr" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "invinc_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "killbeacon_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "killbox_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "lastword_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "lightstand_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "oneshot_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "overbarr_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "perflurry_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "pil_nulaaglove" => (Bracer(78), Gloves(36), 126, Arms(3))
+  "piston_gaunt" => (Armor(16), Gloves(36), 126, Arms(3))
+  "pit_cestus" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "primover_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "rainsteel_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "reclaim_gaunt" => (Bracer(78), Gloves(36), 126, Arms(3))
+  "sabcycl_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "sabraetrialcr" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "sabstorm_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "scraplock_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "soulasc_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "sysshut_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "tarnapexmawcr" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "thermdet_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "triagewardencr" => (Bracer(78), Gloves(36), 176, Arms(3))
+  "unbrbeast_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "unmovctr_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "untinst_l1" => (Gloves(36), Helmet(17), 33, Head(0))
+  "vitrupt_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+  "worldbrk_l3" => (Gloves(36), Helmet(17), 33, Head(0))
+== SWLOR.Game.Server.Feature.MigrationDefinition.EquipmentTypeStatRevisionCatalog.Changes
+  map ignore-case
+  "hexweave" => [LootStatChange(8, 11, 0, Attack(111))]
+== SWLOR.Game.Server.Feature.MigrationDefinition.ForceWeaponEnhancementMigration.ReplacementRecipes
+  map
+  WeaponEnhancementDMGForce1(3110) => WeaponEnhancementDMGPhysical1(3109)
+  WeaponEnhancementDMGForce2(3172) => WeaponEnhancementDMGPhysical2(3171)
+  WeaponEnhancementDMGForce3(3234) => WeaponEnhancementDMGPhysical3(3233)
+== SWLOR.Game.Server.Feature.MigrationDefinition.FoundryLootStatRevisionCatalog.Changes
+  map ignore-case
+  "grapple_bracer" => [LootStatChange(60, 63, 0, HPBonus(90))]
+== SWLOR.Game.Server.Feature.MigrationDefinition.FurnitureRenameMigration.ByItemResref
+  map case-sensitive
+  "bpstructure0339" => Rename("bpstructure0339", "Ashmark Altar", "Ashmark Display Plinth", AshmarkAltar(339), "structure_0339")
+  "bpstructure0349" => Rename("bpstructure0349", "Guttermark Easel", "Guttermark Display Plinth", GuttermarkEasel(349), "structure_0349")
+  "bpstructure0359" => Rename("bpstructure0359", "Trailmark Waystone", "Trailmark Display Plinth", TrailmarkWaystone(359), "structure_0359")
+  "bpstructure0369" => Rename("bpstructure0369", "Stonewake Stone Altar", "Stonewake Display Plinth", StonewakeStoneAltar(369), "structure_0369")
+  "bpstructure0379" => Rename("bpstructure0379", "Aegisline Sword Pedestal", "Aegisline Display Plinth", AegislineSwordPedestal(379), "structure_0379")
+  "bpstructure0389" => Rename("bpstructure0389", "Veilcarved Rune Pillar", "Veilcarved Display Plinth", VeilcarvedRunePillar(389), "structure_0389")
+  "bpstructure0399" => Rename("bpstructure0399", "Surgewake Holo Projector", "Surgewake Display Plinth", SurgewakeHoloProjector(399), "structure_0399")
+  "bpstructure0409" => Rename("bpstructure0409", "Resonant Crystal", "Resonant Display Plinth", ResonantCrystal(409), "structure_0409")
+  "bpstructure0419" => Rename("bpstructure0419", "Fieldline Display Case", "Fieldline Display Plinth", FieldlineDisplayCase(419), "structure_0419")
+  "bpstructure0429" => Rename("bpstructure0429", "Commandline Bust", "Commandline Display Plinth", CommandlineBust(429), "structure_0429")
+  "structure_0339" => Rename("bpstructure0339", "Ashmark Altar", "Ashmark Display Plinth", AshmarkAltar(339), "structure_0339")
+  "structure_0349" => Rename("bpstructure0349", "Guttermark Easel", "Guttermark Display Plinth", GuttermarkEasel(349), "structure_0349")
+  "structure_0359" => Rename("bpstructure0359", "Trailmark Waystone", "Trailmark Display Plinth", TrailmarkWaystone(359), "structure_0359")
+  "structure_0369" => Rename("bpstructure0369", "Stonewake Stone Altar", "Stonewake Display Plinth", StonewakeStoneAltar(369), "structure_0369")
+  "structure_0379" => Rename("bpstructure0379", "Aegisline Sword Pedestal", "Aegisline Display Plinth", AegislineSwordPedestal(379), "structure_0379")
+  "structure_0389" => Rename("bpstructure0389", "Veilcarved Rune Pillar", "Veilcarved Display Plinth", VeilcarvedRunePillar(389), "structure_0389")
+  "structure_0399" => Rename("bpstructure0399", "Surgewake Holo Projector", "Surgewake Display Plinth", SurgewakeHoloProjector(399), "structure_0399")
+  "structure_0409" => Rename("bpstructure0409", "Resonant Crystal", "Resonant Display Plinth", ResonantCrystal(409), "structure_0409")
+  "structure_0419" => Rename("bpstructure0419", "Fieldline Display Case", "Fieldline Display Plinth", FieldlineDisplayCase(419), "structure_0419")
+  "structure_0429" => Rename("bpstructure0429", "Commandline Bust", "Commandline Display Plinth", CommandlineBust(429), "structure_0429")
+== SWLOR.Game.Server.Feature.MigrationDefinition.FurnitureRenameMigration.ByStructure
+  map
+  AegislineSwordPedestal(379) => Rename("bpstructure0379", "Aegisline Sword Pedestal", "Aegisline Display Plinth", AegislineSwordPedestal(379), "structure_0379")
+  AshmarkAltar(339) => Rename("bpstructure0339", "Ashmark Altar", "Ashmark Display Plinth", AshmarkAltar(339), "structure_0339")
+  CommandlineBust(429) => Rename("bpstructure0429", "Commandline Bust", "Commandline Display Plinth", CommandlineBust(429), "structure_0429")
+  FieldlineDisplayCase(419) => Rename("bpstructure0419", "Fieldline Display Case", "Fieldline Display Plinth", FieldlineDisplayCase(419), "structure_0419")
+  GuttermarkEasel(349) => Rename("bpstructure0349", "Guttermark Easel", "Guttermark Display Plinth", GuttermarkEasel(349), "structure_0349")
+  ResonantCrystal(409) => Rename("bpstructure0409", "Resonant Crystal", "Resonant Display Plinth", ResonantCrystal(409), "structure_0409")
+  StonewakeStoneAltar(369) => Rename("bpstructure0369", "Stonewake Stone Altar", "Stonewake Display Plinth", StonewakeStoneAltar(369), "structure_0369")
+  SurgewakeHoloProjector(399) => Rename("bpstructure0399", "Surgewake Holo Projector", "Surgewake Display Plinth", SurgewakeHoloProjector(399), "structure_0399")
+  TrailmarkWaystone(359) => Rename("bpstructure0359", "Trailmark Waystone", "Trailmark Display Plinth", TrailmarkWaystone(359), "structure_0359")
+  VeilcarvedRunePillar(389) => Rename("bpstructure0389", "Veilcarved Rune Pillar", "Veilcarved Display Plinth", VeilcarvedRunePillar(389), "structure_0389")
+== SWLOR.Game.Server.Feature.MigrationDefinition.FurnitureRenameMigration.Renames
+  sequence
+  Rename("bpstructure0339", "Ashmark Altar", "Ashmark Display Plinth", AshmarkAltar(339), "structure_0339")
+  Rename("bpstructure0349", "Guttermark Easel", "Guttermark Display Plinth", GuttermarkEasel(349), "structure_0349")
+  Rename("bpstructure0359", "Trailmark Waystone", "Trailmark Display Plinth", TrailmarkWaystone(359), "structure_0359")
+  Rename("bpstructure0369", "Stonewake Stone Altar", "Stonewake Display Plinth", StonewakeStoneAltar(369), "structure_0369")
+  Rename("bpstructure0379", "Aegisline Sword Pedestal", "Aegisline Display Plinth", AegislineSwordPedestal(379), "structure_0379")
+  Rename("bpstructure0389", "Veilcarved Rune Pillar", "Veilcarved Display Plinth", VeilcarvedRunePillar(389), "structure_0389")
+  Rename("bpstructure0399", "Surgewake Holo Projector", "Surgewake Display Plinth", SurgewakeHoloProjector(399), "structure_0399")
+  Rename("bpstructure0409", "Resonant Crystal", "Resonant Display Plinth", ResonantCrystal(409), "structure_0409")
+  Rename("bpstructure0419", "Fieldline Display Case", "Fieldline Display Plinth", FieldlineDisplayCase(419), "structure_0419")
+  Rename("bpstructure0429", "Commandline Bust", "Commandline Display Plinth", CommandlineBust(429), "structure_0429")
+== SWLOR.Game.Server.Feature.MigrationDefinition.GaderffiiAppearanceMigration.Revisions
+  map ignore-case
+  "sandstorm_gaffi" => (QuarterStaff(50), [53, 11, 11], [62, 62, 62])
+== SWLOR.Game.Server.Feature.MigrationDefinition.HeadgearSlotMigration.LegacyHeadgear
+  map ignore-case
+  "beaconmarkscr" => 110
+  "charm_cowl" => 33
+  "chemslingercr" => 110
+  "dunedeadeyecr" => 110
+  "enclavesentlcr" => 110
+  "flameweavercr" => 110
+  "markahungercr" => 110
+  "precision_optic" => 110
+  "quillstalkercr" => 110
+  "rite_crown" => 11
+  "ruptorvanecr" => 110
+  "siege_optics" => 110
+  "thermlancercr" => 110
+== SWLOR.Game.Server.Feature.MigrationDefinition.ItemAppearanceCatalogMigration.Revisions
+  map ignore-case
+  "absdef_l7" => (Helmet(17), [223], [265])
+  "adamguard_l7" => (Helmet(17), [223], [37])
+  "adrenal_injector" => (ShortSpear(58), [244, 141, 93], [243, 141, 93])
+  "alpharhy_l5" => (Helmet(17), [223], [56])
+  "apexbite_l5" => (Helmet(17), [223], [57])
+  "asc_chn_tunic" => (Armor(16), [205, 205, 16, 16, 17, 17, 117, 170, 0, 129, 1, 1, 1, 1, 0, 0, 1, 1, 236], [205, 205, 16, 16, 17, 17, 117, 171, 0, 129, 1, 1, 1, 1, 0, 0, 1, 1, 236])
+  "asc_greatsword" => (GreatSword(13), [192, 191, 191], [192, 181, 191])
+  "asc_knife" => (Dagger(22), [11, 14, 11], [11, 24, 11])
+  "black_cleaver" => (GreatSword(13), [192, 191, 232], [192, 181, 232])
+  "bol_rifle" => (Rifle(7), [11, 243, 11], [11, 241, 11])
+  "byysk_gswd" => (GreatSword(13), [71, 53, 15], [72, 43, 15])
+  "byysk_pistol" => (Sling(61), [11, 234, 11], [11, 231, 11])
+  "cad_rifle" => (Rifle(7), [31, 164, 23], [11, 161, 11])
+  "cap_gswd" => (GreatSword(13), [71, 51, 15], [72, 41, 15])
+  "cap_pistol" => (Sling(61), [11, 233, 11], [11, 223, 11])
+  "dan_heavy_armor" => (Armor(16), [50, 50, 12, 12, 4, 4, 1, 246, 0, 4, 1, 1, 55, 55, 0, 0, 3, 3, 192], [50, 50, 12, 12, 4, 4, 1, 247, 0, 4, 1, 1, 55, 55, 0, 0, 3, 3, 192])
+  "dancer_f_2" => (Armor(16), [156, 156, 1, 1, 52, 52, 1, 170, 0, 101, 1, 1, 1, 1, 0, 0, 1, 1, 166], [156, 156, 1, 1, 52, 52, 1, 172, 0, 101, 1, 1, 1, 1, 0, 0, 1, 1, 166])
+  "darkhung_l7" => (Helmet(17), [223], [79])
+  "deadhand_l7" => (Helmet(17), [223], [75])
+  "deccommand_l5" => (Helmet(17), [223], [12])
+  "duel_fang" => (Longsword(1), [231, 253, 131], [232, 253, 131])
+  "eclipse_l7" => (Helmet(17), [223], [267])
+  "embunker_l5" => (Helmet(17), [223], [16])
+  "emcocktail_l5" => (Helmet(17), [223], [264])
+  "forcebane_l1" => (ShortSpear(58), [244, 141, 93], [141, 141, 93])
+  "forcebane_l2" => (ShortSpear(58), [244, 141, 93], [104, 141, 93])
+  "forcebane_l7" => (Helmet(17), [223], [154])
+  "forcebane_w1" => (ShortSpear(58), [244, 141, 93], [103, 141, 93])
+  "forcebeast_l5" => (Helmet(17), [223], [174])
+  "frontier_helmet" => (Helmet(17), [96], [268])
+  "gatehook_spear" => (ShortSpear(58), [244, 141, 93], [102, 141, 93])
+  "gr_tunic" => (Armor(16), [205, 205, 16, 16, 17, 17, 117, 170, 0, 129, 1, 1, 1, 1, 0, 0, 1, 1, 236], [205, 205, 16, 16, 17, 17, 117, 167, 0, 129, 1, 1, 1, 1, 0, 0, 1, 1, 236])
+  "guardmst_l7" => (Helmet(17), [223], [187])
+  "gutter_staff" => (QuarterStaff(50), [62, 51, 111], [53, 51, 41])
+  "h_greatsword_4" => (GreatSword(13), [192, 191, 191], [192, 201, 191])
+  "h_knife_1" => (Dagger(22), [11, 13, 11], [11, 23, 11])
+  "h_knife_4" => (Dagger(22), [11, 14, 11], [11, 22, 11])
+  "h_longsword_4" => (Longsword(1), [91, 51, 15], [92, 51, 15])
+  "h_pistol_1" => (Sling(61), [11, 204, 11], [11, 203, 11])
+  "headwind_visor" => (Helmet(17), [223], [277])
+  "holdline_l5" => (Helmet(17), [223], [263])
+  "infconduit_l7" => (Helmet(17), [223], [302])
+  "invinc_l7" => (Helmet(17), [223], [15])
+  "killbeacon_l5" => (Helmet(17), [223], [28])
+  "killbox_l7" => (Helmet(17), [223], [1])
+  "lastword_l7" => (Helmet(17), [223], [9])
+  "lightstand_l7" => (Helmet(17), [223], [123])
+  "line_visor" => (Helmet(17), [209], [271])
+  "lowblow_visor" => (Helmet(17), [223], [83])
+  "mando_pistol" => (Sling(61), [11, 204, 11], [11, 191, 11])
+  "oneshot_l7" => (Helmet(17), [223], [274])
+  "overbarr_l5" => (Helmet(17), [223], [35])
+  "perflurry_l7" => (Helmet(17), [223], [276])
+  "pit_shockpike" => (ShortSpear(58), [244, 141, 93], [101, 141, 93])
+  "pitwarden_pike" => (ShortSpear(58), [244, 141, 93], [94, 141, 93])
+  "poach_pistol" => (Sling(61), [11, 233, 11], [11, 243, 11])
+  "primover_l5" => (Helmet(17), [223], [54])
+  "proto_greatsword" => (GreatSword(13), [192, 191, 191], [192, 182, 191])
+  "proto_knife" => (Dagger(22), [11, 14, 11], [11, 21, 11])
+  "pulse_conduct" => (QuarterStaff(50), [232, 234, 253], [53, 252, 253])
+  "raider_gswd" => (GreatSword(13), [192, 191, 191], [192, 183, 191])
+  "raider_knife" => (Dagger(22), [11, 14, 11], [11, 28, 11])
+  "raider_longsword" => (Longsword(1), [91, 51, 15], [93, 51, 15])
+  "raider_pistol" => (Sling(61), [11, 213, 11], [11, 221, 11])
+  "rainsteel_l7" => (Helmet(17), [223], [74])
+  "redcircle_star" => (Shuriken(59), [62], [42])
+  "redvein_pistol" => (Sling(61), [231, 101, 61], [11, 101, 11])
+  "sabcycl_l7" => (Helmet(17), [223], [7])
+  "sabstorm_l7" => (Helmet(17), [223], [299])
+  "sandstorm_gaffi" => (QuarterStaff(50), [62, 11, 11], [53, 11, 11])
+  "sc_greatswor" => (GreatSword(13), [154, 154, 154], [154, 153, 154])
+  "scav_visor" => (Helmet(17), [223], [110])
+  "scraplock_l7" => (Helmet(17), [223], [269])
+  "servo_pistol" => (Sling(61), [11, 221, 71], [11, 241, 11])
+  "soulasc_l7" => (Helmet(17), [223], [262])
+  "sump_vknife" => (Dagger(22), [81, 94, 93], [61, 71, 73])
+  "sysshut_l7" => (Helmet(17), [223], [2])
+  "thermdet_l5" => (Helmet(17), [223], [119])
+  "unbrbeast_l5" => (Helmet(17), [223], [275])
+  "unmovctr_l7" => (Helmet(17), [223], [8])
+  "untinst_l5" => (Helmet(17), [223], [73])
+  "vitrupt_l7" => (Helmet(17), [223], [11])
+  "worldbrk_l7" => (Helmet(17), [223], [109])
+== SWLOR.Game.Server.Feature.MigrationDefinition.ItemIconMigration.Models
+  sha256 98A711E48D716E871F99159ED486BF243C9743388F4263A48722C4BE751FDE88
+  map ignore-case, entries 1361
+== SWLOR.Game.Server.Feature.MigrationDefinition.LootStatRevisionCatalog.Changes
+  sha256 0AEAA95C282A17D3DB7FC3256E0AAAE8434697EA788BBFE0DD8C5DEC76B35477
+  map ignore-case, entries 658
+== SWLOR.Game.Server.Feature.MigrationDefinition.PelvisAppearanceMigration.MaterialLayers
+  sequence
+  Cloth1(4)
+  Cloth2(5)
+  Leather1(6)
+== SWLOR.Game.Server.Feature.MigrationDefinition.PelvisAppearanceMigration.MaterialPrefixes
+  sequence
+  "pfh0_pelvis"
+  "pmh0_pelvis"
+== SWLOR.Game.Server.Feature.MigrationDefinition.RareLootStatRevisionCatalog.Changes
+  map ignore-case
+  "absdef_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "absdef_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "absdef_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "absdef_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "absdef_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "absdef_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "absdef_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "adamguard_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "adamguard_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "adamguard_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "adamguard_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "adamguard_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "adamguard_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "adamguard_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "adren_pendant" => [LootStatChange(4, 3, 0, CombatReadiness(118))]
+  "alpharhy_l4" => [LootStatChange(12, 5, 0, Attack(111))]
+  "alpharhy_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "alpharhy_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "alpharhy_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "alpharhy_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "apexbite_l4" => [LootStatChange(12, 5, 0, Attack(111))]
+  "apexbite_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "apexbite_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "apexbite_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "apexbite_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "banecallerda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "barrel_shroud" => [LootStatChange(11, 5, 0, Attack(111))]
+  "barrieroverseda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "beaconmarksda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "beasthide" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "bipod_rig" => [LootStatChange(11, 5, 0, Attack(111))]
+  "blackoutwrdda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "blast_harness" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "bloodprice_edge" => [LootStatChange(20, 0, 0, Attack(111))]
+  "bone_guard" => [LootStatChange(11, 5, 0, Attack(111))]
+  "brawl_wraps" => [LootStatChange(11, 5, 0, Attack(111))]
+  "bunkerbreakda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "canyonbulwrkda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "chemslingerda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "circle_mantle" => [LootStatChange(4, 3, 0, CombatReadiness(118))]
+  "conduitmatrnda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "cryptwardenda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "cycloneadptda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "darkhung_l6" => [LootStatChange(12, 5, 0, ForceAttack(112))]
+  "darkhung_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "darkhung_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "darkhung_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "darkhung_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "deadhand_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "deadhand_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "deadhand_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "deadhand_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "deadhand_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "deadhand_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "deadhand_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "deadhand_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "deadhandzephda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "deccommand_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "deccommand_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "deccommand_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "deccommand_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "decurioncmdda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "deton_cestus" => [LootStatChange(11, 5, 0, Attack(111))]
+  "dunedeadeyeda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "eclipse_l6" => [LootStatChange(12, 5, 0, ForceAttack(112))]
+  "eclipse_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "eclipse_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "eclipse_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "eclipse_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "eclipseshadeda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "embunker_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "embunker_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "embunker_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "embunker_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "emcocktail_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "emcocktail_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "emcocktail_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "emcocktail_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "enclavesentlda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "flameweaverda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "flurrychampda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "forcebane_l1" => [LootStatChange(12, 3, 0, ForceAttack(112))]
+  "forcebane_l2" => [LootStatChange(12, 3, 0, ForceAttack(112))]
+  "forcebane_l6" => [LootStatChange(12, 5, 0, ForceAttack(112))]
+  "forcebane_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "forcebane_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "forcebane_w1" => [LootStatChange(20, 5, 0, ForceAttack(112))]
+  "forcebane_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "forcebane_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "forcebeast_l4" => [LootStatChange(12, 5, 0, ForceAttack(112))]
+  "forcebeast_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "forcebeast_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "forcebeast_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "forcebeast_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "forgewrightda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "grapple_bracer" => [LootStatChange(11, 5, 0, Attack(111))]
+  "guardmst_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "guardmst_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "guardmst_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "guardmst_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "gunsling_rig" => [LootStatChange(11, 5, 0, Attack(111))]
+  "hexweave" => [LootStatChange(8, 5, 0, Attack(111))]
+  "holdline_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "holdline_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "holdline_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "holdline_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "infconduit_l6" => [LootStatChange(12, 5, 0, ForceAttack(112))]
+  "infconduit_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "infconduit_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "infconduit_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "infconduit_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "invictusda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "invinc_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "invinc_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "invinc_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "invinc_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "invinc_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "invinc_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "invinc_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "jammer_array" => [LootStatChange(11, 5, 0, Attack(111))]
+  "killbeacon_l4" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "killbeacon_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "killbeacon_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "killbeacon_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "killbeacon_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "killbox_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "killbox_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "killbox_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "killbox_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "killbox_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "killbox_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "killbox_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "killbox_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "lastword_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "lastword_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "lastword_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "lastword_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "lastword_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "lastword_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "lastword_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "lastword_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "lightstand_l6" => [LootStatChange(12, 5, 0, ForceAttack(112))]
+  "lightstand_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "lightstand_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "lightstand_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "lightstand_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "markahungerda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "metro_ring" => [LootStatChange(4, 3, 0, CombatReadiness(118))]
+  "oneshot_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "oneshot_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "oneshot_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "oneshot_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "oneshot_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "oneshot_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "oneshot_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "oneshot_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "ord_rig" => [LootStatChange(11, 5, 0, Attack(111))]
+  "overbarr_l4" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "overbarr_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "overbarr_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "overbarr_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "overbarr_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "padded_coat" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "perflurry_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "perflurry_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "perflurry_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "perflurry_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "perflurry_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "perflurry_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "perflurry_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "perflurry_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "primover_l4" => [LootStatChange(12, 5, 0, Attack(111))]
+  "primover_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "primover_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "primover_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "primover_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "quality_signet" => [LootStatChange(4, 3, 0, CombatReadiness(118))]
+  "quill_bracer" => [LootStatChange(11, 5, 0, Attack(111))]
+  "quillstalkerda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "rainsteel_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "rainsteel_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "rainsteel_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "rainsteel_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "rainsteel_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "rainsteel_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "rainsteel_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "rainsteel_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "reclaim_gaunt" => [LootStatChange(11, 5, 0, Attack(111))]
+  "rhydelalphada" => [LootStatChange(12, 8, 0, Attack(111))]
+  "riot_harness" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "ruptorvaneda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "sabcycl_l6" => [LootStatChange(12, 5, 0, Attack(111))]
+  "sabcycl_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "sabcycl_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "sabcycl_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "sabcycl_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "sabraetrialda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "sabstorm_l6" => [LootStatChange(12, 5, 0, Attack(111))]
+  "sabstorm_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "sabstorm_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "sabstorm_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "sabstorm_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "scraplock_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "scraplock_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "scraplock_l6" => [LootStatChange(12, 5, 0, Attack(111))]
+  "scraplock_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "scraplock_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "scraplock_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "scraplock_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "scraplock_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "servo_frame" => [LootStatChange(11, 5, 0, Attack(111))]
+  "slag_crusher" => [LootStatChange(20, 3, 0, Attack(111))]
+  "slw_bastiontal" => [LootStatChange(10, 3, 0, Attack(111))]
+  "slw_blackroute" => [LootStatChange(6, 2, 0, Attack(111))]
+  "slw_coldchamber" => [LootStatChange(9, 3, 0, Attack(111)), LootStatChange(3, 2, 0, CombatReadiness(118))]
+  "slw_crosswind" => [LootStatChange(3, 1, 0, Attack(111))]
+  "slw_deaddrop" => [LootStatChange(9, 3, 0, Attack(111)), LootStatChange(3, 2, 0, CombatReadiness(118))]
+  "slw_debtmarker" => [LootStatChange(6, 2, 0, Attack(111))]
+  "slw_gloamknife" => [LootStatChange(12, 3, 0, Attack(111)), LootStatChange(4, 3, 0, CombatReadiness(118))]
+  "slw_lastwitness" => [LootStatChange(12, 3, 0, Attack(111)), LootStatChange(4, 3, 0, CombatReadiness(118))]
+  "slw_sealknife" => [LootStatChange(6, 2, 0, Attack(111))]
+  "slw_sidewinder" => [LootStatChange(3, 1, 0, Attack(111))]
+  "slw_vaultbreak" => [LootStatChange(12, 3, 0, Attack(111)), LootStatChange(4, 3, 0, CombatReadiness(118))]
+  "slw_viperclaw" => [LootStatChange(4, 2, 0, Attack(111))]
+  "soulasc_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "soulasc_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "soulasc_l6" => [LootStatChange(12, 5, 0, Attack(111))]
+  "soulasc_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "soulasc_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "soulasc_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "soulasc_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "soulasc_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "spirit_hide" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "stormcall_blades" => [LootStatChange(20, 0, 0, Attack(111))]
+  "stw_ghostline" => [LootStatChange(13, 3, 0, Attack(111)), LootStatChange(4, 3, 0, CombatReadiness(118))]
+  "stw_longwatch" => [LootStatChange(7, 2, 0, Attack(111))]
+  "stw_nulllattice" => [LootStatChange(9, 3, 0, Attack(111)), LootStatChange(3, 2, 0, CombatReadiness(118))]
+  "stw_orbitshear" => [LootStatChange(9, 3, 0, Attack(111)), LootStatChange(3, 2, 0, CombatReadiness(118))]
+  "stw_phasereturn" => [LootStatChange(3, 1, 0, Attack(111))]
+  "stw_quietcarb" => [LootStatChange(3, 1, 0, Attack(111))]
+  "stw_relaybreak" => [LootStatChange(6, 2, 0, Attack(111))]
+  "stw_zerostate" => [LootStatChange(12, 3, 0, Attack(111)), LootStatChange(4, 3, 0, CombatReadiness(118))]
+  "sysshut_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "sysshut_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "sysshut_l6" => [LootStatChange(12, 5, 0, Attack(111))]
+  "sysshut_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "sysshut_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "sysshut_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "sysshut_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "sysshut_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "tarnapexmawda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "thermdet_l4" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "thermdet_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "thermdet_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "thermdet_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "thermdet_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "thermlancerda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "totem_charm" => [LootStatChange(11, 5, 0, Attack(111))]
+  "triagewardenda" => [LootStatChange(12, 8, 0, Attack(111))]
+  "unbrbeast_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "unbrbeast_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "unbrbeast_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "unbrbeast_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "unmovctr_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "unmovctr_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "unmovctr_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "unmovctr_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "unmovctr_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "unmovctr_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "unmovctr_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "untinst_l4" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "untinst_l5" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "untinst_l6" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "untinst_l8" => [LootStatChange(12, 5, 0, Attack(111))]
+  "untinst_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "vitrupt_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "vitrupt_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "vitrupt_l6" => [LootStatChange(12, 5, 0, Attack(111))]
+  "vitrupt_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "vitrupt_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "vitrupt_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "vitrupt_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "vitrupt_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+  "ward_vest" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "worldbrk_l1" => [LootStatChange(12, 3, 0, Attack(111))]
+  "worldbrk_l2" => [LootStatChange(12, 3, 0, Attack(111))]
+  "worldbrk_l6" => [LootStatChange(12, 5, 0, Attack(111))]
+  "worldbrk_l7" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "worldbrk_l8" => [LootStatChange(8, 5, 0, Evasion(117))]
+  "worldbrk_w1" => [LootStatChange(20, 5, 0, Attack(111))]
+  "worldbrk_w3" => [LootStatChange(12, 8, 0, Attack(111))]
+  "worldbrk_w4" => [LootStatChange(12, 8, 0, Attack(111))]
+== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration.DroidParts
+  map
+  Belt(8) => Belt(2)
+  LeftBicep(13) => Bicep(6)
+  LeftFoot(1) => Foot(11)
+  LeftForearm(11) => Forearm(7)
+  LeftHand(17) => Hand(8)
+  LeftShin(3) => Shin(10)
+  LeftShoulder(15) => Shoulder(5)
+  LeftThigh(4) => Thigh(9)
+  Neck(9) => Neck(1)
+  Pelvis(6) => Pelvis(3)
+  RightBicep(12) => Bicep(6)
+  RightFoot(0) => Foot(11)
+  RightForearm(10) => Forearm(7)
+  RightHand(16) => Hand(8)
+  RightShin(2) => Shin(10)
+  RightShoulder(14) => Shoulder(5)
+  RightThigh(5) => Thigh(9)
+  Torso(7) => Torso(0)
+== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration.ModelLetters
+  map
+  0 => 'd'
+  1 => 'e'
+  10000 => 'e'
+  10001 => 'h'
+  10002 => 'h'
+  10003 => 'e'
+  10004 => 'h'
+  10005 => 'h'
+  10006 => 'o'
+  10007 => 'h'
+  10008 => 'h'
+  10009 => 'h'
+  10010 => 'h'
+  10033 => 'd'
+  10095 => 'e'
+  10096 => 'h'
+  10097 => 'h'
+  10098 => 'z'
+  10180 => 'h'
+  10219 => 'd'
+  2 => 'g'
+  3 => 'a'
+  4 => 'h'
+  5 => 'o'
+  6 => 'h'
+== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration.RaceHeads
+  map
+  (10000, false) => 31
+  (10000, true) => 12
+  (10001, false) => 1
+  (10001, true) => 1
+  (10002, false) => 56
+  (10002, true) => 38
+  (10003, false) => 117
+  (10003, true) => 110
+  (10004, false) => 65
+  (10004, true) => 79
+  (10005, false) => 74
+  (10005, true) => 41
+  (10006, false) => 1
+  (10006, true) => 1
+  (10007, false) => 2
+  (10007, true) => 24
+  (10008, false) => 1
+  (10008, true) => 1
+  (10009, false) => 1
+  (10009, true) => 1
+  (10010, false) => 6
+  (10010, true) => 3
+  (10033, false) => 100
+  (10033, true) => 100
+  (10095, false) => 39
+  (10095, true) => 1
+  (10096, false) => 212
+  (10096, true) => 200
+  (10097, false) => 223
+  (10097, true) => 226
+  (10098, false) => 1
+  (10098, true) => 1
+  (10180, false) => 235
+  (10180, true) => 235
+  (10219, false) => 111
+  (10219, true) => 111
+  (6, false) => 1
+  (6, true) => 1
+== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration.Slots
+  sequence
+  ("Neck", Neck(1))
+  ("Torso", Torso(0))
+  ("Belt", Belt(2))
+  ("Pelvis", Pelvis(3))
+  ("Robe", Robe(4))
+  ("LShoul", Shoulder(5))
+  ("RShoul", Shoulder(5))
+  ("LBicep", Bicep(6))
+  ("RBicep", Bicep(6))
+  ("LFArm", Forearm(7))
+  ("RFArm", Forearm(7))
+  ("LHand", Hand(8))
+  ("RHand", Hand(8))
+  ("LThigh", Thigh(9))
+  ("RThigh", Thigh(9))
+  ("LShin", Shin(10))
+  ("RShin", Shin(10))
+  ("LFoot", Foot(11))
+  ("RFoot", Foot(11))
+== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearances.ArmorParts
+  map
+  Belt(2) => set {120, 121, 167, 168, 18}
+  Bicep(6) => set {100, 120, 175, 18, 180, 181, 184, 185, 187, 19, 245, 255, 270, 74, 76, 95, 97, 98, 99}
+  Foot(11) => set {100, 112, 120, 13, 150, 153, 16, 175, 180, 181, 209, 54, 55, 56, 76, 77, 78, 79}
+  Forearm(7) => set {100, 120, 140, 175, 181, 182, 183, 184, 187, 255}
+  Hand(8) => set {11, 112, 13, 175, 181, 218, 255, 46}
+  Neck(1) => set {120, 181, 182, 211, 212, 218, 219, 223, 232, 299, 300, 60}
+  Pelvis(3) => set {100, 107, 112, 113, 114, 115, 116, 118, 120, 121, 124, 150, 159, 162, 175, 176, 54, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 99}
+  Robe(4) => set {100, 109, 125, 129, 133, 136, 139, 142, 160, 161, 163, 167, 168, 172, 175, 176, 177, 178, 179, 180, 181, 188, 189, 211, 212, 213, 228, 229, 255, 258, 44, 52, 95, 97, 99}
+  Shin(10) => set {100, 101, 112, 120, 159, 175, 181, 182, 200, 209, 52, 53, 76, 99}
+  Shoulder(5) => set {120, 121, 180, 255}
+  Thigh(9) => set {100, 112, 113, 114, 115, 120, 175, 176, 180, 181, 197, 209, 55, 56, 57, 76, 77, 78, 79, 99}
+  Torso(0) => set {164, 165, 169, 174, 192, 194, 195, 300, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 95, 97}
+== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearances.Cloaks
+  set
+  104
+  106
+  107
+  108
+  110
+  111
+  124
+  127
+  129
+  134
+  138
+  141
+  142
+  148
+  149
+  33
+  41
+  61
+== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearances.Heads
+  map case-sensitive
+  "pfa" => set {12, 13, 14, 15, 161, 162, 163, 164, 165, 166, 167, 168, 169, 17, 170, 171, 172, 173, 174, 175, 176, 192, 193, 20, 21, 22}
+  "pfd" => set {13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27}
+  "pfe" => set {100, 101, 102, 103, 105, 106, 107, 111, 112, 121, 122, 127, 128, 129, 133, 134, 135, 136, 137, 139, 140, 143, 144, 145, 146, 147, 148, 149, 150, 152, 153, 154, 155, 156, 158, 159, 161, 163, 164, 165, 167, 168, 171, 179, 180, 183, 184, 194, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 42, 43, 44, 46, 47, 48, 49, 54}
+  "pfg" => set {10, 15, 18, 19, 20}
+  "pfh" => set {146, 147, 148, 149, 153, 154, 155, 156, 158, 159, 160, 161, 163, 166, 169, 170, 176, 179, 182, 197, 198, 59, 60, 62, 63, 64, 65, 66, 67, 68, 74, 75, 76, 77, 78, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99}
+  "pfo" => set {15, 192, 193, 194, 21, 22, 23}
+  "pma" => set {11, 12, 13, 14, 15, 16, 161, 162, 163, 164, 165, 166, 167, 168, 169, 17, 18, 19, 192, 193, 20, 21, 22, 23, 24, 25, 26}
+  "pmd" => set {14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28}
+  "pme" => set {103, 104, 105, 106, 108, 109, 112, 113, 114, 115, 116, 158, 19, 194, 195, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 36, 38, 42, 44, 46, 47, 48}
+  "pmg" => set {14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39}
+  "pmh" => set {122, 133, 139, 144, 149, 151, 154, 157, 159, 169, 172, 173, 174, 175, 185, 210, 211, 55, 79, 80, 81, 82, 85, 86, 87, 89, 90, 91, 93, 94, 95}
+  "pmo" => set {105, 106, 109, 114, 115, 116, 117, 118, 119, 121, 126, 129, 14, 142, 143, 145, 146, 147, 148, 149, 15, 150, 151, 152, 153, 154, 155, 156, 157, 16, 167, 17, 18, 19, 191, 192, 193, 194, 195, 196, 197, 198, 199, 20, 21, 22, 23, 24, 25, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49}
+== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearances.Helmets
+  set
+  144
+  146
+  149
+  150
+  151
+  211
+  256
+  257
+  258
+  281
+  282
+  283
+  286
+  287
+  288
+  297
+== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredDefenseStatRevisionCatalog.Changes
+  map ignore-case
+  "apprentice_dark_" => [LootStatChange(0, 4, 3, Defense(94))]
+  "byysk_shield002" => [LootStatChange(0, 100, 4, Defense(94))]
+  "byyskchief_w2" => [LootStatChange(0, 100, 4, Defense(94))]
+  "cara_armor" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_boots" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_bracer" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_cap" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_gloves" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_headdress" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_helmet" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_leggings" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_robes" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_shoes" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_tunic" => [LootStatChange(0, 30, 4, Defense(94))]
+  "cara_wraps" => [LootStatChange(0, 30, 4, Defense(94))]
+  "dan_h_cloak" => [LootStatChange(0, 10, 6, Defense(94)), LootStatChange(8, 0, 2, Defense(94))]
+  "dan_heavy_armor" => [LootStatChange(0, 10, 3, Defense(94)), LootStatChange(25, 20, 1, Defense(94)), LootStatChange(20, 0, 2, Defense(94))]
+  "dan_hyper_gloves" => [LootStatChange(0, 5, 6, Defense(94)), LootStatChange(21, 10, 2, Defense(94)), LootStatChange(21, 0, 0, HPBonus(90))]
+== SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration.LegacyPerkRefundMigration.Aliases
+  map
+  127 => ["BladeBlueprints"]
+  128 => ["HeavyWeaponBlueprints"]
+  130 => ["ProjectileBlueprints"]
+== SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration.LegacyPerkRefundMigration.LegacyPerks
+  sequence
+  (1, "Doublehand", [1, 1, 1, 1, 2])
+  (2, "DualWield", [4])
+  (4, "WeaponFocusVibroblades", [3, 4])
+  (5, "ImprovedCriticalVibroblades", [3])
+  (6, "VibrobladeProficiency", [2, 2, 2, 2, 2])
+  (7, "VibrobladeMastery", [8, 8])
+  (8, "HackingBlade", [3, 3, 3])
+  (9, "RiotBlade", [2, 3, 3])
+  (10, "WeaponFocusFinesseVibroblades", [3, 4])
+  (11, "ImprovedCriticalFinesseVibroblades", [3])
+  (12, "FinesseVibrobladeProficiency", [2, 2, 2, 2, 2])
+  (13, "FinesseVibrobladeMastery", [8, 8])
+  (14, "PoisonStab", [3, 3, 3])
+  (15, "Backstab", [2, 3, 3])
+  (16, "WeaponFocusLightsabers", [3, 4])
+  (17, "ImprovedCriticalLightsabers", [3])
+  (18, "LightsaberProficiency", [2, 2, 2, 2, 2])
+  (19, "LightsaberMastery", [8, 8])
+  (20, "ForceLeap", [3, 3, 3])
+  (21, "SaberStrike", [2, 3, 3])
+  (22, "PowerAttack", [3, 4])
+  (23, "SuperiorWeaponFocus", [5])
+  (24, "IncreasedMultiplier", [6])
+  (25, "Cleave", [3])
+  (26, "WeaponFocusHeavyVibroblades", [3, 4])
+  (27, "ImprovedCriticalHeavyVibroblades", [3])
+  (28, "HeavyVibrobladeProficiency", [2, 2, 2, 2, 2])
+  (29, "HeavyVibrobladeMastery", [8, 8])
+  (30, "CrescentMoon", [3, 3, 3])
+  (31, "HardSlash", [2, 3, 3])
+  (32, "WeaponFocusPolearms", [3, 4])
+  (33, "ImprovedCriticalPolearms", [3])
+  (34, "PolearmProficiency", [2, 2, 2, 2, 2])
+  (35, "PolearmMastery", [8, 8])
+  (36, "Skewer", [3, 3, 3])
+  (37, "DoubleThrust", [2, 3, 3])
+  (38, "WeaponFocusTwinBlades", [3, 4])
+  (39, "ImprovedCriticalTwinBlades", [3])
+  (40, "TwinBladeProficiency", [2, 2, 2, 2, 2])
+  (41, "TwinBladeMastery", [8, 8])
+  (42, "LegSweep", [3, 3, 3])
+  (43, "CrossCut", [2, 3, 3])
+  (44, "WeaponFocusSaberstaffs", [3, 4])
+  (45, "ImprovedCriticalSaberstaffs", [3])
+  (46, "SaberstaffProficiency", [2, 2, 2, 2, 2])
+  (47, "SaberstaffMastery", [8, 8])
+  (48, "CircleSlash", [3, 3, 3])
+  (49, "DoubleStrike", [2, 3, 3])
+  (50, "Knockdown", [3])
+  (51, "Furor", [4])
+  (52, "InnerStrength", [5, 6])
+  (53, "ImprovedTwoWeaponFightingOneHanded", [4])
+  (54, "WeaponFocusKatars", [3, 4])
+  (55, "ImprovedCriticalKatars", [3])
+  (56, "KatarProficiency", [2, 2, 2, 2, 2])
+  (57, "KatarMastery", [8, 8])
+  (58, "ElectricFist", [3, 3, 3])
+  (59, "StrikingCobra", [2, 3, 3])
+  (60, "WeaponFocusStaves", [3, 4])
+  (61, "ImprovedCriticalStaves", [3])
+  (62, "StaffProficiency", [2, 2, 2, 2, 2])
+  (63, "StaffMastery", [8, 8])
+  (64, "Slam", [2, 3, 3])
+  (65, "SpinningWhirl", [3, 3, 3])
+  (66, "RapidShot", [3, 5])
+  (67, "RapidReload", [3])
+  (68, "ZenMarksmanship", [3])
+  (69, "PrecisionAim", [3, 3])
+  (70, "PointBlankShot", [3])
+  (71, "WeaponFocusPistols", [3, 4])
+  (72, "ImprovedCriticalPistols", [3])
+  (73, "PistolProficiency", [2, 2, 2, 2, 2])
+  (74, "PistolMastery", [8, 8])
+  (75, "QuickDraw", [3, 3, 3])
+  (76, "DoubleShot", [2, 3, 3])
+  (77, "WeaponFocusThrowingWeapons", [3, 4])
+  (78, "ImprovedCriticalThrowingWeapons", [3])
+  (79, "ThrowingWeaponProficiency", [2, 2, 2, 2, 2])
+  (80, "ThrowingWeaponMastery", [8, 8])
+  (81, "ExplosiveToss", [3, 3, 3])
+  (82, "PiercingToss", [2, 3, 3])
+  (89, "WeaponFocusRifles", [3, 4])
+  (90, "ImprovedCriticalRifles", [3])
+  (91, "RifleProficiency", [2, 2, 2, 2, 2])
+  (92, "RifleMastery", [8, 8])
+  (93, "TranquilizerShot", [3, 3, 3])
+  (94, "CripplingShot", [2, 3, 3])
+  (95, "ForcePush", [1, 2, 2, 3])
+  (96, "BurstOfSpeed", [2, 2])
+  (97, "ThrowLightsaber", [2, 2, 2])
+  (98, "ForceStun", [2, 2, 3])
+  (99, "ComprehendSpeech", [1, 1, 1, 1])
+  (100, "BattleInsight", [2, 2])
+  (101, "MindTrick", [2, 2])
+  (102, "CloakProficiency", [1, 1, 1, 1, 1])
+  (103, "BeltProficiency", [1, 1, 1, 1, 1])
+  (104, "RingProficiency", [1, 1, 1, 1, 1])
+  (105, "NecklaceProficiency", [1, 1, 1, 1, 1])
+  (106, "BreastplateProficiency", [1, 1, 1, 1, 1])
+  (107, "HelmetProficiency", [1, 1, 1, 1, 1])
+  (108, "BracerProficiency", [1, 1, 1, 1, 1])
+  (109, "LeggingProficiency", [1, 1, 1, 1, 1])
+  (110, "ShieldProficiency", [1, 1, 1, 1, 1])
+  (111, "TunicProficiency", [1, 1, 1, 1, 1])
+  (112, "CapProficiency", [1, 1, 1, 1, 1])
+  (113, "GloveProficiency", [1, 1, 1, 1, 1])
+  (114, "BootProficiency", [1, 1, 1, 1, 1])
+  (115, "Resuscitation", [4, 4, 4])
+  (116, "Starships", [1, 1, 2, 3, 4])
+  (117, "DefensiveModules", [1, 1, 2, 3, 3])
+  (118, "OffensiveModules", [1, 1, 2, 3, 3])
+  (119, "EnergyManagement", [5, 5])
+  (120, "MiningModules", [1, 1, 2, 3, 3])
+  (121, "StarshipMining", [5, 5])
+  (122, "RangedHealing", [2, 3, 4, 5])
+  (123, "FrugalMedic", [1, 2, 2])
+  (124, "MedKit", [1, 2, 3, 4, 4])
+  (125, "TreatmentKit", [2, 2])
+  (126, "Shielding", [2, 3, 3, 4])
+  (127, "OneHandedBlueprints", [1, 1, 2, 3, 3])
+  (128, "TwoHandedBlueprints", [1, 1, 2, 3, 3])
+  (129, "MartialBlueprints", [1, 1, 2, 3, 3])
+  (130, "RangedBlueprints", [1, 1, 2, 3, 3])
+  (131, "CityManagement", [2, 3, 4, 5])
+  (132, "ArmorBlueprints", [1, 1, 2, 3, 3])
+  (133, "AccessoryBlueprints", [1, 1, 2, 3, 3])
+  (134, "Upkeep", [3, 3])
+  (135, "ImprovedTwoWeaponFightingTwoHanded", [4])
+  (136, "RapidSynthesisSmithery", [1])
+  (137, "CarefulSynthesisSmithery", [1])
+  (138, "BasicTouchSmithery", [1])
+  (139, "StandardTouchSmithery", [1])
+  (140, "PreciseTouchSmithery", [1])
+  (141, "MastersMendSmithery", [1])
+  (142, "SteadyHandSmithery", [1])
+  (143, "MuscleMemorySmithery", [1])
+  (144, "VenerationSmithery", [1])
+  (145, "WasteNotSmithery", [1])
+  (146, "RapidSynthesisFabrication", [1])
+  (147, "CarefulSynthesisFabrication", [1])
+  (148, "BasicTouchFabrication", [1])
+  (149, "FurnitureBlueprints", [1, 1, 2, 3, 3])
+  (150, "StructureBlueprints", [6, 6])
+  (151, "Chi", [3, 4, 4])
+  (152, "StarshipBlueprints", [2, 2, 2, 3, 3])
+  (153, "StandardTouchFabrication", [1])
+  (154, "PreciseTouchFabrication", [1])
+  (155, "MastersMendFabrication", [1])
+  (156, "SteadyHandFabrication", [1])
+  (157, "Harvesting", [1, 1, 2, 3, 3])
+  (158, "Refining", [1, 1, 2, 3, 3])
+  (159, "RefineryManagement", [1, 1, 2, 2, 2, 2])
+  (160, "Scavenging", [1, 1, 2, 3, 3])
+  (161, "HardLook", [1, 1, 2, 3, 3])
+  (162, "ForceHeal", [2, 2, 2, 3, 3])
+  (163, "ForceBurst", [2, 2, 3, 3])
+  (164, "ForceBody", [3, 4])
+  (165, "ForceDrain", [2, 2, 2, 3, 3])
+  (166, "ForceLightning", [2, 2, 3, 3])
+  (167, "ForceMind", [3, 4])
+  (169, "KoltoRecovery", [3, 4, 5])
+  (170, "StasisField", [2, 3, 4])
+  (171, "CombatEnhancement", [3, 3, 4])
+  (172, "Provoke", [2, 3])
+  (177, "MuscleMemoryFabrication", [1])
+  (178, "VenerationFabrication", [1])
+  (179, "WasteNotFabrication", [1])
+  (180, "Dash", [2, 3])
+  (181, "TreasureHunter", [3, 3, 4])
+  (182, "CreditFinder", [3, 3, 4])
+  (183, "RapidSynthesisCooking", [1])
+  (184, "CarefulSynthesisCooking", [1])
+  (185, "BasicTouchCooking", [1])
+  (186, "StandardTouchCooking", [1])
+  (187, "PreciseTouchCooking", [1])
+  (188, "MastersMendCooking", [1])
+  (189, "SteadyHandCooking", [1])
+  (190, "MuscleMemoryCooking", [1])
+  (191, "VenerationCooking", [1])
+  (192, "WasteNotCooking", [1])
+  (193, "CookingRecipes", [1, 1, 2, 3, 3])
+  (194, "RapidSynthesisEngineering", [1])
+  (195, "CarefulSynthesisEngineering", [1])
+  (196, "BasicTouchEngineering", [1])
+  (197, "StandardTouchEngineering", [1])
+  (198, "PreciseTouchEngineering", [1])
+  (199, "MastersMendEngineering", [1])
+  (200, "SteadyHandEngineering", [1])
+  (201, "MuscleMemoryEngineering", [1])
+  (202, "VenerationEngineering", [1])
+  (203, "WasteNotEngineering", [1])
+  (204, "FragGrenade", [2, 3, 3])
+  (205, "ConcussionGrenade", [2, 3, 3])
+  (206, "FlashbangGrenade", [2, 3, 3])
+  (207, "IonGrenade", [2, 3, 3])
+  (208, "KoltoGrenade", [2, 3, 3])
+  (209, "AdhesiveGrenade", [2, 3, 3])
+  (210, "SmokeBomb", [2, 3, 3])
+  (211, "KoltoBomb", [2, 3, 3])
+  (212, "IncendiaryBomb", [2, 3, 3])
+  (213, "GasBomb", [2, 3, 3])
+  (214, "StealthGenerator", [2, 3, 3])
+  (215, "Flamethrower", [2, 3, 3])
+  (216, "WristRocket", [2, 3, 3])
+  (217, "DeflectorShield", [2, 3, 3])
+  (218, "DemolitionExpert", [1, 2, 3])
+  (219, "GuildRelations", [2, 2, 3, 3])
+  (220, "SmitheryEquipment", [2, 3, 4, 4, 5])
+  (221, "EngineeringEquipment", [2, 3, 4, 4, 5])
+  (222, "FabricationEquipment", [2, 3, 4, 4, 5])
+  (223, "AgricultureEquipment", [2, 3, 4, 4, 5])
+  (224, "EnhancementBlueprints", [1, 1, 2, 3, 3])
+  (225, "StrongStyleLightsaber", [1])
+  (226, "StrongStyleSaberstaff", [1])
+  (227, "Premonition", [2, 2])
+  (228, "Disturbance", [2, 2, 2])
+  (229, "Benevolence", [2, 2, 3])
+  (230, "ForceValor", [2, 3])
+  (231, "ForceSpark", [2, 2, 2])
+  (232, "CreepingTerror", [2, 2, 3])
+  (233, "ForceRage", [2, 3])
+  (234, "DroidEquipmentBlueprints", [1, 1, 2, 3, 3])
+  (235, "ThrowRock", [1, 2, 2, 2, 3])
+  (236, "FlurryStyle", [1, 4])
+  (237, "CrushingStyle", [1, 4])
+  (238, "Duelist", [3])
+  (239, "ShieldMaster", [4])
+  (240, "WailingBlows", [4])
+  (241, "DirtyBlow", [4])
+  (242, "ShieldBash", [2, 3, 3])
+  (243, "ForceInspiration", [2, 3, 4])
+  (244, "Bulwark", [3])
+  (245, "RousingShout", [2, 2, 2])
+  (246, "Dedication", [1, 2, 2])
+  (247, "SoldiersSpeed", [2, 2, 2])
+  (248, "SoldiersStrike", [2, 2, 2])
+  (249, "Charge", [2, 2])
+  (250, "SoldiersPrecision", [2, 2, 2])
+  (251, "ShockingShout", [3])
+  (252, "Rejuvenation", [2, 2, 2])
+  (253, "FrenziedShout", [2, 2, 2])
+  (254, "IncubationManagement", [2, 3])
+  (255, "IntuitivePiloting", [3])
+  (256, "ScientificNetworking", [3, 3])
+  (257, "FishingRods", [1, 1, 1, 1, 2])
+  (258, "ShoutRange", [2, 2])
+  (259, "ShieldResistance", [2, 3])
+  (260, "Infusion", [3, 4])
+  (261, "Alacrity", [2])
+  (262, "Clarity", [2])
+  (263, "Tame", [3, 3, 4, 5, 5])
+  (264, "DroidAssembly", [3, 3, 3, 3, 3])
+  (265, "Reward", [1, 2, 2])
+  (266, "Stabling", [1, 1, 1, 1, 1])
+  (268, "Snarl", [2])
+  (269, "Growl", [2])
+  (270, "SoothePet", [2])
+  (271, "ReviveBeast", [1, 2, 3])
+  (272, "DNAManipulation", [2, 2, 2, 3, 3])
+  (273, "IncubationProcessing", [2, 2, 3, 3])
+  (274, "ErraticGenius", [2, 3, 3])
+  (297, "Research", [2, 2, 3, 3, 3])
+  (298, "AdrenalStim", [2, 2, 3])
+  (299, "ResearchProjects", [2, 3])
+  (300, "PommelStrike", [2, 3, 3])
+== SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration.LegacyPerkRefundMigration.ReassignedPerkIds
+  set
+  129(129)
+  13(13)
+  130(130)
+  135(135)
+  14(14)
+  151(151)
+  164(164)
+  180(180)
+  210(210)
+  220(220)
+  221(221)
+  222(222)
+  223(223)
+  225(225)
+  226(226)
+  236(236)
+  237(237)
+  238(238)
+  239(239)
+  240(240)
+  241(241)
+  242(242)
+  244(244)
+  257(257)
+  259(259)
+  261(261)
+  262(262)
+  28(28)
+  42(42)
+  44(44)
+  47(47)
+  5(5)
+  68(68)
+  71(71)
+  91(91)
+  94(94)
+  99(99)
+  AlphaRhythm(1)
+  Antitoxin(2)
+  BeaconTargeting(6)
+  BlastRadius(8)
+  BlasterBeacon(7)
+  BodyguardsResolve(9)
+  BolsterResolve(10)
+  BreakMorale(11)
+  CapacitorRig(12)
+  ChargeOrder(112)
+  CleanseOrder(15)
+  ClusterGrenade(16)
+  Coagulant(17)
+  CollapseWill(18)
+  CommandRadius(19)
+  CoordinatedFocus(111)
+  CoordinatedStrike(21)
+  CourageousResolve(4)
+  CrushingSlam(22)
+  CryoSprayer(23)
+  DampeningField(24)
+  DecisiveCommand(25)
+  DevouringStrike(26)
+  DistractingFeint(27)
+  EclipseOfResolve(29)
+  EmergencyBunker(30)
+  EmergencyCocktail(31)
+  EmergencySealant(32)
+  EmergencyTriage(33)
+  EvasiveChallenge(34)
+  ExecutePrey(35)
+  ExposePrey(36)
+  FieldPharmacist(37)
+  FieldRecovery(128)
+  FlashGrenade(38)
+  FocusStim(39)
+  ForceBondedBeast(40)
+  ForceChoke(41)
+  ForceIntercept(43)
+  ForceMend(45)
+  ForceSanctuary(46)
+  FuryStance(233)
+  GadgetHarness(48)
+  GroupDeflector(49)
+  GuardedBite(50)
+  GuardianWard(51)
+  GuardingBondStance(268)
+  GuardingRoar(52)
+  HoldTheLine(54)
+  HungerOfTheDark(55)
+  HuntersFocus(56)
+  IncendiaryField(57)
+  Intercept(58)
+  IronHide(59)
+  KillzoneBeacon(60)
+  KoltoMist(61)
+  LastGuardian(62)
+  LastStandOfTheLight(63)
+  LightGuardianDeflectivePresence(300)
+  MarkTarget(65)
+  MedicalInjectorRig(66)
+  MindfulHide(67)
+  NightmareField(69)
+  OverloadBarrage(70)
+  PackRecovery(72)
+  PackRhythm(73)
+  PainSuppressant(74)
+  Pounce(75)
+  PowerCell(76)
+  PredatorRush(77)
+  PredatorsMark(78)
+  PredatoryBondStance(269)
+  PressTheAttack(79)
+  PrimalOverrun(80)
+  PsychicCry(81)
+  PulseRelay(64)
+  PurifyingWave(82)
+  RallyingStandard(110)
+  RayshieldScreen(53)
+  RendingClaw(89)
+  Renewal(90)
+  ShockBeacon(92)
+  SonicBurst(93)
+  SteadyFormation(114)
+  ThermalDetonator(102)
+  TriageProtocol(103)
+  UnbreakableBeast(104)
+  UntouchableInstinct(105)
+  VenomousHide(106)
+  WardingHowl(107)
+  WatchfulPresence(113)
+  WeakenResolve(108)
+  WeaponBlueprints(127)
+  WeaponJam(109)
+== SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations.ArmorPaletteLabels
+  sequence
+  "Leather1Color"
+  "Leather2Color"
+  "Cloth1Color"
+  "Cloth2Color"
+  "Metal1Color"
+  "Metal2Color"
+== SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations.ArmorPartLabels
+  sequence
+  "RFoot"
+  "LFoot"
+  "RShin"
+  "LShin"
+  "LThigh"
+  "RThigh"
+  "Pelvis"
+  "Torso"
+  "Belt"
+  "Neck"
+  "RFArm"
+  "LFArm"
+  "RBicep"
+  "LBicep"
+  "RShoul"
+  "LShoul"
+  "RHand"
+  "LHand"
+  "Robe"
+== SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations.RenamedTextFields
+  sequence
+  "LocalizedName"
+  "DescIdentified"
+  "Description"
+== SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations.RevisedPropertyCostTables
+  map
+  Attack(111) => 45
+  CombatReadiness(118) => 42
+  DMG(93) => 34
+  Defense(94) => 35
+  DroidStat(121) => 45
+  Evasion(117) => 41
+  ForceAttack(112) => 45
+  HPBonus(90) => 37
+  RequiresSkill(131) => 48
+  Resistance(133) => 54
+  STMRegen(120) => 45
+  Stamina(92) => 36
+== SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations.RootIcons
+  map
+  Armor(16) => "iit_chest"
+  Cloak(80) => "iit_cloak"
+  Dagger(22) => "iwswdg"
+  GreatSword(13) => "iwswgs"
+  Helmet(17) => "ihelm"
+  Longsword(1) => "iwswls"
+  QuarterStaff(50) => "iwdbqs"
+  Rifle(7) => "iwbwxl"
+  ShortSpear(58) => "iwplss"
+  Sling(61) => "iwbwsh"
+== SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations.SimpleModelRootIcons
+  map
+  (Gloves(36), 126) => "iit_glove_126"
+  (Gloves(36), 176) => "iit_glove_176"
+  (Shuriken(59), 42) => "iwthsh_042"

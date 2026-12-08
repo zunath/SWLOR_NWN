@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
+using System.Runtime.InteropServices;
 using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Domain.Administration
@@ -9,7 +11,7 @@ namespace SWLOR.Game.Server.Domain.Administration
     /// </summary>
     public static class DMSearchText
     {
-        private static readonly char[] Separators = { ' ', '\t' };
+        private static readonly ImmutableArray<char> Separators = ImmutableArray.Create(' ', '\t');
 
         /// <summary>
         /// Splits a search into the words that must each be found.
@@ -21,7 +23,7 @@ namespace SWLOR.Game.Server.Domain.Administration
                 return new List<string>();
 
             return search
-                .Split(Separators, StringSplitOptions.RemoveEmptyEntries)
+                .Split(ImmutableCollectionsMarshal.AsArray(Separators), StringSplitOptions.RemoveEmptyEntries)
                 .Select(term => term.Trim())
                 .Where(term => term.Length > 0)
                 .ToList();

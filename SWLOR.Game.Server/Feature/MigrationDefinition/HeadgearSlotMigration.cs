@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,7 +19,7 @@ public static class HeadgearSlotMigration
 {
     // 8382511cf changed these exact crafted resrefs from Armor to Helmet. The
     // glove corrected in that commit is deliberately outside this migration.
-    public static IReadOnlyDictionary<string, int> LegacyHeadgear { get; } =
+    public static FrozenDictionary<string, int> LegacyHeadgear { get; } =
         new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
             ["beaconmarkscr"] = 110, ["charm_cowl"] = 33, ["chemslingercr"] = 110,
@@ -26,7 +27,7 @@ public static class HeadgearSlotMigration
             ["markahungercr"] = 110, ["precision_optic"] = 110, ["quillstalkercr"] = 110,
             ["rite_crown"] = 11, ["ruptorvanecr"] = 110, ["siege_optics"] = 110,
             ["thermlancercr"] = 110,
-        };
+        }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     public static bool IsLegacyHeadgear(string resref, BaseItem baseItem) =>
         baseItem == BaseItem.Armor && resref != null && LegacyHeadgear.ContainsKey(resref);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -59,7 +60,7 @@ namespace SWLOR.Game.Server.Domain.Items
         /// (SWLOR dyes the material named by the part number). Shoulders, belts and robes show nothing at 1 or 2
         /// and are repaired to 0 instead.
         /// </summary>
-        public static IReadOnlyList<int> RetainedBareStyles { get; } = new[] { 1, 2 };
+        public static ImmutableList<int> RetainedBareStyles { get; } = ImmutableList.Create(1, 2);
 
         /// <summary>True when armor saved with this style on this slot may be edited.</summary>
         public static bool AcceptsSavedStyle(BaseArmorAppearanceDefinition definition, AppearanceArmor part, int style) =>

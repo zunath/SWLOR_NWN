@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.UI.Component;
@@ -17,7 +18,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         where TDerived : PerformanceCueViewModelBase<TDerived>
     {
         private const int QualityCount = 4;
-        private static readonly string[] QualityNames = { "Rough", "Steady", "Great", "Dazzling" };
+        private static readonly ImmutableArray<string> QualityNames = ImmutableArray.Create("Rough", "Steady", "Great", "Dazzling");
 
         private bool _isOpen;
         // A fresh window has shown nothing yet, so the first beat pushes every value.

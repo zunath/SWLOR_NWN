@@ -1,0 +1,373 @@
+== SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.HornFit._playingFits
+  map
+  ("jessoon", Bothan(10000), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0496, 0.1388, -0.0264)
+  ("jessoon", Bothan(10000), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.0511, 0.1189, -0.0131)
+  ("jessoon", Cathar(10006), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0188, 0.1262, 0.0116)
+  ("jessoon", Cathar(10006), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.0289, 0.1366, -0.0095)
+  ("jessoon", Chiss(10001), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0465, 0.1299, -0.0176)
+  ("jessoon", Chiss(10001), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.049563073, 0.1232244, -0.016332535)
+  ("jessoon", Cyborg(10005), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0465, 0.1299, -0.0176)
+  ("jessoon", Cyborg(10005), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.049563073, 0.1232244, -0.016332535)
+  ("jessoon", Droid(10098), Female(1)) => HornFitOffset(31.57, 13.02, -154.58, -0.034, 0.1276, -0.0216)
+  ("jessoon", Droid(10098), Male(0)) => HornFitOffset(31.57, 13.02, -154.58, -0.034, 0.1276, -0.0216)
+  ("jessoon", Echani(10009), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0465, 0.1299, -0.0176)
+  ("jessoon", Echani(10009), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.049563073, 0.1232244, -0.016332535)
+  ("jessoon", Ewok(10219), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0261, 0.1298, -0.0013)
+  ("jessoon", Ewok(10219), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.0392, 0.1402, -0.002)
+  ("jessoon", Human(6), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0465, 0.1299, -0.0176)
+  ("jessoon", Human(6), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.049563073, 0.1232244, -0.016332535)
+  ("jessoon", KelDor(10097), Female(1)) => HornFitOffset(28, 12.94, -144.7, -0.0443, 0.1287, -0.0217)
+  ("jessoon", KelDor(10097), Male(0)) => HornFitOffset(31.65, 13.43, -159.65, -0.0364, 0.1277, -0.0255)
+  ("jessoon", Mirialan(10008), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0465, 0.1299, -0.0176)
+  ("jessoon", Mirialan(10008), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.049563073, 0.1232244, -0.016332535)
+  ("jessoon", MonCalamari(10010), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0368, 0.1086, 0.0032)
+  ("jessoon", MonCalamari(10010), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.0431, 0.1559, -0.0215)
+  ("jessoon", Nautolan(10180), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0465, 0.1299, -0.0176)
+  ("jessoon", Nautolan(10180), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.049563073, 0.1232244, -0.016332535)
+  ("jessoon", Rodian(10095), Female(1)) => HornFitOffset(29.57, 13.64, -154.55, -0.044, 0.1381, -0.0361)
+  ("jessoon", Rodian(10095), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.0408, 0.1206, -0.0506)
+  ("jessoon", Togruta(10096), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0465, 0.1299, -0.0176)
+  ("jessoon", Togruta(10096), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.049563073, 0.1232244, -0.016332535)
+  ("jessoon", Trandoshan(10007), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0581, 0.1186, -0.0095)
+  ("jessoon", Trandoshan(10007), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.059, 0.1329, -0.0166)
+  ("jessoon", Twilek(10004), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0465, 0.1299, -0.0176)
+  ("jessoon", Twilek(10004), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.049563073, 0.1232244, -0.016332535)
+  ("jessoon", Ugnaught(10033), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0429, 0.1156, -0.0052)
+  ("jessoon", Ugnaught(10033), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.0477, 0.1266, -0.0242)
+  ("jessoon", Wookiee(10003), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0482, 0.1466, -0.0535)
+  ("jessoon", Wookiee(10003), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.0417, 0.1456, -0.0228)
+  ("jessoon", Zabrak(10002), Female(1)) => HornFitOffset(28.6, 12.3, -152.4, -0.0465, 0.1299, -0.0176)
+  ("jessoon", Zabrak(10002), Male(0)) => HornFitOffset(28.6, 12.3, -152.4, -0.049563073, 0.1232244, -0.016332535)
+  ("kloo_horn", Bothan(10000), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", Cathar(10006), Female(1)) => HornFitOffset(0, -12, 0, 0, 0, 0)
+  ("kloo_horn", Cathar(10006), Male(0)) => HornFitOffset(0, 12, 0, 0, 0.02, -0.26)
+  ("kloo_horn", Chiss(10001), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", Cyborg(10005), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", Echani(10009), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", Human(6), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", KelDor(10097), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", Mirialan(10008), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", MonCalamari(10010), Female(1)) => HornFitOffset(0, -10, 0, 0, 0, 0)
+  ("kloo_horn", MonCalamari(10010), Male(0)) => HornFitOffset(0, -8, 0, 0, 0, 0)
+  ("kloo_horn", Nautolan(10180), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", Rodian(10095), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", Rodian(10095), Male(0)) => HornFitOffset(0, -8, 0, 0, 0, 0)
+  ("kloo_horn", Togruta(10096), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", Trandoshan(10007), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", Trandoshan(10007), Male(0)) => HornFitOffset(0, -8, 0, 0, 0, 0)
+  ("kloo_horn", Twilek(10004), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("kloo_horn", Wookiee(10003), Female(1)) => HornFitOffset(0, -12, 0, 0.03, 0, 0.03)
+  ("kloo_horn", Wookiee(10003), Male(0)) => HornFitOffset(0, -8, 0, 0, 0, 0)
+  ("kloo_horn", Zabrak(10002), Female(1)) => HornFitOffset(0, -13, 0, 0.02, 0, 0)
+  ("panpipes", Bothan(10000), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Cathar(10006), Female(1)) => HornFitOffset(0, 0, 180, 0.085, 0, 0)
+  ("panpipes", Cathar(10006), Male(0)) => HornFitOffset(0, 0, 180, 0.085, 0, 0)
+  ("panpipes", Chiss(10001), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Cyborg(10005), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Droid(10098), Female(1)) => HornFitOffset(0, 0, 180, 0.085, 0, 0)
+  ("panpipes", Droid(10098), Male(0)) => HornFitOffset(0, 0, 180, 0.085, 0, 0)
+  ("panpipes", Echani(10009), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Ewok(10219), Female(1)) => HornFitOffset(0, 0, 180, 0.04, -0.03, -0.06)
+  ("panpipes", Ewok(10219), Male(0)) => HornFitOffset(0, 0, 180, 0.04, -0.03, -0.06)
+  ("panpipes", Human(6), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Human(6), Male(0)) => HornFitOffset(0, 0, 180, 0.02, 0, 0)
+  ("panpipes", KelDor(10097), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Mirialan(10008), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", MonCalamari(10010), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Nautolan(10180), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Rodian(10095), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Togruta(10096), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Trandoshan(10007), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Twilek(10004), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("panpipes", Ugnaught(10033), Female(1)) => HornFitOffset(0, 0, 180, 0.04, -0.03, -0.06)
+  ("panpipes", Ugnaught(10033), Male(0)) => HornFitOffset(0, 0, 180, 0.04, -0.03, -0.06)
+  ("panpipes", Wookiee(10003), Female(1)) => HornFitOffset(0, 0, 180, 0.05, 0, 0)
+  ("panpipes", Wookiee(10003), Male(0)) => HornFitOffset(0, 0, 180, 0.05, 0.03, 0)
+  ("panpipes", Zabrak(10002), Female(1)) => HornFitOffset(0, 0, 180, 0, 0.03, 0)
+  ("slitherhorn", Cathar(10006), Female(1)) => HornFitOffset(0, 8, 0, 0, 0, 0)
+  ("slitherhorn", Cathar(10006), Male(0)) => HornFitOffset(0, 0, 0, 0, 0, 0.12)
+  ("tambourine", Wookiee(10003), Female(1)) => HornFitOffset(0, 0, 0, 0.08, 0.08, 0)
+  ("tambourine", Wookiee(10003), Male(0)) => HornFitOffset(0, 0, 0, 0.08, 0.08, 0)
+== SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveHandFitCatalog.HandSizes
+  map ignore-case
+  "pfd0_handl001" => 1.14
+  "pfd0_handl002" => 1.14
+  "pfd0_handl201" => 1.37
+  "pfd0_handl209" => 1.25
+  "pfd0_handr001" => 1.13
+  "pfd0_handr002" => 1.13
+  "pfd0_handr201" => 1.36
+  "pfd0_handr209" => 1.26
+  "pfe0_handl001" => 1
+  "pfe0_handl002" => 1
+  "pfe0_handl044" => 1
+  "pfe0_handl208" => 1
+  "pfe0_handr001" => 1
+  "pfe0_handr002" => 1
+  "pfe0_handr044" => 1
+  "pfe0_handr208" => 1
+  "pfh0_handl001" => 1
+  "pfh0_handl002" => 1
+  "pfh0_handl045" => 1
+  "pfh0_handl109" => 1
+  "pfh0_handl201" => 1
+  "pfh0_handl204" => 1
+  "pfh0_handr001" => 1
+  "pfh0_handr002" => 1
+  "pfh0_handr045" => 1
+  "pfh0_handr109" => 1
+  "pfh0_handr201" => 1.05
+  "pfh0_handr204" => 1
+  "pfo0_handl001" => 1.36
+  "pfo0_handl002" => 1.66
+  "pfo0_handl201" => 1.82
+  "pfo0_handr001" => 1.41
+  "pfo0_handr002" => 1.67
+  "pfo0_handr201" => 1.8
+  "pfz0_handl001" => 1.33
+  "pfz0_handl002" => 1.33
+  "pfz0_handl201" => 1.41
+  "pfz0_handr001" => 1.29
+  "pfz0_handr002" => 1.29
+  "pfz0_handr201" => 1.36
+  "pmd0_handl001" => 1.25
+  "pmd0_handl002" => 1.56
+  "pmd0_handl201" => 1.39
+  "pmd0_handl209" => 1.25
+  "pmd0_handr001" => 1.25
+  "pmd0_handr002" => 1.55
+  "pmd0_handr201" => 1.38
+  "pmd0_handr209" => 1.26
+  "pme0_handl001" => 1
+  "pme0_handl002" => 1
+  "pme0_handl044" => 1.08
+  "pme0_handl208" => 1.21
+  "pme0_handr001" => 1
+  "pme0_handr002" => 1
+  "pme0_handr044" => 1.06
+  "pme0_handr208" => 1.2
+  "pmh0_handl001" => 1
+  "pmh0_handl002" => 1.25
+  "pmh0_handl045" => 1.29
+  "pmh0_handl201" => 1.31
+  "pmh0_handl204" => 1.05
+  "pmh0_handr001" => 1
+  "pmh0_handr002" => 1.24
+  "pmh0_handr045" => 1.25
+  "pmh0_handr201" => 1.3
+  "pmh0_handr204" => 1.08
+  "pmo0_handl001" => 1.8
+  "pmo0_handl002" => 1.75
+  "pmo0_handl201" => 1.82
+  "pmo0_handr001" => 1.8
+  "pmo0_handr002" => 1.74
+  "pmo0_handr201" => 1.8
+  "pmz0_handl001" => 1.33
+  "pmz0_handl002" => 1.33
+  "pmz0_handl201" => 1.41
+  "pmz0_handr001" => 1.29
+  "pmz0_handr002" => 1.29
+  "pmz0_handr201" => 1.36
+== SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveOpenFrameFits.FallbackScales
+  sequence
+  1.48
+  1.86
+  1.82
+  1
+  1.84
+  1
+  1
+  1.76
+  1.92
+  1
+  1.68
+  1
+  1
+  1
+  1
+== SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveOpenFrameFits.HandScales
+  map ignore-case
+  "pfd0_handl001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfd0_handl002" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfd0_handl109" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfd0_handl201" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfd0_handl209" => [1, 1.08, 1.06, 1, 1, 1, 1, 1, 1.1, 1, 1.06, 1, 1.1, 1, 1]
+  "pfd0_handr001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfd0_handr002" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfd0_handr109" => [1, 1, 1, 1, 1, 1, 1, 1, 1.06, 1, 1, 1, 1, 1, 1]
+  "pfd0_handr201" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfd0_handr209" => [1, 1.04, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.1, 1, 1]
+  "pfe0_handl001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfe0_handl002" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfe0_handl044" => [1, 1.04, 1, 1, 1.14, 1, 1, 1.06, 1.24, 1, 1, 1, 1, 1, 1]
+  "pfe0_handl109" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfe0_handl208" => [1.24, 1.24, 1.34, 1, 1.4, 1, 1, 1.36, 1.3, 1, 1, 1, 1.3, 1.26, 1]
+  "pfe0_handr001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfe0_handr002" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfe0_handr044" => [1, 1.1, 1.08, 1, 1.1, 1, 1, 1.06, 1.08, 1, 1, 1, 1, 1, 1]
+  "pfe0_handr109" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfe0_handr208" => [1, 1.5, 1.26, 1, 1.18, 1, 1, 1.22, 1.32, 1, 1, 1, 1.3, 1.26, 1]
+  "pfh0_handl001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfh0_handl002" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfh0_handl045" => [1, 1, 1, 1, 1.1, 1, 1, 1.06, 1.2, 1, 1, 1, 1, 1, 1]
+  "pfh0_handl109" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfh0_handl201" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfh0_handl204" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfh0_handr001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfh0_handr002" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfh0_handr045" => [1, 1, 1.1, 1, 1.1, 1, 1, 1.04, 1.08, 1, 1, 1, 1, 1, 1]
+  "pfh0_handr109" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfh0_handr201" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfh0_handr204" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pfo0_handl001" => [1, 1.1, 1.04, 1, 1, 1, 1, 1.12, 1.16, 1, 1.08, 1, 1.04, 1, 1]
+  "pfo0_handl002" => [1, 1.24, 1.1, 1, 1.22, 1, 1, 1.2, 1.16, 1, 1.3, 1, 1.26, 1.08, 1]
+  "pfo0_handl109" => [1, 1.18, 1.36, 1, 1.38, 1, 1, 1.3, 1.5, 1, 1.36, 1, 1.4, 1.22, 1]
+  "pfo0_handl201" => [1.06, 1, 1, 1.32, 1, 1.2, 1.36, 1, 1, 1.36, 1, 1.08, 1.4, 1.24, 1.44]
+  "pfo0_handr001" => [1, 1, 1, 1, 1, 1, 1, 1, 1.04, 1, 1.1, 1, 1.04, 1, 1]
+  "pfo0_handr002" => [1.38, 1.08, 1, 1, 1.08, 1, 1, 1.06, 1.2, 1, 1.08, 1, 1.26, 1.08, 1]
+  "pfo0_handr109" => [1, 1.16, 1.38, 1, 1.38, 1, 1, 1.32, 1.5, 1, 1.38, 1, 1.4, 1.22, 1]
+  "pfo0_handr201" => [1, 1, 1, 1.32, 1, 1.2, 1.36, 1, 1, 1.36, 1, 1.08, 1.4, 1.24, 1.44]
+  "pfz0_handl001" => [1.16, 1.44, 1.42, 1, 1.44, 1, 1, 1.36, 1.48, 1, 1.22, 1, 1.4, 1.24, 1]
+  "pfz0_handl002" => [1.14, 1.36, 1.34, 1, 1.6, 1, 1, 1.56, 1.66, 1, 1.56, 1, 1.36, 1.4, 1]
+  "pfz0_handl201" => [1.34, 1.58, 1.58, 1, 1.64, 1, 1, 1.58, 1.84, 1, 1.18, 1, 1.56, 1.4, 1]
+  "pfz0_handr001" => [1, 1.38, 1.3, 1, 1.38, 1, 1, 1.3, 1.42, 1, 1, 1, 1.4, 1.24, 1]
+  "pfz0_handr002" => [1, 1.38, 1.3, 1, 1.58, 1, 1, 1.5, 1.66, 1, 1.42, 1, 1.36, 1.4, 1]
+  "pfz0_handr201" => [1, 1.6, 1.46, 1, 1.62, 1, 1, 1.48, 1.62, 1, 1.08, 1, 1.56, 1.4, 1]
+  "pmd0_handl001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.08, 1, 1, 1, 1]
+  "pmd0_handl002" => [1.14, 1.46, 1.44, 1, 1.44, 1, 1, 1.38, 1.5, 1, 1.3, 1, 1.5, 1.3, 1]
+  "pmd0_handl109" => [1.16, 1.44, 1.42, 1, 1.44, 1, 1, 1.36, 1.52, 1, 1.36, 1, 1.5, 1.24, 1]
+  "pmd0_handl201" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.04, 1, 1, 1, 1]
+  "pmd0_handl209" => [1, 1.12, 1.08, 1, 1, 1, 1, 1.06, 1.1, 1, 1.14, 1, 1.08, 1, 1]
+  "pmd0_handr001" => [1, 1, 1, 1, 1, 1, 1, 1.04, 1.04, 1, 1.12, 1, 1, 1, 1]
+  "pmd0_handr002" => [1.08, 1.48, 1.4, 1, 1.42, 1, 1, 1.34, 1.44, 1, 1.34, 1, 1.5, 1.3, 1]
+  "pmd0_handr109" => [1, 1.42, 1.4, 1, 1.42, 1, 1, 1.34, 1.46, 1, 1.08, 1, 1.5, 1.24, 1]
+  "pmd0_handr201" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.06, 1, 1, 1, 1]
+  "pmd0_handr209" => [1, 1.12, 1, 1, 1.08, 1, 1, 1, 1.06, 1, 1, 1, 1.08, 1, 1]
+  "pme0_handl001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pme0_handl002" => [1, 1.08, 1.06, 1, 1.06, 1, 1, 1, 1.1, 1, 1, 1, 1.04, 1, 1]
+  "pme0_handl044" => [1, 1.52, 1.28, 1, 1.5, 1, 1, 1.34, 1.4, 1, 1, 1, 1.38, 1.28, 1]
+  "pme0_handl109" => [1, 1, 1.04, 1, 1.04, 1, 1, 1, 1.08, 1, 1, 1, 1, 1, 1]
+  "pme0_handl208" => [1.2, 1.08, 1.08, 1, 1, 1, 1, 1, 1.16, 1, 1, 1, 1.04, 1, 1]
+  "pme0_handr001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pme0_handr002" => [1, 1.04, 1.04, 1, 1.04, 1, 1, 1, 1.06, 1, 1, 1, 1.04, 1, 1]
+  "pme0_handr044" => [1.26, 1.38, 1.44, 1, 1.5, 1, 1, 1.44, 1.6, 1, 1.04, 1, 1.38, 1.28, 1]
+  "pme0_handr109" => [1, 1, 1, 1, 1.04, 1, 1, 1, 1.06, 1, 1, 1, 1, 1, 1]
+  "pme0_handr208" => [1, 1.04, 1.04, 1, 1, 1, 1, 1, 1.06, 1, 1, 1, 1.04, 1, 1]
+  "pmh0_handl001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pmh0_handl002" => [1, 1.34, 1.34, 1, 1.34, 1, 1, 1.28, 1.4, 1, 1.12, 1, 1.4, 1.2, 1]
+  "pmh0_handl045" => [1.18, 1.42, 1.6, 1, 1.7, 1, 1, 1.58, 1.72, 1, 1.14, 1, 1.64, 1.5, 1]
+  "pmh0_handl109" => [1, 1.26, 1.32, 1, 1.34, 1, 1, 1.28, 1.42, 1, 1.14, 1, 1.32, 1.16, 1]
+  "pmh0_handl201" => [1, 1.24, 1.14, 1, 1.26, 1, 1, 1.2, 1.4, 1, 1.26, 1, 1.1, 1.1, 1]
+  "pmh0_handl204" => [1, 1.12, 1.06, 1, 1, 1, 1, 1, 1.16, 1, 1.1, 1, 1.04, 1, 1]
+  "pmh0_handr001" => [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  "pmh0_handr002" => [1, 1.3, 1.32, 1, 1.32, 1, 1, 1.26, 1.34, 1, 1.16, 1, 1.4, 1.2, 1]
+  "pmh0_handr045" => [1.06, 1.44, 1.64, 1, 1.68, 1, 1, 1.6, 1.72, 1, 1.2, 1, 1.64, 1.5, 1]
+  "pmh0_handr109" => [1, 1.26, 1.3, 1, 1.32, 1, 1, 1.26, 1.36, 1, 1, 1, 1.32, 1.16, 1]
+  "pmh0_handr201" => [1.16, 1.22, 1.14, 1, 1.24, 1, 1, 1.22, 1.4, 1, 1.22, 1, 1.1, 1.1, 1]
+  "pmh0_handr204" => [1, 1.1, 1.08, 1, 1, 1, 1, 1.04, 1.14, 1, 1.14, 1, 1.04, 1, 1]
+  "pmo0_handl001" => [1.24, 1.18, 1.28, 1, 1.26, 1, 1, 1.28, 1.3, 1, 1.42, 1, 1.2, 1.22, 1]
+  "pmo0_handl002" => [1.44, 1.84, 1.82, 1, 1.84, 1, 1, 1.76, 1.9, 1, 1.64, 1, 1.92, 1.64, 1]
+  "pmo0_handl109" => [1.48, 1.84, 1.82, 1, 1.84, 1, 1, 1.74, 1.92, 1, 1.6, 1, 1.9, 1.6, 1]
+  "pmo0_handl201" => [1.18, 1, 1.3, 1.16, 1.38, 1.2, 1.36, 1.3, 1.08, 1.36, 1.32, 1, 1.4, 1.24, 1.48]
+  "pmo0_handr001" => [1.08, 1.18, 1.24, 1, 1.18, 1, 1, 1.3, 1.38, 1, 1.38, 1, 1.2, 1.22, 1]
+  "pmo0_handr002" => [1.38, 1.86, 1.8, 1, 1.82, 1, 1, 1.72, 1.88, 1, 1.68, 1, 1.92, 1.64, 1]
+  "pmo0_handr109" => [1.16, 1.82, 1.78, 1, 1.82, 1, 1, 1.72, 1.86, 1, 1.28, 1, 1.9, 1.6, 1]
+  "pmo0_handr201" => [1, 1, 1, 1.16, 1, 1.2, 1.36, 1, 1.1, 1.36, 1, 1, 1.4, 1.24, 1.48]
+  "pmz0_handl001" => [1.16, 1.44, 1.42, 1, 1.44, 1, 1, 1.36, 1.48, 1, 1.22, 1, 1.4, 1.24, 1]
+  "pmz0_handl002" => [1.14, 1.36, 1.34, 1, 1.6, 1, 1, 1.56, 1.66, 1, 1.56, 1, 1.36, 1.4, 1]
+  "pmz0_handl201" => [1.34, 1.58, 1.58, 1, 1.64, 1, 1, 1.58, 1.84, 1, 1.18, 1, 1.56, 1.4, 1]
+  "pmz0_handr001" => [1, 1.38, 1.3, 1, 1.38, 1, 1, 1.3, 1.42, 1, 1, 1, 1.4, 1.24, 1]
+  "pmz0_handr002" => [1, 1.38, 1.3, 1, 1.58, 1, 1, 1.5, 1.66, 1, 1.42, 1, 1.36, 1.4, 1]
+  "pmz0_handr201" => [1, 1.6, 1.46, 1, 1.62, 1, 1, 1.48, 1.62, 1, 1.08, 1, 1.56, 1.4, 1]
+== SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.TrainingSaberCatalog.Lightsabers
+  set ignore-case
+  "asc_trnsaber"
+  "fld_trnsaber"
+  "prm_trnsaber"
+  "saber_train_1"
+  "saber_train_2"
+  "saber_train_3"
+  "saber_train_4"
+  "saber_train_5"
+  "vet_trnsaber"
+== SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.TrainingSaberCatalog.Saberstaffs
+  set ignore-case
+  "asc_trnsabstaff"
+  "fld_trnsabstaff"
+  "prm_trnsabstaff"
+  "trn_saberstaff_1"
+  "trn_saberstaff_2"
+  "trn_saberstaff_3"
+  "trn_saberstaff_4"
+  "trn_saberstaff_5"
+  "vet_trnsabstaff"
+== SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponHandFit.Axes
+  sequence
+  (TranslateX(31), "WEAPON_HAND_FIT_X")
+  (TranslateY(32), "WEAPON_HAND_FIT_Y")
+  (TranslateZ(33), "WEAPON_HAND_FIT_Z")
+== SWLOR.Game.Server.Feature.AppearanceDefinition.Preview.AppearancePartNames.LowerWidths
+  sequence
+  7
+  8
+  7
+  9
+  8
+  6
+  7
+  8
+  3
+  3
+  7
+  3
+  12
+  8
+  8
+  8
+  9
+  5
+  5
+  7
+  8
+  7
+  11
+  7
+  7
+  7
+== SWLOR.Game.Server.Feature.AppearanceDefinition.Preview.AppearancePartNames.SidedStems
+  set case-sensitive
+  "bicep"
+  "foot"
+  "fore"
+  "hand"
+  "leg"
+  "shin"
+  "sho"
+== SWLOR.Game.Server.Feature.AppearanceDefinition.Preview.AppearancePartNames.UpperWidths
+  sequence
+  11
+  8
+  11
+  11
+  8
+  8
+  12
+  10
+  4
+  4
+  9
+  8
+  14
+  11
+  12
+  8
+  12
+  8
+  8
+  10
+  11
+  10
+  14
+  9
+  8
+  9

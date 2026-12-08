@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Domain.Crafting;
@@ -27,16 +28,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         /// <summary>The rows that list the seams the player has found: a node holds at most this many.</summary>
         public const int SeamRows = ProspectingRules.MaxSeams;
 
-        private static readonly string[] ActionIds =
-        {
+        private static readonly ImmutableArray<string> ActionIds = ImmutableArray.Create(
             ProspectingActionIds.Survey,
             ProspectingActionIds.Strike,
             ProspectingActionIds.HeavyStrike,
             ProspectingActionIds.Extract,
-            ProspectingActionIds.Leave
-        };
+            ProspectingActionIds.Leave);
 
-        private static readonly string[] ActionNames = { "Survey", "Strike", "Heavy Strike", "Extract", "Leave" };
+        private static readonly ImmutableArray<string> ActionNames = ImmutableArray.Create("Survey", "Strike", "Heavy Strike", "Extract", "Leave");
 
         private ProspectingSession _session;
 
@@ -209,7 +208,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            var name = ActionNames[Array.IndexOf(ActionIds, report.ActionId)];
+            var name = ActionNames[ActionIds.IndexOf(report.ActionId)];
             var parts = new List<string> { $"{name}: {ProspectingActionText.OutcomeText(report.Result.Outcome)}" };
             if (report.ActionId == ProspectingActionIds.Survey)
             {

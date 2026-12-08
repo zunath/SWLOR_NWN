@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
@@ -39,11 +40,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private const int PeerReviewTimeSlot = EvidenceSlotCount + 4;
         private const int BreakthroughSlot = EvidenceSlotCount + 5;
 
-        private static readonly GuiColor[] EvidenceColors =
-        {
+        private static readonly ImmutableArray<GuiColor> EvidenceColors = ImmutableArray.Create<GuiColor>(
             new(0, 191, 255),
-            new(255, 165, 0)
-        };
+            new(255, 165, 0));
 
         private static readonly GuiColor FixedColor = new(180, 130, 255);
 

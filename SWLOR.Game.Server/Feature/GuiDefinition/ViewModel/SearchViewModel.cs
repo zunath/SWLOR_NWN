@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -28,14 +29,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private const string BoardHeader = "Search the site";
 
-        private static readonly string[] ActionIds =
-        {
+        private static readonly ImmutableArray<string> ActionIds = ImmutableArray.Create(
             SearchActionIds.Search,
             SearchActionIds.DigDeeper,
-            SearchActionIds.Sift
-        };
+            SearchActionIds.Sift);
 
-        private static readonly string[] ActionNames = { "Search", "Dig Deeper", "Sift" };
+        private static readonly ImmutableArray<string> ActionNames = ImmutableArray.Create("Search", "Dig Deeper", "Sift");
 
         private static readonly GuiColor UnknownColor = new(235, 235, 235);
         private static readonly GuiColor PromisingColor = new(255, 200, 60);

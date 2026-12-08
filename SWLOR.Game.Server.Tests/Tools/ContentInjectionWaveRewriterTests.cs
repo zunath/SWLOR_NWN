@@ -2165,6 +2165,39 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
 
+    // T is in no parameter, so it does not infer, the in-class method is no candidate, and the call goes on to the extension.
+    [TestCase("", "", "")]
+    [TestCase(", 1", ", int count", ", int count")]
+    public void A_target_typed_new_passed_through_this_is_not_typed_from_a_generic_method_whose_type_arguments_may_not_infer(string other, string inClass, string extension)
+    {
+        Write(PayloadPath, Payload);
+        var maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n" +
+                    "        public void Go() => this.Use(new(5u)" + other + ");\n\n        private void Use<T>(ExamineItemPayload payload" + inClass + ")\n        {\n        }\n    }\n\n" +
+                    "    public static class MakerExtensions\n    {\n        public static void Use(this Maker maker, object value" + extension + ")\n        {\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Maker.cs:5: A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
+
+    [Test]
+    public void A_target_typed_new_passed_through_this_is_typed_from_a_plain_overload_beside_a_generic_one()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Maker.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public void Go() => this.Use(new(5u));\n\n" +
+                                                    "        private void Use<T>(ExamineItemPayload payload)\n        {\n        }\n\n        private void Use(ExamineItemPayload payload)\n        {\n        }\n    }\n}\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Contain("this.Use(Content.Create<ExamineItemPayload, uint>(5u))");
+    }
+
     [TestCase("this.Use", "1", "double amount")]
     [TestCase("this.Use", "200", "byte count")]
     [TestCase("this.Use", "5L", "ulong count")]

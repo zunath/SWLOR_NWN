@@ -189,20 +189,20 @@ internal static class TargetTyping
         var count = list.Arguments.Count;
         var enclosingMember = argument.Ancestors().OfType<MemberDeclarationSyntax>().LastOrDefault(member => member.Parent == owner);
         var locals = throughThis || enclosingMember == null
-            ? Enumerable.Empty<SyntaxNode>()
+            ? Enumerable.Empty<LocalFunctionStatementSyntax>()
             : enclosingMember.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Where(local => local.Identifier.ValueText == name && local.Parent != null && local.Parent.Span.Contains(argument.Span));
-        var candidates = owner.Members.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == name).Select(method => (SyntaxNode)method)
-            .Concat(locals)
-            .Select(node => node switch
+        var candidates = owner.Members.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == name)
+            .Select(method => (Parameters: method.ParameterList, Generic: method.TypeParameterList != null))
+            .Concat(locals.Select(local => (Parameters: local.ParameterList, Generic: local.TypeParameterList != null)))
+            .Where(shape => shape.Parameters.Parameters.Count >= count && shape.Parameters.Parameters.Skip(count).All(parameter => parameter.Default != null) &&
+                            !shape.Parameters.Parameters.Any(parameter => parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)))
+            // The syntax cannot tell whether the type arguments of a generic method infer from the call, and a method whose do not is
+            // no candidate, so a generic method never takes a call for certain.
+            .Select(shape =>
             {
-                MethodDeclarationSyntax method => method.ParameterList,
-                LocalFunctionStatementSyntax local => local.ParameterList,
-                _ => null
+                var applies = Applies(shape.Parameters, list, index);
+                return (shape.Parameters, Applies: shape.Generic && applies == true ? null : applies);
             })
-            .OfType<ParameterListSyntax>()
-            .Where(parameters => parameters.Parameters.Count >= count && parameters.Parameters.Skip(count).All(parameter => parameter.Default != null) &&
-                                 !parameters.Parameters.Any(parameter => parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)))
-            .Select(parameters => (Parameters: parameters, Applies: Applies(parameters, list, index)))
             .Where(shape => shape.Applies != false)
             .ToList();
 

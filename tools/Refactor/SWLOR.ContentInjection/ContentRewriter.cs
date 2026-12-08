@@ -850,6 +850,12 @@ internal static class ContentRewriter
             var resolved = new List<string>();
             foreach (var value in shape.Take(count).Select(parameter => parameter.Type!.ToString()))
             {
+                if (target.Parts.Count > 1 && value.Contains('<'))
+                {
+                    problem = $"{target.Name} has several parts and a constructor value of the generic type {value}, whose type arguments the tool cannot check in each part: write Content.Create by hand.";
+                    return null;
+                }
+
                 var text = SyntaxHelpers.IsPredefined(value) ? value : types().Qualify(value, declaring, creator);
                 if (text == null)
                 {

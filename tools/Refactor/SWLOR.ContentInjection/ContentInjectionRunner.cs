@@ -100,7 +100,24 @@ internal static class ContentInjectionRunner
                 held[type.FullName] = refusals.Where(refusal => refusal.Line > 0 && paths.Contains(refusal.Path)).Distinct().ToList();
             }
 
-            if (split.Count > 0)
+            // A service-taking base stays as written while a class derived from it sits in a refused file: that class keeps calling the base
+            // constructor as it was, and would not match the one with services.
+            var derivedKept = files.Where(file => refusedPaths.Contains(file.RelativePath))
+                .SelectMany(file => file.Root.DescendantNodes().OfType<TypeDeclarationSyntax>().Select(declared => (File: file, Declared: declared)))
+                .ToList();
+            var bases = analysis.Classes.Where(type => type.Refusals.Count == 0 && !held.ContainsKey(type.FullName) && type.CtorServices.Count > 0 &&
+                                                       derivedKept.Any(entry => entry.Declared.Identifier.ValueText != type.Name &&
+                                                                                Declarations().Ancestors(entry.Declared.Identifier.ValueText).Contains(type.Name))).ToList();
+            foreach (var type in bases)
+            {
+                var keptName = derivedKept.First(entry => entry.Declared.Identifier.ValueText != type.Name && Declarations().Ancestors(entry.Declared.Identifier.ValueText).Contains(type.Name)).Declared.Identifier.ValueText;
+                var keptClass = analysis.Classes.FirstOrDefault(other => other.Name == keptName && other.Refusals.Count > 0);
+                var why = keptClass == null ? string.Empty : $" {keptName} does not convert: {keptClass.Refusals[0]}";
+                var kept = derivedKept.First(entry => entry.Declared.Identifier.ValueText != type.Name && Declarations().Ancestors(entry.Declared.Identifier.ValueText).Contains(type.Name));
+                held[type.FullName] = new[] { type.Refuse(type.Syntax, $"{type.Name} takes services, but {kept.Declared.Identifier.ValueText} derives from it in {kept.File.RelativePath}, which does not convert: it stays as written until that file converts.{why}") };
+            }
+
+            if (split.Count > 0 || bases.Count > 0)
                 continue;
 
             var blocked = untaken.Where(entry => !held.ContainsKey(entry.Singleton)).GroupBy(entry => entry.Singleton, StringComparer.Ordinal).ToList();

@@ -1227,4 +1227,53 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         Text("SWLOR.Game.Server/Feature/Walker.cs").Should().NotContain("static string Outer").And.NotContain("static string Inner");
     }
+
+    [Test]
+    public void An_override_declared_on_the_made_type_that_calls_the_base_copy_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : EffectBase\n    {\n" +
+                            "        public override EffectBase Clone()\n        {\n            return base.Clone();\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", leaf);
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("its override of Clone still calls the base copy by type");
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Be(leaf);
+    }
+
+    [Test]
+    public void A_generic_constructor_value_of_a_class_with_several_parts_is_refused()
+    {
+        const string partOne = "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public partial class Made\n    {\n        public Made(IReadOnlyList<int> values)\n        {\n        }\n    }\n}\n";
+        const string partTwo = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Made\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        const string creator = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public object Go() => new Made(null);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Made.cs", partOne);
+        Write("SWLOR.Game.Server/Feature/Made.Name.cs", partTwo);
+        Write("SWLOR.Game.Server/Feature/Maker.cs", creator);
+        Converted("SWLOR.Game.Server/Feature/Made.cs", "SWLOR.Game.Server/Feature/Made.Name.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("has several parts and a constructor value of the generic type");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_service_taking_base_stays_as_written_while_a_class_derived_from_it_is_refused()
+    {
+        const string bond = "namespace SWLOR.Game.Server.Feature\n{\n    public abstract class Bond\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Bond.cs", bond);
+        Write("SWLOR.Game.Server/Feature/Guarding.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public sealed class Guarding : Bond\n    {\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Bond.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        Text("SWLOR.Game.Server/Feature/Bond.cs").Should().Be(bond);
+    }
 }

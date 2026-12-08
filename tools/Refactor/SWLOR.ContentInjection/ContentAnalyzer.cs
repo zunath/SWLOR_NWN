@@ -126,7 +126,14 @@ internal static class ContentAnalyzer
         foreach (var copy in declarations.CopyMethods(type.Name))
         {
             var declared = type.AllMembers.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == copy.Name && method.ParameterList.Parameters.Count == 0).ToList();
-            if (declared.Any(method => method.Modifiers.Any(SyntaxKind.OverrideKeyword)))
+            var overrides = declared.Where(method => method.Modifiers.Any(SyntaxKind.OverrideKeyword)).ToList();
+            if (overrides.Any(method => method.DescendantNodes().OfType<MemberAccessExpressionSyntax>().Any(access => access.Expression is BaseExpressionSyntax && access.Name.Identifier.ValueText == copy.Name)))
+            {
+                type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} takes services, and its override of {copy.Name} still calls the base copy by type (Activator.CreateInstance(GetType())): override {copy.Name} by hand."));
+                continue;
+            }
+
+            if (overrides.Count > 0)
                 continue;
 
             if (declared.Count > 0)

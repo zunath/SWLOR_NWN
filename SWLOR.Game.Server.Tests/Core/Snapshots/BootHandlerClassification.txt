@@ -54,6 +54,7 @@ mod_cache_bef (62)
   Rerun       SWLOR.Game.Server.Domain.Quests.QuestService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck
   Rerun       SWLOR.Game.Server.Domain.Quests.QuestObjectiveService.RegisterQuestRules
+  Rerun       SWLOR.Game.Server.Domain.Quests.QuestLifecycleService.RegisterQuestLifecycle
   Rerun       SWLOR.Game.Server.Domain.Combat.RecastService.CacheRecastGroups
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.LoadMappings

@@ -8,11 +8,13 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
     {
         private IQuestService Quest { get; }
         private IQuestRewardService QuestReward { get; }
+        private IQuestLifecycleService QuestLifecycle { get; }
 
-        public QuestRewardSelectionDialog(IQuestService quest, IQuestRewardService questReward)
+        public QuestRewardSelectionDialog(IQuestService quest, IQuestRewardService questReward, IQuestLifecycleService questLifecycle)
         {
             Quest = quest;
             QuestReward = questReward;
+            QuestLifecycle = questLifecycle;
         }
 
         private class Model
@@ -49,7 +51,7 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
 
             void HandleRewardSelection(IQuestReward reward)
             {
-                quest.Complete(Player, Player, reward);
+                QuestLifecycle.Complete(quest, Player, Player, reward);
                 Close();
             }
             page.Header = "Please select a reward.";

@@ -63,7 +63,7 @@ public class DeadPlayerXPTests
 
         killProgression.Should().Contain("_encounters.ProgressKillCredit(creature, group, GetQuestsAssociatedWithNPCGroup(group));");
         AssertDeadPlayerGuardExitsBefore(encounterKillCredit, "player", "return;", "RequireQuestRules().Advance(killTargetObjective, player, questId);");
-        AssertDeadPlayerGuardExitsBefore(encounterKillCredit, "player", "return;", "questDetail.Advance(player, encounterCreature);");
+        AssertDeadPlayerGuardExitsBefore(encounterKillCredit, "player", "return;", "RequireQuestLifecycle().Advance(questDetail, player, encounterCreature);");
         AssertDeadPlayerGuardExitsBefore(canComplete, "player", "return false;", "var playerId = GetObjectUUID(player);");
         AssertDeadPlayerGuardExitsBefore(advance, "player", "return false;", "var playerId = GetObjectUUID(player);");
         AssertDeadPlayerGuardExitsBefore(complete, "player", "return;", "if (!CanComplete(");

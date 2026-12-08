@@ -1450,178 +1450,178 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 160,
+    "Line": 162,
     "Member": "NotifyPendingDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green(DeliveriesWaitingMessage))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 534,
+    "Line": 536,
     "Member": "VoidActiveContractQuests",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red($\"The contract '{contract.Title}' has been {reason}. It has been removed from your journal.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 591,
+    "Line": 593,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have no pending contract deliveries.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 631,
+    "Line": 633,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Your contract claim could not be saved. Its recovery checkpoint has been retained; please try again later.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 637,
+    "Line": 639,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You claimed {totalCredits} credits and {totalItems} item(s) from your quest contract deliveries.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 639,
+    "Line": 641,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Your inventory is full. Make room, then claim your remaining deliveries.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 641,
+    "Line": 643,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Some of your deliveries could not be claimed. Please try again.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 829,
+    "Line": 831,
     "Member": "NotifyDeliveryRecipientIfOnline",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green(DeliveriesWaitingMessage))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractFactory.cs",
-    "Line": 104,
+    "Line": 119,
     "Member": "HandleCollectedItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This contract is no longer active. Your items have been placed in a delivery - claim them at any contract board.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 109,
-    "Member": "CanAccept",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, \"You have already completed this quest.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 117,
-    "Member": "CanAccept",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, \"You have already accepted this quest.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 128,
-    "Member": "CanAccept",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, \"You do not meet the prerequisites necessary to accept this quest.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 249,
-    "Member": "Abandon",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, $\"Quest '{Name}' has been abandoned!\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 316,
-    "Member": "Accept",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, \"Quest '\" + Name + \"' accepted. Refer to your journal for more information on this quest.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 351,
-    "Member": "Advance",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, \"You have not accepted this quest yet.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 402,
-    "Member": "Advance",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, \"Objective for quest '\" + Name + \"' complete! Check your journal for information on the next objective.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Quests/QuestDetail.cs",
-    "Line": 549,
-    "Member": "Complete",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(player, \"Quest '\" + Name + \"' complete!\")"
-  },
-  {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 91,
+    "Line": 94,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You are not ready to use this object.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 99,
+    "Line": 102,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This encounter object is missing its encounter ID. Please inform an admin.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 105,
+    "Line": 108,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This encounter is already active.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 113,
+    "Line": 116,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You need {Time.GetTimeLongIntervals(remainingCooldown, false)} before you can call this encounter again.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 121,
+    "Line": 124,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This encounter object is missing its creature resref. Please inform an admin.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 129,
+    "Line": 132,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"The encounter failed to start. Please inform an admin.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 144,
+    "Line": 147,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"The encounter has begun.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 540,
+    "Line": 557,
     "Member": "SendMessageToNearbyPlayers",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(receiver, message)"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestLifecycleService.cs",
+    "Line": 92,
+    "Member": "CanAccept",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, \"You have already completed this quest.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestLifecycleService.cs",
+    "Line": 100,
+    "Member": "CanAccept",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, \"You have already accepted this quest.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestLifecycleService.cs",
+    "Line": 111,
+    "Member": "CanAccept",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, \"You do not meet the prerequisites necessary to accept this quest.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestLifecycleService.cs",
+    "Line": 227,
+    "Member": "Abandon",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, $\"Quest '{detail.Name}' has been abandoned!\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestLifecycleService.cs",
+    "Line": 295,
+    "Member": "Accept",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, \"Quest '\" + detail.Name + \"' accepted. Refer to your journal for more information on this quest.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestLifecycleService.cs",
+    "Line": 331,
+    "Member": "Advance",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, \"You have not accepted this quest yet.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestLifecycleService.cs",
+    "Line": 382,
+    "Member": "Advance",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, \"Objective for quest '\" + detail.Name + \"' complete! Check your journal for information on the next objective.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Quests/QuestLifecycleService.cs",
+    "Line": 531,
+    "Member": "Complete",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(player, \"Quest '\" + detail.Name + \"' complete!\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestObjectiveService.cs",
@@ -1667,105 +1667,105 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 215,
+    "Line": 218,
     "Member": "LoadPlayerQuests",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"One or more quests in your journal are no longer available (e.g. a cancelled or expired contract) and have been removed.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 446,
+    "Line": 463,
     "Member": "RequestItemsFromPlayer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have not accepted this quest yet.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 453,
+    "Line": 470,
     "Member": "RequestItemsFromPlayer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have already completed this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 467,
+    "Line": 484,
     "Member": "RequestItemsFromPlayer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"There are no items to turn in for this quest. This is likely a bug. Please let the staff know.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 633,
+    "Line": 650,
     "Member": "OpenItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This quest collector is not available to you.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 637,
+    "Line": 654,
     "Member": "OpenItemCollector",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Please place the items you would like to turn in for this quest into the container. If you want to cancel this process, move away from the container.\", player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 648,
+    "Line": 665,
     "Member": "OpenItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, text)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 711,
+    "Line": 728,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This quest collector is no longer available to you.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 720,
+    "Line": 737,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"That item is not required for this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 731,
+    "Line": 748,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This quest is no longer available.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 746,
+    "Line": 763,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, rejection)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 797,
+    "Line": 814,
     "Member": "DisturbItemCollector",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You need {dbPlayer.Quests[questId].ItemProgresses[resref]}x {itemName} to complete this quest.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 864,
+    "Line": 881,
     "Member": "TriggerAndPlaceableProgression",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"QUEST_ID variable not set on object. Please inform admin this quest is bugged. (QuestID: \" + questId + \")\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 870,
+    "Line": 887,
     "Member": "TriggerAndPlaceableProgression",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"QUEST_STATE variable not set on object. Please inform admin this quest is bugged. (QuestID: \" + questId + \")\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestService.cs",
-    "Line": 890,
+    "Line": 907,
     "Member": "TriggerAndPlaceableProgression",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, questMessage)"

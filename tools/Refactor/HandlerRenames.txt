@@ -207,7 +207,7 @@ SWLOR.Game.Server.Service.Gui.HandleNuiEvents SWLOR.Game.Server.Domain.UI.GuiSer
 SWLOR.Game.Server.Service.Gui.HandleNuiWatchEvent SWLOR.Game.Server.Domain.UI.GuiService.HandleNuiWatchEvent
 SWLOR.Game.Server.Service.Gui.RefreshOnEquip SWLOR.Game.Server.Domain.UI.GuiService.RefreshOnEquip
 SWLOR.Game.Server.Service.Gui.RefreshOnUnequip SWLOR.Game.Server.Domain.UI.GuiService.RefreshOnUnequip
-SWLOR.Game.Server.Service.Gui.ReplaceNWNGuis SWLOR.Game.Server.Domain.UI.GuiService.ReplaceNWNGuis
+SWLOR.Game.Server.Service.Gui.ReplaceNWNGuis SWLOR.Game.Server.Domain.UI.GuiService.ReplaceNWNGuis SWLOR.Game.Server.Domain.Administration.DMPresenceService.TogglePlayerListForDM
 SWLOR.Game.Server.Service.Gui.SavePlayerWindowGeometry SWLOR.Game.Server.Domain.UI.GuiService.SavePlayerWindowGeometry
 SWLOR.Game.Server.Service.HoloCom.OnModuleChat SWLOR.Game.Server.Domain.World.HoloComService.OnModuleChat
 SWLOR.Game.Server.Service.HoloCom.OnModuleDeath SWLOR.Game.Server.Domain.World.HoloComService.OnModuleDeath

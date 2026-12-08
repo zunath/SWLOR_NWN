@@ -886,6 +886,7 @@ mod_gui_event
   action      SWLOR.Game.Server.Domain.Social.ChatPortraitTellsService.CheckPortraitClick
   action      SWLOR.Game.Server.Domain.Social.CommunicationService.TypingIndicator
   action      SWLOR.Game.Server.Domain.UI.GuiService.ReplaceNWNGuis
+  action      SWLOR.Game.Server.Domain.Administration.DMPresenceService.TogglePlayerListForDM
   action      SWLOR.Game.Server.Feature.BuffTimer.DisplayBuffInfo
   action      SWLOR.Game.Server.Feature.MiniMaps.MiniMapGui
   action      SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DMPlayerExamineViewModel.ExamineDisabledPlayerPanel

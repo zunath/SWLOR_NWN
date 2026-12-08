@@ -161,7 +161,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IDMPresenceService, DMPresenceService>();
             // The same instance, seen through the DM avatar read the disguise and the item trash own.
             services.AddSingleton<IDMActorResolver>(provider => provider.GetRequiredService<IDMPresenceService>());
-            services.AddSingleton<IDMWindowPresence>(provider => provider.GetRequiredService<IDMPresenceService>());
+            services.AddSingleton<IDMPresenceControlService, DMPresenceControlService>();
+            services.AddSingleton<IDMWindowPresence>(provider => provider.GetRequiredService<IDMPresenceControlService>());
 
             // Character
             services.AddSingleton<IAchievementService, AchievementService>();

@@ -61,6 +61,7 @@
     { "name": "DMPlayerDirectory", "domain": "Administration" },
     { "name": "DMPreference", "domain": "Administration" },
     { "name": "DMPresence", "domain": "Administration" },
+    { "name": "DMPresenceControl", "domain": "Administration" },
     { "name": "Death", "domain": "Combat" },
     { "name": "DeathDying", "domain": "Combat" },
     { "name": "DeathRespawn", "domain": "Combat" },

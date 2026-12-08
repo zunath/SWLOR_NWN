@@ -14,6 +14,7 @@ SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._analysisObservers
 SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._witnesses
 SWLOR.Game.Server.Domain.Abilities.ReviveHistoryService._deathAt
 SWLOR.Game.Server.Domain.Abilities.ReviveHistoryService._lastMidFightReviveAt
+SWLOR.Game.Server.Domain.Administration.DMPresenceControlService._windowTargets
 SWLOR.Game.Server.Domain.Administration.DMPresenceService._windowTargets
 SWLOR.Game.Server.Domain.Character.PlayerIntroductionService._inbox
 SWLOR.Game.Server.Domain.Character.PlayerNameOverrideService.AfkPlayers

@@ -240,6 +240,7 @@ public class ReloadDigestTests
             "SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService",
             "SWLOR.Game.Server.Domain.Economy.GuildService",
             "SWLOR.Game.Server.Domain.Economy.StoreStockService",
+            "SWLOR.Game.Server.Domain.Space.SpaceLandingPointService",
             "SWLOR.Game.Server.Domain.Space.SpaceService",
             "SWLOR.Game.Server.Domain.World.PropertyLoaderService",
             "SWLOR.Game.Server.Domain.World.PropertyLoadRegistryService",

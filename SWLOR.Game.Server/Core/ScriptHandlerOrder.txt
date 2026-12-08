@@ -114,8 +114,8 @@ mod_load  # run by the engine as the module OnModuleLoad event, which EventRegis
   action      SWLOR.Game.Server.Domain.Combat.ResistanceService.LoadResistanceTypes
   action      SWLOR.Game.Server.Domain.World.ShuttleService.LoadShuttleFlights
   action      SWLOR.Game.Server.Domain.World.ShuttleService.DeliverOfflinePassengers
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.AssignLandingPointIds
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.LoadLandingPoints
+  action      SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.AssignLandingPointIds
+  action      SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.LoadLandingPoints
   action      SWLOR.Game.Server.Domain.Foundation.WalkmeshService.RetrieveWalkmeshes
   action      SWLOR.Game.Server.Domain.World.WeatherService.InitializeWeather
   action      SWLOR.Game.Server.Domain.Social.PerformanceAudienceService.StartAudienceTick

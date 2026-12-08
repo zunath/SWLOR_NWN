@@ -295,8 +295,9 @@ Feature.SlicingTerminal -> Domain/Crafting | 1
 # Gameplay -> Creatures (1 edge)
 Feature.ScavengePoint -> Domain/Creatures | 1
 
-# Gameplay -> Economy (1 edge)
+# Gameplay -> Economy (2 edges)
 Feature.PlaceableScripts -> Domain/Economy | 4
+Feature.StoreManagement -> Domain/Economy | 1
 
 # Gameplay -> Items (13 edges)
 Feature.EquipmentRestrictions -> Domain/Items | 4

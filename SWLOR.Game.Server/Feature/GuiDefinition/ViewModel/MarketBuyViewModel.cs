@@ -17,9 +17,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
     {
         private const int ListingsPerPage = 20;
 
-        private static readonly List<MarketCategoryType> _categoryTypes = new();
-        private static readonly GuiBindingList<string> _categories = new();
-
         // Row DTO for the item-listing table below - one list of these per
         // Search(), instead of hand-synced parallel _itemIds/_itemPrices
         // lists plus 4 separate GuiBindingList<T> builds.
@@ -55,20 +52,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private MarketRegionType _regionType;
         private bool _sortByPriceAscending;
 
-        /// <summary>
-        /// When the module loads, set up the category lists so they don't need
-        /// to be initialized for every player.
-        /// </summary>
-        [BootPhase(BootReload.Rerun)]
-        [NWNEventHandler(ScriptName.OnModuleLoad)]
-        public static void LoadCategories()
-        {
-            foreach (var (type, category) in PlayerMarket.GetActiveCategories())
-            {
-                _categoryTypes.Add(type);
-                _categories.Add(category.Name);
-            }
-        }
+        // The active categories the market category service set up at boot, in the order the window lists them.
+        private IReadOnlyList<MarketCategoryType> CategoryTypes => MarketCategory.CategoryTypes;
 
         public string WindowTitle
         {
@@ -146,8 +131,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void LoadData()
         {
-            ApplyCategoryFilter(MarketCategoryFilter.GetActive(_categoryTypes, LoadExcludedCategories()));
-            CategoryNames = _categories;
+            ApplyCategoryFilter(MarketCategoryFilter.GetActive(CategoryTypes, LoadExcludedCategories()));
+            CategoryNames = MarketCategory.Categories;
         }
 
         private void ApplyCategoryFilter(IReadOnlyCollection<MarketCategoryType> activeCategories)
@@ -155,7 +140,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var categoryToggles = new GuiBindingList<bool>();
             _activeCategoryIdFilters.Clear();
 
-            foreach (var type in _categoryTypes)
+            foreach (var type in CategoryTypes)
             {
                 var isActive = activeCategories.Contains(type);
                 categoryToggles.Add(isActive);
@@ -178,7 +163,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
 
             var active = _activeCategoryIdFilters.Select(id => (MarketCategoryType)id).ToList();
-            dbPlayer.Settings.MarketExcludedCategories = MarketCategoryFilter.GetExcluded(_categoryTypes, active);
+            dbPlayer.Settings.MarketExcludedCategories = MarketCategoryFilter.GetExcluded(CategoryTypes, active);
             DB.Set(dbPlayer);
         }
 
@@ -404,7 +389,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         public Action OnClickSelectAllFilters() => () =>
         {
-            ApplyCategoryFilter(_categoryTypes);
+            ApplyCategoryFilter(CategoryTypes);
             SaveExcludedCategories();
             SearchFromFirstPage();
         };
@@ -412,7 +397,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public Action OnClickCategory() => () =>
         {
             var index = NuiGetEventArrayIndex();
-            var categoryType = (int)_categoryTypes[index];
+            var categoryType = (int)CategoryTypes[index];
 
             if(CategoryToggles[index] && !_activeCategoryIdFilters.Contains(categoryType))
                 _activeCategoryIdFilters.Add(categoryType);

@@ -101,7 +101,7 @@ mod_cache_aft  # run by EventRegistration.OnModulePreload through ExecuteScript,
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.RegisterAttackRules
   action      SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.RegisterUnequipGuard
   action      SWLOR.Game.Server.Feature.UnarmedTechniqueProfile.Register
-  action      SWLOR.Game.Server.Feature.ChatCommandDefinition.DMSpawnChatCommand.CacheSpawnBeastEggHelp
+  action      SWLOR.Game.Server.Domain.Companions.BeastEggHelpService.CacheSpawnBeastEggHelp
 
 mod_load  # run by the engine as the module OnModuleLoad event, which EventRegistration.OnModulePreload points at this script
   action      SWLOR.Game.Server.Domain.Character.AchievementService.ReserveGuiIds
@@ -146,11 +146,11 @@ mod_load  # run by the engine as the module OnModuleLoad event, which EventRegis
   action      SWLOR.Game.Server.Feature.RoleplayXP.LoadOOCDetection
   action      SWLOR.Game.Server.Feature.ServerTasks.ProcessBootUp
   action      SWLOR.Game.Server.Feature.ServerTasks.StartRestartReminders
-  action      SWLOR.Game.Server.Feature.StoreManagement.LoadStores
-  action      SWLOR.Game.Server.Feature.StoreManagement.ProcessStores
+  action      SWLOR.Game.Server.Domain.Economy.StoreStockService.LoadStores
+  action      SWLOR.Game.Server.Domain.Economy.StoreStockService.ProcessStores
   action      SWLOR.Game.Server.Feature.TlkOverrides.OverrideTlks
   action      SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.AppearanceEditorViewModel.LoadAppearances
-  action      SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.MarketBuyViewModel.LoadCategories
+  action      SWLOR.Game.Server.Domain.Economy.MarketCategoryService.LoadCategories
   action      SWLOR.Game.Server.Domain.World.CoxxionBaseDoorsService.LoadDoors
   action      SWLOR.Game.Server.Domain.Companions.ProgFxCoatService.LoadCoatingVisualEffects
 

@@ -820,7 +820,7 @@ reload check or client run applies ("Tests" skips them for b); the handoff says 
 ### P5-6c1 as built (2026-12-07)
 
 Base `3f98524421` (P5-6b, P5-16v2 and the 2026-12-06 master sync); commits `8c75f348ff` (the split), `c753e3a5e3` (the tests),
-`e9f0261f2c` (the baselines) and this record; `11babedb4a` and `be1d4f31e4` merge the feature branch. Moved bodies are
+`e9f0261f2c` (the baselines) and this record; `11babedb4a`, `be1d4f31e4` and `bd87381cf4` merge the feature branch. Moved bodies are
 token-identical but for the named rewrites (below).
 
 - **Landing part** (`Domain/Space/SpaceLandingPointService.cs`, 243 lines, map about 250; `ISpaceLandingPointService.cs`, 64 lines, the seven
@@ -882,7 +882,10 @@ token-identical but for the named rewrites (below).
 - **After the feature merge** (`be1d4f31e4`, feature at `e634c389d1`): the same filters plus `BootHandlerClassification` 3 and
   `FacadeRemovalRunner` 31 ran 1,524 tests, 1,523 passed (the same haks-texture failure; `HandlerRename` 362 and `ConvertedService` 1063
   grew with the feature's items). `SWLOR.Architecture.Tests` 300 passed after regenerating `DebtReport.md`, `LargeTypes.txt` and
-  `ServicesPerType.txt` on the merged tree.
+  `ServicesPerType.txt` on the merged tree. A second merge (`bd87381cf4`, feature at `5412ad5447`: P5-16v1 and P5-15d1a, which touch no
+  Space, starport or weapon module file) reran the same filters: 1,536 run, 1,535 passed (`HandlerRename` 365, `ConvertedService` 1072,
+  `Reload` 146, `BootHandler` 17), and the architecture tests passed again after the same regeneration. The engine, hot reload and client
+  runs below are on the first merge.
 - **Engine and hot reload** (Docker slot stack-2, 2026-12-08 UTC): base `e634c389d1` against head `be1d4f31e4`, categories
   `StarshipDockReturn` 2, `SupportXP` 8, `SpaceModuleRange` 4, `SpaceNPCAI` 7 and `Characterization` 41. Host entry 62 of 62 passed on
   both sides, native entry 62 of 62 on both, and every test has the same outcome base and head. `run-hot-reload-check.sh --reloads 2` on

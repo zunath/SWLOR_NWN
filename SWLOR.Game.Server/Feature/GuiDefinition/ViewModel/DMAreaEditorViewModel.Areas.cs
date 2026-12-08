@@ -77,12 +77,25 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             set
             {
                 Set(value);
+                _terrainPictureStart = AreaEditorPictureStrip.PageStart(value, TerrainPictureCount, TerrainCount);
                 ShowTerrainPictures();
             }
         }
 
-        /// <summary>Terrain picture buttons shown under the New Area terrain choice.</summary>
+        /// <summary>Terrain picture buttons shown at a time under the New Area terrain choice.</summary>
         public const int TerrainPictureCount = 8;
+
+        /// <summary>Whether the tileset has more terrains than the picture row shows at a time.</summary>
+        public bool HasTerrainPages { get => Get<bool>(); set => Set(value); }
+        public bool CanPageTerrainsBack { get => Get<bool>(); set => Set(value); }
+        public bool CanPageTerrainsForward { get => Get<bool>(); set => Set(value); }
+
+        // The first terrain the picture row shows.
+        private int _terrainPictureStart;
+
+        private int TerrainCount => _tilesets != null && SelectedTilesetValue >= 0 && SelectedTilesetValue < _tilesets.Count
+            ? _tilesets[SelectedTilesetValue].Terrains.Count
+            : 0;
 
         private void InitializeAreas()
         {
@@ -182,26 +195,39 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var tileset = SelectedTilesetValue >= 0 && SelectedTilesetValue < _tilesets.Count
                 ? _tilesets[SelectedTilesetValue]
                 : null;
+            var count = TerrainCount;
             for (var cell = 0; cell < TerrainPictureCount; cell++)
             {
-                var visible = tileset != null && cell < tileset.Terrains.Count;
-                var terrain = visible ? tileset.Terrains[cell] : string.Empty;
+                var index = _terrainPictureStart + cell;
+                var visible = tileset != null && index < count;
+                var terrain = visible ? tileset.Terrains[index] : string.Empty;
                 var image = visible ? GetTerrainImage(tileset, terrain) : string.Empty;
                 SetPictureBind($"Terrain{cell}Visible", visible);
                 SetPictureBind($"Terrain{cell}Label", terrain);
                 SetPictureBind($"Terrain{cell}Image", image);
                 SetPictureBind($"Terrain{cell}HasPicture", image.Length > 0);
-                SetPictureBind($"Terrain{cell}Selected", visible && cell == SelectedTerrainValue);
+                SetPictureBind($"Terrain{cell}Selected", visible && index == SelectedTerrainValue);
             }
+
+            HasTerrainPages = count > TerrainPictureCount;
+            CanPageTerrainsBack = AreaEditorPictureStrip.CanStep(_terrainPictureStart, -1, TerrainPictureCount, count);
+            CanPageTerrainsForward = AreaEditorPictureStrip.CanStep(_terrainPictureStart, 1, TerrainPictureCount, count);
         }
 
         public Action OnClickTerrainPicture(int cell) => () =>
         {
-            if (SelectedTilesetValue < 0 || SelectedTilesetValue >= _tilesets.Count ||
-                cell < 0 || cell >= _tilesets[SelectedTilesetValue].Terrains.Count)
+            var index = _terrainPictureStart + cell;
+            if (cell < 0 || cell >= TerrainPictureCount || index >= TerrainCount)
                 return;
 
-            SelectedTerrainValue = cell;
+            SelectedTerrainValue = index;
+        };
+
+        /// <summary>Shows the terrain pictures before (-1) or after (1) the ones shown; the start terrain stays as chosen.</summary>
+        public Action OnClickTerrainPage(int step) => () =>
+        {
+            _terrainPictureStart = AreaEditorPictureStrip.Step(_terrainPictureStart, step, TerrainPictureCount, TerrainCount);
+            ShowTerrainPictures();
         };
 
         private static string GetTilesetName(string resref)

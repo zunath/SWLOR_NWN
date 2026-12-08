@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using SWLOR.Game.Server.Core.Beamdog;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Service.GuiService.Component;
@@ -11,6 +12,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         private const float TerrainButtonWidth = 76f;
         private const float TerrainButtonHeight = 56f;
         private const float TerrainPictureSize = 48f;
+        private const float TerrainPageButtonWidth = 32f;
 
         private static void AddAreasTab(GuiGroup<DMAreaEditorViewModel> host) => AddPanel(host, col =>
         {
@@ -94,6 +96,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                     .SetWidth(WideFieldWidth)
                     .SetHeight(ButtonHeight)
                     .BindIsEnabled(model => model.CanCreateArea);
+                AddTerrainPageButton(row, "<", -1, model => model.CanPageTerrainsBack);
+                AddTerrainPageButton(row, ">", 1, model => model.CanPageTerrainsForward);
             });
             col.AddRow(row =>
             {
@@ -110,6 +114,24 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 AddButton(row, "Create", model => model.OnClickCreateArea(), model => model.CanCreateArea);
             });
         });
+
+        // Shows the terrain pictures before or after the ones shown; drawn only for a tileset with more
+        // terrains than the picture row holds.
+        private static void AddTerrainPageButton(
+            GuiRow<DMAreaEditorViewModel> row,
+            string text,
+            int step,
+            Expression<Func<DMAreaEditorViewModel, bool>> enabled)
+        {
+            row.AddButton()
+                .SetText(text)
+                .SetWidth(TerrainPageButtonWidth)
+                .SetHeight(ButtonHeight)
+                .SetTooltip(step < 0 ? "Earlier terrains" : "More terrains")
+                .BindIsVisible(model => model.HasTerrainPages)
+                .BindIsEnabled(enabled)
+                .BindOnClicked(model => model.OnClickTerrainPage(step));
+        }
 
         // One terrain of the New Area tileset: its map picture on a button, with its name beneath.
         private static void AddTerrainPicture(GuiRow<DMAreaEditorViewModel> row, int cell)

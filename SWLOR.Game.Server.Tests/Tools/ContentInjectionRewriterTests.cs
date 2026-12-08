@@ -457,7 +457,7 @@ public class ContentInjectionRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Clash.cs").Should().Be(clash);
         Text("SWLOR.Game.Server/Feature/PlaceableScripts.cs").Should().Be(PlaceableScripts, "a static class converts only when every server caller can take it");
         Text("SWLOR.Game.Server/Domain/Caller.cs").Should().Be(caller);
-        Text("SWLOR.Game.Server/Feature/ExamineItemPayload.cs").Should().Be(PayloadConverted, "a file without a refusal still converts");
+        Text("SWLOR.Game.Server/Feature/ExamineItemPayload.cs").Should().Be(Payload, "a type that a refused file creates stays as written, or that file would no longer bind");
     }
 
     [Test]

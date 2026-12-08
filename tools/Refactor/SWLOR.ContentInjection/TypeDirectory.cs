@@ -95,7 +95,7 @@ internal sealed class TypeDirectory
         return space.Length == 0 || VisibleNamespaces(creator).Contains(space) ? typeText : space + "." + typeText;
     }
 
-    private static bool HasAlias(TreeFile file, string name) =>
+    public static bool HasAlias(TreeFile file, string name) =>
         file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name);
 
     /// <summary>

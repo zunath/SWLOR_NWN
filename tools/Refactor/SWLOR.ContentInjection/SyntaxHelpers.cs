@@ -161,10 +161,10 @@ internal static class SyntaxHelpers
     }
 
     /// <summary>True for a type the creator can always name (<c>int</c>, <c>string?</c>, <c>uint[]</c>).</summary>
-    /// <summary><c>Activator</c> or <c>System.Activator</c>.</summary>
+    /// <summary><c>Activator</c> or any qualification of it (<c>System.Activator</c>, <c>global::System.Activator</c>, <c>Sys.Activator</c> through a namespace alias).</summary>
     public static bool IsActivatorType(ExpressionSyntax expression) =>
         expression is IdentifierNameSyntax { Identifier.ValueText: "Activator" } ||
-        expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Activator" } access && access.Expression.ToString() is "System" or "global::System";
+        expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Activator" };
 
     public static bool IsPredefined(string type) => Predefined.Contains(type.TrimEnd('?', '[', ']'));
 

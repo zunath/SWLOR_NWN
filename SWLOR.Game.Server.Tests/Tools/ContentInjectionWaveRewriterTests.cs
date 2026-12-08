@@ -415,7 +415,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
-    public void A_value_type_of_a_referenced_library_is_written_as_is_where_the_creator_imports_its_namespace_and_refused_where_it_does_not()
+    public void A_value_type_of_a_referenced_library_is_refused_where_the_creator_does_not_import_its_namespace_and_the_type_stays_as_written()
     {
         Write("SWLOR.Game.Server/Feature/Iconic.cs", "using SWLOR.NWN.API.NWScript.Enum;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Iconic\n    {\n" +
                                                      "        public Iconic(EffectIconType icon)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
@@ -429,7 +429,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
         log.ToString().Should().Contain("SWLOR.Game.Server/Feature/Blind.cs:5: new Iconic(...): the tool cannot tell which type EffectIconType is");
-        Text("SWLOR.Game.Server/Feature/Seeing.cs").Should().Contain("Content.Create<Iconic, EffectIconType>(EffectIconType.Haste)");
+        Text("SWLOR.Game.Server/Feature/Seeing.cs").Should().Contain("new Iconic(EffectIconType.Haste)", "a creator that does not convert keeps the type as written, so every creator stays as written");
         Text("SWLOR.Game.Server/Feature/Blind.cs").Should().Be(blind);
     }
 
@@ -1526,5 +1526,71 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         log.ToString().Should().Contain("PayloadMaker.cs:5: Activator.CreateInstance of ExamineItemPayload with extra arguments");
         Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_made_type_created_in_a_refused_file_stays_as_written()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make(uint target) => new ExamineItemPayload(target);\n\n" +
+                               "        public object Other() => Activator.CreateInstance(typeof(ExamineItemPayload), true);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("creates it and does not convert");
+        Text(PayloadPath).Should().Be(Payload);
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_generic_constructor_value_declared_in_the_tree_is_refused()
+    {
+        const string node = "namespace SWLOR.Game.Server.Feature\n{\n    public class Node<T>\n    {\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Node.cs", node);
+        Write("SWLOR.Game.Server/Domain/Made.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public class Made\n    {\n        public Made(Node<int> input)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public object Go() => new Made(null);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted("SWLOR.Game.Server/Domain/Made.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
+
+    [Test]
+    public void An_activator_call_through_a_namespace_alias_is_treated_like_the_short_form()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "using Sys = System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make() => Sys.Activator.CreateInstance(typeof(ExamineItemPayload), true);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("PayloadMaker.cs:7: Activator.CreateInstance of ExamineItemPayload with extra arguments");
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_fixture_that_derives_from_a_class_is_not_given_the_no_services_factory()
+    {
+        Write(PayloadPath, Payload);
+        const string fixture = "using SWLOR.Game.Server.Feature;\n\nnamespace SWLOR.Game.Server.Tests.Feature\n{\n" +
+                               "    public class DerivedPayloadTests : SkillFacadeFixture\n    {\n        private ExamineItemPayload Make() => new ExamineItemPayload(5u);\n    }\n}\n";
+        Write("SWLOR.Game.Server.Tests/Feature/DerivedPayloadTests.cs", fixture);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("derives from a class that may hold its container");
+        Text("SWLOR.Game.Server.Tests/Feature/DerivedPayloadTests.cs").Should().Be(fixture);
     }
 }

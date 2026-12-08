@@ -108,6 +108,22 @@ internal static class ContentInjectionRunner
             var bases = analysis.Classes.Where(type => type.Refusals.Count == 0 && !held.ContainsKey(type.FullName) && type.CtorServices.Count > 0 &&
                                                        derivedKept.Any(entry => entry.Declared.Identifier.ValueText != type.Name &&
                                                                                 Declarations().Ancestors(entry.Declared.Identifier.ValueText).Contains(type.Name))).ToList();
+            // A creation inside a refused file stays as written, so the made type it names stays as it was too.
+            var createdInKept = files.Where(file => refusedPaths.Contains(file.RelativePath))
+                .SelectMany(file => file.Root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>().Select(creation => (File: file, Creation: creation)))
+                .Select(entry => (entry.File, entry.Creation, Name: SyntaxHelpers.BaseClassName(entry.Creation.Type)))
+                .Where(entry => entry.Name != null).ToList();
+            var created = analysis.Classes.Where(type => type.Refusals.Count == 0 && !held.ContainsKey(type.FullName) && type.CtorServices.Count > 0 && !bases.Contains(type) &&
+                                                         createdInKept.Any(entry => entry.Name == type.Name && !type.Parts.Any(part => part.File == entry.File))).ToList();
+            foreach (var type in created)
+            {
+                var entry = createdInKept.First(candidate => candidate.Name == type.Name && !type.Parts.Any(part => part.File == candidate.File));
+                // The hold carries the refusals of that file, so the next pass still reports why it does not convert.
+                var keptPaths = createdInKept.Where(candidate => candidate.Name == type.Name && !type.Parts.Any(part => part.File == candidate.File)).Select(candidate => candidate.File.RelativePath).ToHashSet(StringComparer.Ordinal);
+                held[type.FullName] = refusals.Where(refusal => refusal.Line > 0 && keptPaths.Contains(refusal.Path)).Distinct()
+                    .Prepend(type.Refuse(type.Syntax, $"{type.Name} takes services, but {entry.File.RelativePath} creates it and does not convert: it stays as written until that file converts.")).ToList();
+            }
+
             foreach (var type in bases)
             {
                 var keptName = derivedKept.First(entry => entry.Declared.Identifier.ValueText != type.Name && Declarations().Ancestors(entry.Declared.Identifier.ValueText).Contains(type.Name)).Declared.Identifier.ValueText;
@@ -117,7 +133,7 @@ internal static class ContentInjectionRunner
                 held[type.FullName] = new[] { type.Refuse(type.Syntax, $"{type.Name} takes services, but {kept.Declared.Identifier.ValueText} derives from it in {kept.File.RelativePath}, which does not convert: it stays as written until that file converts.{why}") };
             }
 
-            if (split.Count > 0 || bases.Count > 0)
+            if (split.Count > 0 || bases.Count > 0 || created.Count > 0)
                 continue;
 
             var blocked = untaken.Where(entry => !held.ContainsKey(entry.Singleton)).GroupBy(entry => entry.Singleton, StringComparer.Ordinal).ToList();

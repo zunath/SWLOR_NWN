@@ -678,6 +678,13 @@ internal static class ContentRewriter
                     return null;
                 }
 
+                // A fixture with a base class may inherit the container: its declaration is not read here, so the no-services factory could replace it.
+                if (owner.BaseList?.Types.Any(baseType => SyntaxHelpers.BaseClassName(baseType.Type) is { } baseName && !(baseName.Length > 1 && baseName[0] == 'I' && char.IsUpper(baseName[1]))) == true)
+                {
+                    refusals.Add(file.Refuse(owner, $"{owner.Identifier.ValueText} derives from a class that may hold its container: give it Content by hand."));
+                    return null;
+                }
+
                 AddFixtureLine(fixtureLines, owner, $"private {factory} {ServiceName.ContentName} {{ get; }} = {testContent}.{WithoutServices};");
                 return ServiceName.ContentName;
 
@@ -893,7 +900,7 @@ internal static class ContentRewriter
             var resolved = new List<string>();
             foreach (var value in shape.Take(count).Select(parameter => parameter.Type!.ToString()))
             {
-                if (value.Contains('<') && !GenericArgumentsArePredefined(value))
+                if (value.Contains('<') && !(GenericArgumentsArePredefined(value) && GenericOuterIsStandard(value, declaring, creator)))
                 {
                     problem = $"a constructor value of {target.Name} has the generic type {value}, whose type arguments the tool cannot bind: write Content.Create by hand.";
                     return null;
@@ -920,6 +927,16 @@ internal static class ContentRewriter
 
         qualified ??= new List<string>();
         return qualified;
+    }
+
+    /// <summary>True when the generic type spelled <paramref name="value"/> is a standard one: written with <c>System.</c>, or a name no type or using alias in the tree or either file stands for.</summary>
+    private static bool GenericOuterIsStandard(string value, TreeFile declaring, TreeFile creator)
+    {
+        var outer = SyntaxFactory.ParseTypeName(value);
+        if (outer is QualifiedNameSyntax { Right: GenericNameSyntax } qualified)
+            return qualified.Left.ToString().StartsWith("System", StringComparison.Ordinal);
+        return outer is GenericNameSyntax generic && !TargetTyping.DeclaredNames.Contains(generic.Identifier.ValueText) &&
+               !TypeDirectory.HasAlias(declaring, generic.Identifier.ValueText) && !TypeDirectory.HasAlias(creator, generic.Identifier.ValueText);
     }
 
     /// <summary>True when every type argument of a generic type spelled <paramref name="value"/> is a predefined type (<c>List&lt;string&gt;</c>), which no using or nested type changes.</summary>

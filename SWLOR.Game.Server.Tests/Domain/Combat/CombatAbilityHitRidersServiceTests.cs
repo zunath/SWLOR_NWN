@@ -29,6 +29,22 @@ public class CombatAbilityHitRidersServiceTests : CombatAbilityImpactTestBase
     protected override object PrivateTarget => _hitRiders;
 
     [Test]
+    public void A_weapon_impact_runs_its_hit_riders_once_per_target()
+    {
+        _hitRiders.TryWeaponImpactHitRiders(Attacker, Defender).Should().BeTrue("no weapon impact is running");
+        var weapon = new WeaponShotProfile(501, SkillType.Rifle, 10, CombatDamageType.Physical, 90, 90, AbilityType.Perception, "1");
+        using (new WeaponImpactProfile(AbilityImpactState, Attacker, weapon, new WeaponImpactActivation()))
+        {
+            _hitRiders.TryWeaponImpactHitRiders(Attacker, Defender).Should().BeTrue("the first hand runs the riders");
+            _hitRiders.TryWeaponImpactHitRiders(Attacker, Defender).Should().BeFalse("the second hand on the same target does not");
+            _hitRiders.TryWeaponImpactHitRiders(Attacker, Other).Should().BeTrue("each target gets one set");
+            _hitRiders.TryWeaponImpactHitRiders(Defender, Defender).Should().BeTrue("another actor has no impact running");
+        }
+
+        _hitRiders.TryWeaponImpactHitRiders(Attacker, Defender).Should().BeTrue("the impact's scope ended");
+    }
+
+    [Test]
     public void TheNextAutoAttackGrantUsesAllSkillsOrTheSelectedSkillAndNeedsADuration()
     {
         Private("ApplyHostileAbilityHitNextAutoAttackNoDelay", Attacker, Hostile());

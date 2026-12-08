@@ -76,9 +76,8 @@ Feature/StatusEffectDefinition -> Domain/Crafting | 6
 # Character -> Gameplay (1 edge)
 Feature/PerkDefinition -> Feature.Grip | 1
 
-# Character -> Items (2 edges)
+# Character -> Items (1 edge)
 Feature/AppearanceDefinition -> Domain/Items | 3
-Feature/PerkDefinition -> Domain/Items | 4
 
 # Character -> Social (2 edges)
 Feature/AppearanceDefinition -> Domain/Social | 1

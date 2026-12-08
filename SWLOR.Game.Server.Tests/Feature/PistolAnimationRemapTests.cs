@@ -13,6 +13,8 @@ public class PistolAnimationRemapTests
 {
     // The Item facade resolves the item service from a container.
     private FacadeContainer _itemFacades = null!;
+
+    private IPistolAnimationService PistolAnimationRemap => _itemFacades.Get<IPistolAnimationService>();
     private IDisposable _itemFacadeScope = null!;
 
     [OneTimeSetUp]
@@ -33,9 +35,9 @@ public class PistolAnimationRemapTests
     [Test]
     public void RemapsTheSlingAttackToTheFormerPistolAttack()
     {
-        PistolAnimationRemap.SlingAttackAnimation.Should().Be("throwr");
-        PistolAnimationRemap.FormerPistolAttackAnimation.Should().Be("bowshot");
-        PistolAnimationRemap.PistolShotSound.Should().Be("cb_sh_blstrfire1");
+        PistolAnimationService.SlingAttackAnimation.Should().Be("throwr");
+        PistolAnimationService.FormerPistolAttackAnimation.Should().Be("bowshot");
+        PistolAnimationService.PistolShotSound.Should().Be("cb_sh_blstrfire1");
     }
 
     /// <summary>
@@ -131,7 +133,7 @@ public class PistolAnimationRemapTests
     [Test]
     public void WeaponProjectiles_RestoreTheRemappedPistolShotSound()
     {
-        var method = typeof(PistolAnimationRemap).GetMethod(nameof(PistolAnimationRemap.OnWeaponProjectileCreated));
+        var method = typeof(PistolAnimationService).GetMethod(nameof(PistolAnimationService.OnWeaponProjectileCreated));
         var scripts = method!
             .GetCustomAttributes(typeof(NWNEventHandler), false)
             .Cast<NWNEventHandler>()
@@ -184,7 +186,7 @@ public class PistolAnimationRemapTests
         bool isPistolRemapActive,
         bool expected)
     {
-        var result = PistolAnimationRemap.ShouldSuspendForExplicitThrow(
+        var result = PistolAnimationService.ShouldSuspendForExplicitThrow(
             animation,
             isPistolRemapActive);
 
@@ -201,11 +203,11 @@ public class PistolAnimationRemapTests
         const int currentGenerationAfterReset = pendingCallbackGeneration + 1;
         const int subsequentThrowCallbackGeneration = currentGenerationAfterReset;
 
-        PistolAnimationRemap.ShouldApplyDelayedAnimationCallback(
+        PistolAnimationService.ShouldApplyDelayedAnimationCallback(
                 pendingCallbackGeneration,
                 currentGenerationAfterReset)
             .Should().BeFalse();
-        PistolAnimationRemap.ShouldApplyDelayedAnimationCallback(
+        PistolAnimationService.ShouldApplyDelayedAnimationCallback(
                 subsequentThrowCallbackGeneration,
                 currentGenerationAfterReset)
             .Should().BeTrue();
@@ -221,8 +223,9 @@ public class PistolAnimationRemapTests
         var activationSource = UsePerkFeatSource.Member("ProcessAnimationAndVisualEffects");
         var impactSource = AbilitySource.Read();
 
+        // The presentation part calls the pistol animation service through its field, a receiver the reader drops.
         activationSource.Should().Contain(
-            "PistolAnimationRemap.PlayAnimationPreservingExplicitThrow",
+            "PlayAnimationPreservingExplicitThrow(",
             "fallback activation animations must bypass the persistent pistol remap for explicit throws");
         System.Text.RegularExpressions.Regex.IsMatch(
             activationSource,
@@ -230,7 +233,7 @@ public class PistolAnimationRemapTests
             .Should().BeTrue(
                 "configured activation replacements must bypass the persistent pistol remap for explicit throws");
         impactSource.Should().Contain(
-            "PistolAnimationRemap.PlayAnimationPreservingExplicitThrow",
+            "_pistolAnimation.PlayAnimationPreservingExplicitThrow",
             "fallback impact animations must bypass the persistent pistol remap for explicit throws");
         // Native throw previews suspend the pistol remap without releasing their new playback token: the behaviour is
         // asserted on the named animation service (NamedAnimationServiceTests).
@@ -244,15 +247,15 @@ public class PistolAnimationRemapTests
     /// <summary>
     /// Verifies the remap synchronizes at every equipment and creature lifecycle boundary.
     /// </summary>
-    [TestCase(nameof(PistolAnimationRemap.OnCreatureSpawn), ScriptName.OnCreatureSpawnAfter)]
-    [TestCase(nameof(PistolAnimationRemap.OnPlayerRespawn), ScriptName.OnModuleRespawn)]
-    [TestCase(nameof(PistolAnimationRemap.OnItemEquip), ScriptName.OnItemEquipValidateAfter)]
-    [TestCase(nameof(PistolAnimationRemap.OnItemUnequip), ScriptName.OnItemUnequipAfter)]
+    [TestCase(nameof(PistolAnimationService.OnCreatureSpawn), ScriptName.OnCreatureSpawnAfter)]
+    [TestCase(nameof(PistolAnimationService.OnPlayerRespawn), ScriptName.OnModuleRespawn)]
+    [TestCase(nameof(PistolAnimationService.OnItemEquip), ScriptName.OnItemEquipValidateAfter)]
+    [TestCase(nameof(PistolAnimationService.OnItemUnequip), ScriptName.OnItemUnequipAfter)]
     public void SynchronizesAtEveryEquipmentLifecycleBoundary(
         string methodName,
         string expectedScript)
     {
-        var method = typeof(PistolAnimationRemap).GetMethod(methodName);
+        var method = typeof(PistolAnimationService).GetMethod(methodName);
         var scripts = method!
             .GetCustomAttributes(typeof(NWNEventHandler), false)
             .Cast<NWNEventHandler>()
@@ -272,7 +275,7 @@ public class PistolAnimationRemapTests
             .Cast<NWNEventHandler>()
             .Select(attribute => attribute.Script)
             .Should().Contain(ScriptName.OnModuleEnter);
-        typeof(PistolAnimationRemap).GetMethods()
+        typeof(PistolAnimationService).GetMethods()
             .SelectMany(method => method.GetCustomAttributes(typeof(NWNEventHandler), false).Cast<NWNEventHandler>())
             .Select(attribute => attribute.Script)
             .Should().NotContain(ScriptName.OnModuleEnter, "a login handler of its own could run before the saved mappings are cleared");

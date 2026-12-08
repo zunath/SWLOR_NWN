@@ -422,7 +422,7 @@ public static class TwinPistolCompanionArrivalEngineTests
         ctx.SeedRandom(1);
         // Use the existing native companion resolver without an unrelated main projectile.
         // The preflight sampler is registered in this same script before any asynchronous yield.
-        ResolveCompanion.Invoke(GameServices.CombatPairedRangedShot, new object[] { native, defender, WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol) });
+        ResolveCompanion.Invoke(GameServices.CombatPairedRangedShot, new object[] { native, defender, CombatShotProfile.Capture(actor, companion, SkillType.TwinPistol) });
         return PairedRangedPresentation.FlightSeconds(distance);
     }
 
@@ -504,7 +504,7 @@ public static class TwinPistolCompanionArrivalEngineTests
         {
             AssignCommand(actor, () => ClearAllActions());
             CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             PairedRangedTraits.ClearActor(actor);
             OrdinaryAttackTraits.ClearActor(actor);
             AbilityAura.RemoveAura(actor, typeof(DeflectingAuraStatusEffect));

@@ -11,6 +11,8 @@ public class SingleWeaponDamageTests
 {
     // The Item facade resolves the item service from a container.
     private FacadeContainer _itemFacades = null!;
+
+    private IEquipmentPredicatesService EquipmentPredicates => _itemFacades.Get<IEquipmentPredicatesService>();
     private IDisposable _itemFacadeScope = null!;
 
     [OneTimeSetUp]
@@ -45,7 +47,7 @@ public class SingleWeaponDamageTests
     [TestCase(100, 28, 128)]
     [TestCase(int.MaxValue, 60, int.MaxValue)]
     public void EffectiveRating_RoundsTheCombinedBonusOnce(int damage, int percent, int expected)
-        => WeaponDamage.CalculateEffectiveDMG(damage, percent).Should().Be(expected);
+        => WeaponDamageService.CalculateEffectiveDMG(damage, percent).Should().Be(expected);
 
     [TestCase(BaseItem.Longsword, true)]
     [TestCase(BaseItem.Dagger, true)]
@@ -75,19 +77,19 @@ public class SingleWeaponDamageTests
     [Test]
     public void Description_DistinguishesBaseRatingFromViewerBonus()
     {
-        var untrained = WeaponDamage.BuildSingleWeaponDescription(24, 20, 0);
-        var trained = WeaponDamage.BuildSingleWeaponDescription(24, 20, 40);
+        var untrained = WeaponDamageService.BuildSingleWeaponDescription(24, 20, 0);
+        var trained = WeaponDamageService.BuildSingleWeaponDescription(24, 20, 40);
         untrained.Should().Contain("Weapon DMG: 24").And.Contain("DMG when wielded alone: 29");
         untrained.Should().NotContain("Doublehand:");
         trained.Should().Contain("Weapon DMG: 24").And.Contain("Additional +40%").And.Contain("DMG when wielded alone: 39 (rounded up once)");
-        WeaponDamage.BuildSingleWeaponDescription(24, 20, 0).Should().Be(untrained,
+        WeaponDamageService.BuildSingleWeaponDescription(24, 20, 0).Should().Be(untrained,
             "a different viewer must not modify an item's persistent rating or another preview");
     }
 
     [Test]
     public void PowerGloveDescription_PointsToDualWield()
     {
-        WeaponDamage.PowerGloveGripDescription.Should().Contain("Dual Wield perk applies")
+        WeaponDamageService.PowerGloveGripDescription.Should().Contain("Dual Wield perk applies")
             .And.Contain("Single Weapon and Doublehand bonuses do not apply");
         EquipmentPredicates.IsSingleWeaponType(BaseItem.PowerGlove).Should().BeFalse(
             "the examine text must match the Single Weapon eligibility rule");
@@ -96,17 +98,17 @@ public class SingleWeaponDamageTests
     [Test]
     public void Description_OnlyEnhancesRealDamageProperties()
     {
-        var fallback = WeaponDamage.BuildSingleWeaponDescription(1, 20, 40, hasItemDamage: false);
+        var fallback = WeaponDamageService.BuildSingleWeaponDescription(1, 20, 40, hasItemDamage: false);
         fallback.Should().Contain("Weapon DMG: 1 (fallback; no DMG property)");
         fallback.Should().NotContain("DMG when wielded alone:").And.NotContain("Additional +40%");
-        WeaponDamage.BuildSingleWeaponDescription(1, 20, 40, hasItemDamage: true)
+        WeaponDamageService.BuildSingleWeaponDescription(1, 20, 40, hasItemDamage: true)
             .Should().Contain("DMG when wielded alone: 2");
     }
 
     [Test]
     public void RatingFeedsTheDamageFormula_WithoutMultiplyingOtherDamageInputs()
     {
-        var rating = WeaponDamage.CalculateEffectiveDMG(24, 60);
+        var rating = WeaponDamageService.CalculateEffectiveDMG(24, 60);
         CombatRules.CalculateDamageRange(100, rating + 10, 26, 100, 26, 0)
             .Should().Be((34, 49), "Follow-Through's +10 formula DMG is added after the weapon rating bonus");
     }

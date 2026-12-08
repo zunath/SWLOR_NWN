@@ -70,7 +70,7 @@ public static class TwinPistolFatalSaveEngineTests
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 ClearAllActions();
-                CombatOffHandCycle.Cancel(actor);
+                CombatPairedRangedCycle.Cancel(actor);
                 // Isolate lifecycle cleanup from ordinary attempts consuming the six-shot grant.
                 // Trait generation uses the same existing event adapters as cancellation coverage.
                 SeedEarnedTraits(actor, target);
@@ -157,7 +157,7 @@ public static class TwinPistolFatalSaveEngineTests
                 TwinPistolAbility.Cancel(actor);
                 AbilityInterruption.InterruptAbilityActivation(actor);
                 CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-                CombatOffHandCycle.Cancel(actor);
+                CombatPairedRangedCycle.Cancel(actor);
                 PairedRangedTraits.ClearActor(actor);
                 TemporaryStatModifier.Clear(actor);
                 HostileAbilityDelay.EndForTesting(actor);

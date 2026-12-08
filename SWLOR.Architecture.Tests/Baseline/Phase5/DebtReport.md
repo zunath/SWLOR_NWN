@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,010 | 12,663 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,006 | 12,688 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 1 | 19 services | none over 10 services |
@@ -15,13 +15,13 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 6. Logic referencing content | `LogicToContent.txt` | 1 | 2 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 10 | 37 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 108 | 199 members | each kept with an approved reason, or removed |
-| 9. References up the domain order | `UpwardEdges.txt` | 32 | 56 members | none: every reference follows the domain order |
+| 9. References up the domain order | `UpwardEdges.txt` | 31 | 55 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
-- 1,010 files, 12,663 uses: 730 using directives and 11,933 uses in code (7,318 in a static context).
-- SWLOR.Game.Server: 542 file(s), 4,677 use(s) (Feature/ 519, Domain/ 23).
-- SWLOR.Game.Server.EngineTests: 248 file(s), 5,768 use(s).
+- 1,006 files, 12,688 uses: 727 using directives and 11,961 uses in code (7,335 in a static context).
+- SWLOR.Game.Server: 538 file(s), 4,631 use(s) (Feature/ 522, Domain/ 16).
+- SWLOR.Game.Server.EngineTests: 248 file(s), 5,839 use(s).
 - SWLOR.Game.Server.Tests: 191 file(s), 2,054 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
@@ -32,14 +32,14 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 3,992 (1,337 in a static context).
-- Content (Feature/) types that use it: 517. Static classes: 58. Instance classes that use it from a static member: 194 (150 only from static members).
+- Content (Feature/) uses in code: 4,010 (1,341 in a static context).
+- Content (Feature/) types that use it: 520. Static classes: 59. Instance classes that use it from a static member: 194 (150 only from static members).
 
-Largest 15 of 1,010 (all in `StaticLookups.txt`):
+Largest 15 of 1,006 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server.EngineTests/Definitions/MeleeTechniqueEngineTests.cs` | 332 | 332 in a static context, 0 import(s) |
+| `SWLOR.Game.Server.EngineTests/Definitions/MeleeTechniqueEngineTests.cs` | 345 | 345 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.Tests/Domain/Combat/CombatFacadeAllocationTests.cs` | 308 | 0 in a static context, 1 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/PerkTrackerRegressionEngineTests.cs` | 247 | 247 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatPerkRegressionEngineTests.cs` | 206 | 206 in a static context, 0 import(s) |
@@ -49,11 +49,11 @@ Largest 15 of 1,010 (all in `StaticLookups.txt`):
 | `SWLOR.Game.Server.Tests/Service/CombatAttackDelayTests.cs` | 107 | 16 in a static context, 1 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCastCancellationEngineTests.cs` | 106 | 106 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCrossSkillEngineTests.cs` | 106 | 106 in a static context, 0 import(s) |
-| `SWLOR.Game.Server.EngineTests/Definitions/TwinPistolPvpBalanceEngineTests.cs` | 101 | 101 in a static context, 0 import(s) |
+| `SWLOR.Game.Server.EngineTests/Definitions/TwinPistolPvpBalanceEngineTests.cs` | 102 | 102 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/TankEnmityEngineTests.cs` | 100 | 100 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/DMToolbarEngineTests.cs` | 98 | 97 in a static context, 0 import(s) |
-| `SWLOR.Game.Server.EngineTests/Definitions/DualWieldEngineTests.cs` | 92 | 92 in a static context, 0 import(s) |
-| `SWLOR.Game.Server.EngineTests/Definitions/TwinPistolEngineTests.cs` | 91 | 91 in a static context, 0 import(s) |
+| `SWLOR.Game.Server.EngineTests/Definitions/DualWieldEngineTests.cs` | 98 | 98 in a static context, 0 import(s) |
+| `SWLOR.Game.Server.EngineTests/Definitions/TwinPistolEngineTests.cs` | 94 | 94 in a static context, 0 import(s) |
 
 ## 2. Large types
 
@@ -136,7 +136,7 @@ Largest 1 of 1 (all in `LogicToContent.txt`):
 
 - 10 pairs of domains depend on each other: 6 between logic (2 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 1 domains, Platform with 1.
-- Members both ways: 1,249.
+- Members both ways: 1,269.
 
 Largest 10 of 10 (all in `DomainCycles.txt`):
 
@@ -148,8 +148,8 @@ Largest 10 of 10 (all in `DomainCycles.txt`):
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 438 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
-| `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 397 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
-| `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 54 member(s); Items -> Combat: 1 edge(s), 7 member(s) |
+| `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 402 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
+| `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 70 member(s); Items -> Combat: 1 edge(s), 6 member(s) |
 | `Crafting <-> Items` | 2 | Crafting -> Items: 1 edge(s), 35 member(s); Items -> Crafting: 1 edge(s), 3 member(s) |
 | `Space <-> World` | 2 | Space -> World: 1 edge(s), 12 member(s); World -> Space: 1 edge(s), 1 member(s) |
 
@@ -182,12 +182,12 @@ Largest 15 of 108 (all in `StaticState.txt`):
 
 ## 9. References up the domain order
 
-- 56 members in 30 files reference a domain above their own: 14 directions, 26 unit edges.
-- Logic: 28 members in 6 directions; content: 28 members in 8 directions.
+- 55 members in 29 files reference a domain above their own: 14 directions, 26 unit edges.
+- Logic: 27 members in 6 directions; content: 28 members in 8 directions.
 - From the hook logic in Platform/Native (P5-16b): 0 members in 0 lines.
-- By direction: Combat -> Abilities 10, UI content -> Gameplay content 10, Items -> Combat 7, Foundation -> UI 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Items -> Crafting 3, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, Platform -> Character 1, UI content -> Abilities content 1, World -> Space 1.
+- By direction: Combat -> Abilities 10, UI content -> Gameplay content 10, Foundation -> UI 6, Items -> Combat 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Items -> Crafting 3, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, Platform -> Character 1, UI content -> Abilities content 1, World -> Space 1.
 
-Largest 15 of 32 (all in `UpwardEdges.txt`):
+Largest 15 of 31 (all in `UpwardEdges.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
@@ -205,7 +205,7 @@ Largest 15 of 32 (all in `UpwardEdges.txt`):
 | `SWLOR.Game.Server/Domain/Combat/CombatAbilityCostEffectsService.cs: Combat -> Abilities` | 1 | AbilityRequirementFP |
 | `SWLOR.Game.Server/Domain/Combat/CombatAbilityOffenseEffectsService.cs: Combat -> Abilities` | 1 | AbilityRequirementFP |
 | `SWLOR.Game.Server/Domain/Combat/CombatResourcesService.cs: Combat -> Abilities` | 1 | AbilityRequirementStamina |
-| `SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs: Items -> Combat` | 1 | IPowerGloveEquipmentService |
+| `SWLOR.Game.Server/Domain/World/StructureChangedAction.cs: World -> Space` | 1 | ISpaceService |
 
 ## Exemptions
 

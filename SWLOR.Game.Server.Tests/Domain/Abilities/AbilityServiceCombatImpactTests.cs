@@ -423,7 +423,7 @@ public class AbilityServiceCombatImpactTests : AbilityServiceTestBase
     public void A_volley_partitions_the_damage_after_the_modifiers()
     {
         var shot = new WeaponShotProfile(900, SkillType.Pistol, 8, CombatDamageType.Fire, 0, 0, AbilityType.Perception, string.Empty);
-        using var profile = new WeaponImpactProfile(Caster, shot, new WeaponImpactActivation(), volleyIndex: 1, volleyCount: 2);
+        using var profile = new WeaponImpactProfile(ImpactState, Caster, shot, new WeaponImpactActivation(), volleyIndex: 1, volleyCount: 2);
 
         Impact(Hostile(), baseDamage: 10).Should().Be(14, "the second of two shots takes two thirds of 20: 10, the weapon's 8 and the bench's force affinity of 2");
     }
@@ -435,7 +435,7 @@ public class AbilityServiceCombatImpactTests : AbilityServiceTestBase
         var shot = new WeaponShotProfile(900, SkillType.Pistol, 8, CombatDamageType.Fire, 0, 0, AbilityType.Perception, string.Empty);
         var activation = new WeaponImpactActivation();
         Lifecycle.BeginAbilityImpact(Caster, Hostile());
-        using (new WeaponImpactProfile(Caster, shot, activation))
+        using (new WeaponImpactProfile(ImpactState, Caster, shot, activation))
         {
             Service.ApplyCombatImpact(Caster, Target, Bench.Nowhere(), SkillType.Force, 10, 0, null!, false);
             Service.ApplyCombatImpact(Caster, Other, Bench.Nowhere(), SkillType.Force, 10, 0, null!, false);
@@ -513,7 +513,7 @@ public class AbilityServiceCombatImpactTests : AbilityServiceTestBase
         Bench.NpcStats = new NPCStats { Level = 40 };
         Bench.NpcStats.Skills[SkillType.Force] = 20;
         var shot = new WeaponShotProfile(900, SkillType.Pistol, 8, CombatDamageType.Fire, 0, 0, AbilityType.Perception, string.Empty);
-        using var profile = new WeaponImpactProfile(Caster, shot, new WeaponImpactActivation(), volleyIndex: 0, volleyCount: 2);
+        using var profile = new WeaponImpactProfile(ImpactState, Caster, shot, new WeaponImpactActivation(), volleyIndex: 0, volleyCount: 2);
 
         Impact(Hostile(), baseDamage: 10, useNpcScaling: true).Should().Be(5, "the first of two shots takes a third of 15");
     }

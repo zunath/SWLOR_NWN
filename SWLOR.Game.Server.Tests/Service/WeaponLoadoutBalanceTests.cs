@@ -38,7 +38,7 @@ public class WeaponLoadoutBalanceTests
     {
         foreach (var haste in new[] { -50, 0, 15, 30, 50 })
         {
-            var single = MeanDamage(WeaponDamage.CalculateEffectiveDMG(rating, 20), 10) / Interval(delay, 0, haste, 0);
+            var single = MeanDamage(WeaponDamageService.CalculateEffectiveDMG(rating, 20), 10) / Interval(delay, 0, haste, 0);
             var paired = 2 * MeanDamage(rating, 10) / Interval(delay, delay, haste, 0);
             (single / paired).Should().BeInRange(1.15, 1.32,
                 "untrained paired weapons share the same total baseline roll rate; the natural bonus trades an off-hand item's stats/enhancement slots for harder hits, with larger rounding effects on starter weapons");
@@ -60,7 +60,7 @@ public class WeaponLoadoutBalanceTests
         double PerHit(int dmg) => (2 * MeanDamage(dmg, 10) + MeanDamage(dmg + 10, 10)) / 3 + 15 + 1.5;
         foreach (var haste in new[] { -50, 0, 15, 23, 30, 50 })
         {
-            var single = PerHit(WeaponDamage.CalculateEffectiveDMG(rating, 60)) / Interval(delay, 0, haste, 0);
+            var single = PerHit(WeaponDamageService.CalculateEffectiveDMG(rating, 60)) / Interval(delay, 0, haste, 0);
             var paired = 2 * PerHit(rating) / Interval(delay, delay, haste, 30);
             (single / paired).Should().BeInRange(0.90, 1.10,
                 "equal-SP sustained per-hit builds should retain comparable damage across ordinary haste");
@@ -71,12 +71,12 @@ public class WeaponLoadoutBalanceTests
     [Test]
     public void QueuedWeaponPower_IsAddedAfterTheRatingBonus()
     {
-        var item = WeaponDamage.CalculateEffectiveDMG(24, 60);
+        var item = WeaponDamageService.CalculateEffectiveDMG(24, 60);
         var riot = MeanDamage(item + 25, 10);
         var untrained = MeanDamage(24 + 25, 10);
         (riot / untrained).Should().BeInRange(1.25, 1.35,
             "Riot Blade's +25 power receives no percentage multiplier; queued damage scales less than pure weapon DMG");
-        WeaponDamage.CalculateEffectiveDMG(24 + 25, 60).Should().BeGreaterThan(item + 25);
+        WeaponDamageService.CalculateEffectiveDMG(24 + 25, 60).Should().BeGreaterThan(item + 25);
     }
 
     [TestCase(220)]

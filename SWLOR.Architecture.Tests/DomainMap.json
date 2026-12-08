@@ -38,7 +38,8 @@
         "StealthConcealment", "StealthEspionageQuery",
         "PairedRangedTraits", "MeleeTechnique", "TwinPistolEquipment",
         "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathDying", "DeathRespawn", "Poisons", "BattleGrid", "PistolAnimation",
-        "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory", "ReviveRules"
+        "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory", "ReviveRules",
+        "EquipmentPredicates", "WeaponDamage", "WeaponAttackTiming", "TwinPistolEquipmentErrors"
       ],
       "featureFolders": []
     },

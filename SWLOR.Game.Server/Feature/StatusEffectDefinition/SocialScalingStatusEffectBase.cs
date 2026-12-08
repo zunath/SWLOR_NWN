@@ -8,7 +8,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
     {
         protected int ScaleBySourceSocial(int baseValue, int maximumValue)
         {
-            return AbilityEffectScaling.ScaleValueBySourceSocial(Source, baseValue, maximumValue);
+            return AbilityEffectScalingService.ScaleValueBySourceSocial(Source, baseValue, maximumValue);
         }
     }
 }

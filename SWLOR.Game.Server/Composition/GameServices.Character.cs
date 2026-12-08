@@ -139,6 +139,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The native effect that carries each status effect, the three effect scripts and the ticks (part 5 of the status effect split).</summary>
         public static IStatusEffectNativeService StatusEffectNative => FacadeAccessor.Resolve<IStatusEffectNativeService>();
 
+        /// <summary>Keyed temporary hit point pools (the static class <c>TemporaryHitPointEffects</c> until it was converted).</summary>
+        public static ITemporaryHitPointEffectsService TemporaryHitPointEffects => FacadeAccessor.Resolve<ITemporaryHitPointEffectsService>();
+
         /// <summary>
         /// Timed stat modifiers a creature carries (the facade <c>Service.TemporaryStatModifier</c> until it was removed). Combat and content
         /// write them and the stat read reads them, so they are Character's.

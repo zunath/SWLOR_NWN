@@ -24,15 +24,17 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
         private IStatusEffectService StatusEffect { get; }
         private IStatusEffectApplicationService StatusEffectApplication { get; }
         private ITemporaryStatModifierService TemporaryStatModifier { get; }
+        private ITemporaryHitPointEffectsService TemporaryHitPointEffects { get; }
         private WeaponAbilitySelfEffects WeaponAbilitySelfEffects { get; }
 
-        public WeaponAbilityFriendlyTargets(IAbilityService ability, ICombatGuardTrackingService combatGuardTracking, IStatusEffectService statusEffect, IStatusEffectApplicationService statusEffectApplication, ITemporaryStatModifierService temporaryStatModifier, WeaponAbilitySelfEffects weaponAbilitySelfEffects)
+        public WeaponAbilityFriendlyTargets(IAbilityService ability, ICombatGuardTrackingService combatGuardTracking, IStatusEffectService statusEffect, IStatusEffectApplicationService statusEffectApplication, ITemporaryStatModifierService temporaryStatModifier, ITemporaryHitPointEffectsService temporaryHitPointEffects, WeaponAbilitySelfEffects weaponAbilitySelfEffects)
         {
             Ability = ability;
             CombatGuardTracking = combatGuardTracking;
             StatusEffect = statusEffect;
             StatusEffectApplication = statusEffectApplication;
             TemporaryStatModifier = temporaryStatModifier;
+            TemporaryHitPointEffects = temporaryHitPointEffects;
             WeaponAbilitySelfEffects = weaponAbilitySelfEffects;
         }
 

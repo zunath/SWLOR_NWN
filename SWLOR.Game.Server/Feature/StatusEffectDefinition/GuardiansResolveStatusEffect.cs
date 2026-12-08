@@ -38,13 +38,13 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         {
             // A new generation means the pool was replaced, removed or trimmed without damage,
             // e.g. to the engine's HP limit, so never track more shield than that grant holds.
-            var poolGeneration = TemporaryHitPointEffects.GetGrantGeneration(defender, TemporaryHitPointEffectKey.GuardiansResolve);
+            var poolGeneration = TemporaryHitPointEffectsService.GetGrantGeneration(defender, TemporaryHitPointEffectKey.GuardiansResolve);
             if (poolGeneration != _poolGeneration)
             {
                 _poolGeneration = poolGeneration;
                 _remainingShield = Math.Min(
                     _remainingShield,
-                    TemporaryHitPointEffects.GetGrantedAmount(defender, TemporaryHitPointEffectKey.GuardiansResolve));
+                    TemporaryHitPointEffectsService.GetGrantedAmount(defender, TemporaryHitPointEffectKey.GuardiansResolve));
                 if (_remainingShield <= 0)
                 {
                     StatusEffect.RemoveStatusEffect(defender, GetType(), Source);

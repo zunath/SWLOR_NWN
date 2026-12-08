@@ -40,7 +40,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             StatusEffect.RemoveStatusEffect(target, typeof(ReflectiveBarrier1StatusEffect), false);
             // At the engine's HP limit the Ward can grant nothing, and the rider needs its pool.
             if (Stat.GetStatAdjustment(activator, StatType.LightGuardianTemporaryHPReflectiveBarrier) > 0 &&
-                TemporaryHitPointEffects.IsActivePoolFromSource(target, TemporaryHitPointEffectKey.GuardianWard, activator))
+                TemporaryHitPointEffectsService.IsActivePoolFromSource(target, TemporaryHitPointEffectKey.GuardianWard, activator))
             {
                 StatusEffectApplication.ApplyStatusEffect(activator, target, typeof(ReflectiveBarrier1StatusEffect), durationSeconds);
             }
@@ -57,11 +57,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             foreach (var friendly in AbilityTargeting.GetFriendlyTargetsNearLocation(activator, GetLocation(activator), 5f))
             {
                 var hasForceTemporaryHP =
-                    TemporaryHitPointEffects.IsActivePoolFromSource(
+                    TemporaryHitPointEffectsService.IsActivePoolFromSource(
                         friendly,
                         TemporaryHitPointEffectKey.GuardianWard,
                         activator) ||
-                    TemporaryHitPointEffects.IsActivePoolFromSource(
+                    TemporaryHitPointEffectsService.IsActivePoolFromSource(
                         friendly,
                         TemporaryHitPointEffectKey.FatalDamageSave,
                         activator);

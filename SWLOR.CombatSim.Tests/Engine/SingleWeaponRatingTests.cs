@@ -19,7 +19,7 @@ public class SingleWeaponRatingTests
     {
         var catalog = AbilityCatalog.Load();
         var conditional = Create(perk, feat, 23, percent);
-        var effective = Create(perk, feat, WeaponDamage.CalculateEffectiveDMG(23, percent), 0);
+        var effective = Create(perk, feat, WeaponDamageService.CalculateEffectiveDMG(23, percent), 0);
         foreach (var seed in new[] { 1, 47, 20261018 })
         {
             var adjusted = new Simulation(conditional, RuleSets.Current(), catalog, seed).Run().Combatants[0];

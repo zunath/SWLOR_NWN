@@ -717,7 +717,7 @@ methods arrive over 150 lines (`ActivateShipModuleCore` 287, `RollWeaponShot` 20
 
 P5-6a: this guide (2026-12-06). P5-6b: the test groundwork, `SpaceSource`, the two body readers repointed receiver-free and the activation
 and death transcripts (2026-12-06, "P5-6b as built" below). P5-6c1: the landing part and the combat stat part (2026-12-07, "P5-6c1 as
-built" below; its engine, hot reload and client runs are still to come).
+built" below, with its engine, hot reload and client runs from 2026-12-08).
 
 ### P5-6b as built (2026-12-06)
 
@@ -820,7 +820,8 @@ reload check or client run applies ("Tests" skips them for b); the handoff says 
 ### P5-6c1 as built (2026-12-07)
 
 Base `3f98524421` (P5-6b, P5-16v2 and the 2026-12-06 master sync); commits `8c75f348ff` (the split), `c753e3a5e3` (the tests),
-`e9f0261f2c` (the baselines) and this record. Moved bodies are token-identical but for the named rewrites (below).
+`e9f0261f2c` (the baselines) and this record; `11babedb4a` and `be1d4f31e4` merge the feature branch. Moved bodies are
+token-identical but for the named rewrites (below).
 
 - **Landing part** (`Domain/Space/SpaceLandingPointService.cs`, 243 lines, map about 250; `ISpaceLandingPointService.cs`, 64 lines, the seven
   public members): `_dockPoints` (**Adopted**), `_planet` and the constructor (1 service: Planet), `AssignLandingPointIds` (`BootOnly`,
@@ -856,7 +857,8 @@ Base `3f98524421` (P5-6b, P5-16v2 and the 2026-12-06 master sync); commits `8c75
   (it had `ISpaceService` by constructor, not a `GameServices` call), so its rewrite is by hand, not through `RemovedFacades.json`. (4)
   Files beyond the c1 row: `SpaceModeQueryTests.cs` (the constructor arguments), `SpaceSource.cs` (the homes) and `NamespaceMoves.json`
   (the two `StructureChangedAction` text edits now find `SpaceLandingPoint.`, so `Move-SupportNamespaces -Check` still finds them).
-  `PlayerMessageAudit.json` is not regenerated: no moved body sends a player message.
+  `PlayerMessageAudit.json` is regenerated for line numbers only (28 `Line` values in `SpaceService.cs` and `StarportDockDialog.cs`): no
+  moved body sends a player message, and no message is added or removed.
 - **Verification.** One build (`-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly -m:2`), then `dotnet test --no-build` with two workers.
   `SWLOR.Game.Server.Tests` filters: `SpaceLandingPoint` 16, `SpaceCombatStat` 13, `SpaceService` 15, `SpaceSource` 71,
   `SpaceTranscript` 2, `SpaceModeQuery` 7, `PropertyOnDemandLoading` 12, `PlayerFacingNameBroadcast` 4, `StarportDock` 2, `ShipModule` 32,
@@ -877,5 +879,22 @@ Base `3f98524421` (P5-6b, P5-16v2 and the 2026-12-06 master sync); commits `8c75
   `GetShipStatus` (`CalculateChanceToHit` twice, `GetShipAccuracy`, `GetShipEvasion`). Callers (every member of the 14 caller files): 77
   identical, 19 differ only by `Space.` -> `SpaceLandingPoint.` or `SpaceCombatStat.` or by the constructor parameter and its assignment, and
   3 have no counterpart (the dialog's new `SpaceLandingPoint` property; the engine test's `Space` property, now `SpaceLandingPoint`).
-- **Not yet run:** the engine categories (base against head, both entries), the hot reload check and the client scenes: no Docker slot came
-  free for this item from 05:35 to 19:10 UTC. They are recorded here when they run.
+- **After the feature merge** (`be1d4f31e4`, feature at `e634c389d1`): the same filters plus `BootHandlerClassification` 3 and
+  `FacadeRemovalRunner` 31 ran 1,524 tests, 1,523 passed (the same haks-texture failure; `HandlerRename` 362 and `ConvertedService` 1063
+  grew with the feature's items). `SWLOR.Architecture.Tests` 300 passed after regenerating `DebtReport.md`, `LargeTypes.txt` and
+  `ServicesPerType.txt` on the merged tree.
+- **Engine and hot reload** (Docker slot stack-2, 2026-12-08 UTC): base `e634c389d1` against head `be1d4f31e4`, categories
+  `StarshipDockReturn` 2, `SupportXP` 8, `SpaceModuleRange` 4, `SpaceNPCAI` 7 and `Characterization` 41. Host entry 62 of 62 passed on
+  both sides, native entry 62 of 62 on both, and every test has the same outcome base and head. `run-hot-reload-check.sh --reloads 2` on
+  the head passed: generations 2 and 3 match the boot on 252 cache digests and the previous generation on 87 adopted and world digests
+  (`SpaceLandingPointService._dockPoints` and `world.dockIds` among them). With `--engine-filter HotReloadPlayers --reloads 2`, 17 of 17
+  passed in every generation, and 254 cache and 87 adopted digests match.
+- **Client** (live tool, one client; base and head builds as above, each with a temporary evidence driver that is not committed; the
+  captures are in the PR). The same on both sides: the driver places a player city and a starport in Viscara's wildlands through the calls a
+  deed placement makes (not a click), and the Viscara dock list grows from 1 point to 2. A click on the Ship's Computer launches the ship; a
+  click on the orbit's docking point lists `[NPC] Veles Colony` and `[PC] Starport - Style 1`; picking the PC entry docks the ship at the
+  starport. Clicks on the Manage Structures window's Starport row, Retrieve Structure and Yes remove the starport: the list drops to the NPC
+  point, the ship moves to its last NPC dock, and after a relaunch the docking point lists only `[NPC] Veles Colony`. A Basic Combat Laser
+  fired with its hotbar key at a targeted Septra Khanate Fighter logs `*hit* : (89% chance to hit)` and 6 or 7 damage. On the head, a hot
+  reload (`SWLOR.CLI --reload`) with the ship in orbit and the starport placed keeps the `_dockPoints` digest (11 points) and the
+  `world.dockIds` digest (13) equal at quiescence and after the reload, and a click on the docking point lists the same two entries.

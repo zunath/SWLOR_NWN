@@ -537,6 +537,9 @@ P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026
 P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d3b: the
 disguise identity part, the descriptor edit part and `PlayerNameRules`, freeing the three Character lazies (2026-12-08, "P5-15d3b" under
 "As built").
+P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d4a: the roleplay
+XP setting defaults move to `Core` (2026-12-08, "P5-15d4a" under "As built").
+
 
 ### P5-15d1a as built (2026-12-07)
 
@@ -608,6 +611,7 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
     on the bandit ("readies Break Morale I on Bandit."); both gave the bandit the same Flash.
 ## As built
 
+
 ### P5-15d1b
 
 - **Parts.** `StealthConcealmentService` (Combat, 0 services, 52 lines) answers `IStealthConcealmentService : IConcealmentQuery` with
@@ -641,6 +645,7 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   observer; a hidden Cloud Mind plays no sound and no effect for the observer (sound match 0.11-0.15 against 0.79-0.82 for visible casts in
   the observer's recorded audio; peak pixel change at the looter 20-25 against 179-188); a clouded looter does not spot a player at Stealth 0
   beside it, then detects at once when the cloud ends (with the Espionage infiltration XP).
+
 
 ### P5-15d2a
 
@@ -678,6 +683,7 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   refused with "Not enough stamina. (Required: 3)", and at 25 it is used (25 -> 22, the shield's temporary hit points land). The same
   messages and costs on both sides; the requirement objects report `Domain.Abilities` at the base and `Domain.Character` at the head.
 
+
 ### P5-15d4b
 
 - **Port and opener.** `IConversationWindow` (Foundation, 24 lines) has `FindOpenSession(player)`, `Open(player, session, tetherObject,
@@ -713,6 +719,7 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   have moved too far away from the Quartermaster Tobin Raye." The Medical Registration Terminal opens its menu conversation, which closes from
   its close button.
 
+
 ### P5-15d3e
 
 - **Push.** `IAreaService.RecordInstanceTemplateResrefs(IEnumerable<string>)` (51 -> 58 lines) records the instance template area resrefs;
@@ -741,6 +748,7 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   client, base and head match: the saved location stays outside the apartment while the player is inside, a relog returns the player inside
   the apartment, and a shuttle flight keeps the origin starport saved until it lands.
 - **Departures.** None.
+
 ### P5-15d3b
 
 - **Parts.** `DisguiseIdentityService` (Character, 1 service: `IDBService`, 81 lines) answers `IDisguiseIdentityService` with
@@ -780,3 +788,42 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   spacer", Hide Account Name on) was activated through `/disguises`, Activate and Yes: the observer sees "A hooded spacer" over the player,
   on the player's chat lines and in the Player List, and the player's leave message shows a random account name. The driver's name and
   scramble readbacks and the PublicDescriptors, PrivateNames and PlayerName logs match line for line once times and IDs are masked.
+
+### P5-15d4a
+
+Branch `claude/mr-p5-15d4a`, base `5412ad5447`. Commits: the move, the baselines, this record. 9 files, 146 lines added and 29 removed before
+this record.
+
+- **Part.** `RoleplayXPSettingDefaults` (`Core`, static, 17 lines, 0 services) holds the five fallbacks `ApplicationSettings` reads for the
+  roleplay XP settings: `DefaultDailyAllowance`, `DefaultDMPresentAllowance`, `DefaultEventAreaAllowance`, `DefaultPenaltyPercentPerMessage`
+  and `DefaultFilePath`. It has the form of `PlayerFileFieldNames`: a constants class, not a service, so no interface, registration,
+  `GameServices` property or `ConvertedServices.json` and `DomainMap.json` entry. The `StaticState` guard passes it (`const` fields and one
+  `static readonly int?`).
+- **Sites (11).** `ApplicationSettings.cs` 167 -> 166 lines: the `Domain.Character` using goes and the five reads (79, 81, 83, 85, 88) name
+  `RoleplayXPSettingDefaults`. `OOCAllowance.cs` 84 -> 86: its four setting constants alias the Core ones (`using SWLOR.Game.Server.Core`
+  added). `OOCDetectionLoader.cs` 62 -> 63: `DefaultFilePath` aliases the Core one (the same using). No lazy is involved.
+- **Baselines.** `UpwardEdges.txt` loses `ApplicationSettings.cs: Platform -> Character | 1`, `DomainCycles.txt` loses
+  `Character <-> Platform | 5` and `CrossDomainEdges.txt` loses its `Platform -> Character` block (`Platform/Root -> Domain/Character | 1`).
+  `DebtReport.md` is regenerated: domain cycles 10 pairs and 37 edges -> 9 and 32, upward edges 32 rows and 56 members -> 31 and 55, members
+  both ways 1,255 -> 1,121, and Platform is in no pair. The other `CrossDomainEdges.txt` lines and `EdgesIntoCoreAndPlatform.txt` changed in
+  member counts only, which the guard does not compare, and were put back.
+- **Moved code.** Roslyn, base against head, the three files and the new class: 43 members token-identical (38 unchanged members, and the
+  five constants at their old homes against their Core declarations), 6 different, 5 new (the Core constants). The differences are the named
+  rewrites: the `ApplicationSettings` constructor's five receivers and the five alias initializers. Usings: `Domain.Character` leaves
+  `ApplicationSettings`; `Core` joins `OOCAllowance` and `OOCDetectionLoader`.
+- **Departures.** (1) `OOCAllowance`'s class doc comment now says its fallbacks are the Core class's, which its constants alias. (2) The unit
+  filter `OOCAllowance` matches no test; `RoleplayXPOOCPenaltyTests` (under `RoleplayXP`) and the new tests cover the defaults. (3) The
+  `Domain/Character -> Platform/Core` count rise the map expected is put back with the other member counts.
+- **Tests.** Old names are kept. New: `RoleplayXPSettingDefaultsTests` (`SWLOR.Game.Server.Tests/Core`, 7): with nothing set each setting
+  parses to its Core default and to the Character constant it read before; a blank, whitespace or unreadable value parses to the Core default;
+  the Character constants alias the Core defaults; each default is a value the settings keep as given. Unit tests (`--no-build`, 2 workers),
+  one filter over the general filters and d4a's (20 names): 1,594 of 1,594 passed (`ApplicationSettings` 29, `RoleplayXP` 157,
+  `RoleplayXPSettingDefaults` 7, `OOCAllowance` 0). `SWLOR.Game.Server.CharacterizationTests` 148 of 148, no expectation changed.
+  `SWLOR.Architecture.Tests` 300 of 300 after the baselines were regenerated. The seven mechanical scripts with `-Check` change nothing.
+- **Engine.** Filter `RoleplayXP|Composition|Characterization`, base and head: host entry 45 of 45 at both, native entry 45 of 45 at both, no
+  outcome differs and no characterization snapshot was written. No hot reload check (the row moves no handler or reload state).
+- **Client** (base and head Release builds of the same module and haks, one client each in turn, the same character, the test environment,
+  the settings left at their defaults). The boot line names the default detection file path at both. The character says in-character Talk
+  lines to 53 RP points and sets `RP_SYSTEM_TICKS` to 299 on itself with `/setlocalint`; the next heartbeat shows "You gained 1575 roleplay
+  XP." at both, and Redis moves RP points 53 -> 0 and unallocated XP 0 -> 1575 at both, with no out-of-character count. At the base the first
+  command line lost its slash to the shell and went out as a Talk line (one RP point), so the head said 53 lines to match.

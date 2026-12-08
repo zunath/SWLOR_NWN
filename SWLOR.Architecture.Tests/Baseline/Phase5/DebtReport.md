@@ -7,22 +7,22 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,013 | 12,702 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,010 | 12,661 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 1 | 19 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 14 | 16 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 4 | 5 types | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 1 | 2 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 10 | 37 edges | none |
-| 8. Static entry points and static state | `StaticState.txt` | 113 | 206 members | each kept with an approved reason, or removed |
+| 8. Static entry points and static state | `StaticState.txt` | 108 | 199 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 32 | 56 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
-- 1,013 files, 12,702 uses: 733 using directives and 11,969 uses in code (7,324 in a static context).
-- SWLOR.Game.Server: 546 file(s), 4,729 use(s) (Feature/ 520, Domain/ 25, Composition/ 1).
-- SWLOR.Game.Server.EngineTests: 248 file(s), 5,758 use(s).
-- SWLOR.Game.Server.Tests: 190 file(s), 2,053 use(s).
+- 1,010 files, 12,661 uses: 730 using directives and 11,931 uses in code (7,316 in a static context).
+- SWLOR.Game.Server: 542 file(s), 4,677 use(s) (Feature/ 519, Domain/ 23).
+- SWLOR.Game.Server.EngineTests: 248 file(s), 5,768 use(s).
+- SWLOR.Game.Server.Tests: 191 file(s), 2,054 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
 - SWLOR.Game.Server.IntegrationTests: 4 file(s), 24 use(s).
@@ -32,10 +32,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 3,997 (1,347 in a static context).
-- Content (Feature/) types that use it: 518. Static classes: 58. Instance classes that use it from a static member: 195 (151 only from static members).
+- Content (Feature/) uses in code: 3,992 (1,337 in a static context).
+- Content (Feature/) types that use it: 517. Static classes: 58. Instance classes that use it from a static member: 194 (150 only from static members).
 
-Largest 15 of 1,013 (all in `StaticLookups.txt`):
+Largest 15 of 1,010 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
@@ -122,24 +122,21 @@ Largest 14 of 14 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 4 logic files name content: 4 file-to-content-unit lines, 5 named content types, 2 unit edges.
-- Unit edges from Domain/ into another domain's content: 2. From Platform/Native and Platform/NativeSinks: 0. From other Platform areas: 0.
+- 1 logic files name content: 1 file-to-content-unit lines, 2 named content types, 1 unit edges.
+- Unit edges from Domain/ into another domain's content: 1. From Platform/Native and Platform/NativeSinks: 0. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 0.
 
-Largest 4 of 4 (all in `LogicToContent.txt`):
+Largest 1 of 1 (all in `LogicToContent.txt`):
 
 | Entry | Types | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server/Domain/Foundation/ConversationService.cs -> Feature/GuiDefinition` | 2 | Foundation -> UI: ConversationPayload, ConversationViewModel |
-| `SWLOR.Game.Server/Domain/Combat/CombatAttackSettlementService.cs -> Feature/StatusEffectDefinition` | 1 | Combat -> Character: EmbattledStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/CombatDamageReflectionService.cs -> Feature/StatusEffectDefinition` | 1 | Combat -> Character: EmbattledStatusEffect |
-| `SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs -> Feature/StatusEffectDefinition` | 1 | Combat -> Character: EmbattledStatusEffect |
 
 ## 7. Domain cycles
 
 - 10 pairs of domains depend on each other: 6 between logic (2 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 1 domains, Platform with 1.
-- Members both ways: 1,255.
+- Members both ways: 1,249.
 
 Largest 10 of 10 (all in `DomainCycles.txt`):
 
@@ -149,7 +146,7 @@ Largest 10 of 10 (all in `DomainCycles.txt`):
 | `Character <-> Platform` | 5 | Character -> Platform: 4 edge(s), 133 member(s); Platform -> Character: 1 edge(s), 1 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
-| `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
+| `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 438 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 397 member(s); Combat -> Abilities: 1 edge(s), 10 member(s) |
 | `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 54 member(s); Items -> Combat: 1 edge(s), 7 member(s) |
@@ -158,12 +155,12 @@ Largest 10 of 10 (all in `DomainCycles.txt`):
 
 ## 8. Static entry points and static state
 
-- To classify: 113 types, 205 static fields, 1 static members that resolve from the container.
-- Logic (outside Feature/): 28 types, 57 fields; written after initialization (runtime state): 19 fields in 9 types.
-- Content (Feature/): 85 types, 148 fields; written after initialization (runtime state): 14 fields in 10 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
+- To classify: 108 types, 199 static fields, 0 static members that resolve from the container.
+- Logic (outside Feature/): 27 types, 57 fields; written after initialization (runtime state): 19 fields in 9 types.
+- Content (Feature/): 81 types, 142 fields; written after initialization (runtime state): 8 fields in 6 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 
-Largest 15 of 113 (all in `StaticState.txt`):
+Largest 15 of 108 (all in `StaticState.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|

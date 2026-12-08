@@ -51,7 +51,7 @@ internal sealed class DeclarationIndex
                         break;
                     case MethodDeclarationSyntax method:
                         AddParameters(method.Identifier.ValueText, method.ParameterList);
-                        if (method.ParameterList.Parameters.Count == 0 && method.Modifiers.Any(modifier => modifier.ValueText == "new") && method.Parent is TypeDeclarationSyntax hider)
+                        if (method.ParameterList.Parameters.Count == 0 && !method.Modifiers.Any(modifier => modifier.ValueText == "override") && method.Parent is TypeDeclarationSyntax hider)
                             Add(_hiders, hider.Identifier.ValueText, method.Identifier.ValueText);
 
                         if (IsCopy(method) && method.Parent is TypeDeclarationSyntax owner)
@@ -161,9 +161,13 @@ internal sealed class DeclarationIndex
         SyntaxHelpers.IsPredefined(copy.ReturnType) ||
         _typeNamespaces.TryGetValue(copy.ReturnType, out var namespaces) && namespaces.Contains(copy.Namespace);
 
-    /// <summary>True when a base type of <paramref name="type"/> declares a method of the name of <paramref name="copy"/> with <c>new</c>, which opens a second slot beside it.</summary>
+    /// <summary>True when a base type of <paramref name="type"/> declares a method of the name of <paramref name="copy"/> without <c>override</c> (a <c>new</c> or a plain <c>virtual</c>), which opens a second slot beside it.</summary>
     public bool HidesCopy(string type, CopyMethod copy) =>
-        Ancestors(type).Any(candidate => _hiders.TryGetValue(candidate, out var names) && names.Contains(copy.Name));
+        Ancestors(type).Any(candidate => candidate != copy.Owner && _hiders.TryGetValue(candidate, out var names) && names.Contains(copy.Name));
+
+    /// <summary>True when the base types of <paramref name="type"/> declare more than one copy method of the name of <paramref name="copy"/> (a generic and a plain overload).</summary>
+    public bool IsOverloadedCopy(string type, CopyMethod copy) =>
+        Ancestors(type).Where(_copies.ContainsKey).SelectMany(ancestor => _copies[ancestor]).Count(other => other.Name == copy.Name) > 1;
 
     /// <summary>True when a base type of <paramref name="type"/> overrides <paramref name="copy"/> and still calls the base copy.</summary>
     public bool IsChainedBetween(string type, CopyMethod copy) =>

@@ -831,7 +831,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
-        log.ToString().Should().Contain("hides Clone with new");
+        log.ToString().Should().Contain("declares Clone without override");
     }
 
     [Test]
@@ -960,7 +960,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
-    public void An_intermediate_base_that_hides_the_copy_with_a_plain_virtual_does_not_suppress_the_leaf_override()
+    public void An_intermediate_base_that_hides_the_copy_with_a_plain_virtual_is_refused()
     {
         Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
                                                         "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
@@ -970,9 +970,10 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
                                                    "        public string Name() => Item.GetName(1);\n    }\n}\n");
         Converted("SWLOR.Game.Server/Feature/Leaf.cs");
 
-        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
-        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Contain("Clone()");
+        log.ToString().Should().Contain("declares Clone without override");
     }
 
     [Test]
@@ -1352,7 +1353,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
-        log.ToString().Should().Contain("hides Clone with new");
+        log.ToString().Should().Contain("declares Clone without override");
         Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Be(leaf);
     }
 
@@ -1367,5 +1368,68 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
 
         Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Contain("public override EffectBase Clone()");
+    }
+
+    [Test]
+    public void A_singleton_call_through_a_using_alias_is_refused()
+    {
+        const string singleton = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        public static void Activate() { Currency.TakeCurrency(1, 1); }\n    }\n}\n";
+        const string user = "using B = SWLOR.Game.Server.Feature.Buy;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public static class Caller\n    {\n        public static void Go() { B.Activate(); }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Buy.cs", singleton);
+        Write("SWLOR.Game.Server/Domain/Caller.cs", user);
+        Converted("SWLOR.Game.Server/Feature/Buy.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Caller.cs:7");
+        Text("SWLOR.Game.Server/Domain/Caller.cs").Should().Be(user);
+        Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Be(singleton);
+    }
+
+    [Test]
+    public void A_copy_method_with_a_generic_overload_in_the_bases_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n\n" +
+                                                        "        public virtual T Clone<T>() where T : EffectBase\n        {\n            return (T)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : EffectBase\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", leaf);
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("more than one Clone that copies by type");
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Be(leaf);
+    }
+
+    [Test]
+    public void A_server_type_named_like_a_framework_type_is_not_told_apart_in_a_constructor_value()
+    {
+        Write("SWLOR.Game.Server/Feature/Stream.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Stream\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/Made.cs", "using System.IO;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Made\n    {\n        public Made(Stream input)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public object Go() => new Made(null);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted("SWLOR.Game.Server/Domain/Made.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
+
+    [Test]
+    public void A_using_of_a_namespace_that_only_starts_with_System_is_an_unknown_namespace()
+    {
+        Write("SWLOR.Game.Server/Domain/Made.cs", "using SystemExtra;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Made\n    {\n        public Made(Stream input)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public object Go() => new Made(null);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted("SWLOR.Game.Server/Domain/Made.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
 }

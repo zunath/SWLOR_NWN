@@ -79,6 +79,10 @@ internal sealed class TypeDirectory
         if (HasAlias(declaringFile, simple) || HasAlias(creator, simple))
             return null;
 
+        // A server type and a framework type of one name: which one the creator's namespace binds is not resolved here.
+        if (_namespaces.ContainsKey(simple) && ExternalTypes.Value.ContainsKey(simple))
+            return null;
+
         var full = FullName(simple, declaringFile);
         if (full == null)
         {
@@ -108,8 +112,8 @@ internal sealed class TypeDirectory
             var unknown = file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>()
                 .Where(directive => directive.Alias == null && directive.StaticKeyword.ValueText.Length == 0 && directive.Name != null)
                 .Select(directive => directive.Name!.ToString())
-                .Any(space => !_serverNamespaces.Contains(space) && !space.StartsWith("System", StringComparison.Ordinal) &&
-                              !space.StartsWith("Microsoft", StringComparison.Ordinal) && !space.StartsWith("SWLOR.", StringComparison.Ordinal));
+                .Any(space => !_serverNamespaces.Contains(space) && space != "System" && !space.StartsWith("System.", StringComparison.Ordinal) &&
+                              space != "Microsoft" && !space.StartsWith("Microsoft.", StringComparison.Ordinal) && !space.StartsWith("SWLOR.", StringComparison.Ordinal));
             return !unknown && ExternalTypes.Value.TryGetValue(name, out var external) && external.Count == 1 ? external.Single() + "." + name : null;
         }
 

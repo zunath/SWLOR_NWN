@@ -513,6 +513,19 @@ internal static class ContentRewriter
                 MemberAccessExpressionSyntax { Name: IdentifierNameSyntax last } => last.Identifier.ValueText,
                 _ => null
             };
+            // A using alias stands for another type: a caller that reaches a singleton through one is not rewritten, so it is refused.
+            if (receiverName != null && access.Expression is IdentifierNameSyntax &&
+                file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == receiverName) is { } aliasDirective &&
+                SyntaxHelpers.SimpleName(aliasDirective.NamespaceOrType as TypeSyntax ?? SyntaxFactory.ParseTypeName(aliasDirective.NamespaceOrType.ToString())) is { } aliasTarget &&
+                analysis.ByName.TryGetValue(aliasTarget, out var aliased) && aliased.IsSingleton && aliased.Refusals.Count == 0 && aliased.InstanceMembers.Contains(access.Name.Identifier.ValueText) &&
+                !access.Ancestors().OfType<InvocationExpressionSyntax>().Any(call => call.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" }))
+            {
+                var aliasRefusal = file.Refuse(access, $"{aliased.Name}.{access.Name.Identifier.ValueText} becomes an instance member, and this caller reaches it through the using alias {receiverName}: convert the caller in the same wave.");
+                refusals.Add(aliasRefusal);
+                untaken.Add((aliased.FullName, aliasRefusal));
+                continue;
+            }
+
             if (receiverName == null || !analysis.ByName.TryGetValue(receiverName, out var singleton) ||
                 !singleton.IsSingleton || singleton.Refusals.Count > 0 || !singleton.InstanceMembers.Contains(access.Name.Identifier.ValueText))
             {

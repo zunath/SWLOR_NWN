@@ -3,7 +3,7 @@ using SWLOR.Game.Server.Domain.Character;
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
-    /// <summary>A creature's cast or channel between its start and its impact (the state <c>UsePerkFeat</c> runs on).</summary>
+    /// <summary>A creature's cast or channel between its start and its impact (the state the cast parts run on).</summary>
     public sealed class AbilityActiveActivation
     {
         public string ActivationId { get; init; }

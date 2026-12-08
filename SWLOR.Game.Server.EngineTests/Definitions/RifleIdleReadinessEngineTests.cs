@@ -250,7 +250,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             SetCommandable(true, caster);
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
             {
-                ctx.Assert(UsePerkFeat.TryUseAbility(caster, target, FeatType.AimedShot1, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(caster, target, FeatType.AimedShot1, GetLocation(target)),
                     "Aimed Shot activates through the normal feat pipeline");
                 ClearAllActions(false);
             });

@@ -1,6 +1,8 @@
 #nullable enable
+using System.Reflection;
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
@@ -10,7 +12,8 @@ namespace SWLOR.Game.Server.Tests.Domain.Combat;
 
 /// <summary>
 /// The riders restoring FP or Stamina grants (part 8 of the stat split): each needs a value and a duration, reads them
-/// through the stat reader its caller passes, and applies its status effect to the creature that was restored.
+/// through the stat reader its caller passes, and applies its status effect to the creature that was restored. The pools
+/// reach the riders through Character's relay, with which the service registers at boot.
 /// </summary>
 [TestFixture]
 public class ResourceRestoredEffectsServiceTests
@@ -21,6 +24,7 @@ public class ResourceRestoredEffectsServiceTests
     private IStatService _statReader = null!;
     private ScriptedProxy _statCalls = null!;
     private ScriptedProxy _statusCalls = null!;
+    private StatRestoreListenersService _relay = null!;
     private ResourceRestoredEffectsService _service = null!;
 
     [SetUp]
@@ -32,7 +36,8 @@ public class ResourceRestoredEffectsServiceTests
         var statusEffect = ScriptedProxy.Create<IStatusEffectApplicationService>(out _statusCalls);
         _statusCalls.ScriptFactory();
         _statusCalls.On(nameof(IStatusEffectApplicationService.ApplyStatusEffect), _ => true);
-        _service = new ResourceRestoredEffectsService(statusEffect);
+        _relay = new StatRestoreListenersService();
+        _service = new ResourceRestoredEffectsService(statusEffect, _relay);
     }
 
     private void Stat(StatType stat, int value) => _stats[(Creature, stat)] = value;
@@ -90,12 +95,45 @@ public class ResourceRestoredEffectsServiceTests
     [Test]
     public void ThePoolsReachTheRidersAsTheirListener()
     {
-        IResourceRestoredListener listener = _service;
+        _service.RegisterResourceRestoredListener();
+        IResourceRestoredListener listener = _relay;
         Stat(StatType.RestoredFPForceAttackPercentAdjustment, 1);
         Stat(StatType.RestoredFPForceAttackDurationSeconds, 1);
 
         listener.ApplyFPRestoredEffects(Creature, _statReader);
 
         Applied.Should().ContainSingle();
+    }
+
+    [Test]
+    public void TheBootHandlerRegistersTheRidersWithTheRelayOnce()
+    {
+        _service.RegisterResourceRestoredListener();
+        _service.RegisterResourceRestoredListener();
+        Stat(StatType.RestoredStaminaAttackPercentAdjustment, 2);
+        Stat(StatType.RestoredStaminaAttackDurationSeconds, 5);
+
+        _relay.ApplyStaminaRestoredEffects(Creature, _statReader);
+
+        Applied.Should().ContainSingle("a rerun of the boot handler keeps one entry in the relay")
+            .Which.Arguments[2].Should().BeOfType<ForceLensAttackStatusEffect>();
+    }
+
+    [Test]
+    public void TheRegistrationIsACacheBootHandlerThatAReloadReruns()
+    {
+        var handler = typeof(ResourceRestoredEffectsService).GetMethod(
+            nameof(ResourceRestoredEffectsService.RegisterResourceRestoredListener), Type.EmptyTypes)!;
+
+        handler.GetCustomAttribute<NWNEventHandler>()!.Script.Should().Be(ScriptName.OnModuleCacheBefore);
+        handler.GetCustomAttribute<BootPhaseAttribute>()!.Reload.Should().Be(BootReload.Rerun);
+    }
+
+    [Test]
+    public void BeforeTheBootHandlerRunsTheRelayHasNoListenerAndThrows()
+    {
+        FluentActions.Invoking(() => _relay.ApplyFPRestoredEffects(Creature, _statReader))
+            .Should().Throw<InvalidOperationException>();
+        Applied.Should().BeEmpty();
     }
 }

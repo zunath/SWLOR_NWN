@@ -77,8 +77,7 @@ public class PlanetQuestExpansionTests
             ? table.GetProperty("value").EnumerateArray().ToDictionary(v => Text(v, "Name"), v => Value(v, "Value").ToString())
             : new Dictionary<string, string>();
 
-    private static string Resref(ItemReward reward) => (string)typeof(ItemReward)
-        .GetField("_resref", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(reward)!;
+    private static string Resref(ItemReward reward) => reward.Resref;
 
     private static Dictionary<string, QuestDetail> NewQuests() =>
         new MonCalaQuestDefinition().BuildQuests().Where(q => q.Key.StartsWith("mon_") && q.Key != "mon_starlane")

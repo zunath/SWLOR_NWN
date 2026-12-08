@@ -19,7 +19,7 @@ namespace SWLOR.Game.Server.Domain.Character
         private readonly IStatusEffectService _statusEffect;
         private readonly IStatusResistance _resistance;
         private readonly ICharacterRecording _combatRecorder;
-        private readonly Lazy<IStatService> _stat;
+        private readonly IStatService _stat;
         private readonly IActiveAbilityImpact _activeImpact;
         private readonly IStatusEffectNativeService _native;
 
@@ -27,7 +27,7 @@ namespace SWLOR.Game.Server.Domain.Character
             IStatusEffectService statusEffect,
             IStatusResistance resistance,
             ICharacterRecording combatRecorder,
-            Lazy<IStatService> stat,
+            IStatService stat,
             IActiveAbilityImpact activeImpact,
             IStatusEffectNativeService native)
         {
@@ -411,7 +411,7 @@ namespace SWLOR.Game.Server.Domain.Character
             return refreshed;
         }
 
-        protected virtual int GetCreatureStatAdjustment(uint creature, StatType stat) => _stat.Value.GetStatAdjustment(creature, stat);
+        protected virtual int GetCreatureStatAdjustment(uint creature, StatType stat) => _stat.GetStatAdjustment(creature, stat);
 
         protected virtual AbilityImpactSummary GetActiveAbilityImpactSummary(uint activator) => _activeImpact.GetActiveAbilityImpactSummary(activator);
     }

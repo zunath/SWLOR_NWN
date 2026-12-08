@@ -15,7 +15,7 @@ using SWLOR.NWN.API.NWScript.Enum;
 namespace SWLOR.Game.Server.EngineTests.Characterization.Support;
 
 /// <summary>
-/// Runs one ability from the ability behavior suite through the real activation pipeline (<c>UsePerkFeat.TryUseAbility</c>)
+/// Runs one ability from the ability behavior suite through the real activation pipeline (<c>AbilityUse.TryUseAbility</c>)
 /// between fixed creatures and records what it left behind: whether it was accepted, what it cost, the damage or healing
 /// it dealt, the status effects it applied with their remaining durations, and the recast it started. The fixtures
 /// (weapon, perk levels, wounds, pre-applied effects) come from the ability's behavior case.
@@ -101,7 +101,7 @@ public static class AbilityRun
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
             {
                 ctx.SeedRandom(seed);
-                accepted = UsePerkFeat.TryUseAbility(caster, target, behaviorCase.Feat, GetLocation(target));
+                accepted = AbilityUse.TryUseAbility(caster, target, behaviorCase.Feat, GetLocation(target));
                 if (!accepted)
                     denial = AbilityActivation.GetLastActivationDenialReason();
             });

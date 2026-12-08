@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions.AbilityBehaviors
     /// (SWLOR.Game.Server/Feature/AbilityDefinition/NPC). See <see cref="NPCAbilityBehaviorsPart2"/>
     /// for the rest (FeatType.MaulingBite onward).
     ///
-    /// These abilities are driven by the NPC AI through the same UsePerkFeat.TryUseAbility seam
+    /// These abilities are driven by the NPC AI through the same AbilityUse.TryUseAbility seam
     /// the executor calls, so every case here uses a spawned nw_rat001 activator directly - none
     /// of this tree gates on CustomValidation, a specific equipped weapon, or a PC-only item
     /// requirement. Almost every file is a thin call into one of three shared factories in this

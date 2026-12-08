@@ -207,7 +207,7 @@ public class AbilityDamageQueueTests
         // The public apply is the hostile impact part's and the formula selection the per-target resolution's.
         var primaryImpactBody = AbilitySource.Member("AbilityHostileImpactService", "ApplyHostileCombatImpact").Replace("\r\n", "\n");
         var formulaSelectionBody = AbilitySource.Member("AbilityTargetImpactService", "ApplyHostileCombatImpact").Replace("\r\n", "\n");
-        // The damage inputs part holds the unscaled formula and the delivery part the public apply's damage block.
+        // The incoming damage part holds the unscaled formula and the delivery part the public apply's damage block.
         var unscaledDamageBody = AbilitySource.Members("CalculateUnscaledCombatImpactDamage").Replace("\r\n", "\n");
         var deliveryBody = AbilitySource.Members("DeliverHostileImpactDamage").Replace("\r\n", "\n");
 

@@ -282,7 +282,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             AssignCommand(caster, () =>
             {
-                if (UsePerkFeat.TryUseAbility(caster, target, feat, GetLocation(target)))
+                if (AbilityUse.TryUseAbility(caster, target, feat, GetLocation(target)))
                 {
                     var key = (feat, GetIsPC(caster));
                     successes[key] = successes.GetValueOrDefault(key) + 1;
@@ -366,7 +366,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 await ctx.ExecuteInCreatureContextAsync(caster, () =>
                 {
-                    used = UsePerkFeat.TryUseAbility(caster, caster, feat, GetLocation(caster));
+                    used = AbilityUse.TryUseAbility(caster, caster, feat, GetLocation(caster));
                     reason = used ? string.Empty : AbilityActivation.GetLastActivationDenialReason();
                 });
                 if (!used)

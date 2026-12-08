@@ -14,7 +14,7 @@ using SWLOR.Game.Server.Domain.Foundation;
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     /// <summary>
-    /// The Great Arkanian Dragon's Unnerving Roar, through the real UsePerkFeat.TryUseAbility pipeline.
+    /// The Great Arkanian Dragon's Unnerving Roar, through the real AbilityUse.TryUseAbility pipeline.
     /// </summary>
     public static class UnnervingRoarEngineTests
     {
@@ -45,7 +45,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var denial = string.Empty;
                 AssignCommand(caster, () =>
                 {
-                    used = UsePerkFeat.TryUseAbility(caster, target, FeatType.UnnervingRoar, GetLocation(caster));
+                    used = AbilityUse.TryUseAbility(caster, target, FeatType.UnnervingRoar, GetLocation(caster));
                     if (!used)
                         denial = AbilityActivation.GetLastActivationDenialReason();
                     attempted = true;

@@ -76,6 +76,12 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>How an ability's success visual reaches its recipient, a part of the ability service.</summary>
         public static IAbilityImpactVisualService AbilityImpactVisual => FacadeAccessor.Resolve<IAbilityImpactVisualService>();
 
+        /// <summary>The late damage stages of an ability hit and the unscaled damage formula, a part of the ability service.</summary>
+        public static IAbilityIncomingDamageService AbilityIncomingDamage => FacadeAccessor.Resolve<IAbilityIncomingDamageService>();
+
+        /// <summary>The recurring and batched impacts a cast captures, a part of the ability service.</summary>
+        public static IAbilityRepeatedImpactService AbilityRepeatedImpact => FacadeAccessor.Resolve<IAbilityRepeatedImpactService>();
+
         /// <summary>The checks of an activation's target, a part of the ability service.</summary>
         public static IAbilityTargetCheckService AbilityTargetCheck => FacadeAccessor.Resolve<IAbilityTargetCheckService>();
 
@@ -96,6 +102,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The use step of a weapon ability: the activation action and the queue, a part of the ability service.</summary>
         public static IAbilityWeaponUseService AbilityWeaponUse => FacadeAccessor.Resolve<IAbilityWeaponUseService>();
+
+        /// <summary>The use entry of an ability and the automatic-targeting cast of a quick cast alias, a part of the ability service.</summary>
+        public static IAbilityUseService AbilityUse => FacadeAccessor.Resolve<IAbilityUseService>();
 
         /// <summary>The animation clips a DM or tester can preview (the static class <c>AnimationPreviewCatalog</c> until it was converted).</summary>
         public static IAnimationPreviewCatalogService AnimationPreviewCatalog => FacadeAccessor.Resolve<IAnimationPreviewCatalogService>();

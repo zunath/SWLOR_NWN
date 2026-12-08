@@ -65,6 +65,20 @@ public class QuestLifecycleTests
                     public static void RemoveKeyItem(uint player, KeyItemType key) { }
                 }
                 public static class QuestEncounter { public static void RefreshVisibilityForPlayer(uint player) { } }
+                // The rule checkers (P5-12i1) are services now; the harness answers them by asking the test's own objective and reward
+                // types, which keep the behaviour the real rule types used to hold.
+                public static class QuestObjective
+                {
+                    public static void Initialize(IQuestObjective objective, uint player, string questId) => Call(objective, "Initialize", player, questId);
+                    public static bool IsComplete(IQuestObjective objective, uint player, string questId) => (bool)Call(objective, "IsComplete", player, questId);
+                    private static object Call(object target, string name, params object[] arguments) => target.GetType().GetMethod(name)!.Invoke(target, arguments);
+                }
+                public static class QuestPrerequisite { public static bool MeetsPrerequisite(IQuestPrerequisite prerequisite, uint player) => true; }
+                public static class QuestReward
+                {
+                    public static void GiveReward(IQuestReward reward, uint player) => reward.GetType().GetMethod("GiveReward")!.Invoke(reward, new object[] { player });
+                    public static void SaveWithCompletion(IQuestRewardSavedWithCompletion reward, uint player, SWLOR.Game.Server.Entity.Player dbPlayer) { }
+                }
                 public static class Gui { public static void PublishRefreshEvent<T>(uint player, T value) { } }
                 public static class EventsPlugin { public static void SignalEvent(string name, uint player) { } }
                 public static class ConversationMenu { public static void Start(uint player, uint target, string name) { } }
@@ -194,7 +208,6 @@ public class QuestLifecycleTests
     private sealed class RecordingReward : IQuestReward
     {
         public bool IsSelectable => false;
-        public string MenuName => "Reward";
         public int Grants { get; private set; }
         public void GiveReward(uint player) => Grants++;
     }

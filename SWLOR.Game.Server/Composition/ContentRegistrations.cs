@@ -35,6 +35,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow.CharacterSheetWeaponTiming>();
             services.AddSingleton<SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow.DroidAssemblyActionService>();
             services.AddSingleton<SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow.DroidAssemblyStatsService>();
+            services.AddSingleton<SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade.HeavyVibrobladeHitPointCost>();
             services.AddSingleton<SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow.IncubatorItemService>();
             services.AddSingleton<SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow.IncubatorJobCalculator>();
             services.AddSingleton<SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow.IncubatorJobService>();

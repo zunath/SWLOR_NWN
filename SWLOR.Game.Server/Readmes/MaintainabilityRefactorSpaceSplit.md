@@ -717,7 +717,8 @@ methods arrive over 150 lines (`ActivateShipModuleCore` 287, `RollWeaponShot` 20
 
 P5-6a: this guide (2026-12-06). P5-6b: the test groundwork, `SpaceSource`, the two body readers repointed receiver-free and the activation
 and death transcripts (2026-12-06, "P5-6b as built" below). P5-6c1: the landing part and the combat stat part (2026-12-07, "P5-6c1 as
-built" below, with its engine, hot reload and client runs from 2026-12-08).
+built" below, with its engine, hot reload and client runs from 2026-12-08). P5-6c2: the damage part, the module activation part and the
+NPC AI part (2026-12-08, "P5-6c2 as built" below, with its engine, hot reload and two-client runs).
 
 ### P5-6b as built (2026-12-06)
 
@@ -901,3 +902,135 @@ token-identical but for the named rewrites (below).
   fired with its hotbar key at a targeted Septra Khanate Fighter logs `*hit* : (89% chance to hit)` and 6 or 7 damage. On the head, a hot
   reload (`SWLOR.CLI --reload`) with the ship in orbit and the starport placed keeps the `_dockPoints` digest (11 points) and the
   `world.dockIds` digest (13) equal at quiescence and after the reload, and a click on the docking point lists the same two entries.
+
+### P5-6c2 as built (2026-12-08)
+
+Base `8cd6c291c0` (the int1208 merges, P5-6c1 among them); commits `3af4c27520` (the split), `0a389d7327` (the tests),
+`440c54b839` (the baselines) and this record. Moved bodies are token-identical but for the named rewrites (below).
+
+- **Damage part** (`Domain/Space/SpaceDamageService.cs`, 228 lines, map about 240; `ISpaceDamageService.cs`, 28 lines, `ApplyShipDamage`,
+  `ApplyHullDamage`): `ShipDamageMessageRange`, `_db`, `_messaging`, `_playerName`, `_property`, `_space` and the constructor (5 services:
+  DB, Messaging, PlayerName, Property, Space), `ApplyShipDamage`, `ApplyHullDamage`, `NotifyShipDamage` (private).
+- **Activation part** (`SpaceModuleActivationService.cs`, 214 lines, map about 220; `ISpaceModuleActivationService.cs`, 16 lines,
+  `HandleShipModuleFeats`, `ActivateShipModule`): `_db`, `_perk`, `_space` and the constructor (3 services: DB, Perk, Space),
+  `HandleShipModuleFeats` (handler `feat_use_bef`, at its old place in the manifest), `ActivateShipModule` up to its checks, and
+  `FireShipModule` (new, private, D5: the old fire, recast, capacitor and save tail, called once with the values the checks computed).
+- **NPC AI part** (`SpaceNpcAIService.cs`, 208 lines, map about 220; `ISpaceNpcAIService.cs`, 15 lines, `ScheduleSpaceNpcAI`):
+  `NPCShipKeepDistance`, `_enmity`, `_leash`, `_space` and the constructor (3 services: Enmity, CombatLeash, Space), `ScheduleSpaceNpcAI`
+  (new, D6: `[BootPhase(BootReload.Rerun)]` on `mod_cache_bef`, the line `LoadSpaceSystem` lost; it sits right after `LoadSpaceSystem` in the
+  manifest, so the tick is scheduled at the same point of the boot), `ProcessSpaceNPCAI`, `HasEnemyShipWithin`, `CanNPCFireShipModule`,
+  `GetShipModuleMaxDistance` (all private).
+- **`ShipModuleSlotFeats`** (`Domain/Space/ShipModuleSlotFeats.cs`, 25 lines): static `High(slot)` and `Low(slot)`, the two slot-to-feat
+  formulas that were `HighSlotFeat` and `LowSlotFeat` (D7); `HighSlotToFeat` and `LowSlotToFeat` on the stay and the AI part's two NPC
+  `Select` lambdas call them, so both lambdas still capture nothing.
+- **`SpaceService`:** 2,394 -> 1,841 lines and 17 -> 12 services (CombatLeash, Enmity, Messaging, Perk and PlayerName leave);
+  `ISpaceService.cs` 284 -> 283 lines: 4 declarations leave (`HandleShipModuleFeats`, `ActivateShipModule`, `ApplyShipDamage`,
+  `ApplyHullDamage`) and 6 come (`NpcShips`, the new one-line property over `_shipNPCs`; `ApplyAutoShipRecovery` and `IsOffensiveShipModule`,
+  made public; `SetCurrentTarget`, `ClearCurrentTarget` and `ApplyShipModuleRecast`, public until the target and recast part, D2). The old
+  `ActivateShipModule` long method (155 lines) leaves `LongMethods.txt`. No `Lazy<>`, `Func<>`, late lookup, new edge, cycle or static
+  state; no type passes 10 services or 1,000 lines.
+- **Wiring:** `ServiceRegistrations.cs` (three `AddSingleton` lines under `// Space`), `GameServices.Space.cs` (`SpaceDamage`,
+  `SpaceModuleActivation`, `SpaceNpcAI`), `ConvertedServices.json` (the `Space` entry's `extras`), `RemovedFacades.json` (the `Space`
+  facade's `members`: `ApplyShipDamage` and `ApplyHullDamage` to `SpaceDamage`, `HandleShipModuleFeats` and `ActivateShipModule` to
+  `SpaceModuleActivation`), `ScriptHandlerOrder.txt` (`HandleShipModuleFeats`'s class; the new `ScheduleSpaceNpcAI` line after
+  `LoadSpaceSystem`), `HandlerRenames.txt` (the `LoadSpaceSystem` line gains `SpaceNpcAIService.ScheduleSpaceNpcAI`; the
+  `HandleShipModuleFeats` line's branch column), `BootHandlerClassification.txt` (the new `Rerun` line, `mod_cache_bef` 64 handlers, `Rerun`
+  104), `SplitBootHandlerTests.ServiceSplitMasterHandlers` (`SWLOR.Game.Server.Service.Space.LoadSpaceSystem`, appended).
+- **Callers:** the ten weapon modules `Space.` -> `SpaceDamage.` on the damage calls (15 call sites; the modules reach `GameServices`
+  through `using static`, so no constructor changes); the engine tests `SpaceRecastEngineTests`, `ShipSupportCombatPointEngineTests` and
+  `SpaceModuleRangeEngineTests` `Space.` -> `SpaceModuleActivation.` on `ActivateShipModule` (9 call sites) and
+  `SpaceNPCShipLeashEngineTests` `Space.` -> `SpaceDamage.` on `ApplyShipDamage` and `ApplyHullDamage`.
+- **Master porting:** from this PR, master's edits to `ApplyShipDamage`, `ApplyHullDamage` and `NotifyShipDamage` port by hand into
+  `SpaceDamageService.cs`, to `HandleShipModuleFeats` and `ActivateShipModule` into `SpaceModuleActivationService.cs` (an edit to the old
+  lines 1585-1626 lands in `FireShipModule`), and to `ProcessSpaceNPCAI`, `HasEnemyShipWithin`, `CanNPCFireShipModule` and
+  `GetShipModuleMaxDistance` into `SpaceNpcAIService.cs`, each with a Port log row; an edit to the `ScheduleRepeating` line of master's
+  `LoadSpaceSystem` lands in `ScheduleSpaceNpcAI`. Master's callers of the four public members are rewritten by `Apply-FacadeRemoval.ps1`
+  from the `members` above. `ScheduleSpaceNpcAI`, `FireShipModule`, `NpcShips` and `ShipModuleSlotFeats` are branch-only.
+- **Tests:** new `SpaceDamageServiceTests` (9: shields first then hull with the NPC kept in the registry, shields that take it all, a
+  player target's shield and hull saved, death at zero with the attacker's target cleared, negative damage, a shipless target and a leashed
+  ship ignored; hull damage past the shields, and at zero dropping the shields; the message to players near the attacker and to a targeted
+  pilot beyond the 10 m range),
+  `SpaceModuleActivationServiceTests` (8: a module fires, with the capacitor, module and global recast, the saved ship and the recast
+  arguments; a player target's ship saved; the four refusals, capacitor, recast, out of range and no target, each with its message; the global
+  recast waited out silently; a feat that is no module ignored), `SpaceNpcAIServiceTests` (10: one repeating one-second tick and the handler's
+  attributes; in range it fires and holds its distance, out of range it closes in; a recasting module or one short of capacitor waits; the
+  low-slot shield repairer at three quarters of the shield lost; dead and invalid ships dropped; a leashed ship idle; a straying ship starts its
+  leash; a ship with no target only recovers), `ShipModuleSlotFeatsTests` (6 cases). `SpaceServiceTests` gains
+  `NpcShips_IsTheRegistryTheInstanceKeeps`, `IsOffensiveShipModule_NamesTheNineWeapons` (12 cases) and
+  `ApplyAutoShipRecovery_RestoresAShieldPointEachRechargeCycleAndACapacitorPointEachCall`; its fixture and `SpaceModeQueryTests` lose the five
+  services. `SpaceTranscriptTests` calls `HandleShipModuleFeats` and `ActivateShipModule` through the activation part; both goldens are
+  byte-identical. `SpaceSource.Homes` adds the three part files to the members that moved, the `path#Name` homes
+  `SpaceModuleActivationService.cs#FireShipModule` under `ActivateShipModule`, `SpaceNpcAIService.cs#ScheduleSpaceNpcAI` under
+  `LoadSpaceSystem` and `ShipModuleSlotFeats.cs#High` and `#Low` under `HighSlotFeat` and `LowSlotFeat`, and a key for `NpcShips` (its
+  reads replace `_shipNPCs` in the moved bodies); every needle passes unchanged. Every
+  old test name is kept.
+- **Departures from the map.** (1) `SpaceSourceTests` line 267 now expects `HomeOf("ActivateShipModule")` to be the activation file:
+  `HomeOf` returns the first home that declares the member, which is the activation part once it moves (P5-6b's note says no PR edits a reader
+  test; this one line follows the move it checks). (2) `DomainMap.json` is unchanged: the parts sit in the `extras` of the `Space` entry, as
+  in c1. (3) The map lists `HighSlotFeat` and `LowSlotFeat` both as made public on `ISpaceService` ("Parts", the stay row) and as moved to the
+  static helper ("Named rewrites", c2); the build follows the helper, so neither is on `ISpaceService`. (4) Service counts are 5, 3 and 3,
+  not the map's 6, 5 and 4: `SpaceTarget` and `SpaceModuleRecast` do not exist yet, so the parts reach `GetCurrentTarget`, `SetCurrentTarget`,
+  `ClearCurrentTarget` and `ApplyShipModuleRecast` through `ISpaceService` (D2), as the map's bracketed counts say. (5) `DebtReport.md`'s
+  `Space <-> World` pair counts 15 Space-side members, was 13: the damage part's constructor takes the World `IPropertyService` while
+  `SpaceService`'s still takes it. (6) `PlayerMessageAudit.json` is regenerated for the moved files and line numbers (rows stay 949: 903
+  Retained, 22 Shared, 18 Testing only, 6 Rate limited; no message is added or removed); `rg` is not installed on this machine, so the export
+  ran with a `git ls-files` stand-in that gives the base file byte for byte. (7) `CrossDomainEdges.txt` and `EdgesIntoCoreAndPlatform.txt`
+  are left at the base: regenerating them changed only counts, most of them in files this PR does not touch, and the architecture tests pass
+  with them as they are.
+- **Verification.** One build (`-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly -m:2`), then `dotnet test --no-build` with two workers.
+  `SWLOR.Game.Server.Tests` with the 31 filters `SpaceDamage`, `SpaceModuleActivation`, `SpaceNpcAI`, `SpaceService`, `SpaceSource`,
+  `SpaceTranscript`, `SpaceCombatStat`, `ShipModule`, `ModuleDefinition`, `SplitBootHandler`, `ReloadDigest`, `Reload`, `BootHandler`,
+  `ScriptHandler`, `ConvertedService`, `FacadeRemovalData`, `PlayerMessageAudit`, `SupportCombatPoint`, `ShipModuleRangeRule`,
+  `SpaceModeQuery`, `LazyDependencyCycle`, `ScriptHandlerOrder`, `BootHandlerClassification`, `PlayerSessionClassification`,
+  `HandlerRename`, `ReloadHooks`, `ReloadStateCarrier`, `ReloadAdoption`, `ReloadCarryHistory`, `GameServicesAllocation` and
+  `ShipModuleSlotFeats` ran 1,567 tests before the baseline commit, 1,564 passed: `BootHandlerClassesMatchTheSnapshot` (fixed by
+  `440c54b839`), and `ShipModuleRecastTests.EveryActiveModule_HasAllSixNativeCooldownTextures` and
+  `ShipItemIconTests.ActionArtwork_CoversAllModuleDefinitionsAndAgreesWithInventoryRoles`, which read `SWLOR_Haks` texture files the
+  isolated worktree has no checkout of and read no file this PR changes. `SWLOR.Architecture.Tests` 300 passed after the baseline
+  commit. `Domain/Space` coverage 56.0% from a `Space|ShipModule` run (floor 20). The seven mechanical scripts pass `-Check`. Token
+  comparison (Roslyn, base against head, modifiers and namespace ignored): with receivers ignored and the named renames applied, 27 of the
+  34 moved or edited members are identical and 7 differ only by named rewrites: `_shipModules[k]` -> `GetShipModuleDetailByItemTag(k)`
+  (`ActivateShipModule`, `ProcessSpaceNPCAI` three times, `CanNPCFireShipModule`, `GetShipModuleMaxDistance`), the D5 cut
+  (`ActivateShipModule` calls `FireShipModule`, whose body is the old tail), the D6 line (`LoadSpaceSystem` loses the `ScheduleRepeating`
+  line `ScheduleSpaceNpcAI` holds) and the five services leaving `SpaceService`'s constructor. Compared strictly, 22 are identical and the
+  other 12 add only the `_space.` receiver and `_shipNPCs` -> `_space.NpcShips`. Callers (every member of the 14 caller files): 14
+  identical with receivers ignored; strictly, all 14 differ only by `Space.` -> `SpaceDamage.` or `SpaceModuleActivation.`.
+- **Engine and hot reload** (Docker slot stack-2, 2026-12-08 UTC): base `8cd6c291c0` against head `440c54b839`, filter
+  `SupportXP|SpaceModuleRange|SpaceRecast|SpaceNPCAI|StripMiner|Characterization|ShipSupportCombatPoint|SpaceNPCShipLeash`
+  (`Characterization` 41, `SupportXP` 8, `SpaceNPCAI` 7, `SpaceModuleRange` 4, `SpaceRecast` 4, `StripMiner` 2). Host entry 66 of 66
+  passed on both sides, native entry 66 of 66 on both, and every test has the same outcome base and head. `run-hot-reload-check.sh
+  --reloads 2` on the head passed: generations 2 and 3 match the boot on 252 cache digests and the previous generation on 87 adopted and
+  world digests. With `--engine-filter "HotReloadPlayers|SpaceNpcAITickRate|SpaceNPCAI" --reloads 2` and a temporary evidence test (not
+  committed) that counts the repeating jobs and watches a fresh NPC ship, every generation runs exactly one NPC AI tick and one recovery
+  tick a second (`ScheduleSpaceNpcAI` reruns on the reload and the old generation's jobs are gone), and the fresh ship lands its first hit
+  0.5, 5.2 and 0.8 s after it spawns while its AI ticks about once a second (11 ticks in 10.5 s, 15 in 15.2 s, 11 in 10.8 s); 254 cache and 87
+  adopted digests match. The run passed 24, 23 and 24 of 25: `HotReloadStatusEffectKeysEngineTests` fails in every generation on the base
+  too (71 keys expected, 74 found; it predates this item), and in generation 2 `NPC ship leashes like ground enemies` missed "a leashed
+  ship's repeating salvos stop" under load (other sessions' stacks and builds on the machine); rerun with only itself and the
+  status-effect test (`--reloads 2`), it passed in all three generations on base and head.
+- **Client** (live tool, base `8cd6c291c0` and head `440c54b839` builds, each with a temporary evidence driver that is not committed; two
+  clients on one key, the second pilot an observer; 2026-12-08 UTC). Every scene was played with hotbar keys and clicks, base then head,
+  and every message, order and state change matches; only the damage rolls and the NPC's shot timing differ.
+  - F1 with no target logs "This module cannot be used on that target type."
+  - A click targets a Septra Khanate Fighter 12 m away (its target window opens). F1 fires the Basic Combat Laser: `*hit* : (89% chance
+    to hit)`, 6 damage, the window's shield 9 -> 3 (base) and 10 -> 4 (head), the slot's recast sweep and the capacitor bar drop; F1 again
+    within the recast logs "That module is not ready."
+  - With the shield set low (4 base, 1 head), the next shot takes the rest of the shield and then hull: shield 0, hull 40 -> 38 (base) and
+    40 -> 34 (head).
+  - The target moved to 40 m: "Target is too far away. Maximum distance: 30 meters."
+  - The capacitor set to 0: "Your ship does not have enough capacitor to use that module. (Required: 2)". On the head, presses a second
+    apart show the recovery: refused, refused, fired once 2 points came back, then refused for capacitor again before the recast.
+  - Observer: the second pilot, 5 m from the shooter, gets "Notable Humanoid deals 7 damage to Septra Khanate Fighter." (the name
+    service's mask for a pilot it has not met), the line the shooter gets under its own name.
+  - Global recast: F2 one second after F1 does nothing and logs nothing; F2 four seconds after logs the bomb's "Target is too far away.
+    Maximum distance: 10 meters." (the fighter is 12 m away).
+  - Proton bomb at a targeted Septra Khanate Raidmaster 8 m away: one Proton Bomb is used, "Agan Tarn deals 41 (base) / 55 (head)
+    damage directly to hull of Septra Khanate Raidmaster.", the shield stays 200/200, the hull drops 200 -> 159 / 200 -> 145, the
+    explosion plays, slot 2 shows its recast, and the observer gets the line too.
+  - NPC engage: an armed Septra Khanate Interceptor spawned 6 m away fires at the player (twice in 2 s on the base, four times in 8 s on
+    the head), backs off to 8.5 m and then holds without firing. Once
+    one laser hit lands (shield 40 -> 34 base, 40 -> 33 head) it moves out to 15 to 18 m and fires a laser every 2 s, cycling three of its
+    four (`H4` never fires), 6 to 8 damage a hit. The hold and the unused fourth laser are the same on the base, so they predate this item.
+  - Destroyed: with its shield at 0 and hull at 3, one F1 kills it: Piloting XP, "Agan Tarn [Notable Humanoid] killed Septra Khanate
+    Interceptor", the target clears and the driver reads `dead=True`. On the head a shot the interceptor fired in the same second lands
+    after the kill message (its damage applies after the bolt's delay); the base kill fell between its salvos.

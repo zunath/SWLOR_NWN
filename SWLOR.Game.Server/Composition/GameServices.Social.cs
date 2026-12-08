@@ -79,6 +79,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The data and actions behind the player list window (the facade <c>Service.PlayerList</c> until it was removed).</summary>
         public static IPlayerListService PlayerList => FacadeAccessor.Resolve<IPlayerListService>();
 
+        /// <summary>Standing Ovation's cooldown by player (static on the Inspired status effect until it moved).</summary>
+        public static IStandingOvationService StandingOvation => FacadeAccessor.Resolve<IStandingOvationService>();
+
         /// <summary>DM-hosted events: the schedule, joining and the way back (the facade <c>Service.HostedEvents</c> until the cutover).</summary>
         public static IHostedEventsService HostedEvents => FacadeAccessor.Resolve<IHostedEventsService>();
     }

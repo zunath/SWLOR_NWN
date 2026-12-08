@@ -4,9 +4,6 @@ using System.Linq;
 using Newtonsoft.Json;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
-using SWLOR.Game.Server.Domain.UI;
-using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
-using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -23,22 +20,22 @@ namespace SWLOR.Game.Server.Domain.Foundation
     /// The constructor registers the built-in tokens, condition and action of <see cref="Runtime"/>, as the static
     /// constructor did on first use. It only fills in-memory registries with lambdas: it calls no engine function and no
     /// other service. The graphs are loaded by <see cref="CacheData"/>, and the snippets register their operations
-    /// in their own cache handler. The reflection search, the embedded-graph read, the calls into <c>Gui</c> (whose
-    /// window table is static), the display-name lookup (which reads the database for a real player) and the error log
-    /// are <c>protected virtual</c> so a unit test can answer them; the bodies are the original code.
+    /// in their own cache handler. The reflection search, the embedded-graph read, the calls into the conversation window
+    /// (content, reached through <see cref="IConversationWindow"/>), the display-name lookup (which reads the database for a
+    /// real player) and the error log are <c>protected virtual</c> so a unit test can answer them; the bodies are the original code.
     /// </remarks>
     public class ConversationService : IConversationService
     {
-        private readonly IGuiService _gui;
+        private readonly IConversationWindow _window;
         private readonly IDisplayNameLookup _playerName;
         private const string NuiConversationHandledLocal = "SWLOR_NUI_CONVO";
         private readonly Dictionary<string, ConversationGraph> _graphs = new();
 
         public ConversationRuntime Runtime { get; } = new();
 
-        public ConversationService(IGuiService gui, IDisplayNameLookup playerName)
+        public ConversationService(IConversationWindow window, IDisplayNameLookup playerName)
         {
-            _gui = gui;
+            _window = window;
             _playerName = playerName;
             Runtime.RegisterToken("player.name", context => ResolveObjectName(context.Player, context.Player));
             Runtime.RegisterToken("owner.name", context => ResolveObjectName(context.Player, context.Owner));
@@ -297,8 +294,7 @@ namespace SWLOR.Game.Server.Domain.Foundation
             End(player, uiTarget);
 
             var tetherObject = GetIsObjectValid(owner) ? owner : OBJECT_INVALID;
-            var payload = new ConversationPayload(player, session);
-            TogglePlayerWindow(player, payload, tetherObject, uiTarget);
+            OpenWindow(player, session, tetherObject, uiTarget);
         }
 
         [NWNEventHandler(ScriptName.OnAreaExit)]
@@ -438,7 +434,7 @@ namespace SWLOR.Game.Server.Domain.Foundation
             }
 
             var tetherObject = GetIsObjectValid(state.Owner) ? state.Owner : OBJECT_INVALID;
-            TogglePlayerWindow(player, new ConversationPayload(player, session), tetherObject,
+            OpenWindow(player, session, tetherObject,
                 state.ShownOn == player || state.ShownOn == OBJECT_INVALID ? OBJECT_INVALID : state.ShownOn);
         }
 
@@ -449,38 +445,35 @@ namespace SWLOR.Game.Server.Domain.Foundation
         }
 
         /// <summary>
-        /// The session the conversation window open on <paramref name="player"/>'s screen shows, or null. The original window table of
-        /// <c>Gui</c>, on its own so a unit test can answer it.
+        /// The session the conversation window open on <paramref name="player"/>'s screen shows, or null. The window port's read,
+        /// on its own so a unit test can answer it.
         /// </summary>
         protected virtual IConversationSession FindOpenSession(uint player)
         {
-            if (!_gui.IsWindowOpen(player, GuiWindowType.Conversation))
-                return null;
-
-            return (_gui.GetPlayerWindow(player, GuiWindowType.Conversation)?.ViewModel as ConversationViewModel)?.GetActiveSession();
+            return _window.FindOpenSession(player);
         }
 
         /// <summary>Takes the conversation window off the screen without ending its session, on its own so a unit test can answer it.</summary>
         protected virtual void DetachWindowForReload(uint player)
         {
-            _gui.DetachWindowForReload(player, GuiWindowType.Conversation, player);
+            _window.DetachForReload(player);
         }
 
         /// <summary>
-        /// Opens the conversation window. The original call into <c>Gui</c> (which is not converted yet and keeps its
-        /// window table in static state), on its own so a unit test can answer it.
+        /// Opens the conversation window on <paramref name="session"/>. The window port's call, on its own so a unit test can
+        /// answer it.
         /// </summary>
-        protected virtual void TogglePlayerWindow(uint player, GuiPayloadBase payload, uint tetherObject, uint uiTarget)
+        protected virtual void OpenWindow(uint player, IConversationSession session, uint tetherObject, uint uiTarget)
         {
-            _gui.TogglePlayerWindow(player, GuiWindowType.Conversation, payload, tetherObject, uiTarget);
+            _window.Open(player, session, tetherObject, uiTarget);
         }
 
         /// <summary>
-        /// Closes the conversation window. The original call into <c>Gui</c>, on its own so a unit test can answer it.
+        /// Closes the conversation window. The window port's call, on its own so a unit test can answer it.
         /// </summary>
         protected virtual void ClosePlayerWindow(uint player, uint uiTarget)
         {
-            _gui.ClosePlayerWindow(player, GuiWindowType.Conversation, uiTarget);
+            _window.Close(player, uiTarget);
         }
 
         /// <summary>

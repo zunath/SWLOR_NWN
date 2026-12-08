@@ -2,7 +2,6 @@ using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Domain.Core;
@@ -23,7 +22,7 @@ public class SnippetServiceTests
     public void SetUp()
     {
         _bench = new ConversationBench();
-        _conversation = new ConversationService(FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IDisplayNameLookup>());
+        _conversation = new ConversationService(FacadeForwarder.For<IConversationWindow>(), FacadeForwarder.For<IDisplayNameLookup>());
         _service = new TestableSnippetService(_conversation);
         Probe.Reset(_service);
     }

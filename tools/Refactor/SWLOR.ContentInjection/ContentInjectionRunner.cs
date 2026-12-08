@@ -1,3 +1,5 @@
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
 namespace SWLOR.ContentInjection;
 
 /// <summary>
@@ -47,6 +49,8 @@ internal static class ContentInjectionRunner
         var names = NameTable.Load(root);
         var files = SourceTree.Load(root);
         var converted = files.Where(file => data.IsConverted(file.RelativePath)).ToList();
+        TargetTyping.DeclaredNames = files.SelectMany(file => file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>())
+            .Select(declaration => declaration.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
         TypeDirectory? directory = null;
         TypeDirectory Types() => directory ??= new TypeDirectory(files.Where(file => file.Kind == ProjectKind.Server));
         DeclarationIndex? declarations = null;

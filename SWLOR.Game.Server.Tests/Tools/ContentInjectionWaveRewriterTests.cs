@@ -818,6 +818,37 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_collection_the_tree_declares_under_a_standard_name_does_not_type_an_indexer_assignment_like_a_standard_one()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/List.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class List<T>\n    {\n        public object this[int index] { get => null; set { } }\n    }\n}\n");
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        private List<ExamineItemPayload> _box;\n\n" +
+                              "        public void Go(uint target)\n        {\n            _box[0] ??= new(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [Test]
+    public void A_constructor_type_a_foreign_namespace_may_declare_is_not_taken_for_the_library_type_of_that_name()
+    {
+        Write("SWLOR.Game.Server/Feature/Reader.cs", "using Custom;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Reader\n    {\n" +
+                                                     "        public Reader(Stream stream)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Opener.cs", "using Custom;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Opener\n    {\n" +
+                                                     "        public Reader Open(Stream stream) => new Reader(stream);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Reader.cs");
+
+        Run(RunMode.Apply);
+
+        Text("SWLOR.Game.Server/Feature/Opener.cs").Should().NotContain("System.IO.Stream");
+    }
+
+    [Test]
     public void A_singleton_declared_in_a_file_that_a_refused_creation_keeps_unchanged_is_held_with_it()
     {
         Write(PayloadPath, Payload);

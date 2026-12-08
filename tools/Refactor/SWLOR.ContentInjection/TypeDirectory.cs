@@ -95,7 +95,16 @@ internal sealed class TypeDirectory
     public string? FullName(string name, TreeFile file)
     {
         if (!_namespaces.TryGetValue(name, out var spaces))
-            return ExternalTypes.Value.TryGetValue(name, out var external) && external.Count == 1 ? external.Single() + "." + name : null;
+        {
+            // A using of a namespace the tool knows nothing about may declare the same name (using Custom; Stream), so the name is ambiguous.
+            _serverNamespaces ??= _namespaces.Values.SelectMany(declared => declared).ToHashSet(StringComparer.Ordinal);
+            var unknown = file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+                .Where(directive => directive.Alias == null && directive.StaticKeyword.ValueText.Length == 0 && directive.Name != null)
+                .Select(directive => directive.Name!.ToString())
+                .Any(space => !_serverNamespaces.Contains(space) && !space.StartsWith("System", StringComparison.Ordinal) &&
+                              !space.StartsWith("Microsoft", StringComparison.Ordinal) && !space.StartsWith("SWLOR.", StringComparison.Ordinal));
+            return !unknown && ExternalTypes.Value.TryGetValue(name, out var external) && external.Count == 1 ? external.Single() + "." + name : null;
+        }
 
         var visible = VisibleNamespaces(file);
         var seen = spaces.Where(visible.Contains).ToArray();

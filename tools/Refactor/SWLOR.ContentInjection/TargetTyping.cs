@@ -7,6 +7,19 @@ namespace SWLOR.ContentInjection;
 /// <summary>What a target-typed <c>new(...)</c> builds, read from the syntax around it (<see cref="TargetType"/>).</summary>
 internal static class TargetTyping
 {
+    /// <summary>The names of the types the tree declares (set for the run by the runner); a collection named like one of them is not the standard one.</summary>
+    [ThreadStatic]
+    private static IReadOnlySet<string>? _declaredNames;
+
+    /// <summary>The namespaces of libraries the tree uses that declare no collection of a standard name.</summary>
+    private static readonly string[] KnownLibraries = { "System", "Microsoft", "SWLOR", "NUnit", "FluentAssertions", "Newtonsoft", "StackExchange" };
+
+    public static IReadOnlySet<string> DeclaredNames
+    {
+        get => _declaredNames ?? new HashSet<string>();
+        set => _declaredNames = value;
+    }
+
     /// <summary>The generic collections whose indexer and element type is their last type argument; any other generic type may index something else.</summary>
     private static readonly HashSet<string> KnownCollections = new(StringComparer.Ordinal)
     {
@@ -111,10 +124,21 @@ internal static class TargetTyping
             type = qualified.Right;
         }
 
-        if (type is GenericNameSyntax generic &&
-            type.SyntaxTree.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any(declaration => declaration.Identifier.ValueText == generic.Identifier.ValueText))
+        if (type is GenericNameSyntax generic)
         {
-            return null;
+            var name = generic.Identifier.ValueText;
+
+            // A type of the tree with this name (any file, any namespace) or a using of a namespace the tool knows nothing about may
+            // be the type the name means: its indexer returns whatever it declares.
+            if (DeclaredNames.Contains(name) || type.SyntaxTree.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any(declaration => declaration.Identifier.ValueText == name))
+                return null;
+            if (type.SyntaxTree.GetRoot().DescendantNodes().OfType<UsingDirectiveSyntax>()
+                .Where(directive => directive.Alias == null && directive.StaticKeyword.ValueText.Length == 0 && directive.Name != null)
+                .Select(directive => directive.Name!.ToString())
+                .Any(space => !KnownLibraries.Any(library => space == library || space.StartsWith(library + ".", StringComparison.Ordinal))))
+            {
+                return null;
+            }
         }
 
         return type;

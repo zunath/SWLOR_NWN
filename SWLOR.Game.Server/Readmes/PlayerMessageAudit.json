@@ -274,35 +274,35 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 497,
+    "Line": 498,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(source, durationResistanceMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 522,
+    "Line": 523,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(creature, BuildApplicationMessage)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 527,
+    "Line": 528,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, BuildApplicationMessage(creature))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 529,
+    "Line": 530,
     "Member": "AnnounceApplication",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(source, BuildApplicationMessage(source))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Character/StatusEffectApplicationService.cs",
-    "Line": 540,
+    "Line": 541,
     "Member": "SendStatusEffectFailure",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(recipient, message)"
@@ -512,14 +512,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatDamageReflectionService.cs",
-    "Line": 204,
+    "Line": 207,
     "Member": "ApplyRangedDeflectionReflection",
     "Delivery": "Retained",
     "Call": "_messaging.SendMessageNearbyToPlayers(\n                defender,\n                observer => BuildDeflectingReturnCombatLogMessage(observer, defender, attacker, appliedDamage),\n                60f)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs",
-    "Line": 315,
+    "Line": 319,
     "Member": "ApplyLowHPGuardEffect",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(\"Guardian Reflexes\"), guardRecipient, false)"
@@ -2941,7 +2941,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/AbilityDefinition/WeaponAbility/WeaponAbilityFriendlyTargets.cs",
-    "Line": 100,
+    "Line": 102,
     "Member": "ApplyFriendlyTargetStatus",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, $\"Effect failed to apply: {canApply}\")"
@@ -6560,14 +6560,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/StatusEffectDefinition/GuardedStatusEffect.cs",
-    "Line": 190,
+    "Line": 182,
     "Member": "SendGuardingMessages",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(guarded, ColorToken.Combat($\"{sourceName} is guarding you.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Feature/StatusEffectDefinition/GuardedStatusEffect.cs",
-    "Line": 196,
+    "Line": 188,
     "Member": "SendGuardingMessages",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(source, ColorToken.Combat($\"You are guarding {guardedName}.\"))"

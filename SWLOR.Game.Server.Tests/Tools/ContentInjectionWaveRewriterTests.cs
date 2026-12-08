@@ -635,7 +635,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
-        log.ToString().Should().Contain("Builder.cs:5: new Sealed(...): no constructor of Sealed takes 1 value(s)");
+        log.ToString().Should().Contain("Builder.cs:5: new Sealed(...): a non-public constructor of Sealed also takes 1 value(s)");
         Text("SWLOR.Game.Server/Feature/Builder.cs").Should().Be(user);
     }
 
@@ -799,5 +799,49 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         log.ToString().Should().Contain("Holder.cs:14: A target-typed new() whose type the tool cannot tell");
         Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(user);
+    }
+
+    [Test]
+    public void A_generic_copy_by_type_of_a_class_that_takes_services_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/GenericBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class GenericBase\n    {\n" +
+                                                        "        public virtual T Clone<T>() where T : GenericBase\n        {\n            return (T)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class GenericLeaf : GenericBase\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/GenericLeaf.cs", leaf);
+        Converted("SWLOR.Game.Server/Feature/GenericLeaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("is a generic method that copies it");
+        Text("SWLOR.Game.Server/Feature/GenericLeaf.cs").Should().Be(leaf);
+    }
+
+    [Test]
+    public void A_creation_a_non_public_constructor_could_also_bind_is_refused()
+    {
+        Write(PayloadPath, Payload.Replace("    }\n}\n", "\n        private ExamineItemPayload(int hidden)\n        {\n        }\n    }\n}\n"));
+        const string user = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public ExamineItemPayload Make() => new ExamineItemPayload(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", user);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("a non-public constructor of ExamineItemPayload also takes 1 value(s)");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(user);
+    }
+
+    [Test]
+    public void A_static_local_function_that_calls_a_local_function_losing_static_loses_it_too()
+    {
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Walker\n    {\n        public string Go()\n        {\n" +
+                              "            static string Inner() => Item.GetName(1);\n            static string Outer() => Inner();\n            return Outer();\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Walker.cs", holder);
+        Converted("SWLOR.Game.Server/Feature/Walker.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Walker.cs").Should().NotContain("static string Outer").And.NotContain("static string Inner");
     }
 }

@@ -37,7 +37,7 @@ internal sealed class DeclarationIndex
                             var access = string.Join(" ", method.Modifiers.Where(modifier => modifier.ValueText is "public" or "protected" or "internal").Select(modifier => modifier.ValueText));
                             if (!_copies.TryGetValue(owner.Identifier.ValueText, out var copies))
                                 _copies[owner.Identifier.ValueText] = copies = new List<CopyMethod>();
-                            copies.Add(new CopyMethod(owner.Identifier.ValueText, SyntaxHelpers.NamespaceOf(owner), method.Identifier.ValueText, method.ReturnType.ToString(), access));
+                            copies.Add(new CopyMethod(owner.Identifier.ValueText, SyntaxHelpers.NamespaceOf(owner), method.Identifier.ValueText, method.ReturnType.ToString(), access, method.TypeParameterList != null));
                         }
                         else if (method.ParameterList.Parameters.Count == 0 && method.Modifiers.Any(modifier => modifier.ValueText is "virtual" or "override") &&
                                  method.Parent is TypeDeclarationSyntax overrider)

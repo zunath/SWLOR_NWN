@@ -51,7 +51,22 @@ internal static class ContentRewriter
         if (made.Count > 0 && text.Contains("Activator.CreateInstance", StringComparison.Ordinal))
             RefuseCreationByType(file, made, refusals, declarations);
         if (made.Count > 0 || analysis.Singletons.Any())
-            RewriteUses(file, analysis, made, classes, edits, refusals, usings, fixtureLines, ref needsAccessorImport, types, declarations, untaken);
+        {
+            var fixtureCallers = new List<(string Singleton, MemberAccessExpressionSyntax Access)>();
+            RewriteUses(file, analysis, made, classes, edits, refusals, usings, fixtureLines, ref needsAccessorImport, types, declarations, untaken, fixtureCallers);
+
+            // The fixture property that lets such a caller take the singleton is written only with the rest of the file; a refused file is
+            // left as it is, so those callers are untaken too.
+            if (refusals.Count > 0)
+            {
+                foreach (var (singletonName, access) in fixtureCallers)
+                {
+                    var caller = file.Refuse(access, $"{access.Expression}.{access.Name.Identifier.ValueText} becomes an instance member, and this file is left unchanged because it is refused: convert the caller in the same wave.");
+                    refusals.Add(caller);
+                    untaken.Add((singletonName, caller));
+                }
+            }
+        }
 
         foreach (var (classSyntax, lines) in fixtureLines)
         {
@@ -97,10 +112,18 @@ internal static class ContentRewriter
 
                 // A public class takes the singleton through its public constructor, which the factory calls: the singleton is public too.
                 var internalModifier = part.Syntax.Modifiers.FirstOrDefault(modifier => modifier.IsKind(SyntaxKind.InternalKeyword));
-                if (internalModifier.RawKind != 0 && !part.Syntax.Modifiers.Any(SyntaxKind.ProtectedKeyword) &&
-                    analysis.Classes.Any(other => other != type && other.Needed.Contains(type.Name) && other.Refusals.Count == 0 && IsPublic(other)))
+                var takenByPublic = analysis.Classes.Any(other => other != type && other.Needed.Contains(type.Name) && other.Refusals.Count == 0 && IsPublic(other));
+                if (internalModifier.RawKind != 0 && !part.Syntax.Modifiers.Any(SyntaxKind.ProtectedKeyword) && takenByPublic)
                 {
                     edits.Add(new TextEdit(internalModifier.SpanStart, internalModifier.Span.Length, "public"));
+                }
+                else if (takenByPublic && SyntaxHelpers.IsTopLevel(part.Syntax) &&
+                         !part.Syntax.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.PublicKeyword) || modifier.IsKind(SyntaxKind.InternalKeyword) ||
+                                                                modifier.IsKind(SyntaxKind.PrivateKeyword) || modifier.IsKind(SyntaxKind.ProtectedKeyword)))
+                {
+                    // Internal by default: the public constructor that takes it needs it public.
+                    var first = part.Syntax.Modifiers.Count > 0 ? part.Syntax.Modifiers[0].SpanStart : part.Syntax.Keyword.SpanStart;
+                    edits.Add(new TextEdit(first, 0, "public "));
                 }
             }
 
@@ -288,8 +311,11 @@ internal static class ContentRewriter
             block.Append($"{eol}{indentation}{{{eol}");
             foreach (var service in assigned)
                 block.Append($"{indentation}    {type.PropertyName(service)} = {Parameter(type, service)};{eol}");
-            block.Append($"{indentation}    {constructor.ExpressionBody.Expression};{eol}{indentation}}}");
-            edits.Add(new TextEdit(from.Span.End, constructor.SemicolonToken.Span.End - from.Span.End, block.ToString()));
+            block.Append($"{indentation}    ");
+
+            // Only the text before the expression and after its semicolon change, so an edit inside the expression still applies.
+            edits.Add(new TextEdit(from.Span.End, constructor.ExpressionBody.Expression.SpanStart - from.Span.End, block.ToString()));
+            edits.Add(new TextEdit(constructor.SemicolonToken.Span.End, 0, $"{eol}{indentation}}}"));
             return;
         }
 
@@ -319,7 +345,8 @@ internal static class ContentRewriter
     /// <summary>Creation sites, Activator sites, singleton callers and subclasses of converted made types anywhere in the file.</summary>
     private static void RewriteUses(TreeFile file, ContentAnalysis analysis, IReadOnlyDictionary<string, ContentClass> made, IReadOnlyList<ContentClass> converted,
         List<TextEdit> edits, List<Refusal> refusals, SortedSet<string> usings, Dictionary<ClassDeclarationSyntax, List<string>> fixtureLines,
-        ref bool needsAccessorImport, Func<TypeDirectory> types, Func<DeclarationIndex> declarations, List<(string Singleton, Refusal Caller)> untaken)
+        ref bool needsAccessorImport, Func<TypeDirectory> types, Func<DeclarationIndex> declarations, List<(string Singleton, Refusal Caller)> untaken,
+        List<(string Singleton, MemberAccessExpressionSyntax Access)> fixtureCallers)
     {
         var text = file.Text;
         var mentions = made.Keys.Concat(analysis.Singletons.Select(type => type.Name)).Any(name => text.Contains(name, StringComparison.Ordinal));
@@ -442,11 +469,26 @@ internal static class ContentRewriter
 
         foreach (var access in file.Root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
         {
-            if (access.Expression is not IdentifierNameSyntax receiver || !analysis.ByName.TryGetValue(receiver.Identifier.ValueText, out var singleton) ||
+            var receiverName = access.Expression switch
+            {
+                IdentifierNameSyntax receiver => receiver.Identifier.ValueText,
+                MemberAccessExpressionSyntax { Name: IdentifierNameSyntax last } => last.Identifier.ValueText,
+                _ => null
+            };
+            if (receiverName == null || !analysis.ByName.TryGetValue(receiverName, out var singleton) ||
                 !singleton.IsSingleton || singleton.Refusals.Count > 0 || !singleton.InstanceMembers.Contains(access.Name.Identifier.ValueText))
             {
                 continue;
             }
+
+            // nameof(Type.Member) names the member and calls nothing, so it needs no instance.
+            if (access.Expression is MemberAccessExpressionSyntax && access.Ancestors().OfType<InvocationExpressionSyntax>().Any(call => call.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" }))
+                continue;
+
+            // A namespace-qualified receiver (SWLOR.Game.Server.Feature.Scripts.Buy) is the singleton only when it spells its full name.
+            var qualifiedReceiver = access.Expression is MemberAccessExpressionSyntax;
+            if (qualifiedReceiver && !(singleton.FullName == access.Expression.ToString() || singleton.FullName.EndsWith("." + access.Expression, StringComparison.Ordinal)))
+                continue;
 
             var owner = access.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
             if (owner == null || convertedHere.Contains(owner) || owner.Members.SelectMany(SyntaxHelpers.MemberNames).Contains(singleton.Name))
@@ -454,10 +496,11 @@ internal static class ContentRewriter
             if (access.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } member && SyntaxHelpers.DeclaredLocals(member).Contains(singleton.Name))
                 continue;
 
-            if (file.Kind == ProjectKind.UnitTests && ContainerField(owner) is { } container && !InStaticContext(access, owner))
+            if (!qualifiedReceiver && file.Kind == ProjectKind.UnitTests && ContainerField(owner) is { } container && !InStaticContext(access, owner))
             {
                 var typeName = TypeDirectory.VisibleNamespaces(file).Contains(singleton.Namespace) ? singleton.Name : singleton.FullName;
                 AddFixtureLine(fixtureLines, owner, $"private {typeName} {singleton.Name} => {container}.Get<{typeName}>();");
+                fixtureCallers.Add((singleton.FullName, access));
                 continue;
             }
 
@@ -713,6 +756,15 @@ internal static class ContentRewriter
     private static IReadOnlyList<string>? ValueTypes(ContentClass target, int count, TreeFile creator, Func<TypeDirectory> types, out string problem)
     {
         problem = string.Empty;
+        var hidden = target.AllMembers.OfType<ConstructorDeclarationSyntax>()
+            .Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword) && !constructor.Modifiers.Any(SyntaxKind.PublicKeyword))
+            .Any(constructor => Fits(constructor.ParameterList.Parameters.ToList(), count));
+        if (hidden)
+        {
+            problem = $"a non-public constructor of {target.Name} also takes {count} value(s), and the content factory builds through public constructors only, so the tool cannot tell which one this call binds: write Content.Create by hand.";
+            return null;
+        }
+
         var fitting = ValueShapes(target).Where(shape => Fits(shape, count)).ToList();
         var candidates = fitting.Select(shape => shape.Take(count).Select(parameter => parameter.Type!.ToString()).ToList())
             .GroupBy(values => string.Join(",", values), StringComparer.Ordinal).ToList();
@@ -769,11 +821,21 @@ internal static class ContentRewriter
     private static bool PassesServices(ContentClass target, ArgumentListSyntax arguments)
     {
         var serviceTypes = new HashSet<string>(target.CtorServices.Select(service => service.Type), StringComparer.Ordinal) { ServiceName.ContentType };
-        foreach (var constructor in target.AllMembers.OfType<ConstructorDeclarationSyntax>().Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)))
+        var constructors = target.AllMembers.OfType<ConstructorDeclarationSyntax>().Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)).ToArray();
+        int Leading(ConstructorDeclarationSyntax constructor) => constructor.ParameterList.Parameters
+            .TakeWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name)).Count();
+
+        // A constructor without leading services that the same arguments fit may be the one the call binds: the creation is rewritten
+        // (or refused as ambiguous) rather than left as written.
+        if (constructors.Any(constructor => Leading(constructor) == 0 && Fits(constructor.ParameterList.Parameters.ToList(), arguments.Arguments.Count)))
+            return false;
+
+        foreach (var constructor in constructors)
         {
             var parameters = constructor.ParameterList.Parameters.ToList();
-            var leading = parameters.TakeWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name)).Count();
-            if (leading > 0 && Fits(parameters, arguments.Arguments.Count) &&
+            var leading = Leading(constructor);
+            var passedTypes = parameters.Take(leading).Select(parameter => SyntaxHelpers.SimpleName(parameter.Type!)).ToHashSet(StringComparer.Ordinal);
+            if (leading > 0 && target.CtorServices.All(service => passedTypes.Contains(service.Type)) && Fits(parameters, arguments.Arguments.Count) &&
                 arguments.Arguments.Take(leading).All(argument => argument.NameColon == null &&
                                                                  argument.Expression is IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax }))
             {
@@ -857,26 +919,40 @@ internal static class ContentRewriter
     /// </summary>
     private static void RemoveStaticFromLocalFunctions(SyntaxNode member, IReadOnlySet<string> services, IReadOnlySet<string> becomeInstance, List<TextEdit> edits, string text)
     {
-        foreach (var node in member.DescendantNodes())
+        var statics = member.DescendantNodes().Where(node => node switch
         {
-            var modifiers = node switch
+            LocalFunctionStatementSyntax local => local.Modifiers.Any(SyntaxKind.StaticKeyword),
+            AnonymousFunctionExpressionSyntax lambda => lambda.Modifiers.Any(SyntaxKind.StaticKeyword),
+            _ => false
+        }).ToList();
+        var losing = new HashSet<SyntaxNode>();
+        var losingNames = new HashSet<string>(StringComparer.Ordinal);
+        bool changed;
+        do
+        {
+            changed = false;
+            foreach (var node in statics.Where(node => !losing.Contains(node)))
             {
-                LocalFunctionStatementSyntax local => local.Modifiers,
-                AnonymousFunctionExpressionSyntax lambda => lambda.Modifiers,
-                _ => default
-            };
-            if (!modifiers.Any(SyntaxKind.StaticKeyword))
-                continue;
+                var locals = SyntaxHelpers.DeclaredLocals(node);
+                if (!node.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier => !locals.Contains(identifier.Identifier.ValueText) &&
+                        (SyntaxHelpers.IsReceiver(identifier) && services.Contains(identifier.Identifier.ValueText) && !SyntaxHelpers.IsAliased(identifier) ||
+                         identifier.Parent is MemberAccessExpressionSyntax access && access.Name == identifier && SyntaxHelpers.IsAccessor(access.Expression) ||
+                         becomeInstance.Contains(identifier.Identifier.ValueText) && SyntaxHelpers.IsInvoked(identifier) ||
+                         losingNames.Contains(identifier.Identifier.ValueText) && SyntaxHelpers.IsInvoked(identifier))))
+                {
+                    continue;
+                }
 
-            var locals = SyntaxHelpers.DeclaredLocals(node);
-            if (node.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier => !locals.Contains(identifier.Identifier.ValueText) &&
-                    (SyntaxHelpers.IsReceiver(identifier) && services.Contains(identifier.Identifier.ValueText) && !SyntaxHelpers.IsAliased(identifier) ||
-                     identifier.Parent is MemberAccessExpressionSyntax access && access.Name == identifier && SyntaxHelpers.IsAccessor(access.Expression) ||
-                     becomeInstance.Contains(identifier.Identifier.ValueText) && SyntaxHelpers.IsInvoked(identifier))))
-            {
-                RemoveStatic(modifiers, edits, text);
+                losing.Add(node);
+                if (node is LocalFunctionStatementSyntax function)
+                    losingNames.Add(function.Identifier.ValueText);
+                changed = true;
             }
         }
+        while (changed);
+
+        foreach (var node in statics.Where(losing.Contains))
+            RemoveStatic(node is LocalFunctionStatementSyntax local ? local.Modifiers : ((AnonymousFunctionExpressionSyntax)node).Modifiers, edits, text);
     }
 
     private static void RemoveStatic(SyntaxTokenList modifiers, List<TextEdit> edits, string text)

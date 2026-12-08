@@ -57,7 +57,8 @@ public static class CharacterCompanionsSource
         {
             "SWLOR.Game.Server/Domain/Character/PlayerNameService.cs",
             "SWLOR.Game.Server/Domain/Character/PlayerKnownNameService.cs",
-            "SWLOR.Game.Server/Domain/Character/PlayerNameOverrideService.cs"
+            "SWLOR.Game.Server/Domain/Character/PlayerNameOverrideService.cs",
+            "SWLOR.Game.Server/Domain/Character/PlayerNameRules.cs"
         },
         new HashSet<string>(StringComparer.Ordinal) { "IPlayerNameService", "IPlayerKnownNameService", "IPlayerNameOverrideService" });
 

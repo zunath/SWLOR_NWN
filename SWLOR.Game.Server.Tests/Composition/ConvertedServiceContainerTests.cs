@@ -226,6 +226,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IQueuedWeaponAbilityHitListener" })
             // The Embattled pressure notice Combat owns, which the guard tracking part answers (the part is the service).
             .Concat(new[] { "IEmbattledPressureListener" })
+            // The conversation window port Foundation owns, which the conversation window content answers.
+            .Concat(new[] { "IConversationWindow" })
             // The recast delay display and the trait resistance read Combat owns, which the ability cooldown visual and Mimicry answer (those are the services).
             .Concat(new[] { "IRecastDelayDisplay", "IMimicryResistanceQuery" })
             .ToArray();

@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.World;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Tests.Core;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -13,7 +14,8 @@ namespace SWLOR.Game.Server.Tests.Domain.World;
 
 /// <summary>
 /// Unit tests of the area instance: the engine is replaced by a recording fake whose areas the test lists, and the
-/// database by an in-memory one, so no server is needed.
+/// database by an in-memory one, so no server is needed. The instance templates it removes are the ones the property
+/// catalog records on it.
 /// </summary>
 [TestFixture]
 public class AreaServiceTests
@@ -30,32 +32,20 @@ public class AreaServiceTests
     private InMemoryDBService _db = null!;
     private AreaService _service = null!;
 
-    // RemoveInstancesFromCache asks the static Property facade for the resrefs of the property instance areas.
-    private FacadeContainer _facades = null!;
-    private IDisposable _facadeScope = null!;
-
-    [OneTimeSetUp]
-    public void BuildFacadeContainer() => _facades = new FacadeContainer();
-
-    [OneTimeTearDown]
-    public void DisposeFacadeContainer() => _facades.Dispose();
-
     [SetUp]
     public void SetUp()
     {
-        _facadeScope = _facades.Install();
         _engine = new FakeNWScript();
         _engine.SetReturnHandler("GetIsObjectValid", arguments => (uint)arguments[0]! != ObjectInvalid);
         _scope = NWScriptRuntime.Override(_engine);
         _db = new InMemoryDBService();
-        _service = new AreaService(_db, FacadeForwarder.LazyFor<IPropertyService>());
+        _service = new AreaService(_db);
     }
 
     [TearDown]
     public void TearDown()
     {
         _scope.Dispose();
-        _facadeScope.Dispose();
     }
 
     /// <summary>Makes the module's area list this one: the first call to GetFirstArea and GetNextArea walks it.</summary>
@@ -174,7 +164,7 @@ public class AreaServiceTests
         ModuleHasAreas((Cantina, "cantina"));
         _service.CacheData();
 
-        new AreaService(_db, FacadeForwarder.LazyFor<IPropertyService>()).GetAreas().Should().BeEmpty("state lives on the instance, not in static fields");
+        new AreaService(_db).GetAreas().Should().BeEmpty("state lives on the instance, not in static fields");
     }
 
     [Test]
@@ -196,6 +186,72 @@ public class AreaServiceTests
 
         remove.Should().NotThrow();
         _service.GetAreas().Should().BeEmpty();
+    }
+
+    [Test]
+    public void RemoveInstancesFromCache_drops_the_recorded_instance_templates_and_keeps_the_other_areas()
+    {
+        ModuleHasAreas((Cantina, "apartment_002"), (Spaceport, "spaceport"), (102, "starship1_int"));
+        _service.CacheData();
+        _service.RecordInstanceTemplateResrefs(new[] { "apartment_002", "starship1_int", "not_in_the_module" });
+
+        _service.RemoveInstancesFromCache();
+
+        _service.GetAreas().Keys.Should().Equal("spaceport");
+    }
+
+    [Test]
+    public void RemoveInstancesFromCache_keeps_every_area_but_the_shuttle_template_when_no_template_is_recorded()
+    {
+        ModuleHasAreas((Cantina, "apartment_002"), (Spaceport, "spaceport"));
+        _service.CacheData();
+
+        _service.RemoveInstancesFromCache();
+
+        _service.GetAreas().Keys.Should().BeEquivalentTo("apartment_002", "spaceport");
+    }
+
+    [Test]
+    public void RecordInstanceTemplateResrefs_replaces_the_list_recorded_before_and_keeps_no_reference_to_the_callers_list()
+    {
+        ModuleHasAreas((Cantina, "apartment_002"), (Spaceport, "spaceport"));
+        _service.CacheData();
+        var first = new List<string> { "spaceport" };
+        _service.RecordInstanceTemplateResrefs(first);
+        _service.RecordInstanceTemplateResrefs(new[] { "apartment_002" });
+        first.Add("apartment_002");
+
+        _service.RemoveInstancesFromCache();
+
+        _service.GetAreas().Keys.Should().Equal("spaceport");
+    }
+
+    [Test]
+    public void The_area_cache_and_the_template_record_run_before_the_module_load_removes_the_templates_on_boot_and_on_a_reload()
+    {
+        var registry = new ScriptRegistry();
+        registry.LoadHandlersFromAssemblies(new[] { ScriptHandlerTestSupport.GameAssembly }, ScriptHandlerTestSupport.Owners);
+        var cacheAreas = $"{typeof(AreaService).FullName}.{nameof(AreaService.CacheData)}";
+        var recordTemplates = $"{typeof(PropertyService).FullName}.{nameof(PropertyService.CacheData)}";
+        var removeTemplates = $"{typeof(AreaService).FullName}.{nameof(AreaService.RemoveInstancesFromCache)}";
+
+        var boot = ReloadBootstrap.BootScripts
+            .SelectMany(script => registry.GetActionScripts(script))
+            .Select(handler => ScriptHandlerManifest.HandlerName(handler.Action.Method))
+            .ToList();
+        var reload = ReloadBootstrap.Plan(registry)
+            .Where(step => step.Kind == ReloadStepKind.Rerun)
+            .Select(step => step.Name)
+            .ToList();
+
+        foreach (var (order, when) in new[] { (boot, "on boot"), (reload, "on a reload") })
+        {
+            order.Should().Contain(new[] { cacheAreas, recordTemplates, removeTemplates }, when);
+            order.IndexOf(cacheAreas).Should().BeLessThan(order.IndexOf(recordTemplates),
+                $"the catalog reads the area cache for the entrances {when}");
+            order.IndexOf(recordTemplates).Should().BeLessThan(order.IndexOf(removeTemplates),
+                $"the templates are recorded before the module load removes them {when}");
+        }
     }
 
     // ---- players in areas

@@ -41,7 +41,8 @@ namespace SWLOR.Game.Server.Domain.World
         public IReadOnlyDictionary<PropertyType, List<PropertyPermissionType>> PermissionsByPropertyType => _permissionsByPropertyType;
 
         /// <summary>
-        /// When the module loads, cache all relevant data into memory.
+        /// When the module loads, cache all relevant data into memory, then record the instance template resrefs on the
+        /// area cache, which removes those areas on module load.
         /// </summary>
         public void CacheData()
         {
@@ -51,6 +52,7 @@ namespace SWLOR.Game.Server.Domain.World
             CacheStructures();
             CacheInstanceTemplates();
             CacheStructuresByPropertyType();
+            _area.RecordInstanceTemplateResrefs(GetAllInstanceAreaResrefs());
         }
 
         private void CachePropertyTypes()

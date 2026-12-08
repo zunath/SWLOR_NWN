@@ -45,8 +45,8 @@ public class PlayerIdentityAuditTests
         var setNameAction = ExtractAction("SetKnownName");
         var forgetNameAction = ExtractAction("ForgetKnownName");
         var acceptIntroduction = SWLOR.Game.Server.Tests.Service.DMPossessionHarness.InstanceMethod("Domain/Character/PlayerIntroductionService.cs", "Accept");
-        var setDescriptor = SWLOR.Game.Server.Tests.Service.DMPossessionHarness.InstanceMethod("Domain/Character/PlayerDescriptorService.cs", "SetUnknownDisplayName");
-        var getIdentityKey = SWLOR.Game.Server.Tests.Service.DMPossessionHarness.InstanceMethod("Domain/Character/DisguiseService.cs", "GetIdentityKey");
+        var setDescriptor = SWLOR.Game.Server.Tests.Service.DMPossessionHarness.InstanceMethod("Domain/Character/PlayerDescriptorEditService.cs", "SetUnknownDisplayName");
+        var getIdentityKey = SWLOR.Game.Server.Tests.Service.DMPossessionHarness.InstanceMethod("Domain/Character/DisguiseIdentityService.cs", "GetIdentityKey");
         var source = $$"""
             using System;
             using System.Collections.Generic;
@@ -80,7 +80,7 @@ public class PlayerIdentityAuditTests
                 {{getAuditIdentity}}
                 private static string GetDisplayDescriptor(uint player) => Disguise.GetDisplayDescriptor(player);
                 private static PlayerDisguise GetActiveDisguise(uint player) => Disguise.GetActiveDisguise(player);
-                private static readonly Lazy<DisguiseShim> _disguise = new(() => new DisguiseShim());
+                private static readonly DisguiseShim _identity = new();
                 private sealed class DisguiseShim
                 {
                     public string BuildIdentityKey(string disguiseId) => Disguise.BuildIdentityKey(disguiseId);
@@ -89,6 +89,10 @@ public class PlayerIdentityAuditTests
                 public static bool TryGetKnownName(uint observer, uint target, out string name)
                     => AuditWorld.KnownNames.TryGetValue((observer, target), out name);
                 public static void RefreshNameOverridesForPlayer(uint player) { }
+            }
+            public static class PlayerNameRules
+            {
+                public static string SanitizeKnownName(string name) => PlayerName.SanitizeKnownName(name);
             }
             public static class PlayerKnownName
             {
@@ -110,20 +114,15 @@ public class PlayerIdentityAuditTests
                 public static T Get<T>(string id) where T : class => Players.GetValueOrDefault(id) as T;
                 public static void Set(Player player) => Players[player.Id] = player;
             }
-            public static class PlayerDescriptor
+            public static class PlayerDescriptorEdit
             {
                 private static readonly DbShim _db = new();
-                private static readonly NameShim _playerName = new();
                 private static readonly NameOverrideShim _playerNameOverride = new();
                 private static readonly KnownNameShim _playerKnownName = new();
                 private sealed class DbShim
                 {
                     public T Get<T>(string id) where T : class => DB.Get<T>(id);
                     public void Set(Player player) => DB.Set(player);
-                }
-                private sealed class NameShim
-                {
-                    public string SanitizeKnownName(string name) => PlayerName.SanitizeKnownName(name);
                 }
                 private sealed class NameOverrideShim
                 {

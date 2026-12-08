@@ -568,73 +568,13 @@ Each has a recommendation; the coordinator may settle them under the standing ru
   Lightning I at 0 FP is refused with "Not enough FP. (Required: 4)", and at 43 FP it casts (43 -> 39); Deflector Shield I at 0 stamina is
   refused with "Not enough stamina. (Required: 3)", and at 25 it is used (25 -> 22, the shield's temporary hit points land). The same
   messages and costs on both sides; the requirement objects report `Domain.Abilities` at the base and `Domain.Character` at the head.
-
-### P5-15d2b
-
-- **The ports.** `IRecastDelayDisplay` (`Domain/Combat`, 21 lines) holds `ApplyRecastDelay`, `RefreshRecastDelay` and `ClearRecastDelay`,
-  moved with their doc comments from `IAbilityCooldownVisualService` (39 -> 31 lines), which now extends it. `IMimicryResistanceQuery`
-  (`Domain/Combat`, 17 lines) holds `GetResistanceBonus`, moved from `IMimicryService` (81 -> 76 lines), which now extends it. The
-  implementations do not change. `RecastService` (257 lines, 2 services) and `ResistanceService` (327 lines, 4 services) change only the
-  field and constructor parameter types (`RecastService.cs` 26, 28; `ResistanceService.cs` 34, 38); the calls at 142, 196, 204, 209 and 241
-  keep their text. Both files keep their `Domain.Abilities` using, as in d2a; the scanners do not read usings. Other holders of the Abilities
-  interfaces (`SpaceService`, `StatusResistanceTests`, `TwinPistolPerkTests`, the engine tests) still compile through the base interfaces and
-  are unchanged.
-- **Registrations.** `ServiceRegistrations.cs` 119 and 149 (616 -> 620 lines, each alias with a one-line comment) resolve `IRecastDelayDisplay`
-  to the `IAbilityCooldownVisualService` singleton and `IMimicryResistanceQuery` to the `IMimicryService` singleton. The ports get no
-  `GameServices`, `ConvertedServices.json` or `DomainMap.json` entry. `ConvertedServiceContainerTests` adds both to `notServices`, and
-  `InvertedInterfaceRegistrationTests` gains the two pairs, so the container shows each alias resolves to the Abilities instance. The
-  constructor graph keeps its edges: each alias resolves the instance the service held before.
-- **Baselines.** `UpwardEdges.txt` loses `RecastService.cs: Combat -> Abilities | 4` and `ResistanceService.cs: Combat -> Abilities | 3`.
-  `DomainCycles.txt` loses `Abilities <-> Combat | 2`. `CrossDomainEdges.txt` loses `Domain/Combat -> Domain/Abilities | 12` and its
-  heading. `DebtReport.md` is regenerated: domain cycles 10 -> 9 (37 -> 35 edges, members both ways 1,246 -> 842), upward entries
-  29 -> 27 (53 -> 46 members). The regeneration's other `CrossDomainEdges.txt` and `EdgesIntoCoreAndPlatform.txt` changes were member
-  counts only and were put back. No debt line appears.
-- **Departures.** None in the code. The client scene uses Rampart: 60 s recast, self, no target, in the deployed haks.
-- **Checks.**
-  - *Unit tests* (`--no-build`, 2 workers): `Recast`, `Resistance`, `Mimicry`, `PerksWindow`, `CrossSkillPerkInteractionSafety`,
-    `DMPossessedCombatTarget`, `CombatDamage`, `AbilityCooldownVisual`, `LazyDependencyCycle`, `InvertedInterfaceRegistration`,
-    `ConvertedService`, `FacadeRemovalData`, `HandlerRename`, `BootHandler`, `ScriptHandler`, `Reload`, `StaticHelperSource`,
-    `PlayerMessageAudit`, `ClockSeam`, `TwinPistolPerk` and `SpaceTranscript`. Every filter matched tests. Results: 2,227 tests, 2,215
-    passed, 11 failed, 1 skipped. The base build gives the same 12 outcomes: 8 read the empty `SWLOR_Haks` submodule, and 3 walk up to the
-    repository root. One of those is `MimicryTraitBonuses_AreWiredIntoTheStatAndResistancePipelines`; its needles were checked by hand and
-    hold in the worktree. Every old test name is kept; the two new tests drive each Abilities service through its port.
-  - *Other test projects:* `SWLOR.Game.Server.CharacterizationTests` 148 of 148 with no expectation changed; `SWLOR.Architecture.Tests` 300
-    of 300 after the regeneration.
-  - *Mechanical checks:* the 7 scripts exit 0 in `-Check` mode.
-  - *Token comparison* (Roslyn, base against head; 2 services, 2 interfaces with their ports, the 2 implementations, `ServiceRegistrations`
-    and the 6 test files): 374 members identical, 10 different, 2 removed, 6 new. The 4 moved interface members are identical in their new
-    owners. Each difference is a named rewrite:
-    - the 2 fields and the 2 constructors' parameter types (counted as removed and new, since the key holds the parameter types);
-    - the 2 interface headers (the base interface);
-    - the 2 aliases in `RegisterAbilitiesToCharacter`;
-    - 3 test doubles built from the ports;
-    - the `Pairs` list and the `notServices` list.
-    The other new members are the 2 port types and the 2 tests.
-  - *CombatSim:* `team-fight`, `solo-boss`, `twin-pistol-barrage` and `twin-pistol-crossfire` (seed 1, 50 runs, Markdown and JSON), and the
-    `abilities` table, are byte-identical at base and head. Only the echoed output path in the console differs.
-  - *Engine tests:* `CooldownFeedback|SpaceRecast|DroidCooldown|MimicryTraitPotency|Composition|Characterization` (56 tests). Host entry
-    56 of 56 and native entry 56 of 56, at base and head. No per-test outcome differs, and no characterization snapshot output appears.
-    No reload check: d2b moves no handler or reload state.
-  - *Client* (live stack, native entry, one client, the test character in `ooc_area`; base and head Release builds of the same module; a
-    temporary driver outside the repository):
-    - The driver reports the fields' declared types: the Abilities interfaces at the base, the Combat ports at the head. At both, each field
-      holds the container's Abilities instance.
-    - (A) Rampart on F1, used with real key presses:
-      - The icon greys out (stage 0) and the recharge ring grows.
-      - A second press during recast shows "This ability can be used in N seconds."
-      - Reducing the recast by 15 s with 18 to 21 s left (`IRecastService.ReduceRecastDelay`) jumps the ring to stage 5.
-      - After it expires, the icon returns and F1 works again.
-      - Reducing by 999 s mid-recast clears the ring at once, and F1 works again.
-    - (B) Chitin Guard slotted at 50% trait potency: Fire and Poison read 15 (85% taken) and Ice 0, in the driver and on the Resistances tab
-      of the character sheet.
-    - The same icons, messages and values at both sides. Times, the countdown second and the ring stage at a press differ with the timing
-      of each press under load. At the head, one extra reduction landed with 10 s left and cleared the ring, and the next use repeated the
-      15 s reduction.
-
 ## Progress
 
-P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d2b: the two Combat
-ports, recast display and trait resistance read (2026-12-08, "P5-15d2b" under "As built").
+P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d4a: the roleplay
+XP setting defaults move to `Core` (2026-12-08, "P5-15d4a" under "As built"). P5-15d3b: the disguise identity part, the descriptor edit part
+and `PlayerNameRules`, freeing the three Character lazies (2026-12-08, "P5-15d3b" under "As built"). P5-15d3e: the instance template push
+(2026-12-08, "As built" below). P5-15d2b: the two Combat ports, recast display and trait resistance read (2026-12-08, "P5-15d2b" below).
+Next: P5-15d1c, P5-15d3a, P5-15d3c and P5-15d3d.
 
 ### P5-15d1a as built (2026-12-07)
 
@@ -737,3 +677,205 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   observer; a hidden Cloud Mind plays no sound and no effect for the observer (sound match 0.11-0.15 against 0.79-0.82 for visible casts in
   the observer's recorded audio; peak pixel change at the looter 20-25 against 179-188); a clouded looter does not spot a player at Stealth 0
   beside it, then detects at once when the cloud ends (with the Espionage infiltration XP).
+
+### P5-15d4a
+
+Branch `claude/mr-p5-15d4a`, base `5412ad5447`. Commits: the move, the baselines, this record. 9 files, 146 lines added and 29 removed before
+this record.
+
+- **Part.** `RoleplayXPSettingDefaults` (`Core`, static, 17 lines, 0 services) holds the five fallbacks `ApplicationSettings` reads for the
+  roleplay XP settings: `DefaultDailyAllowance`, `DefaultDMPresentAllowance`, `DefaultEventAreaAllowance`, `DefaultPenaltyPercentPerMessage`
+  and `DefaultFilePath`. It has the form of `PlayerFileFieldNames`: a constants class, not a service, so no interface, registration,
+  `GameServices` property or `ConvertedServices.json` and `DomainMap.json` entry. The `StaticState` guard passes it (`const` fields and one
+  `static readonly int?`).
+- **Sites (11).** `ApplicationSettings.cs` 167 -> 166 lines: the `Domain.Character` using goes and the five reads (79, 81, 83, 85, 88) name
+  `RoleplayXPSettingDefaults`. `OOCAllowance.cs` 84 -> 86: its four setting constants alias the Core ones (`using SWLOR.Game.Server.Core`
+  added). `OOCDetectionLoader.cs` 62 -> 63: `DefaultFilePath` aliases the Core one (the same using). No lazy is involved.
+- **Baselines.** `UpwardEdges.txt` loses `ApplicationSettings.cs: Platform -> Character | 1`, `DomainCycles.txt` loses
+  `Character <-> Platform | 5` and `CrossDomainEdges.txt` loses its `Platform -> Character` block (`Platform/Root -> Domain/Character | 1`).
+  `DebtReport.md` is regenerated: domain cycles 10 pairs and 37 edges -> 9 and 32, upward edges 32 rows and 56 members -> 31 and 55, members
+  both ways 1,255 -> 1,121, and Platform is in no pair. The other `CrossDomainEdges.txt` lines and `EdgesIntoCoreAndPlatform.txt` changed in
+  member counts only, which the guard does not compare, and were put back.
+- **Moved code.** Roslyn, base against head, the three files and the new class: 43 members token-identical (38 unchanged members, and the
+  five constants at their old homes against their Core declarations), 6 different, 5 new (the Core constants). The differences are the named
+  rewrites: the `ApplicationSettings` constructor's five receivers and the five alias initializers. Usings: `Domain.Character` leaves
+  `ApplicationSettings`; `Core` joins `OOCAllowance` and `OOCDetectionLoader`.
+- **Departures.** (1) `OOCAllowance`'s class doc comment now says its fallbacks are the Core class's, which its constants alias. (2) The unit
+  filter `OOCAllowance` matches no test; `RoleplayXPOOCPenaltyTests` (under `RoleplayXP`) and the new tests cover the defaults. (3) The
+  `Domain/Character -> Platform/Core` count rise the map expected is put back with the other member counts.
+- **Tests.** Old names are kept. New: `RoleplayXPSettingDefaultsTests` (`SWLOR.Game.Server.Tests/Core`, 7): with nothing set each setting
+  parses to its Core default and to the Character constant it read before; a blank, whitespace or unreadable value parses to the Core default;
+  the Character constants alias the Core defaults; each default is a value the settings keep as given. Unit tests (`--no-build`, 2 workers),
+  one filter over the general filters and d4a's (20 names): 1,594 of 1,594 passed (`ApplicationSettings` 29, `RoleplayXP` 157,
+  `RoleplayXPSettingDefaults` 7, `OOCAllowance` 0). `SWLOR.Game.Server.CharacterizationTests` 148 of 148, no expectation changed.
+  `SWLOR.Architecture.Tests` 300 of 300 after the baselines were regenerated. The seven mechanical scripts with `-Check` change nothing.
+- **Engine.** Filter `RoleplayXP|Composition|Characterization`, base and head: host entry 45 of 45 at both, native entry 45 of 45 at both, no
+  outcome differs and no characterization snapshot was written. No hot reload check (the row moves no handler or reload state).
+- **Client** (base and head Release builds of the same module and haks, one client each in turn, the same character, the test environment,
+  the settings left at their defaults). The boot line names the default detection file path at both. The character says in-character Talk
+  lines to 53 RP points and sets `RP_SYSTEM_TICKS` to 299 on itself with `/setlocalint`; the next heartbeat shows "You gained 1575 roleplay
+  XP." at both, and Redis moves RP points 53 -> 0 and unallocated XP 0 -> 1575 at both, with no out-of-character count. At the base the first
+  command line lost its slash to the shell and went out as a Talk line (one RP point), so the head said 53 lines to match.
+### P5-15d3b
+
+- **Parts.** `DisguiseIdentityService` (Character, 1 service: `IDBService`, 81 lines) answers `IDisguiseIdentityService` with
+  `BuildIdentityKey`, `IsDisguiseIdentityKey`, `GetIdentityKey`, `ShouldScrambleAccountName` and both `GetActiveDisguise`.
+  `PlayerDescriptorEditService` (Character, 4 services: `IDBService`, `IPlayerKnownNameService`, `IPlayerNameOverrideService`,
+  `IDisguiseIdentityService`, 61 lines) answers `IPlayerDescriptorEditService` with `SetUnknownDisplayName` and its two seams
+  (`WriteStructuredLog`, `GetDisguiseIdentityKey`). `PlayerNameRules` (static, 40 lines) holds `SanitizeKnownName`. Each part has a
+  `GameServices` property (`DisguiseIdentity`, `PlayerDescriptorEdit`), a `ConvertedServices.json` and `DomainMap.json` entry and its own
+  tests (`DisguiseIdentityServiceTests` 11, `PlayerNameRulesTests` 10, three new `PlayerDescriptorServiceTests`).
+- **Holders.** `DisguiseService.cs` 884 -> 851 lines, 9 -> 10 services (the identity part); its seven moved members are one-line forwards
+  (`GetDisplayDescriptor` to the descriptor service). `PlayerDescriptorService.cs` 334 -> 315 lines, 5 -> 2 services (`IDBService`, the identity
+  part); it gains `GetDisplayDescriptor` and loses `SetUnknownDisplayName`. `PlayerNameService.cs` 447 -> 425 lines, 3 -> 3 services (the
+  database, the identity part, the descriptor service plain); `SanitizeKnownName` forwards to the rule. `CharacterSocialChatCommand` 228 calls
+  the edit part. `ServiceRegistrations.cs` 170 and 180 register the parts; `RegisterAbilitiesToCharacter` is 120 lines.
+- **Baselines.** `DeferredResolution.txt` loses `PlayerDescriptorService.cs -> Character (inside) | 1` and
+  `PlayerNameService.cs -> Character (inside) | 2` (16 -> 13 deferred parameters); `DebtReport.md` follows and counts one more Character
+  member reaching Platform (the edit part's own `WriteStructuredLog` seam: `Character <-> Platform` 133 -> 134, members both ways
+  1,255 -> 1,256). No debt line is added. `CrossDomainEdges.txt` and `EdgesIntoCoreAndPlatform.txt` changed only in member counts (most from
+  earlier merges) and were left as they were. `PlayerMessageAudit.json` is unchanged (no moved body sends a player message).
+- **Moved code.** 144 members compared base against head (the moved members and every member of the four files that stay): 115
+  token-identical, 29 different, each a named rewrite: `DisguiseService.IdentityKeyPrefix` in the part's two key members; the display
+  descriptor through `_identity.GetActiveDisguise` and its own `GetUnknownDisplayName`; `PlayerNameRules.SanitizeKnownName` in the five
+  descriptor sites; `static` on the rule; the seams and `GetAuditIdentity` reading `_identity` or `_playerDescriptor`; the forwards, fields and
+  constructors; the chat command's receiver.
+- **Departures.** (1) `PlayerDescriptorService.GetDisguiseIdentityKey` (the lazy seam 329-331) reads `_identity.GetIdentityKey`, the same
+  member the edit part's copy reads; the map names no text for it. (2) Test files the map does not list: `PlayerTellTranscriptTests` scripts
+  the two parts' leaves, and its `PlayerTell.txt` transcript relabels 45 lines (27 `Disguise.GetIdentityKey` -> `DisguiseIdentity.GetIdentityKey`,
+  18 `Disguise.GetDisplayDescriptor` -> `PlayerDescriptor.GetDisplayDescriptor`; arguments, results and order unchanged);
+  `DisguiseServiceTests` passes the identity part to its two `BenchDisguises`; the `PlayerIdentityAuditTests` harness renames its descriptor
+  shim to `PlayerDescriptorEdit` (the chat command's call) and gains a `PlayerNameRules` shim. (3) `PlayerDescriptorServiceTests` scripts
+  `UtilPlugin.StripColors`, since the descriptor now calls the static rule.
+- **Engine.** 65/65 on both entries at base and head with identical outcomes; no hot reload check (the row moves no handler or reload state).
+- **Client** (base and head, two clients, same steps, identical results). `/name A tall scarred pilot` aimed at oneself: the player sees
+  "Agan Tarn [A tall scarred pilot]", and the observer sees the gray "A tall scarred pilot" over the player, on the player's chat lines
+  and in the native Player List. `/name Cale` aimed at the observer: the player sees "Cale [Quiet Humanoid]" over the observer and on the
+  observer's chat lines, while the observer still sees its own name. With the player's own account setting off, a disguise ("A hooded
+  spacer", Hide Account Name on) was activated through `/disguises`, Activate and Yes: the observer sees "A hooded spacer" over the player,
+  on the player's chat lines and in the Player List, and the player's leave message shows a random account name. The driver's name and
+  scramble readbacks and the PublicDescriptors, PrivateNames and PlayerName logs match line for line once times and IDs are masked.
+### P5-15d3e
+
+- **Push.** `IAreaService.RecordInstanceTemplateResrefs(IEnumerable<string>)` (51 -> 58 lines) records the instance template area resrefs;
+  each call replaces the last list. `PropertyCatalogService.CacheData` (426 -> 428 lines, 1 service) ends with
+  `_area.RecordInstanceTemplateResrefs(GetAllInstanceAreaResrefs());`. No new part, port, registration or handler.
+- **`AreaService.cs`** 177 -> 186 lines, 2 -> 1 services (`IDBService`). The sites measured at the base `12e452d0ce` match the map: the
+  `Lazy<IPropertyService>` field 17, constructor parameter 26 and assignment 29 go, and `RemoveInstancesFromCache` reads its own list at 81
+  (was `_property.Value.GetAllInstanceAreaResrefs()` at 78). The list is a `[ReloadState(ReloadStateKind.Runtime)]` field, so the cache digest
+  skips it; `AreasByResref` and `PlayersByArea` stay `Carried`. No handler snapshot changes.
+- **Reload order.** `ReloadBootstrap.Plan` reruns `AreaService.CacheData` (manifest 26), `PropertyService.CacheData` (51, which calls the
+  catalog) and `RemoveInstancesFromCache` (`mod_load`, 104) in that order on boot and on a reload;
+  `The_area_cache_and_the_template_record_run_before_the_module_load_removes_the_templates_on_boot_and_on_a_reload` checks both plans.
+- **Tests.** `AreaServiceTests` drops its facade container and gains 4 tests (the recorded templates are dropped and other areas kept; only
+  the shuttle template is dropped when nothing is recorded; a second record replaces the first and keeps no reference to the caller's list;
+  the plan order above). `PropertyCatalogServiceTests` gains 2 (the cache handler records the list once; a real `AreaService` drops the
+  templates the catalog records). `PassengerShuttleInteriorTests` builds `AreaService` with the database alone. The three stubs gain the
+  member: `PropertyWorld` records each call, `CoxxionBaseDoorsServiceTests` and `ShuttleBench` throw `NotSupportedException`.
+- **Baselines.** `DeferredResolution.txt` loses `AreaService.cs -> World (inside) | 1` (19 -> 18 lines and 24 -> 23 parameters at the base; 14 -> 13 and 16 -> 15
+  after merging the feature branch at `5412ad5447`); `DebtReport.md`
+  follows. `EdgesIntoCoreAndPlatform.txt` (`Domain/World -> Platform/Core` 122 -> 123, the `ReloadState` attribute) changed only a member
+  count and was left as it was. No other debt line appears. `PlayerMessageAudit.json` moves `AreaService`'s `EnterArea` message from line 138 to 147.
+- **Evidence.** Engine tests (`PropertyInstancePlayers`, `PropertyDeletion`, `PropertyStorage`, `Composition`, `Characterization`) are 49 of 49 on
+  both entries at the base and the head, with the same per-test outcomes. The hot reload check passes at the head with 2 reloads, and with
+  `--engine-filter HotReloadPlayers` (17 of 17 per generation). `AreaService.AreasByResref` keeps 450 entries and one hash across the boot and
+  both reloads; the rerun `CacheData` adds every world area again, so the templates leave only because the catalog's record ran first. In the
+  client, base and head match: the saved location stays outside the apartment while the player is inside, a relog returns the player inside
+  the apartment, and a shuttle flight keeps the origin starport saved until it lands.
+- **Departures.** None.
+### P5-15d4b
+
+- **Port and opener.** `IConversationWindow` (Foundation, 24 lines) has `FindOpenSession(player)`, `Open(player, session, tetherObject,
+  uiTarget)`, `Close(player, uiTarget)` and `DetachForReload(player)`. `ConversationWindowOpener` (`Feature/GuiDefinition`, 45 lines, 1 service:
+  `IGuiService`) builds the `ConversationPayload`, toggles, closes and detaches the conversation window, and reads the open
+  `ConversationViewModel`'s session. One `ServiceRegistrations` line follows the `IExamineItemWindowOpener` line (65);
+  `ConvertedServiceContainerTests` lists the port with the other ports content answers. `ConversationWindowOpenerTests` has 9 tests.
+- **`ConversationService.cs`** 513 -> 506 lines, 2 -> 2 services (`IGuiService` -> `IConversationWindow`, `IDisplayNameLookup`). The sites are the
+  measured ones above: usings 7-9 go, the field and constructor take the port, the window opens at 300-301 and 441-442 call `OpenWindow(player,
+  session, tetherObject, uiTarget)` instead of building the payload, and the four seams stay protected virtual and forward to the port. The row
+  had no `Lazy<>` parameter.
+- **Tests.** `ConversationServiceTests` 93 and `SnippetServiceTests` 26 forward `IConversationWindow`; the override at 802 overrides `OpenWindow`
+  and records the same payload it recorded before. The two default-seam tests keep their names and reach the GUI service through the opener;
+  `The_window_seams_default_to_the_window_port` is new.
+- **Baselines** (counts after the merge with P5-16v3). `UpwardEdges.txt` loses `ConversationService.cs: Foundation -> UI | 6` (32 -> 31 rows,
+  56 -> 50 members), `LogicToContent.txt` loses `ConversationService.cs -> Feature/GuiDefinition | 2`, its last line (1 -> 0), and
+  `DomainCycles.txt` loses `Foundation <-> UI | 4` (10 -> 9). `CrossDomainEdges.txt` loses `Domain/Foundation -> Domain/UI | 6` and
+  `Domain/Foundation -> Feature/GuiDefinition | 3`; `DebtReport.md` follows, and `PlayerMessageAudit.json` moves the `NotifyStartFailure` line
+  (372 -> 368). `EdgesIntoCoreAndPlatform.txt` (`Feature/GuiDefinition -> Domain/Foundation` rises by 3) changed only a member count and was
+  left as it was. No other debt line appears.
+- **Moved code.** 41 comparisons base against head: 30 token-identical, 11 different, each a named rewrite (the constructor, the two window
+  opens, the four seams and the four bodies in the opener, which read `Gui.` for `_gui.`).
+- **Departures.** (1) The opener holds the GUI service as the property `Gui` (the shape `ContentMemberShapes` requires of content), so its bodies
+  read `Gui.` where the service read `_gui.`; the service's field is `_window`. (2) The port has no `GameServices` property and no
+  `ConvertedServices.json` or `DomainMap.json` entry, like `IExamineItemWindowOpener`. (3) The hot reload check opens no conversation, so a
+  live client scene shows the conversation carried across a reload (below).
+- **Engine.** 74 tests (the map's categories plus `Composition` and `Characterization`) on both entries at base and head: 57 passed and 17
+  skipped (`HotReloadPlayers`, which needs hot reload) on each, with identical outcomes. The hot reload check at head passes with `--reloads 2`
+  (252 cache and 87 world digests match per generation) and with `--engine-filter HotReloadPlayers` (17 of 17, 254 and 87 digests).
+- **Client** (base and head, one client, same steps, identical results). Quartermaster Tobin Raye's conversation opens, a choice is taken, "Not
+  right now" closes it and a click reopens it. With the conversation open, `SWLOR.CLI --reload` replaces the running build (hot reload on): the
+  window comes back after the reload and a choice works in the new generation. Walking away and pressing a choice closes the window with "You
+  have moved too far away from the Quartermaster Tobin Raye." The Medical Registration Terminal opens its menu conversation, which closes from
+  its close button.
+
+### P5-15d2b
+
+- **The ports.** `IRecastDelayDisplay` (`Domain/Combat`, 21 lines) holds `ApplyRecastDelay`, `RefreshRecastDelay` and `ClearRecastDelay`,
+  moved with their doc comments from `IAbilityCooldownVisualService` (39 -> 31 lines), which now extends it. `IMimicryResistanceQuery`
+  (`Domain/Combat`, 17 lines) holds `GetResistanceBonus`, moved from `IMimicryService` (81 -> 76 lines), which now extends it. The
+  implementations do not change. `RecastService` (257 lines, 2 services) and `ResistanceService` (327 lines, 4 services) change only the
+  field and constructor parameter types (`RecastService.cs` 26, 28; `ResistanceService.cs` 34, 38); the calls at 142, 196, 204, 209 and 241
+  keep their text. Both files keep their `Domain.Abilities` using, as in d2a; the scanners do not read usings. Other holders of the Abilities
+  interfaces (`SpaceService`, `StatusResistanceTests`, `TwinPistolPerkTests`, the engine tests) still compile through the base interfaces and
+  are unchanged.
+- **Registrations.** `ServiceRegistrations.cs` 121 and 151 (622 -> 626 lines after the merge, each alias with a one-line comment) resolve
+  `IRecastDelayDisplay` to the `IAbilityCooldownVisualService` singleton and `IMimicryResistanceQuery` to the `IMimicryService` singleton.
+  The ports get no `GameServices`, `ConvertedServices.json` or `DomainMap.json` entry. `ConvertedServiceContainerTests` adds both to
+  `notServices`, and `InvertedInterfaceRegistrationTests` gains the two pairs, so the container shows each alias resolves to the Abilities
+  instance. The constructor graph keeps its edges: each alias resolves the instance the service held before.
+- **Baselines.** `UpwardEdges.txt` loses `RecastService.cs: Combat -> Abilities | 4` and `ResistanceService.cs: Combat -> Abilities | 3`.
+  `DomainCycles.txt` loses `Abilities <-> Combat | 2`. `CrossDomainEdges.txt` loses `Domain/Combat -> Domain/Abilities | 12` and its
+  heading. `DebtReport.md` is regenerated; after the merge with P5-15d3b, d3e, d4a and d4b: domain cycles 8 -> 7 (28 -> 26 edges,
+  members both ways 980 -> 576), upward entries 27 -> 25 (46 -> 39 members). The regeneration's other `CrossDomainEdges.txt` and
+  `EdgesIntoCoreAndPlatform.txt` changes were member counts only and were put back. No debt line appears.
+- **Departures.** None in the code. The client scene uses Rampart: 60 s recast, self, no target, in the deployed haks.
+- **Checks.**
+  - *Unit tests* (`--no-build`, 2 workers): `Recast`, `Resistance`, `Mimicry`, `PerksWindow`, `CrossSkillPerkInteractionSafety`,
+    `DMPossessedCombatTarget`, `CombatDamage`, `AbilityCooldownVisual`, `LazyDependencyCycle`, `InvertedInterfaceRegistration`,
+    `ConvertedService`, `FacadeRemovalData`, `HandlerRename`, `BootHandler`, `ScriptHandler`, `Reload`, `StaticHelperSource`,
+    `PlayerMessageAudit`, `ClockSeam`, `TwinPistolPerk` and `SpaceTranscript`. Every filter matched tests. Results: 2,227 tests, 2,215
+    passed, 11 failed, 1 skipped. The base build gives the same 12 outcomes: 8 read the empty `SWLOR_Haks` submodule, and 3 walk up to the
+    repository root. One of those is `MimicryTraitBonuses_AreWiredIntoTheStatAndResistancePipelines`; its needles were checked by hand and
+    hold in the worktree. Every old test name is kept; the two new tests drive each Abilities service through its port.
+  - *Other test projects:* `SWLOR.Game.Server.CharacterizationTests` 148 of 148 with no expectation changed; `SWLOR.Architecture.Tests` 300
+    of 300 after the regeneration.
+  - *Mechanical checks:* the 7 scripts exit 0 in `-Check` mode.
+  - *Token comparison* (Roslyn, base against head; 2 services, 2 interfaces with their ports, the 2 implementations, `ServiceRegistrations`
+    and the 6 test files): 374 members identical, 10 different, 2 removed, 6 new. The 4 moved interface members are identical in their new
+    owners. Each difference is a named rewrite:
+    - the 2 fields and the 2 constructors' parameter types (counted as removed and new, since the key holds the parameter types);
+    - the 2 interface headers (the base interface);
+    - the 2 aliases in `RegisterAbilitiesToCharacter`;
+    - 3 test doubles built from the ports;
+    - the `Pairs` list and the `notServices` list.
+    The other new members are the 2 port types and the 2 tests.
+  - *CombatSim:* `team-fight`, `solo-boss`, `twin-pistol-barrage` and `twin-pistol-crossfire` (seed 1, 50 runs, Markdown and JSON), and the
+    `abilities` table, are byte-identical at base and head. Only the echoed output path in the console differs.
+  - *Engine tests:* `CooldownFeedback|SpaceRecast|DroidCooldown|MimicryTraitPotency|Composition|Characterization` (56 tests). Host entry
+    56 of 56 and native entry 56 of 56, at base and head. No per-test outcome differs, and no characterization snapshot output appears.
+    No reload check: d2b moves no handler or reload state.
+  - *Client* (live stack, native entry, one client, the test character in `ooc_area`; base and head Release builds of the same module; a
+    temporary driver outside the repository):
+    - The driver reports the fields' declared types: the Abilities interfaces at the base, the Combat ports at the head. At both, each field
+      holds the container's Abilities instance.
+    - (A) Rampart on F1, used with real key presses:
+      - The icon greys out (stage 0) and the recharge ring grows.
+      - A second press during recast shows "This ability can be used in N seconds."
+      - Reducing the recast by 15 s with 18 to 21 s left (`IRecastService.ReduceRecastDelay`) jumps the ring to stage 5.
+      - After it expires, the icon returns and F1 works again.
+      - Reducing by 999 s mid-recast clears the ring at once, and F1 works again.
+    - (B) Chitin Guard slotted at 50% trait potency: Fire and Poison read 15 (85% taken) and Ice 0, in the driver and on the Resistances tab
+      of the character sheet.
+    - The same icons, messages and values at both sides. Times, the countdown second and the ring stage at a press differ with the timing
+      of each press under load. At the head, one extra reduction landed with 10 s left and cleared the ring, and the next use repeated the
+      15 s reduction.

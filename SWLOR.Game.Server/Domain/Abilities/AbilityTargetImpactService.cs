@@ -23,7 +23,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IAbilityHitRollService _hitRoll;
         private readonly IAbilityHostileImpactService _hostileImpact;
         private readonly IAbilityDarkForceService _darkForce;
-        private readonly IAbilityDamageInputService _damageInput;
+        private readonly IAbilityIncomingDamageService _incomingDamage;
         private readonly IAbilityDamageStageService _damageStage;
         private readonly ICombatResourcesService _resources;
         private readonly ICombatAbilityDamageBonusService _damageBonus;
@@ -34,7 +34,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             IAbilityHitRollService hitRoll,
             IAbilityHostileImpactService hostileImpact,
             IAbilityDarkForceService darkForce,
-            IAbilityDamageInputService damageInput,
+            IAbilityIncomingDamageService incomingDamage,
             IAbilityDamageStageService damageStage,
             ICombatResourcesService resources,
             ICombatAbilityDamageBonusService damageBonus,
@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _hitRoll = hitRoll;
             _hostileImpact = hostileImpact;
             _darkForce = darkForce;
-            _damageInput = damageInput;
+            _incomingDamage = incomingDamage;
             _damageStage = damageStage;
             _resources = resources;
             _damageBonus = damageBonus;
@@ -118,7 +118,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             var authoredDamagePercentAdjustment = impactDamage.DealsDamage ? damagePercentAdjustment?.Invoke(target) ?? 0 : 0;
             var lowHPDamagePercentAdjustment = impactDamage.DealsDamage ? _darkForce.GetDarkForceTargetLowHPDamageAdjustment(activator, target) : 0;
             var damage = !impactDamage.DealsDamage ? 0 : useUnscaledDamage
-                ? _damageInput.CalculateUnscaledCombatImpactDamage(activator, target, skillType, adjustedBaseDamage, damageType, authoredDamagePercentAdjustment, lowHPDamagePercentAdjustment)
+                ? _incomingDamage.CalculateUnscaledCombatImpactDamage(activator, target, skillType, adjustedBaseDamage, damageType, authoredDamagePercentAdjustment, lowHPDamagePercentAdjustment)
                 : usesNPCStatScaling
                     ? _damageStage.CalculateNPCCombatImpactDamage(activator, target, skillType, adjustedBaseDamage, damageType, criticalRatePercentAdjustment, damageAbility, canCritical, authoredDamagePercentAdjustment, lowHPDamagePercentAdjustment)
                     : _damageStage.CalculateCombatImpactDamage(activator, target, skillType, adjustedBaseDamage, damageType, criticalRatePercentAdjustment, damageAbility, canCritical, authoredDamagePercentAdjustment, lowHPDamagePercentAdjustment);

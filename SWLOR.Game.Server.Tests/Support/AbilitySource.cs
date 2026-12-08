@@ -42,15 +42,18 @@ public static class AbilitySource
         // The activation checks and the target checks.
         "SWLOR.Game.Server/Domain/Abilities/AbilityActivationService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityTargetCheckService.cs",
-        // The impact messages, Dark Force, the damage delivery, the status application and the damage inputs and stages.
+        // The impact messages, Dark Force, the damage delivery, the status application, the damage inputs and stages, and the
+        // late damage stages with the unscaled formula.
         "SWLOR.Game.Server/Domain/Abilities/AbilityImpactMessageService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityDarkForceService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityDamageDeliveryService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityStatusApplicationService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityDamageInputService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityDamageStageService.cs",
-        // The impact lifecycle, the per-target hit roll, resolution and hostile impact, and the success visual.
+        "SWLOR.Game.Server/Domain/Abilities/AbilityIncomingDamageService.cs",
+        // The impact lifecycle and its repeated impacts, the per-target hit roll, resolution and hostile impact, and the success visual.
         "SWLOR.Game.Server/Domain/Abilities/AbilityImpactLifecycleService.cs",
+        "SWLOR.Game.Server/Domain/Abilities/AbilityRepeatedImpactService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityHitRollService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityTargetImpactService.cs",
         "SWLOR.Game.Server/Domain/Abilities/AbilityHostileImpactService.cs",
@@ -66,7 +69,8 @@ public static class AbilitySource
         "IAbilityCatalog", "IAbilityCatalogService", "IAbilityImpactState", "ICombatImpactGeometryService", "ICombatAbilityMagnitudeService",
         "IAbilityAuraService", "IAbilityImmunityService", "IAbilityActivationService",
         "IAbilityTargetCheckService", "IAbilityImpactMessageService", "IAbilityDarkForceService", "IAbilityDamageDeliveryService",
-        "IAbilityStatusApplicationService", "IAbilityDamageInputService", "IAbilityDamageStageService", "IAbilityImpactLifecycleService",
+        "IAbilityStatusApplicationService", "IAbilityDamageInputService", "IAbilityDamageStageService", "IAbilityIncomingDamageService",
+        "IAbilityImpactLifecycleService", "IAbilityRepeatedImpactService",
         "IAbilityHitRollService", "IAbilityTargetImpactService", "IAbilityHostileImpactService", "IAbilityImpactVisualService"
     };
 

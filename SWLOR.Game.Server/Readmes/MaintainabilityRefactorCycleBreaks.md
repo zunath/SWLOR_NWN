@@ -530,3 +530,111 @@ Each has a recommendation; the coordinator may settle them under the standing ru
   rewritten receiver-free and shown to match at the base.
 - **Counts move with in-flight work.** Site lines are at `aab2b54b2a`; d3d's lazy read is at 265 after P5-12i1. Each PR re-measures its sites and
   re-runs the constructor-graph scan with its edges before it starts.
+
+## Progress
+
+P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below).
+
+### P5-15d1a as built (2026-12-07)
+
+Branch `claude/mr-p5-15d1a`, base `12e452d0ce` (the P5-15d base after the master sync). Commits: the relay, its registration and the four lazies;
+the handler snapshots and baselines; this record. 28 files, 294 lines added and 51 removed before this record.
+
+- **Parts.**
+  - `StatRestoreListenersService : IStatRestoreListenersService` (`Domain/Character`, 44 lines, 0 services; the interface is 17 lines and adds
+    `RegisterResourceRestoredListener` to `IResourceRestoredListener`): a `[ReloadState(ReloadStateKind.Runtime)]` list; `ApplyFPRestoredEffects`
+    and `ApplyStaminaRestoredEffects` forward to each listener in registration order and throw `InvalidOperationException` when none is
+    registered. `ServiceRegistrations.cs` 188 registers it and the `IResourceRestoredListener` alias (342) resolves to it. New
+    `GameServices.StatRestoreListeners`, a `ConvertedServices.json` entry and a Character service in `DomainMap.json`.
+  - `ResourceRestoredEffectsService` 48 -> 63 lines, 1 -> 2 services (`IStatusEffectApplicationService`, `IStatRestoreListenersService`), with the
+    handler `RegisterResourceRestoredListener` (`[BootPhase(BootReload.Rerun)]`, `mod_cache_bef`, ordered after
+    `CreatureStatService.RegisterStatEffectListener`). Its riders and the publishers (`StatService` 994, 996) are unchanged.
+- **Lazies freed** (`Lazy<IStatService>` -> `IStatService`, `.Value` dropped; 14 lines, file sizes unchanged): `StatusEffectCombatEventService`
+  25, 29, 275 (279 lines, 2 services); `StatusEffectDurationService` 22, 30, 414 (418, 6); `MimicryService` 53, 59, 268 (270, 4);
+  `ResistanceService` 35, 38, 312, 314, 316 (327, 4).
+- **Departures from the map.**
+  - The relay ignores a listener it already holds, so a second run of the handler on the same instance cannot double the riders (a reload builds
+    a new relay with an empty list). A test covers it.
+  - The alias is on `ServiceRegistrations.cs` 342 at this base (341 in the map).
+  - `StatServiceDefaultSeamsTests`, not in the map's test files, runs the boot handler in `OneTimeSetUp`: its restore seams go through a real
+    container whose relay is empty until the handler runs. `ConvertedServiceContainerTests` only rewords the comment of its `notServices` list.
+  - The map expected `Domain/Combat -> Domain/Character` count changes. `CrossDomainEdges.txt` and `EdgesIntoCoreAndPlatform.txt` changed in member
+    counts only and are put back; no edge is added or removed.
+  - The hot reload check digests rerun-handler owner fields, not `Runtime` reload state, so a temporary engine test (category `HotReloadPlayers`,
+    constructor-injected, no script handler) checked the relay in each generation. It ran at the head and is not committed.
+- **Tests.** Old names are kept. New: `StatRestoreListenersServiceTests` (5: one listener once with the same creature and reader for FP and
+  Stamina, two in order, a repeated registration kept once, an empty list throws, `Runtime` reload state) and 3 in
+  `ResourceRestoredEffectsServiceTests` (the boot handler registers once; it is a `mod_cache_bef` `Rerun` handler; a restore throws before it
+  runs). `LazyFor<IStatService>` -> `For<IStatService>` in `StatusEffectServiceDefaultSeamsTests`, `ResistanceServiceTests`, `StatusResistanceTests`,
+  `TestMimicry`, `TestStatusEffectCombatEventService` and `TestStatusEffectDurationService`.
+- **Snapshots and baselines.** `ScriptHandlerOrder.txt` gains the handler; `HandlerRenames.txt` 316 lists it; `BootHandlerClassification.txt`:
+  `mod_cache_bef` 59 -> 60 handlers, `Rerun` 99 -> 100. `DeferredResolution.txt` loses its four d1a lines (19 -> 15 lines, 24 -> 20 parameters);
+  `DebtReport.md` is regenerated (members both ways 1,272 -> 1,273 and Character -> Platform 136 -> 137: the relay names Core's `ReloadState`).
+- **Proof.**
+  - *Unit tests* (`--no-build`, 2 workers): one filter over the general and d1a filters above plus every class that restores FP or Stamina
+    through a container (70 names): 4,430 tests, 4,404 passed, 25 failed, 1 skipped. The same 25 fail at the base: 18 read the empty
+    `SWLOR_Haks` submodule, and 7 walk up from the worktree to the main checkout and read its source or fail to find a root. The one that reads
+    `ResistanceService.cs` (`MimicryTraitBonuses_AreWiredIntoTheStatAndResistancePipelines`) was checked by hand: its needles hold in the worktree.
+    `CombatTranscript` matched no test. `SWLOR.Game.Server.CharacterizationTests`: 148 of 148, no expectation changed.
+    `SWLOR.Architecture.Tests`: 300 of 300 after the baselines were regenerated.
+  - *Mechanical checks*: `Apply-ClockSeam`, `Apply-ContentInjection`, `Apply-EngineSeam`, `Apply-FacadeRemoval`, `Move-DomainOrderTypes`,
+    `Move-ServiceTypes` and `Move-SupportNamespaces` with `-Check`: nothing to change. `Move-SupportNamespaces` also warns that a text edit for
+    `tools/ExportPlayerMessageAudit.ps1` (a file this change does not touch) finds neither text.
+  - *Token comparison* (Roslyn, base against head, the 4 lazy files, the effects service, the relay and its interfaces): 169 members identical,
+    15 different, 8 new. The differences are the named rewrites: 4 fields and 4 constructors (`Lazy<IStatService>` -> `IStatService`), 6 seams
+    (`.Value` dropped) and the effects service's constructor (the relay parameter). Composition: `RegisterAbilitiesToCharacter` gains the relay,
+    the `IResourceRestoredListener` alias target changes, and `GameServices` gains its property.
+  - *CombatSim* (`team-fight`, `solo-boss`, `twin-pistol-barrage`, `twin-pistol-crossfire`; seed 1, 50 runs, Markdown and JSON, and the
+    `abilities` table) at the base and the head: all nine files byte-identical.
+  - *Engine tests*, filter `CombatHealing|StaminaRecovery|StatusEffect|MimicryLoadouts|MimicryTraitPotency|MimicryObservation|Composition|Characterization`,
+    base and head: host entry 110 of 110 at both, native entry 110 of 110 at both, no outcome differs.
+  - *Hot reload* at the head: `--reloads 2` applied 2 reloads (252 cache and 87 adopted and world digests matched each time, 100 handlers
+    rerun). `--engine-filter HotReloadPlayers --reloads 2` applied 2 reloads (254 and 87 digests matched) and all 18 tests passed in all three
+    generations; the temporary test found one listener, this build's effects service, in each generation, and a restore applied both Force Lens
+    effects.
+  - *Client evidence*, base and head Release builds of the same module and haks, one client each in turn, the same test character, a
+    temporary driver outside the repository (it reads a command file each second and changes the character through the real services). The same
+    steps at both: (A) Saberstaff 15 and Force Lens 1 on a Force Sensitive character (both stats read 8% and 30 s), FP and Stamina drained, the
+    player rests with R: FP and Stamina refill, and Force Lens: Attack and Force Lens: Force Attack appear above the portrait at about 30 s,
+    refreshed on each restore, and expire about 30 s after the last one. (B) A Mimicry trait (Chitin Guard) at 50% trait potency: Fire and
+    Poison read 15 (85% taken) in the driver and on the Resistances tab of the character sheet; Ice 0. (C) Break Morale I from the hot bar on a
+    bandit with Trauma 40, with the caster's debuff duration +50%: the combat log shows "Trauma Resistance reduced Flash duration from 45s to
+    27s." and the Flash effect wears off 28 s later. Base reports no relay; the head reports the pools' listener is the relay, holding one
+    listener (this build's effects service). The driver and chat lines match except timestamps, object IDs, the character's position, the
+    bandit's distance and the "readies" line: the base click landed on the floor beside the bandit ("readies Break Morale I."), the head click
+    on the bandit ("readies Break Morale I on Bandit."); both gave the bandit the same Flash.
+## As built
+
+### P5-15d1b
+
+- **Parts.** `StealthConcealmentService` (Combat, 0 services, 52 lines) answers `IStealthConcealmentService : IConcealmentQuery` with
+  `IsConcealed`, `IsInvisible`, `IsHiddenByInvisibility`, the private `HasEffect` and the seam `MayHaveScriptType`.
+  `StealthEspionageQueryService` (Combat, 1 service: `IStatService`, 37 lines) answers `IStealthEspionageQueryService : IEspionageStealthQuery`
+  with `HasGrantedStealth`, `IsStealthDetectionBlocked` and the seam `GetStealthDetectionBlockedAdjustment`. Each has a `GameServices`
+  property, a `ConvertedServices.json` and `DomainMap.json` entry and its own tests (`StealthConcealmentServiceTests` 19,
+  `StealthEspionageQueryServiceTests` 9).
+- **`StealthService.cs`** 906 -> 897 lines, 6 -> 8 services: the four lazies (`IStatService`, `IStatusEffectService`,
+  `IStatusEffectApplicationService`, `IEspionageInfiltrationService`) are plain, the two parts are new parameters, the five moved public
+  members are one-line forwards (doc comments kept), and `GrantedStealthVariable` is internal so the espionage part reads the same local.
+  `ServiceRegistrations.cs` 344-347: the parts are registered and the two aliases resolve them; `RegisterCombat` stays at 150 lines.
+- **Baselines.** `DeferredResolution.txt` (and `DebtReport.md`) loses `StealthService.cs -> Character (down) | 4` (24 -> 20 deferred
+  parameters); no debt line is added. `PlayerMessageAudit.json` moves four `StealthService.cs` line numbers. `CrossDomainEdges.txt`
+  (`Domain/Combat -> Domain/Character` 1315 -> 1321) and `EdgesIntoCoreAndPlatform.txt` (`Domain/Combat -> Domain/Foundation` 911 -> 914)
+  differ only in member counts, which the guard does not compare, and were left as they were.
+- **Moved code.** 96 members compared base against head: 84 token-identical, 12 different, each a named rewrite (the five forwards, the
+  constructor, the four plain fields, `HasGrantedStealth`'s `StealthService.` qualifier and `GrantedStealthVariable` private -> internal).
+- **Departures.** (1) The unit and integration test containers' `UnconcealedMessagingService` (`SWLOR.Game.Server.Tests/Support/FacadeContainer.cs`,
+  `SWLOR.Game.Server.IntegrationTests/Support/UnconcealedMessagingService.cs`) took `IStealthService`, a holder "Sites" does not list: with the
+  lazies plain it closed `StealthService -> IStatService -> PlayerFeedbackService -> IMessagingService -> StealthService` in those containers
+  (158 test failures). It now takes `IConcealmentQuery`, the type of the `MessagingService` constructor it calls. (2) The two "The same instance,
+  seen through ..." comment lines above the old aliases give way to the parts' registrations, so `RegisterCombat` keeps its 150 lines.
+  (3) The doc comments of `ConcealmentRules`, `IConcealmentQuery` and `IEspionageStealthQuery` name the parts that now answer them.
+  (4) Client scene: no code gates chat by concealment, so a hidden player's chat emote reaches a nearby observer at base and head alike; the
+  scene shows the nearby lines `MessagingService` gates (the interruption line) instead.
+- **Engine.** 68/68 on both entries at base and head with identical outcomes; no hot reload check (the row moves no handler or reload state).
+- **Client** (base and head, two clients, same steps, identical results). Stealth entered and left; a hostile looter spots a stealthed player
+  (Stealth 0) within 4 s and forces the exit with its message; a hidden player's Shared Presence grants the observer a 30 s window ("... Shared
+  Presence hides you for up to 30 seconds.", stealth on and off); a hidden interruption line reaches only the caster, a visible one also the
+  observer; a hidden Cloud Mind plays no sound and no effect for the observer (sound match 0.11-0.15 against 0.79-0.82 for visible casts in
+  the observer's recorded audio; peak pixel change at the looter 20-25 against 179-188); a clouded looter does not spot a player at Stealth 0
+  beside it, then detects at once when the cloud ends (with the Espionage infiltration XP).

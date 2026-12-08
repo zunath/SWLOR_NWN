@@ -321,12 +321,8 @@ public class PlayerFacingNameBroadcastTests
         holoComSource.Should().Contain("SetName(holoSender, \"HoloCom Hologram\");");
         holoComSource.Should().Contain("SetName(holoReceiver, \"HoloCom Hologram\");");
 
-        var spaceSource = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Domain",
-            "Space",
-            "SpaceService.cs"));
+        // The pilot stand-in is read wherever the space split puts it, receivers dropped.
+        var spaceSource = SpaceSource.Read();
         spaceSource.Should().Contain("var copy = CopyObject(player");
         spaceSource.Should().Contain("SetName(copy, \"Pilot\");");
     }

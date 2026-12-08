@@ -654,7 +654,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ActivationType = AbilityActivationType.Casted };
             GameServices.CombatAbilityBonus.GrantNextSkillAbilityBonuses(caster, (int)SkillType.Force, 75, 0, 120);
             AbilityImpactLifecycle.BeginAbilityImpact(caster, ability);
-            var pulse = AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(caster, () => Ability.ApplyCombatImpact(
+            var pulse = AbilityRepeatedImpact.CaptureRepeatedAbilityImpact(caster, () => Ability.ApplyCombatImpact(
                 caster, target, GetLocation(target), SkillType.Force, 10, 0, null, false,
                 resolvesHit: false, canCritical: false, useUnscaledDamage: true), baseDamage: 10);
             AbilityImpactLifecycle.EndAbilityImpact(caster);

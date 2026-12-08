@@ -10,6 +10,9 @@ namespace SWLOR.Game.Server.Domain.Abilities
     {
         FeatType GetOriginalFeat(FeatType feat);
 
+        /// <summary>The saved settings of a player character; null for anything else (an NPC, a DM, a possessed avatar, no record).</summary>
+        PlayerSettings GetSettings(uint player);
+
         bool IsEnabled(PlayerSettings settings, QuickCastTargetType type);
 
         bool IsEnabled(uint player, QuickCastTargetType type);
@@ -21,7 +24,5 @@ namespace SWLOR.Game.Server.Domain.Abilities
         void ApplyOnEnter();
 
         void ApplyOnQuickbarEdit();
-
-        bool TryCast(uint player, FeatType alias, out string error);
     }
 }

@@ -20,7 +20,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 public sealed class TestMimicry : MimicryService
 {
     public TestMimicry(IDBService db, IQuickCastService quickCast, IDMPresenceService presence, IPlayerFeedbackService feedback, IGuiService gui)
-        : base(db, quickCast, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.LazyFor<IStatService>())
+        : base(db, quickCast, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IStatService>())
     {
         Witness = new TestMimicryWitnessService(this, db, presence, feedback);
         Loadout = new TestMimicryLoadoutService(this, db, quickCast, gui);

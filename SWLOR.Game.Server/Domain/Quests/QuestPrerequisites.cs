@@ -1,15 +1,13 @@
-using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Domain.Quests;
-using SWLOR.Game.Server.Domain.Items;
-using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Quests
 {
+    /// <summary>
+    /// A condition a player must meet before accepting a quest. The types keep only their values; whether a player meets one is
+    /// <see cref="IQuestPrerequisiteService"/>, which has a case for each concrete type.
+    /// </summary>
     public interface IQuestPrerequisite
     {
-        bool MeetsPrerequisite(uint player);
     }
 
     public class RequiredQuestPrerequisite : IQuestPrerequisite
@@ -20,28 +18,15 @@ namespace SWLOR.Game.Server.Domain.Quests
         {
             QuestId = questId;
         }
-
-        public bool MeetsPrerequisite(uint player)
-        {
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = DB.Get<Player>(playerId);
-            var timesCompleted = dbPlayer.Quests.ContainsKey(QuestId) ? dbPlayer.Quests[QuestId].TimesCompleted : 0;
-            return timesCompleted > 0;
-        }
     }
 
     public class RequiredKeyItemPrerequisite : IQuestPrerequisite
     {
-        private readonly KeyItemType _keyItemType;
+        public KeyItemType KeyItemType { get; }
 
         public RequiredKeyItemPrerequisite(KeyItemType keyItemType)
         {
-            _keyItemType = keyItemType;
-        }
-
-        public bool MeetsPrerequisite(uint player)
-        {
-            return KeyItem.HasKeyItem(player, _keyItemType);
+            KeyItemType = keyItemType;
         }
     }
 
@@ -55,37 +40,17 @@ namespace SWLOR.Game.Server.Domain.Quests
             SkillType = skillType;
             RequiredRank = requiredRank;
         }
-
-        public bool MeetsPrerequisite(uint player)
-        {
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = DB.Get<Player>(playerId);
-
-            if (!dbPlayer.Skills.ContainsKey(SkillType))
-                return false;
-
-            return dbPlayer.Skills[SkillType].Rank >= RequiredRank;
-        }
     }
 
     public class RequiredFactionStandingPrerequisite : IQuestPrerequisite
     {
-        private readonly FactionType _factionType;
-        private readonly int _requiredAmount;
+        public FactionType FactionType { get; }
+        public int RequiredAmount { get; }
 
         public RequiredFactionStandingPrerequisite(FactionType faction, int requiredAmount)
         {
-            _factionType = faction;
-            _requiredAmount = requiredAmount;
-        }
-
-        public bool MeetsPrerequisite(uint player)
-        {
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = DB.Get<Player>(playerId);
-            var standing = dbPlayer.Factions.ContainsKey(_factionType) ? dbPlayer.Factions[_factionType].Standing : 0;
-
-            return standing >= _requiredAmount;
+            FactionType = faction;
+            RequiredAmount = requiredAmount;
         }
     }
 }

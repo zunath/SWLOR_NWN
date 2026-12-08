@@ -220,7 +220,7 @@ public static class TwinPistolCompanionArrivalEngineTests
                 ctx.Assert(CombatRecorder.Start(GetArea(actor), "Queued companion arrival regression", out var message), message);
                 writer = CombatRecorder.LastWriter;
                 HostileAbilityDelay.EndForTesting(actor);
-                ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
                     $"Headshot queues through its normal paid pipeline: {AbilityActivation.GetLastActivationDenialReason()}");
                 paidStamina = Stat.GetCurrentStamina(actor);
                 var cost = AbilityCatalog.GetAbilityDetail(FeatType.Headshot1).Requirements.OfType<AbilityRequirementStamina>().Single().RequiredSTM;
@@ -257,7 +257,7 @@ public static class TwinPistolCompanionArrivalEngineTests
                 {
                     Recast.ReduceRecastDelay(actor, RecastGroup.Headshot, 60f);
                     HostileAbilityDelay.EndForTesting(actor);
-                    ctx.Assert(UsePerkFeat.TryUseAbility(actor, nextTarget, FeatType.Headshot1, GetLocation(nextTarget)),
+                    ctx.Assert(AbilityUse.TryUseAbility(actor, nextTarget, FeatType.Headshot1, GetLocation(nextTarget)),
                         "A new paid activation replaces the first queue while its projectile is in flight");
                     paidStamina = Stat.GetCurrentStamina(actor);
                     // Give the replacement its own real native reservation before the old arrival.

@@ -861,9 +861,9 @@ internal static class ContentRewriter
             var resolved = new List<string>();
             foreach (var value in shape.Take(count).Select(parameter => parameter.Type!.ToString()))
             {
-                if (target.Parts.Count > 1 && value.Contains('<'))
+                if (value.Contains('<') && !GenericArgumentsArePredefined(value))
                 {
-                    problem = $"{target.Name} has several parts and a constructor value of the generic type {value}, whose type arguments the tool cannot check in each part: write Content.Create by hand.";
+                    problem = $"a constructor value of {target.Name} has the generic type {value}, whose type arguments the tool cannot bind: write Content.Create by hand.";
                     return null;
                 }
 
@@ -889,6 +889,11 @@ internal static class ContentRewriter
         qualified ??= new List<string>();
         return qualified;
     }
+
+    /// <summary>True when every type argument of a generic type spelled <paramref name="value"/> is a predefined type (<c>List&lt;string&gt;</c>), which no using or nested type changes.</summary>
+    private static bool GenericArgumentsArePredefined(string value) =>
+        SyntaxFactory.ParseTypeName(value).DescendantNodesAndSelf().OfType<GenericNameSyntax>()
+            .SelectMany(generic => generic.TypeArgumentList.Arguments).All(argument => argument is PredefinedTypeSyntax);
 
     /// <summary>
     /// True when <paramref name="arguments"/> already pass the services of a constructor of <paramref name="target"/> as leading names

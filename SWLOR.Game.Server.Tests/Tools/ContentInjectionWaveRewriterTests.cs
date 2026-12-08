@@ -1247,9 +1247,9 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
-    public void A_generic_constructor_value_of_a_class_with_several_parts_is_refused()
+    public void A_generic_constructor_value_with_a_type_argument_the_tool_cannot_bind_is_refused()
     {
-        const string partOne = "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public partial class Made\n    {\n        public Made(IReadOnlyList<int> values)\n        {\n        }\n    }\n}\n";
+        const string partOne = "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public partial class Made\n    {\n        public Made(IReadOnlyList<Node> values)\n        {\n        }\n    }\n}\n";
         const string partTwo = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Made\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
         const string creator = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public object Go() => new Made(null);\n    }\n}\n";
         Write("SWLOR.Game.Server/Feature/Made.cs", partOne);
@@ -1260,7 +1260,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
-        log.ToString().Should().Contain("has several parts and a constructor value of the generic type");
+        log.ToString().Should().Contain("has the generic type IReadOnlyList<Node>");
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(creator);
     }
 

@@ -146,31 +146,31 @@ public static class TwinPistolEquipment
     }
 
     /// <summary>
-    /// Scales an object. Either gun of a linked pair scales the owned pistol, which keeps the scale, and the
-    /// generated gun copies it. Only scale is shared: the held guns' translations are per-hand seating
-    /// (<see cref="WeaponHandFit"/>), so the right hand's move would misplace the left gun.
+    /// A scaled gun of a linked pair passes its scale to the other gun. The owned pistol keeps the scale, so
+    /// each newly generated gun copies it. Only scale is shared: the held guns' translations are per-hand
+    /// seating (<see cref="WeaponHandFit"/>), so the right hand's move would misplace the left gun.
     /// </summary>
-    public static void SetScale(uint target, float scale)
+    public static void ShareScale(uint scaled)
     {
-        var owner = ResolveTransformOwner(target);
-        SetObjectVisualTransform(owner, ObjectVisualTransform.Scale, scale);
-        var spare = GetLocalObject(owner, CompanionVariable);
-        if (IsPairItem(owner) && IsLinkedPair(GetItemPossessor(owner), owner, spare) && !IsDestroyingCompanion(spare))
-            CopyScale(owner, spare);
+        if (IsGeneratedCompanion(scaled))
+        {
+            var main = GetLocalObject(scaled, MainWeaponVariable);
+            if (!IsDestroyingCompanion(scaled) && IsLinkedPair(GetLocalObject(scaled, OwnerVariable), main, scaled))
+                CopyScale(scaled, main);
+        }
+        else if (IsPairItem(scaled))
+        {
+            var spare = GetLocalObject(scaled, CompanionVariable);
+            if (!IsDestroyingCompanion(spare) && IsLinkedPair(GetItemPossessor(scaled), scaled, spare))
+                CopyScale(scaled, spare);
+        }
     }
 
-    private static uint ResolveTransformOwner(uint target)
+    private static void CopyScale(uint source, uint target)
     {
-        if (!IsGeneratedCompanion(target)) return target;
-        var main = GetLocalObject(target, MainWeaponVariable);
-        return IsLinkedPair(GetLocalObject(target, OwnerVariable), main, target) ? main : target;
-    }
-
-    private static void CopyScale(uint main, uint spare)
-    {
-        var scale = GetObjectVisualTransform(main, ObjectVisualTransform.Scale);
-        if (Math.Abs(GetObjectVisualTransform(spare, ObjectVisualTransform.Scale) - scale) > .0001f)
-            SetObjectVisualTransform(spare, ObjectVisualTransform.Scale, scale);
+        var scale = GetObjectVisualTransform(source, ObjectVisualTransform.Scale);
+        if (Math.Abs(GetObjectVisualTransform(target, ObjectVisualTransform.Scale) - scale) > .0001f)
+            SetObjectVisualTransform(target, ObjectVisualTransform.Scale, scale);
     }
 
     private static bool CopyAppearance(uint main, uint spare)

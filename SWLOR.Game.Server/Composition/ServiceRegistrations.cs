@@ -522,6 +522,8 @@ namespace SWLOR.Game.Server.Composition
             // Space
             services.AddSingleton<IPlayerShipAccessService, PlayerShipAccessService>();
             services.AddSingleton<ISpaceService, SpaceService>();
+            services.AddSingleton<ISpaceCombatStatService, SpaceCombatStatService>();
+            services.AddSingleton<ISpaceLandingPointService, SpaceLandingPointService>();
             // The space mode read Abilities owns for its activation checks.
             services.AddSingleton<ISpaceModeQuery, SpaceModeQuery>();
 

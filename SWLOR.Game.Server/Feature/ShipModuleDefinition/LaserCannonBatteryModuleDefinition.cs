@@ -60,8 +60,8 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
             .ActivatedAction((activator, activatorShipStatus, target, _, moduleBonus) =>
             {
                 var attackBonus = activatorShipStatus.ThermalDamage;
-                var attackerStat = Space.GetAttackStat(activator);
-                var attack = Space.GetShipAttack(activator, attackBonus);
+                var attackerStat = SpaceCombatStat.GetAttackStat(activator);
+                var attack = SpaceCombatStat.GetShipAttack(activator, attackBonus);
 
                 var moduleDMG = dmg + moduleBonus;
                 var missile = EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2);
@@ -85,7 +85,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                                 {
                                     var nearbyShipStatus = Space.GetShipStatus(nearbyTarget);
                                     var nearbyDefenseBonus = nearbyShipStatus.ThermalDefense * 2;
-                                    var nearbyDefense = Space.GetShipDefense(nearbyTarget, nearbyDefenseBonus);
+                                    var nearbyDefense = SpaceCombatStat.GetShipDefense(nearbyTarget, nearbyDefenseBonus);
                                     var nearbyDefenderStat = GetAbilityScore(nearbyTarget, AbilityType.Vitality);
                                     var damage = GameServices.CombatDamageRoll.CalculateDamage(
                                         attack,
@@ -94,7 +94,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                                         nearbyDefense,
                                         nearbyDefenderStat,
                                         0);
-                                    var chanceToHit = Space.CalculateChanceToHit(activator, nearbyTarget);
+                                    var chanceToHit = SpaceCombatStat.CalculateChanceToHit(activator, nearbyTarget);
                                     var roll = Random.D100(1);
                                     var isHit = roll <= chanceToHit;
                                     ApplyEffectToObject(DurationType.Instant, missile, nearbyTarget);

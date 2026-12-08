@@ -8,9 +8,9 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
 | 1. Static service lookup | `StaticLookups.txt` | 1,010 | 12,667 uses | none: GameServices and FacadeAccessor deleted |
-| 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
+| 2. Large types | `LargeTypes.txt` | 3 | 6,080 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
-| 4. Services per type | `ServicesPerType.txt` | 1 | 19 services | none over 10 services |
+| 4. Services per type | `ServicesPerType.txt` | 1 | 17 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 13 | 15 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 0 | 0 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 9 | 33 edges | none |
@@ -57,7 +57,7 @@ Largest 15 of 1,010 (all in `StaticLookups.txt`):
 
 ## 2. Large types
 
-- 3 types over 1,000 lines, 6,456 lines in all.
+- 3 types over 1,000 lines, 6,080 lines in all.
 - Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
@@ -65,7 +65,7 @@ Largest 3 of 3 (all in `LargeTypes.txt`):
 
 | Entry | Lines | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server.Domain.Space.SpaceService` | 2,770 | SpaceService.cs |
+| `SWLOR.Game.Server.Domain.Space.SpaceService` | 2,394 | SpaceService.cs |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel` | 2,081 | ShipManagementViewModel.cs |
 | `SWLOR.Game.Server.Domain.Items.ItemService` | 1,605 | ItemService.cs |
 
@@ -92,7 +92,7 @@ Largest 1 of 1 (all in `ServicesPerType.txt`):
 
 | Entry | Services | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server.Domain.Space.SpaceService` | 19 | constructor 19, lookup 0 |
+| `SWLOR.Game.Server.Domain.Space.SpaceService` | 17 | constructor 17, lookup 0 |
 
 ## 5. Deferred resolution
 
@@ -129,7 +129,7 @@ Largest 13 of 13 (all in `DeferredResolution.txt`):
 
 - 9 pairs of domains depend on each other: 5 between logic (1 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 0 domains, Platform with 1.
-- Members both ways: 1,113.
+- Members both ways: 1,114.
 
 Largest 9 of 9 (all in `DomainCycles.txt`):
 
@@ -143,7 +143,7 @@ Largest 9 of 9 (all in `DomainCycles.txt`):
 | `Abilities <-> Combat` | 2 | Abilities -> Combat: 1 edge(s), 397 member(s); Combat -> Abilities: 1 edge(s), 7 member(s) |
 | `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 54 member(s); Items -> Combat: 1 edge(s), 7 member(s) |
 | `Crafting <-> Items` | 2 | Crafting -> Items: 1 edge(s), 35 member(s); Items -> Crafting: 1 edge(s), 3 member(s) |
-| `Space <-> World` | 2 | Space -> World: 1 edge(s), 12 member(s); World -> Space: 1 edge(s), 1 member(s) |
+| `Space <-> World` | 2 | Space -> World: 1 edge(s), 13 member(s); World -> Space: 1 edge(s), 1 member(s) |
 
 ## 8. Static entry points and static state
 
@@ -194,7 +194,7 @@ Largest 15 of 28 (all in `UpwardEdges.txt`):
 | `SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.cs: Foundation content -> UI content` | 2 | CharacterStatRebuildViewModel, TrainingStoreViewModel |
 | `SWLOR.Game.Server/ApplicationSettings.cs: Platform -> Character` | 1 | OOCAllowance, OOCDetectionLoader |
 | `SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs: Items -> Combat` | 1 | IPowerGloveEquipmentService |
-| `SWLOR.Game.Server/Domain/World/StructureChangedAction.cs: World -> Space` | 1 | ISpaceService |
+| `SWLOR.Game.Server/Domain/World/StructureChangedAction.cs: World -> Space` | 1 | ISpaceLandingPointService |
 | `SWLOR.Game.Server/Feature/BeastStableTrials.cs: Gameplay content -> Quests content` | 1 | BeastStableQuestDefinition |
 | `SWLOR.Game.Server/Feature/DialogDefinition/MarketDialog.cs: Foundation content -> UI content` | 1 | MarketPayload |
 | `SWLOR.Game.Server/Feature/GuiDefinition/CharacterSheetWindow/CharacterSheetAccuracyRows.cs: UI content -> Abilities content` | 1 | DeviceAbilityEffects |

@@ -148,6 +148,17 @@ internal static class ContentRewriter
             foreach (var reference in member.OwnReferences.Where(reference => reference.Qualified && becomeInstance.Contains(reference.Member)))
                 edits.Add(new TextEdit(reference.Node.SpanStart, reference.Node.Span.Length, reference.Member));
 
+            // A static local function or lambda that declares a local named like a service: which reads are the service and which the local
+            // depends on scope, which the tool does not resolve.
+            var shadowing = member.Node.DescendantNodes().Where(node => node is LocalFunctionStatementSyntax local && local.Modifiers.Any(SyntaxKind.StaticKeyword) ||
+                                                                       node is AnonymousFunctionExpressionSyntax lambda && lambda.Modifiers.Any(SyntaxKind.StaticKeyword))
+                .FirstOrDefault(node => SyntaxHelpers.DeclaredLocals(node).Any(type.Needed.Contains));
+            if (shadowing != null)
+            {
+                refusals.Add(file.Refuse(shadowing, $"A static local function or lambda in {type.Name} declares a local named like a service it reads: rename the local first."));
+                continue;
+            }
+
             if (!member.IsStatic || becomeInstance.Contains(member.Name))
                 RemoveStaticFromLocalFunctions(member.Node, type.Needed, becomeInstance, edits, text);
         }
@@ -742,7 +753,7 @@ internal static class ContentRewriter
         // Every base class and interface of made content, however far up.
         var bases = made.Values.SelectMany(type => declarations().Ancestors(type.Name)).ToHashSet(StringComparer.Ordinal);
         return clauses.Where(clause => clause.Name.Identifier.ValueText == parameter).SelectMany(clause => clause.Constraints).OfType<TypeConstraintSyntax>()
-            .Select(constraint => SyntaxHelpers.SimpleName(constraint.Type)).OfType<string>().Any(name => made.ContainsKey(name) || bases.Contains(name));
+            .Select(constraint => constraint.Type is GenericNameSyntax generic ? generic.Identifier.ValueText : SyntaxHelpers.SimpleName(constraint.Type)).OfType<string>().Any(name => made.ContainsKey(name) || bases.Contains(name));
     }
 
     /// <summary>

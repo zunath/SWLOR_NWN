@@ -16,6 +16,7 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, HashSet<string>> _otherOverrides = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _chainedOverrides = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _partialFiles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _typeNamespaces = new(StringComparer.Ordinal);
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
     {
@@ -27,6 +28,13 @@ internal sealed class DeclarationIndex
                 if (!_partialFiles.TryGetValue(key, out var paths))
                     _partialFiles[key] = paths = new HashSet<string>(StringComparer.Ordinal);
                 paths.Add(file.RelativePath);
+            }
+
+            foreach (var declared in file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Where(declared => declared.Parent is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax))
+            {
+                if (!_typeNamespaces.TryGetValue(declared.Identifier.ValueText, out var namespaces))
+                    _typeNamespaces[declared.Identifier.ValueText] = namespaces = new HashSet<string>(StringComparer.Ordinal);
+                namespaces.Add(SyntaxHelpers.NamespaceOf(declared));
             }
 
             foreach (var node in file.Root.DescendantNodes())
@@ -44,7 +52,7 @@ internal sealed class DeclarationIndex
                         AddParameters(method.Identifier.ValueText, method.ParameterList);
                         if (IsCopy(method) && method.Parent is TypeDeclarationSyntax owner)
                         {
-                            var access = string.Join(" ", method.Modifiers.Where(modifier => modifier.ValueText is "public" or "protected" or "internal").Select(modifier => modifier.ValueText));
+                            var access = string.Join(" ", method.Modifiers.Where(modifier => modifier.ValueText is "public" or "protected" or "internal" || modifier.ValueText == "private" && method.Modifiers.Any(other => other.ValueText == "protected")).Select(modifier => modifier.ValueText));
                             if (!_copies.TryGetValue(owner.Identifier.ValueText, out var copies))
                                 _copies[owner.Identifier.ValueText] = copies = new List<CopyMethod>();
                             copies.Add(new CopyMethod(owner.Identifier.ValueText, SyntaxHelpers.NamespaceOf(owner), method.Identifier.ValueText, method.ReturnType.ToString(), access, method.TypeParameterList != null));
@@ -68,7 +76,7 @@ internal sealed class DeclarationIndex
                     case TypeDeclarationSyntax { BaseList: { } bases } type:
                         foreach (var baseType in bases.Types)
                         {
-                            if (SyntaxHelpers.SimpleName(baseType.Type) is { } name)
+                            if ((baseType.Type is GenericNameSyntax generic ? generic.Identifier.ValueText : SyntaxHelpers.SimpleName(baseType.Type)) is { } name)
                                 Add(_bases, type.Identifier.ValueText, name);
                         }
 
@@ -143,6 +151,11 @@ internal sealed class DeclarationIndex
         Ancestors(type).Where(_copies.ContainsKey).SelectMany(ancestor => _copies[ancestor])
             .Where(copy => !IsOverriddenBetween(type, copy))
             .GroupBy(copy => copy.Name, StringComparer.Ordinal).Select(group => group.First()).ToList();
+
+    /// <summary>True when the return type of <paramref name="copy"/> is predefined or a type declared in the namespace the generated override imports.</summary>
+    public bool ReturnTypeResolves(CopyMethod copy) =>
+        SyntaxHelpers.IsPredefined(copy.ReturnType) ||
+        _typeNamespaces.TryGetValue(copy.ReturnType, out var namespaces) && namespaces.Contains(copy.Namespace);
 
     /// <summary>True when a base type of <paramref name="type"/> overrides <paramref name="copy"/> and still calls the base copy.</summary>
     public bool IsChainedBetween(string type, CopyMethod copy) =>

@@ -1276,4 +1276,64 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         Text("SWLOR.Game.Server/Feature/Bond.cs").Should().Be(bond);
     }
+
+    [Test]
+    public void A_static_local_function_that_declares_a_local_named_like_a_service_is_refused()
+    {
+        const string made = "namespace SWLOR.Game.Server.Feature\n{\n    public class Shop\n    {\n        public string Name() => Item.GetName(1);\n\n" +
+                            "        public int Go()\n        {\n            static int Local(bool flag)\n            {\n                if (flag)\n                {\n                    var Item = 1;\n                    return Item;\n                }\n\n                return GameServices.Item.Count();\n            }\n\n            return Local(true);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Shop.cs", made);
+        Converted("SWLOR.Game.Server/Feature/Shop.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("declares a local named like a service");
+        Text("SWLOR.Game.Server/Feature/Shop.cs").Should().Be(made);
+    }
+
+    [Test]
+    public void An_activation_constrained_to_a_constructed_generic_base_of_made_content_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/Root.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class Root<T>\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : Root<int>\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string helper = "using System;\nusing SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Helper\n    {\n        public T Make<T>() where T : Root<int>, new() => Activator.CreateInstance<T>();\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Helper.cs", helper);
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        Text("SWLOR.Game.Server/Feature/Helper.cs").Should().Be(helper);
+    }
+
+    [Test]
+    public void A_copy_method_that_returns_a_type_the_override_cannot_import_is_refused()
+    {
+        Write("SWLOR.Game.Server/Contracts/IFoo.cs", "namespace SWLOR.Game.Server.Contracts\n{\n    public interface IFoo\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\nusing SWLOR.Game.Server.Contracts;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual IFoo Clone()\n        {\n            return (IFoo)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : EffectBase\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", leaf);
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("returns IFoo, a type the generated override cannot import");
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Be(leaf);
+    }
+
+    [Test]
+    public void A_private_protected_copy_method_keeps_both_modifiers_on_the_generated_override()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        private protected virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : EffectBase\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Contain("private protected override EffectBase Clone()");
+    }
 }

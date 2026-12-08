@@ -90,8 +90,8 @@ internal static class AreaEditorTestTileset
             Tile("w_two_adj", "Water", "Water", "Grass", "Grass"),
             Tile("w_two_diag", "Water", "Grass", "Grass", "Water"),
             Tile("w_three", "Water", "Water", "Water", "Grass"),
-            Tile("r_straight", "Grass", "Grass", "Grass", "Grass", top: "Road", bottom: "Road"),
-            Tile("r_corner", "Grass", "Grass", "Grass", "Grass", top: "Road", right: "Road"),
+            Tile("r_straight", "Grass", "Grass", "Grass", "Grass", top: "Road", bottom: "Road", icon: "TRD_Straight"),
+            Tile("r_corner", "Grass", "Grass", "Grass", "Grass", top: "Road", right: "Road", icon: "TRD_Corner"),
             Tile("r_tee", "Grass", "Grass", "Grass", "Grass", top: "Road", right: "Road", bottom: "Road"),
             Tile("r_cross", "Grass", "Grass", "Grass", "Grass", top: "Road", right: "Road", bottom: "Road", left: "Road"),
             Tile("r_end", "Grass", "Grass", "Grass", "Grass", top: "Road")
@@ -128,7 +128,8 @@ internal static class AreaEditorTestTileset
         return sb.ToString();
     }
 
-    private static string Tile(
+    /// <summary>The lines of one tile of a .set file, without its section header.</summary>
+    public static string Tile(
         string model, string tl, string tr, string bl, string br,
         string top = "", string right = "", string bottom = "", string left = "",
         int tlh = 0, int trh = 0, int blh = 0, int brh = 0, string icon = null)

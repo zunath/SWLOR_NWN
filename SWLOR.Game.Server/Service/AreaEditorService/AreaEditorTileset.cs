@@ -34,6 +34,12 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// <summary>Feature, group and single-tile palette entries.</summary>
         public IReadOnlyList<AreaEditorPaletteEntry> Entries { get; private set; } = Array.Empty<AreaEditorPaletteEntry>();
 
+        /// <summary>The tile whose map picture stands for each terrain: the terrain's solid tile.</summary>
+        public IReadOnlyDictionary<string, int> TerrainTiles { get; private set; } = new Dictionary<string, int>();
+
+        /// <summary>A tile whose map picture shows each crosser, a straight piece where the tileset has one.</summary>
+        public IReadOnlyDictionary<string, int> CrosserTiles { get; private set; } = new Dictionary<string, int>();
+
         /// <summary>True when the tileset has tiles whose corners differ in height.</summary>
         public bool CanChangeHeight { get; private set; }
 
@@ -89,17 +95,128 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                     adapter = id => SafeResolve(resolveStrRef, (int)id);
 
                 result.Entries = BuildEntries(def, TilePaletteBuilder.Build(def, adapter));
+                result.TerrainTiles = FindTerrainTiles(def, result.Terrains);
+                result.CrosserTiles = FindCrosserTiles(def, result.Crossers, fill);
             }
             catch (Exception)
             {
                 result.Terrains = Array.Empty<string>();
                 result.Crossers = Array.Empty<string>();
+                result.TerrainTiles = new Dictionary<string, int>();
+                result.CrosserTiles = new Dictionary<string, int>();
                 result.CanChangeHeight = false;
                 result.DefaultTile = null;
                 result.Entries = Array.Empty<AreaEditorPaletteEntry>();
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// The lower-cased map picture of a tile, or empty when the tile has none or is not in the tileset.
+        /// </summary>
+        public string GetTileImage(int tileId)
+        {
+            var tiles = Definition?.Tiles;
+            if (tiles == null || tileId < 0 || tileId >= tiles.Count)
+                return string.Empty;
+
+            var image = tiles[tileId].ImageMap2D;
+            return string.IsNullOrWhiteSpace(image) ? string.Empty : image.Trim().ToLowerInvariant();
+        }
+
+        private static IReadOnlyDictionary<string, int> FindTerrainTiles(TilesetDefinition definition, IReadOnlyList<string> terrains)
+        {
+            var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var terrain in terrains)
+            {
+                if (TilePainter.FindSolidTile(definition, terrain) is TileCandidate solid)
+                    result[terrain] = solid.TileId;
+            }
+
+            return result;
+        }
+
+        private static IReadOnlyDictionary<string, int> FindCrosserTiles(
+            TilesetDefinition definition,
+            IReadOnlyList<string> crossers,
+            string preferredTerrain)
+        {
+            var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var crosser in crossers)
+            {
+                var best = -1;
+                var bestScore = 0;
+                for (var id = 0; id < definition.Tiles.Count; id++)
+                {
+                    var score = ScoreCrosserTile(definition.Tiles[id], crosser, preferredTerrain);
+                    if (score <= bestScore)
+                        continue;
+
+                    best = id;
+                    bestScore = score;
+                }
+
+                if (best >= 0)
+                    result[crosser] = best;
+            }
+
+            return result;
+        }
+
+        // How well a tile's picture shows a crosser: a straight piece alone on plain ground scores highest.
+        private static int ScoreCrosserTile(TileDefinition tile, string crosser, string preferredTerrain)
+        {
+            if (string.IsNullOrWhiteSpace(tile.ImageMap2D))
+                return 0;
+
+            var edges = new[] { TileEdge.North, TileEdge.East, TileEdge.South, TileEdge.West };
+            var matches = new bool[4];
+            var others = 0;
+            var count = 0;
+            for (var i = 0; i < edges.Length; i++)
+            {
+                var value = TileAdjacency.WorldEdgeCrosser(tile, 0, edges[i]);
+                if (string.IsNullOrWhiteSpace(value))
+                    continue;
+
+                if (string.Equals(value.Trim(), crosser, StringComparison.OrdinalIgnoreCase))
+                {
+                    matches[i] = true;
+                    count++;
+                }
+                else
+                {
+                    others++;
+                }
+            }
+
+            if (count == 0)
+                return 0;
+
+            var score = 1;
+            if (count == 2 && ((matches[0] && matches[2]) || (matches[1] && matches[3])))
+                score += 8;
+            if (others == 0)
+                score += 4;
+
+            var corners = new[] { TileCorner.NorthEast, TileCorner.NorthWest, TileCorner.SouthWest, TileCorner.SouthEast };
+            var first = TileAdjacency.WorldCornerTerrain(tile, 0, corners[0]) ?? string.Empty;
+            var sameCorners = true;
+            foreach (var corner in corners)
+            {
+                if (!string.Equals(TileAdjacency.WorldCornerTerrain(tile, 0, corner) ?? string.Empty, first, StringComparison.OrdinalIgnoreCase))
+                    sameCorners = false;
+            }
+
+            if (sameCorners)
+            {
+                score += 2;
+                if (string.Equals(first, preferredTerrain ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                    score += 1;
+            }
+
+            return score;
         }
 
         private static string ResolveName(string resRef, TilesetDefinition definition, Func<int, string> resolveStrRef)
@@ -159,7 +276,7 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
                         Columns = entry.Columns,
                         Rows = entry.Rows,
                         TileIds = entry.TileIds.ToArray(),
-                        Icon = IconFor(definition, entry.TileIds)
+                        Icon = IconFor(definition, entry.TileIds, entry.Columns, entry.Rows)
                     });
                 }
             }
@@ -167,19 +284,36 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             return entries;
         }
 
-        private static string IconFor(TilesetDefinition definition, IReadOnlyList<int> tileIds)
+        // The picture that stands for an entry on its button. A block of tiles is known by its middle
+        // (the pit of a pit room, the pillar of a pillar room), its corner being plain wall or floor,
+        // so the middle tile's picture is used when it has one, and the first tile with a picture otherwise.
+        private static string IconFor(TilesetDefinition definition, IReadOnlyList<int> tileIds, int columns, int rows)
         {
+            var middle = (rows - 1) / 2 * columns + (columns - 1) / 2;
+            if (middle >= 0 && middle < tileIds.Count)
+            {
+                var icon = ImageOf(definition, tileIds[middle]);
+                if (icon.Length > 0)
+                    return icon;
+            }
+
             foreach (var id in tileIds)
             {
-                if (id < 0)
-                    continue;
-                if (id >= definition.Tiles.Count)
-                    return string.Empty;
-                var icon = definition.Tiles[id].ImageMap2D;
-                return string.IsNullOrWhiteSpace(icon) ? string.Empty : icon.Trim().ToLowerInvariant();
+                var icon = ImageOf(definition, id);
+                if (icon.Length > 0)
+                    return icon;
             }
 
             return string.Empty;
+        }
+
+        private static string ImageOf(TilesetDefinition definition, int tileId)
+        {
+            if (tileId < 0 || tileId >= definition.Tiles.Count)
+                return string.Empty;
+
+            var image = definition.Tiles[tileId].ImageMap2D;
+            return string.IsNullOrWhiteSpace(image) ? string.Empty : image.Trim().ToLowerInvariant();
         }
     }
 }

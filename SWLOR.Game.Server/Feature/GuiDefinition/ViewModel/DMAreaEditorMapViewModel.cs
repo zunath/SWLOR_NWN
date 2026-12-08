@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SWLOR.Game.Server.Core.Beamdog;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
 using SWLOR.Game.Server.Service;
@@ -17,14 +18,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private const string NoAreaText = "Enter a custom area to see its map.";
 
         // Room the window needs around the drawn map: borders, the status line and the title bar.
-        private const float WindowPaddingWidth = 48f;
-        private const float WindowPaddingHeight = 128f;
+        private const float WindowPaddingWidth = 72f;
+        private const float WindowPaddingHeight = 152f;
         private const float MinimumWindowWidth = 420f;
 
         private string _areaId;
         private int _width;
         private int _height;
         private int _cellPixels;
+
+        // The arrays the client already has, by bind name.
+        private readonly Dictionary<string, string> _sent = new();
 
         public string StatusText
         {
@@ -35,6 +39,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         protected override void Initialize(GuiPayloadBase initialPayload)
         {
             _areaId = null;
+            _sent.Clear();
             StatusText = NoAreaText;
             ShowCurrentArea();
         }
@@ -50,14 +55,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             if (payload.AreaId != _areaId || payload.ToolChanged || payload.SettingsChanged || payload.ObjectsChanged) return;
 
-            if (payload.TileChanges == null)
-            {
-                ColorAllCells(session);
-                return;
-            }
-
-            foreach (var change in payload.TileChanges)
-                ColorCell(session, change.Col, change.Row);
+            ShowTiles(session);
         }
 
         public Action OnMapMouseDown() => () =>
@@ -72,10 +70,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
+            // The click is on the map's list: its place counts from the list's corner.
             var position = JsonObjectGet(payload, "mouse_pos");
             var (x, y) = AreaEditorMapLayout.ToAreaPosition(
                 JsonGetFloat(JsonObjectGet(position, "x")),
                 JsonGetFloat(JsonObjectGet(position, "y")),
+                _width,
                 _height,
                 _cellPixels);
 
@@ -102,8 +102,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _cellPixels = AreaEditorMapLayout.GetCellPixels(_width, _height);
             StatusText = DescribeArea(session);
 
-            // Colours first: the layout send republishes every bind the layout names.
-            ColorAllCells(session);
+            // Values first: the layout send republishes every bind the layout names.
+            ShowTiles(session);
             if (!sizeChanged) return;
 
             SetGroupLayout(MapElement,
@@ -115,21 +115,27 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 _height * _cellPixels + WindowPaddingHeight);
         }
 
-        private void ColorAllCells(AreaEditorSession session)
+        // Sends what the map draws. The whole area is worked out again on every change, and only the
+        // arrays that differ from what the client already has are sent: a tile change touches its column's.
+        private void ShowTiles(AreaEditorSession session)
         {
-            for (var row = 0; row < _height; row++)
-            {
-                for (var col = 0; col < _width; col++)
-                    ColorCell(session, col, row);
-            }
+            var content = AreaEditorMapContent.Build(
+                session.Grid,
+                session.Tileset,
+                AreaEditor.GetTilePicture,
+                _cellPixels,
+                AreaEditorMapLayout.GetBlocks(_width, _height, _cellPixels));
+
+            foreach (var (bindName, json) in content.Binds)
+                Send(bindName, json);
         }
 
-        private void ColorCell(AreaEditorSession session, int col, int row)
+        private void Send(string bindName, string json)
         {
-            if (!session.Grid.Contains(col, row)) return;
+            if (_sent.TryGetValue(bindName, out var last) && last == json) return;
 
-            var (red, green, blue) = AreaEditorMapColors.GetCellColor(session.Tileset, session.Grid.Get(col, row));
-            Set(new GuiColor(red, green, blue), AreaEditorMapLayout.GetCellBindName(row * _width + col));
+            _sent[bindName] = json;
+            Set(new GuiJsonText(json), bindName);
         }
 
         private static string DescribeArea(AreaEditorSession session)

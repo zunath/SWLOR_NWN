@@ -6,8 +6,8 @@ using SWLOR.Game.Server.Service.GuiService.Component;
 namespace SWLOR.Game.Server.Feature.GuiDefinition
 {
     /// <summary>
-    /// The Area Editor's map: an overview of the custom area the DM is standing in, one square per tile.
-    /// Clicking a square uses the DM's current tool there.
+    /// The Area Editor's map: an overview of the custom area the DM is standing in, each tile drawn with its map picture.
+    /// Clicking a tile uses the DM's current tool there.
     /// </summary>
     public class DMAreaEditorMapDefinition : IGuiWindowDefinition
     {
@@ -40,8 +40,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             return _builder.Build();
         }
 
-        // Shown while the DM is not in a custom area. The real map is built per area at run time and
-        // reuses the canvas id, so this registration is what routes its clicks to the view model.
+        // Shown while the DM is not in a custom area. The real map is built per area at run time and its
+        // list reuses the canvas id, so this registration is what routes its clicks to the view model.
         private static void AddEmptyMap(GuiGroup<DMAreaEditorMapViewModel> host)
         {
             host.AddColumn(col =>

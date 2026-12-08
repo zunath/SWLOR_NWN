@@ -73,6 +73,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         protected override void Initialize(GuiPayloadBase initialPayload)
         {
             _loading = true;
+            _pictureBinds.Clear();
 
             // Rule R3: assign every bound property before any WatchOnClient call.
             SelectedTabId = AreasTabId;

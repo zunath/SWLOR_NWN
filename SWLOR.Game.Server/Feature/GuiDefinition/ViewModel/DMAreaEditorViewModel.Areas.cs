@@ -71,7 +71,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
         }
 
-        public int SelectedTerrainValue { get => Get<int>(); set => Set(value); }
+        public int SelectedTerrainValue
+        {
+            get => Get<int>();
+            set
+            {
+                Set(value);
+                ShowTerrainPictures();
+            }
+        }
+
+        /// <summary>Terrain picture buttons shown under the New Area terrain choice.</summary>
+        public const int TerrainPictureCount = 8;
 
         private void InitializeAreas()
         {
@@ -164,6 +175,34 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             TerrainOptions = options;
             SelectedTerrainValue = 0;
         }
+
+        // Shows the chosen tileset's terrains as pictures, with the start terrain outlined.
+        private void ShowTerrainPictures()
+        {
+            var tileset = SelectedTilesetValue >= 0 && SelectedTilesetValue < _tilesets.Count
+                ? _tilesets[SelectedTilesetValue]
+                : null;
+            for (var cell = 0; cell < TerrainPictureCount; cell++)
+            {
+                var visible = tileset != null && cell < tileset.Terrains.Count;
+                var terrain = visible ? tileset.Terrains[cell] : string.Empty;
+                var image = visible ? GetTerrainImage(tileset, terrain) : string.Empty;
+                SetPictureBind($"Terrain{cell}Visible", visible);
+                SetPictureBind($"Terrain{cell}Label", terrain);
+                SetPictureBind($"Terrain{cell}Image", image);
+                SetPictureBind($"Terrain{cell}HasPicture", image.Length > 0);
+                SetPictureBind($"Terrain{cell}Selected", visible && cell == SelectedTerrainValue);
+            }
+        }
+
+        public Action OnClickTerrainPicture(int cell) => () =>
+        {
+            if (SelectedTilesetValue < 0 || SelectedTilesetValue >= _tilesets.Count ||
+                cell < 0 || cell >= _tilesets[SelectedTilesetValue].Terrains.Count)
+                return;
+
+            SelectedTerrainValue = cell;
+        };
 
         private static string GetTilesetName(string resref)
         {

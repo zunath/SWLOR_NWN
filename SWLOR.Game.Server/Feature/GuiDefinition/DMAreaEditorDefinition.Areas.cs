@@ -8,6 +8,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
     {
         private const float AreaSizeCellWidth = 230f;
         private const float AreaLoadedCellWidth = 70f;
+        private const float TerrainButtonWidth = 76f;
+        private const float TerrainButtonHeight = 56f;
+        private const float TerrainPictureSize = 48f;
 
         private static void AddAreasTab(GuiGroup<DMAreaEditorViewModel> host) => AddPanel(host, col =>
         {
@@ -94,6 +97,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
             });
             col.AddRow(row =>
             {
+                for (var cell = 0; cell < DMAreaEditorViewModel.TerrainPictureCount; cell++)
+                    AddTerrainPicture(row, cell);
+            });
+            col.AddRow(row =>
+            {
                 AddCaption(row, "Width (1-32)");
                 AddTextInput(row, model => model.NewAreaWidth, 2, model => model.CanCreateArea, width: 70f);
                 AddCaption(row, "Height (1-32)", 110f);
@@ -102,5 +110,33 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 AddButton(row, "Create", model => model.OnClickCreateArea(), model => model.CanCreateArea);
             });
         });
+
+        // One terrain of the New Area tileset: its map picture on a button, with its name beneath.
+        private static void AddTerrainPicture(GuiRow<DMAreaEditorViewModel> row, int cell)
+        {
+            var visible = Bind<bool>($"Terrain{cell}Visible");
+            row.AddColumn(column =>
+            {
+                column.AddRow(buttonRow => AddPictureButton(
+                        buttonRow.AddButton(),
+                        Bind<string>($"Terrain{cell}Image"),
+                        Bind<bool>($"Terrain{cell}HasPicture"),
+                        Bind<bool>($"Terrain{cell}Selected"),
+                        TerrainButtonWidth,
+                        TerrainButtonHeight,
+                        TerrainPictureSize)
+                    .SetId($"dmareaeditor_terrain_{cell}")
+                    .BindTooltip(Bind<string>($"Terrain{cell}Label"))
+                    .BindIsVisible(visible)
+                    .BindIsEnabled(model => model.CanCreateArea)
+                    .BindOnClicked(model => model.OnClickTerrainPicture(cell)));
+                column.AddRow(labelRow => labelRow.AddLabel()
+                    .BindText(Bind<string>($"Terrain{cell}Label"))
+                    .BindIsVisible(visible)
+                    .SetHorizontalAlign(NuiHorizontalAlign.Center)
+                    .SetWidth(TerrainButtonWidth)
+                    .SetHeight(16f));
+            }).SetWidth(TerrainButtonWidth + 4f);
+        }
     }
 }

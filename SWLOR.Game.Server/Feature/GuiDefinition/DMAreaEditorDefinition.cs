@@ -27,7 +27,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         public GuiConstructedWindow BuildWindow()
         {
             var window = _builder.CreateWindow(GuiWindowType.DMAreaEditor)
-                .SetInitialGeometry(0, 0, 760f, 640f)
+                .SetInitialGeometry(0, 0, 760f, 700f)
                 .SetTitle("Area Editor")
                 .SetIsResizable(true)
                 .SetIsCollapsible(true)

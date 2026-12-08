@@ -9,11 +9,27 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 {
     public partial class DMAreaEditorViewModel
     {
-        private const int PaletteRowsPerPage = 20;
+        /// <summary>Picture buttons per row of the palette.</summary>
+        public const int PaletteColumns = 5;
+
+        /// <summary>Rows of picture buttons on one palette page.</summary>
+        public const int PaletteRows = 3;
+
+        /// <summary>The group that holds the preview drawing.</summary>
+        public const string PreviewElement = "dmareaeditor_preview";
+
+        /// <summary>The side of the preview group, in pixels: the drawing plus room for the group's own margin.</summary>
+        public const float PreviewPanelSize = AreaEditorPreviewLayout.Size + 12f;
+
+        private const int PaletteCellsPerPage = PaletteColumns * PaletteRows;
         private const int ToolsPerRow = 4;
         private const string RemoveCrosserText = "(Remove)";
+        private const string NoAreaHint = "Enter a custom area to edit its tiles.";
 
-        private readonly List<(string Text, string Value, AreaEditorPaletteEntry Entry)> _paletteItems = new();
+        private readonly List<(string Text, string Value, AreaEditorPaletteEntry Entry, string Image)> _paletteItems = new();
+
+        // The picture binds the client already has, by bind name: a page turn resends only what changed.
+        private readonly Dictionary<string, object> _pictureBinds = new();
         private AreaEditorTileset _paletteTileset;
         private AreaEditorTool _paletteTool = AreaEditorTool.Terrain;
 
@@ -84,8 +100,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
         }
 
-        public GuiBindingList<string> PaletteNames { get => Get<GuiBindingList<string>>(); set => Set(value); }
-        public GuiBindingList<bool> PaletteSelections { get => Get<GuiBindingList<bool>>(); set => Set(value); }
         public GuiBindingList<GuiComboEntry> PalettePageNumbers { get => Get<GuiBindingList<GuiComboEntry>>(); set => Set(value); }
 
         public int PalettePageIndex
@@ -99,7 +113,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
         }
 
-        public string TilesNotice { get => Get<string>(); set => Set(value); }
+        public string PreviewName { get => Get<string>(); set => Set(value); }
         public string ToolHint { get => Get<string>(); set => Set(value); }
         public string FacingText { get => Get<string>(); set => Set(value); }
         public bool IsTileTool { get => Get<bool>(); set => Set(value); }
@@ -115,12 +129,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             BrushValue = 0;
             PaletteKindValue = 0;
             PaletteSearch = string.Empty;
-            PaletteNames = new GuiBindingList<string>();
-            PaletteSelections = new GuiBindingList<bool>();
             PalettePageNumbers = new GuiBindingList<GuiComboEntry>();
             PalettePageIndex = 0;
-            TilesNotice = "Enter a custom area to edit its tiles.";
-            ToolHint = string.Empty;
+            PreviewName = string.Empty;
+            ToolHint = NoAreaHint;
+            for (var cell = 0; cell < PaletteCellsPerPage; cell++)
+                ShowPaletteCell(cell, false, string.Empty, string.Empty, false);
+            ShowPreview(AreaEditorPreviewContent.Empty());
+
+            // The preview's drawing never changes: what it shows comes from its binds.
+            SetGroupLayout(PreviewElement, JsonParse(AreaEditorPreviewLayout.Build()));
             FacingText = "Facing: 0 degrees";
             IsTileTool = false;
             UsesBrush = false;
@@ -159,7 +177,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         // Reads the DM's tool choices again and checks them against the tileset of the area they stand in.
         private void RefreshTileSession(AreaEditorSession session)
         {
-            TilesNotice = session == null ? "Enter a custom area to edit its tiles." : string.Empty;
             if (session != null)
                 EnsureToolDefaults(session.Tileset);
 
@@ -207,7 +224,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             IsTileTool = inArea && state.Tool == AreaEditorTool.Tile;
             UsesBrush = inArea && (state.Tool == AreaEditorTool.Terrain || state.Tool == AreaEditorTool.Raise ||
                                    state.Tool == AreaEditorTool.Lower);
-            ToolHint = GetToolHint(state.Tool);
+            ToolHint = inArea ? GetToolHint(state.Tool) : NoAreaHint;
 
             BuildPalette(_paletteTool != state.Tool);
             _paletteTool = state.Tool;
@@ -285,13 +302,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 {
                     case AreaEditorTool.Terrain:
                         foreach (var terrain in tileset.Terrains)
-                            _paletteItems.Add((terrain, terrain, null));
+                            _paletteItems.Add((terrain, terrain, null, GetTerrainImage(tileset, terrain)));
                         break;
 
                     case AreaEditorTool.Crosser:
-                        _paletteItems.Add((RemoveCrosserText, string.Empty, null));
+                        _paletteItems.Add((RemoveCrosserText, string.Empty, null, string.Empty));
                         foreach (var crosser in tileset.Crossers)
-                            _paletteItems.Add((crosser, crosser, null));
+                            _paletteItems.Add((crosser, crosser, null, GetCrosserImage(tileset, crosser)));
                         break;
 
                     case AreaEditorTool.Tile:
@@ -319,7 +336,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     continue;
 
                 var text = entry.Columns * entry.Rows > 1 ? $"{label} ({entry.Columns} x {entry.Rows})" : label;
-                _paletteItems.Add((text, string.Empty, entry));
+                _paletteItems.Add((text, string.Empty, entry, entry.Icon ?? string.Empty));
             }
         }
 
@@ -334,7 +351,20 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
         }
 
-        private bool IsPaletteItemChosen((string Text, string Value, AreaEditorPaletteEntry Entry) item, AreaEditorToolState state)
+        // The map picture that stands for a terrain: its plain tile.
+        private static string GetTerrainImage(AreaEditorTileset tileset, string terrain)
+        {
+            return tileset.TerrainTiles.TryGetValue(terrain, out var tileId) ? tileset.GetTileImage(tileId) : string.Empty;
+        }
+
+        // The map picture that stands for a road, stream or wall: a straight piece of it.
+        private static string GetCrosserImage(AreaEditorTileset tileset, string crosser)
+        {
+            return tileset.CrosserTiles.TryGetValue(crosser, out var tileId) ? tileset.GetTileImage(tileId) : string.Empty;
+        }
+
+        private bool IsPaletteItemChosen(
+            (string Text, string Value, AreaEditorPaletteEntry Entry, string Image) item, AreaEditorToolState state)
         {
             switch (state.Tool)
             {
@@ -348,28 +378,114 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void ShowPalettePage()
         {
             var state = AreaEditor.GetToolState(Player);
-            var pagination = GuiPaginationState.Create(_paletteItems.Count, PaletteRowsPerPage, PalettePageIndex);
+            var pagination = GuiPaginationState.Create(_paletteItems.Count, PaletteCellsPerPage, PalettePageIndex);
             Quietly(() =>
             {
                 PalettePageNumbers = pagination.PageNumbers;
                 PalettePageIndex = pagination.SelectedPageIndex;
             });
 
-            var names = new GuiBindingList<string>();
-            var selections = new GuiBindingList<bool>();
-            foreach (var item in _paletteItems.Skip(pagination.SelectedPageIndex * PaletteRowsPerPage).Take(PaletteRowsPerPage))
+            var first = pagination.SelectedPageIndex * PaletteCellsPerPage;
+            for (var cell = 0; cell < PaletteCellsPerPage; cell++)
             {
-                names.Add(item.Text);
-                selections.Add(IsPaletteItemChosen(item, state));
+                var index = first + cell;
+                if (index >= _paletteItems.Count)
+                {
+                    ShowPaletteCell(cell, false, string.Empty, string.Empty, false);
+                    continue;
+                }
+
+                var item = _paletteItems[index];
+                ShowPaletteCell(cell, true, item.Text, item.Image, IsPaletteItemChosen(item, state));
             }
 
-            PaletteNames = names;
-            PaletteSelections = selections;
+            ShowChosenPreview();
         }
 
-        public Action OnSelectPaletteRow() => () =>
+        private void ShowPaletteCell(int cell, bool visible, string label, string image, bool selected)
         {
-            var index = PalettePageIndex * PaletteRowsPerPage + NuiGetEventArrayIndex();
+            SetPictureBind($"Palette{cell}Visible", visible);
+            SetPictureBind($"Palette{cell}Label", label);
+            SetPictureBind($"Palette{cell}Image", image);
+            SetPictureBind($"Palette{cell}HasPicture", visible && image.Length > 0);
+            SetPictureBind($"Palette{cell}Selected", visible && selected);
+        }
+
+        // Sends a picture bind unless the client already has this value.
+        private void SetPictureBind<T>(string bindName, T value)
+        {
+            if (_pictureBinds.TryGetValue(bindName, out var last) && Equals(last, value))
+                return;
+
+            _pictureBinds[bindName] = value;
+            Set(value, bindName);
+        }
+
+        // Draws the DM's current choice as it will be placed: a terrain, a road or wall, or a tile or group.
+        private void ShowChosenPreview()
+        {
+            var state = AreaEditor.GetToolState(Player);
+            var tileset = CurrentSession(Player)?.Tileset;
+            var content = AreaEditorPreviewContent.Empty();
+            var name = string.Empty;
+
+            if (tileset != null)
+            {
+                switch (state.Tool)
+                {
+                    case AreaEditorTool.Terrain:
+                        name = state.Terrain ?? string.Empty;
+                        if (tileset.TerrainTiles.TryGetValue(name, out var terrainTile))
+                            content = BuildPreview(tileset, new[] { terrainTile }, 1, 1, 0);
+                        break;
+
+                    case AreaEditorTool.Crosser:
+                        name = string.IsNullOrEmpty(state.Crosser) ? RemoveCrosserText : state.Crosser;
+                        if (tileset.CrosserTiles.TryGetValue(state.Crosser ?? string.Empty, out var crosserTile))
+                            content = BuildPreview(tileset, new[] { crosserTile }, 1, 1, 0);
+                        break;
+
+                    case AreaEditorTool.Tile:
+                        if (state.Entry != null)
+                        {
+                            name = state.Entry.Label ?? string.Empty;
+                            content = BuildPreview(
+                                tileset, state.Entry.TileIds, state.Entry.Columns, state.Entry.Rows, state.Orientation);
+                        }
+
+                        break;
+                }
+            }
+
+            PreviewName = name;
+            ShowPreview(content);
+        }
+
+        private static AreaEditorPreviewContent BuildPreview(
+            AreaEditorTileset tileset, IReadOnlyList<int> tileIds, int columns, int rows, int orientation)
+        {
+            return AreaEditorPreviewContent.Build(tileset, tileIds, columns, rows, orientation, AreaEditor.GetTilePicture);
+        }
+
+        private void ShowPreview(AreaEditorPreviewContent content)
+        {
+            foreach (var (bindName, json) in content.Binds)
+                SetJsonBind(bindName, json);
+        }
+
+        // Sends an array bind unless the client already has this value.
+        private void SetJsonBind(string bindName, string json)
+        {
+            if (_pictureBinds.TryGetValue(bindName, out var last) && Equals(last, json))
+                return;
+
+            _pictureBinds[bindName] = json;
+            Set(new GuiJsonText(json), bindName);
+        }
+
+        public Action OnClickPaletteCell(int cell) => () =>
+        {
+            var index = PalettePageIndex * PaletteCellsPerPage + cell;
             if (index < 0 || index >= _paletteItems.Count)
                 return;
 
@@ -408,6 +524,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var state = AreaEditor.GetToolState(Player);
             state.Orientation = (state.Orientation + 1) % 4;
             FacingText = $"Facing: {state.Orientation * 90} degrees";
+            ShowChosenPreview();
         };
 
         public Action OnClickPaintOnGround() => () =>

@@ -55,7 +55,7 @@ public class AreaEditorTilesetTests
         group.TileIds.Should().Equal(0, 1, 2, -1);
     }
 
-    /// <summary>Checks icons are the lower-cased ImageMap2D of the first real tile, or empty.</summary>
+    /// <summary>Checks a single tile's icon is its lower-cased ImageMap2D, or empty, and a small piece's is its first tile's.</summary>
     [Test]
     public void Parse_EntryIconIsLowerCasedImageMapOfFirstTile()
     {
@@ -66,6 +66,30 @@ public class AreaEditorTilesetTests
             .Icon.Should().Be("twa_solid");
         tileset.Entries.First(e => e.Kind == AreaEditorPaletteKind.Tile && e.TileIds[0] == AreaEditorTestTileset.WaterOneCorner)
             .Icon.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Checks a block of tiles is pictured by its middle tile, which is what tells one block from another,
+    /// and by its first tile with a picture when the middle is a hole or has no picture.
+    /// </summary>
+    [TestCase("0,0,0,0,1,0,0,0,0", "twa_solid", Description = "the middle tile")]
+    [TestCase("1,0,0,0,-1,0,0,0,0", "twa_solid", Description = "a hole in the middle")]
+    [TestCase("2,6,0,0,2,0,0,0,0", "trd_straight", Description = "no picture in the middle or on the first tile")]
+    [TestCase("2,2,2,2,2,2,2,2,2", "", Description = "no pictures at all")]
+    public void Parse_ABlockIsPicturedByItsMiddleTile(string tiles, string expected)
+    {
+        var text = new System.Text.StringBuilder(AreaEditorTestTileset.BuildSetText());
+        text.AppendLine("[GROUP2]");
+        text.AppendLine("Name=Ring3x3");
+        text.AppendLine("Rows=3");
+        text.AppendLine("Columns=3");
+        var ids = tiles.Split(',');
+        for (var i = 0; i < ids.Length; i++)
+            text.AppendLine("Tile" + i + "=" + ids[i]);
+
+        var tileset = AreaEditorTileset.Parse("TST01", text.ToString());
+
+        tileset.Entries.First(e => e.Label == "Ring3x3").Icon.Should().Be(expected);
     }
 
     /// <summary>Checks the name falls back from the unlocalized name to the string table to the set name to the resref.</summary>
@@ -104,5 +128,30 @@ public class AreaEditorTilesetTests
 
         AreaEditorTileset.FromDefinition("bad", null).IsUsable.Should().BeFalse();
         AreaEditorTileset.Parse(null, null).ResRef.Should().BeEmpty();
+    }
+
+    /// <summary>Checks each terrain's picture is its plain tile, and a road's picture is a straight piece of it.</summary>
+    [Test]
+    public void Parse_FindsAPictureTileForEachTerrainAndCrosser()
+    {
+        var tileset = AreaEditorTestTileset.Create();
+
+        tileset.TerrainTiles["Grass"].Should().Be(AreaEditorTestTileset.Grass);
+        tileset.TerrainTiles["water"].Should().Be(AreaEditorTestTileset.Water, "terrain names ignore case");
+        tileset.CrosserTiles["Road"].Should().Be(AreaEditorTestTileset.RoadStraight,
+            "the straight piece shows a road best; the corner has a picture too but scores lower");
+    }
+
+    /// <summary>Checks a tile's map picture is its lower-cased ImageMap2D, and empty for a tile without one or outside the set.</summary>
+    [Test]
+    public void GetTileImage_ReturnsTheLowerCasedMapPicture()
+    {
+        var tileset = AreaEditorTestTileset.Create();
+
+        tileset.GetTileImage(AreaEditorTestTileset.Grass).Should().Be("tgr_solid");
+        tileset.GetTileImage(AreaEditorTestTileset.RoadStraight).Should().Be("trd_straight");
+        tileset.GetTileImage(AreaEditorTestTileset.WaterOneCorner).Should().BeEmpty();
+        tileset.GetTileImage(-1).Should().BeEmpty();
+        tileset.GetTileImage(9999).Should().BeEmpty();
     }
 }

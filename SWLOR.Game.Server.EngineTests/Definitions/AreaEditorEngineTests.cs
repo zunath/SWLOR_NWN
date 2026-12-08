@@ -1071,6 +1071,60 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
         // Where the engine's area JSON keeps the sky and fog: in the ARE part, and again as the live
         // values in the GIT part's AreaProperties. Only the live values have a skybox.
+        [EngineTest("Area editor: every tile has a map picture to draw from", Category = "AreaEditor", TimeoutSeconds = 120f)]
+        public static Task TilePicturesAreRead(EngineTestContext ctx)
+        {
+            var tilesets = AreaEditor.GetTilesets();
+            ctx.Assert(tilesets.Count > 0, "the module offers at least one usable tileset");
+
+            var clock = Stopwatch.StartNew();
+            var images = 0;
+            var read = 0;
+            var turnedDiffers = 0;
+            var unreadable = new List<string>();
+            foreach (var tileset in tilesets)
+            {
+                // A terrain's picture is its solid tile; every tileset the editor offers must show them.
+                foreach (var terrain in tileset.Terrains)
+                {
+                    ctx.Assert(tileset.TerrainTiles.ContainsKey(terrain), $"tileset {tileset.ResRef} has a picture tile for terrain {terrain}");
+                }
+
+                for (var id = 0; id < tileset.TileCount; id += 7)
+                {
+                    var image = tileset.GetTileImage(id);
+                    if (image.Length == 0) continue;
+
+                    images++;
+                    var picture = AreaEditor.GetTilePicture(image);
+                    if (picture == null)
+                    {
+                        if (unreadable.Count < 25) unreadable.Add($"{tileset.ResRef}:{image}");
+                        continue;
+                    }
+
+                    read++;
+                    if (!picture.LooksSameTurned(1)) turnedDiffers++;
+                }
+            }
+
+            ctx.Log($"Tile pictures: {read} of {images} sampled images read in {clock.ElapsedMilliseconds} ms across {tilesets.Count} tilesets; " +
+                    $"{turnedDiffers} look different turned.");
+            if (unreadable.Count > 0) ctx.Log($"No picture: {string.Join(", ", unreadable)}.");
+            ctx.Assert(images > 0, "the sampled tiles name map pictures");
+            // The server's own game files hold hak images only (about six in ten of these); the rest are base game
+            // pictures, which come from the pack built into the server.
+            ctx.Assert(read >= images * 99 / 100, $"at least 99 in 100 sampled pictures are readable ({read} of {images})");
+            ctx.Assert(turnedDiffers > 0 && turnedDiffers < read, "some pictures look the same turned and some do not");
+
+            var first = tilesets[0];
+            ctx.Assert(first.DefaultTile.HasValue, "the first tileset has a default tile");
+            var defaultImage = first.GetTileImage(first.DefaultTile.Value.TileId);
+            ctx.Assert(ReferenceEquals(AreaEditor.GetTilePicture(defaultImage), AreaEditor.GetTilePicture(defaultImage)),
+                "a picture is read once and kept");
+            return Task.CompletedTask;
+        }
+
         private static readonly (bool InGit, string Field)[] LookFields =
         {
             (false, "SunFogAmount"), (false, "MoonFogAmount"), (false, "SunFogColor"), (false, "MoonFogColor"),

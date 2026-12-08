@@ -47,6 +47,7 @@
   <ItemGroup>
     <EmbeddedResource Include="ConversationData\**\*.conversation.json" />
     <EmbeddedResource Include="Feature\AppearanceDefinition\AppearancePreview\AppearancePartNames.json" />
+    <EmbeddedResource Include="Service\AreaEditorService\StockTilePictures.bin" />
   </ItemGroup>
 
   <Target Name="NWN" AfterTargets="Build">

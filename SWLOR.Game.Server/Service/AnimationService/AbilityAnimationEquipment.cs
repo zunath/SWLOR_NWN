@@ -7,7 +7,7 @@ namespace SWLOR.Game.Server.Service.AnimationService;
 /// <summary>Matches authored grips against native base-item data and both hands, never skill categories.</summary>
 public static class AbilityAnimationEquipment
 {
-    private sealed record WeaponData(int? Wield, int? Size, int? Type);
+    private sealed record WeaponData(int? Wield, int? Size, int? Type, string ItemClass);
     private static readonly Dictionary<BaseItem, WeaponData> WeaponRows = new();
 
     public static bool IsCompatible(AnimationEquipmentRequirement requirement, uint creature)
@@ -34,16 +34,25 @@ public static class AbilityAnimationEquipment
             ? AnimationWeaponHold.Shoulder : AnimationWeaponHold.None;
     }
 
-    public static AnimationWeaponGrip ReadGrip(uint item, int creatureSize)
+    public static AnimationWeaponGrip ReadGrip(uint item, int creatureSize) =>
+        ReadGripAndWeaponData(item, creatureSize, out _, out _);
+
+    public static AnimationWeaponGrip ReadGripAndWeaponData(uint item, int creatureSize,
+        out int? weaponType, out string itemClass)
     {
+        weaponType = null;
+        itemClass = "";
         if (!GetIsObjectValid(item)) return AnimationWeaponGrip.Empty;
         var type = GetBaseItemType(item);
         if (!WeaponRows.TryGetValue(type, out var row))
         {
             int? Read(string column) => int.TryParse(Get2DAString("baseitems", column, (int)type), out var value) ? value : null;
-            row = new WeaponData(Read("WeaponWield"), Read("WeaponSize"), Read("WeaponType"));
+            row = new WeaponData(Read("WeaponWield"), Read("WeaponSize"), Read("WeaponType"),
+                Get2DAString("baseitems", "ItemClass", (int)type));
             WeaponRows[type] = row;
         }
+        weaponType = row.Type;
+        itemClass = row.ItemClass;
         return ResolveGrip(type, row.Wield, row.Size, row.Type, creatureSize);
     }
 

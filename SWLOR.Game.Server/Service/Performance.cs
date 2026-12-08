@@ -22,7 +22,7 @@ namespace SWLOR.Game.Server.Service
     public static class Performance
     {
         private const string AllowNoInstrumentVariable = "PERFORMANCE_ALLOW_NO_INSTRUMENT";
-        private const string InstrumentFamilyVariable = "PERFORMANCE_INSTRUMENT_FAMILY";
+        private const string InstrumentFamilyVariable = PerformanceInstrumentCatalog.FamilyVariable;
         // One named playback lasts at most ten minutes; the beat loop restarts the routine a minute early.
         private const float LoopPlaybackSeconds = 600f;
         private const float LoopRenewSeconds = 540f;
@@ -241,8 +241,7 @@ namespace SWLOR.Game.Server.Service
             {
                 var item = GetItemInSlot(slot, player);
                 if (GetIsObjectValid(item) &&
-                    (PerformanceInstrumentCatalog.TryGetFamily(GetResRef(item), out family) ||
-                     TryParseFamily(GetLocalString(item, InstrumentFamilyVariable), out family)))
+                    PerformanceInstrumentCatalog.TryGetFamily(GetResRef(item), GetLocalString(item, InstrumentFamilyVariable), out family))
                 {
                     if (PerformanceInstrumentCatalog.RequiresBow(family) &&
                         !string.Equals(GetResRef(GetItemInSlot(InventorySlot.RightHand, player)), "violin_bow", StringComparison.OrdinalIgnoreCase))
@@ -260,8 +259,8 @@ namespace SWLOR.Game.Server.Service
             var module = GetModule();
             if (GetLocalInt(module, AllowNoInstrumentVariable) != 0 || GetLocalInt(player, AllowNoInstrumentVariable) != 0)
             {
-                if (!TryParseFamily(GetLocalString(player, InstrumentFamilyVariable), out family) &&
-                    !TryParseFamily(GetLocalString(module, InstrumentFamilyVariable), out family))
+                if (!PerformanceInstrumentCatalog.TryParseFamily(GetLocalString(player, InstrumentFamilyVariable), out family) &&
+                    !PerformanceInstrumentCatalog.TryParseFamily(GetLocalString(module, InstrumentFamilyVariable), out family))
                 {
                     family = PerformanceInstrumentFamily.Strings;
                 }
@@ -897,11 +896,5 @@ namespace SWLOR.Game.Server.Service
             }
         }
 
-        private static bool TryParseFamily(string text, out PerformanceInstrumentFamily family)
-        {
-            return Enum.TryParse(text, true, out family) &&
-                   family != PerformanceInstrumentFamily.None &&
-                   Enum.IsDefined(family);
-        }
     }
 }

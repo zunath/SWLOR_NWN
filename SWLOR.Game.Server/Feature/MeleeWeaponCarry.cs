@@ -17,20 +17,35 @@ public static class MeleeWeaponCarry
     public static bool AppliesTo(uint creature) => GetIsObjectValid(creature) &&
         UsesLoweredCarry(GetItemInSlot(InventorySlot.RightHand, creature), (int)GetCreatureSize(creature));
 
-    private static bool UsesLoweredCarry(uint item, int creatureSize) =>
-        GetIsObjectValid(item) && UsesLoweredCarry(
-            AbilityAnimationEquipment.ReadGrip(item, creatureSize), GetResRef(item));
+    private static bool UsesLoweredCarry(uint item, int creatureSize)
+    {
+        if (!GetIsObjectValid(item)) return false;
+        var grip = AbilityAnimationEquipment.ReadGripAndWeaponData(item, creatureSize, out var weaponType, out var itemClass);
+        return UsesLoweredCarry(grip, GetResRef(item), weaponType, itemClass,
+            GetLocalString(item, PerformanceInstrumentCatalog.FamilyVariable));
+    }
 
-    public static bool UsesLoweredCarry(AnimationWeaponGrip grip, string resref) =>
+    public static bool UsesLoweredCarry(AnimationWeaponGrip grip, string resref, int? weaponType,
+        string itemClass, string instrumentFamily) =>
         (grip is AnimationWeaponGrip.TwoHanded or AnimationWeaponGrip.Polearm) &&
-        // The violin bow is a right-hand polearm, but is not itself a playable instrument.
-        // Keep its native carrying layer so the bow aligns with either violin in the left hand.
+        weaponType is >= 1 and <= 4 &&
+        // These decorative props use polearm wield and melee damage types in baseitems.2da.
+        !string.Equals(itemClass, "WMgFs", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(itemClass, "WFlwr", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(itemClass, "WClfr", StringComparison.OrdinalIgnoreCase) &&
+        // The violin bow is not a playable instrument itself but needs its native carry layer.
         !string.Equals(resref, "violin_bow", StringComparison.OrdinalIgnoreCase) &&
-        !PerformanceInstrumentCatalog.TryGetFamily(resref, out _);
+        !PerformanceInstrumentCatalog.TryGetFamily(resref, instrumentFamily, out _);
 
     public static string RestoreMapping(uint creature, string source, string replacement) =>
-        source == "plpause1" && string.IsNullOrEmpty(replacement) && AppliesTo(creature)
+        ResolveRestoredMapping(source, replacement, () => AppliesTo(creature));
+
+    public static string ResolveRestoredMapping(string source, string replacement, Func<bool> usesLoweredCarry) =>
+        source == "plpause1" && string.IsNullOrEmpty(replacement) && usesLoweredCarry()
             ? NamedAnimationPlayback.NoHoldName : replacement;
+
+    public static bool PreservesCarryMapping(bool loweredCarry, string source) =>
+        loweredCarry && source is "walk_swordr" or "run_swordr";
 
     [NWNEventHandler(ScriptName.OnSWLORItemEquipValidBefore)]
     public static void OnEquipBefore()

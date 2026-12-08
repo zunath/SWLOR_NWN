@@ -110,8 +110,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void RepublishTileInputs()
         {
             // The menu buttons are inputs too: a tab switch does not send them again by itself.
-            for (var index = 0; index < AreaEditorToolMenu.Items.Count; index++)
-                _sentBinds.Remove(MenuToggledBind(index));
+            ForgetMenuButtons();
             ShowMenu();
 
             OnPropertyChanged(nameof(BrushValue));
@@ -208,10 +207,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
         }
 
+        // Makes the next ShowMenu send every button's state, whatever was sent before.
+        private void ForgetMenuButtons()
+        {
+            for (var index = 0; index < AreaEditorToolMenu.Items.Count; index++)
+                _sentBinds.Remove(MenuToggledBind(index));
+        }
+
         public Action OnClickMenu(int index) => () =>
         {
-            // The client pressed the button in or out by itself, so it no longer shows what was sent.
-            _sentBinds.Remove(MenuToggledBind(index));
+            // A click presses the button in or out on the client by itself, so the menu no longer shows
+            // what was sent. Every button is sent again: exactly one line shows as the one in use.
+            ForgetMenuButtons();
 
             var session = CurrentSession(Player);
             var item = AreaEditorToolMenu.Items[index];

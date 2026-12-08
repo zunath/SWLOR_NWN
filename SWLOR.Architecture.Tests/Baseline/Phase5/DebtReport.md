@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,012 | 12,699 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,010 | 12,667 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 1 | 19 services | none over 10 services |
@@ -19,23 +19,23 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,012 files, 12,699 uses: 732 using directives and 11,967 uses in code (7,312 in a static context).
-- SWLOR.Game.Server: 544 file(s), 4,724 use(s) (Feature/ 519, Domain/ 25).
-- SWLOR.Game.Server.EngineTests: 248 file(s), 5,759 use(s).
+- 1,010 files, 12,667 uses: 730 using directives and 11,937 uses in code (7,316 in a static context).
+- SWLOR.Game.Server: 542 file(s), 4,681 use(s) (Feature/ 519, Domain/ 23).
+- SWLOR.Game.Server.EngineTests: 248 file(s), 5,768 use(s).
 - SWLOR.Game.Server.Tests: 191 file(s), 2,054 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
-- SWLOR.Game.Server.IntegrationTests: 4 file(s), 24 use(s).
+- SWLOR.Game.Server.IntegrationTests: 4 file(s), 26 use(s).
 - SWLOR.CraftSim: 3 file(s), 3 use(s).
 - SWLOR.Admin: 2 file(s), 2 use(s).
 - SWLOR.Toolset: 2 file(s), 2 use(s).
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 3,994 (1,335 in a static context).
+- Content (Feature/) uses in code: 3,996 (1,335 in a static context).
 - Content (Feature/) types that use it: 517. Static classes: 58. Instance classes that use it from a static member: 192 (149 only from static members).
 
-Largest 15 of 1,012 (all in `StaticLookups.txt`):
+Largest 15 of 1,010 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|

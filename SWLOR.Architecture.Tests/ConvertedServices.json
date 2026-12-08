@@ -141,7 +141,7 @@
     { "name": "Property", "domain": "World", "extras": [ { "part": "PropertyAccess" }, { "part": "PropertyCatalog" }, { "part": "PropertyCityGovernance" }, { "part": "PropertyLoadRegistry" }, { "part": "PropertyLoadReload" }, { "part": "PropertyLoader" }, { "part": "PropertyMaintenance" }, { "part": "PropertySpawn" }, { "part": "PropertyStructurePlacement" }, { "part": "PropertyTerminal" } ] },
     { "name": "Prospecting", "domain": "Crafting", "extras": [ { "class": "ProspectingSessions" } ] },
     { "name": "PvpCombat", "domain": "Combat" },
-    { "name": "Quest", "domain": "Quests", "extras": [ { "class": "QuestEncounter" }, { "class": "QuestObjective" }, { "class": "QuestPrerequisite" }, { "class": "QuestReward" } ] },
+    { "name": "Quest", "domain": "Quests", "extras": [ { "class": "QuestEncounter" }, { "class": "QuestLifecycle" }, { "class": "QuestObjective" }, { "class": "QuestPrerequisite" }, { "class": "QuestReward" } ] },
     { "name": "QuestContractBoard", "domain": "Quests" },
     { "name": "QueuedAttackAnimation", "domain": "Combat" },
     { "name": "QuickCast", "domain": "Abilities" },

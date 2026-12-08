@@ -30,12 +30,25 @@ public static class QuestServices
         return rules;
     }
 
-    /// <summary>A quest registry with its own quest encounters and objective checker, all over the given database.</summary>
+    /// <summary>
+    /// The quest lifecycle the container builds, over the given database, registry, encounters and objective checker, registered with the
+    /// registry and the encounters (what its boot handler does). The prerequisite and reward checkers are the given ones when a test scripts
+    /// them; the other services are the installed container's.
+    /// </summary>
+    public static QuestLifecycleService RegisterLifecycle(IDBService db, IQuestService quests, IQuestEncounterService encounters, IQuestObjectiveService objectives, IQuestPrerequisiteService? prerequisites = null, IQuestRewardService? rewards = null)
+    {
+        var lifecycle = new QuestLifecycleService(db, FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IKeyItemService>(), quests, encounters, FacadeForwarder.For<IConversationMenuService>(), objectives, prerequisites ?? FacadeForwarder.For<IQuestPrerequisiteService>(), rewards ?? FacadeForwarder.For<IQuestRewardService>());
+        lifecycle.RegisterQuestLifecycle();
+        return lifecycle;
+    }
+
+    /// <summary>A quest registry with its own quest encounters, objective checker and lifecycle, all over the given database.</summary>
     public static QuestService Create(IDBService db)
     {
         var encounters = CreateEncounters(db);
         var quests = new QuestService(db, encounters, FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IConversationService>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IPerkService>());
-        RegisterRules(db, quests, encounters);
+        var rules = RegisterRules(db, quests, encounters);
+        RegisterLifecycle(db, quests, encounters, rules);
         return quests;
     }
 }

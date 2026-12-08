@@ -429,7 +429,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     continue;
                 }
 
-                icons.Add(Item.GetIconResref(item));
+                icons.Add(ItemDisplay.GetIconResref(item));
                 labels.Add($"Slot {index + 1}: {GetName(item)}. Needs {threshold}% Finish to transfer. Click to remove.");
                 penalty += Craft.ReadEnhancement(item, _recipeDetail).ProgressPenalty;
             }

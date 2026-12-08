@@ -33,8 +33,8 @@ public class QuestContractFactoryTests
     {
         _db = new InMemoryDBService();
         var board = ScriptedProxy.Create<IQuestContractBoardService>(out _board);
-        var items = ScriptedProxy.Create<IItemService>(out _items);
-        _items.On(nameof(IItemService.GetIconResref), _ => "icon_blaster");
+        var items = ScriptedProxy.Create<IItemDisplayService>(out _items);
+        _items.On(nameof(IItemDisplayService.GetIconResref), _ => "icon_blaster");
         _factory = new QuestContractFactory(_db, items, board);
 
         _engine = new FakeNWScript();

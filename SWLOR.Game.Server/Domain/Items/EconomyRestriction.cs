@@ -3,9 +3,9 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 namespace SWLOR.Game.Server.Domain.Items
 {
     /// <summary>
-    /// The data-only part of the shared economy classifier (see <c>Item.IsEconomyRestricted</c>): the rules that need no
+    /// The data-only part of the shared economy classifier (see <c>ItemDisplay.IsEconomyRestricted</c>): the rules that need no
     /// engine and no state. It stays a stateless static class because the module editor applies it to UTI data offline,
-    /// where there is no service container for the <c>Item</c> facade to resolve from. <c>ItemService</c> calls it, so
+    /// where there is no service container for the <c>ItemDisplay</c> facade to resolve from. <c>ItemDisplayService</c> calls it, so
     /// the server and the editor share the one definition.
     /// </summary>
     public static class EconomyRestriction

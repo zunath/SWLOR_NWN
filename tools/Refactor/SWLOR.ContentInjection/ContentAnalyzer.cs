@@ -125,6 +125,12 @@ internal static class ContentAnalyzer
                 continue;
             }
 
+            if (type.Syntax.TypeParameterList != null)
+            {
+                type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} is generic and takes services, and {copy.Owner}.{copy.Name} copies it with Activator.CreateInstance(GetType()): override {copy.Name} by hand."));
+                continue;
+            }
+
             if (copy.Generic)
             {
                 type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} takes services, and {copy.Owner}.{copy.Name} is a generic method that copies it with Activator.CreateInstance(GetType()): override {copy.Name} by hand."));

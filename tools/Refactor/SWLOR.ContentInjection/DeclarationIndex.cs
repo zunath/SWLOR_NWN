@@ -39,7 +39,7 @@ internal sealed class DeclarationIndex
                                 _copies[owner.Identifier.ValueText] = copies = new List<CopyMethod>();
                             copies.Add(new CopyMethod(owner.Identifier.ValueText, SyntaxHelpers.NamespaceOf(owner), method.Identifier.ValueText, method.ReturnType.ToString(), access, method.TypeParameterList != null));
                         }
-                        else if (method.ParameterList.Parameters.Count == 0 && method.Modifiers.Any(modifier => modifier.ValueText is "virtual" or "override") &&
+                        else if (method.ParameterList.Parameters.Count == 0 && method.Modifiers.Any(modifier => modifier.ValueText == "override" || modifier.ValueText == "virtual" && !method.Modifiers.Any(hider => hider.ValueText == "new")) &&
                                  method.Parent is TypeDeclarationSyntax overrider)
                         {
                             Add(_otherOverrides, overrider.Identifier.ValueText, method.Identifier.ValueText);

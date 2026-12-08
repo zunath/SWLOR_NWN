@@ -818,6 +818,83 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void An_intermediate_base_that_hides_the_copy_with_new_virtual_does_not_suppress_the_leaf_override()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/StatefulEffect.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class StatefulEffect : EffectBase\n    {\n" +
+                                                            "        public int Stacks { get; set; }\n\n        public new virtual EffectBase Clone()\n        {\n            return null;\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : StatefulEffect\n    {\n" +
+                                                   "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Contain("Clone()");
+    }
+
+    [Test]
+    public void A_creation_whose_type_name_a_nested_type_of_the_file_shares_is_refused()
+    {
+        Write(PayloadPath, Payload.Replace("public class ExamineItemPayload", "public partial class ExamineItemPayload"));
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class ExamineItemPayload\n    {\n    }\n\n    public class Holder\n    {\n        public class ExamineItemPayload\n        {\n" +
+                              "            public ExamineItemPayload(object target)\n            {\n            }\n        }\n\n" +
+                              "        public object Make(string target) => new ExamineItemPayload(target);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Holder.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("is also the name of a type declared in this file");
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [Test]
+    public void A_namespace_qualified_call_of_a_singleton_in_a_converted_caller_is_refused()
+    {
+        const string singleton = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        public static void Activate() { Currency.TakeCurrency(1, 1); }\n    }\n}\n";
+        const string caller = "namespace SWLOR.Game.Server.Domain\n{\n    public class Shopper\n    {\n        public void Go() { Item.GetName(1); SWLOR.Game.Server.Feature.Buy.Activate(); }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Buy.cs", singleton);
+        Write("SWLOR.Game.Server/Domain/Shopper.cs", caller);
+        Converted("SWLOR.Game.Server/Feature/Buy.cs", "SWLOR.Game.Server/Domain/Shopper.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Buy.Activate becomes an instance member");
+    }
+
+    [Test]
+    public void A_generic_made_class_that_inherits_an_activator_copy_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Boxed<T> : EffectBase\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Boxed.cs", leaf);
+        Converted("SWLOR.Game.Server/Feature/Boxed.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("is generic and takes services");
+        Text("SWLOR.Game.Server/Feature/Boxed.cs").Should().Be(leaf);
+    }
+
+    [Test]
+    public void A_constructor_that_already_holds_the_services_passes_them_down_a_this_chain()
+    {
+        Write("SWLOR.Game.Server/Feature/Chained.cs", "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public partial class Chained\n    {\n" +
+                                                      "        private IItemService Item { get; }\n\n        public Chained(IItemService item, string text) : this(text)\n        {\n            Item = item;\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Chained.More.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Chained\n    {\n        public Chained(string text)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Chained.cs", "SWLOR.Game.Server/Feature/Chained.More.cs");
+
+        Run(RunMode.Apply);
+
+        Text("SWLOR.Game.Server/Feature/Chained.cs").Should().Contain(": this(item, text)");
+    }
+
+    [Test]
     public void A_collection_the_tree_declares_under_a_standard_name_does_not_type_an_indexer_assignment_like_a_standard_one()
     {
         Write(PayloadPath, Payload);

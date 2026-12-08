@@ -256,7 +256,20 @@ internal static class ContentRewriter
 
         var missing = desired.Where(service => !existingTypes.Contains(service.Type)).ToList();
         if (missing.Count == 0)
+        {
+            // Chained to a constructor that gains services: pass the ones this constructor already holds.
+            if (constructor.Initializer is { } chain && chain.ThisOrBaseKeyword.IsKind(SyntaxKind.ThisKeyword))
+            {
+                var passedNames = chain.ArgumentList.Arguments
+                    .TakeWhile(argument => argument.Expression is IdentifierNameSyntax identifier && existing.Any(parameter => parameter.Identifier.ValueText == identifier.Identifier.ValueText))
+                    .Select(argument => ((IdentifierNameSyntax)argument.Expression).Identifier.ValueText).ToList();
+                var notPassed = existing.Where(parameter => !passedNames.Contains(parameter.Identifier.ValueText)).Select(parameter => parameter.Identifier.ValueText).ToList();
+                if (notPassed.Count > 0)
+                    InsertArguments(chain.ArgumentList, passedNames.Count, notPassed, edits);
+            }
+
             return;
+        }
 
         foreach (var service in missing)
         {
@@ -393,6 +406,13 @@ internal static class ContentRewriter
             if (!made.TryGetValue(typeName, out var target) || declaredHere.Contains(typeName) && !target.InFile(file))
                 continue;
 
+            // A type of the same name nested in this file (a partial part's file too) may be the one the call binds.
+            if (file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any(declaration => declaration.Identifier.ValueText == typeName && !target.Parts.Any(part => part.Syntax == declaration)))
+            {
+                refusals.Add(file.Refuse(creation, $"{typeName} is also the name of a type declared in this file, and the tool cannot tell which one this call binds: write Content.Create by hand."));
+                continue;
+            }
+
             var owner = creation.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
             if (owner != null && owner.Identifier.ValueText == target.Name && target.InFile(file))
             {
@@ -491,7 +511,7 @@ internal static class ContentRewriter
                 continue;
 
             var owner = access.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
-            if (owner == null || convertedHere.Contains(owner) || owner.Members.SelectMany(SyntaxHelpers.MemberNames).Contains(singleton.Name))
+            if (owner == null || convertedHere.Contains(owner) && !qualifiedReceiver || owner.Members.SelectMany(SyntaxHelpers.MemberNames).Contains(singleton.Name))
                 continue;
             if (access.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } member && SyntaxHelpers.DeclaredLocals(member).Contains(singleton.Name))
                 continue;

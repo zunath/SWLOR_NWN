@@ -710,11 +710,12 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   members of tests without a container create through `TestContent.WithoutServices`. A singleton with a static readonly field
   of a collection that can change is refused however the type is written (qualified, `global::`, nullable, an alias).
 - *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
-  that no made constructor fits is no refusal. A method of the class that a `new(...)` is passed to types it only when the
-  other arguments may bind to that method (matching `ref`/`out`/`in`, literals a predefined parameter type takes, a
-  numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`); through `this.`, where a call no method
-  of the class takes goes on to extension methods, only when one takes them for certain (literals it accepts, and no type
-  parameters, whose inference the syntax cannot tell), and never from a local function. A call that names any argument is left untyped. Expression-bodied constructors gain a block body; an internal singleton a
+  that no made constructor fits is no refusal. A method of the class that a `new(...)` is passed to types it only when one
+  of that name takes the other arguments for certain (matching `ref`/`out`/`in`, `default` and literals its parameter
+  types take, a numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`; no type parameters, whose
+  inference the syntax cannot tell), so that the call cannot bind elsewhere (an extension method through `this.`, a
+  `using static` import), and through `this.` never from a local function. A call that names any argument is left
+  untyped. Expression-bodied constructors gain a block body; an internal singleton a
   public class takes becomes public.
 - *Still missing for C9 and C10:* engine-test classes are classified like server content (static ones become content
   singletons registered in the server's `ContentRegistrations.cs`), not as made content the runner builds; singletons of any

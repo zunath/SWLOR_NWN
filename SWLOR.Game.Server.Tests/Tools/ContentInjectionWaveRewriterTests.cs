@@ -2188,6 +2188,26 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
 
+    // The syntax cannot type the other argument, so the tool cannot be sure the in-class method takes the call rather than the one
+    // the using static imports.
+    [TestCase("_amount")]
+    [TestCase("Amount()")]
+    public void A_target_typed_new_passed_by_simple_name_to_an_in_class_method_that_may_not_take_the_other_arguments_is_not_typed_from_it(string other)
+    {
+        Write(PayloadPath, Payload);
+        var maker = "using static SWLOR.Game.Server.Feature.MakerHelpers;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n" +
+                    "        public void Go() => Use(new(5u), " + other + ");\n\n        private void Use(ExamineItemPayload payload, string text)\n        {\n        }\n    }\n\n" +
+                    "    public static class MakerHelpers\n    {\n        public static void Use(object value, double amount)\n        {\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Maker.cs:7: A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
+
     // T is in no parameter, so it does not infer, the in-class method is no candidate, and the call goes on to the extension.
     [TestCase("", "", "")]
     [TestCase(", 1", ", int count", ", int count")]
@@ -2226,8 +2246,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     [TestCase("this.Use", "5L", "ulong count")]
     [TestCase("this.Use", "(1.5f)", "double amount")]
     [TestCase("this.Use", "'c'", "int count")]
-    // A simple-name call binds to the class's method whether it applies or not, so an argument the syntax cannot type does not stop it.
-    [TestCase("Use", "_amount", "double amount")]
+    [TestCase("Use", "1", "double amount")]
     public void A_target_typed_new_passed_to_an_in_class_method_that_takes_the_other_arguments_is_typed_from_it(string call, string other, string inClass)
     {
         Write(PayloadPath, Payload);

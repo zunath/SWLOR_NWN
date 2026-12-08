@@ -206,9 +206,9 @@ internal static class TargetTyping
             .Where(shape => shape.Applies != false)
             .ToList();
 
-        // A simple-name call binds to these methods whether they apply or not; through this., a call none of them takes goes on to
-        // extension methods, so one of them has to take it for certain.
-        if (throughThis && !candidates.Any(shape => shape.Applies == true))
+        // A call none of them takes binds elsewhere (through this., to an extension method), so one of them has to take it for certain,
+        // in a simple-name call too: the tool does not lean on these methods hiding one a using static imports.
+        if (!candidates.Any(shape => shape.Applies == true))
             return null;
 
         var types = candidates.Select(shape => shape.Parameters.Parameters[index].Type).ToList();

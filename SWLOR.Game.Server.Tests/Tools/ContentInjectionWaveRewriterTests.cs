@@ -2088,6 +2088,29 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Strayed.cs").Should().Be(strayed);
     }
 
+    // The content factory passes a registered type after a value as a value, and the content check refuses it at startup.
+    [TestCase("string id, IBankService bank", "IBankService bank after its values")]
+    [TestCase("string id, IBankService? bank", "IBankService? bank after its values")]
+    // Item is the service the conversion adds, so the constructor would take it twice.
+    [TestCase("string id, IItemService item", "IItemService item after its values")]
+    [TestCase("IItemService item, string id, IBankService bank", "IBankService bank after its values")]
+    // Injected, but the tool does not read it as the service it holds.
+    [TestCase("IBankService? bank, string id", "IBankService? bank, a registered type written nullable")]
+    public void A_constructor_that_takes_a_registered_type_after_its_values_or_written_nullable_is_refused(string parameters, string expected)
+    {
+        var trailing = "using SWLOR.Game.Server.Domain.Economy;\nusing SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Trailing\n    {\n" +
+                       "        private readonly string _id;\n\n        public Trailing(" + parameters + ")\n        {\n            _id = id;\n        }\n\n" +
+                       "        public string Name() => Item.GetName(1) + _id;\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Trailing.cs", trailing);
+        Converted("SWLOR.Game.Server/Feature/Trailing.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Trailing.cs:10: A constructor of Trailing takes " + expected);
+        Text("SWLOR.Game.Server/Feature/Trailing.cs").Should().Be(trailing);
+    }
+
     [Test]
     public void Made_content_whose_copy_chain_names_a_type_the_tree_declares_twice_is_refused()
     {

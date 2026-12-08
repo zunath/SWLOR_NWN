@@ -682,7 +682,8 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   converted at all. A call through a using alias of `System.Activator` (`A.CreateInstance`) is checked like one through the
   name and refused only when it may build made content with services, which the tool then does not rewrite.
 - *Leading services.* The content factory injects every leading constructor parameter of a registered type, so made content
-  whose constructor takes a registered type it does not use as a service before its values is refused. A constructor that
+  whose constructor takes a registered type it does not use as a service before its values is refused, and so is a
+  constructor that takes one after a value or writes one nullable (`IBankService?`). A constructor that
   already takes a service its base gains passes it among the first arguments of `base(...)` (by the parameter that holds
   it), or it is refused: the tool adds base services only to constructors that gain them.
 - *Discovery by type is listed:* `Activator.CreateInstance(type)` cast to a base or interface of made content with services

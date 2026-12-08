@@ -289,6 +289,26 @@ internal static class ContentRewriter
         var existing = parameters.TakeWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name)).ToList();
         var existingTypes = existing.Select(parameter => SyntaxHelpers.SimpleName(parameter.Type!)).ToHashSet(StringComparer.Ordinal);
 
+        // The content factory injects only the leading parameters of a registered type (written nullable or not): one after a value is a
+        // value to it (the content check refuses that shape at startup), and the conversion would add the service ahead of the values a
+        // second time. A nullable one ahead of them is injected, but the tool does not read it as the service it holds.
+        bool Registered(ParameterSyntax parameter) =>
+            parameter.Type is { } written && SyntaxHelpers.SimpleName(written is NullableTypeSyntax nullable ? nullable.ElementType : written) is { } name && serviceTypes.Contains(name);
+        var firstValue = parameters.IndexOf(parameter => !Registered(parameter));
+        if (firstValue >= 0 && parameters.Skip(firstValue).FirstOrDefault(Registered) is { } trailing)
+        {
+            refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} takes {trailing.Type} {trailing.Identifier.ValueText} after its values, a registered type the content factory " +
+                                                  "injects only ahead of them: move it before the values by hand."));
+            return;
+        }
+
+        if (parameters.FirstOrDefault(parameter => parameter.Type is NullableTypeSyntax && Registered(parameter)) is { } annotated)
+        {
+            refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} takes {annotated.Type} {annotated.Identifier.ValueText}, a registered type written nullable, which the tool " +
+                                                  "does not read as its service: write it without ? by hand."));
+            return;
+        }
+
         // The content factory injects every leading parameter of a registered type, while the creations the tool writes pass whatever
         // follows the services the class takes as values: a registered type the class does not take would be both.
         if (type.IsMadeWithServices && existing.FirstOrDefault(parameter => desired.All(service => service.Type != SyntaxHelpers.SimpleName(parameter.Type!))) is { } stray)

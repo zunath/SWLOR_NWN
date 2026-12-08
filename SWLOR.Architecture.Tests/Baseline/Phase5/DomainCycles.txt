@@ -14,7 +14,6 @@
 
 Abilities <-> Combat | 2
 Abilities content <-> Character content | 3
-Character <-> Platform | 5
 Character content <-> Gameplay content | 3
 Combat <-> Items | 2
 Crafting <-> Items | 2

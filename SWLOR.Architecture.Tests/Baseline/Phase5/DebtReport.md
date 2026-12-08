@@ -13,9 +13,9 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 4. Services per type | `ServicesPerType.txt` | 1 | 19 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 14 | 16 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 4 | 5 types | none |
-| 7. Domain cycles | `DomainCycles.txt` | 10 | 37 edges | none |
+| 7. Domain cycles | `DomainCycles.txt` | 9 | 32 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 113 | 206 members | each kept with an approved reason, or removed |
-| 9. References up the domain order | `UpwardEdges.txt` | 32 | 56 members | none: every reference follows the domain order |
+| 9. References up the domain order | `UpwardEdges.txt` | 31 | 55 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
@@ -137,16 +137,15 @@ Largest 4 of 4 (all in `LogicToContent.txt`):
 
 ## 7. Domain cycles
 
-- 10 pairs of domains depend on each other: 6 between logic (2 of them with Foundation or Platform), 4 between content.
-- Foundation's logic is in a pair with 1 domains, Platform with 1.
-- Members both ways: 1,255.
+- 9 pairs of domains depend on each other: 5 between logic (1 of them with Foundation or Platform), 4 between content.
+- Foundation's logic is in a pair with 1 domains, Platform with 0.
+- Members both ways: 1,121.
 
-Largest 10 of 10 (all in `DomainCycles.txt`):
+Largest 9 of 9 (all in `DomainCycles.txt`):
 
 | Entry | Edges | Detail |
 |---|---:|---|
 | `Gameplay content <-> UI content` | 10 | Gameplay content -> UI content: 2 edge(s), 2 member(s); UI content -> Gameplay content: 8 edge(s), 10 member(s) |
-| `Character <-> Platform` | 5 | Character -> Platform: 4 edge(s), 133 member(s); Platform -> Character: 1 edge(s), 1 member(s) |
 | `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 444 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
@@ -185,12 +184,12 @@ Largest 15 of 113 (all in `StaticState.txt`):
 
 ## 9. References up the domain order
 
-- 56 members in 30 files reference a domain above their own: 14 directions, 26 unit edges.
-- Logic: 28 members in 6 directions; content: 28 members in 8 directions.
+- 55 members in 29 files reference a domain above their own: 13 directions, 25 unit edges.
+- Logic: 27 members in 5 directions; content: 28 members in 8 directions.
 - From the hook logic in Platform/Native (P5-16b): 0 members in 0 lines.
-- By direction: Combat -> Abilities 10, UI content -> Gameplay content 10, Items -> Combat 7, Foundation -> UI 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Items -> Crafting 3, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, Platform -> Character 1, UI content -> Abilities content 1, World -> Space 1.
+- By direction: Combat -> Abilities 10, UI content -> Gameplay content 10, Items -> Combat 7, Foundation -> UI 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Items -> Crafting 3, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, UI content -> Abilities content 1, World -> Space 1.
 
-Largest 15 of 32 (all in `UpwardEdges.txt`):
+Largest 15 of 31 (all in `UpwardEdges.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
@@ -204,11 +203,11 @@ Largest 15 of 32 (all in `UpwardEdges.txt`):
 | `SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CharacterFullRebuildViewModel.cs: UI content -> Gameplay content` | 2 | Grip, PlayerInitialization |
 | `SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/DMSettingsViewModel.cs: UI content -> Gameplay content` | 2 | ArmorDisplay |
 | `SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.cs: Foundation content -> UI content` | 2 | CharacterStatRebuildViewModel, TrainingStoreViewModel |
-| `SWLOR.Game.Server/ApplicationSettings.cs: Platform -> Character` | 1 | OOCAllowance, OOCDetectionLoader |
 | `SWLOR.Game.Server/Domain/Combat/CombatAbilityCostEffectsService.cs: Combat -> Abilities` | 1 | AbilityRequirementFP |
 | `SWLOR.Game.Server/Domain/Combat/CombatAbilityOffenseEffectsService.cs: Combat -> Abilities` | 1 | AbilityRequirementFP |
 | `SWLOR.Game.Server/Domain/Combat/CombatResourcesService.cs: Combat -> Abilities` | 1 | AbilityRequirementStamina |
 | `SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs: Items -> Combat` | 1 | IPowerGloveEquipmentService |
+| `SWLOR.Game.Server/Domain/World/StructureChangedAction.cs: World -> Space` | 1 | ISpaceService |
 
 ## Exemptions
 

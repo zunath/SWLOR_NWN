@@ -570,7 +570,7 @@ Each has a recommendation; the coordinator may settle them under the standing ru
   messages and costs on both sides; the requirement objects report `Domain.Abilities` at the base and `Domain.Character` at the head.
 ## Progress
 
-P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below).
+P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d3e: the instance template push (2026-12-08, "As built" below).
 
 ### P5-15d1a as built (2026-12-07)
 
@@ -674,6 +674,34 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   the observer's recorded audio; peak pixel change at the looter 20-25 against 179-188); a clouded looter does not spot a player at Stealth 0
   beside it, then detects at once when the cloud ends (with the Espionage infiltration XP).
 
+### P5-15d3e
+
+- **Push.** `IAreaService.RecordInstanceTemplateResrefs(IEnumerable<string>)` (51 -> 58 lines) records the instance template area resrefs;
+  each call replaces the last list. `PropertyCatalogService.CacheData` (426 -> 428 lines, 1 service) ends with
+  `_area.RecordInstanceTemplateResrefs(GetAllInstanceAreaResrefs());`. No new part, port, registration or handler.
+- **`AreaService.cs`** 177 -> 186 lines, 2 -> 1 services (`IDBService`). The sites measured at the base `12e452d0ce` match the map: the
+  `Lazy<IPropertyService>` field 17, constructor parameter 26 and assignment 29 go, and `RemoveInstancesFromCache` reads its own list at 81
+  (was `_property.Value.GetAllInstanceAreaResrefs()` at 78). The list is a `[ReloadState(ReloadStateKind.Runtime)]` field, so the cache digest
+  skips it; `AreasByResref` and `PlayersByArea` stay `Carried`. No handler snapshot changes.
+- **Reload order.** `ReloadBootstrap.Plan` reruns `AreaService.CacheData` (manifest 26), `PropertyService.CacheData` (51, which calls the
+  catalog) and `RemoveInstancesFromCache` (`mod_load`, 104) in that order on boot and on a reload;
+  `The_area_cache_and_the_template_record_run_before_the_module_load_removes_the_templates_on_boot_and_on_a_reload` checks both plans.
+- **Tests.** `AreaServiceTests` drops its facade container and gains 4 tests (the recorded templates are dropped and other areas kept; only
+  the shuttle template is dropped when nothing is recorded; a second record replaces the first and keeps no reference to the caller's list;
+  the plan order above). `PropertyCatalogServiceTests` gains 2 (the cache handler records the list once; a real `AreaService` drops the
+  templates the catalog records). `PassengerShuttleInteriorTests` builds `AreaService` with the database alone. The three stubs gain the
+  member: `PropertyWorld` records each call, `CoxxionBaseDoorsServiceTests` and `ShuttleBench` throw `NotSupportedException`.
+- **Baselines.** `DeferredResolution.txt` loses `AreaService.cs -> World (inside) | 1` (19 -> 18 lines and 24 -> 23 parameters at the base; 14 -> 13 and 16 -> 15
+  after merging the feature branch at `5412ad5447`); `DebtReport.md`
+  follows. `EdgesIntoCoreAndPlatform.txt` (`Domain/World -> Platform/Core` 122 -> 123, the `ReloadState` attribute) changed only a member
+  count and was left as it was. No other debt line appears. `PlayerMessageAudit.json` moves `AreaService`'s `EnterArea` message from line 138 to 147.
+- **Evidence.** Engine tests (`PropertyInstancePlayers`, `PropertyDeletion`, `PropertyStorage`, `Composition`, `Characterization`) are 49 of 49 on
+  both entries at the base and the head, with the same per-test outcomes. The hot reload check passes at the head with 2 reloads, and with
+  `--engine-filter HotReloadPlayers` (17 of 17 per generation). `AreaService.AreasByResref` keeps 450 entries and one hash across the boot and
+  both reloads; the rerun `CacheData` adds every world area again, so the templates leave only because the catalog's record ran first. In the
+  client, base and head match: the saved location stays outside the apartment while the player is inside, a relog returns the player inside
+  the apartment, and a shuttle flight keeps the origin starport saved until it lands.
+- **Departures.** None.
 ### P5-15d4b
 
 - **Port and opener.** `IConversationWindow` (Foundation, 24 lines) has `FindOpenSession(player)`, `Open(player, session, tetherObject,

@@ -11,7 +11,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 1 | 19 services | none over 10 services |
-| 5. Deferred resolution | `DeferredResolution.txt` | 14 | 16 parameters | none |
+| 5. Deferred resolution | `DeferredResolution.txt` | 13 | 15 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 0 | 0 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 9 | 33 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 104 | 191 members | each kept with an approved reason, or removed |
@@ -96,12 +96,12 @@ Largest 1 of 1 (all in `ServicesPerType.txt`):
 
 ## 5. Deferred resolution
 
-- 16 deferred constructor parameters in 9 files (Lazy 16, Func 0), taken by 9 types, deferring 13 distinct services.
-- By direction in the domain order: up 1, down 8, inside one domain 7.
+- 15 deferred constructor parameters in 8 files (Lazy 15, Func 0), taken by 8 types, deferring 12 distinct services.
+- By direction in the domain order: up 1, down 8, inside one domain 6.
 - Up: Items -> Combat 1.
 - IServiceProvider outside Composition/: 0 uses.
 
-Largest 14 of 14 (all in `DeferredResolution.txt`):
+Largest 13 of 13 (all in `DeferredResolution.txt`):
 
 | Entry | Parameters | Detail |
 |---|---:|---|
@@ -118,7 +118,6 @@ Largest 14 of 14 (all in `DeferredResolution.txt`):
 | `SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs -> Quests (inside)` | 1 | Quests -> Quests: Lazy 1 (IQuestService) |
 | `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> Space (down)` | 1 | Social -> Space: Lazy 1 (ISpaceService) |
 | `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> World (down)` | 1 | Social -> World: Lazy 1 (IHoloComService) |
-| `SWLOR.Game.Server/Domain/World/AreaService.cs -> World (inside)` | 1 | World -> World: Lazy 1 (IPropertyService) |
 
 ## 6. Logic referencing content
 

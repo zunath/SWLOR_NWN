@@ -135,6 +135,8 @@ public class ConvertedServiceContainerTests
             .Append("WeaponAbilityFriendlyTargets WeaponAbilityFriendlyTargets")
             .Append("WeaponAbilityImpacts WeaponAbilityImpacts")
             .Append("WeaponAbilityStatusRiders WeaponAbilityStatusRiders")
+            // The Heavy Vibroblade hit point cost: a content singleton the unconverted Heavy Vibroblade ability base reaches here until it is converted.
+            .Append("HeavyVibrobladeHitPointCost HeavyVibrobladeHitPointCost")
             .OrderBy(text => text, StringComparer.Ordinal);
 
         typeof(GameServices).GetProperties(Declared).Select(property => $"{property.PropertyType.Name} {property.Name}")
@@ -159,7 +161,7 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "ISpaceModeQuery" })
             // The ability split: the music and capstone proof services as the hostile impact's observers.
             .Concat(new[] { "IAbilityImpactObserver" })
-            // The stat split: the restore riders as the pools' listener, which Combat answers.
+            // The stat split: the pools' restore listener, which Character's relay answers (the restore riders register with it).
             .Concat(new[] { "IResourceRestoredListener" })
             // The inversions: the lower-domain interfaces a higher service implements, and the two adapters Creatures answers.
             .Concat(new[] { "IAreaLookup", "ICityUpgradeLookup", "IQuestAdvancer", "IConcealmentQuery", "ICurrencyBalance",

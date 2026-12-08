@@ -90,9 +90,8 @@ Domain/Combat -> Domain/Abilities | 12
 # Combat -> Administration (1 edge)
 Domain/Combat -> Domain/Administration | 7
 
-# Combat -> Character (2 edges)
+# Combat -> Character (1 edge)
 Domain/Combat -> Domain/Character | 1315
-Domain/Combat -> Feature/StatusEffectDefinition | 3
 
 # Combat -> Items (1 edge)
 Domain/Combat -> Domain/Items | 53

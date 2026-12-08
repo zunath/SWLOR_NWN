@@ -1,5 +1,6 @@
 #nullable enable
 using System.Reflection;
+using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
@@ -120,6 +121,9 @@ public sealed class WeaponAbilityTraceBench : IDisposable
         if (method.Name == nameof(IStatusEffectService.GetStatusEffect) && typeof(IStatusEffect).IsAssignableFrom(method.ReturnType))
         {
             var type = method.IsGenericMethod ? method.ReturnType : arguments.OfType<Type>().FirstOrDefault();
+            // The guard tracking part asks for the Guarded effect by the capability it implements, where the effect asked for its own class.
+            if (type == typeof(IGuardedStatusEffect))
+                type = typeof(GuardedStatusEffect);
             if (type == null || type.IsAbstract || type.IsInterface || type.GetConstructor(Type.EmptyTypes) == null || !Next(method))
                 return (true, null);
 
@@ -245,17 +249,18 @@ public sealed class WeaponAbilityTraceBench : IDisposable
         engine.SetReturnHandler("GetNextObjectInShape", args => visited < inShape.Length ? inShape[visited++] : ObjectInvalid);
     }
 
-    // The statics the base reads hold what happened between creatures in dictionaries of their own; a scenario fills them for the caster and
-    // empties them afterwards.
-    private static IDisposable ProtectedAlliesScope(bool enabled)
+    // The guard tracking part the base reads holds what happened between creatures in dictionaries of its own; a scenario fills them for the
+    // caster and empties them afterwards.
+    private IDisposable ProtectedAlliesScope(bool enabled)
     {
         if (!enabled)
             return new Restore(() => { });
 
-        var now = DateTime.UtcNow;
-        var ward = StaticField<Dictionary<(uint, uint), DateTime>>(typeof(WardBondStatusEffect), "RecentWardHits");
-        var guarded = StaticField<Dictionary<(uint, uint), DateTime>>(typeof(GuardedStatusEffect), "RecentGuardedAllyHits");
-        var guardedTargets = StaticField<Dictionary<uint, HashSet<uint>>>(typeof(GuardedStatusEffect), "GuardedTargetsBySource");
+        var tracking = _bench.Get<ICombatGuardTrackingService>();
+        var now = Clock.UtcNow;
+        var ward = InstanceField<Dictionary<(uint, uint), DateTime>>(tracking, "_recentWardHits");
+        var guarded = InstanceField<Dictionary<(uint, uint), DateTime>>(tracking, "_recentGuardedAllyHits");
+        var guardedTargets = InstanceField<Dictionary<uint, HashSet<uint>>>(tracking, "_guardedTargetsBySource");
         ward[(Attacker, Defender)] = now;
         guarded[(Attacker, Defender)] = now;
         guardedTargets[Attacker] = new HashSet<uint> { Ally };
@@ -267,8 +272,8 @@ public sealed class WeaponAbilityTraceBench : IDisposable
         });
     }
 
-    private static T StaticField<T>(Type owner, string name) =>
-        (T)owner.GetField(name, BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+    private static T InstanceField<T>(object owner, string name) =>
+        (T)owner.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(owner)!;
 
     private sealed class Restore : IDisposable
     {

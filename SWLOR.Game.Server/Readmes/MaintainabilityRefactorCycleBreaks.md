@@ -653,8 +653,8 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
 - **Tests.** `ConversationServiceTests` 93 and `SnippetServiceTests` 26 forward `IConversationWindow`; the override at 802 overrides `OpenWindow`
   and records the same payload it recorded before. The two default-seam tests keep their names and reach the GUI service through the opener;
   `The_window_seams_default_to_the_window_port` is new.
-- **Baselines** (counts after the merge with the d1a and d1b rows). `UpwardEdges.txt` loses `ConversationService.cs: Foundation -> UI | 6`
-  (32 -> 31 rows, 56 -> 50 members), `LogicToContent.txt` loses `ConversationService.cs -> Feature/GuiDefinition | 2` (4 -> 3), and
+- **Baselines** (counts after the merge with P5-16v3). `UpwardEdges.txt` loses `ConversationService.cs: Foundation -> UI | 6` (32 -> 31 rows,
+  56 -> 50 members), `LogicToContent.txt` loses `ConversationService.cs -> Feature/GuiDefinition | 2`, its last line (1 -> 0), and
   `DomainCycles.txt` loses `Foundation <-> UI | 4` (10 -> 9). `CrossDomainEdges.txt` loses `Domain/Foundation -> Domain/UI | 6` and
   `Domain/Foundation -> Feature/GuiDefinition | 3`; `DebtReport.md` follows, and `PlayerMessageAudit.json` moves the `NotifyStartFailure` line
   (372 -> 368). `EdgesIntoCoreAndPlatform.txt` (`Feature/GuiDefinition -> Domain/Foundation` rises by 3) changed only a member count and was

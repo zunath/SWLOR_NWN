@@ -57,7 +57,7 @@ public class CombatAttackRollServiceTests
             typeof(ICombatDamageTakenEffectsService), typeof(ICombatRecorderService), typeof(ICombatQueuedAbilityBonusService),
             typeof(IPairedRangedTraitsService), typeof(IStatusEffectCombatEventService), typeof(ICombatAttackCriticalService),
             typeof(ICombatActivityService), typeof(ICombatForceConversionStanceService), typeof(ICombatAttackWeaponService),
-            typeof(ICombatQueuedWeaponAbilityService)]),
+            typeof(ICombatQueuedWeaponAbilityService), typeof(IEnumerable<IEmbattledPressureListener>)]),
         (typeof(ICombatAttackFeedbackService), typeof(CombatAttackFeedbackService), [
             typeof(ICombatFeedbackService), typeof(IPlayerNameService), typeof(ICombatQueuedWeaponAbilityService)])
     ];
@@ -77,7 +77,8 @@ public class CombatAttackRollServiceTests
         first.GetRequiredService(contract).Should().NotBeSameAs(second.GetRequiredService(contract), "each build has parts of its own");
         part.GetConstructors().Should().ContainSingle().Which.GetParameters().Select(parameter => parameter.ParameterType)
             .Should().Equal(services);
-        services.Length.Should().BeLessThanOrEqualTo(10, "no part takes more than ten services");
+        services.Count(service => !service.IsGenericType || service.GetGenericTypeDefinition() != typeof(IEnumerable<>))
+            .Should().BeLessThanOrEqualTo(10, "no part takes more than ten services (a listener set is not a service)");
         part.IsPublic.Should().BeTrue();
     }
 

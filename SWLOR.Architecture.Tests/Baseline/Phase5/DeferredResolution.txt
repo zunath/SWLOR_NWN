@@ -11,8 +11,6 @@
 # SWLOR.Game.Server/Readmes/MaintainabilityRefactorPhase5.md. Regenerate (this also rewrites DebtReport.md), then review the diff:
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
-SWLOR.Game.Server/Domain/Administration/DMPresenceService.cs -> Administration (inside) | 1
-SWLOR.Game.Server/Domain/Administration/DMPresenceService.cs -> UI (down) | 1
 SWLOR.Game.Server/Domain/Character/PlayerDescriptorService.cs -> Character (inside) | 1
 SWLOR.Game.Server/Domain/Character/PlayerNameService.cs -> Character (inside) | 2
 SWLOR.Game.Server/Domain/Combat/CombatRecorderService.cs -> Character (down) | 1

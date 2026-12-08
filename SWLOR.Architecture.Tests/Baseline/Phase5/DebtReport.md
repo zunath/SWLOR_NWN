@@ -8,7 +8,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
 | 1. Static service lookup | `StaticLookups.txt` | 1,010 | 12,663 uses | none: GameServices and FacadeAccessor deleted |
-| 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
+| 2. Large types | `LargeTypes.txt` | 3 | 6,237 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 1 | 19 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 14 | 16 parameters | none |
@@ -57,7 +57,7 @@ Largest 15 of 1,010 (all in `StaticLookups.txt`):
 
 ## 2. Large types
 
-- 3 types over 1,000 lines, 6,456 lines in all.
+- 3 types over 1,000 lines, 6,237 lines in all.
 - Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
@@ -67,7 +67,7 @@ Largest 3 of 3 (all in `LargeTypes.txt`):
 |---|---:|---|
 | `SWLOR.Game.Server.Domain.Space.SpaceService` | 2,770 | SpaceService.cs |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel` | 2,081 | ShipManagementViewModel.cs |
-| `SWLOR.Game.Server.Domain.Items.ItemService` | 1,605 | ItemService.cs |
+| `SWLOR.Game.Server.Domain.Items.ItemService` | 1,386 | ItemService.cs |
 
 ## 3. Long methods
 

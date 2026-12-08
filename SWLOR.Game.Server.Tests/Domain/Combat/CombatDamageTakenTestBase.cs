@@ -366,8 +366,10 @@ public abstract class CombatDamageTakenTestBase
         var playerName = ScriptedProxy.Create<IPlayerNameService>(out var playerNameCalls);
         playerNameCalls.On(nameof(IPlayerNameService.GetColoredDisplayName), args => $"<{args[0]}:{args[1]}>");
 
-        _effects = new CombatDamageTakenEffectsService(resources, timing, activity, triggeredDamage, stat, statusEffect, statusApplication, temporary, recorder, _defenseMemory, new[] { _interruption });
-        _reflection = new CombatDamageReflectionService(queries, resources, triggeredDamage, stat, statusApplication, recorder, messaging, playerName);
+        // Embattled reads and writes through the container's guard tracking part, as it reached the container's services before the move.
+        var guardTracking = _facades.Get<ICombatGuardTrackingService>();
+        _effects = new CombatDamageTakenEffectsService(resources, timing, activity, triggeredDamage, stat, statusEffect, statusApplication, temporary, recorder, _defenseMemory, new[] { _interruption }, new IEmbattledPressureListener[] { guardTracking });
+        _reflection = new CombatDamageReflectionService(queries, resources, triggeredDamage, stat, statusApplication, recorder, messaging, playerName, guardTracking);
         var taken = new CombatDamageTakenService(queries, resources, stat, statusEffect, recorder, recordDamage, pvp, enmity);
         _guardedEffects = new CombatGuardedHitEffectsService(queries, timing, stat, temporary, _defenseMemory);
         _retaliation = new TestGuardRetaliation(_log, () => _calculated, queries, modifiers, triggeredDamage, stat, rating, recorder, enmity, taken);

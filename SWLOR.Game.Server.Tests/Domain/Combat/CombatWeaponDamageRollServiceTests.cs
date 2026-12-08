@@ -158,7 +158,9 @@ public class CombatWeaponDamageRollServiceTests
     public void The_hook_file_keeps_only_its_install()
     {
         typeof(GetDamageRoll).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-            .Select(method => method.Name).Should().BeEquivalentTo("RegisterHook");
+            .Should().BeEmpty();
+        typeof(GetDamageRoll).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+            .Select(method => method.Name).Should().BeEquivalentTo(new[] { "RegisterHook" }, "the install is the singleton's (D16)");
         typeof(GetDamageRoll).GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
             .Should().BeEmpty("the attribute and local variable constants moved with their code");
     }

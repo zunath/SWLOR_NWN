@@ -39,7 +39,12 @@ public class StatServiceDefaultSeamsTests
     private DefaultResourcesSeams _resourcesSeams = null!;
 
     [OneTimeSetUp]
-    public void BuildFacades() => _facades = new FacadeContainer();
+    public void BuildFacades()
+    {
+        _facades = new FacadeContainer();
+        // The boot handler that fills the relay the pools reach the restore riders through.
+        ((ResourceRestoredEffectsService)_facades.Get<IResourceRestoredEffectsService>()).RegisterResourceRestoredListener();
+    }
 
     [OneTimeTearDown]
     public void DisposeFacades() => _facades.Dispose();

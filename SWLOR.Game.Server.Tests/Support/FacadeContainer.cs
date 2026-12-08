@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
-using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Tests.Support;
@@ -97,7 +96,7 @@ public sealed class FacadeContainer : IDisposable
 /// </summary>
 internal sealed class UnconcealedMessagingService : MessagingService
 {
-    public UnconcealedMessagingService(IStealthService stealth)
+    public UnconcealedMessagingService(IConcealmentQuery stealth)
         : base(stealth)
     {
     }

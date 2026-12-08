@@ -160,15 +160,53 @@ public sealed class HotReloadPublisherTests
     }
 
     [Test]
-    public async Task A_rejected_reload_prints_the_reason_and_fails()
+    public async Task A_reload_applied_with_failed_steps_prints_them_fails_and_still_prunes_the_retired_candidates()
     {
+        var retired = PublishRetiredCandidates(4);
+        var server = Serve(_ => Attempt(ReloadOutcome.Applied, "activated", 2, TimeSpan.FromMilliseconds(640)) with
+        {
+            FailedSteps = ["Game.Cache.Rerun"]
+        });
+
+        var exitCode = Publisher().Process(_output, _home, 30);
+        await server;
+
+        exitCode.Should().Be(1, "the candidate runs, but a reload step failed");
+        _console.ToString().Should().Contain("AppliedWithErrors: generation=").And.Contain("status=AppliedWithErrors active=2")
+            .And.Contain("1 of its reload steps failed: Game.Cache.Rerun.");
+        // The candidate runs and the old builds are retired, so the cap on kept candidates holds for this answer too.
+        Directory.GetDirectories(_layout.GenerationsDirectory).Should().HaveCount(HotReloadPublisher.CandidatesKept)
+            .And.NotContain(retired.Take(2));
+        _console.ToString().Should().Contain($"Removed old candidate {retired[0]}").And.Contain($"Removed old candidate {retired[1]}");
+    }
+
+    [Test]
+    public async Task A_rejected_reload_prints_the_reason_fails_and_keeps_every_candidate()
+    {
+        var retired = PublishRetiredCandidates(4);
         var server = Serve(_ => Attempt(ReloadOutcome.RejectedBeforeTeardown, "Candidate validation failed: boom", 1, null));
 
         var exitCode = Publisher().Process(_output, _home, 30);
         await server;
 
         exitCode.Should().Be(1);
-        _console.ToString().Should().Contain("Rejected: generation=").And.Contain("Candidate validation failed: boom");
+        _console.ToString().Should().Contain("Rejected: generation=").And.Contain("Candidate validation failed: boom")
+            .And.NotContain("Removed old candidate");
+        Directory.GetDirectories(_layout.GenerationsDirectory).Should().HaveCount(retired.Count + 1);
+    }
+
+    /// <summary>Candidates of earlier reloads, oldest first, each older than anything published by the test itself.</summary>
+    private List<string> PublishRetiredCandidates(int count)
+    {
+        var published = new List<string>();
+        for (var index = 0; index < count; index++)
+        {
+            var candidate = HotReloadPublisher.Publish(_output, _layout, Guid.NewGuid());
+            Directory.SetLastWriteTimeUtc(candidate, new DateTime(2026, 11, 12, 10, index, 0, DateTimeKind.Utc));
+            published.Add(candidate);
+        }
+
+        return published;
     }
 
     [Test]

@@ -55,8 +55,8 @@ public class WeaponAbilityFriendlyTargetsTests
     [Test]
     public void ATargetThatIsNotGuardedResolvesToTheGuardedOneOnlyWhenTheProfileRequiresIt()
     {
-        WeaponAbilityFriendlyTargets.ResolveFriendlyTarget(new WeaponAbilityProfile(), Attacker, Defender).Should().Be(Defender);
-        WeaponAbilityFriendlyTargets.ResolveFriendlyTarget(new WeaponAbilityProfile { RequiresGuardedTarget = true }, Attacker, Defender)
+        _part.ResolveFriendlyTarget(new WeaponAbilityProfile(), Attacker, Defender).Should().Be(Defender);
+        _part.ResolveFriendlyTarget(new WeaponAbilityProfile { RequiresGuardedTarget = true }, Attacker, Defender)
             .Should().NotBe(Defender);
     }
 

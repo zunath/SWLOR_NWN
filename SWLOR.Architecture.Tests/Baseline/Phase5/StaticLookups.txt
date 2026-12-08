@@ -94,7 +94,7 @@ SWLOR.Game.Server.EngineTests/Definitions/DroidLootStatRevisionEngineTests.cs | 
 SWLOR.Game.Server.EngineTests/Definitions/DroidStatusImmunityEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/DroidWeaponPairEngineTests.cs | 3
 SWLOR.Game.Server.EngineTests/Definitions/DualWieldEngineTests.cs | 92
-SWLOR.Game.Server.EngineTests/Definitions/EmbattledRefreshEngineTests.cs | 14
+SWLOR.Game.Server.EngineTests/Definitions/EmbattledRefreshEngineTests.cs | 15
 SWLOR.Game.Server.EngineTests/Definitions/EpicenterSunderEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/EquipmentRecordReconciliationEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/EquippedItemAppearanceEngineTests.cs | 14
@@ -283,7 +283,7 @@ SWLOR.Game.Server.EngineTests/GlobalUsings.cs | 1
 SWLOR.Game.Server.IntegrationTests/Chains/PerkRefundChainTests.cs | 5
 SWLOR.Game.Server.IntegrationTests/Chains/PlayerFirstEntryTests.cs | 2
 SWLOR.Game.Server.IntegrationTests/Chains/SkillRankUpTests.cs | 10
-SWLOR.Game.Server.IntegrationTests/Support/ServerCaches.cs | 7
+SWLOR.Game.Server.IntegrationTests/Support/ServerCaches.cs | 9
 SWLOR.Game.Server.Tests/AI/AIModelTests.cs | 25
 SWLOR.Game.Server.Tests/AI/AIProfileValidationTests.cs | 14
 SWLOR.Game.Server.Tests/AI/AbilityAISettingsSnapshotTests.cs | 2
@@ -385,6 +385,7 @@ SWLOR.Game.Server.Tests/Feature/SpearAppearanceTests.cs | 2
 SWLOR.Game.Server.Tests/Feature/StanceStatusEffectTests.cs | 30
 SWLOR.Game.Server.Tests/Feature/StarportFlightsDialogTests.cs | 4
 SWLOR.Game.Server.Tests/Feature/StarportFlightsTerminalPlacementTests.cs | 2
+SWLOR.Game.Server.Tests/Native/NativeHookHandlerTests.cs | 1
 SWLOR.Game.Server.Tests/Perks/AgriculturePerkLineTests.cs | 3
 SWLOR.Game.Server.Tests/Perks/AgriculturePerkLines.cs | 2
 SWLOR.Game.Server.Tests/Perks/CombatReleaseBalanceAuditTests.cs | 2
@@ -474,7 +475,6 @@ SWLOR.Game.Server.Tests/Service/WeaponDeflectionTests.cs | 37
 SWLOR.Game.Server.Tests/Support/AbilityCache.cs | 2
 SWLOR.Game.Server.Tests/Support/CommunicationBench.cs | 3
 SWLOR.Game.Server.Tests/Support/SavedCharacterTestData.cs | 1
-SWLOR.Game.Server/Composition/NativeHookAccess.cs | 1
 SWLOR.Game.Server/Domain/Character/RobeModelRenderer.cs | 2
 SWLOR.Game.Server/Domain/Character/StatusEffectBase.cs | 11
 SWLOR.Game.Server/Domain/Character/TemporaryHitPointEffects.cs | 15
@@ -617,7 +617,7 @@ SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/AbsoluteDefenseAbili
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/EarthshatterAbilityDefinition.cs | 4
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/FlashAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/FortressStrikeAbilityDefinition.cs | 5
-SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/HeavyVibrobladeActiveAbilityDefinitionBase.cs | 26
+SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/HeavyVibrobladeActiveAbilityDefinitionBase.cs | 24
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/SacrificialBladeAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/SoulAscensionAbilityDefinition.cs | 2
 SWLOR.Game.Server/Feature/AbilityDefinition/HeavyVibroblade/SoulBurstAbilityDefinition.cs | 2
@@ -721,7 +721,7 @@ SWLOR.Game.Server/Feature/EquipmentStatActions/EquipmentFieldStatActions.cs | 25
 SWLOR.Game.Server/Feature/EquipmentStatActions/EquipmentRatingStatActions.cs | 30
 SWLOR.Game.Server/Feature/EquipmentStatActions/EquipmentVitalStatActions.cs | 21
 SWLOR.Game.Server/Feature/EquipmentStats.cs | 36
-SWLOR.Game.Server/Feature/EventRegistration.cs | 4
+SWLOR.Game.Server/Feature/EventRegistration.cs | 5
 SWLOR.Game.Server/Feature/Grip.cs | 3
 SWLOR.Game.Server/Feature/GuiDefinition/KeyItemsDefinition.cs | 2
 SWLOR.Game.Server/Feature/GuiDefinition/SkillsDefinition.cs | 2
@@ -963,7 +963,6 @@ SWLOR.Game.Server/Feature/StatusEffectDefinition/DazedStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/DecisiveCommand1StatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/DiseaseStatusEffect.cs | 6
 SWLOR.Game.Server/Feature/StatusEffectDefinition/DisorientedStatusEffect.cs | 3
-SWLOR.Game.Server/Feature/StatusEffectDefinition/EmbattledStatusEffect.cs | 12
 SWLOR.Game.Server/Feature/StatusEffectDefinition/EmergencyCocktailStatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/FieldRecovery1StatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/FieldRecovery2StatusEffect.cs | 2
@@ -975,14 +974,14 @@ SWLOR.Game.Server/Feature/StatusEffectDefinition/ForceErosionStatusEffect.cs | 3
 SWLOR.Game.Server/Feature/StatusEffectDefinition/ForceIntercept1StatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/FragmentationStatusEffect.cs | 4
 SWLOR.Game.Server/Feature/StatusEffectDefinition/FreezingStatusEffect.cs | 7
-SWLOR.Game.Server/Feature/StatusEffectDefinition/GuardedStatusEffect.cs | 23
+SWLOR.Game.Server/Feature/StatusEffectDefinition/GuardedStatusEffect.cs | 24
 SWLOR.Game.Server/Feature/StatusEffectDefinition/GuardiansResolveStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/HemorrhageStatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/HostileAbilityPartyBuffStatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/ImmobilizedStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/InfectionStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/InspiredStatusEffect.cs | 5
-SWLOR.Game.Server/Feature/StatusEffectDefinition/IronGuardCoverStatusEffect.cs | 9
+SWLOR.Game.Server/Feature/StatusEffectDefinition/IronGuardCoverStatusEffect.cs | 10
 SWLOR.Game.Server/Feature/StatusEffectDefinition/KnockdownStatusEffect.cs | 5
 SWLOR.Game.Server/Feature/StatusEffectDefinition/MarkedForDeathStatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/PoisonResistancePenaltyStatusEffect.cs | 2
@@ -1006,7 +1005,7 @@ SWLOR.Game.Server/Feature/StatusEffectDefinition/ToxinStatusEffect.cs | 4
 SWLOR.Game.Server/Feature/StatusEffectDefinition/TranquilizedStatusEffect.cs | 8
 SWLOR.Game.Server/Feature/StatusEffectDefinition/UnstablePressureStatusEffect.cs | 2
 SWLOR.Game.Server/Feature/StatusEffectDefinition/VenomStatusEffect.cs | 7
-SWLOR.Game.Server/Feature/StatusEffectDefinition/WardBondStatusEffect.cs | 15
+SWLOR.Game.Server/Feature/StatusEffectDefinition/WardBondStatusEffect.cs | 16
 SWLOR.Game.Server/Feature/StatusEffectDefinition/WardenWallStanceStatusEffect.cs | 3
 SWLOR.Game.Server/Feature/TlkOverrides.cs | 6
 SWLOR.Game.Server/Feature/TrapDefinition/PitfallTrap.cs | 2

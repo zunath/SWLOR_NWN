@@ -49,7 +49,7 @@ public class StatusEffectKeyConsumerTests
                 calls.Add($"Apply {args[0]} {args[1]} {args[2]!.GetType().Name} {args[3]}");
                 return true;
             });
-        var stealth = new TestStealth(new Lazy<IStatusEffectService>(() => statusEffect), new Lazy<IStatusEffectApplicationService>(() => application));
+        var stealth = new TestStealth(statusEffect, application);
 
         stealth.Has().Should().BeTrue();
         stealth.Remove();
@@ -147,8 +147,8 @@ public class StatusEffectKeyConsumerTests
 
     private sealed class TestStealth : StealthService
     {
-        public TestStealth(Lazy<IStatusEffectService> statusEffect, Lazy<IStatusEffectApplicationService> application)
-            : base(null!, null!, statusEffect, application, null!, null!)
+        public TestStealth(IStatusEffectService statusEffect, IStatusEffectApplicationService application)
+            : base(null!, null!, statusEffect, application, null!, null!, null!, null!)
         {
         }
 

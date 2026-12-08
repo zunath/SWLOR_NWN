@@ -313,7 +313,7 @@ SWLOR.Game.Server.Service.Snippet.CacheData SWLOR.Game.Server.Domain.Foundation.
 SWLOR.Game.Server.Service.Snippet.ConversationAction SWLOR.Game.Server.Domain.Foundation.SnippetService.ConversationAction
 SWLOR.Game.Server.Service.Snippet.ConversationAppearsWhen SWLOR.Game.Server.Domain.Foundation.SnippetService.ConversationAppearsWhen
 SWLOR.Game.Server.Service.Stat.ApplyPlayerStats SWLOR.Game.Server.Domain.Character.CreatureStatService.ApplyPlayerStats
-SWLOR.Game.Server.Service.Stat.CacheData SWLOR.Game.Server.Domain.Character.StatService.CacheData SWLOR.Game.Server.Domain.Character.CreatureStatService.RegisterStatEffectListener
+SWLOR.Game.Server.Service.Stat.CacheData SWLOR.Game.Server.Domain.Character.StatService.CacheData SWLOR.Game.Server.Domain.Character.CreatureStatService.RegisterStatEffectListener SWLOR.Game.Server.Domain.Combat.ResourceRestoredEffectsService.RegisterResourceRestoredListener
 SWLOR.Game.Server.Service.Stat.ClearWalkModeBeforeDMPossessionChange SWLOR.Game.Server.Domain.Character.CreatureStatService.ClearWalkModeBeforeDMPossessionChange
 SWLOR.Game.Server.Service.Stat.ForgetOutOfCombatMovementState SWLOR.Game.Server.Domain.Character.CreatureStatService.ForgetOutOfCombatMovementState
 SWLOR.Game.Server.Service.Stat.ReapplyFoodHP SWLOR.Game.Server.Domain.Character.CreatureStatService.ReapplyFoodHP

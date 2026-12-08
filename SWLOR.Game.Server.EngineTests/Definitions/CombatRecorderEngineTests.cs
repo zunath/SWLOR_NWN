@@ -400,7 +400,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.DelaySecondsAsync(13f);
 
                 AbilityImpactLifecycle.BeginAbilityImpact(brawler, AbilityCatalog.GetAbilityDetail(FeatType.ForceLightning1));
-                var pulse = AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(brawler, () => Ability.ApplyCombatImpact(
+                var pulse = AbilityRepeatedImpact.CaptureRepeatedAbilityImpact(brawler, () => Ability.ApplyCombatImpact(
                     brawler, dummy, GetLocation(dummy), SkillType.Force, 10, 0, null, false,
                     resolvesHit: false, canCritical: false, useUnscaledDamage: true), baseDamage: 10);
                 AbilityImpactLifecycle.EndAbilityImpact(brawler);

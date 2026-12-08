@@ -69,55 +69,19 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade
                 ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Negative_Energy), target);
         }
 
-        protected static void SacrificeHitPoints(uint activator, int percent)
-        {
-            SacrificeHitPoints(activator, percent, percent);
-        }
+        // The hit point cost is the HeavyVibrobladeHitPointCost content singleton's; the definitions reach it through these
+        // until they are converted.
+        protected static void SacrificeHitPoints(uint activator, int percent) =>
+            GameServices.HeavyVibrobladeHitPointCost.SacrificeHitPoints(activator, percent);
 
-        protected static void SacrificeHitPoints(uint activator, int basePercent, int minimumPercent)
-        {
-            var percent = GetHitPointCostPercent(activator, basePercent, minimumPercent);
-            var cost = GameMath.PercentOf(GetMaxHitPoints(activator), percent);
-            // Paid as the activator's own action so the combat log shows it, and measured when it lands.
-            AssignCommand(activator, () => PayHitPoints(activator, cost));
-        }
+        protected static void SacrificeHitPoints(uint activator, int basePercent, int minimumPercent) =>
+            GameServices.HeavyVibrobladeHitPointCost.SacrificeHitPoints(activator, basePercent, minimumPercent);
 
-        private static void PayHitPoints(uint activator, int cost)
-        {
-            // The payment stops at 1 HP. Temporary HP absorbs it first, so riders such as Bloodlust
-            // scale with the HP actually lost.
-            var payment = Math.Min(GetCurrentHitPoints(activator) - 1, cost);
-            if (payment <= 0)
-                return;
+        protected static string ValidateCanSpendHitPoints(uint activator) =>
+            HeavyVibrobladeHitPointCost.ValidateCanSpendHitPoints(activator);
 
-            var hitPointsSpent = CombatRules.CalculateHitPointsSpentThroughTemporaryHitPoints(
-                payment,
-                TemporaryHitPointEffects.GetRemaining(activator));
-            if (CombatRecorder.IsRecording)
-                CombatRecorder.ExpectHitPointCost(activator, payment);
-            ApplyEffectToObject(DurationType.Instant, EffectDamage(payment), activator);
-            GameServices.CombatDamageTakenEffects.ApplyLowHPDamageTakenEffects(activator, payment);
-            GameServices.CombatAbilityCostEffects.ApplyHitPointSpendAbilityEffects(activator, hitPointsSpent, cost);
-        }
-
-        /// <summary>HP-cost abilities can't be used at 1 HP, where there is nothing left to pay.</summary>
-        protected static string ValidateCanSpendHitPoints(uint activator)
-        {
-            return GetCurrentHitPoints(activator) > 1
-                ? string.Empty
-                : "You need more than 1 HP to use this ability.";
-        }
-
-        protected static int GetHitPointCostPercent(uint activator, int basePercent, int minimumPercent)
-        {
-            return CalculateHitPointCostPercent(basePercent, minimumPercent,
-                GetAbilityScore(activator, AbilityType.Might));
-        }
-
-        protected static int CalculateHitPointCostPercent(int basePercent, int minimumPercent, int might)
-        {
-            return HeavyVibrobladeMightCostRules.Percent(basePercent, minimumPercent, might);
-        }
+        protected static int GetHitPointCostPercent(uint activator, int basePercent, int minimumPercent) =>
+            HeavyVibrobladeHitPointCost.GetHitPointCostPercent(activator, basePercent, minimumPercent);
 
         protected static void ApplyStatusToNearbyParty(
             uint activator,

@@ -16,12 +16,22 @@ namespace SWLOR.Game.Server.Domain.Foundation
     {
         private const string PlaybackTokenVariable = "_NAMED_ANIMATION_PLAYBACK";
         private readonly NamedAnimationPlayback _playback;
-        private readonly IExplicitThrowAnimation _explicitThrow;
+        [ReloadState(ReloadStateKind.Runtime)]
+        private IExplicitThrowAnimation _explicitThrow;
 
-        public NamedAnimationService(IExplicitThrowAnimation explicitThrow)
+        public NamedAnimationService()
+        {
+            _playback = new NamedAnimationPlayback(new NativeRuntime(), ReleaseIdlePose);
+        }
+
+        /// <summary>
+        /// Takes the explicit throw play that native previews go through. Combat owns the remap and registers it at boot, because
+        /// the remap plays through this service; a reload reruns the registration, so the rebuilt service has it before any
+        /// player acts. A preview before the registration is a boot-order error and throws.
+        /// </summary>
+        public void RegisterExplicitThrowAnimation(IExplicitThrowAnimation explicitThrow)
         {
             _explicitThrow = explicitThrow;
-            _playback = new NamedAnimationPlayback(new NativeRuntime(), ReleaseIdlePose);
         }
 
         public void Queue(uint creature, AnimationClip clip, float? durationSeconds = null,
@@ -106,7 +116,7 @@ namespace SWLOR.Game.Server.Domain.Foundation
                     if (!_playback.IsCurrent(creature, token)) return;
                     try
                     {
-                        _explicitThrow.PlayAnimationPreservingExplicitThrow(
+                        RequireExplicitThrow().PlayAnimationPreservingExplicitThrow(
                             creature, animation, speed, 0f, immediate: true, releaseAuthoredPose: false);
                     }
                     catch
@@ -174,5 +184,9 @@ namespace SWLOR.Game.Server.Domain.Foundation
             public void ClearActions(uint creature) => ClearAllActions(oObject: creature);
             public void Schedule(float seconds, Action callback) => AssignCommand(GetModule(), () => DelayCommand(seconds, callback));
         }
+
+        private IExplicitThrowAnimation RequireExplicitThrow() =>
+            _explicitThrow ?? throw new InvalidOperationException(
+                "The explicit throw play is not registered; the pistol animation service registers it at module cache.");
     }
 }

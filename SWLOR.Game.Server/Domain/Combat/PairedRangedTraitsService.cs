@@ -28,6 +28,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectDurationService _statusEffectDuration;
         private readonly ICombatQueriesService _queries;
         private readonly ICombatResourcesService _resources;
+        private readonly IEquipmentPredicatesService _equipmentPredicates;
 
         public PairedRangedTraitsService(
             ITwinPistolMasteryService mastery,
@@ -37,7 +38,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectApplicationService statusEffectApplication,
             IStatusEffectDurationService statusEffectDuration,
             ICombatQueriesService queries,
-            ICombatResourcesService resources)
+            ICombatResourcesService resources,
+            IEquipmentPredicatesService equipmentPredicates)
         {
             _mastery = mastery;
             _impactState = impactState;
@@ -47,6 +49,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectDuration = statusEffectDuration;
             _queries = queries;
             _resources = resources;
+            _equipmentPredicates = equipmentPredicates;
         }
 
         /// <summary>Reports a weapon ability's first landed hit; its chain or own grant adds Cadence once.</summary>
@@ -457,8 +460,8 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// <summary>The unconverted <c>Stat</c> service.</summary>
         protected virtual int RestoreStamina(uint actor, int amount) => _stat.RestoreStamina(actor, amount);
 
-        /// <summary>The unconverted <c>EquipmentPredicates</c> helper.</summary>
-        protected virtual bool HasDualWield(uint actor) => EquipmentPredicates.HasDualWield(actor);
+        /// <summary>The equipment predicates.</summary>
+        protected virtual bool HasDualWield(uint actor) => _equipmentPredicates.HasDualWield(actor);
 
         /// <summary>The unconverted <c>StatusEffect</c> service.</summary>
         protected virtual IStatusEffect GetStatusEffect(uint actor, Type statusEffectType) =>

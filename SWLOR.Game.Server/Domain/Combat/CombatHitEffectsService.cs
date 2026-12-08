@@ -35,6 +35,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatRecorderService _combatRecorder;
         private readonly ICombatDealtEffectsService _dealtEffects;
         private readonly ICombatTriggeredDamageService _triggeredDamage;
+        private readonly IAbilityImpactState _impactState;
 
         public CombatHitEffectsService(
             ICombatQueriesService queries,
@@ -44,7 +45,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatService stat,
             ICombatRecorderService combatRecorder,
             ICombatDealtEffectsService dealtEffects,
-            ICombatTriggeredDamageService triggeredDamage)
+            ICombatTriggeredDamageService triggeredDamage,
+            IAbilityImpactState impactState)
         {
             _queries = queries;
             _suppression = suppression;
@@ -54,6 +56,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _combatRecorder = combatRecorder;
             _dealtEffects = dealtEffects;
             _triggeredDamage = triggeredDamage;
+            _impactState = impactState;
         }
 
         /// <summary>
@@ -255,7 +258,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             if (!appliesDirectDamageEffects)
                 return;
-            if (isAbilityDamage && WeaponImpactProfile.Get(attacker)?.Activation.TryDamageEffects(defender) == false)
+            if (isAbilityDamage && _impactState.GetWeaponImpactProfile(attacker)?.Activation.TryDamageEffects(defender) == false)
                 return;
 
             if (!isAbilityDamage)

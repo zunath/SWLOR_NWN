@@ -13,7 +13,8 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// reads it (supply rule 1 of MaintainabilityRefactorDomainOrder.md), so no Combat service reaches up to Abilities for the
     /// state of an impact. The reads moved from <c>AbilityService</c> unchanged; the store takes no service, and the two reads
     /// that need one (the stat sources, the recorder scope of a queued damage effect) take it from their caller. Character reads
-    /// the active summary through <see cref="IActiveAbilityImpact"/>.
+    /// the active summary through <see cref="IActiveAbilityImpact"/>. It also holds the explicit weapon impact source of each actor
+    /// (<see cref="WeaponImpactProfile"/>), which the combat queries service held before.
     /// </summary>
     public class AbilityImpactStore : IAbilityImpactState
     {
@@ -27,6 +28,17 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly Dictionary<uint, WeaponAbilityTraitActivation> _queuedWeaponTraits = new();
         [ReloadState(ReloadStateKind.Runtime)]
         private readonly Dictionary<uint, AbilityQueuedWeaponAttack> _queuedWeaponAttacks = new();
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly Dictionary<uint, WeaponImpactProfile> _weaponImpactProfiles = new();
+
+        /// <summary>The explicit impact source of the actor's current weapon impact, or null when it has none.</summary>
+        public WeaponImpactProfile GetWeaponImpactProfile(uint actor) => _weaponImpactProfiles.GetValueOrDefault(actor);
+
+        /// <summary>Makes <paramref name="profile"/> the actor's current impact source.</summary>
+        public void SetWeaponImpactProfile(uint actor, WeaponImpactProfile profile) => _weaponImpactProfiles[actor] = profile;
+
+        /// <summary>Leaves the actor without an explicit impact source.</summary>
+        public void RemoveWeaponImpactProfile(uint actor) => _weaponImpactProfiles.Remove(actor);
 
         /// <summary>Starts tracking an impact for the activator, replacing the one it tracks.</summary>
         public void Track(uint activator, AbilityImpactTracker impact)

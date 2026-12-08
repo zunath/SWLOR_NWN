@@ -15,17 +15,21 @@ namespace SWLOR.Game.Server.Domain.Abilities
     /// How an ability's visuals reach a recipient (a part of the ability split, Readmes/MaintainabilityRefactorAbilitySplit.md),
     /// moved from <c>AbilityService</c> unchanged: <c>AbilityService</c> plays the success visual for content and the hostile
     /// impact plays it for each hit, and the hostile impact sits below <c>AbilityService</c>, so the playback is a part below
-    /// both. The authored pistol shot bolts and the grip fallback of a pistol shot are visuals of the impact too.
+    /// both. The authored pistol shot bolts, the grip fallback of a pistol shot and the native impact animation (moved from
+    /// <c>AbilityService.PlayCombatImpactAnimation</c> unchanged, so that service stays within its service limit) are visuals of
+    /// the impact too.
     /// </summary>
     public class AbilityImpactVisualService : IAbilityImpactVisualService
     {
         private readonly IStealthService _stealth;
         private readonly INamedAnimationService _namedAnimation;
+        private readonly IPistolAnimationService _pistolAnimation;
 
-        public AbilityImpactVisualService(IStealthService stealth, INamedAnimationService namedAnimation)
+        public AbilityImpactVisualService(IStealthService stealth, INamedAnimationService namedAnimation, IPistolAnimationService pistolAnimation)
         {
             _stealth = stealth;
             _namedAnimation = namedAnimation;
+            _pistolAnimation = pistolAnimation;
         }
 
         /// <summary>
@@ -96,9 +100,56 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 return true;
 
             var gestureSeconds = ability.AuthoredImpactAnimation.Duration;
-            AssignCommand(activator, () => PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
+            AssignCommand(activator, () => _pistolAnimation.PlayAnimationPreservingExplicitThrow(
                 activator, Animation.CastOutAnimation, 1f, gestureSeconds, immediate: true));
             return true;
+        }
+
+        public void PlayNativeImpactAnimation(uint activator, AbilityDetail trackedAbility, Animation impactAnimation, Animation animation)
+        {
+            // Native impact carriers must not reuse a preceding named clip's replacements.
+            _namedAnimation.ReleaseForNativePlayback(activator);
+
+            if (trackedAbility?.ImmediateNativeImpactAnimationDuration > 0f)
+            {
+                AssignCommand(activator, () => _pistolAnimation.PlayAnimationPreservingExplicitThrow(
+                    activator, animation, 1f, trackedAbility.ImmediateNativeImpactAnimationDuration, immediate: true));
+                return;
+            }
+
+            var sourceAnimationName = string.Empty;
+            var replacementAnimationName = string.Empty;
+            var restoreDelaySeconds = 0f;
+
+            if (impactAnimation == Animation.Invalid && trackedAbility != null)
+            {
+                sourceAnimationName = trackedAbility.ImpactAnimationSourceAnimationName;
+                replacementAnimationName = trackedAbility.ImpactAnimationReplacementAnimationName;
+                restoreDelaySeconds = trackedAbility.ImpactAnimationRestoreDelaySeconds;
+            }
+
+            if (!string.IsNullOrWhiteSpace(sourceAnimationName) &&
+                !string.IsNullOrWhiteSpace(replacementAnimationName))
+            {
+                AssignCommand(activator, () =>
+                {
+                    _pistolAnimation.PlayAnimationWithTemporaryReplacementPreservingExplicitThrow(
+                        activator,
+                        animation,
+                        1.0f,
+                        restoreDelaySeconds,
+                        sourceAnimationName,
+                        replacementAnimationName,
+                        restoreDelaySeconds);
+                });
+                return;
+            }
+
+            AssignCommand(
+                activator,
+                () => _pistolAnimation.PlayAnimationPreservingExplicitThrow(
+                    activator,
+                    animation));
         }
     }
 }

@@ -155,7 +155,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             int skillLevelOverride = -1,
             AbilityType statOverride = AbilityType.Invalid)
         {
-            if (WeaponImpactProfile.Get(attacker) is { } explicitProfile)
+            if (_impactState.GetWeaponImpactProfile(attacker) is { } explicitProfile)
                 return _damageModifiers.ApplyStatusSourceAccuracyModifiers(attacker, defender,
                     explicitProfile.Weapon.Accuracy + explicitProfile.AccuracyAdjustment + _impactState.GetWeaponTraitAccuracy(attacker));
             var weapon = _queries.GetRelevantSkillWeapon(attacker, skillType);

@@ -23,12 +23,14 @@ public class TwinPistolMasteryService : ITwinPistolMasteryService
     private readonly IDBService _db;
     private readonly IKeyItemService _keyItem;
     private readonly IQuestAdvancer _quest;
+    private readonly IEquipmentPredicatesService _equipmentPredicates;
 
-    public TwinPistolMasteryService(IDBService db, IKeyItemService keyItem, IQuestAdvancer quest)
+    public TwinPistolMasteryService(IDBService db, IKeyItemService keyItem, IQuestAdvancer quest, IEquipmentPredicatesService equipmentPredicates)
     {
         _db = db;
         _keyItem = keyItem;
         _quest = quest;
+        _equipmentPredicates = equipmentPredicates;
     }
 
     public void RecordOrdinaryHit(uint actor, uint target, bool companion)
@@ -82,6 +84,6 @@ public class TwinPistolMasteryService : ITwinPistolMasteryService
         ClearTrialState(actor);
     }
 
-    /// <summary>The unconverted <c>EquipmentPredicates</c> helper.</summary>
-    protected virtual bool HasTwinPistol(uint actor) => EquipmentPredicates.HasTwinPistol(actor);
+    /// <summary>The equipment predicates.</summary>
+    protected virtual bool HasTwinPistol(uint actor) => _equipmentPredicates.HasTwinPistol(actor);
 }

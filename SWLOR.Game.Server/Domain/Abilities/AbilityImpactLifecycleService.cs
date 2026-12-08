@@ -27,6 +27,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly ICombatQueuedAbilityBonusService _queuedAbilityBonus;
         private readonly ICombatResourcesService _resources;
         private readonly ICombatCriticalHitEffectsService _criticalHitEffects;
+        private readonly IWeaponDamageService _weaponDamage;
 
         public AbilityImpactLifecycleService(
             IAbilityImpactState impactState,
@@ -37,7 +38,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
             ICombatAbilityBonusService abilityBonus,
             ICombatQueuedAbilityBonusService queuedAbilityBonus,
             ICombatResourcesService resources,
-            ICombatCriticalHitEffectsService criticalHitEffects)
+            ICombatCriticalHitEffectsService criticalHitEffects,
+            IWeaponDamageService weaponDamage)
         {
             _impactState = impactState;
             _meleeTechnique = meleeTechnique;
@@ -48,6 +50,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _queuedAbilityBonus = queuedAbilityBonus;
             _resources = resources;
             _criticalHitEffects = criticalHitEffects;
+            _weaponDamage = weaponDamage;
         }
 
         /// <summary>
@@ -280,9 +283,9 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 impact.EnsureDamageBonuses();
         }
 
-        protected virtual int GetAbilityDMG(uint creature, uint weapon, SkillType abilitySkill) => WeaponDamage.GetAbilityDMG(creature, weapon, abilitySkill);
+        protected virtual int GetAbilityDMG(uint creature, uint weapon, SkillType abilitySkill) => _weaponDamage.GetAbilityDMG(creature, weapon, abilitySkill);
 
-        protected virtual CombatDamageType GetWeaponDamageType(uint weapon) => WeaponDamage.GetDamageType(weapon);
+        protected virtual CombatDamageType GetWeaponDamageType(uint weapon) => WeaponDamageService.GetDamageType(weapon);
 
         protected virtual SkillType GetAbilitySkillType(uint creature, AbilityDetail ability) => _queries.GetAbilitySkillType(creature, ability);
 

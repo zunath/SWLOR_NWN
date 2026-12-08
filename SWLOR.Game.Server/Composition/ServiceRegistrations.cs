@@ -34,6 +34,7 @@ namespace SWLOR.Game.Server.Composition
             RegisterAbilitiesToCharacter(services);
             RegisterCombat(services);
             RegisterCombatDeath(services);
+            RegisterCombatWeapons(services);
             RegisterCombatTracking(services);
             RegisterCompanionsToItems(services);
             RegisterQuestsToWorld(services);
@@ -369,6 +370,25 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IReviveRulesService, ReviveRulesService>();
             // The same instance, seen through the listener the death service raises when a player dies.
             services.AddSingleton<IPlayerDeathListener>(provider => provider.GetRequiredService<IReviveRulesService>());
+        }
+
+        // The weapon helpers that became services (the equipment predicates, weapon damage and attack timing, the Twin Pistol
+        // equipment refusal), the shot capture and paired ranged cycle parts of combat, and the two ports whose every registration
+        // a caller takes; a method of its own because RegisterCombat is at the method length limit.
+        private static void RegisterCombatWeapons(IServiceCollection services)
+        {
+            services.AddSingleton<IEquipmentPredicatesService, EquipmentPredicatesService>();
+            services.AddSingleton<IWeaponDamageService, WeaponDamageService>();
+            services.AddSingleton<IWeaponAttackTimingService, WeaponAttackTimingService>();
+            services.AddSingleton<ITwinPistolEquipmentErrorsService, TwinPistolEquipmentErrorsService>();
+            services.AddSingleton<ICombatShotProfileService, CombatShotProfileService>();
+            services.AddSingleton<ICombatPairedRangedCycleService, CombatPairedRangedCycleService>();
+            // The two attack cycles a channel ends, in the order it ends them: the paired ranged cycle, then the off-hand cycle.
+            services.AddSingleton<IAttackCycleCancellation>(provider => provider.GetRequiredService<ICombatPairedRangedCycleService>());
+            services.AddSingleton<IAttackCycleCancellation>(provider => provider.GetRequiredService<ICombatOffHandCycleService>());
+            // The two trait trackers the attack action tells of the target, in the order it tells them: paired ranged, then ordinary.
+            services.AddSingleton<IAttackTargetTraits>(provider => provider.GetRequiredService<IPairedRangedTraitsService>());
+            services.AddSingleton<IAttackTargetTraits>(provider => provider.GetRequiredService<IOrdinaryAttackTraitsService>());
         }
 
         // Combat, continued: RegisterCombat holds 150 lines, the long-method limit.

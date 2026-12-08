@@ -12,9 +12,9 @@ namespace SWLOR.Game.Server.Domain.Character
     /// <c>Service.PlayerDescriptor</c>, moved here unchanged.
     /// </summary>
     /// <remarks>
-    /// <c>PlayerName</c> and the descriptors call each other. <c>PlayerNameService</c> reaches this service through
-    /// the <c>PlayerDescriptor</c> facade (two <c>protected virtual</c> methods), this service takes
-    /// <see cref="IPlayerNameService"/>, so neither constructor needs the other.
+    /// The disguise a player wears comes from <see cref="IDisguiseIdentityService"/> and names are cleaned by
+    /// <see cref="PlayerNameRules"/>, so this service takes neither <see cref="IPlayerNameService"/> nor the disguise service, which
+    /// both take it. Setting a player's own descriptor is on <see cref="IPlayerDescriptorEditService"/>.
     /// </remarks>
     public class PlayerDescriptorService : IPlayerDescriptorService
     {
@@ -26,18 +26,12 @@ namespace SWLOR.Game.Server.Domain.Character
         public const string DefaultUnknownDisplayName = "Someone";
 
         private readonly IDBService _db;
-        private readonly IPlayerNameService _playerName;
-        private readonly IPlayerNameOverrideService _playerNameOverride;
-        private readonly IPlayerKnownNameService _playerKnownName;
-        private readonly Lazy<IDisguiseService> _disguise;
+        private readonly IDisguiseIdentityService _identity;
 
-        public PlayerDescriptorService(IDBService db, IPlayerNameService playerName, IPlayerNameOverrideService playerNameOverride, IPlayerKnownNameService playerKnownName, Lazy<IDisguiseService> disguise)
+        public PlayerDescriptorService(IDBService db, IDisguiseIdentityService identity)
         {
             _db = db;
-            _playerName = playerName;
-            _playerNameOverride = playerNameOverride;
-            _playerKnownName = playerKnownName;
-            _disguise = disguise;
+            _identity = identity;
         }
 
         private readonly AbilityType[] DescriptorAbilityTypes =
@@ -97,29 +91,6 @@ namespace SWLOR.Game.Server.Domain.Character
             "Balanced"
         };
 
-        public void SetUnknownDisplayName(uint player, string name)
-        {
-            if (!GetIsObjectValid(player) || !GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
-                throw new ArgumentException("Unknown display names may only be set for player characters.");
-
-            var validationError = _playerKnownName.ValidateKnownNameInput(name);
-            if (!string.IsNullOrWhiteSpace(validationError))
-                throw new ArgumentException(validationError);
-
-            var sanitizedName = _playerName.SanitizeKnownName(name);
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
-            var previousDescriptor = dbPlayer.UnknownDisplayName ?? string.Empty;
-            dbPlayer.UnknownDisplayName = sanitizedName;
-            _db.Set(dbPlayer);
-
-            WriteStructuredLog(LogGroup.PublicDescriptors,
-                "Base descriptor changed: PlayerId={PlayerId} PlayerName={PlayerName} IdentityKey={IdentityKey} ActiveIdentityKey={ActiveIdentityKey} PreviousDescriptor={PreviousDescriptor} Descriptor={Descriptor}",
-                playerId, GetName(player), playerId, GetDisguiseIdentityKey(player), previousDescriptor, sanitizedName);
-
-            _playerNameOverride.RefreshNameOverridesForPlayer(player);
-        }
-
         public bool EnsureUnknownDisplayName(uint player)
         {
             if (!GetIsObjectValid(player) || !GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player))
@@ -131,7 +102,7 @@ namespace SWLOR.Game.Server.Domain.Character
 
             var dbPlayer = _db.Get<Player>(playerId);
             if (dbPlayer == null ||
-                !string.IsNullOrWhiteSpace(_playerName.SanitizeKnownName(dbPlayer.UnknownDisplayName)))
+                !string.IsNullOrWhiteSpace(PlayerNameRules.SanitizeKnownName(dbPlayer.UnknownDisplayName)))
             {
                 return false;
             }
@@ -161,7 +132,7 @@ namespace SWLOR.Game.Server.Domain.Character
                 return DefaultUnknownDisplayName;
             }
 
-            return _playerName.SanitizeKnownName($"{adjective} {species}");
+            return PlayerNameRules.SanitizeKnownName($"{adjective} {species}");
         }
 
         public string GetUnknownDisplayName(uint target)
@@ -177,7 +148,7 @@ namespace SWLOR.Game.Server.Domain.Character
         /// </summary>
         public string GetUnknownDisplayName(Player dbPlayer)
         {
-            var assignedDisplayName = _playerName.SanitizeKnownName(dbPlayer?.UnknownDisplayName);
+            var assignedDisplayName = PlayerNameRules.SanitizeKnownName(dbPlayer?.UnknownDisplayName);
             return string.IsNullOrWhiteSpace(assignedDisplayName)
                 ? DefaultUnknownDisplayName
                 : assignedDisplayName;
@@ -189,6 +160,16 @@ namespace SWLOR.Game.Server.Domain.Character
             return string.IsNullOrWhiteSpace(assignedDisplayName)
                 ? DefaultUnknownDisplayName
                 : assignedDisplayName;
+        }
+
+        public string GetDisplayDescriptor(uint player)
+        {
+            var activeDisguise = _identity.GetActiveDisguise(player);
+            return activeDisguise == null
+                ? GetUnknownDisplayName(player)
+                : string.IsNullOrWhiteSpace(activeDisguise.Descriptor)
+                    ? GetUnknownDisplayName(player)
+                    : activeDisguise.Descriptor;
         }
 
         private string ResolveDescriptorAdjective(Player dbPlayer)
@@ -316,7 +297,7 @@ namespace SWLOR.Game.Server.Domain.Character
                 return string.Empty;
 
             var dbPlayer = _db.Get<Player>(targetPlayerId);
-            return _playerName.SanitizeKnownName(dbPlayer?.UnknownDisplayName);
+            return PlayerNameRules.SanitizeKnownName(dbPlayer?.UnknownDisplayName);
         }
 
         /// <summary>The structured log line: <c>Log.WriteStructured</c> (<c>Log</c> stays static for now).</summary>
@@ -325,10 +306,10 @@ namespace SWLOR.Game.Server.Domain.Character
             Log.WriteStructured(group, messageTemplate, propertyValues);
         }
 
-        /// <summary>The identity key of the player's active identity: <c>Disguise.GetIdentityKey</c>.</summary>
+        /// <summary>The identity key of the player's active identity: <c>DisguiseIdentity.GetIdentityKey</c>.</summary>
         protected virtual string GetDisguiseIdentityKey(uint player)
         {
-            return _disguise.Value.GetIdentityKey(player);
+            return _identity.GetIdentityKey(player);
         }
     }
 }

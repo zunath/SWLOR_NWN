@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
 using SWLOR.Game.Server.Enumeration;
-using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server
@@ -77,16 +76,16 @@ namespace SWLOR.Game.Server
 
             RoleplayXPOOCPenaltyEnabled = ParseBool(Environment.GetEnvironmentVariable("SWLOR_RPXP_OOC_PENALTY_ENABLED"), false);
             RoleplayXPDailyOOCAllowance = ParseNonNegativeInt(
-                Environment.GetEnvironmentVariable("SWLOR_RPXP_OOC_DAILY_ALLOWANCE"), OOCAllowance.DefaultDailyAllowance);
+                Environment.GetEnvironmentVariable("SWLOR_RPXP_OOC_DAILY_ALLOWANCE"), RoleplayXPSettingDefaults.DefaultDailyAllowance);
             RoleplayXPDMPresentOOCAllowance = ParseNonNegativeInt(
-                Environment.GetEnvironmentVariable("SWLOR_RPXP_OOC_DM_ALLOWANCE"), OOCAllowance.DefaultDMPresentAllowance);
+                Environment.GetEnvironmentVariable("SWLOR_RPXP_OOC_DM_ALLOWANCE"), RoleplayXPSettingDefaults.DefaultDMPresentAllowance);
             RoleplayXPEventAreaOOCAllowance = ParseAllowanceOrUnlimited(
-                Environment.GetEnvironmentVariable("SWLOR_RPXP_OOC_EVENT_ALLOWANCE"), OOCAllowance.DefaultEventAreaAllowance);
+                Environment.GetEnvironmentVariable("SWLOR_RPXP_OOC_EVENT_ALLOWANCE"), RoleplayXPSettingDefaults.DefaultEventAreaAllowance);
             RoleplayXPOOCPenaltyPercent = Math.Min(100, ParseNonNegativeInt(
-                Environment.GetEnvironmentVariable("SWLOR_RPXP_OOC_PENALTY_PERCENT"), OOCAllowance.DefaultPenaltyPercentPerMessage));
+                Environment.GetEnvironmentVariable("SWLOR_RPXP_OOC_PENALTY_PERCENT"), RoleplayXPSettingDefaults.DefaultPenaltyPercentPerMessage));
             var oocDetectionFile = Environment.GetEnvironmentVariable("SWLOR_RPXP_OOC_DETECTION_FILE");
             RoleplayXPOOCDetectionFile = string.IsNullOrWhiteSpace(oocDetectionFile)
-                ? OOCDetectionLoader.DefaultFilePath
+                ? RoleplayXPSettingDefaults.DefaultFilePath
                 : oocDetectionFile.Trim();
 
             FrameProfilerEnabled = ParseBool(Environment.GetEnvironmentVariable("SWLOR_FRAME_PROFILER_ENABLED"), false);

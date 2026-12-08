@@ -227,12 +227,7 @@ public class PlayerNameRecognitionTests
     {
         var root = FindRepositoryRoot();
         var source = CharacterCompanionsSource.PlayerName.Read();
-        var descriptorSource = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Domain",
-            "Character",
-            "PlayerDescriptorService.cs"));
+        var descriptorSource = ReadDescriptorSources(root);
         var inputValidationMethod = CharacterCompanionsSource.PlayerName.Member("ValidateKnownNameInput");
         var assignmentValidationMethod = CharacterCompanionsSource.PlayerName.Member("ValidateKnownNameAssignment");
         var setMethod = CharacterCompanionsSource.PlayerName.Member("SetKnownName");
@@ -307,12 +302,7 @@ public class PlayerNameRecognitionTests
     {
         var root = FindRepositoryRoot();
         var source = CharacterCompanionsSource.PlayerName.Read();
-        var descriptorSource = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "SWLOR.Game.Server",
-            "Domain",
-            "Character",
-            "PlayerDescriptorService.cs"));
+        var descriptorSource = ReadDescriptorSources(root);
         var playerSource = File.ReadAllText(Path.Combine(
             root.FullName,
             "SWLOR.Game.Server",
@@ -423,7 +413,7 @@ public class PlayerNameRecognitionTests
         var generateMethod = ExtractMethod(source, "public string GenerateUnknownDisplayName(Player dbPlayer)");
         generateMethod.Should().Contain("ResolveDescriptorAdjective(dbPlayer)");
         generateMethod.Should().Contain("ResolveSpeciesName(dbPlayer?.OriginalAppearanceType ?? AppearanceType.Invalid)");
-        generateMethod.Should().Contain("_playerName.SanitizeKnownName($\"{adjective} {species}\")");
+        generateMethod.Should().Contain("PlayerNameRules.SanitizeKnownName($\"{adjective} {species}\")");
 
         var abilityMethod = ExtractMethod(source, "private bool TryResolveDescriptorAbility(Player dbPlayer, string seed, out AbilityType ability)");
         abilityMethod.Should().Contain("dbPlayer.BaseStats.TryGetValue(abilityType, out var value)");
@@ -613,7 +603,11 @@ public class PlayerNameRecognitionTests
             root.FullName,
             "SWLOR.Game.Server",
             "Domain", "Character",
-            "DisguiseService.cs"));
+            "DisguiseService.cs")) + "\n" + File.ReadAllText(Path.Combine(
+            root.FullName,
+            "SWLOR.Game.Server",
+            "Domain", "Character",
+            "DisguiseIdentityService.cs"));
         var activateResultSource = File.ReadAllText(Path.Combine(
             root.FullName,
             "SWLOR.Game.Server",
@@ -1021,6 +1015,11 @@ public class PlayerNameRecognitionTests
         portraitRailMethod.Should().Contain(".BindIsVisible(model => model.IsEditMode)");
         portraitRailMethod.Should().Contain(".SetMargin(0f)");
     }
+
+    // The descriptors and the part that sets a player's own descriptor, read as one text.
+    private static string ReadDescriptorSources(DirectoryInfo root) =>
+        string.Join("\n", new[] { "PlayerDescriptorService.cs", "PlayerDescriptorEditService.cs" }
+            .Select(file => File.ReadAllText(Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Character", file))));
 
     private static string ExtractMethod(string source, string signature)
     {

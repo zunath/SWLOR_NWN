@@ -769,6 +769,45 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Joiner.cs").Should().Contain("Content.Create<Joined, SWLOR.Game.Server.Alpha.Node>(node)");
     }
 
+    [TestCase("Cell[,]", "SWLOR.Game.Server.Domain.Cells.Cell[,]")]
+    [TestCase("Cell[][,]", "SWLOR.Game.Server.Domain.Cells.Cell[][,]")]
+    [TestCase("Cell?", "SWLOR.Game.Server.Domain.Cells.Cell?")]
+    [TestCase("Cell?[,]", "SWLOR.Game.Server.Domain.Cells.Cell?[,]")]
+    [TestCase("global::SWLOR.Game.Server.Domain.Cells.Cell", "global::SWLOR.Game.Server.Domain.Cells.Cell")]
+    public void A_constructor_value_type_is_qualified_inside_arrays_and_nullables(string parameter, string written)
+    {
+        Write("SWLOR.Game.Server/Domain/Cells/Cell.cs", "namespace SWLOR.Game.Server.Domain.Cells\n{\n    public struct Cell\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Grid.cs", "using SWLOR.Game.Server.Domain.Cells;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Grid\n    {\n" +
+                                                   "        public Grid(" + parameter + " cells)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/GridMaker.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class GridMaker\n    {\n" +
+                                                        "        public Grid Make() => new Grid(default);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Grid.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/GridMaker.cs").Should().Contain("Content.Create<Grid, " + written + ">(default)");
+    }
+
+    [TestCase("Cells.Cell")]
+    [TestCase("(Cells.Cell, int)")]
+    [TestCase("int*")]
+    public void A_constructor_value_type_written_relative_to_its_file_as_a_tuple_or_as_a_pointer_is_refused(string parameter)
+    {
+        Write("SWLOR.Game.Server/Domain/Cells/Cell.cs", "namespace SWLOR.Game.Server.Domain.Cells\n{\n    public struct Cell\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Grid.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Grid\n    {\n" +
+                                                   "        public Grid(" + parameter + " cells)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class GridMaker\n    {\n        public Grid Make() => new Grid(default);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/GridMaker.cs", maker);
+        Converted("SWLOR.Game.Server/Feature/Grid.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("the tool cannot tell which type " + parameter + " is");
+        Text("SWLOR.Game.Server/Feature/GridMaker.cs").Should().Be(maker);
+    }
+
     [Test]
     public void A_copy_an_intermediate_base_overrides_with_its_own_logic_is_not_overridden_again_on_the_leaf()
     {

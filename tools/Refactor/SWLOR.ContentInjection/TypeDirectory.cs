@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace SWLOR.ContentInjection;
@@ -88,15 +89,44 @@ internal sealed class TypeDirectory
 
     /// <summary>
     /// <paramref name="typeText"/>, a type written in <paramref name="declaringFile"/>, as <paramref name="creator"/> must write it: as is
-    /// for a predefined or generic type or one the creator sees, else with the namespace the declaring file resolves it to.
+    /// for a predefined type, a <c>global::</c> name or a name the creator sees, else with the namespace the declaring file resolves it to.
+    /// An array of any rank or a nullable type qualifies the type it holds.
     /// </summary>
-    /// <returns>Null when the type cannot be told apart from another of its name.</returns>
-    public string? Qualify(string typeText, TreeFile declaringFile, TreeFile creator)
-    {
-        var simple = typeText.TrimEnd('?', '[', ']');
-        if (SyntaxHelpers.IsPredefined(typeText) || !IsSimple(simple))
-            return typeText;
+    /// <returns>
+    /// Null when the type cannot be told apart from another of its name, or is written in a form the tool does not resolve (a name
+    /// qualified by a namespace other than <c>global::</c>, which may bind relative to where it is written; a tuple; a pointer).
+    /// </returns>
+    public string? Qualify(string typeText, TreeFile declaringFile, TreeFile creator) => Qualify(SyntaxFactory.ParseTypeName(typeText), declaringFile, creator);
 
+    private string? Qualify(TypeSyntax type, TreeFile declaringFile, TreeFile creator)
+    {
+        switch (type)
+        {
+            case PredefinedTypeSyntax predefined:
+                return predefined.ToString();
+            case NullableTypeSyntax nullable:
+                return Qualify(nullable.ElementType, declaringFile, creator) is { } element ? element + "?" : null;
+            case ArrayTypeSyntax array:
+                return Qualify(array.ElementType, declaringFile, creator) is { } item ? item + string.Concat(array.RankSpecifiers.Select(rank => rank.ToString())) : null;
+            case NameSyntax name when IsGlobalPath(name):
+                return name.ToString();
+            case IdentifierNameSyntax identifier:
+                return QualifyName(identifier.Identifier.ValueText, declaringFile, creator);
+            default:
+                return null;
+        }
+    }
+
+    // A name rooted at global:: of plain identifiers only binds the same way wherever it is written.
+    private static bool IsGlobalPath(NameSyntax name) => name switch
+    {
+        QualifiedNameSyntax qualified => qualified.Right is IdentifierNameSyntax && IsGlobalPath(qualified.Left),
+        AliasQualifiedNameSyntax alias => alias.Alias.Identifier.ValueText == "global" && alias.Name is IdentifierNameSyntax,
+        _ => false,
+    };
+
+    private string? QualifyName(string simple, TreeFile declaringFile, TreeFile creator)
+    {
         // A using alias with this name stands for another type in either file; the tool does not resolve it. Nor does it read what one
         // namespace body of a file sees apart from another.
         if (HasAlias(declaringFile, simple) || HasAlias(creator, simple) || ScopeBreak(declaringFile) != null || ScopeBreak(creator) != null)
@@ -111,11 +141,11 @@ internal sealed class TypeDirectory
         {
             // A type of a library the server references (SWLOR.NWN.API's enums): the declaring file sees it through a using of a
             // namespace the server does not declare, so it resolves the same in a creator that sees every such namespace too.
-            return !_namespaces.ContainsKey(simple) && SeesForeignNamespaces(declaringFile, creator) ? typeText : null;
+            return !_namespaces.ContainsKey(simple) && SeesForeignNamespaces(declaringFile, creator) ? simple : null;
         }
 
         var space = full[..Math.Max(0, full.LastIndexOf('.'))];
-        return space.Length == 0 || VisibleNamespaces(creator).Contains(space) ? typeText : space + "." + typeText;
+        return space.Length == 0 || VisibleNamespaces(creator).Contains(space) ? simple : space + "." + simple;
     }
 
     public static bool HasAlias(TreeFile file, string name) =>
@@ -158,8 +188,6 @@ internal sealed class TypeDirectory
             .Where(space => !_serverNamespaces.Contains(space))
             .All(visible.Contains);
     }
-
-    private static bool IsSimple(string text) => text.Length > 0 && text.All(character => char.IsLetterOrDigit(character) || character == '_');
 
     private void Add(string name, string space)
     {

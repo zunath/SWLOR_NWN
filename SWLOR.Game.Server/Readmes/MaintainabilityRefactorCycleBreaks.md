@@ -673,3 +673,38 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   observer; a hidden Cloud Mind plays no sound and no effect for the observer (sound match 0.11-0.15 against 0.79-0.82 for visible casts in
   the observer's recorded audio; peak pixel change at the looter 20-25 against 179-188); a clouded looter does not spot a player at Stealth 0
   beside it, then detects at once when the cloud ends (with the Espionage infiltration XP).
+
+### P5-15d4b
+
+- **Port and opener.** `IConversationWindow` (Foundation, 24 lines) has `FindOpenSession(player)`, `Open(player, session, tetherObject,
+  uiTarget)`, `Close(player, uiTarget)` and `DetachForReload(player)`. `ConversationWindowOpener` (`Feature/GuiDefinition`, 45 lines, 1 service:
+  `IGuiService`) builds the `ConversationPayload`, toggles, closes and detaches the conversation window, and reads the open
+  `ConversationViewModel`'s session. One `ServiceRegistrations` line follows the `IExamineItemWindowOpener` line (65);
+  `ConvertedServiceContainerTests` lists the port with the other ports content answers. `ConversationWindowOpenerTests` has 9 tests.
+- **`ConversationService.cs`** 513 -> 506 lines, 2 -> 2 services (`IGuiService` -> `IConversationWindow`, `IDisplayNameLookup`). The sites are the
+  measured ones above: usings 7-9 go, the field and constructor take the port, the window opens at 300-301 and 441-442 call `OpenWindow(player,
+  session, tetherObject, uiTarget)` instead of building the payload, and the four seams stay protected virtual and forward to the port. The row
+  had no `Lazy<>` parameter.
+- **Tests.** `ConversationServiceTests` 93 and `SnippetServiceTests` 26 forward `IConversationWindow`; the override at 802 overrides `OpenWindow`
+  and records the same payload it recorded before. The two default-seam tests keep their names and reach the GUI service through the opener;
+  `The_window_seams_default_to_the_window_port` is new.
+- **Baselines** (counts after the merge with P5-16v3). `UpwardEdges.txt` loses `ConversationService.cs: Foundation -> UI | 6` (32 -> 31 rows,
+  56 -> 50 members), `LogicToContent.txt` loses `ConversationService.cs -> Feature/GuiDefinition | 2`, its last line (1 -> 0), and
+  `DomainCycles.txt` loses `Foundation <-> UI | 4` (10 -> 9). `CrossDomainEdges.txt` loses `Domain/Foundation -> Domain/UI | 6` and
+  `Domain/Foundation -> Feature/GuiDefinition | 3`; `DebtReport.md` follows, and `PlayerMessageAudit.json` moves the `NotifyStartFailure` line
+  (372 -> 368). `EdgesIntoCoreAndPlatform.txt` (`Feature/GuiDefinition -> Domain/Foundation` rises by 3) changed only a member count and was
+  left as it was. No other debt line appears.
+- **Moved code.** 41 comparisons base against head: 30 token-identical, 11 different, each a named rewrite (the constructor, the two window
+  opens, the four seams and the four bodies in the opener, which read `Gui.` for `_gui.`).
+- **Departures.** (1) The opener holds the GUI service as the property `Gui` (the shape `ContentMemberShapes` requires of content), so its bodies
+  read `Gui.` where the service read `_gui.`; the service's field is `_window`. (2) The port has no `GameServices` property and no
+  `ConvertedServices.json` or `DomainMap.json` entry, like `IExamineItemWindowOpener`. (3) The hot reload check opens no conversation, so a
+  live client scene shows the conversation carried across a reload (below).
+- **Engine.** 74 tests (the map's categories plus `Composition` and `Characterization`) on both entries at base and head: 57 passed and 17
+  skipped (`HotReloadPlayers`, which needs hot reload) on each, with identical outcomes. The hot reload check at head passes with `--reloads 2`
+  (252 cache and 87 world digests match per generation) and with `--engine-filter HotReloadPlayers` (17 of 17, 254 and 87 digests).
+- **Client** (base and head, one client, same steps, identical results). Quartermaster Tobin Raye's conversation opens, a choice is taken, "Not
+  right now" closes it and a click reopens it. With the conversation open, `SWLOR.CLI --reload` replaces the running build (hot reload on): the
+  window comes back after the reload and a choice works in the new generation. Walking away and pressing a choice closes the window with "You
+  have moved too far away from the Quartermaster Tobin Raye." The Medical Registration Terminal opens its menu conversation, which closes from
+  its close button.

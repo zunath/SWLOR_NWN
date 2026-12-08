@@ -12,10 +12,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 1 | 19 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 14 | 16 parameters | none |
-| 6. Logic referencing content | `LogicToContent.txt` | 1 | 2 types | none |
-| 7. Domain cycles | `DomainCycles.txt` | 10 | 37 edges | none |
+| 6. Logic referencing content | `LogicToContent.txt` | 0 | 0 types | none |
+| 7. Domain cycles | `DomainCycles.txt` | 9 | 33 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 104 | 191 members | each kept with an approved reason, or removed |
-| 9. References up the domain order | `UpwardEdges.txt` | 29 | 53 members | none: every reference follows the domain order |
+| 9. References up the domain order | `UpwardEdges.txt` | 28 | 47 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
@@ -122,29 +122,22 @@ Largest 14 of 14 (all in `DeferredResolution.txt`):
 
 ## 6. Logic referencing content
 
-- 1 logic files name content: 1 file-to-content-unit lines, 2 named content types, 1 unit edges.
-- Unit edges from Domain/ into another domain's content: 1. From Platform/Native and Platform/NativeSinks: 0. From other Platform areas: 0.
+- 0 logic files name content: 0 file-to-content-unit lines, 0 named content types, 0 unit edges.
+- Unit edges from Domain/ into another domain's content: 0. From Platform/Native and Platform/NativeSinks: 0. From other Platform areas: 0.
 - Domain/ files that name their own domain's content: 0.
-
-Largest 1 of 1 (all in `LogicToContent.txt`):
-
-| Entry | Types | Detail |
-|---|---:|---|
-| `SWLOR.Game.Server/Domain/Foundation/ConversationService.cs -> Feature/GuiDefinition` | 2 | Foundation -> UI: ConversationPayload, ConversationViewModel |
 
 ## 7. Domain cycles
 
-- 10 pairs of domains depend on each other: 6 between logic (2 of them with Foundation or Platform), 4 between content.
-- Foundation's logic is in a pair with 1 domains, Platform with 1.
-- Members both ways: 1,246.
+- 9 pairs of domains depend on each other: 5 between logic (1 of them with Foundation or Platform), 4 between content.
+- Foundation's logic is in a pair with 0 domains, Platform with 1.
+- Members both ways: 1,113.
 
-Largest 10 of 10 (all in `DomainCycles.txt`):
+Largest 9 of 9 (all in `DomainCycles.txt`):
 
 | Entry | Edges | Detail |
 |---|---:|---|
 | `Gameplay content <-> UI content` | 10 | Gameplay content -> UI content: 2 edge(s), 2 member(s); UI content -> Gameplay content: 8 edge(s), 10 member(s) |
 | `Character <-> Platform` | 5 | Character -> Platform: 4 edge(s), 133 member(s); Platform -> Character: 1 edge(s), 1 member(s) |
-| `Foundation <-> UI` | 4 | Foundation -> UI: 1 edge(s), 6 member(s); UI -> Foundation: 3 edge(s), 127 member(s) |
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 438 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
@@ -182,16 +175,15 @@ Largest 15 of 104 (all in `StaticState.txt`):
 
 ## 9. References up the domain order
 
-- 53 members in 27 files reference a domain above their own: 14 directions, 26 unit edges.
-- Logic: 25 members in 6 directions; content: 28 members in 8 directions.
+- 47 members in 26 files reference a domain above their own: 13 directions, 25 unit edges.
+- Logic: 19 members in 5 directions; content: 28 members in 8 directions.
 - From the hook logic in Platform/Native (P5-16b): 0 members in 0 lines.
-- By direction: UI content -> Gameplay content 10, Combat -> Abilities 7, Items -> Combat 7, Foundation -> UI 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Items -> Crafting 3, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, Platform -> Character 1, UI content -> Abilities content 1, World -> Space 1.
+- By direction: UI content -> Gameplay content 10, Combat -> Abilities 7, Items -> Combat 7, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Items -> Crafting 3, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, Platform -> Character 1, UI content -> Abilities content 1, World -> Space 1.
 
-Largest 15 of 29 (all in `UpwardEdges.txt`):
+Largest 15 of 28 (all in `UpwardEdges.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server/Domain/Foundation/ConversationService.cs: Foundation -> UI` | 6 | GuiPayloadBase, GuiPlayerWindow, IGuiService |
 | `SWLOR.Game.Server/Domain/Items/ItemService.cs: Items -> Combat` | 6 | IRecastService, ITwinPistolEquipmentService |
 | `SWLOR.Game.Server/Domain/Combat/RecastService.cs: Combat -> Abilities` | 4 | IAbilityCooldownVisualService |
 | `SWLOR.Game.Server/Domain/Combat/ResistanceService.cs: Combat -> Abilities` | 3 | IMimicryService |
@@ -206,6 +198,7 @@ Largest 15 of 29 (all in `UpwardEdges.txt`):
 | `SWLOR.Game.Server/Domain/World/StructureChangedAction.cs: World -> Space` | 1 | ISpaceService |
 | `SWLOR.Game.Server/Feature/BeastStableTrials.cs: Gameplay content -> Quests content` | 1 | BeastStableQuestDefinition |
 | `SWLOR.Game.Server/Feature/DialogDefinition/MarketDialog.cs: Foundation content -> UI content` | 1 | MarketPayload |
+| `SWLOR.Game.Server/Feature/GuiDefinition/CharacterSheetWindow/CharacterSheetAccuracyRows.cs: UI content -> Abilities content` | 1 | DeviceAbilityEffects |
 
 ## Exemptions
 

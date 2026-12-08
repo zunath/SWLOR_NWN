@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.UI;
+using SWLOR.Game.Server.Feature.GuiDefinition;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -10,8 +11,8 @@ using SWLOR.NWN.API.NWScript.Enum;
 namespace SWLOR.Game.Server.Tests.Domain.Core;
 
 /// <summary>
-/// Unit tests of the conversation instance on a scripted engine (<see cref="ConversationBench"/>). The calls into
-/// <c>Gui</c>, the display-name lookup, the error log and the two searches of the assemblies are answered by a
+/// Unit tests of the conversation instance on a scripted engine (<see cref="ConversationBench"/>). The calls into the
+/// conversation window, the display-name lookup, the error log and the two searches of the assemblies are answered by a
 /// subclass; everything else (the registry, the validation, the runtime tokens, the start and end of a conversation) is
 /// the production code.
 /// </summary>
@@ -90,7 +91,7 @@ public class ConversationServiceTests
     [Test]
     public void Each_service_has_a_runtime_of_its_own()
     {
-        new ConversationService(FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IDisplayNameLookup>()).Runtime.Should().NotBeSameAs(new ConversationService(FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IDisplayNameLookup>()).Runtime);
+        new ConversationService(FacadeForwarder.For<IConversationWindow>(), FacadeForwarder.For<IDisplayNameLookup>()).Runtime.Should().NotBeSameAs(new ConversationService(FacadeForwarder.For<IConversationWindow>(), FacadeForwarder.For<IDisplayNameLookup>()).Runtime);
     }
 
     [Test]
@@ -681,8 +682,9 @@ public class ConversationServiceTests
         // Gui keeps its window table in static state; for a target that is not a player and with no ui target it
         // returns after the first engine question, which proves the call.
         _bench.Engine.SetReturnHandler("GetIsPC", _ => false);
+        var creature = _bench.AddCreature();
 
-        _service.OpenWithTheGuiService(_bench.AddCreature().Id);
+        _service.OpenByDefault(creature.Id, UnstartedSession(creature.Id), ConversationBench.Invalid, ConversationBench.Invalid);
 
         _bench.Engine.CallsTo("GetIsPC").Should().ContainSingle();
     }
@@ -692,9 +694,33 @@ public class ConversationServiceTests
     {
         var player = _bench.AddPlayer();
 
-        _service.CloseWithTheGuiService(player.Id, 321);
+        _service.CloseByDefault(player.Id, 321);
 
         _bench.Engine.CallsTo("NuiFindWindow").Select(call => call.Arguments[0]).Should().Equal(321u);
+    }
+
+    [Test]
+    public void The_window_seams_default_to_the_window_port()
+    {
+        var session = UnstartedSession(1);
+        var window = ScriptedProxy.Create<IConversationWindow>(out var port);
+        port.On(nameof(IConversationWindow.Open), _ => null)
+            .On(nameof(IConversationWindow.Close), _ => null)
+            .On(nameof(IConversationWindow.FindOpenSession), _ => session)
+            .On(nameof(IConversationWindow.DetachForReload), _ => null);
+        var service = new TestableConversationService(_bench, window);
+
+        service.OpenByDefault(1, session, 2, 3);
+        service.CloseByDefault(1, 3);
+        service.FindByDefault(1).Should().BeSameAs(session);
+        service.DetachByDefault(1);
+
+        port.Calls.Select(call => call.Member).Should().Equal(nameof(IConversationWindow.Open), nameof(IConversationWindow.Close),
+            nameof(IConversationWindow.FindOpenSession), nameof(IConversationWindow.DetachForReload));
+        port.Calls[0].Arguments.Should().Equal(1u, session, 2u, 3u);
+        port.Calls[1].Arguments.Should().Equal(1u, 3u);
+        port.Calls[2].Arguments.Should().Equal(1u);
+        port.Calls[3].Arguments.Should().Equal(1u);
     }
 
     [Test]
@@ -721,6 +747,9 @@ public class ConversationServiceTests
         session.Start().Should().BeTrue();
         return session;
     }
+
+    private static ConversationSession UnstartedSession(uint player) =>
+        new(SimpleGraph("window"), new ConversationContext(player, ConversationBench.Invalid), new ConversationRuntime());
 
     private static ConversationGraph SimpleGraph(string id) => new()
     {
@@ -766,13 +795,18 @@ public class ConversationServiceTests
 
     private sealed record OpenedWindow(uint Player, ConversationPayload Payload, uint Tether, uint UiTarget);
 
-    /// <summary>The conversation instance with the seams answered: no assemblies searched, Gui and the log recorded.</summary>
+    /// <summary>The conversation instance with the seams answered: no assemblies searched, the window and the log recorded.</summary>
     private sealed class TestableConversationService : ConversationService
     {
         private readonly ConversationBench _bench;
 
         public TestableConversationService(ConversationBench bench)
-            : base(FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IDisplayNameLookup>())
+            : this(bench, new ConversationWindowOpener(FacadeForwarder.For<IGuiService>()))
+        {
+        }
+
+        public TestableConversationService(ConversationBench bench, IConversationWindow window)
+            : base(window, FacadeForwarder.For<IDisplayNameLookup>())
         {
             _bench = bench;
         }
@@ -788,10 +822,14 @@ public class ConversationServiceTests
 
         public IEnumerable<Type> DefaultGraphDefinitionTypes() => base.GetGraphDefinitionTypes();
 
-        public void OpenWithTheGuiService(uint player) =>
-            base.TogglePlayerWindow(player, null, ConversationBench.Invalid, ConversationBench.Invalid);
+        public void OpenByDefault(uint player, IConversationSession session, uint tetherObject, uint uiTarget) =>
+            base.OpenWindow(player, session, tetherObject, uiTarget);
 
-        public void CloseWithTheGuiService(uint player, uint uiTarget) => base.ClosePlayerWindow(player, uiTarget);
+        public void CloseByDefault(uint player, uint uiTarget) => base.ClosePlayerWindow(player, uiTarget);
+
+        public IConversationSession FindByDefault(uint player) => base.FindOpenSession(player);
+
+        public void DetachByDefault(uint player) => base.DetachWindowForReload(player);
 
         public void WriteToTheLog(string message) => base.WriteError(message);
 
@@ -799,11 +837,11 @@ public class ConversationServiceTests
 
         protected override void LoadEmbeddedGraphs() => EmbeddedGraphLoads++;
 
-        protected override void TogglePlayerWindow(uint player, GuiPayloadBase payload, uint tetherObject, uint uiTarget)
+        protected override void OpenWindow(uint player, IConversationSession session, uint tetherObject, uint uiTarget)
         {
             _bench.Engine.Note($"open {player} {tetherObject} {uiTarget}");
             OnOpen?.Invoke();
-            OpenedWindows.Add(new OpenedWindow(player, (ConversationPayload)payload, tetherObject, uiTarget));
+            OpenedWindows.Add(new OpenedWindow(player, new ConversationPayload(player, session), tetherObject, uiTarget));
         }
 
         protected override void ClosePlayerWindow(uint player, uint uiTarget)

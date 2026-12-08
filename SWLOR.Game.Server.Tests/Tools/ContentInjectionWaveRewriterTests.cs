@@ -927,6 +927,38 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_generic_activation_constrained_to_a_distant_base_of_made_content_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/Root.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public class Root\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/Mid.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public class Mid : Root\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Leafy.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Leafy : Mid\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string holder = "using System;\nusing SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        public T Build<T>() where T : Root, new()\n        {\n            return Activator.CreateInstance<T>();\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted("SWLOR.Game.Server/Feature/Leafy.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Activator.CreateInstance<T>() builds a T by type");
+    }
+
+    [Test]
+    public void Made_content_created_in_a_type_nested_in_a_converted_class_is_refused()
+    {
+        Write(PayloadPath, Payload);
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        private int _count;\n\n        public int Count() => _count + Item.GetName(1).Length;\n\n" +
+                              "        public class Inner\n        {\n            public ExamineItemPayload Make(uint target) => new ExamineItemPayload(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Holder.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Made content is created in a type nested in Holder");
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [Test]
     public void A_method_group_in_an_overload_of_a_build_method_is_refused_as_per_use()
     {
         const string definition = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class OverloadDefinition : IThingListDefinition\n    {\n" +

@@ -576,6 +576,13 @@ internal static class ContentRewriter
         var owner = site.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
         if (owner != null && converted.Contains(owner))
         {
+            // A nested type has no implicit outer instance, so the outer class's Content property is out of its reach.
+            if (site.Ancestors().OfType<TypeDeclarationSyntax>().First() != owner)
+            {
+                refusals.Add(file.Refuse(site, $"Made content is created in a type nested in {owner.Identifier.ValueText}, which holds none of its Content: build it with the content factory by hand."));
+                return null;
+            }
+
             // Content is an instance property: a static member that stays static has none to read.
             if (InStaticContext(site, owner) && site.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } enclosing &&
                 analysis.Classes.FirstOrDefault(type => type.Parts.Any(part => part.Syntax == owner)) is { } ownerType &&
@@ -671,9 +678,9 @@ internal static class ContentRewriter
             // Activator.CreateInstance<T>() of a type parameter whose constraint names made content, or a type it derives from.
             if (activator.Name is GenericNameSyntax && literal != null && invocation.Ancestors().Any(ancestor => ancestor switch
                 {
-                    MethodDeclarationSyntax method => ConstraintMayBeMade(method.TypeParameterList, method.ConstraintClauses, literal, made),
-                    LocalFunctionStatementSyntax local => ConstraintMayBeMade(local.TypeParameterList, local.ConstraintClauses, literal, made),
-                    TypeDeclarationSyntax type => ConstraintMayBeMade(type.TypeParameterList, type.ConstraintClauses, literal, made),
+                    MethodDeclarationSyntax method => ConstraintMayBeMade(method.TypeParameterList, method.ConstraintClauses, literal, made, declarations),
+                    LocalFunctionStatementSyntax local => ConstraintMayBeMade(local.TypeParameterList, local.ConstraintClauses, literal, made, declarations),
+                    TypeDeclarationSyntax type => ConstraintMayBeMade(type.TypeParameterList, type.ConstraintClauses, literal, made, declarations),
                     _ => false
                 }))
             {
@@ -726,13 +733,14 @@ internal static class ContentRewriter
         }
     }
 
-    private static bool ConstraintMayBeMade(TypeParameterListSyntax? parameters, SyntaxList<TypeParameterConstraintClauseSyntax> clauses, string parameter, IReadOnlyDictionary<string, ContentClass> made)
+    private static bool ConstraintMayBeMade(TypeParameterListSyntax? parameters, SyntaxList<TypeParameterConstraintClauseSyntax> clauses, string parameter, IReadOnlyDictionary<string, ContentClass> made,
+        Func<DeclarationIndex> declarations)
     {
         if (parameters == null || parameters.Parameters.All(candidate => candidate.Identifier.ValueText != parameter))
             return false;
 
-        var bases = made.Values.SelectMany(type => type.Parts).SelectMany(part => part.Syntax.BaseList?.Types ?? default)
-            .Select(baseType => SyntaxHelpers.SimpleName(baseType.Type)).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        // Every base class and interface of made content, however far up.
+        var bases = made.Values.SelectMany(type => declarations().Ancestors(type.Name)).ToHashSet(StringComparer.Ordinal);
         return clauses.Where(clause => clause.Name.Identifier.ValueText == parameter).SelectMany(clause => clause.Constraints).OfType<TypeConstraintSyntax>()
             .Select(constraint => SyntaxHelpers.SimpleName(constraint.Type)).OfType<string>().Any(name => made.ContainsKey(name) || bases.Contains(name));
     }

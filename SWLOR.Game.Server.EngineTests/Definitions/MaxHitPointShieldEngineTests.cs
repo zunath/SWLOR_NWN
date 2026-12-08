@@ -39,7 +39,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.ExecuteInCreatureContextAsync(player, () => CreatureStat.AdjustPlayerMaxHP(dbPlayer, player, adjustment));
                 await ctx.WaitFrameAsync();
                 ctx.AssertEqual(wounded, ObjectPlugin.GetCurrentHitPoints(player), $"base HP after adjusting by {adjustment}");
-                ctx.AssertEqual(PlayerShieldHitPoints, TemporaryHitPointEffects.GetRemaining(player), $"shield after adjusting by {adjustment}");
+                ctx.AssertEqual(PlayerShieldHitPoints, TemporaryHitPointEffectsService.GetRemaining(player), $"shield after adjusting by {adjustment}");
             }
 
             // A real reduction below base HP still lowers base HP, and only base HP.
@@ -47,7 +47,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.ExecuteInCreatureContextAsync(player, () => CreatureStat.AdjustPlayerMaxHP(dbPlayer, player, -100));
             await ctx.WaitFrameAsync();
             ctx.AssertEqual(GetMaxHitPoints(player), ObjectPlugin.GetCurrentHitPoints(player), "base HP after a reduction below it");
-            ctx.AssertEqual(PlayerShieldHitPoints, TemporaryHitPointEffects.GetRemaining(player), "shield after a reduction below base HP");
+            ctx.AssertEqual(PlayerShieldHitPoints, TemporaryHitPointEffectsService.GetRemaining(player), "shield after a reduction below base HP");
         }
 
         [EngineTest("A shielded player equipping HP gear keeps base HP and the shield", Category = ShieldCategory, TimeoutSeconds = 60f)]
@@ -123,14 +123,14 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.WaitFrameAsync();
                 ctx.AssertEqual(maximum + BeltHitPoints, GetMaxHitPoints(creature), $"cycle {cycle}: the belt raises maximum HP");
                 ctx.AssertEqual(wounded, ObjectPlugin.GetCurrentHitPoints(creature), $"cycle {cycle}: base HP after equipping");
-                ctx.AssertEqual(shield, TemporaryHitPointEffects.GetRemaining(creature), $"cycle {cycle}: shield after equipping");
+                ctx.AssertEqual(shield, TemporaryHitPointEffectsService.GetRemaining(creature), $"cycle {cycle}: shield after equipping");
 
                 await ctx.ExecuteInCreatureContextAsync(creature, () => ActionUnequipItem(belt));
                 await ctx.WaitUntilAsync(() => GetItemInSlot(InventorySlot.Belt, creature) != belt, 10f, "unequip the HP belt");
                 await ctx.WaitFrameAsync();
                 ctx.AssertEqual(maximum, GetMaxHitPoints(creature), $"cycle {cycle}: unequipping removes the belt HP");
                 ctx.AssertEqual(wounded, ObjectPlugin.GetCurrentHitPoints(creature), $"cycle {cycle}: base HP after unequipping");
-                ctx.AssertEqual(shield, TemporaryHitPointEffects.GetRemaining(creature), $"cycle {cycle}: shield after unequipping");
+                ctx.AssertEqual(shield, TemporaryHitPointEffectsService.GetRemaining(creature), $"cycle {cycle}: shield after unequipping");
             }
         }
 

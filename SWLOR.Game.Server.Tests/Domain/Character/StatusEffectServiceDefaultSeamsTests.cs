@@ -141,10 +141,21 @@ public class StatusEffectServiceDefaultSeamsTests
     [Test]
     public void ScheduleTemporaryHitPointLimitCheck_AsksTheFeatureWhichStopsAtAnInvalidTarget()
     {
+        _core.RegisterTemporaryHitPointLimitCheck(_facades.Get<ITemporaryHitPointEffectsService>());
+
         _core.CallScheduleTemporaryHitPointLimitCheck(Creature);
 
         _engine.CountOf("GetIsObjectValid").Should().Be(1);
         _engine.CountOf("AssignCommand").Should().Be(0);
+    }
+
+    [Test]
+    public void ALimitCheckWithNoneRegisteredFailsAtOnce()
+    {
+        var check = () => _core.CallScheduleTemporaryHitPointLimitCheck(Creature);
+
+        check.Should().Throw<InvalidOperationException>();
+        _engine.Calls.Should().BeEmpty();
     }
 
     private sealed class RecordingListener : IStatEffectListener

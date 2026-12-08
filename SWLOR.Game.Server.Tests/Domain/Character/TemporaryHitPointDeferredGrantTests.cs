@@ -15,6 +15,8 @@ public class TemporaryHitPointDeferredGrantTests
 {
     private TemporaryHitPointWorld _world = null!;
 
+    private ITemporaryHitPointEffectsService TemporaryHitPointEffects => _world.TemporaryHitPointEffects;
+
     [SetUp]
     public void SetUp()
     {
@@ -37,11 +39,11 @@ public class TemporaryHitPointDeferredGrantTests
     {
         Replace().Should().Be(9000, "the whole recast is promised");
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(3767, "only the room the engine has released is filled now");
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(3767, "only the room the engine has released is filled now");
         _world.Effects(Target).Should().Contain(("TEMPORARY_HP_A_PENDING", 0, 60f));
         _world.Locals.Int(Target, "TEMPORARY_HP_A_DEFERRED").Should().Be(5233);
         _world.Locals.Int(Target, "TEMPORARY_HP_DEFERRED_TOTAL").Should().Be(5233);
-        TemporaryHitPointEffects.GetGrantedAmount(Target, "A").Should().Be(9000);
+        TemporaryHitPointEffectsService.GetGrantedAmount(Target, "A").Should().Be(9000);
     }
 
     [Test]
@@ -52,7 +54,7 @@ public class TemporaryHitPointDeferredGrantTests
 
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(9000);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(9000);
         _world.Effects(Target).Select(effect => effect.Tag).Should().NotContain("TEMPORARY_HP_A_PENDING");
         _world.Locals.Has(Target, "TEMPORARY_HP_A_DEFERRED").Should().BeFalse();
         _world.Locals.Has(Target, "TEMPORARY_HP_DEFERRED_TOTAL").Should().BeFalse();
@@ -67,7 +69,7 @@ public class TemporaryHitPointDeferredGrantTests
 
         _world.Effects(Target).Select(effect => effect.Tag).Should().NotContain("TEMPORARY_HP_A_PENDING");
         _world.Locals.Has(Target, "TEMPORARY_HP_A_DEFERRED").Should().BeFalse();
-        TemporaryHitPointEffects.GetGrantedAmount(Target, "A").Should().Be(3767);
+        TemporaryHitPointEffectsService.GetGrantedAmount(Target, "A").Should().Be(3767);
     }
 
     [Test]
@@ -79,7 +81,7 @@ public class TemporaryHitPointDeferredGrantTests
 
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(9000, "the stale pending part must not land on top of the new grant");
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(9000, "the stale pending part must not land on top of the new grant");
         _world.Locals.Has(Target, "TEMPORARY_HP_A_DEFERRED").Should().BeFalse();
         _world.Locals.Has(Target, "TEMPORARY_HP_DEFERRED_TOTAL").Should().BeFalse();
     }
@@ -93,7 +95,7 @@ public class TemporaryHitPointDeferredGrantTests
         _world.EndFrame();
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target).Should().Be(0);
+        TemporaryHitPointEffectsService.GetRemaining(Target).Should().Be(0);
         _world.Effects(Target).Should().BeEmpty();
         _world.Locals.Has(Target, "TEMPORARY_HP_DEFERRED_TOTAL").Should().BeFalse();
     }
@@ -127,7 +129,7 @@ public class TemporaryHitPointDeferredGrantTests
 
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(3767, "the engine has not released anything yet");
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(3767, "the engine has not released anything yet");
         _world.Locals.Int(Target, "TEMPORARY_HP_A_DEFERRED").Should().Be(5233, "the reservation is made again");
         _world.Effects(Target).Select(effect => effect.Tag).Should().Contain("TEMPORARY_HP_A_PENDING");
         _world.QueuedCommands.Should().BeGreaterThan(0);
@@ -136,7 +138,7 @@ public class TemporaryHitPointDeferredGrantTests
         _world.RunDelayed();
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(9000);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(9000);
         _world.Locals.Has(Target, "TEMPORARY_HP_A_DEFERRED").Should().BeFalse();
     }
 
@@ -153,8 +155,8 @@ public class TemporaryHitPointDeferredGrantTests
 
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(5000, "the cap is now 5,000");
-        TemporaryHitPointEffects.GetGrantedAmount(Target, "A").Should().Be(5000);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(5000, "the cap is now 5,000");
+        TemporaryHitPointEffectsService.GetGrantedAmount(Target, "A").Should().Be(5000);
         _world.Records.Should().Equal($"Trimmed {Target} A 4000 5000");
         tracker.Trims.Should().Equal((Target, 5000));
     }
@@ -171,8 +173,8 @@ public class TemporaryHitPointDeferredGrantTests
 
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(0);
-        TemporaryHitPointEffects.GetGrantedAmount(Target, "A").Should().Be(0);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(0);
+        TemporaryHitPointEffectsService.GetGrantedAmount(Target, "A").Should().Be(0);
         tracker.Trims.Should().Equal((Target, 0));
         _world.Effects(Target).Select(effect => effect.Tag).Should().NotContain("TEMPORARY_HP_A_PENDING");
     }
@@ -186,9 +188,9 @@ public class TemporaryHitPointDeferredGrantTests
 
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(3767);
-        TemporaryHitPointEffects.GetGrantedAmount(Target, "A").Should().Be(3767, "the grant is restated as what landed");
-        TemporaryHitPointEffects.GetGrantGeneration(Target, "A").Should().Be(3, "companions tracking the pool are told it changed");
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(3767);
+        TemporaryHitPointEffectsService.GetGrantedAmount(Target, "A").Should().Be(3767, "the grant is restated as what landed");
+        TemporaryHitPointEffectsService.GetGrantGeneration(Target, "A").Should().Be(3, "companions tracking the pool are told it changed");
     }
 
     [Test]
@@ -202,7 +204,7 @@ public class TemporaryHitPointDeferredGrantTests
 
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.IsActivePoolFromSource(Target, "A", Source).Should().BeFalse();
+        TemporaryHitPointEffectsService.IsActivePoolFromSource(Target, "A", Source).Should().BeFalse();
         _world.Locals.Has(Target, "TEMPORARY_HP_A_SOURCE").Should().BeFalse();
     }
 
@@ -213,7 +215,7 @@ public class TemporaryHitPointDeferredGrantTests
         TemporaryHitPointEffects.ApplyFlatFromSource(Source, Target, "A", 9000, 60f);
         _world.StripEffects(Target, "TEMPORARY_HP_A");
 
-        TemporaryHitPointEffects.IsActivePoolFromSource(Target, "A", Source).Should().BeTrue("riders tied to the pool survive until it lands");
+        TemporaryHitPointEffectsService.IsActivePoolFromSource(Target, "A", Source).Should().BeTrue("riders tied to the pool survive until it lands");
     }
 
     [Test]
@@ -225,7 +227,7 @@ public class TemporaryHitPointDeferredGrantTests
 
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(3767);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(3767);
     }
 
     [Test]

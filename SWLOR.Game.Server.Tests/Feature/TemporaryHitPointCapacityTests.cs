@@ -16,7 +16,7 @@ public class TemporaryHitPointCapacityTests
     [Test]
     public void MaximumReportedHitPoints_IsTheSixteenBitLimit()
     {
-        TemporaryHitPointEffects.MaximumReportedHitPoints.Should().Be(short.MaxValue);
+        TemporaryHitPointEffectsService.MaximumReportedHitPoints.Should().Be(short.MaxValue);
     }
 
     [TestCase(30000, 0, 2767)]
@@ -27,7 +27,7 @@ public class TemporaryHitPointCapacityTests
     [TestCase(10000, 8000, 14767)]
     public void Capacity_KeepsCombinedHitPointsWithinTheLimit(int hitPoints, int remainingTemporaryHitPoints, int expected)
     {
-        TemporaryHitPointEffects.GetCapacity(hitPoints, remainingTemporaryHitPoints).Should().Be(expected);
+        TemporaryHitPointEffectsService.GetCapacity(hitPoints, remainingTemporaryHitPoints).Should().Be(expected);
     }
 
     [TestCase(30000, 30000, 0)]
@@ -38,7 +38,7 @@ public class TemporaryHitPointCapacityTests
     [TestCase(-5, -5, 0)]
     public void EngineTemporaryHitPoints_UndoTheSixteenBitWrap(int reportedHitPoints, int currentHitPoints, int expected)
     {
-        TemporaryHitPointEffects.GetEngineTemporaryHitPoints(reportedHitPoints, currentHitPoints).Should().Be(expected);
+        TemporaryHitPointEffectsService.GetEngineTemporaryHitPoints(reportedHitPoints, currentHitPoints).Should().Be(expected);
     }
 
     [Test]

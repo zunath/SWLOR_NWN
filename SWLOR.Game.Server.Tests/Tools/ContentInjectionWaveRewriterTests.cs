@@ -1432,4 +1432,20 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
+
+    [Test]
+    public void A_constructor_that_already_takes_its_services_and_chains_to_a_base_that_gains_them_is_refused()
+    {
+        const string bond = "namespace SWLOR.Game.Server.Feature\n{\n    public abstract class Bond\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        const string guarding = "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Guarding : Bond\n    {\n        private IItemService Item { get; }\n\n        public Guarding(IItemService item) : base()\n        {\n            Item = item;\n        }\n\n        public string Other() => Item.GetName(2);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Bond.cs", bond);
+        Write("SWLOR.Game.Server/Feature/Guarding.cs", guarding);
+        Converted("SWLOR.Game.Server/Feature/Bond.cs", "SWLOR.Game.Server/Feature/Guarding.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("pass them through base(...) by hand");
+        Text("SWLOR.Game.Server/Feature/Guarding.cs").Should().Be(guarding);
+    }
 }

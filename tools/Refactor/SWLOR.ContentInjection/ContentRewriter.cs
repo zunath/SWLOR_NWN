@@ -279,6 +279,10 @@ internal static class ContentRewriter
                     InsertArguments(chain.ArgumentList, passedNames.Count, notPassed, edits);
             }
 
+            // A base constructor that gains services needs them passed through base(...): that is not written when this constructor already has them.
+            if (baseServices.Count > 0 && (constructor.Initializer == null || constructor.Initializer.ThisOrBaseKeyword.IsKind(SyntaxKind.BaseKeyword) && constructor.Initializer.ArgumentList.Arguments.Count == 0))
+                refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} already takes its services, and its base takes services too: pass them through base(...) by hand."));
+
             return;
         }
 

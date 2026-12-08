@@ -46,7 +46,7 @@ public static partial class MigrationEngineTests
                 throw new System.InvalidOperationException("Could not load the startup legacy-property fixture.");
             _startupLegacyAccuracy = MeleePropertyTotal(loaded, ItemPropertyType.Accuracy);
             _startupLegacyDamage = Item.GetDMG(loaded);
-            _startupLegacyMarker = GetLocalInt(loaded, LegacyItemProperties.ConvertedVariable);
+            _startupLegacyMarker = GetLocalInt(loaded, Native.LegacyItemProperties.ConvertedVariable);
             _startupLegacyPropertiesCaptured = true;
         }
         catch (System.Exception exception)

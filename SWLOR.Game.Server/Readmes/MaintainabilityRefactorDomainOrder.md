@@ -183,7 +183,8 @@ The named types:
 `AbilityTargetingShapeType`, `IAbilityActivationRequirement`, `MeleeTechniqueDetail`, `MeleeTechniqueLine` and
 `MeleeTechniqueStage`. `RecastGroup` and the damage enums it names go to Foundation. The requirement classes that
 implement `IAbilityActivationRequirement` stay in Abilities. Content builds them with `new`, so this is an inversion with
-no construction cycle.
+no construction cycle. (P5-15d2a later moved `AbilityRequirementFP` and `AbilityRequirementStamina` to Character, the
+two that Combat reads; `AbilityRequirementItem` stays: [MaintainabilityRefactorCycleBreaks.md](MaintainabilityRefactorCycleBreaks.md).)
 
 **The AI settings move off `AbilityDetail`.** `AITargetSelector`, `AIScore` and `AIHitPointCostPercent` are written only
 by `AbilityBuilder.HasAITarget`, `HasAIScore` and `HasAIHitPointCostPercent` (called from 17 content files), and read

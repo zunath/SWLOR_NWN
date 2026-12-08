@@ -226,6 +226,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IQueuedWeaponAbilityHitListener" })
             // The Embattled pressure notice Combat owns, which the guard tracking part answers (the part is the service).
             .Concat(new[] { "IEmbattledPressureListener" })
+            // The conversation window port Foundation owns, which the conversation window content answers.
+            .Concat(new[] { "IConversationWindow" })
             // The temporary hit point recording port Character owns, which the combat record damage service answers (the record damage service is the service).
             .Concat(new[] { "ITemporaryHitPointRecording" })
             .ToArray();

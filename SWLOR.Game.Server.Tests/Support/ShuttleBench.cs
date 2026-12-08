@@ -443,6 +443,8 @@ public sealed class StubAreaService : IAreaService
 
     public void RemoveInstancesFromCache() => throw new NotSupportedException();
 
+    public void RecordInstanceTemplateResrefs(IEnumerable<string> resrefs) => throw new NotSupportedException();
+
     public uint GetAreaByResref(string resref) => throw new NotSupportedException();
 
     public Dictionary<string, uint> GetAreas() => throw new NotSupportedException();

@@ -17,13 +17,15 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
         private IEnmityService Enmity { get; }
         private IPropertyService Property { get; }
         private ISpaceService Space { get; }
+        private ISpaceLandingPointService SpaceLandingPoint { get; }
 
-        public StarportDockDialog(IDBService db, IEnmityService enmity, IPropertyService property, ISpaceService space)
+        public StarportDockDialog(IDBService db, IEnmityService enmity, IPropertyService property, ISpaceService space, ISpaceLandingPointService spaceLandingPoint)
         {
             DB = db;
             Enmity = enmity;
             Property = property;
             Space = space;
+            SpaceLandingPoint = spaceLandingPoint;
         }
 
         private class Model
@@ -111,7 +113,7 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
             var playerId = GetObjectUUID(player);
             var model = Data<Model>();
             var dockPoints = model.LandingPoint == null
-                ? Space.GetDockPointsByPlanet(model.Planet)
+                ? SpaceLandingPoint.GetDockPointsByPlanet(model.Planet)
                 : new Dictionary<string, ShipDockPoint> { ["station"] = model.LandingPoint };
 
             page.Header = "Please select a location.";

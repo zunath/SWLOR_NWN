@@ -1829,6 +1829,73 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_using_alias_named_Activator_that_binds_another_type_is_not_the_framework_one()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "using Activator = Vendor.Activator;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload));\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_tree_that_declares_a_type_named_Activator_is_not_converted()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Activator.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public static class Activator\n    {\n    }\n}\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Failed);
+
+        log.ToString().Should().Contain("SWLOR.Game.Server/Feature/Activator.cs declares a type named Activator");
+        Text(PayloadPath).Should().Be(Payload);
+    }
+
+    [TestCase("object", true)]
+    [TestCase("uint", false)]
+    public void A_factory_call_of_the_characterization_project_with_other_value_types_than_the_tool_writes_is_refused(string valueType, bool refused)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server.CharacterizationTests/SWLOR.Game.Server.CharacterizationTests.csproj",
+            "<Project>\n  <ItemGroup>\n    <ProjectReference Include=\"..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />\n  </ItemGroup>\n</Project>\n");
+        var test = "using SWLOR.Game.Server.Feature;\n\nnamespace SWLOR.Game.Server.CharacterizationTests\n{\n    public class PayloadTests\n    {\n" +
+                   "        private object Make(uint target) => Content.Create<ExamineItemPayload, " + valueType + ">(target);\n    }\n}\n";
+        Write("SWLOR.Game.Server.CharacterizationTests/PayloadTests.cs", test);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(refused ? ContentInjectionRunner.Refused : ContentInjectionRunner.Ok, log.ToString());
+
+        if (refused)
+            log.ToString().Should().Contain("PayloadTests.cs:7: Content.Create<ExamineItemPayload, object> is not the form the tool writes for ExamineItemPayload (value types uint)");
+        Text("SWLOR.Game.Server.CharacterizationTests/PayloadTests.cs").Should().Be(test);
+    }
+
+    [Test]
+    public void A_plain_override_beside_a_generic_copy_by_type_does_not_override_it()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone() => null;\n\n" +
+                                                        "        public virtual T Clone<T>() where T : EffectBase => (T)Activator.CreateInstance(GetType());\n    }\n}\n");
+        const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : EffectBase\n    {\n" +
+                            "        public override EffectBase Clone() => new Leaf();\n\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", leaf);
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Leaf takes services, and EffectBase.Clone is a generic method that copies it with Activator.CreateInstance(GetType())");
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Be(leaf);
+    }
+
+    [Test]
     public void A_standard_generic_constructor_value_is_refused_because_no_signature_can_name_it()
     {
         Write("SWLOR.Game.Server/Domain/Made.cs", "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Made\n    {\n        public Made(List<int> input)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");

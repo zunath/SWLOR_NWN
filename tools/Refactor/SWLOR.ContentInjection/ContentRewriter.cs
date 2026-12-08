@@ -28,6 +28,9 @@ internal static class ContentRewriter
     public const string TestContentProject = "SWLOR.Game.Server.Tests/";
     public const string WithoutServices = "WithoutServices";
 
+    /// <summary>The project <c>MasterCopy.ps1</c> reverses (<see cref="ReverseRewriter"/>) to compile it against master.</summary>
+    public const string CharacterizationProject = "SWLOR.Game.Server.CharacterizationTests/";
+
     public static FileRewrite Apply(TreeFile file, ContentAnalysis analysis, bool converted, Func<TypeDirectory> types, Func<DeclarationIndex> declarations)
     {
         var text = file.Text;
@@ -50,6 +53,8 @@ internal static class ContentRewriter
         var made = analysis.MadeWithServices;
         if (made.Count > 0 && text.Contains("CreateInstance", StringComparison.Ordinal))
             RefuseCreationByType(file, made, refusals, declarations);
+        if (file.RelativePath.StartsWith(CharacterizationProject, StringComparison.Ordinal) && text.Contains(".Create<", StringComparison.Ordinal))
+            RefuseIrreversibleCreates(file, made, types, refusals);
         if (made.Count > 0 || analysis.Singletons.Any())
         {
             var fixtureCallers = new List<(string Singleton, MemberAccessExpressionSyntax Access)>();
@@ -834,6 +839,44 @@ internal static class ContentRewriter
             refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance builds a {targetName} by type, and made content with services is one ({examples}): " +
                                                  $"build it with the content factory by hand (_content.Create<{targetName}>(type) in a service, Content.Create<{targetName}>(type) elsewhere)."));
         }
+    }
+
+    /// <summary>
+    /// A factory call of the characterization project whose value types are not the ones the tool writes for its type. The reverse run
+    /// (<see cref="ReverseRewriter"/>) needs nothing of the tree and turns <c>Content.Create&lt;X, A...&gt;(args)</c> into <c>new X(args)</c>,
+    /// which binds by the arguments: that picks the constructor the factory call names only when the value types are the ones every
+    /// constructor of that arity takes, which is what the forward run writes. A hand-written call with other types (an <c>object</c> where
+    /// the constructor takes a <c>string</c>) could bind another constructor once reversed.
+    /// </summary>
+    private static void RefuseIrreversibleCreates(TreeFile file, IReadOnlyDictionary<string, ContentClass> made, Func<TypeDirectory> types, List<Refusal> refusals)
+    {
+        foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            if (invocation.Expression is not MemberAccessExpressionSyntax { Name: GenericNameSyntax { Identifier.ValueText: "Create" } create } access ||
+                !ReverseRewriter.IsFactory(access.Expression))
+            {
+                continue;
+            }
+
+            // A call whose type arguments do not match its arguments is left as written by the reverse, which lists it.
+            var typeArguments = create.TypeArgumentList.Arguments;
+            if (typeArguments.Count == 0 || invocation.ArgumentList.Arguments.Count != typeArguments.Count - 1)
+                continue;
+
+            var written = typeArguments.Skip(1).Select(argument => argument.ToString()).ToList();
+            var expected = SyntaxHelpers.SimpleName(typeArguments[0]) is { } name && made.TryGetValue(name, out var target) && target.Refusals.Count == 0
+                ? ValueTypes(target, written.Count, file, types, out _)
+                : null;
+            if (expected != null && expected.Select(Spelled).SequenceEqual(written.Select(Spelled), StringComparer.Ordinal))
+                continue;
+
+            refusals.Add(file.Refuse(invocation, $"{access.Expression}.Create<{typeArguments}> is not the form the tool writes for {typeArguments[0]}" +
+                                                 (expected == null ? string.Empty : $" (value types {string.Join(", ", expected)})") +
+                                                 $": the reverse run turns it into new {typeArguments[0]}(...), which could bind another constructor. Write new {typeArguments[0]}(...) and let the tool convert it."));
+        }
+
+        // A type as the comparison reads it: its simple name, or its text for a predefined, nullable, array or generic type.
+        static string Spelled(string type) => SyntaxHelpers.SimpleName(SyntaxFactory.ParseTypeName(type)) ?? type;
     }
 
     private static bool ConstraintMayBeMade(TypeParameterListSyntax? parameters, SyntaxList<TypeParameterConstraintClauseSyntax> clauses, string parameter, IReadOnlyDictionary<string, ContentClass> made,

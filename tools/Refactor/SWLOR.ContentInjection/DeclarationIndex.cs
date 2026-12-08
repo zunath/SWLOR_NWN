@@ -53,15 +53,16 @@ internal sealed class DeclarationIndex
                         break;
                     case MethodDeclarationSyntax method:
                         AddParameters(method.Identifier.ValueText, method.ParameterList);
+                        // Overrides and hiders are recorded by name and arity: Clone() neither overrides nor hides Clone<T>().
                         if (method.ParameterList.Parameters.Count == 0 && !method.Modifiers.Any(modifier => modifier.ValueText == "override") && method.Parent is TypeDeclarationSyntax hider)
-                            Add(_hiders, hider.Identifier.ValueText, method.Identifier.ValueText);
+                            Add(_hiders, hider.Identifier.ValueText, MethodKey(method));
 
                         if (IsCopy(method) && method.Parent is TypeDeclarationSyntax owner)
                         {
                             var access = string.Join(" ", method.Modifiers.Where(modifier => modifier.ValueText is "public" or "protected" or "internal" || modifier.ValueText == "private" && method.Modifiers.Any(other => other.ValueText == "protected")).Select(modifier => modifier.ValueText));
                             if (!_copies.TryGetValue(owner.Identifier.ValueText, out var copies))
                                 _copies[owner.Identifier.ValueText] = copies = new List<CopyMethod>();
-                            copies.Add(new CopyMethod(owner.Identifier.ValueText, SyntaxHelpers.NamespaceOf(owner), method.Identifier.ValueText, method.ReturnType.ToString(), access, method.TypeParameterList != null));
+                            copies.Add(new CopyMethod(owner.Identifier.ValueText, SyntaxHelpers.NamespaceOf(owner), method.Identifier.ValueText, method.ReturnType.ToString(), access, Arity(method)));
                         }
                         else if (method.ParameterList.Parameters.Count == 0 && method.Modifiers.Any(modifier => modifier.ValueText == "override") &&
                                  method.Parent is TypeDeclarationSyntax overrider)
@@ -69,7 +70,7 @@ internal sealed class DeclarationIndex
                             // An override that calls base.Name() still reaches the inherited copy.
                             var chains = method.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
                                 .Any(access => access.Expression is BaseExpressionSyntax && access.Name.Identifier.ValueText == method.Identifier.ValueText);
-                            Add(chains ? _chainedOverrides : _otherOverrides, overrider.Identifier.ValueText, method.Identifier.ValueText);
+                            Add(chains ? _chainedOverrides : _otherOverrides, overrider.Identifier.ValueText, MethodKey(method));
                         }
 
                         break;
@@ -163,9 +164,16 @@ internal sealed class DeclarationIndex
         SyntaxHelpers.IsPredefined(copy.ReturnType) ||
         _typeNamespaces.TryGetValue(copy.ReturnType, out var namespaces) && namespaces.Contains(copy.Namespace);
 
-    /// <summary>True when a base type of <paramref name="type"/> declares a method of the name of <paramref name="copy"/> without <c>override</c> (a <c>new</c> or a plain <c>virtual</c>), which opens a second slot beside it.</summary>
+    /// <summary>The name and arity a method is recorded by: <c>Clone`0</c>, <c>Clone`1</c>.</summary>
+    public static string MethodKey(string name, int arity) => name + "`" + arity;
+
+    public static string MethodKey(MethodDeclarationSyntax method) => MethodKey(method.Identifier.ValueText, Arity(method));
+
+    public static int Arity(MethodDeclarationSyntax method) => method.TypeParameterList?.Parameters.Count ?? 0;
+
+    /// <summary>True when a base type of <paramref name="type"/> declares a method of the name and arity of <paramref name="copy"/> without <c>override</c> (a <c>new</c> or a plain <c>virtual</c>), which opens a second slot beside it.</summary>
     public bool HidesCopy(string type, CopyMethod copy) =>
-        Ancestors(type).Any(candidate => candidate != copy.Owner && _hiders.TryGetValue(candidate, out var names) && names.Contains(copy.Name));
+        Ancestors(type).Any(candidate => candidate != copy.Owner && _hiders.TryGetValue(candidate, out var names) && names.Contains(copy.Key));
 
     /// <summary>True when the base types of <paramref name="type"/> declare more than one copy method of the name of <paramref name="copy"/> (a generic and a plain overload).</summary>
     public bool IsOverloadedCopy(string type, CopyMethod copy) =>
@@ -173,12 +181,12 @@ internal sealed class DeclarationIndex
 
     /// <summary>True when a base type of <paramref name="type"/> overrides <paramref name="copy"/> and still calls the base copy.</summary>
     public bool IsChainedBetween(string type, CopyMethod copy) =>
-        Ancestors(type).Any(ancestor => ancestor != copy.Owner && _chainedOverrides.TryGetValue(ancestor, out var names) && names.Contains(copy.Name) &&
+        Ancestors(type).Any(ancestor => ancestor != copy.Owner && _chainedOverrides.TryGetValue(ancestor, out var names) && names.Contains(copy.Key) &&
                                         Ancestors(ancestor).Contains(copy.Owner));
 
     /// <summary>True when a base type of <paramref name="type"/> that derives from the owner of <paramref name="copy"/> overrides it with its own logic.</summary>
     private bool IsOverriddenBetween(string type, CopyMethod copy) =>
-        Ancestors(type).Any(ancestor => ancestor != copy.Owner && _otherOverrides.TryGetValue(ancestor, out var names) && names.Contains(copy.Name) &&
+        Ancestors(type).Any(ancestor => ancestor != copy.Owner && _otherOverrides.TryGetValue(ancestor, out var names) && names.Contains(copy.Key) &&
                                         Ancestors(ancestor).Contains(copy.Owner));
 
     /// <summary>True when <paramref name="invocation"/> is the copy by type of a copy method (<see cref="IsCopy"/>), which made content deriving from its type overrides.</summary>

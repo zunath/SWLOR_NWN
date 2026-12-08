@@ -51,6 +51,13 @@ internal static class ContentInjectionRunner
         var converted = files.Where(file => data.IsConverted(file.RelativePath)).ToList();
         TargetTyping.DeclaredNames = files.SelectMany(file => file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>())
             .Select(declaration => declaration.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
+
+        // The tool reads a bare Activator as System.Activator (SyntaxHelpers.IsActivatorType); a type of that name in the tree could be the one a call binds.
+        if (TargetTyping.DeclaredNames.Contains("Activator"))
+        {
+            var declaring = files.First(file => file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any(declaration => declaration.Identifier.ValueText == "Activator"));
+            throw new ContentInjectionException($"{declaring.RelativePath} declares a type named Activator, and the tool cannot tell a call to it from System.Activator: rename it first.");
+        }
         TypeDirectory? directory = null;
         TypeDirectory Types() => directory ??= new TypeDirectory(files.Where(file => file.Kind == ProjectKind.Server));
         DeclarationIndex? declarations = null;

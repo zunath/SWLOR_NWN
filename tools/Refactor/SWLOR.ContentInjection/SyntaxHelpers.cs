@@ -160,10 +160,14 @@ internal static class SyntaxHelpers
         return Microsoft.CodeAnalysis.CSharp.SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
     }
 
-    /// <summary>True for a type the creator can always name (<c>int</c>, <c>string?</c>, <c>uint[]</c>).</summary>
-    /// <summary><c>Activator</c>, <c>System.Activator</c>, <c>global::System.Activator</c>, or <c>Sys.Activator</c> where <c>Sys</c> is a using alias of <c>System</c>.</summary>
+    /// <summary>
+    /// <c>Activator</c> (unless a using alias of that name binds another type), <c>System.Activator</c>, <c>global::System.Activator</c>,
+    /// or <c>Sys.Activator</c> where <c>Sys</c> is a using alias of <c>System</c>. The runner refuses a tree that declares a type named
+    /// Activator itself, so a bare name binds the framework type.
+    /// </summary>
     public static bool IsActivatorType(ExpressionSyntax expression) =>
-        expression is IdentifierNameSyntax { Identifier.ValueText: "Activator" } ||
+        expression is IdentifierNameSyntax { Identifier.ValueText: "Activator" } identifier &&
+        (AliasTarget(identifier.SyntaxTree.GetRoot(), "Activator") == null || IsActivatorAlias(identifier.SyntaxTree.GetRoot(), "Activator")) ||
         expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Activator" } access &&
         (access.Expression.ToString() is "System" or "global::System" ||
          access.Expression is IdentifierNameSyntax alias && AliasesSystem(access.SyntaxTree.GetRoot(), alias.Identifier.ValueText));
@@ -186,6 +190,7 @@ internal static class SyntaxHelpers
             ? BaseClassName(directive.NamespaceOrType)
             : null;
 
+    /// <summary>True for a type the creator can always name (<c>int</c>, <c>string?</c>, <c>uint[]</c>).</summary>
     public static bool IsPredefined(string type) => Predefined.Contains(type.TrimEnd('?', '[', ']'));
 
     /// <summary>The leading whitespace of the line that holds <paramref name="position"/>.</summary>

@@ -56,7 +56,7 @@ internal static class ReverseRewriter
     /// The factories the forward run writes a creation against: <c>Content</c>, or <c>TestContent.WithoutServices</c> (by its short or
     /// full name) in a static member of a test fixture without a container.
     /// </summary>
-    private static bool IsFactory(ExpressionSyntax expression) => expression switch
+    internal static bool IsFactory(ExpressionSyntax expression) => expression switch
     {
         IdentifierNameSyntax identifier => identifier.Identifier.ValueText == ServiceName.ContentName,
         MemberAccessExpressionSyntax { Name.Identifier.ValueText: ContentRewriter.WithoutServices } withoutServices =>

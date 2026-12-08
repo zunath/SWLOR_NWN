@@ -134,7 +134,9 @@ internal static class ContentAnalyzer
     {
         foreach (var copy in declarations.CopyMethods(type.Name))
         {
-            var declared = type.AllMembers.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == copy.Name && method.ParameterList.Parameters.Count == 0).ToList();
+            // Only a method of the same name and arity overrides or hides the copy: Clone() leaves Clone<T>() inherited.
+            var declared = type.AllMembers.OfType<MethodDeclarationSyntax>()
+                .Where(method => method.Identifier.ValueText == copy.Name && method.ParameterList.Parameters.Count == 0 && DeclarationIndex.Arity(method) == copy.Arity).ToList();
             if (declarations.IsOverloadedCopy(type.Name, copy))
             {
                 type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} takes services, and its bases declare more than one {copy.Name} that copies by type (Activator.CreateInstance(GetType())): override them by hand."));

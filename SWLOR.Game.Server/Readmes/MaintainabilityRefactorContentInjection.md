@@ -526,7 +526,9 @@ that copy. The 7 `Activator` sites and the 1 `new` site of the definition source
 each of its files that exists on master, `Reverse(Forward(master text)) == master text`: forward only adds fixture properties
 and rewrites `new X(args)` to `Content.Create<X, A...>(args)` with the arguments as written, and reverse removes the
 properties and turns `Content.Create<X, A...>(args)` back into `new X(args)`. Forms the tool refuses (named arguments,
-initializers) are never rewritten, so they never need reversing. A rewriter test asserts the round trip on fixtures with
+initializers) are never rewritten, so they never need reversing. `new X(args)` binds by its arguments, so the forward run
+refuses a factory call of the characterization project whose value types are not the ones it writes for `X` (a hand-written
+`object` where the constructor takes a `string` could bind another constructor once reversed). A rewriter test asserts the round trip on fixtures with
 each creation form, and the sync gate runs `Forward` then `Reverse` over master's whole characterization project and
 requires identical text.
 
@@ -673,7 +675,9 @@ test in `ContentInjectionWaveRewriterTests.cs`):
 - *Copies by type.* A made type whose base copies it with `Activator.CreateInstance(GetType())` (`StatusEffectBase.Clone`)
   gets an override passing its services when it has a services-only constructor; otherwise (values, or a base with services)
   it is refused. The copy method is a virtual parameterless method returning that call (cast, `as`, `!` and parentheses
-  allowed); any other copy by type in a base of made content with services is refused.
+  allowed); any other copy by type in a base of made content with services is refused. Overrides match the copy by name and
+  arity (`Clone()` does not override `Clone<T>()`). A bare `Activator` is the framework type unless a using alias of that
+  name binds another, and a tree that declares a type named `Activator` is not converted at all.
 - *Discovery by type is listed:* `Activator.CreateInstance(type)` cast to a base or interface of made content with services
   is a refusal, so the wave changes the line to `_content.Create<T>(type)` by hand.
 - *A refused file holds what it reaches.* It stays as written, so a class with a part in it, a base with services that a

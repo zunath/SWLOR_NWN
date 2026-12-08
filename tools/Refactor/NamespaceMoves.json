@@ -101,13 +101,13 @@
     },
     {
       "file": "SWLOR.Game.Server/Service/PropertyService/StructureChangedAction.cs",
-      "find": "                Space.RemoveLandingPointByPropertyId(",
-      "replace": "                GameServices.Space.RemoveLandingPointByPropertyId("
+      "find": "                SpaceLandingPoint.RemoveLandingPointByPropertyId(",
+      "replace": "                GameServices.SpaceLandingPoint.RemoveLandingPointByPropertyId("
     },
     {
       "file": "SWLOR.Game.Server/Service/PropertyService/StructureChangedAction.cs",
-      "find": "                Space.RemoveLandingPoint(dockPoint,",
-      "replace": "                GameServices.Space.RemoveLandingPoint(dockPoint,"
+      "find": "                SpaceLandingPoint.RemoveLandingPoint(dockPoint,",
+      "replace": "                GameServices.SpaceLandingPoint.RemoveLandingPoint(dockPoint,"
     }
   ]
 }

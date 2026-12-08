@@ -32,10 +32,6 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
     public class DMSpawnChatCommand: IChatCommandListDefinition
     {
         private readonly ChatCommandBuilder _builder = new ChatCommandBuilder();
-        private static string[] _spawnBeastEggHelpMessages = Array.Empty<string>();
-
-        private const int SpawnEggTypesPerHelpMessage = 20;
-
 
         public Dictionary<string, ChatCommandDetail> BuildChatCommands()
         {
@@ -45,27 +41,6 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
             SpawnBeastEgg();
 
             return _builder.Build();
-        }
-
-        [BootPhase(BootReload.Rerun)]
-        [NWNEventHandler(ScriptName.OnModuleCacheAfter)]
-        public static void CacheSpawnBeastEggHelp()
-        {
-            var beastTypes = BeastMastery.GetAllBeastTypes()
-                .OrderBy(type => type.ToString())
-                .ToArray();
-            var messages = new List<string>
-            {
-                "Usage: /spawnegg <beast type>",
-                "Available beast types:"
-            };
-
-            for (var index = 0; index < beastTypes.Length; index += SpawnEggTypesPerHelpMessage)
-            {
-                messages.Add(string.Join(", ", beastTypes.Skip(index).Take(SpawnEggTypesPerHelpMessage)));
-            }
-
-            _spawnBeastEggHelpMessages = messages.ToArray();
         }
 
         private void CopyTargetItem()
@@ -186,7 +161,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                 {
                     if (args[0].Equals("help", StringComparison.OrdinalIgnoreCase))
                     {
-                        foreach (var message in _spawnBeastEggHelpMessages)
+                        foreach (var message in BeastEggHelp.SpawnBeastEggHelpMessages)
                         {
                             SendMessageToPC(user, message);
                         }

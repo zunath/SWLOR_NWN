@@ -7,7 +7,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 public sealed class BlankIdentityPlayerNameService : PlayerNameService
 {
     public BlankIdentityPlayerNameService(IDBService db)
-        : base(db, FacadeForwarder.LazyFor<IDisguiseService>(), FacadeForwarder.LazyFor<IPlayerDescriptorService>())
+        : base(db, FacadeForwarder.For<IDisguiseIdentityService>(), FacadeForwarder.For<IPlayerDescriptorService>())
     {
         KnownNames = new PlayerKnownNameService(db, this, null!, null!);
     }

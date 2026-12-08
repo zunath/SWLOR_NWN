@@ -135,7 +135,7 @@ public class DisguiseAuditTests
         _world.Disguises.Activate(Owner, disguise.Id);
         _world.ClearLogs();
 
-        _world.Descriptors.SetUnknownDisplayName(Owner, "New base descriptor");
+        _world.DescriptorEdits.SetUnknownDisplayName(Owner, "New base descriptor");
 
         _world.Disguises.GetDisplayDescriptor(Owner).Should().Be(generated, "the active disguise keeps its own descriptor");
         var records = Records();

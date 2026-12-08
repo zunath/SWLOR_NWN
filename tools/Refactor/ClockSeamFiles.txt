@@ -47,8 +47,8 @@ Domain/Combat/TwinPistolTrialProgress.cs
 Domain/Combat/WeaponAbilityTraitActivation.cs
 Domain/Combat/WeaponAbilityTraitPolicy.cs
 Domain/Combat/WeaponAttackPointLedger.cs
-Domain/Combat/WeaponAttackTiming.cs
-Domain/Combat/WeaponDamage.cs
+Domain/Combat/WeaponAttackTimingService.cs
+Domain/Combat/WeaponDamageService.cs
 Domain/Combat/WeaponImpactActivation.cs
 Domain/Combat/WeaponImpactDamagePartition.cs
 Domain/Combat/WeaponImpactProfile.cs

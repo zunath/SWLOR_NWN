@@ -921,7 +921,7 @@ internal static class ContentRewriter
     /// constrained to is the made type, a base or interface of it, or another type parameter. Null when no enclosing declaration
     /// declares a type parameter of that name.
     /// </summary>
-    private static List<string>? MadeTypesAllowed(SyntaxNode site, string parameter, IReadOnlyDictionary<string, ContentClass> made, Func<DeclarationIndex> declarations)
+    internal static List<string>? MadeTypesAllowed(SyntaxNode site, string parameter, IReadOnlyDictionary<string, ContentClass> made, Func<DeclarationIndex> declarations)
     {
         var typeParameters = new HashSet<string>(StringComparer.Ordinal);
         (TypeParameterListSyntax? List, SyntaxList<TypeParameterConstraintClauseSyntax> Clauses)? declaring = null;

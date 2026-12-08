@@ -978,6 +978,25 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Domain/Maker.cs").Should().Be(maker);
     }
 
+    [TestCase("public T Make<T>() where T : Root => (T)Activator.CreateInstance(typeof(T));")]
+    [TestCase("public T Make<T>() where T : Root => Activator.CreateInstance<T>();")]
+    public void Made_content_a_refused_activation_of_a_type_parameter_may_build_through_a_base_stays_as_written(string member)
+    {
+        Write("SWLOR.Game.Server/Domain/Root.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class Root\n    {\n    }\n}\n");
+        const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : Root\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", leaf);
+        var maker = "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Maker\n    {\n        " + member + "\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/Maker.cs", maker);
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Leaf takes services, but SWLOR.Game.Server/Domain/Maker.cs creates it and does not convert");
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Be(leaf);
+        Text("SWLOR.Game.Server/Domain/Maker.cs").Should().Be(maker);
+    }
+
     [Test]
     public void Made_content_created_in_a_type_nested_in_a_converted_class_is_refused()
     {
@@ -1610,6 +1629,8 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     [TestCase("using Pay = SWLOR.Game.Server.Feature.ExamineItemPayload;\n", "public object Make(uint target) => new Pay(target);")]
     [TestCase("using A = System.Activator;\n", "public object Make() => A.CreateInstance<ExamineItemPayload>();")]
     [TestCase("", "public T Make<T>() where T : ExamineItemPayload => Activator.CreateInstance<T>();")]
+    [TestCase("", "public T Make<T>() where T : ExamineItemPayload => (T)Activator.CreateInstance(typeof(T));")]
+    [TestCase("", "public T Make<T>() => Activator.CreateInstance<T>();")]
     [TestCase("", "public object Make(Type type) => (ExamineItemPayload)Activator.CreateInstance(type);")]
     [TestCase("", "public void Make(uint target) => Keep(new(target));")]
     public void A_made_type_a_refused_file_creates_in_any_form_stays_as_written(string usings, string member)
@@ -2023,6 +2044,9 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     [TestCase("300", "byte count", "int amount")]
     [TestCase("1.5f", "decimal count", "float amount")]
     [TestCase("'c'", "short count", "char letter")]
+    [TestCase("(1.5)", "int count", "double amount")]
+    // Through this., an argument the syntax cannot type may leave the in-class method inapplicable, so it types nothing.
+    [TestCase("_amount", "double count", "double amount")]
     public void A_target_typed_new_passed_to_an_in_class_method_that_cannot_take_the_other_arguments_is_not_typed_from_it(string other, string inClass, string extension)
     {
         Write(PayloadPath, Payload);
@@ -2039,22 +2063,24 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
 
-    [TestCase("1", "double amount")]
-    [TestCase("200", "byte count")]
-    [TestCase("5L", "ulong count")]
-    [TestCase("1.5f", "double amount")]
-    [TestCase("'c'", "int count")]
-    public void A_target_typed_new_passed_to_an_in_class_method_whose_literal_arguments_convert_is_typed_from_it(string other, string inClass)
+    [TestCase("this.Use", "1", "double amount")]
+    [TestCase("this.Use", "200", "byte count")]
+    [TestCase("this.Use", "5L", "ulong count")]
+    [TestCase("this.Use", "(1.5f)", "double amount")]
+    [TestCase("this.Use", "'c'", "int count")]
+    // A simple-name call binds to the class's method whether it applies or not, so an argument the syntax cannot type does not stop it.
+    [TestCase("Use", "_amount", "double amount")]
+    public void A_target_typed_new_passed_to_an_in_class_method_that_takes_the_other_arguments_is_typed_from_it(string call, string other, string inClass)
     {
         Write(PayloadPath, Payload);
         Write("SWLOR.Game.Server/Feature/Maker.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n" +
-                                                    "        public void Go() => this.Use(new(5u), " + other + ");\n\n        private void Use(ExamineItemPayload payload, " + inClass + ")\n        {\n        }\n    }\n}\n");
+                                                    "        public void Go() => " + call + "(new(5u), " + other + ");\n\n        private void Use(ExamineItemPayload payload, " + inClass + ")\n        {\n        }\n    }\n}\n");
         Converted(PayloadPath);
 
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
 
-        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Contain("this.Use(Content.Create<ExamineItemPayload, uint>(5u), " + other + ")");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Contain(call + "(Content.Create<ExamineItemPayload, uint>(5u), " + other + ")");
     }
 
     [TestCase("using Vendor.Tools;\n", "Vendor.GameServices.Item.GetName(1)")]

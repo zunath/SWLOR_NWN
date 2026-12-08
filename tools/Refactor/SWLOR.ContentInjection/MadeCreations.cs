@@ -7,8 +7,9 @@ namespace SWLOR.ContentInjection;
 /// <summary>
 /// The made types with services a file creates, in every form the rewriter changes or refuses: <c>new X(...)</c>; a target-typed
 /// <c>new(...)</c> (the type the syntax gives it, or each made type an untyped one may build); <c>Activator.CreateInstance</c> of a literal
-/// type, also through a using alias of the Activator type; <c>Activator.CreateInstance&lt;T&gt;()</c> of a type parameter constrained to made
-/// content or a type it derives from; an Activator call by type cast to such a type; and a copy by type
+/// type, also through a using alias of the Activator type; <c>Activator.CreateInstance&lt;T&gt;()</c> or <c>Activator.CreateInstance(typeof(T))</c>
+/// of a type parameter, each made type its constraints let a caller pass; an Activator call by type cast to a type made content is
+/// or derives from; and a copy by type
 /// (<c>Activator.CreateInstance(GetType(), ...)</c>) outside a copy method the analysis overrides, which builds whatever derives from its class.
 /// A using alias of a made type is that type. A refused
 /// file keeps each of these as written, so the runner holds the types they name.
@@ -73,11 +74,10 @@ internal static class MadeCreations
             if (literal != null)
             {
                 AddNamed(literal);
-                if (activator.Name is GenericNameSyntax && SyntaxHelpers.SimpleName(literal) is { } parameter)
-                {
-                    foreach (var constraint in Constraints(invocation, parameter))
-                        AddBuilding(constraint);
-                }
+
+                // A type parameter (CreateInstance<T>() or CreateInstance(typeof(T))): each made type its constraints let a caller pass.
+                if (SyntaxHelpers.SimpleName(literal) is { } parameter && ContentRewriter.MadeTypesAllowed(invocation, parameter, made, declarations) is { } allowed)
+                    names.UnionWith(allowed);
 
                 continue;
             }
@@ -106,27 +106,5 @@ internal static class MadeCreations
         }
 
         return names;
-    }
-
-    /// <summary>The types the constraints of the type parameter <paramref name="parameter"/> name, on the method, local function or type that declares it.</summary>
-    private static IEnumerable<string> Constraints(SyntaxNode site, string parameter)
-    {
-        foreach (var ancestor in site.Ancestors())
-        {
-            var (parameters, clauses) = ancestor switch
-            {
-                MethodDeclarationSyntax method => (method.TypeParameterList, method.ConstraintClauses),
-                LocalFunctionStatementSyntax local => (local.TypeParameterList, local.ConstraintClauses),
-                TypeDeclarationSyntax type => (type.TypeParameterList, type.ConstraintClauses),
-                _ => (null, default)
-            };
-            if (parameters == null || parameters.Parameters.All(candidate => candidate.Identifier.ValueText != parameter))
-                continue;
-
-            return clauses.Where(clause => clause.Name.Identifier.ValueText == parameter).SelectMany(clause => clause.Constraints).OfType<TypeConstraintSyntax>()
-                .Select(constraint => SyntaxHelpers.BaseClassName(constraint.Type)).OfType<string>().ToList();
-        }
-
-        return Array.Empty<string>();
     }
 }

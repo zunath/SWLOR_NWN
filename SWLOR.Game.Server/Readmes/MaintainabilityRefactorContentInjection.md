@@ -690,8 +690,8 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   `unmanaged`, or a type no made content is or derives from).
 - *A refused file holds what it reaches.* It stays as written, so a class with a part in it, a base with services that a
   class in it derives from, and made content with services it creates in any form (`new X(...)`, a target-typed `new(...)`,
-  `Activator.CreateInstance` of a literal type, a constrained type parameter or a cast) stay as written too, each with a
-  refusal naming the file. A creation through a using alias of made content is refused.
+  `Activator.CreateInstance` of a literal type, of a type parameter (each made type its constraints allow) or cast) stay as
+  written too, each with a refusal naming the file. A creation through a using alias of made content is refused.
 - *Names:* a generic base (`CraftMinigameViewModel<T, P>`) gets its services passed; a `GameServices` member typed as an
   interface `ConvertedServices.json` cannot name (`AbilityImpactState`) is injected like a service; a using alias with a
   service's name (`Slicing`) is no lookup, unless a `using static GameServices` of a namespace nearer the use binds the
@@ -705,7 +705,8 @@ test in `ContentInjectionWaveRewriterTests.cs`):
 - *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
   that no made constructor fits is no refusal. A method of the class that a `new(...)` is passed to types it only when the
   other arguments may bind to that method (matching `ref`/`out`/`in`, literals a predefined parameter type takes, a
-  numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`). Expression-bodied constructors gain a block body; an internal singleton a
+  numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`); through `this.`, where a call no method
+  of the class takes goes on to extension methods, only when one takes them for certain (literals it accepts). Expression-bodied constructors gain a block body; an internal singleton a
   public class takes becomes public.
 - *Still missing for C9 and C10:* engine-test classes are classified like server content (static ones become content
   singletons registered in the server's `ContentRegistrations.cs`), not as made content the runner builds; singletons of any

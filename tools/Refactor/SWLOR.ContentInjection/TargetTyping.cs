@@ -195,37 +195,70 @@ internal static class TargetTyping
             })
             .OfType<ParameterListSyntax>()
             .Where(parameters => parameters.Parameters.Count >= count && parameters.Parameters.Skip(count).All(parameter => parameter.Default != null) &&
-                                 !parameters.Parameters.Any(parameter => parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)) &&
-                                 list.Arguments.Select((other, position) => (other, position)).Where(entry => entry.position != index)
-                                     .All(entry => MayAccept(parameters.Parameters[entry.position], entry.other)))
-            .Select(parameters => parameters.Parameters[index].Type)
+                                 !parameters.Parameters.Any(parameter => parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)))
+            .Select(parameters => (Parameters: parameters, Applies: Applies(parameters, list, index)))
+            .Where(shape => shape.Applies != false)
             .ToList();
 
-        if (candidates.Count == 0 || candidates.Any(type => type == null) || candidates.Select(type => type!.ToString()).Distinct(StringComparer.Ordinal).Count() != 1)
+        // A simple-name call binds to these methods whether they apply or not; through this., a call none of them takes goes on to
+        // extension methods, so one of them has to take it for certain.
+        if (invocation.Expression is MemberAccessExpressionSyntax && !candidates.Any(shape => shape.Applies == true))
             return null;
-        return candidates[0];
+
+        var types = candidates.Select(shape => shape.Parameters.Parameters[index].Type).ToList();
+        if (types.Count == 0 || types.Any(type => type == null) || types.Select(type => type!.ToString()).Distinct(StringComparer.Ordinal).Count() != 1)
+            return null;
+        return types[0];
+    }
+
+    /// <summary>Whether a method with <paramref name="parameters"/> takes the arguments of <paramref name="list"/> other than the one at <paramref name="index"/>: false when one cannot bind, true when each binds for certain, else null.</summary>
+    private static bool? Applies(ParameterListSyntax parameters, ArgumentListSyntax list, int index)
+    {
+        bool? applies = true;
+        for (var position = 0; position < list.Arguments.Count; position++)
+        {
+            if (position == index)
+                continue;
+
+            var accepts = Accepts(parameters.Parameters[position], list.Arguments[position]);
+            if (accepts == false)
+                return false;
+            if (accepts == null)
+                applies = null;
+        }
+
+        return applies;
     }
 
     /// <summary>
-    /// False when <paramref name="argument"/> cannot bind to <paramref name="parameter"/>, so the method is not applicable (a call
-    /// through <c>this.</c> then goes on to extension methods): another <c>ref</c>, <c>out</c> or <c>in</c>, or a literal a predefined
-    /// parameter type cannot take (<c>"x"</c>, <c>1.5</c> or <c>5L</c> for an <c>int</c>, <c>300</c> for a <c>byte</c>). True whenever the syntax cannot tell.
+    /// Whether <paramref name="argument"/> binds to <paramref name="parameter"/>. False for another <c>ref</c>, <c>out</c> or <c>in</c>, or
+    /// a literal (in parentheses or not) a predefined parameter type cannot take (<c>"x"</c>, <c>1.5</c> or <c>5L</c> for an <c>int</c>,
+    /// <c>300</c> for a <c>byte</c>); true for a literal it takes, or <c>default</c>; null whenever the syntax cannot tell.
     /// </summary>
-    private static bool MayAccept(ParameterSyntax parameter, ArgumentSyntax argument)
+    private static bool? Accepts(ParameterSyntax parameter, ArgumentSyntax argument)
     {
         var parameterKind = parameter.Modifiers.FirstOrDefault(modifier => modifier.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword or SyntaxKind.InKeyword).Kind();
         var argumentKind = argument.RefKindKeyword.Kind();
         if (parameterKind != argumentKind && !(parameterKind == SyntaxKind.InKeyword && argumentKind == SyntaxKind.None))
             return false;
 
-        if (argument.Expression is not LiteralExpressionSyntax literal || parameter.Type == null)
+        var expression = argument.Expression;
+        while (expression is ParenthesizedExpressionSyntax parenthesized)
+            expression = parenthesized.Expression;
+        if (expression is not LiteralExpressionSyntax literal || parameter.Type == null)
+            return null;
+        if (literal.IsKind(SyntaxKind.DefaultLiteralExpression))
             return true;
 
         var type = parameter.Type.ToString();
         var nullable = type.EndsWith('?');
         type = type.TrimEnd('?');
-        if (type == "object" || !SyntaxHelpers.IsPredefined(type))
-            return true;
+        if (type == "object")
+            return !literal.IsKind(SyntaxKind.Utf8StringLiteralExpression) && !literal.IsKind(SyntaxKind.ArgListExpression);
+        if (!SyntaxHelpers.IsPredefined(type))
+            return null;
+        if (type.EndsWith(']'))
+            return literal.IsKind(SyntaxKind.NullLiteralExpression);
 
         return literal.Kind() switch
         {
@@ -235,7 +268,7 @@ internal static class TargetTyping
             SyntaxKind.TrueLiteralExpression or SyntaxKind.FalseLiteralExpression => type == "bool",
             SyntaxKind.NumericLiteralExpression => NumberConverts(literal.Token.Value, type),
             SyntaxKind.NullLiteralExpression => type == "string" || nullable,
-            _ => true
+            _ => null
         };
     }
 

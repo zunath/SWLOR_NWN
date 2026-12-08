@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Domain.Abilities;
@@ -23,8 +24,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
             return _builder.Build();
         }
 
-        private static readonly SkillType[] _skillsUsedForAverages =
-        {
+        private static readonly ImmutableArray<SkillType> _skillsUsedForAverages = ImmutableArray.Create(
             SkillType.Vibroblade,
             SkillType.Vibroknife,
             SkillType.Lightsaber,
@@ -41,8 +41,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
             SkillType.TwinPistol,
             SkillType.Force,
             SkillType.Devices,
-            SkillType.FirstAid
-        };
+            SkillType.FirstAid);
 
         private int GetAverageSkillLevel(uint player)
         {

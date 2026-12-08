@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 {
     public class RefineryViewModel: GuiViewModelBase<RefineryViewModel, GuiPayloadBase>
     {
-        private class OreDetail
+        private sealed record OreDetail
         {
             /// <summary>The ore's tier, 1 to 5. It gates the ore by Gathering rank and sets the level its refining XP falls off from.</summary>
             public int RequiredLevel { get; }
@@ -32,7 +32,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
         }
 
-        private static readonly Dictionary<string, OreDetail> _ores = new Dictionary<string, OreDetail>
+        private static readonly System.Collections.Frozen.FrozenDictionary<string, OreDetail> _ores = System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(new Dictionary<string, OreDetail>
         {
             {"raw_veldite", new OreDetail(1, "ref_veldite", 25)},
             {"ore_tilarium", new OreDetail(1, "ref_tilarium", 25)},
@@ -58,7 +58,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             {"raw_croknor", new OreDetail(99, "ref_croknor", 200)},
             {"raw_hemorgite", new OreDetail(99, "ref_hemorgite", 225)},
             {"raw_bisteiss", new OreDetail(99, "ref_bisteiss", 250)},
-        };
+        });
 
         private const int BaseItemsRefinedPerCore = 3;
         public const string PowerCoreIconResref = "iit_midmisc_008";

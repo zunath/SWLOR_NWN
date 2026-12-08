@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 
 namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 
@@ -7,7 +9,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 internal static class PowerGloveOpenFrameFits
 {
     // Columns follow appearance IDs 107 through 121. Each row uses the actual hand resource.
-    private static readonly Dictionary<string, float[]> HandScales = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenDictionary<string, ImmutableArray<float>> HandScales = new Dictionary<string, float[]>(StringComparer.OrdinalIgnoreCase)
     {
         ["pfd0_handl001"] = new[] { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1f, 1f, 1.00f },
         ["pfd0_handl002"] = new[] { 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1f, 1f, 1.00f },
@@ -101,11 +103,11 @@ internal static class PowerGloveOpenFrameFits
         ["pmz0_handr001"] = new[] { 1.00f, 1.38f, 1.30f, 1.00f, 1.38f, 1.00f, 1.00f, 1.30f, 1.42f, 1.00f, 1.00f, 1.00f, 1.4f, 1.24f, 1.00f },
         ["pmz0_handr002"] = new[] { 1.00f, 1.38f, 1.30f, 1.00f, 1.58f, 1.00f, 1.00f, 1.50f, 1.66f, 1.00f, 1.42f, 1.00f, 1.36f, 1.4f, 1.00f },
         ["pmz0_handr201"] = new[] { 1.00f, 1.60f, 1.46f, 1.00f, 1.62f, 1.00f, 1.00f, 1.48f, 1.62f, 1.00f, 1.08f, 1.00f, 1.56f, 1.4f, 1.00f },
-    };
+    }.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.ToImmutableArray(), StringComparer.OrdinalIgnoreCase);
 
     // Legacy clearance fits retain their measured fallback; translated grips keep their authored size when unmeasured.
-    private static readonly float[] FallbackScales =
-        { 1.48f, 1.86f, 1.82f, 1.00f, 1.84f, 1.00f, 1.00f, 1.76f, 1.92f, 1.00f, 1.68f, 1.00f, 1.00f, 1.00f, 1.00f };
+    private static readonly ImmutableArray<float> FallbackScales =
+        ImmutableArray.Create(1.48f, 1.86f, 1.82f, 1.00f, 1.84f, 1.00f, 1.00f, 1.76f, 1.92f, 1.00f, 1.68f, 1.00f, 1.00f, 1.00f, 1.00f);
 
     internal static bool HasMeasuredScale(string handModel) =>
         !string.IsNullOrWhiteSpace(handModel) && HandScales.ContainsKey(handModel);

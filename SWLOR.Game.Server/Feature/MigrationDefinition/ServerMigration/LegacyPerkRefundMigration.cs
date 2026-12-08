@@ -1,4 +1,6 @@
+using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using SWLOR.Game.Server.Entity;
@@ -11,7 +13,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration
     {
         // Historical player perk IDs and per-rank prices from master ce4f91749c2e.
         // Keep these independent of the current enum: retired IDs have been reused.
-        private static readonly (int Id, string Name, int[] Prices)[] LegacyPerks =
+        private static readonly ImmutableArray<(int Id, string Name, ImmutableArray<int> Prices)> LegacyPerks = new (int Id, string Name, int[] Prices)[]
         {
             (1, "Doublehand", new[] { 1, 1, 1, 1, 2 }),
             (2, "DualWield", new[] { 4 }),
@@ -278,18 +280,18 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration
             (298, "AdrenalStim", new[] { 2, 2, 3 }),
             (299, "ResearchProjects", new[] { 2, 3 }),
             (300, "PommelStrike", new[] { 2, 3, 3 }),
-        };
+        }.Select(perk => (perk.Id, perk.Name, perk.Prices.ToImmutableArray())).ToImmutableArray();
 
-        private static readonly Dictionary<int, string[]> Aliases = new()
+        private static readonly FrozenDictionary<int, ImmutableArray<string>> Aliases = new Dictionary<int, string[]>
         {
             [127] = new[] { "BladeBlueprints" },
             [128] = new[] { "HeavyWeaponBlueprints" },
             [130] = new[] { "ProjectileBlueprints" }
-        };
+        }.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.ToImmutableArray());
 
-        private static readonly HashSet<PerkType> ReassignedPerkIds = LegacyPerks
+        private static readonly FrozenSet<PerkType> ReassignedPerkIds = LegacyPerks
             .Where(perk => !Enum.TryParse(perk.Name, out PerkType currentType) || (int)currentType != perk.Id)
-            .Select(perk => (PerkType)perk.Id).ToHashSet();
+            .Select(perk => (PerkType)perk.Id).ToFrozenSet();
 
         /// <summary>
         /// Detects historical perk IDs whose current definitions no longer describe the original ability.
@@ -306,7 +308,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition.ServerMigration
             foreach (var (id, name, prices) in LegacyPerks)
             {
                 var keys = new[] { id.ToString(), name }
-                    .Concat(Aliases.GetValueOrDefault(id) ?? Array.Empty<string>()).ToArray();
+                    .Concat(Aliases.GetValueOrDefault(id, ImmutableArray<string>.Empty)).ToArray();
                 var rank = keys.Where(key => learned?[key] != null)
                     .Select(key => learned[key].Value<int>()).DefaultIfEmpty(0).Max();
                 // A reused name with a different ID identifies a replacement perk.

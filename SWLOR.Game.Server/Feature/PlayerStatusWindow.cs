@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Domain.UI;
@@ -157,12 +158,10 @@ namespace SWLOR.Game.Server.Feature
             ApplyStatusDisplay(OBJECT_SELF);
         }
 
-        private static readonly GuiWindowType[] _statusWindows =
-        {
+        private static readonly ImmutableArray<GuiWindowType> _statusWindows = ImmutableArray.Create(
             GuiWindowType.PlayerStatus,
             GuiWindowType.PlayerStatusPortrait,
-            GuiWindowType.PlayerStatusPortraitSpace,
-        };
+            GuiWindowType.PlayerStatusPortraitSpace);
 
         /// <summary>
         /// Opens the appropriate vitals display for the player and closes the others. With the

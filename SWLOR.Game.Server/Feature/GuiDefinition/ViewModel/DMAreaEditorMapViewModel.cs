@@ -5,6 +5,7 @@ using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AreaEditorService;
 using SWLOR.Game.Server.Service.GuiService;
 using SWLOR.Game.Server.Service.GuiService.Component;
+using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 {
@@ -16,11 +17,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public const string CanvasElement = "dmareaeditormap_canvas";
 
         private const string NoAreaText = "Enter a custom area to see its map.";
-
-        // Room the window needs around the drawn map: borders, the status line and the title bar.
-        private const float WindowPaddingWidth = 72f;
-        private const float WindowPaddingHeight = 152f;
-        private const float MinimumWindowWidth = 420f;
 
         private string _areaId;
         private int _width;
@@ -99,7 +95,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _areaId = session.Id;
             _width = session.Grid.Width;
             _height = session.Grid.Height;
-            _cellPixels = AreaEditorMapLayout.GetCellPixels(_width, _height);
+
+            // The window is sized and placed when it opens on an area, and keeps its tile size after that:
+            // the drawing sent to the client is built for one size.
+            var x = Geometry.X;
+            if (sizeChanged)
+                (x, _cellPixels) = PlaceWindow();
+
             StatusText = DescribeArea(session);
 
             // Values first: the layout send republishes every bind the layout names.
@@ -108,11 +110,29 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             SetGroupLayout(MapElement,
                 JsonParse(AreaEditorMapLayout.Build(CanvasElement, _width, _height, _cellPixels)));
-            Geometry = new GuiRectangle(
+            var (windowWidth, windowHeight) = AreaEditorMapLayout.GetWindowSize(_width, _height, _cellPixels);
+            Geometry = new GuiRectangle(x, Geometry.Y, windowWidth, windowHeight);
+        }
+
+        // Where the window stands and how large its tiles are, clear of the editor window when that is open.
+        private (float X, int CellPixels) PlaceWindow()
+        {
+            (float X, float Y, float Width, float Height)? editor = null;
+            if (Gui.IsWindowOpen(Player, GuiWindowType.DMAreaEditor))
+            {
+                var geometry = Gui.GetPlayerWindow(DMPresence.GetDM(Player), GuiWindowType.DMAreaEditor)?.ViewModel?.Geometry;
+                if (geometry != null && geometry.Width > 0f && geometry.Height > 0f)
+                    editor = (geometry.X, geometry.Y, geometry.Width, geometry.Height);
+            }
+
+            return AreaEditorMapLayout.PlaceWindow(
+                _width,
+                _height,
                 Geometry.X,
                 Geometry.Y,
-                Math.Max(MinimumWindowWidth, _width * _cellPixels + WindowPaddingWidth),
-                _height * _cellPixels + WindowPaddingHeight);
+                editor,
+                GetPlayerDeviceProperty(Player, PlayerDevicePropertyType.GuiWidth),
+                GetPlayerDeviceProperty(Player, PlayerDevicePropertyType.GuiScale) / 100f);
         }
 
         // Sends what the map draws. The whole area is worked out again on every change, and only the

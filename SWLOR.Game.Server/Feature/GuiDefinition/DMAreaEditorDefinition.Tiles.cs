@@ -45,7 +45,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 {
                     work.AddRow(find =>
                     {
-                        AddTextInput(find, model => model.PaletteSearch, 40, model => model.HasChoices, "Search", 160f);
+                        AddTextInput(find, model => model.PaletteSearch, 40, model => model.HasSession, "Search all", 160f);
                         find.AddColumn(pager => pager.AddPagination(
                                 model => model.PalettePageNumbers,
                                 model => model.PalettePageIndex,

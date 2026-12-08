@@ -28,7 +28,10 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// <summary>Terrains the tileset can fill a whole cell with.</summary>
         public IReadOnlyList<string> Terrains { get; private set; } = Array.Empty<string>();
 
-        /// <summary>Crossers (roads, walls and the like) the tileset can draw on an edge.</summary>
+        /// <summary>
+        /// Crossers (roads, walls and the like) the tileset can draw on an edge. The slopes of raised
+        /// ground, which some tilesets also name as a crosser, are left out: Raise and Lower make those.
+        /// </summary>
         public IReadOnlyList<string> Crossers { get; private set; } = Array.Empty<string>();
 
         /// <summary>Feature, group and single-tile palette entries.</summary>
@@ -83,7 +86,9 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             {
                 var def = result.Definition;
                 result.Terrains = TilePainter.FillableTerrains(def).ToList();
-                result.Crossers = TilePainter.PaintableCrossers(def).ToList();
+                result.Crossers = TilePainter.PaintableCrossers(def)
+                    .Where(crosser => IsOnLevelTile(def, crosser))
+                    .ToList();
                 result.CanChangeHeight = TilePainter.MaxCornerRise(def) > 0;
 
                 var fill = TilePainter.DefaultFillTerrain(def);
@@ -123,6 +128,27 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 
             var image = tiles[tileId].ImageMap2D;
             return string.IsNullOrWhiteSpace(image) ? string.Empty : image.Trim().ToLowerInvariant();
+        }
+
+        // Whether some level tile carries a crosser, so it can be drawn as a line. A tileset may also name
+        // the slopes of its raised ground as a crosser (Slope, Ramp, Dunes): only sloping tiles carry
+        // those, so they cannot be drawn across level ground. Raising and lowering the ground makes them.
+        private static bool IsOnLevelTile(TilesetDefinition definition, string crosser)
+        {
+            foreach (var tile in definition.Tiles)
+            {
+                if (tile.TopLeftHeight != tile.TopRightHeight || tile.TopLeftHeight != tile.BottomLeftHeight ||
+                    tile.TopLeftHeight != tile.BottomRightHeight)
+                    continue;
+
+                foreach (var edge in new[] { tile.Top, tile.Right, tile.Bottom, tile.Left })
+                {
+                    if (string.Equals((edge ?? string.Empty).Trim(), crosser, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         private static IReadOnlyDictionary<string, int> FindTerrainTiles(TilesetDefinition definition, IReadOnlyList<string> terrains)

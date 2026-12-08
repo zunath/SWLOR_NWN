@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Feature.GuiDefinition.RefreshEvent;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service.AreaEditorService;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.WeatherService;
@@ -17,6 +18,9 @@ namespace SWLOR.Game.Server.Service
         private static List<AreaEditorOption> _musicTracks;
         private static List<AreaEditorOption> _ambientSounds;
         private static List<string> _climates;
+
+        // How long the light takes to change when a DM switches an area between day and night.
+        private const float DayNightFadeSeconds = 2f;
 
         /// <summary>
         /// The skyboxes an area can use, from skyboxes.2da.
@@ -133,7 +137,10 @@ namespace SWLOR.Game.Server.Service
         private static void ApplySettingsToArea(uint area, AreaEditorAreaSettings settings)
         {
             settings = settings.Normalized(GetClimates());
-            AreaPlugin.SetDayNightCycle(area, (DayNightCycle)settings.DayNightCycle);
+            var dayNight = (DayNightCycle)settings.DayNightCycle;
+            var dayNightChanged = AreaPlugin.GetDayNightCycle(area) != dayNight;
+            AreaPlugin.SetDayNightCycle(area, dayNight);
+            if (dayNightChanged) ShowDayOrNight(area, dayNight);
             SetAreaLightColor(AreaLightColorType.SunAmbient, (FogColor)settings.SunAmbientColor, area);
             SetAreaLightColor(AreaLightColorType.SunDiffuse, (FogColor)settings.SunDiffuseColor, area);
             SetAreaLightColor(AreaLightColorType.MoonAmbient, (FogColor)settings.MoonAmbientColor, area);
@@ -161,6 +168,15 @@ namespace SWLOR.Game.Server.Service
             // climate is worked out again too: a storm in progress has to cover the new sky and fog.
             SetLocalString(area, WeatherClimateVariable, climate);
             Weather.ResetArea(area);
+        }
+
+        // A change of the setting does not reach the clients already inside (see AreaDayNight), so each
+        // of them is told now and the light changes in front of them.
+        private static void ShowDayOrNight(uint area, DayNightCycle dayNight)
+        {
+            var isDay = dayNight == DayNightCycle.AlwaysBright ||
+                        (dayNight == DayNightCycle.CycleDayNight && (GetIsDay() || GetIsDawn()));
+            AreaDayNight.Show(area, isDay, DayNightFadeSeconds);
         }
 
         // The engine reports the weather showing right now, which is always clear indoors,

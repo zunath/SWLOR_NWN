@@ -6,6 +6,22 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService;
 
 public class AreaEditorTilesetTests
 {
+    /// <summary>
+    /// Checks a crosser that only sloping tiles carry is not offered to draw: it is how the tileset names
+    /// the slopes of raised ground, which come from Raise and Lower. The road, on level tiles, stays.
+    /// </summary>
+    [Test]
+    public void Parse_CrosserOnlyOnSlopingTiles_IsNotOffered()
+    {
+        var tileset = AreaEditorTestTileset.Create(withSlopeCrosser: true);
+
+        tileset.Definition.Crossers.Select(crosser => crosser.Name)
+            .Should().Equal("Road", AreaEditorTestTileset.SlopeCrosser);
+        tileset.Crossers.Should().Equal("Road");
+        tileset.CrosserTiles.Keys.Should().Equal("Road");
+        tileset.CanChangeHeight.Should().BeTrue();
+    }
+
     /// <summary>Checks that a well-formed set file parses into the editor's view of it.</summary>
     [Test]
     public void Parse_ReadsTerrainsCrossersTilesAndDefault()

@@ -9,7 +9,28 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
     /// </summary>
     public sealed class AreaEditorToolState
     {
-        public AreaEditorTool Tool { get; set; } = AreaEditorTool.Terrain;
+        private AreaEditorTool _tool = AreaEditorTool.Terrain;
+
+        /// <summary>
+        /// What a click on the ground or the map does. Choosing a placing tool also shows its pictures.
+        /// </summary>
+        public AreaEditorTool Tool
+        {
+            get => _tool;
+            set
+            {
+                _tool = value;
+                if (AreaEditorToolMenu.Places(value))
+                    PlaceTool = value;
+            }
+        }
+
+        /// <summary>
+        /// The placing tool whose pictures the window shows. An editing tool leaves it alone, so the pictures
+        /// stay up while the ground is raised or a tile is turned, and a click on one goes back to placing.
+        /// </summary>
+        public AreaEditorTool PlaceTool { get; private set; } = AreaEditorTool.Terrain;
+
         public AreaEditorBrush Brush { get; set; } = AreaEditorBrush.Corner;
 
         // The terrain painted by the Terrain tool.

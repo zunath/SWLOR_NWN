@@ -254,6 +254,98 @@ public class AreaEditorTileEnginePaintTests
         grid.ToArray().Should().Equal(original);
     }
 
+    /// <summary>
+    /// Checks a whole-tile raise on the slope beside raised ground makes that tile level with it: the
+    /// raised ground grows by one tile, and the tile first raised stays as it was.
+    /// </summary>
+    [Test]
+    public void AdjustCellElevation_RaiseOnASlope_GrowsTheRaisedGround()
+    {
+        var tileset = AreaEditorTestTileset.Create();
+        var grid = AreaEditorTestTileset.GrassGrid(tileset, 7, 7);
+        grid.Apply(AreaEditorTileEngine.AdjustCellElevation(tileset, grid, 2, 3, 1).Changes);
+        var first = grid.Get(2, 3);
+        CornerHeights(tileset, grid.Get(3, 3)).Should().Equal(new[] { 1, 0, 1, 0 }, "the tile east of raised ground slopes down from it");
+
+        var raise = AreaEditorTileEngine.AdjustCellElevation(tileset, grid, 3, 3, 1);
+
+        raise.Accepted.Should().BeTrue();
+        grid.Apply(raise.Changes);
+        grid.Get(2, 3).Should().Be(first);
+        CornerHeights(tileset, grid.Get(3, 3)).Should().Equal(1, 1, 1, 1);
+        CornerHeights(tileset, grid.Get(4, 3)).Should().Equal(new[] { 1, 0, 1, 0 }, "the slope moved one tile east");
+        CornerHeights(tileset, grid.Get(5, 3)).Should().Equal(0, 0, 0, 0);
+    }
+
+    /// <summary>
+    /// Checks raised ground grows beside a road two tiles away. Moving all four corners of the slope tile
+    /// up a level would build a second level whose slopes reach the road, which no tile allows, so the
+    /// whole raise used to be refused there.
+    /// </summary>
+    [Test]
+    public void AdjustCellElevation_RaiseOnASlopeNearARoad_LeavesTheRoadAlone()
+    {
+        var tileset = AreaEditorTestTileset.Create();
+        var grid = AreaEditorTestTileset.GrassGrid(tileset, 8, 8);
+        grid.Apply(AreaEditorTileEngine.AdjustCellElevation(tileset, grid, 2, 3, 1).Changes);
+        for (var edge = 1; edge <= 7; edge++)
+            grid.Apply(AreaEditorTileEngine.PaintCrosser(tileset, grid, edge, 5, true, "Road").Changes);
+        var road = Enumerable.Range(0, 8).Select(col => grid.Get(col, 5)).ToArray();
+        road.Should().OnlyContain(tile => tile.TileId != AreaEditorTestTileset.Grass, "the road runs the width of row 5");
+
+        var raise = AreaEditorTileEngine.AdjustCellElevation(tileset, grid, 3, 3, 1);
+
+        raise.Accepted.Should().BeTrue();
+        grid.Apply(raise.Changes);
+        CornerHeights(tileset, grid.Get(3, 3)).Should().Equal(1, 1, 1, 1);
+        Enumerable.Range(0, 8).Select(col => grid.Get(col, 5)).Should().Equal(road);
+    }
+
+    /// <summary>Checks a whole-tile lower on that slope takes it down to the ground, the raised ground giving way.</summary>
+    [Test]
+    public void AdjustCellElevation_LowerOnASlope_LevelsItWithTheGround()
+    {
+        var tileset = AreaEditorTestTileset.Create();
+        var grid = AreaEditorTestTileset.GrassGrid(tileset, 7, 7);
+        grid.Apply(AreaEditorTileEngine.AdjustCellElevation(tileset, grid, 2, 3, 1).Changes);
+        grid.Apply(AreaEditorTileEngine.AdjustCellElevation(tileset, grid, 3, 3, 1).Changes);
+
+        var lower = AreaEditorTileEngine.AdjustCellElevation(tileset, grid, 4, 3, -1);
+
+        lower.Accepted.Should().BeTrue();
+        grid.Apply(lower.Changes);
+        CornerHeights(tileset, grid.Get(4, 3)).Should().Equal(0, 0, 0, 0);
+        CornerHeights(tileset, grid.Get(3, 3)).Should().Equal(new[] { 1, 0, 1, 0 }, "the slope moved back one tile");
+        CornerHeights(tileset, grid.Get(2, 3)).Should().Equal(1, 1, 1, 1);
+    }
+
+    /// <summary>Checks growing raised ground a tile at a time and taking it back the same way returns to the start.</summary>
+    [Test]
+    public void AdjustCellElevation_GrowThenShrink_ReturnsToStart()
+    {
+        var tileset = AreaEditorTestTileset.Create();
+        var grid = AreaEditorTestTileset.GrassGrid(tileset, 7, 7);
+        var original = grid.ToArray();
+
+        foreach (var (col, delta) in new[] { (2, 1), (3, 1), (4, 1), (4, -1), (3, -1), (2, -1) })
+        {
+            var result = AreaEditorTileEngine.AdjustCellElevation(tileset, grid, col, 3, delta);
+            result.Accepted.Should().BeTrue($"column {col} by {delta}");
+            grid.Apply(result.Changes);
+        }
+
+        grid.ToArray().Should().Equal(original);
+    }
+
+    // The height of each corner of a placed tile: north-west, north-east, south-west, south-east.
+    private static int[] CornerHeights(AreaEditorTileset tileset, AreaEditorTile tile)
+    {
+        var definition = tileset.Definition.Tiles[tile.TileId];
+        return new[] { TileCorner.NorthWest, TileCorner.NorthEast, TileCorner.SouthWest, TileCorner.SouthEast }
+            .Select(corner => tile.Height + TileAdjacency.WorldCornerHeight(definition, tile.Orientation, corner))
+            .ToArray();
+    }
+
     /// <summary>Checks a tileset with no height changes refuses elevation with its own message.</summary>
     [Test]
     public void AdjustElevation_WithoutHeightTiles_IsRefused()

@@ -38,10 +38,13 @@ internal static class AreaEditorTestTileset
     /// <summary>A 2 by 2 block (a Group) whose north-east slot is a hole: grass, water, one-corner water, hole.</summary>
     public const string GroupLabel = "Block2x2";
 
+    /// <summary>A crosser only the sloping cliff edge carries, the way some tilesets name their slopes.</summary>
+    public const string SlopeCrosser = "Slope";
+
     /// <summary>Builds the tileset from the .set text.</summary>
-    public static AreaEditorTileset Create(bool withCliffs = true)
+    public static AreaEditorTileset Create(bool withCliffs = true, bool withSlopeCrosser = false)
     {
-        return AreaEditorTileset.Parse("TST01", BuildSetText(withCliffs: withCliffs));
+        return AreaEditorTileset.Parse("TST01", BuildSetText(withCliffs: withCliffs, withSlopeCrosser: withSlopeCrosser));
     }
 
     /// <summary>The 2 by 1 feature entry of <see cref="Create"/>.</summary>
@@ -65,7 +68,8 @@ internal static class AreaEditorTestTileset
     /// <summary>The .set text.</summary>
     public static string BuildSetText(
         bool withCliffs = true,
-        string generalExtra = "UnlocalizedName=Test Land")
+        string generalExtra = "UnlocalizedName=Test Land",
+        bool withSlopeCrosser = false)
     {
         var sb = new StringBuilder();
         sb.AppendLine("[GENERAL]");
@@ -81,6 +85,11 @@ internal static class AreaEditorTestTileset
         sb.AppendLine("Name=Water");
         sb.AppendLine("[CROSSER0]");
         sb.AppendLine("Name=Road");
+        if (withSlopeCrosser)
+        {
+            sb.AppendLine("[CROSSER1]");
+            sb.AppendLine("Name=" + SlopeCrosser);
+        }
 
         var tiles = new List<string>
         {
@@ -99,7 +108,8 @@ internal static class AreaEditorTestTileset
 
         if (withCliffs)
         {
-            tiles.Add(Tile("c_edge", "Grass", "Grass", "Grass", "Grass", tlh: 1, trh: 1));
+            var slope = withSlopeCrosser ? SlopeCrosser : string.Empty;
+            tiles.Add(Tile("c_edge", "Grass", "Grass", "Grass", "Grass", right: slope, left: slope, tlh: 1, trh: 1));
             tiles.Add(Tile("c_outer", "Grass", "Grass", "Grass", "Grass", tlh: 1));
             tiles.Add(Tile("c_inner", "Grass", "Grass", "Grass", "Grass", tlh: 1, trh: 1, blh: 1));
             tiles.Add(Tile("c_saddle", "Grass", "Grass", "Grass", "Grass", tlh: 1, brh: 1));

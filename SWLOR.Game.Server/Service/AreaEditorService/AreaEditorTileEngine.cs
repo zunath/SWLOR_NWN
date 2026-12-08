@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Nwn.Authoring.Areas.Tiles;
+using Nwn.Formats.Tilesets;
 
 namespace SWLOR.Game.Server.Service.AreaEditorService
 {
@@ -122,7 +123,11 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             return ApplyElevation(grid, changes);
         }
 
-        /// <summary>Raises (positive delta) or lowers (negative delta) one whole cell.</summary>
+        /// <summary>
+        /// Raises (positive delta) or lowers (negative delta) one whole cell. A level cell moves one level.
+        /// A cell on a slope is made level instead: a raise brings its low corners up to its high side and
+        /// a lower brings its high corners down, so raised ground grows or shrinks a tile at a time.
+        /// </summary>
         public static AreaEditorEditResult AdjustCellElevation(
             AreaEditorTileset tileset,
             AreaEditorGrid grid,
@@ -138,7 +143,17 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             IReadOnlyList<TileElevationChange> changes;
             try
             {
-                changes = TilePainter.AdjustCellElevation(tileset.Definition, grid.Width, grid.Height, Reader(grid), col, row, delta);
+                var reader = Reader(grid);
+                if (delta != 0 && grid.Contains(col, row) &&
+                    FindLevelStandIn(tileset.Definition, grid.Get(col, row), delta) is PlacedTileState standIn)
+                {
+                    // The painter moves each corner one level from where the cell draws it. Read as level
+                    // ground at its low side (or high side, for a lower), the cell ends up level one step on.
+                    var real = reader;
+                    reader = (c, r) => c == col && r == row ? standIn : real(c, r);
+                }
+
+                changes = TilePainter.AdjustCellElevation(tileset.Definition, grid.Width, grid.Height, reader, col, row, delta);
             }
             catch (Exception)
             {
@@ -282,6 +297,68 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             if (tileset == null || !tileset.IsUsable || grid == null)
                 return AreaEditorEditResult.Refused(NoTilesetMessage);
             return null;
+        }
+
+        private static readonly TileCorner[] Corners =
+        {
+            TileCorner.NorthWest, TileCorner.NorthEast, TileCorner.SouthWest, TileCorner.SouthEast
+        };
+
+        private static readonly TileEdge[] Edges = { TileEdge.North, TileEdge.East, TileEdge.South, TileEdge.West };
+
+        // For a cell on a slope: level ground with the same terrain at each corner, standing at the cell's
+        // low side for a raise and at its high side for a lower. Null when the cell is level already or
+        // the tileset has no level tile with those terrains.
+        private static PlacedTileState? FindLevelStandIn(TilesetDefinition definition, AreaEditorTile tile, int delta)
+        {
+            if (tile.TileId < 0 || tile.TileId >= definition.Tiles.Count)
+                return null;
+
+            var placed = definition.Tiles[tile.TileId];
+            var low = int.MaxValue;
+            var high = int.MinValue;
+            foreach (var corner in Corners)
+            {
+                var height = TileAdjacency.WorldCornerHeight(placed, tile.Orientation, corner);
+                low = Math.Min(low, height);
+                high = Math.Max(high, height);
+            }
+
+            if (low == high)
+                return null;
+
+            var level = tile.Height + (delta > 0 ? low : high);
+            var candidates = SetRuleMatcher.FindMatchingTiles(definition, new TileConstraint
+            {
+                HeightLevel = level,
+                NorthWest = TileAdjacency.WorldCornerTerrain(placed, tile.Orientation, TileCorner.NorthWest),
+                NorthEast = TileAdjacency.WorldCornerTerrain(placed, tile.Orientation, TileCorner.NorthEast),
+                SouthWest = TileAdjacency.WorldCornerTerrain(placed, tile.Orientation, TileCorner.SouthWest),
+                SouthEast = TileAdjacency.WorldCornerTerrain(placed, tile.Orientation, TileCorner.SouthEast),
+                NorthWestHeight = level,
+                NorthEastHeight = level,
+                SouthWestHeight = level,
+                SouthEastHeight = level
+            });
+
+            // Plain ground first: the painter keeps the tile it is given where that still fits, and it
+            // puts back any road or wall the neighbours carry across the cell's edges.
+            TileCandidate? best = null;
+            var bestCrossers = int.MaxValue;
+            foreach (var candidate in candidates)
+            {
+                var crossers = Edges.Count(edge => !string.IsNullOrWhiteSpace(
+                    TileAdjacency.WorldEdgeCrosser(definition.Tiles[candidate.TileId], candidate.Orientation, edge)));
+                if (crossers >= bestCrossers)
+                    continue;
+
+                best = candidate;
+                bestCrossers = crossers;
+            }
+
+            return best is TileCandidate chosen
+                ? new PlacedTileState(chosen.TileId, chosen.Orientation, level)
+                : null;
         }
 
         private static AreaEditorEditResult ApplyElevation(AreaEditorGrid grid, IReadOnlyList<TileElevationChange> changes)

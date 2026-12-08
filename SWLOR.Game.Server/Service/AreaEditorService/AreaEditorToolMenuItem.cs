@@ -21,9 +21,5 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 
         /// <summary>For the Tile tool, which of its lists this line shows: tiles, features or groups.</summary>
         public AreaEditorPaletteKind Kind { get; }
-
-        /// <summary>True when the line offers pictures to choose from.</summary>
-        public bool HasChoices =>
-            Tool == AreaEditorTool.Terrain || Tool == AreaEditorTool.Crosser || Tool == AreaEditorTool.Tile;
     }
 }

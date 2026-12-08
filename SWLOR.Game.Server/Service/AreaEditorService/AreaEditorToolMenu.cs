@@ -5,7 +5,9 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 {
     /// <summary>
     /// The menu down the left of the Tiles tab. Its first lines are the kinds of thing a DM places,
-    /// each with its own pictures; the rest are the editing tools. One line is in use at a time.
+    /// each with its own pictures; the rest are the editing tools. One placing line is always shown
+    /// pressed: its pictures fill the window. While an editing tool is in use its line is pressed too,
+    /// and the pictures stay up.
     /// </summary>
     public static class AreaEditorToolMenu
     {
@@ -42,6 +44,56 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
 
             return 0;
         }
+
+        /// <summary>True for the tools that place something chosen from pictures: a terrain, a road or wall, a tile.</summary>
+        public static bool Places(AreaEditorTool tool)
+        {
+            return tool == AreaEditorTool.Terrain || tool == AreaEditorTool.Crosser || tool == AreaEditorTool.Tile;
+        }
+
+        /// <summary>The placing line whose pictures a DM's window shows.</summary>
+        public static int ShownIndex(AreaEditorToolState state)
+        {
+            return IndexOf(state.PlaceTool, state.TileKind);
+        }
+
+        /// <summary>
+        /// Whether a line shows as pressed: the placing line whose pictures are up, and the editing tool
+        /// in use when there is one.
+        /// </summary>
+        public static bool IsPressed(int index, AreaEditorToolState state)
+        {
+            return index == ShownIndex(state) || index == IndexOf(state.Tool, state.TileKind);
+        }
+
+        /// <summary>
+        /// Applies a click on a line. A placing line shows its pictures and places from them. An editing
+        /// tool is taken up, and a second click on it puts it away again, back to placing.
+        /// </summary>
+        public static void Click(AreaEditorToolState state, AreaEditorToolMenuItem item)
+        {
+            if (state == null || item == null)
+                return;
+
+            if (!Places(item.Tool) && state.Tool == item.Tool)
+            {
+                state.Tool = state.PlaceTool;
+                return;
+            }
+
+            state.Tool = item.Tool;
+            if (item.Tool == AreaEditorTool.Tile)
+                state.TileKind = item.Kind;
+        }
+
+        /// <summary>
+        /// The placing lines in the order a search lists what it finds: named things first, and the
+        /// tileset's single tiles, the longest list, last.
+        /// </summary>
+        public static IReadOnlyList<AreaEditorToolMenuItem> SearchOrder { get; } = Items
+            .Take(PlaceCount)
+            .OrderBy(item => item.Tool == AreaEditorTool.Tile && item.Kind == AreaEditorPaletteKind.Tile ? 1 : 0)
+            .ToArray();
 
         /// <summary>Why a tileset cannot use a line, or nothing when it can.</summary>
         public static string WhyUnavailable(AreaEditorToolMenuItem item, AreaEditorTileset tileset)

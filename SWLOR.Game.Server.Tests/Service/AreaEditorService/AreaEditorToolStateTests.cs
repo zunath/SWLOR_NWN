@@ -6,6 +6,31 @@ namespace SWLOR.Game.Server.Tests.Service.AreaEditorService;
 
 public class AreaEditorToolStateTests
 {
+    /// <summary>Checks a placing tool shows its own pictures, and an editing tool leaves the pictures alone.</summary>
+    [Test]
+    public void Tool_OnlyAPlacingToolChangesThePicturesShown()
+    {
+        var state = new AreaEditorToolState();
+        state.PlaceTool.Should().Be(AreaEditorTool.Terrain);
+
+        state.Tool = AreaEditorTool.Crosser;
+        state.PlaceTool.Should().Be(AreaEditorTool.Crosser);
+
+        foreach (var tool in new[]
+                 {
+                     AreaEditorTool.Raise, AreaEditorTool.Lower, AreaEditorTool.Rotate, AreaEditorTool.Pick,
+                     AreaEditorTool.Erase, AreaEditorTool.Copy, AreaEditorTool.Paste
+                 })
+        {
+            state.Tool = tool;
+            state.Tool.Should().Be(tool);
+            state.PlaceTool.Should().Be(AreaEditorTool.Crosser, $"{tool} has no pictures of its own");
+        }
+
+        state.Tool = AreaEditorTool.Tile;
+        state.PlaceTool.Should().Be(AreaEditorTool.Tile);
+    }
+
     /// <summary>Checks two Copy clicks in one area make a rectangle from the first corner to the second.</summary>
     [Test]
     public void TakeCopyCorner_SecondClickInTheSameAreaCompletesTheRectangle()

@@ -24,7 +24,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private const int PaletteCellsPerPage = PaletteColumns * PaletteRows;
         private const string RemoveCrosserText = "(Remove)";
 
-        private readonly List<(string Text, string Value, AreaEditorPaletteEntry Entry, string Image)> _paletteItems = new();
+        // The pictures on offer. Each knows the placing tool it belongs to: a search lists every line's.
+        private readonly List<(string Text, string Value, AreaEditorPaletteEntry Entry, string Image, AreaEditorTool Tool)> _paletteItems = new();
 
         // The binds the client already has, by bind name: a page turn or a menu click resends only what changed.
         private readonly Dictionary<string, object> _sentBinds = new();
@@ -72,7 +73,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public string ToolHint { get => Get<string>(); set => Set(value); }
         public string FacingText { get => Get<string>(); set => Set(value); }
         public bool IsTileTool { get => Get<bool>(); set => Set(value); }
-        public bool HasChoices { get => Get<bool>(); set => Set(value); }
         public bool UsesBrush { get => Get<bool>(); set => Set(value); }
         public bool CanUndo { get => Get<bool>(); set => Set(value); }
         public bool CanRedo { get => Get<bool>(); set => Set(value); }
@@ -94,7 +94,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             SetGroupLayout(PreviewElement, JsonParse(AreaEditorPreviewLayout.Build()));
             FacingText = "Facing: 0 degrees";
             IsTileTool = false;
-            HasChoices = false;
             UsesBrush = false;
             CanUndo = false;
             CanRedo = false;
@@ -153,10 +152,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             state.KeepOnlyEntriesOf(tileset.Entries);
 
-            // A tool this tileset cannot use gives way to the first line it can.
-            var item = AreaEditorToolMenu.Items[AreaEditorToolMenu.IndexOf(state.Tool, state.TileKind)];
-            if (!AreaEditorToolMenu.IsAvailable(item, tileset))
+            // Pictures this tileset does not have give way to the first line it can use, and an editing
+            // tool it cannot use is put away.
+            var shown = AreaEditorToolMenu.Items[AreaEditorToolMenu.ShownIndex(state)];
+            var inUse = AreaEditorToolMenu.Items[AreaEditorToolMenu.IndexOf(state.Tool, state.TileKind)];
+            if (!AreaEditorToolMenu.IsAvailable(shown, tileset))
                 Use(state, AreaEditorToolMenu.FirstAvailable(tileset));
+            else if (!AreaEditorToolMenu.IsAvailable(inUse, tileset))
+                state.Tool = state.PlaceTool;
         }
 
         private static void Use(AreaEditorToolState state, AreaEditorToolMenuItem item)
@@ -173,15 +176,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void SyncToolState()
         {
             var state = AreaEditor.GetToolState(Player);
-            var menuIndex = AreaEditorToolMenu.IndexOf(state.Tool, state.TileKind);
+            var menuIndex = AreaEditorToolMenu.ShownIndex(state);
 
             Quietly(() => BrushValue = (int)state.Brush);
             ShowMenu();
 
             FacingText = $"Facing: {state.Orientation * 90} degrees";
             var inArea = CurrentSession(Player) != null;
-            IsTileTool = inArea && state.Tool == AreaEditorTool.Tile;
-            HasChoices = inArea && AreaEditorToolMenu.Items[menuIndex].HasChoices;
+            IsTileTool = inArea && state.PlaceTool == AreaEditorTool.Tile;
             UsesBrush = inArea && (state.Tool == AreaEditorTool.Terrain || state.Tool == AreaEditorTool.Raise ||
                                    state.Tool == AreaEditorTool.Lower);
             ToolHint = inArea ? GetToolHint(state.Tool) : AreaEditorToolMenu.NoAreaReason;
@@ -192,16 +194,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private static string MenuToggledBind(int index) => $"Menu{index}Toggled";
 
-        // Shows which line of the menu is in use and which lines the tileset offers.
+        // Shows which lines of the menu are pressed and which lines the tileset offers.
         private void ShowMenu()
         {
             var state = AreaEditor.GetToolState(Player);
             var tileset = CurrentSession(Player)?.Tileset;
-            var chosen = AreaEditorToolMenu.IndexOf(state.Tool, state.TileKind);
             for (var index = 0; index < AreaEditorToolMenu.Items.Count; index++)
             {
                 var why = AreaEditorToolMenu.WhyUnavailable(AreaEditorToolMenu.Items[index], tileset);
-                SetCachedBind(MenuToggledBind(index), index == chosen);
+                SetCachedBind(MenuToggledBind(index), AreaEditorToolMenu.IsPressed(index, state));
                 SetCachedBind($"Menu{index}Enabled", why.Length == 0);
                 SetCachedBind($"Menu{index}Why", why);
             }
@@ -217,7 +218,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public Action OnClickMenu(int index) => () =>
         {
             // A click presses the button in or out on the client by itself, so the menu no longer shows
-            // what was sent. Every button is sent again: exactly one line shows as the one in use.
+            // what was sent. Every button is sent again, so the pressed lines are the ones in use.
             ForgetMenuButtons();
 
             var session = CurrentSession(Player);
@@ -228,7 +229,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            Use(AreaEditor.GetToolState(Player), item);
+            AreaEditorToolMenu.Click(AreaEditor.GetToolState(Player), item);
             SyncToolState();
             ShowStatus(string.Empty);
         };
@@ -262,8 +263,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             }
         }
 
-        // Fills the palette for the chosen menu line: terrains, roads and walls, or the tileset's tiles,
-        // features or groups. The search narrows any of them.
+        // Fills the palette with the pictures of the placing line shown: terrains, roads and walls, or the
+        // tileset's tiles, features or groups. A search looks in every line at once, so a name is found
+        // whichever line it is filed under.
         private void BuildPalette(bool showChosen)
         {
             var state = AreaEditor.GetToolState(Player);
@@ -272,22 +274,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             if (tileset != null)
             {
-                switch (state.Tool)
+                if (SearchText().Length == 0)
                 {
-                    case AreaEditorTool.Terrain:
-                        foreach (var terrain in tileset.Terrains.Where(MatchesSearch))
-                            _paletteItems.Add((terrain, terrain, null, GetTerrainImage(tileset, terrain)));
-                        break;
-
-                    case AreaEditorTool.Crosser:
-                        _paletteItems.Add((RemoveCrosserText, string.Empty, null, string.Empty));
-                        foreach (var crosser in tileset.Crossers.Where(MatchesSearch))
-                            _paletteItems.Add((crosser, crosser, null, GetCrosserImage(tileset, crosser)));
-                        break;
-
-                    case AreaEditorTool.Tile:
-                        AddTileItems(tileset, state.TileKind);
-                        break;
+                    AddLine(tileset, state.PlaceTool, state.TileKind);
+                }
+                else
+                {
+                    foreach (var line in AreaEditorToolMenu.SearchOrder)
+                        AddLine(tileset, line.Tool, line.Kind);
                 }
             }
 
@@ -301,10 +295,38 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             ShowPalettePage();
         }
 
+        private string SearchText()
+        {
+            return (PaletteSearch ?? string.Empty).Trim();
+        }
+
         private bool MatchesSearch(string label)
         {
-            var search = (PaletteSearch ?? string.Empty).Trim();
+            var search = SearchText();
             return search.Length == 0 || (label ?? string.Empty).IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        // Adds the pictures of one placing line that the search lets through.
+        private void AddLine(AreaEditorTileset tileset, AreaEditorTool tool, AreaEditorPaletteKind kind)
+        {
+            switch (tool)
+            {
+                case AreaEditorTool.Terrain:
+                    foreach (var terrain in tileset.Terrains.Where(MatchesSearch))
+                        _paletteItems.Add((terrain, terrain, null, GetTerrainImage(tileset, terrain), tool));
+                    break;
+
+                case AreaEditorTool.Crosser:
+                    if (tileset.Crossers.Count > 0 && MatchesSearch(RemoveCrosserText))
+                        _paletteItems.Add((RemoveCrosserText, string.Empty, null, string.Empty, tool));
+                    foreach (var crosser in tileset.Crossers.Where(MatchesSearch))
+                        _paletteItems.Add((crosser, crosser, null, GetCrosserImage(tileset, crosser), tool));
+                    break;
+
+                case AreaEditorTool.Tile:
+                    AddTileItems(tileset, kind);
+                    break;
+            }
         }
 
         private void AddTileItems(AreaEditorTileset tileset, AreaEditorPaletteKind kind)
@@ -316,7 +338,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
                 var label = entry.Label ?? string.Empty;
                 var text = entry.Columns * entry.Rows > 1 ? $"{label} ({entry.Columns} x {entry.Rows})" : label;
-                _paletteItems.Add((text, string.Empty, entry, entry.Icon ?? string.Empty));
+                _paletteItems.Add((text, string.Empty, entry, entry.Icon ?? string.Empty, AreaEditorTool.Tile));
             }
         }
 
@@ -332,10 +354,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             return tileset.CrosserTiles.TryGetValue(crosser, out var tileId) ? tileset.GetTileImage(tileId) : string.Empty;
         }
 
+        // The choice of the line shown: what a click places once no editing tool is in use.
         private bool IsPaletteItemChosen(
-            (string Text, string Value, AreaEditorPaletteEntry Entry, string Image) item, AreaEditorToolState state)
+            (string Text, string Value, AreaEditorPaletteEntry Entry, string Image, AreaEditorTool Tool) item,
+            AreaEditorToolState state)
         {
-            switch (state.Tool)
+            if (item.Tool != state.PlaceTool)
+                return false;
+
+            switch (item.Tool)
             {
                 case AreaEditorTool.Terrain: return item.Value == state.Terrain;
                 case AreaEditorTool.Crosser: return item.Value == (state.Crosser ?? string.Empty);
@@ -400,7 +427,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             if (tileset != null)
             {
-                switch (state.Tool)
+                switch (state.PlaceTool)
                 {
                     case AreaEditorTool.Terrain:
                         name = state.Terrain ?? string.Empty;
@@ -460,7 +487,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var item = _paletteItems[index];
             var state = AreaEditor.GetToolState(Player);
-            switch (state.Tool)
+            switch (item.Tool)
             {
                 case AreaEditorTool.Terrain:
                     state.Terrain = item.Value;
@@ -475,7 +502,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     return;
             }
 
-            ShowPalettePage();
+            // A picture is chosen to be placed: an editing tool in use is put away, and a picture a
+            // search found in another line takes the menu to that line.
+            state.Tool = item.Tool;
+            SyncToolState();
         };
 
         public Action OnClickPreviousPalettePage() => () =>

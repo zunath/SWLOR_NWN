@@ -94,15 +94,96 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
             return "AreaMapP" + column.ToString(CultureInfo.InvariantCulture);
         }
 
+        /// <summary>Room the map window needs beside the drawn map: its borders.</summary>
+        public const float WindowPaddingWidth = 72f;
+
+        /// <summary>Room the map window needs above and below the drawn map: the title bar, the status line and its borders.</summary>
+        public const float WindowPaddingHeight = 152f;
+
+        /// <summary>The narrowest the map window gets, so its status line stays readable.</summary>
+        public const float MinimumWindowWidth = 420f;
+
+        // The strip left between the editor window and the map window, in screen pixels.
+        private const float WindowGap = 4f;
+
         /// <summary>
         /// The side of one tile on the map, in pixels: as large as fits, within sensible bounds,
         /// and a whole number of colour blocks.
         /// </summary>
-        public static int GetCellPixels(int width, int height)
+        /// <param name="width">Area width in tiles.</param>
+        /// <param name="height">Area height in tiles.</param>
+        /// <param name="maxWidthPixels">The widest the map may be drawn, when the window has less room than usual.</param>
+        public static int GetCellPixels(int width, int height, int maxWidthPixels = MaxMapPixels)
         {
-            var largest = Math.Max(1, Math.Max(width, height));
-            var cell = Math.Clamp(MaxMapPixels / largest, MinCellPixels, MaxCellPixels);
+            var columns = Math.Max(1, width);
+            var largest = Math.Max(columns, Math.Max(1, height));
+            var fit = Math.Min(MaxMapPixels / largest, Math.Max(0, maxWidthPixels) / columns);
+            var cell = Math.Clamp(fit, MinCellPixels, MaxCellPixels);
             return cell - cell % GetBlocks(width, height, cell);
+        }
+
+        /// <summary>The size of the map window that shows an area with tiles of a given size.</summary>
+        public static (float Width, float Height) GetWindowSize(int width, int height, int cellPixels)
+        {
+            return (
+                Math.Max(MinimumWindowWidth, width * cellPixels + WindowPaddingWidth),
+                height * cellPixels + WindowPaddingHeight);
+        }
+
+        /// <summary>
+        /// Where the map window stands and how large it draws its tiles. Left where it is, at full size,
+        /// it may cover part of the editor window: its west column then cannot be clicked while the editor
+        /// is in front, and the editor's own controls cannot while the map is. In that case it moves to
+        /// the side of the editor that has more room, and draws the tiles smaller if it must to fit there.
+        /// A window's place is in screen pixels; its size grows with the client's interface scale.
+        /// </summary>
+        /// <param name="width">Area width in tiles.</param>
+        /// <param name="height">Area height in tiles.</param>
+        /// <param name="mapX">Where the map window's left edge is now.</param>
+        /// <param name="mapY">Where the map window's top edge is now.</param>
+        /// <param name="editor">The editor window, or null when it is not open.</param>
+        /// <param name="screenWidth">The width of the client's screen, or zero when it is not known.</param>
+        /// <param name="scale">The client's interface scale: 1 for 100%.</param>
+        public static (float X, int CellPixels) PlaceWindow(
+            int width,
+            int height,
+            float mapX,
+            float mapY,
+            (float X, float Y, float Width, float Height)? editor,
+            float screenWidth,
+            float scale)
+        {
+            var full = GetCellPixels(width, height);
+            if (editor == null || screenWidth <= 0f)
+                return (mapX, full);
+
+            if (scale <= 0f)
+                scale = 1f;
+
+            var other = editor.Value;
+            var (fullWidth, fullHeight) = GetWindowSize(width, height, full);
+
+            // The client keeps a window on the screen, so one placed past the right edge is shown further left.
+            var shownX = Math.Clamp(mapX, 0f, Math.Max(0f, screenWidth - fullWidth * scale));
+            var apart = shownX >= other.X + other.Width * scale || shownX + fullWidth * scale <= other.X ||
+                        mapY >= other.Y + other.Height * scale || mapY + fullHeight * scale <= other.Y;
+            if (apart)
+                return (mapX, full);
+
+            var rightEdge = other.X + other.Width * scale + WindowGap;
+            var roomRight = (screenWidth - rightEdge) / scale;
+            var roomLeft = (other.X - WindowGap) / scale;
+            var onRight = roomRight >= roomLeft;
+            var room = onRight ? roomRight : roomLeft;
+
+            // No side has room for even the smallest map: it stays where it is.
+            var columns = Math.Max(1, width);
+            if (room < MinimumWindowWidth || room - WindowPaddingWidth < columns * MinCellPixels)
+                return (mapX, full);
+
+            var cell = GetCellPixels(width, height, (int)(room - WindowPaddingWidth));
+            var (windowWidth, _) = GetWindowSize(width, height, cell);
+            return (onRight ? rightEdge : other.X - WindowGap - windowWidth * scale, cell);
         }
 
         /// <summary>

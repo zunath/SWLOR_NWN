@@ -21,6 +21,98 @@ public class AreaEditorMapLayoutTests
         AreaEditorMapLayout.GetCellPixels(width, height).Should().Be(expected);
     }
 
+    /// <summary>Checks tiles are drawn smaller when the window has less room across than the map usually takes.</summary>
+    [TestCase(16, 16, 444, 24)]
+    [TestCase(16, 16, 512, 32)]
+    [TestCase(16, 16, 2000, 32)]
+    [TestCase(8, 32, 200, 16)]
+    [TestCase(32, 32, 444, 12)]
+    [TestCase(32, 32, 100, 8)]
+    [TestCase(16, 16, 0, 8)]
+    public void GetCellPixels_WithLessRoomAcross_DrawsSmallerTiles(int width, int height, int room, int expected)
+    {
+        var cell = AreaEditorMapLayout.GetCellPixels(width, height, room);
+
+        cell.Should().Be(expected);
+        (cell % AreaEditorMapLayout.GetBlocks(width, height, cell)).Should().Be(0);
+    }
+
+    /// <summary>Checks the window is as large as the drawn map and its borders, and never narrower than its status line needs.</summary>
+    [Test]
+    public void GetWindowSize_FitsTheMapAndKeepsAMinimumWidth()
+    {
+        AreaEditorMapLayout.GetWindowSize(16, 16, 32).Should().Be((
+            16 * 32 + AreaEditorMapLayout.WindowPaddingWidth, 16 * 32 + AreaEditorMapLayout.WindowPaddingHeight));
+        AreaEditorMapLayout.GetWindowSize(4, 8, 16).Should().Be((
+            AreaEditorMapLayout.MinimumWindowWidth, 8 * 16 + AreaEditorMapLayout.WindowPaddingHeight));
+    }
+
+    /// <summary>
+    /// Checks the map window opens beside the editor on a screen too narrow for both at full size: the
+    /// client would push it back over the editor's right edge, so it starts where the editor ends and
+    /// draws its tiles small enough to fit the room left.
+    /// </summary>
+    [Test]
+    public void PlaceWindow_ScreenTooNarrowForBoth_StandsBesideTheEditorWithSmallerTiles()
+    {
+        var (x, cell) = AreaEditorMapLayout.PlaceWindow(16, 16, 780f, 40f, (0f, 0f, 760f, 700f), 1280f, 1f);
+
+        x.Should().BeGreaterThanOrEqualTo(760f);
+        cell.Should().Be(24);
+        var (windowWidth, _) = AreaEditorMapLayout.GetWindowSize(16, 16, cell);
+        (x + windowWidth).Should().BeLessThanOrEqualTo(1280f);
+    }
+
+    /// <summary>Checks a screen wide enough for both leaves the map window where it opens, at full size.</summary>
+    [Test]
+    public void PlaceWindow_RoomForBoth_LeavesTheWindowAlone()
+    {
+        AreaEditorMapLayout.PlaceWindow(16, 16, 780f, 40f, (0f, 0f, 760f, 700f), 1920f, 1f).Should().Be((780f, 32));
+    }
+
+    /// <summary>Checks a map window the DM has put clear of the editor stays there, at full size.</summary>
+    [Test]
+    public void PlaceWindow_AlreadyClearOfTheEditor_LeavesTheWindowAlone()
+    {
+        AreaEditorMapLayout.PlaceWindow(16, 16, 20f, 720f, (0f, 0f, 760f, 700f), 2560f, 1f).Should().Be((20f, 32));
+        AreaEditorMapLayout.PlaceWindow(16, 16, 700f, 40f, null, 1280f, 1f).Should().Be((700f, 32));
+        AreaEditorMapLayout.PlaceWindow(16, 16, 700f, 40f, (0f, 0f, 760f, 700f), 0f, 1f).Should().Be((700f, 32));
+    }
+
+    /// <summary>Checks the map goes to the left of an editor that stands at the right of the screen.</summary>
+    [Test]
+    public void PlaceWindow_EditorAtTheRight_StandsToItsLeft()
+    {
+        var (x, cell) = AreaEditorMapLayout.PlaceWindow(16, 16, 780f, 40f, (1100f, 0f, 760f, 700f), 1920f, 1f);
+
+        cell.Should().Be(32);
+        var (windowWidth, _) = AreaEditorMapLayout.GetWindowSize(16, 16, cell);
+        (x + windowWidth).Should().BeLessThanOrEqualTo(1100f);
+        x.Should().BeGreaterThanOrEqualTo(0f);
+    }
+
+    /// <summary>
+    /// Checks a larger interface scale is allowed for: windows are that much larger on the screen, so
+    /// the room beside the editor is counted in scaled pixels.
+    /// </summary>
+    [Test]
+    public void PlaceWindow_LargerInterfaceScale_CountsScaledPixels()
+    {
+        var (x, cell) = AreaEditorMapLayout.PlaceWindow(16, 16, 780f, 40f, (0f, 0f, 760f, 700f), 1920f, 1.5f);
+
+        x.Should().BeGreaterThanOrEqualTo(760f * 1.5f);
+        var (windowWidth, _) = AreaEditorMapLayout.GetWindowSize(16, 16, cell);
+        (x + windowWidth * 1.5f).Should().BeLessThanOrEqualTo(1920f);
+        cell.Should().BeLessThan(32);
+    }
+
+    /// <summary>Checks a screen with no room on either side of the editor leaves the map where it is.</summary>
+    [Test]
+    public void PlaceWindow_NoRoomOnEitherSide_LeavesTheWindowAlone()
+    {
+        AreaEditorMapLayout.PlaceWindow(16, 16, 780f, 40f, (0f, 0f, 760f, 700f), 1024f, 1f).Should().Be((780f, 32));
+    }
+
     /// <summary>Checks a turned tile is drawn finer on a small area and coarser on a large one.</summary>
     [TestCase(8, 8, 64, 8)]
     [TestCase(4, 4, 64, 8)]

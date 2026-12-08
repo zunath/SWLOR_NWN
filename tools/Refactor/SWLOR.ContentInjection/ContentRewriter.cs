@@ -789,24 +789,29 @@ internal static class ContentRewriter
     {
         foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            // A using alias of the Activator type itself: the call carries no Activator text the passes below look for.
-            if (made.Count > 0 && invocation.Expression is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax aliasReceiver, Name.Identifier.ValueText: "CreateInstance" } &&
-                SyntaxHelpers.IsActivatorAlias(aliasReceiver, aliasReceiver.Identifier.ValueText))
-            {
-                refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance through the using alias {aliasReceiver.Identifier.ValueText}: made content with services cannot be built by type, so build it with the content factory by hand."));
-                continue;
-            }
-
-            if (invocation.Expression is not MemberAccessExpressionSyntax activator || !SyntaxHelpers.IsActivatorType(activator.Expression) ||
+            // Through a using alias of the Activator type itself (using A = System.Activator;) the checks below apply alike.
+            var aliasReceiver = invocation.Expression is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax receiver } &&
+                                SyntaxHelpers.IsActivatorAlias(receiver, receiver.Identifier.ValueText) ? receiver.Identifier.ValueText : null;
+            if (invocation.Expression is not MemberAccessExpressionSyntax activator || aliasReceiver == null && !SyntaxHelpers.IsActivatorType(activator.Expression) ||
                 activator.Name.Identifier.ValueText != "CreateInstance")
             {
                 continue;
             }
 
-            var literal = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? SyntaxHelpers.BaseClassName(argument)
-                : invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf ? SyntaxHelpers.BaseClassName(typeOf.Type) : null;
-            if (literal != null && made.ContainsKey(literal))
+            var literalType = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? argument
+                : invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf ? typeOf.Type : null;
+            var literal = literalType == null ? null : SyntaxHelpers.BaseClassName(literalType);
+            if (literal != null && (made.ContainsKey(literal) || literalType is IdentifierNameSyntax && SyntaxHelpers.AliasTarget(literalType, literal) is { } aliased && made.ContainsKey(aliased)))
+            {
+                // Through the Activator name, the creation sites rewrite (or refuse) a made type; they do not read an alias of Activator.
+                if (aliasReceiver != null)
+                {
+                    refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance through the using alias {aliasReceiver} builds {literal}, which takes services: " +
+                                                         "build it with the content factory by hand."));
+                }
+
                 continue;
+            }
 
             // Activator.CreateInstance<T>() or Activator.CreateInstance(typeof(T)) of a type parameter: a caller may pass made content,
             // unless the constraints rule every made type out (struct, or a type no made content is or derives from).

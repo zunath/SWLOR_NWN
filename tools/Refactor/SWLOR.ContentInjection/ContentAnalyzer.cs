@@ -122,8 +122,19 @@ internal static class ContentAnalyzer
         "ConcurrentBag", "StringBuilder", "Random", "IDictionary", "IList", "ISet", "ICollection"
     };
 
-    private static bool IsMutableCollection(TypeSyntax type) => type is GenericNameSyntax generic ? MutableCollections.Contains(generic.Identifier.ValueText)
-        : type is IdentifierNameSyntax identifier && MutableCollections.Contains(identifier.Identifier.ValueText);
+    /// <summary>
+    /// A field type of a collection or other object that can change (<see cref="MutableCollections"/>), however it is written:
+    /// bare, qualified (<c>System.Collections.Generic.Dictionary&lt;K, V&gt;</c>, <c>global::</c>), nullable, or through a using alias.
+    /// </summary>
+    private static bool IsMutableCollection(TypeSyntax type)
+    {
+        if (type is NullableTypeSyntax nullable)
+            type = nullable.ElementType;
+        var name = SyntaxHelpers.BaseClassName(type);
+        if (name != null && !MutableCollections.Contains(name) && type is IdentifierNameSyntax && SyntaxHelpers.AliasTarget(type, name) is { } aliased)
+            name = aliased;
+        return name != null && MutableCollections.Contains(name);
+    }
 
     /// <summary>
     /// The copy methods of its bases (<see cref="CopyMethod"/>) a made type with services does not override: the conversion writes an

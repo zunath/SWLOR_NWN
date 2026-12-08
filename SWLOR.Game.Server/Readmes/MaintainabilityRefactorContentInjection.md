@@ -679,7 +679,8 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   arity (`Clone()` does not override `Clone<T>()`), and a made type whose chain of bases names a type the tree declares more
   than once is refused, since bases and overrides are read by simple name. A bare `Activator` is the framework type unless
   a using alias of that name binds another where it is called, and a tree that declares a type named `Activator` is not
-  converted at all.
+  converted at all. A call through a using alias of `System.Activator` (`A.CreateInstance`) is checked like one through the
+  name and refused only when it may build made content with services, which the tool then does not rewrite.
 - *Leading services.* The content factory injects every leading constructor parameter of a registered type, so made content
   whose constructor takes a registered type it does not use as a service before its values is refused. A constructor that
   already takes a service its base gains passes it among the first arguments of `base(...)` (by the parameter that holds
@@ -701,12 +702,14 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   path to it that enclose the use (`Composition` inside `SWLOR.Game.Server` is the framework namespace).
 - *Static contexts:* static local functions that reach a service lose `static`; a constructor initializer that reads a
   service, and made content creating itself in a static member (`EngineStoredItemConverter.Instance`), are refused. Static
-  members of tests without a container create through `TestContent.WithoutServices`.
+  members of tests without a container create through `TestContent.WithoutServices`. A singleton with a static readonly field
+  of a collection that can change is refused however the type is written (qualified, `global::`, nullable, an alias).
 - *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
   that no made constructor fits is no refusal. A method of the class that a `new(...)` is passed to types it only when the
   other arguments may bind to that method (matching `ref`/`out`/`in`, literals a predefined parameter type takes, a
   numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`); through `this.`, where a call no method
-  of the class takes goes on to extension methods, only when one takes them for certain (literals it accepts). Expression-bodied constructors gain a block body; an internal singleton a
+  of the class takes goes on to extension methods, only when one takes them for certain (literals it accepts), and never from
+  a local function. A call that names any argument is left untyped. Expression-bodied constructors gain a block body; an internal singleton a
   public class takes becomes public.
 - *Still missing for C9 and C10:* engine-test classes are classified like server content (static ones become content
   singletons registered in the server's `ContentRegistrations.cs`), not as made content the runner builds; singletons of any

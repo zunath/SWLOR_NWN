@@ -161,7 +161,8 @@ internal static class TargetTyping
     /// <summary>The parameter type at a positional argument of a call to a method the same file declares, when every candidate agrees.</summary>
     private static TypeSyntax? ParameterType(ArgumentSyntax argument)
     {
-        if (argument.NameColon != null || argument.Parent is not ArgumentListSyntax { Parent: InvocationExpressionSyntax invocation } list)
+        // Arguments are matched to parameters by position, so a call that names any argument is left untyped.
+        if (argument.Parent is not ArgumentListSyntax { Parent: InvocationExpressionSyntax invocation } list || list.Arguments.Any(other => other.NameColon != null))
             return null;
 
         var name = invocation.Expression switch
@@ -173,8 +174,9 @@ internal static class TargetTyping
         if (name == null)
             return null;
 
-        // Only what can bind at the call: the methods of the enclosing type and the local functions of the enclosing member. A type that
-        // may inherit a method of that name (a partial type, a base class) can bind elsewhere, so it is left untyped.
+        // Only what can bind at the call: the methods of the enclosing type and, for a simple name, the local functions of the enclosing
+        // member (this. reaches no local function). A type that may inherit a method of that name (a partial type, a base class) can
+        // bind elsewhere, so it is left untyped.
         var owner = argument.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
         if (owner == null || owner.Modifiers.Any(SyntaxKind.PartialKeyword) ||
             owner.BaseList?.Types.Any(baseType => !(SyntaxHelpers.SimpleName(baseType.Type) is { Length: > 1 } baseName && baseName[0] == 'I' && char.IsUpper(baseName[1]))) == true)
@@ -182,11 +184,15 @@ internal static class TargetTyping
             return null;
         }
 
+        var throughThis = invocation.Expression is MemberAccessExpressionSyntax;
         var index = list.Arguments.IndexOf(argument);
         var count = list.Arguments.Count;
         var enclosingMember = argument.Ancestors().OfType<MemberDeclarationSyntax>().LastOrDefault(member => member.Parent == owner);
+        var locals = throughThis || enclosingMember == null
+            ? Enumerable.Empty<SyntaxNode>()
+            : enclosingMember.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Where(local => local.Identifier.ValueText == name && local.Parent != null && local.Parent.Span.Contains(argument.Span));
         var candidates = owner.Members.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == name).Select(method => (SyntaxNode)method)
-            .Concat(enclosingMember?.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Where(local => local.Identifier.ValueText == name && local.Parent != null && local.Parent.Span.Contains(argument.Span)) ?? Enumerable.Empty<SyntaxNode>())
+            .Concat(locals)
             .Select(node => node switch
             {
                 MethodDeclarationSyntax method => method.ParameterList,
@@ -202,7 +208,7 @@ internal static class TargetTyping
 
         // A simple-name call binds to these methods whether they apply or not; through this., a call none of them takes goes on to
         // extension methods, so one of them has to take it for certain.
-        if (invocation.Expression is MemberAccessExpressionSyntax && !candidates.Any(shape => shape.Applies == true))
+        if (throughThis && !candidates.Any(shape => shape.Applies == true))
             return null;
 
         var types = candidates.Select(shape => shape.Parameters.Parameters[index].Type).ToList();

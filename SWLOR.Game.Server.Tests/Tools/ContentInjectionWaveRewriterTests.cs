@@ -1737,10 +1737,15 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server.Tests/Feature/DerivedPayloadTests.cs").Should().Be(fixture);
     }
 
-    [Test]
-    public void A_singleton_with_a_static_readonly_collection_is_refused()
+    [TestCase("using System.Collections.Generic;\n", "Dictionary<int, int>")]
+    [TestCase("", "System.Collections.Generic.Dictionary<int, int>")]
+    [TestCase("", "global::System.Collections.Generic.Dictionary<int, int>")]
+    [TestCase("using System.Collections.Generic;\n", "Dictionary<int, int>?")]
+    [TestCase("using Map = System.Collections.Generic.Dictionary<int, int>;\n", "Map")]
+    public void A_singleton_with_a_static_readonly_collection_is_refused(string usings, string type)
     {
-        const string singleton = "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        private static readonly Dictionary<int, int> Seen = new();\n\n        public static void Activate() { Currency.TakeCurrency(1, 1); Seen[1] = 2; }\n    }\n}\n";
+        var singleton = usings + "\nnamespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        private static readonly " + type + " Seen = new();\n\n" +
+                        "        public static void Activate() { Currency.TakeCurrency(1, 1); Seen[1] = 2; }\n    }\n}\n";
         Write("SWLOR.Game.Server/Feature/Buy.cs", singleton);
         Converted("SWLOR.Game.Server/Feature/Buy.cs");
 
@@ -1779,20 +1784,38 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
 
-    [Test]
-    public void An_alias_of_the_Activator_type_is_refused()
+    [TestCase("", "A.CreateInstance(typeof(ExamineItemPayload))", "Activator.CreateInstance through the using alias A builds ExamineItemPayload")]
+    [TestCase("", "A.CreateInstance<ExamineItemPayload>()", "Activator.CreateInstance through the using alias A builds ExamineItemPayload")]
+    [TestCase("using Pay = SWLOR.Game.Server.Feature.ExamineItemPayload;\n", "A.CreateInstance(typeof(Pay))", "Activator.CreateInstance through the using alias A builds Pay")]
+    [TestCase("", "(ExamineItemPayload)A.CreateInstance(_type)", "Activator.CreateInstance builds a ExamineItemPayload by type")]
+    public void An_activation_of_made_content_through_an_alias_of_the_Activator_type_is_refused(string usings, string call, string reason)
     {
         Write(PayloadPath, Payload);
-        const string creator = "using A = System.Activator;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
-                               "        public object Make() => A.CreateInstance(typeof(ExamineItemPayload));\n    }\n}\n";
+        var creator = "using A = System.Activator;\n" + usings + "\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                      "        public object Make() => " + call + ";\n    }\n}\n";
         Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
         Converted(PayloadPath);
 
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
-        log.ToString().Should().Contain("through the using alias A");
+        log.ToString().Should().Contain(reason);
         Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void An_activation_of_another_type_through_an_alias_of_the_Activator_type_is_no_refusal()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "using A = System.Activator;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class GuidMaker\n    {\n" +
+                               "        public object Make() => A.CreateInstance(typeof(System.Guid));\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/GuidMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Domain/GuidMaker.cs").Should().Be(creator);
     }
 
     [Test]
@@ -2047,6 +2070,8 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     [TestCase("(1.5)", "int count", "double amount")]
     // Through this., an argument the syntax cannot type may leave the in-class method inapplicable, so it types nothing.
     [TestCase("_amount", "double count", "double amount")]
+    // A named argument binds by name, and the in-class method has no parameter x.
+    [TestCase("x: 1", "int count", "int x")]
     public void A_target_typed_new_passed_to_an_in_class_method_that_cannot_take_the_other_arguments_is_not_typed_from_it(string other, string inClass, string extension)
     {
         Write(PayloadPath, Payload);
@@ -2060,6 +2085,23 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
         log.ToString().Should().Contain("Maker.cs:5: A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
+
+    [Test]
+    public void A_target_typed_new_passed_through_this_is_not_typed_from_a_local_function_of_that_name()
+    {
+        Write(PayloadPath, Payload);
+        const string maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public void Go()\n        {\n" +
+                             "            this.Use(new(5u), \"x\");\n\n            void Use(ExamineItemPayload payload, string text)\n            {\n            }\n        }\n    }\n\n" +
+                             "    public static class MakerExtensions\n    {\n        public static void Use(this Maker maker, object value, string text)\n        {\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Maker.cs:7: A target-typed new() whose type the tool cannot tell");
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
 

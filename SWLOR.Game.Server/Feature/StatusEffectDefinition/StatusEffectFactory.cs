@@ -28,6 +28,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         public IStatusEffect CreateDamageDealtAdjustment(int damageDealtPercentAdjustment, int nameStrRef, EffectIconType icon, StatusEffectCleanseType cleanseTypes, ResistanceType resistanceType) => new DamageDealtAdjustmentStatusEffect(damageDealtPercentAdjustment, nameStrRef, icon, cleanseTypes, resistanceType);
 
+        public IStatusEffect CreateEmbattled(int stacks, int defensePercent, int forceDefensePercent, int mobilityResistance) => new EmbattledStatusEffect(stacks, defensePercent, forceDefensePercent, mobilityResistance);
+
         public IStatusEffect CreateEnergizedFormsHaste(int haste) => new EnergizedFormsHasteStatusEffect(haste);
 
         public IStatusEffect CreateEvasiveCombat(int attackPercent, int evasionPercent, int enmityPercent) => new EvasiveCombatStatusEffect(attackPercent, evasionPercent, enmityPercent);

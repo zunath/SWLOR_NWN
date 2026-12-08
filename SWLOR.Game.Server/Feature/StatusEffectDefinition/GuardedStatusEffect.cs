@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Character;
@@ -10,14 +8,14 @@ using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
-    public sealed class GuardedStatusEffect : StatusEffectBase, IGuardedHitStatusEffect
+    /// <summary>
+    /// Guarded (Steel Shoulder): shares part of the guard's Guard with a party member in range. The Guarded links, the guard's
+    /// Guarding status and the recent hits on a guarded ally live in <see cref="ICombatGuardTrackingService"/>.
+    /// </summary>
+    public sealed class GuardedStatusEffect : StatusEffectBase, IGuardedHitStatusEffect, IGuardedStatusEffect
     {
         private const string GuardShareGroup = "IronGuard:GuardedShare";
         private const float GuardShareRefreshSeconds = 1.5f;
-
-        private static readonly Dictionary<uint, HashSet<uint>> GuardedTargetsBySource = new();
-        private static readonly Dictionary<uint, uint> SourceByGuardedTarget = new();
-        private static readonly Dictionary<(uint Source, uint Attacker), DateTime> RecentGuardedAllyHits = new();
 
         private readonly int _guardSharePercent;
         private readonly float _rangeMeters;
@@ -64,8 +62,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         protected override void Apply(uint creature, int durationTicks)
         {
-            TrackGuardedTarget(Source, creature);
-            StatusEffectApplication.ApplyStatusEffect(Source, Source, typeof(GuardingStatusEffect), 0f);
+            CombatGuardTracking.TrackGuardedTarget(Source, creature);
             RefreshGuardBenefit(creature);
             SendGuardingMessages(creature);
         }
@@ -73,10 +70,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         protected override void Remove(uint creature)
         {
             ClearGuardBenefit(creature);
-            UntrackGuardedTarget(Source, creature);
-
-            if (GetIsObjectValid(Source) && !HasGuardedTarget(Source))
-                StatusEffect.RemoveStatusEffect(Source, typeof(GuardingStatusEffect), Source, false);
+            CombatGuardTracking.UntrackGuardedTarget(Source, creature);
         }
 
         protected override void Tick(uint creature)
@@ -106,7 +100,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             if (GetIsObjectValid(attacker) && GetIsReactionTypeHostile(attacker, Source))
             {
                 EnmityChange.ModifyEnmity(Source, attacker, Math.Max(1, damage));
-                RecentGuardedAllyHits[(Source, attacker)] = DateTime.UtcNow;
+                CombatGuardTracking.NoteGuardedAllyHit(Source, attacker);
             }
 
             var damageBonus = Stat.GetStatAdjustment(Source, StatType.GuardedAllyHitNextSkillAbilityDamageBonus);
@@ -178,9 +172,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         private static void SendGuardingMessages(uint guarded)
         {
-            var source = SourceByGuardedTarget.TryGetValue(guarded, out var guarding)
-                ? guarding
-                : OBJECT_INVALID;
+            var source = CombatGuardTracking.GetGuardingSource(guarded);
             if (!GetIsObjectValid(source))
                 return;
 
@@ -197,34 +189,10 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             }
         }
 
-        private static void TrackGuardedTarget(uint source, uint target)
-        {
-            if (!GuardedTargetsBySource.TryGetValue(source, out var targets))
-            {
-                targets = new HashSet<uint>();
-                GuardedTargetsBySource[source] = targets;
-            }
-
-            targets.Add(target);
-            SourceByGuardedTarget[target] = source;
-        }
-
-        private static void UntrackGuardedTarget(uint source, uint target)
-        {
-            if (GuardedTargetsBySource.TryGetValue(source, out var targets))
-            {
-                targets.Remove(target);
-                if (targets.Count <= 0)
-                    GuardedTargetsBySource.Remove(source);
-            }
-
-            if (SourceByGuardedTarget.TryGetValue(target, out var trackedSource) && trackedSource == source)
-                SourceByGuardedTarget.Remove(target);
-        }
-
+        /// <summary>True while the guard holds at least one Guarded link; Guarding asks it each tick.</summary>
         public static bool HasGuardedTarget(uint source)
         {
-            return GuardedTargetsBySource.TryGetValue(source, out var targets) && targets.Count > 0;
+            return CombatGuardTracking.HasGuardedTarget(source);
         }
 
         public static bool IsGuardedBySource(uint target, uint source)
@@ -234,61 +202,10 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
                    StatusEffect.HasStatusEffect(target, typeof(GuardedStatusEffect), source);
         }
 
-        public static bool IsActiveGuardedBySource(uint target, uint source)
-        {
-            var effect = StatusEffect.GetStatusEffect<GuardedStatusEffect>(target);
-            return effect != null &&
-                   effect.Source == source &&
-                   effect.IsProtectionActive(target);
-        }
+        bool IGuardedStatusEffect.IsProtectionActive(uint creature) => IsProtectionActive(creature);
 
-        public static uint GetActiveGuardedTarget(uint source)
-        {
-            if (!GuardedTargetsBySource.TryGetValue(source, out var targets))
-                return OBJECT_INVALID;
+        void IGuardedStatusEffect.RefreshGuardBenefit(uint creature) => RefreshGuardBenefit(creature);
 
-            foreach (var target in targets)
-            {
-                if (IsActiveGuardedBySource(target, source))
-                    return target;
-            }
-
-            return OBJECT_INVALID;
-        }
-
-        public static void RefreshGuardBenefitsFromSource(uint source)
-        {
-            if (!GuardedTargetsBySource.TryGetValue(source, out var targets))
-                return;
-
-            foreach (var target in targets.ToList())
-            {
-                var effect = StatusEffect.GetStatusEffect<GuardedStatusEffect>(target);
-                if (effect?.Source != source)
-                    continue;
-
-                if (effect.IsProtectionActive(target))
-                    effect.RefreshGuardBenefit(target);
-                else
-                    ClearGuardBenefit(target);
-            }
-        }
-
-        public static bool HasRecentGuardedAllyHit(uint source, uint attacker, int windowSeconds)
-        {
-            if (!GetIsObjectValid(source) ||
-                !GetIsObjectValid(attacker) ||
-                windowSeconds <= 0 ||
-                !RecentGuardedAllyHits.TryGetValue((source, attacker), out var hitTime))
-            {
-                return false;
-            }
-
-            if ((DateTime.UtcNow - hitTime).TotalSeconds <= windowSeconds)
-                return true;
-
-            RecentGuardedAllyHits.Remove((source, attacker));
-            return false;
-        }
+        void IGuardedStatusEffect.ClearGuardBenefit(uint creature) => ClearGuardBenefit(creature);
     }
 }

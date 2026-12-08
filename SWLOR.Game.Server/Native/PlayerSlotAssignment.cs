@@ -1,6 +1,5 @@
 using NWN.Native.API;
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 
 namespace SWLOR.Game.Server.Native
@@ -40,7 +39,7 @@ namespace SWLOR.Game.Server.Native
         internal static bool HookDisabled;
 
         /// <summary>True once the hook is in place and has not turned itself off.</summary>
-        public static bool IsActive => NativeHookAccess.Hooks.IsEnabled(NativeHookId.PlayerSlotAssignment) && !HookDisabled;
+        public bool IsActive => _hooks.IsEnabled(NativeHookId.PlayerSlotAssignment) && !HookDisabled;
 
         [BootPhase(BootReload.NativeHook)]
         [NWNEventHandler(ScriptName.OnModuleLoad)]

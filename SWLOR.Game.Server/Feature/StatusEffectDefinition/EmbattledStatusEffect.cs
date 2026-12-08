@@ -1,9 +1,7 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.NWN.API.NWScript.Enum;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 {
@@ -11,14 +9,10 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
     /// Embattled (Surrounded, Not Outmatched): each distinct hostile attacker currently pressuring the
     /// wearer grants one stack (up to a stat-defined maximum). Each stack grants flat Defense and Force Defense.
     /// Center of the Storm grants additional Mobility Resistance once the high-stack threshold is reached.
+    /// The attackers, the refresh and the stack count live in <see cref="ICombatGuardTrackingService"/>.
     /// </summary>
-    public sealed class EmbattledStatusEffect : StatusEffectBase
+    public sealed class EmbattledStatusEffect : StatusEffectBase, IEmbattledStatusEffect
     {
-        private const float PressureWindowSeconds = 6f;
-
-        // defender -> (attacker -> last pressuring attack time)
-        private static readonly Dictionary<uint, Dictionary<uint, DateTime>> Attackers = new();
-
         private readonly int _stacks;
         private readonly int _defensePercent;
         private readonly int _forceDefensePercent;
@@ -56,96 +50,13 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
             return new EmbattledStatusEffect(_stacks, _defensePercent, _forceDefensePercent, _mobilityResistance);
         }
 
-        /// <summary>
-        /// Records a pressuring attacker against the defender and applies Embattled with the updated
-        /// stack count, or restarts the pressure window when the stacks are unchanged. Does nothing
-        /// unless the defender owns the Surrounded, Not Outmatched trait, as declared by the per-stack
-        /// Defense stat.
-        /// </summary>
-        public static void Refresh(uint defender, uint attacker)
-        {
-            if (!GetIsObjectValid(defender) || GetIsDead(defender))
-            {
-                Attackers.Remove(defender);
-                return;
-            }
-
-            var perStackDefense = Stat.GetStatAdjustment(defender, StatType.EmbattledStackDefensePercent);
-            if (perStackDefense <= 0)
-                return;
-
-            var perStackForceDefense = Stat.GetStatAdjustment(defender, StatType.EmbattledStackForceDefensePercent);
-            var maxStacks = Math.Max(1, Stat.GetStatAdjustment(defender, StatType.EmbattledMaxStacks));
-            var highStackThreshold = Stat.GetStatAdjustment(defender, StatType.EmbattledHighStackThreshold);
-            var highStackMobility = Stat.GetStatAdjustment(defender, StatType.EmbattledHighStackMobilityResistance);
-
-            var stackCount = TrackAndCount(defender, attacker, maxStacks);
-            var mobility = highStackThreshold > 0 && stackCount >= highStackThreshold ? highStackMobility : 0;
-            var defense = stackCount * perStackDefense;
-            var forceDefense = stackCount * perStackForceDefense;
-
-            // Unchanged stacks restart the window in place, without another application message.
-            if (StatusEffect.GetStatusEffect(defender, typeof(EmbattledStatusEffect), defender) is EmbattledStatusEffect current &&
-                current.HasValues(stackCount, defense, forceDefense, mobility) &&
-                StatusEffectDuration.RestartStatusEffectDuration(defender, typeof(EmbattledStatusEffect), defender, PressureWindowSeconds))
-            {
-                return;
-            }
-
-            StatusEffect.RemoveStatusEffect(defender, typeof(EmbattledStatusEffect), false);
-            StatusEffectApplication.ApplyStatusEffect(
-                defender,
-                defender,
-                new EmbattledStatusEffect(stackCount, defense, forceDefense, mobility),
-                PressureWindowSeconds);
-        }
-
         // Compares the live stats, so a consumed stat is restored by a fresh application.
-        private bool HasValues(int stacks, int defense, int forceDefense, int mobility)
+        bool IEmbattledStatusEffect.HasValues(int stacks, int defense, int forceDefense, int mobility)
         {
             return _stacks == stacks &&
                    StatGroup.Stats.GetValueOrDefault(StatType.PhysicalDefensePercentAdjustment) == defense &&
                    StatGroup.Stats.GetValueOrDefault(StatType.ForceDefensePercentAdjustment) == forceDefense &&
                    StatGroup.Stats.GetValueOrDefault(StatType.MobilityResistance) == mobility;
-        }
-
-        /// <summary>
-        /// Current Embattled stack count on the defender, treating Perfect Aegis as the maximum.
-        /// </summary>
-        public static int GetStackCount(uint defender)
-        {
-            if (StatusEffect.HasStatusEffect(defender, typeof(PerfectAegisStatusEffect)))
-                return PerfectAegisStatusEffect.TreatedAsEmbattledStacks;
-
-            return StatusEffect.GetStatusEffect(defender, typeof(EmbattledStatusEffect)) is EmbattledStatusEffect pressure
-                ? pressure.Stacks
-                : 0;
-        }
-
-        private static int TrackAndCount(uint defender, uint attacker, int maxStacks)
-        {
-            if (!Attackers.TryGetValue(defender, out var attackerTimes))
-            {
-                attackerTimes = new Dictionary<uint, DateTime>();
-                Attackers[defender] = attackerTimes;
-            }
-
-            var now = DateTime.UtcNow;
-            if (GetIsObjectValid(attacker))
-                attackerTimes[attacker] = now;
-
-            foreach (var stale in attackerTimes
-                         .Where(x => (now - x.Value).TotalSeconds > PressureWindowSeconds)
-                         .Select(x => x.Key)
-                         .ToList())
-            {
-                attackerTimes.Remove(stale);
-            }
-
-            if (attackerTimes.Count == 0)
-                Attackers.Remove(defender);
-
-            return Math.Clamp(attackerTimes.Count, 1, maxStacks);
         }
     }
 }

@@ -12,7 +12,6 @@
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
 SWLOR.Game.Server.ApplicationSettings | 1
-SWLOR.Game.Server.Composition.NativeHookAccess | 1
 SWLOR.Game.Server.Core.Async.Awaiters.SynchronizationContextAwaiter | 1
 SWLOR.Game.Server.Core.Async.NwTask | 1
 SWLOR.Game.Server.Core.ManagedEntryDepth | 2
@@ -111,11 +110,7 @@ SWLOR.Game.Server.Feature.PlayerStatusWindow | 1
 SWLOR.Game.Server.Feature.PropertyLayoutDefinition.BankLayoutDefinition | 1
 SWLOR.Game.Server.Feature.QuestDefinition.CapstoneProofDefinitions | 1
 SWLOR.Game.Server.Feature.StandardItemConfigurations | 1
-SWLOR.Game.Server.Feature.StatusEffectDefinition.EmbattledStatusEffect | 1
-SWLOR.Game.Server.Feature.StatusEffectDefinition.GuardedStatusEffect | 3
 SWLOR.Game.Server.Feature.StatusEffectDefinition.InspiredStatusEffect | 2
-SWLOR.Game.Server.Feature.StatusEffectDefinition.IronGuardCoverStatusEffect | 1
-SWLOR.Game.Server.Feature.StatusEffectDefinition.WardBondStatusEffect | 1
 SWLOR.Game.Server.Feature.StoreManagement | 1
 SWLOR.Game.Server.Native.ClientJsonUtf8Guard | 2
 SWLOR.Game.Server.Native.LegacyItemProperties | 7

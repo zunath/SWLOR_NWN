@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.EngineTests.Framework;
 using SWLOR.Game.Server.Native;
 
@@ -20,7 +21,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         public static Task FreedSlotWaitsBehindUnusedSlots(EngineTestContext ctx)
         {
             var netLayer = PlayerSlotAssignment.ServerNetLayer();
-            ctx.Assert(PlayerSlotAssignment.IsActive, "the slot rotation hook is active");
+            ctx.Assert(Install.IsActive, "the slot rotation hook is active");
             ctx.Assert(PlayerSlotAssignment.LayoutMatches(netLayer), "the engine's slot layout matches the hook");
 
             var setSlidingWindow = (delegate* unmanaged<void*, uint, uint*, int>)NativeLibrary.GetExport(
@@ -34,7 +35,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.AssertEqual(1, setSlidingWindow((void*)netLayer, SecondConnection, &second), "the second connection gets a slot");
 
                 ctx.Assert(second != first, $"the second connection takes a different slot than the freed {first}, got {second}");
-                ctx.Assert(PlayerSlotAssignment.IsActive, "the engine gave the slot the rotation picked");
+                ctx.Assert(Install.IsActive, "the engine gave the slot the rotation picked");
                 for (var slot = 0; slot < PlayerSlotAssignment.SlotCount; slot++)
                     ctx.Assert(*(int*)Window(netLayer, slot) is 0 or 1, $"slot {slot} was released after the pick");
             }
@@ -46,6 +47,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             return Task.CompletedTask;
         }
+
+        // The hook's install class is the container's singleton (D16); it reads the control the hook was enabled through.
+        private static PlayerSlotAssignment Install =>
+            (PlayerSlotAssignment)CompositionRoot.ServerHost.Provider.GetService(typeof(PlayerSlotAssignment))!;
 
         private static void Free(IntPtr netLayer, uint slot)
         {

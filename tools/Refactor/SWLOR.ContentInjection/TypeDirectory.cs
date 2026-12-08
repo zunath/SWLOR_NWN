@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace SWLOR.ContentInjection;
@@ -43,6 +44,27 @@ internal sealed class TypeDirectory
         }
     }
 
+    /// <summary>
+    /// Where what a type of <paramref name="file"/> sees stops being one set for the whole file, or null when it is one: the tool reads
+    /// a file's usings and namespaces as one set (<see cref="VisibleNamespaces"/>), which holds only when its namespace declarations nest
+    /// in one chain and every top-level type is declared in the innermost one. A second sibling namespace body, or a type declared
+    /// outside the innermost body, sees other usings.
+    /// </summary>
+    public static SyntaxNode? ScopeBreak(TreeFile file)
+    {
+        var spaces = file.Root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().ToList();
+        for (var index = 1; index < spaces.Count; index++)
+        {
+            if (spaces[index].Parent != spaces[index - 1])
+                return spaces[index];
+        }
+
+        SyntaxNode innermost = spaces.Count > 0 ? spaces[^1] : file.Root;
+        return file.Root.DescendantNodes().OfType<MemberDeclarationSyntax>()
+            .FirstOrDefault(member => member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax &&
+                                      member.Parent is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax && member.Parent != innermost);
+    }
+
     /// <summary>The namespaces <paramref name="file"/> sees: its usings and the namespaces it is declared in, with their parents.</summary>
     public static HashSet<string> VisibleNamespaces(TreeFile file)
     {
@@ -75,8 +97,9 @@ internal sealed class TypeDirectory
         if (SyntaxHelpers.IsPredefined(typeText) || !IsSimple(simple))
             return typeText;
 
-        // A using alias with this name stands for another type in either file; the tool does not resolve it.
-        if (HasAlias(declaringFile, simple) || HasAlias(creator, simple))
+        // A using alias with this name stands for another type in either file; the tool does not resolve it. Nor does it read what one
+        // namespace body of a file sees apart from another.
+        if (HasAlias(declaringFile, simple) || HasAlias(creator, simple) || ScopeBreak(declaringFile) != null || ScopeBreak(creator) != null)
             return null;
 
         // A server type and a framework type of one name: which one the creator's namespace binds is not resolved here.

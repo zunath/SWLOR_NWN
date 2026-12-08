@@ -1803,6 +1803,27 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
     }
 
+    // The value type Kind is imported only in a sibling namespace body; the creator's body declares another Kind.
+    [TestCase("namespace Elsewhere\n{\n    using SWLOR.Game.Server.Domain.Kinds;\n\n    public class Unused\n    {\n    }\n}\n\n" +
+              "namespace SWLOR.Game.Server.Domain\n{\n    public class Kind\n    {\n    }\n\n    public class Maker\n    {\n        public object Go() => new Badge(null);\n    }\n}\n", 10)]
+    [TestCase("namespace SWLOR.Game.Server\n{\n    public class Outer\n    {\n    }\n\n    namespace Domain\n    {\n        public class Maker\n        {\n" +
+              "            public object Go() => new ExamineItemPayload(5u);\n        }\n    }\n}\n", 3)]
+    public void A_file_whose_namespace_bodies_see_different_usings_is_not_written(string creator, int line)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Domain/Kinds/Kind.cs", "namespace SWLOR.Game.Server.Domain.Kinds\n{\n    public class Kind\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Badge.cs", "using SWLOR.Game.Server.Domain.Kinds;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Badge\n    {\n" +
+                                                    "        public Badge(Kind kind)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/Maker.cs", "using SWLOR.Game.Server.Feature;\n\n" + creator);
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Badge.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain($"Maker.cs:{line + 2}: The file declares types in more than one namespace body");
+        Text("SWLOR.Game.Server/Domain/Maker.cs").Should().Be("using SWLOR.Game.Server.Feature;\n\n" + creator);
+    }
+
     [Test]
     public void An_activation_of_another_type_through_an_alias_of_the_Activator_type_is_no_refusal()
     {

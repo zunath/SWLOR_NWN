@@ -699,7 +699,9 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   name first. A receiver named `GameServices` is the framework one only bare (no alias of that name binding another type)
   or qualified by `SWLOR.Game.Server.Composition` or a trailing part of it; a using alias of that namespace or type
   (`Comp.GameServices`, `Comp::GameServices`, `Services.Item`) is resolved where it binds, after the namespaces on the
-  path to it that enclose the use (`Composition` inside `SWLOR.Game.Server` is the framework namespace).
+  path to it that enclose the use (`Composition` inside `SWLOR.Game.Server` is the framework namespace). The tool reads a
+  file's usings as one set, so a file whose namespace bodies see different ones (sibling namespaces, or a type outside the
+  innermost body) is refused when it would change, and a value type is not resolved through it.
 - *Static contexts:* static local functions that reach a service lose `static`; a constructor initializer that reads a
   service, and made content creating itself in a static member (`EngineStoredItemConverter.Instance`), are refused. Static
   members of tests without a container create through `TestContent.WithoutServices`. A singleton with a static readonly field

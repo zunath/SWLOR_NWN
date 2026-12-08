@@ -80,6 +80,14 @@ internal static class ContentRewriter
             edits.Add(new TextEdit(at, 0, string.Concat(lines.Select(line => indent + line + eol + eol))));
         }
 
+        // What the file sees is read as one set (usings it adds, names it writes bare or qualified), so a file whose namespace bodies see
+        // different usings is not written.
+        if ((refusals.Count > 0 || edits.Count > 0 || needsAccessorImport || usings.Count > 0) && TypeDirectory.ScopeBreak(file) is { } scopeBreak)
+        {
+            refusals.Add(file.Refuse(scopeBreak, "The file declares types in more than one namespace body (sibling namespaces, or a type outside the innermost one), so what each " +
+                                                 "sees depends on where it is, and the tool reads a file's usings as one set: split the file first."));
+        }
+
         if (refusals.Count > 0 || edits.Count == 0 && !needsAccessorImport && usings.Count == 0)
             return new FileRewrite(text, refusals, 0, untaken);
 

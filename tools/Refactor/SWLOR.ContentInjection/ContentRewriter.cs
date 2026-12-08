@@ -263,6 +263,15 @@ internal static class ContentRewriter
                 refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} takes {held.Type} but never assigns it to a property, and the conversion adds one: assign {parameter.Identifier.ValueText} by hand."));
                 return;
             }
+
+            // The property exists, but this constructor has to put the parameter in it (or hand it to another constructor that does).
+            if (held != null && constructor.Initializer?.ThisOrBaseKeyword.IsKind(SyntaxKind.ThisKeyword) != true &&
+                !((SyntaxNode?)constructor.Body ?? constructor.ExpressionBody)!.DescendantNodesAndSelf().OfType<AssignmentExpressionSyntax>()
+                    .Any(assignment => assignment.Right is IdentifierNameSyntax right && right.Identifier.ValueText == parameter.Identifier.ValueText))
+            {
+                refusals.Add(file.Refuse(constructor, $"A constructor of {type.Name} takes {held.Type} but does not assign it to its property: assign {parameter.Identifier.ValueText} by hand."));
+                return;
+            }
         }
 
         var missing = desired.Where(service => !existingTypes.Contains(service.Type)).ToList();
@@ -909,9 +918,9 @@ internal static class ContentRewriter
             var resolved = new List<string>();
             foreach (var value in shape.Take(count).Select(parameter => parameter.Type!.ToString()))
             {
-                if (value.Contains('<') && !(GenericArgumentsArePredefined(value) && GenericOuterIsStandard(value, declaring, creator)))
+                if (value.Contains('<'))
                 {
-                    problem = $"a constructor value of {target.Name} has the generic type {value}, whose type arguments the tool cannot bind: write Content.Create by hand.";
+                    problem = $"a constructor value of {target.Name} has the generic type {value}, which the tool neither binds across files nor records as a signature: write Content.Create by hand.";
                     return null;
                 }
 
@@ -937,22 +946,6 @@ internal static class ContentRewriter
         qualified ??= new List<string>();
         return qualified;
     }
-
-    /// <summary>True when the generic type spelled <paramref name="value"/> is a standard one: written with <c>System.</c>, or a name no type or using alias in the tree or either file stands for.</summary>
-    private static bool GenericOuterIsStandard(string value, TreeFile declaring, TreeFile creator)
-    {
-        var outer = SyntaxFactory.ParseTypeName(value);
-        if (outer is QualifiedNameSyntax { Right: GenericNameSyntax } qualified)
-            return qualified.Left.ToString() is var left && (left == "System" || left.StartsWith("System.", StringComparison.Ordinal));
-        return outer is GenericNameSyntax generic && TargetTyping.IsKnownCollection(generic.Identifier.ValueText) && !TargetTyping.DeclaredNames.Contains(generic.Identifier.ValueText) &&
-               !TypeDirectory.HasAlias(declaring, generic.Identifier.ValueText) && !TypeDirectory.HasAlias(creator, generic.Identifier.ValueText) &&
-               TargetTyping.UsesOnlyKnownLibraries(declaring.Root) && TargetTyping.UsesOnlyKnownLibraries(creator.Root);
-    }
-
-    /// <summary>True when every type argument of a generic type spelled <paramref name="value"/> is a predefined type (<c>List&lt;string&gt;</c>), which no using or nested type changes.</summary>
-    private static bool GenericArgumentsArePredefined(string value) =>
-        SyntaxFactory.ParseTypeName(value).DescendantNodesAndSelf().OfType<GenericNameSyntax>()
-            .SelectMany(generic => generic.TypeArgumentList.Arguments).All(argument => argument is PredefinedTypeSyntax);
 
     /// <summary>
     /// True when <paramref name="arguments"/> already pass the services of a constructor of <paramref name="target"/> as leading names

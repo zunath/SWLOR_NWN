@@ -1651,4 +1651,48 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         log.ToString().Should().Contain("through the using alias A");
         Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
     }
+
+    [Test]
+    public void A_custom_type_named_Activator_is_not_the_framework_one()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "namespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make() => Vendor.Activator.CreateInstance(typeof(ExamineItemPayload), true);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_service_parameter_that_the_constructor_does_not_assign_to_its_property_is_refused()
+    {
+        const string held = "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Held\n    {\n        private IItemService Item { get; }\n\n" +
+                            "        public Held(IItemService item)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Held.cs", held);
+        Converted("SWLOR.Game.Server/Feature/Held.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("does not assign it to its property");
+        Text("SWLOR.Game.Server/Feature/Held.cs").Should().Be(held);
+    }
+
+    [Test]
+    public void A_standard_generic_constructor_value_is_refused_because_no_signature_can_name_it()
+    {
+        Write("SWLOR.Game.Server/Domain/Made.cs", "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class Made\n    {\n        public Made(List<int> input)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string maker = "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n        public object Go() => new Made(null);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted("SWLOR.Game.Server/Domain/Made.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("has the generic type List<int>");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
 }

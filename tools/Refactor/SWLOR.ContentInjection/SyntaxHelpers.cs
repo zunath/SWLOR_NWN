@@ -161,10 +161,16 @@ internal static class SyntaxHelpers
     }
 
     /// <summary>True for a type the creator can always name (<c>int</c>, <c>string?</c>, <c>uint[]</c>).</summary>
-    /// <summary><c>Activator</c> or any qualification of it (<c>System.Activator</c>, <c>global::System.Activator</c>, <c>Sys.Activator</c> through a namespace alias).</summary>
+    /// <summary><c>Activator</c>, <c>System.Activator</c>, <c>global::System.Activator</c>, or <c>Sys.Activator</c> where <c>Sys</c> is a using alias of <c>System</c>.</summary>
     public static bool IsActivatorType(ExpressionSyntax expression) =>
         expression is IdentifierNameSyntax { Identifier.ValueText: "Activator" } ||
-        expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Activator" };
+        expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Activator" } access &&
+        (access.Expression.ToString() is "System" or "global::System" ||
+         access.Expression is IdentifierNameSyntax alias && AliasesSystem(access.SyntaxTree.GetRoot(), alias.Identifier.ValueText));
+
+    private static bool AliasesSystem(SyntaxNode root, string name) =>
+        root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name &&
+                                                                              directive.NamespaceOrType.ToString() is "System" or "global::System");
 
     public static bool IsPredefined(string type) => Predefined.Contains(type.TrimEnd('?', '[', ']'));
 

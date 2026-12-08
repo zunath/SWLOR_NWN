@@ -43,6 +43,7 @@ public abstract class CombatAbilityActivationTestBase
     protected CombatAbilityDefenseEffectsService _defenseEffects = null!;
     protected CombatAbilityOffenseEffectsService _offenseEffects = null!;
     protected CombatAbilityWeaponActivationService _weaponActivation = null!;
+    protected CombatHeavyVibrobladeActivationService _heavyVibrobladeActivation = null!;
     protected DateTime _now;
     protected Dictionary<(uint, StatType), int> _stats = null!;
     protected Dictionary<(uint, StatType), IReadOnlyList<StatAdjustmentSource>> _sources = null!;
@@ -271,11 +272,14 @@ public abstract class CombatAbilityActivationTestBase
                 return default(CombatRecordAttributionScope);
             });
 
-        _costEffects = new CombatAbilityCostEffectsService(queries, resources, timing, stat, statusApplication, temporary, recast, recorder);
+        var temporaryHitPoints = _facades.Get<ITemporaryHitPointEffectsService>();
+        _costEffects = new CombatAbilityCostEffectsService(queries, resources, timing, stat, statusApplication, temporary, recast, recorder, temporaryHitPoints);
         _defenseEffects = new CombatAbilityDefenseEffectsService(queries, resources, damageTaken, stat, statusApplication, temporary, perk);
         _offenseEffects = new CombatAbilityOffenseEffectsService(queries, resources, damageTaken, stat, statusEffect, statusApplication, temporary);
-        _weaponActivation = new CombatAbilityWeaponActivationService(queries, resources, timing, stat, statusApplication, temporary, enmity, recorder,
-            _offenseEffects);
+        _heavyVibrobladeActivation = new CombatHeavyVibrobladeActivationService(queries, resources, stat, statusApplication, recorder, _offenseEffects,
+            temporaryHitPoints);
+        _weaponActivation = new CombatAbilityWeaponActivationService(queries, resources, timing, stat, statusApplication, temporary, enmity,
+            _heavyVibrobladeActivation);
         return new CombatAbilityActivationService(queries, activity, ability, _costEffects, _defenseEffects, _offenseEffects, _weaponActivation);
     }
 

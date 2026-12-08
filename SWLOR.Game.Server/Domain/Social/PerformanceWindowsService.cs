@@ -334,6 +334,6 @@ namespace SWLOR.Game.Server.Domain.Social
             _songs.ChooseSong(playerId, preferredTrackId);
 
         protected virtual int ScaleBySocial(uint performer, int baseValue, int maximum) =>
-            AbilityEffectScaling.ScaleValueBySourceSocial(performer, baseValue, maximum);
+            AbilityEffectScalingService.ScaleValueBySourceSocial(performer, baseValue, maximum);
     }
 }

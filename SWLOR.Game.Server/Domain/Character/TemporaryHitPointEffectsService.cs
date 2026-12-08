@@ -6,11 +6,17 @@ using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.VisualEffect;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Character
 {
-    public static class TemporaryHitPointEffects
+    /// <summary>
+    /// Keyed temporary hit point pools: granting, replacing, trimming under the cap and the engine's 16-bit limit, and removing them.
+    /// The logic that used to be static in <c>TemporaryHitPointEffects</c> is moved here unchanged; static callers reach the container's
+    /// instance through <c>GameServices.TemporaryHitPointEffects</c>. The constants and the members that read no service stay static. The
+    /// status effects reach the limit check through <see cref="ITemporaryHitPointLimitCheck"/>, which this service registers with them
+    /// from a boot handler, because it reads the status effects itself.
+    /// </summary>
+    public class TemporaryHitPointEffectsService : ITemporaryHitPointEffectsService
     {
         private const string EffectTagPrefix = "TEMPORARY_HP_";
         private const string BarrierVisualEffectTagSuffix = "_BARRIER_VFX";
@@ -33,6 +39,31 @@ namespace SWLOR.Game.Server.Domain.Character
 
         /// <summary>All temporary HP sources together are capped at this percent of max HP.</summary>
         public const int MaximumTotalPercentOfMaxHP = 50;
+
+        private readonly ITemporaryHitPointRecording _combatRecordDamage;
+        private readonly ICharacterRecording _combatRecorder;
+        private readonly IStatusEffectService _statusEffect;
+
+        public TemporaryHitPointEffectsService(
+            ITemporaryHitPointRecording combatRecordDamage,
+            ICharacterRecording combatRecorder,
+            IStatusEffectService statusEffect)
+        {
+            _combatRecordDamage = combatRecordDamage;
+            _combatRecorder = combatRecorder;
+            _statusEffect = statusEffect;
+        }
+
+        /// <summary>
+        /// Gives the status effects this limit check. They cannot take it through their constructor: this service reads the status
+        /// effects. A reload rebuilds both, so the handler runs again.
+        /// </summary>
+        [BootPhase(BootReload.Rerun)]
+        [NWNEventHandler(ScriptName.OnModuleCacheBefore)]
+        public void RegisterLimitCheck()
+        {
+            _statusEffect.RegisterTemporaryHitPointLimitCheck(this);
+        }
 
         public static int GetRemaining(uint target)
         {
@@ -100,12 +131,12 @@ namespace SWLOR.Game.Server.Domain.Character
         /// HP overflows. Measured from maximum HP, not current HP, so healing while a pool is
         /// active cannot push the total past the limit.
         /// </summary>
-        public static int GetCapacity(uint target)
+        public int GetCapacity(uint target)
         {
             return GetCapacity(GetLimitingHitPoints(target), GetEngineTemporaryHitPoints(target));
         }
 
-        private static int GetLimitingHitPoints(uint target)
+        private int GetLimitingHitPoints(uint target)
         {
             return Math.Max(GetMaxHitPoints(target), ObjectPlugin.GetCurrentHitPoints(target)) +
                    GetVitalityPenaltyHitPoints(target);
@@ -113,10 +144,10 @@ namespace SWLOR.Game.Server.Domain.Character
 
         // When a Vitality penalty ends, the engine restores its hit points through the wrapped
         // 16-bit total and kills a creature at the limit, so room for them is held back up front.
-        private static int GetVitalityPenaltyHitPoints(uint target)
+        private int GetVitalityPenaltyHitPoints(uint target)
         {
             var penalty = 0;
-            foreach (var statusEffect in StatusEffect.GetCreatureStatusEffects(target).GetAllEffects())
+            foreach (var statusEffect in _statusEffect.GetCreatureStatusEffects(target).GetAllEffects())
             {
                 if (statusEffect.StatGroup.Abilities.TryGetValue(AbilityType.Vitality, out var vitality) && vitality < 0)
                     penalty -= vitality;
@@ -147,7 +178,7 @@ namespace SWLOR.Game.Server.Domain.Character
             return Math.Max(engineTotal, GetRemaining(target));
         }
 
-        public static int ApplyFlatPlusPercent(
+        public int ApplyFlatPlusPercent(
             uint target,
             string effectKey,
             int flatAmount,
@@ -162,7 +193,7 @@ namespace SWLOR.Game.Server.Domain.Character
         // itself: each grant is tagged with its ability's key and the most recent cast replaces
         // any prior pool carrying the same key, regardless of caster.
         /// <returns>The amount granted, which is smaller than requested under the cap or at the engine's HP limit.</returns>
-        public static int ApplyFlat(uint target, string effectKey, int amount, float durationSeconds)
+        public int ApplyFlat(uint target, string effectKey, int amount, float durationSeconds)
         {
             return ApplyFlatFromSource(OBJECT_INVALID, target, effectKey, amount, durationSeconds);
         }
@@ -173,7 +204,7 @@ namespace SWLOR.Game.Server.Domain.Character
         /// still exists, so consuming the pool immediately invalidates source-dependent riders.
         /// </summary>
         /// <returns>The amount granted, which is smaller than requested under the cap or at the engine's HP limit.</returns>
-        public static int ApplyFlatFromSource(
+        public int ApplyFlatFromSource(
             uint source,
             uint target,
             string effectKey,
@@ -196,7 +227,7 @@ namespace SWLOR.Game.Server.Domain.Character
         /// A later application of the same key replaces both the native pool and its owner,
         /// allowing an older status marker to expire without deleting the newer pool.
         /// </summary>
-        public static int ApplyFlatOwned(
+        public int ApplyFlatOwned(
             uint target,
             string effectKey,
             int amount,
@@ -223,13 +254,13 @@ namespace SWLOR.Game.Server.Domain.Character
         /// engine releases it.
         /// </summary>
         /// <param name="recordGrant">False when a pool is re-applied smaller rather than granted anew.</param>
-        private static int ApplyFlatInternal(
+        private int ApplyFlatInternal(
             uint target, string effectKey, int amount, float durationSeconds, uint source = OBJECT_INVALID, bool recordGrant = true)
         {
             var effectTag = EffectTagPrefix + effectKey;
             var generation = AdvanceGeneration(target, effectKey);
-            if (CombatRecorder.IsRecording)
-                CombatRecordDamage.RecordTemporaryHitPointPoolRemoving(target);
+            if (_combatRecorder.IsRecording)
+                _combatRecordDamage.RecordTemporaryHitPointPoolRemoving(target);
             RemoveEffectByTag(target, effectTag);
 
             // Immediate room counts pools the engine has not released yet; released room is what
@@ -260,8 +291,8 @@ namespace SWLOR.Game.Server.Domain.Character
             }
 
             SetLocalInt(target, GetGrantedVariable(effectKey), grantedAmount);
-            if (recordGrant && CombatRecorder.IsRecording)
-                CombatRecordDamage.RecordTemporaryHitPointsGranted(source, target, effectKey, grantedAmount, durationSeconds);
+            if (recordGrant && _combatRecorder.IsRecording)
+                _combatRecordDamage.RecordTemporaryHitPointsGranted(source, target, effectKey, grantedAmount, durationSeconds);
             if (deferredAmount <= 0)
                 return grantedAmount;
 
@@ -272,7 +303,7 @@ namespace SWLOR.Game.Server.Domain.Character
         // Reserved room is excluded from every later grant until the deferred effect lands, so
         // grants made while it waits cannot claim the same released pool. The pending marker is
         // an inert effect, so anything that strips the target's effects also cancels the grant.
-        private static void ScheduleDeferredGrant(uint target, string effectKey, int generation, int amount, float durationSeconds)
+        private void ScheduleDeferredGrant(uint target, string effectKey, int generation, int amount, float durationSeconds)
         {
             SetLocalInt(target, GetDeferredVariable(effectKey), amount);
             SetLocalInt(target, DeferredTotalVariable, GetLocalInt(target, DeferredTotalVariable) + amount);
@@ -285,7 +316,7 @@ namespace SWLOR.Game.Server.Domain.Character
                 ApplyDeferredGrant(target, effectKey, generation, amount, durationSeconds)));
         }
 
-        private static void ApplyDeferredGrant(uint target, string effectKey, int generation, int amount, float durationSeconds)
+        private void ApplyDeferredGrant(uint target, string effectKey, int generation, int amount, float durationSeconds)
         {
             // A later application or removal of this key already released the reservation.
             if (!GetIsObjectValid(target) || GetLocalInt(target, GetGenerationVariable(effectKey)) != generation)
@@ -311,8 +342,8 @@ namespace SWLOR.Game.Server.Domain.Character
                     var kept = GetRemaining(target, effectKey) + remainingAmount;
                     SetLocalInt(target, GetGrantedVariable(effectKey),
                         Math.Max(0, GetLocalInt(target, GetGrantedVariable(effectKey)) - (amount - allowedAmount)));
-                    if (CombatRecorder.IsRecording)
-                        CombatRecordDamage.RecordTemporaryHitPointsTrimmed(target, effectKey, amount - allowedAmount, kept);
+                    if (_combatRecorder.IsRecording)
+                        _combatRecordDamage.RecordTemporaryHitPointsTrimmed(target, effectKey, amount - allowedAmount, kept);
                     NotifyPoolTrimmed(target, effectKey, kept);
                     if (kept <= 0)
                     {
@@ -396,7 +427,7 @@ namespace SWLOR.Game.Server.Domain.Character
         /// or a native Vitality effect. The check runs once the change has settled and never
         /// iterates effects synchronously, so it is safe inside effect removal callbacks.
         /// </summary>
-        public static void ScheduleLimitCheck(uint target)
+        public void ScheduleLimitCheck(uint target)
         {
             if (!GetIsObjectValid(target) || GetUnixTimeSeconds() > GetLocalInt(target, PoolsActiveUntilVariable))
                 return;
@@ -413,7 +444,7 @@ namespace SWLOR.Game.Server.Domain.Character
         /// the clamp after it rises, so healing toward the new maximum cannot push the reported
         /// total past the engine limit.
         /// </summary>
-        private static void EnforceLimit(uint target)
+        private void EnforceLimit(uint target)
         {
             EnforceMaximumTotal(target);
 
@@ -431,8 +462,8 @@ namespace SWLOR.Game.Server.Domain.Character
 
                 var (effectKey, amount, durationSeconds) = pools[index];
                 var kept = ApplyFlatInternal(target, effectKey, amount, durationSeconds, recordGrant: false);
-                if (kept < amount && CombatRecorder.IsRecording)
-                    CombatRecordDamage.RecordTemporaryHitPointsTrimmed(target, effectKey, amount - kept, kept);
+                if (kept < amount && _combatRecorder.IsRecording)
+                    _combatRecordDamage.RecordTemporaryHitPointsTrimmed(target, effectKey, amount - kept, kept);
                 if (kept <= 0)
                     Remove(target, effectKey);
             }
@@ -442,7 +473,7 @@ namespace SWLOR.Game.Server.Domain.Character
         /// Trims pools back under the cap after maximum HP drops, such as when food wears off or a Vitality
         /// penalty lands, taking first from the pools that end soonest.
         /// </summary>
-        public static void EnforceMaximumTotal(uint target)
+        public void EnforceMaximumTotal(uint target)
         {
             var excess = GetRemaining(target) - GetMaximumTotal(target);
             if (excess <= 0)
@@ -456,8 +487,8 @@ namespace SWLOR.Game.Server.Domain.Character
                 if (kept[index] == amount)
                     continue;
 
-                if (CombatRecorder.IsRecording)
-                    CombatRecordDamage.RecordTemporaryHitPointsTrimmed(target, effectKey, amount - kept[index], kept[index]);
+                if (_combatRecorder.IsRecording)
+                    _combatRecordDamage.RecordTemporaryHitPointsTrimmed(target, effectKey, amount - kept[index], kept[index]);
                 if (kept[index] <= 0)
                     Remove(target, effectKey);
                 else
@@ -468,9 +499,9 @@ namespace SWLOR.Game.Server.Domain.Character
         }
 
         // Status effects that track a pool, such as Guardian's Resolve, follow it down when it is trimmed.
-        private static void NotifyPoolTrimmed(uint target, string effectKey, int kept)
+        private void NotifyPoolTrimmed(uint target, string effectKey, int kept)
         {
-            var trackers = StatusEffect.GetCreatureStatusEffects(target)
+            var trackers = _statusEffect.GetCreatureStatusEffects(target)
                 .GetAllEffects()
                 .OfType<ITemporaryHitPointPoolStatusEffect>()
                 .Where(tracker => tracker.TemporaryHitPointPoolKey == effectKey)
@@ -529,7 +560,7 @@ namespace SWLOR.Game.Server.Domain.Character
                 : effectTag;
         }
 
-        public static int ApplyFlatWithBarrierVisual(
+        public int ApplyFlatWithBarrierVisual(
             uint target,
             string effectKey,
             int amount,
@@ -552,7 +583,7 @@ namespace SWLOR.Game.Server.Domain.Character
             return grantedAmount;
         }
 
-        public static void Remove(uint target, string effectKey)
+        public void Remove(uint target, string effectKey)
         {
             ValidateEffectKey(effectKey);
             DeleteLocalString(target, GetOwnerVariable(effectKey));
@@ -561,8 +592,8 @@ namespace SWLOR.Game.Server.Domain.Character
             AdvanceGeneration(target, effectKey);
 
             var effectTag = EffectTagPrefix + effectKey;
-            if (CombatRecorder.IsRecording)
-                CombatRecordDamage.RecordTemporaryHitPointPoolRemoving(target);
+            if (_combatRecorder.IsRecording)
+                _combatRecordDamage.RecordTemporaryHitPointPoolRemoving(target);
             RemoveEffectByTag(target, effectTag);
             RemoveEffectByTag(target, effectTag + BarrierVisualEffectTagSuffix);
         }
@@ -589,7 +620,7 @@ namespace SWLOR.Game.Server.Domain.Character
         /// <summary>
         /// Removes a keyed pool only when the caller still owns the most recent application.
         /// </summary>
-        public static void RemoveIfCurrent(uint target, string effectKey, string ownerId)
+        public void RemoveIfCurrent(uint target, string effectKey, string ownerId)
         {
             ValidateEffectKey(effectKey);
             ValidateOwnerId(ownerId);

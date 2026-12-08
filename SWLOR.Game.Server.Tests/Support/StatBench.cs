@@ -158,7 +158,7 @@ public sealed partial class StatBench : IDisposable
         pvpProxy.On("GetHealingReductionPercent", _ => PvpHealingReduction);
 
         Service = new TestStatService(this, db, recorder, feedback, statusEffect, mimicryTraitStats, beastMastery);
-        CreatureStat = new TestCreatureStatService(this, db, recorder, beastMastery, statusEffect, Service);
+        CreatureStat = new TestCreatureStatService(this, db, recorder, beastMastery, statusEffect, Service, FacadeForwarder.For<ITemporaryHitPointEffectsService>());
         Record = new TestStatRecordService(db, Service, attackWeaponTypes, resistanceTypes);
         CombatRating = new TestCombatRatingService(this, db, item, twinPistol, Service);
         DeflectionReaction = new TestCombatDeflectionReactionService(this, recorder, recast, Service);

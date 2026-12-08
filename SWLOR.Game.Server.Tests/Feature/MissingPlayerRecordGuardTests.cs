@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Feature.SnippetDefinition;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Domain.Quests;
+using SWLOR.Game.Server.Tests.Support;
 using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Tests.Feature;
@@ -146,7 +147,8 @@ public class MissingPlayerRecordGuardTests
     {
         var root = FindRepositoryRoot();
         var quest = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Domain", "Quests", "QuestService.cs"));
-        var detail = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", "Domain", "Quests", "QuestDetail.cs"));
+        // QuestDetail's lifecycle lives in QuestLifecycleService (P5-12i2); the reader drops its `detail.` receiver.
+        var detail = StaticHelperSource.Read("QuestDetail.cs");
 
         quest.Should().Contain("dbPlayer == null || !dbPlayer.Quests.ContainsKey(questId)");
         detail.Should().Contain("dbPlayer == null || !dbPlayer.Quests.ContainsKey(QuestId)");

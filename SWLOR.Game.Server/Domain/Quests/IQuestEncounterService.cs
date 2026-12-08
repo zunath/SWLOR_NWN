@@ -57,5 +57,11 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// a boot handler.
         /// </summary>
         void RegisterQuestRules(IQuestRules rules);
+
+        /// <summary>
+        /// Gives the encounters the lifecycle that advances a quest when a kill credits it (<see cref="IQuestLifecycleSteps"/>); it registers
+        /// itself from a boot handler.
+        /// </summary>
+        void RegisterQuestLifecycle(IQuestLifecycleSteps lifecycle);
     }
 }

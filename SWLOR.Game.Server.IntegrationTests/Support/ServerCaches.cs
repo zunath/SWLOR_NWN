@@ -1,4 +1,5 @@
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Quests;
 using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.IntegrationTests.Support;
@@ -22,5 +23,16 @@ public static class ServerCaches
         Perk.CacheData();
         foreach (var check in new object[] { Skill, BeastMastery, Quest }.Cast<IPerkRequirementCheck>())
             Perk.RegisterRequirementCheck(check);
+    }
+
+    /// <summary>
+    /// Gives the quest registry and the quest encounters the objective checker and the quest lifecycle, by running the module-cache
+    /// boot handlers <c>QuestObjectiveService.RegisterQuestRules</c> and <c>QuestLifecycleService.RegisterQuestLifecycle</c> on the
+    /// container's instances. The handlers are not on the service interfaces, so the instances are read as their classes.
+    /// </summary>
+    public static void EnsureQuests()
+    {
+        ((QuestObjectiveService)QuestObjective).RegisterQuestRules();
+        ((QuestLifecycleService)QuestLifecycle).RegisterQuestLifecycle();
     }
 }

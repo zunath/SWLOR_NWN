@@ -416,6 +416,13 @@ internal static class ContentRewriter
             var owner = creation.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
             if (owner != null && owner.Identifier.ValueText == target.Name && target.InFile(file))
             {
+                // A nested type holds none of the outer class's services (it has no implicit outer instance).
+                if (creation.Ancestors().OfType<TypeDeclarationSyntax>().First() != owner)
+                {
+                    refusals.Add(file.Refuse(creation, $"{typeName} is created from a type nested in {owner.Identifier.ValueText}, which holds none of its services: build it with the content factory by hand."));
+                    continue;
+                }
+
                 SelfCopy(target, owner, creation, edits, refusals);
                 continue;
             }

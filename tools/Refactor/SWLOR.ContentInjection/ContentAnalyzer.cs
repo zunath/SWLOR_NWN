@@ -445,7 +445,11 @@ internal static class ContentAnalyzer
         if (!isDefinition)
             return built;
 
-        foreach (var member in type.Members)
+        // A name with several overloads is tracked by neither: the references are recorded by name, so an overload that runs per use
+        // would be taken for the one that runs once.
+        var overloaded = type.Members.Where(member => member.Node is MethodDeclarationSyntax).GroupBy(member => member.Name)
+            .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        foreach (var member in type.Members.Where(member => !overloaded.Contains(member.Name)))
         {
             if (member.Node is MethodDeclarationSyntax { ParameterList.Parameters.Count: 0 } method && !member.IsStatic &&
                 member.Name.StartsWith("Build", StringComparison.Ordinal) && method.Modifiers.Any(SyntaxKind.PublicKeyword))
@@ -456,7 +460,7 @@ internal static class ContentAnalyzer
         do
         {
             changed = false;
-            foreach (var member in type.Members.Where(member => !built.Contains(member.Name) && IsPrivateHelper(member)))
+            foreach (var member in type.Members.Where(member => !built.Contains(member.Name) && !overloaded.Contains(member.Name) && IsPrivateHelper(member)))
             {
                 var uses = type.Members.SelectMany(other => other.OwnReferences.Where(reference => reference.Member == member.Name).Select(reference => (Caller: other, reference.Node, reference.Invoked))).ToList();
                 if (uses.Count == 0 || !uses.All(use => use.Invoked && IsBuiltOnce(built, use.Caller, use.Node)))

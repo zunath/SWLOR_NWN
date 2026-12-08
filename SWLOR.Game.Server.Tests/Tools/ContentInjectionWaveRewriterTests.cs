@@ -895,6 +895,38 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_method_group_in_an_overload_of_a_build_method_is_refused_as_per_use()
+    {
+        const string definition = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class OverloadDefinition : IThingListDefinition\n    {\n" +
+                                  "        public void BuildThings()\n        {\n        }\n\n" +
+                                  "        public void BuildThings(int count)\n        {\n            Register(Impact);\n        }\n\n" +
+                                  "        private static void Register(Action<uint> action)\n        {\n        }\n\n" +
+                                  "        private static void Impact(uint target)\n        {\n            Item.GetName(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/OverloadDefinition.cs", definition);
+        Converted("SWLOR.Game.Server/Feature/OverloadDefinition.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("OverloadDefinition.Impact becomes an instance method and is used as a method group here");
+    }
+
+    [Test]
+    public void A_creation_of_a_partial_class_from_a_type_nested_in_one_of_its_parts_is_refused()
+    {
+        Write(PayloadPath, Payload.Replace("public class ExamineItemPayload", "public partial class ExamineItemPayload"));
+        const string more = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class ExamineItemPayload\n    {\n        public class Maker\n        {\n" +
+                            "            public ExamineItemPayload Make(uint target) => new ExamineItemPayload(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/ExamineItemPayload.More.cs", more);
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/ExamineItemPayload.More.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("is created from a type nested in ExamineItemPayload");
+    }
+
+    [Test]
     public void A_collection_the_tree_declares_under_a_standard_name_does_not_type_an_indexer_assignment_like_a_standard_one()
     {
         Write(PayloadPath, Payload);

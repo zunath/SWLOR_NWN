@@ -16,5 +16,11 @@ public enum ReloadReceiptStatus
     RestartRequired = 3,
 
     /// <summary>The host could not run the reload at all (the detail holds the error); the running build was left untouched.</summary>
-    Failed = 4
+    Failed = 4,
+
+    /// <summary>
+    /// The candidate is the running build, but steps of its reload (a rerun boot handler, an adoption step, a players' restore
+    /// step) failed; the detail names them. What they set up may be missing: restart the server, or reload a fixed build.
+    /// </summary>
+    AppliedWithErrors = 5
 }

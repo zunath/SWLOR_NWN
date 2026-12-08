@@ -43,7 +43,7 @@ public class GuildServiceTests
         _facadeScope = _facades.Install();
         _engine = new PlayerEngine();
         _db = new InMemoryDBService();
-        _service = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>());
+        _service = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>(), FacadeForwarder.For<IQuestRewardService>(), FacadeForwarder.For<IGuildTaskXpService>());
         _service.LoadData();
     }
 
@@ -88,7 +88,7 @@ public class GuildServiceTests
     [Test]
     public void The_max_rank_is_zero_until_the_data_is_loaded_and_each_instance_keeps_its_own_cache()
     {
-        var fresh = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>());
+        var fresh = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>(), FacadeForwarder.For<IQuestRewardService>(), FacadeForwarder.For<IGuildTaskXpService>());
 
         fresh.MaxRank.Should().Be(0);
         var get = () => fresh.GetGuild(GuildType.HuntersGuild);
@@ -297,7 +297,7 @@ public class GuildServiceTests
         var picked = _service.DateTasksLoaded;
 
         _service.CarryGuildTasks();
-        var reloaded = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>());
+        var reloaded = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>(), FacadeForwarder.For<IQuestRewardService>(), FacadeForwarder.For<IGuildTaskXpService>());
         reloaded.LoadData();
         reloaded.RefreshGuildTasks();
         reloaded.AdoptGuildTasks();
@@ -307,7 +307,7 @@ public class GuildServiceTests
         reloaded.GetAllActiveGuildTasks(GuildType.HuntersGuild).Keys.Should().Equal("reload_guild_task");
         _db.Saved.Should().BeEmpty("adopting writes nothing");
 
-        var again = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>());
+        var again = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>(), FacadeForwarder.For<IQuestRewardService>(), FacadeForwarder.For<IGuildTaskXpService>());
         again.LoadData();
         again.AdoptGuildTasks();
         again.DateTasksLoaded.Should().BeNull("the carry was taken; without one the new roll stays");
@@ -342,5 +342,29 @@ public class GuildServiceTests
         var get = () => _service.GetActiveGuildTasksByRank(GuildType.HuntersGuild, _service.MaxRank);
 
         get.Should().Throw<KeyNotFoundException>("tasks are chosen for the ranks below the top one");
+    }
+
+    [Test]
+    public void As_the_quest_reward_giver_it_registers_itself_and_answers_the_guild_task_xp_through_the_guild_task_xp_service()
+    {
+        var rewards = ScriptedProxy.Create<IQuestRewardService>(out var rewardsScript);
+        rewardsScript.On(nameof(IQuestRewardService.RegisterRewardGiver), _ => null);
+        var guildTaskXp = ScriptedProxy.Create<IGuildTaskXpService>(out var guildTaskXpScript);
+        guildTaskXpScript
+            .On(nameof(IGuildTaskXpService.SkillOf), _ => SkillType.Smithery)
+            .On(nameof(IGuildTaskXpService.Calculate), _ => 40);
+        var service = new GuildService(_db, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IQuestService>(), rewards, guildTaskXp);
+        service.LoadData();
+
+        service.RegisterQuestRewardGiver();
+        IQuestRewardGiver giver = service;
+
+        rewardsScript.Calls.Should().ContainSingle().Which.Arguments.Should().Equal(service);
+        giver.GetGuildTaskXpSkill(GuildType.SmitheryGuild).Should().Be(SkillType.Smithery);
+        giver.CalculateGuildTaskXp(PlayerObject, GuildType.SmitheryGuild, "b_pglove", 3, true).Should().Be(40);
+        guildTaskXpScript.Calls.Select(call => call.Member).Should().Equal(nameof(IGuildTaskXpService.SkillOf), nameof(IGuildTaskXpService.Calculate));
+        guildTaskXpScript.Calls[0].Arguments.Should().Equal(GuildType.SmitheryGuild);
+        guildTaskXpScript.Calls[1].Arguments.Should().Equal(PlayerObject, GuildType.SmitheryGuild, "b_pglove", 3, true);
+        giver.GetGuild(GuildType.SmitheryGuild).Should().BeSameAs(service.GetGuild(GuildType.SmitheryGuild), "the guild detail is the guild service's own");
     }
 }

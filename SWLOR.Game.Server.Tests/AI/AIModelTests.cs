@@ -272,15 +272,11 @@ public class AIModelTests
     public void HitPointCost_SharedByAIAndImpact_RespectsMightAndTheMinimum(
         int basePercent, int minimumPercent, int might, int expected)
     {
-        HitPointCostRules.Percent(basePercent, minimumPercent, might).Should().Be(expected);
+        // Qualified: GameServices, imported statically here, has a property of the same name.
+        SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade.HeavyVibrobladeHitPointCost.CalculateHitPointCostPercent(basePercent, minimumPercent, might)
+            .Should().Be(expected);
         HeavyVibrobladeMightCostRules.Percent(basePercent, minimumPercent, might).Should().Be(expected,
-            "the ability base class and Soul Devourer's recoil share one Might scaling rule");
-    }
-
-    private sealed class HitPointCostRules : HeavyVibrobladeActiveAbilityDefinitionBase
-    {
-        public static int Percent(int basePercent, int minimumPercent, int might)
-            => CalculateHitPointCostPercent(basePercent, minimumPercent, might);
+            "the abilities' hit point cost and Soul Devourer's recoil share one Might scaling rule");
     }
 
     [TestCase(101, 61, false)]

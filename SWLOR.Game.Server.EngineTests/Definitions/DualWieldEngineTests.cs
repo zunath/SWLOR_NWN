@@ -248,7 +248,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.SetNPCResources(attacker, 100, 100);
                     ctx.SetNPCPerkLevel(attacker, PerkType.PathogenStrike, 1);
                     CreaturePlugin.AddFeat(attacker, FeatType.PathogenStrike1);
-                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, FeatType.PathogenStrike1, GetLocation(target)), "Pathogen Strike queues");
+                    ctx.Assert(AbilityUse.TryUseAbility(attacker, target, FeatType.PathogenStrike1, GetLocation(target)), "Pathogen Strike queues");
                     ActionAttack(target);
                 });
                 await ctx.WaitUntilAsync(() => _itemHits.Contains(off), 5f, "the delayed off-hand item hit");
@@ -643,7 +643,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.SetNPCResources(attacker, 100, 100);
                 ctx.SetNPCPerkLevel(attacker, PerkType.PathogenStrike, 1);
                 CreaturePlugin.AddFeat(attacker, FeatType.PathogenStrike1);
-                ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, FeatType.PathogenStrike1, GetLocation(target)), "Placeable ability queues");
+                ctx.Assert(AbilityUse.TryUseAbility(attacker, target, FeatType.PathogenStrike1, GetLocation(target)), "Placeable ability queues");
                 StatusEffectApplication.ApplyStatusEffect(attacker, attacker,
                     new LimitedHasteStatusEffect(30, 10, SkillType.Vibroknife, EffectIconType.Haste, null), 60f);
                 var active = (LimitedHasteStatusEffect)StatusEffect.GetStatusEffect(attacker, typeof(LimitedHasteStatusEffect));
@@ -688,7 +688,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.SetNPCResources(attacker, 100, 100);
                     ctx.SetNPCPerkLevel(attacker, PerkType.Headshot, 1);
                     CreaturePlugin.AddFeat(attacker, FeatType.Headshot1);
-                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, FeatType.Headshot1, GetLocation(target)), "Headshot queues");
+                    ctx.Assert(AbilityUse.TryUseAbility(attacker, target, FeatType.Headshot1, GetLocation(target)), "Headshot queues");
                     ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), "Headshot is pending before attacking");
                     ActionAttack(target);
                 });
@@ -885,7 +885,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.SetNPCResources(attacker, 100, 100);
                     ctx.SetNPCPerkLevel(attacker, PerkType.PathogenStrike, 1);
                     CreaturePlugin.AddFeat(attacker, FeatType.PathogenStrike1);
-                    ctx.Assert(UsePerkFeat.TryUseAbility(attacker, target, FeatType.PathogenStrike1, GetLocation(target)), "Pathogen Strike queues through normal activation");
+                    ctx.Assert(AbilityUse.TryUseAbility(attacker, target, FeatType.PathogenStrike1, GetLocation(target)), "Pathogen Strike queues through normal activation");
                     ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(attacker), "Pathogen Strike is waiting for a landed hit");
                     ResolveCycle(attacker, target, 6);
                     ctx.AssertEqual(3, _hits.Count(hit => hit.Weapon == off && hit.Type == CombatDamageType.Poison), "All off-hand rolls still deal ordinary poison hits");

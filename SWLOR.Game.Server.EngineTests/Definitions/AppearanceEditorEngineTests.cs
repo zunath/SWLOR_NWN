@@ -172,8 +172,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     SetObjectVisualTransform(civilian, ObjectVisualTransform.Scale, 1f,
                         nScope: ObjectVisualTransformDataScopeType.CreatureHead);
                     foreach (var method in new[] { "ApplyHeight", "ApplyHeadScale" })
-                        typeof(PlayerTemporaryEffects).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static)
-                            .Invoke(null, new object[] { civilian });
+                        typeof(PlayerTemporaryEffectsService).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance)
+                            .Invoke(PlayerTemporaryEffects, new object[] { civilian });
                     AssertScale(ctx, civilian, 0.92f, 1.05f, "Login restores both saved scales");
                 }
                 finally

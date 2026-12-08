@@ -33,7 +33,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             CreaturePlugin.AddFeat(caster, FeatType.Resuscitation1);
 
             SetGhostFlag(player, false);
-            await ctx.ExecuteInCreatureContextAsync(player, () => PlayerTemporaryEffects.ApplyCutsceneGhostToPlayer(player));
+            await ctx.ExecuteInCreatureContextAsync(player, () => PlayerTemporaryEffectsService.ApplyCutsceneGhostToPlayer(player));
             ctx.Assert(GetGhostFlag(player), "The login ghost applies");
 
             try
@@ -52,7 +52,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                 var activated = false;
                 await ctx.ExecuteInCreatureContextAsync(caster, () =>
-                    activated = UsePerkFeat.TryUseAbility(caster, player, FeatType.Resuscitation1, GetLocation(player)));
+                    activated = AbilityUse.TryUseAbility(caster, player, FeatType.Resuscitation1, GetLocation(player)));
                 ctx.Assert(activated, $"Resuscitation activates: {GameServices.AbilityActivation.GetLastActivationDenialReason()}");
 
                 await ctx.WaitUntilAsync(() => !GetIsDead(player) && GetGhostFlag(player), 15f, "the revived player to be ghosted");

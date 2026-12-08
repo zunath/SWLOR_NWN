@@ -32,7 +32,7 @@ public static class QuickCastEngineTests
         SetLocalInt(player, CreatureStatService.SuppressNaturalRegenVariable, 1);
         var expectedStamina = 50 - 7 + GameMath.PercentOf(Stat.GetMaxStamina(player), 18);
         await ctx.ExecuteInCreatureContextAsync(player, () =>
-            ctx.Assert(!QuickCast.TryCast(player, FeatType.AutoCastPowerCell3, out _), "default-off setting rejects alias"));
+            ctx.Assert(!AbilityUse.TryCast(player, FeatType.AutoCastPowerCell3, out _), "default-off setting rejects alias"));
         fixture.Update(record => record.Settings.SelfQuickCastEnabled = true);
         QuickCast.ApplyPreferences(player);
         ctx.Assert(CreaturePlugin.GetKnowsFeat(player, FeatType.AutoCastPowerCell3), "self setting grants native alias");
@@ -42,7 +42,7 @@ public static class QuickCastEngineTests
                                       !Activity.IsBusy(player), 8f, "self-targeted Power Cell impact");
         ctx.AssertEqual(expectedStamina, Stat.GetCurrentStamina(player), "seven stamina cost and eighteen percent restoration");
         await ctx.ExecuteInCreatureContextAsync(player, () =>
-            ctx.Assert(!QuickCast.TryCast(player, FeatType.AutoCastPowerCell3, out _), "normal cooldown blocks repeated cast"));
+            ctx.Assert(!AbilityUse.TryCast(player, FeatType.AutoCastPowerCell3, out _), "normal cooldown blocks repeated cast"));
         fixture.Update(record => record.Settings.SelfQuickCastEnabled = false);
         QuickCast.ApplyPreferences(player);
         ctx.Assert(CreaturePlugin.GetKnowsFeat(player, FeatType.PowerCell3), "disabling restores manual presentation");
@@ -76,7 +76,7 @@ public static class QuickCastEngineTests
         ctx.Assert(!QuickCast.IsEnabled(player, QuickCastTargetType.Self), "new character defaults to manual targeting");
         await ctx.ExecuteInCreatureContextAsync(player, () =>
         {
-            ctx.Assert(!QuickCast.TryCast(player, FeatType.AutoCastInnervate1, out _), "stale alias cannot bypass default-off preference");
+            ctx.Assert(!AbilityUse.TryCast(player, FeatType.AutoCastInnervate1, out _), "stale alias cannot bypass default-off preference");
             ctx.AssertEqual(100, Stat.GetCurrentFP(player), "disabled shortcut spends nothing");
         });
         fixture.Update(record => record.Settings.SelfQuickCastEnabled = true);
@@ -89,14 +89,14 @@ public static class QuickCastEngineTests
         ctx.Assert(!QuickCast.IsEnabled(player, QuickCastTargetType.CurrentEnemy), "self preference is independent");
         await ctx.ExecuteInCreatureContextAsync(player, () =>
         {
-            ctx.Assert(!QuickCast.TryCast(player, FeatType.AutoCastBenevolence1, out _), "unowned ability remains unavailable");
+            ctx.Assert(!AbilityUse.TryCast(player, FeatType.AutoCastBenevolence1, out _), "unowned ability remains unavailable");
             UseNativeFeat(player, FeatType.AutoCastInnervate1);
         });
         await ctx.WaitUntilAsync(() => GetCurrentHitPoints(player) > 1 && !Activity.IsBusy(player), 8f, "native feat event self-heal");
         ctx.AssertEqual(97, Stat.GetCurrentFP(player), "normal FP cost is charged");
         await ctx.ExecuteInCreatureContextAsync(player, () =>
         {
-            ctx.Assert(!QuickCast.TryCast(player, FeatType.AutoCastInnervate1, out _), "normal recast prevents repeated activation");
+            ctx.Assert(!AbilityUse.TryCast(player, FeatType.AutoCastInnervate1, out _), "normal recast prevents repeated activation");
             ctx.Assert(GameServices.AbilityActivation.GetLastActivationDenialReason().Contains("can be used in"), "recast denial comes from the normal ability pipeline");
         });
         var beforeShoutHP = GetCurrentHitPoints(player);
@@ -131,7 +131,7 @@ public static class QuickCastEngineTests
         {
             await ctx.ExecuteInCreatureContextAsync(player, () =>
             {
-                ctx.Assert(!QuickCast.TryCast(player, FeatType.AutoCastForceDrain1, out var error) && error.Contains("Attack a living enemy"), "missing enemy does not start a cursor or cast");
+                ctx.Assert(!AbilityUse.TryCast(player, FeatType.AutoCastForceDrain1, out var error) && error.Contains("Attack a living enemy"), "missing enemy does not start a cursor or cast");
                 ctx.AssertEqual(100, Stat.GetCurrentFP(player), "failed shortcut spends no FP");
                 ActionAttack(enemy);
             });
@@ -146,11 +146,11 @@ public static class QuickCastEngineTests
             await ctx.ExecuteInCreatureContextAsync(player, () => ClearAllActions(true));
             await ctx.WaitFrameAsync();
             await ctx.ExecuteInCreatureContextAsync(player, () =>
-                ctx.Assert(!QuickCast.TryCast(player, FeatType.AutoCastForceDrain1, out var error) && error.Contains("Attack a living enemy"), "canceled attack cannot reuse stale target"));
+                ctx.Assert(!AbilityUse.TryCast(player, FeatType.AutoCastForceDrain1, out var error) && error.Contains("Attack a living enemy"), "canceled attack cannot reuse stale target"));
             fixture.Update(record => record.Settings.EnemyQuickCastEnabled = false);
             QuickCast.ApplyPreferences(player);
             await ctx.ExecuteInCreatureContextAsync(player, () =>
-                ctx.Assert(!QuickCast.TryCast(player, FeatType.AutoCastForceDrain1, out var error) && error.Contains("disabled"), "old shortcut cannot bypass preference changes"));
+                ctx.Assert(!AbilityUse.TryCast(player, FeatType.AutoCastForceDrain1, out var error) && error.Contains("disabled"), "old shortcut cannot bypass preference changes"));
         }
         finally { await ctx.ExecuteInCreatureContextAsync(player, () => ClearAllActions(true)); }
     }
@@ -190,8 +190,8 @@ public static class QuickCastEngineTests
                 await ctx.WaitFrameAsync();
                 await ctx.ExecuteInCreatureContextAsync(player, () =>
                 {
-                    ctx.Assert(!QuickCast.TryCast(player, FeatType.AutoCastInnervate1, out var error) && error.Contains("incapacitated"), $"{control.Name} blocks self casting");
-                    ctx.Assert(!QuickCast.TryCast(player, FeatType.AutoCastForceDrain1, out error) && error.Contains("incapacitated"), $"{control.Name} blocks enemy casting before target resolution");
+                    ctx.Assert(!AbilityUse.TryCast(player, FeatType.AutoCastInnervate1, out var error) && error.Contains("incapacitated"), $"{control.Name} blocks self casting");
+                    ctx.Assert(!AbilityUse.TryCast(player, FeatType.AutoCastForceDrain1, out error) && error.Contains("incapacitated"), $"{control.Name} blocks enemy casting before target resolution");
                     ctx.AssertEqual(1, GetCurrentHitPoints(player), "blocked casts do not heal");
                     ctx.AssertEqual(100, Stat.GetCurrentFP(player), "blocked casts do not spend FP");
                     ctx.Assert(!Activity.IsBusy(player), "blocked casts do not start activation");
@@ -203,7 +203,7 @@ public static class QuickCastEngineTests
             ApplyEffectToObject(DurationType.Temporary, TagEffect(EffectCutsceneImmobilize(), effectTag), player, 60f);
             await ctx.WaitFrameAsync();
             await ctx.ExecuteInCreatureContextAsync(player, () =>
-                ctx.Assert(QuickCast.TryCast(player, FeatType.AutoCastInnervate1, out var error), $"root still permits cast: {error}"));
+                ctx.Assert(AbilityUse.TryCast(player, FeatType.AutoCastInnervate1, out var error), $"root still permits cast: {error}"));
             await ctx.WaitUntilAsync(() => GetCurrentHitPoints(player) > 1 && !Activity.IsBusy(player), 8f, "rooted heal");
             ctx.AssertEqual(97, Stat.GetCurrentFP(player), "rooted cast charges ordinary FP");
         }

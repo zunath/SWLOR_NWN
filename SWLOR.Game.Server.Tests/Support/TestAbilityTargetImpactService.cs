@@ -20,9 +20,9 @@ public sealed class TestAbilityTargetImpactService : AbilityTargetImpactService
         IAbilityHitRollService hitRoll,
         IAbilityHostileImpactService hostileImpact,
         IAbilityDarkForceService darkForce,
-        IAbilityDamageInputService damageInput,
+        IAbilityIncomingDamageService incomingDamage,
         IAbilityDamageStageService damageStage)
-        : base(impactState, hitRoll, hostileImpact, darkForce, damageInput, damageStage, FacadeForwarder.For<ICombatResourcesService>(),
+        : base(impactState, hitRoll, hostileImpact, darkForce, incomingDamage, damageStage, FacadeForwarder.For<ICombatResourcesService>(),
             FacadeForwarder.For<ICombatAbilityDamageBonusService>(), FacadeForwarder.For<ICombatAbilityBonusService>())
     {
         _bench = bench;

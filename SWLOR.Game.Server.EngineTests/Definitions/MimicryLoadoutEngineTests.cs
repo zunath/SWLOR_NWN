@@ -247,7 +247,7 @@ public static class MimicryLoadoutEngineTests
         var player = fixture.Creature;
         Apply(ctx, player, first, Rush, Trait);
         var activated = false;
-        await ctx.ExecuteInCreatureContextAsync(player, () => activated = UsePerkFeat.TryUseAbility(player, player, Rush, GetLocation(player)));
+        await ctx.ExecuteInCreatureContextAsync(player, () => activated = AbilityUse.TryUseAbility(player, player, Rush, GetLocation(player)));
         ctx.Assert(activated, $"the equipped technique activates: {AbilityActivation.GetLastActivationDenialReason()}");
         await ctx.WaitUntilAsync(() => DB.Get<Player>(fixture.Id).RecastTimes.ContainsKey(RecastGroup.SnapRush), 5f, "the actual technique to start its cooldown");
         var expires = DB.Get<Player>(fixture.Id).RecastTimes[RecastGroup.SnapRush];

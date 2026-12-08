@@ -53,6 +53,8 @@ public class QuestKillCreditTests
                 private static readonly Encounters _encounters = new();
                 private static readonly Database _db = new();
                 private static readonly Enmity _enmity = new();
+                private static readonly Rules _rules = new();
+                private static Rules RequireQuestRules() => _rules;
                 METHOD
             }
             public sealed class Encounters
@@ -66,6 +68,12 @@ public class QuestKillCreditTests
                 public T Get<T>(string id) => DB.Get<T>(id);
             }
             public sealed class Enmity { public uint GetHighestEnmityTarget(uint o) => 1; }
+            // The objective checker (P5-12i1) is the one registered rule set; the harness answers it with the fake objective's own members.
+            public sealed class Rules
+            {
+                public bool CountsKill(KillTargetObjective objective, uint player, uint creature) => objective.CountsKill(player, creature);
+                public void Advance(KillTargetObjective objective, uint player, string questId) => objective.Advance(player, questId);
+            }
             public static class DB
             {
                 public static T Get<T>(string id) => (T)(object)new Player("player")

@@ -603,3 +603,38 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
     listener (this build's effects service). The driver and chat lines match except timestamps, object IDs, the character's position, the
     bandit's distance and the "readies" line: the base click landed on the floor beside the bandit ("readies Break Morale I."), the head click
     on the bandit ("readies Break Morale I on Bandit."); both gave the bandit the same Flash.
+## As built
+
+### P5-15d1b
+
+- **Parts.** `StealthConcealmentService` (Combat, 0 services, 52 lines) answers `IStealthConcealmentService : IConcealmentQuery` with
+  `IsConcealed`, `IsInvisible`, `IsHiddenByInvisibility`, the private `HasEffect` and the seam `MayHaveScriptType`.
+  `StealthEspionageQueryService` (Combat, 1 service: `IStatService`, 37 lines) answers `IStealthEspionageQueryService : IEspionageStealthQuery`
+  with `HasGrantedStealth`, `IsStealthDetectionBlocked` and the seam `GetStealthDetectionBlockedAdjustment`. Each has a `GameServices`
+  property, a `ConvertedServices.json` and `DomainMap.json` entry and its own tests (`StealthConcealmentServiceTests` 19,
+  `StealthEspionageQueryServiceTests` 9).
+- **`StealthService.cs`** 906 -> 897 lines, 6 -> 8 services: the four lazies (`IStatService`, `IStatusEffectService`,
+  `IStatusEffectApplicationService`, `IEspionageInfiltrationService`) are plain, the two parts are new parameters, the five moved public
+  members are one-line forwards (doc comments kept), and `GrantedStealthVariable` is internal so the espionage part reads the same local.
+  `ServiceRegistrations.cs` 344-347: the parts are registered and the two aliases resolve them; `RegisterCombat` stays at 150 lines.
+- **Baselines.** `DeferredResolution.txt` (and `DebtReport.md`) loses `StealthService.cs -> Character (down) | 4` (24 -> 20 deferred
+  parameters); no debt line is added. `PlayerMessageAudit.json` moves four `StealthService.cs` line numbers. `CrossDomainEdges.txt`
+  (`Domain/Combat -> Domain/Character` 1315 -> 1321) and `EdgesIntoCoreAndPlatform.txt` (`Domain/Combat -> Domain/Foundation` 911 -> 914)
+  differ only in member counts, which the guard does not compare, and were left as they were.
+- **Moved code.** 96 members compared base against head: 84 token-identical, 12 different, each a named rewrite (the five forwards, the
+  constructor, the four plain fields, `HasGrantedStealth`'s `StealthService.` qualifier and `GrantedStealthVariable` private -> internal).
+- **Departures.** (1) The unit and integration test containers' `UnconcealedMessagingService` (`SWLOR.Game.Server.Tests/Support/FacadeContainer.cs`,
+  `SWLOR.Game.Server.IntegrationTests/Support/UnconcealedMessagingService.cs`) took `IStealthService`, a holder "Sites" does not list: with the
+  lazies plain it closed `StealthService -> IStatService -> PlayerFeedbackService -> IMessagingService -> StealthService` in those containers
+  (158 test failures). It now takes `IConcealmentQuery`, the type of the `MessagingService` constructor it calls. (2) The two "The same instance,
+  seen through ..." comment lines above the old aliases give way to the parts' registrations, so `RegisterCombat` keeps its 150 lines.
+  (3) The doc comments of `ConcealmentRules`, `IConcealmentQuery` and `IEspionageStealthQuery` name the parts that now answer them.
+  (4) Client scene: no code gates chat by concealment, so a hidden player's chat emote reaches a nearby observer at base and head alike; the
+  scene shows the nearby lines `MessagingService` gates (the interruption line) instead.
+- **Engine.** 68/68 on both entries at base and head with identical outcomes; no hot reload check (the row moves no handler or reload state).
+- **Client** (base and head, two clients, same steps, identical results). Stealth entered and left; a hostile looter spots a stealthed player
+  (Stealth 0) within 4 s and forces the exit with its message; a hidden player's Shared Presence grants the observer a 30 s window ("... Shared
+  Presence hides you for up to 30 seconds.", stealth on and off); a hidden interruption line reaches only the caster, a visible one also the
+  observer; a hidden Cloud Mind plays no sound and no effect for the observer (sound match 0.11-0.15 against 0.79-0.82 for visible casts in
+  the observer's recorded audio; peak pixel change at the looter 20-25 against 179-188); a clouded looter does not spot a player at Stealth 0
+  beside it, then detects at once when the cloud ends (with the Espionage infiltration XP).

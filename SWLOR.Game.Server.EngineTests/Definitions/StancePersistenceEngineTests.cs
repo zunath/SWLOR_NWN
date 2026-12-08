@@ -99,7 +99,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var denial = string.Empty;
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
             {
-                used = UsePerkFeat.TryUseAbility(caster, caster, feat, GetLocation(caster));
+                used = AbilityUse.TryUseAbility(caster, caster, feat, GetLocation(caster));
                 denial = AbilityActivation.GetLastActivationDenialReason();
             });
             ctx.Assert(used, $"{feat} should activate on its caster: {denial}");

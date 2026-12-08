@@ -35,9 +35,10 @@
         "Combat", "CombatPoint", "CombatRecordAbility", "CombatRecordDamage", "CombatRecorder", "Enmity", "EnmityAttack", "EnmityChange", "PvpCombat", "Resistance", "Recast",
         "Telegraph", "Targeting", "QueuedAttackAnimation",
         "WeaponAttackEligibility", "WeaponDelay", "OrdinaryAttackTraits",
+        "StealthConcealment", "StealthEspionageQuery",
         "PairedRangedTraits", "MeleeTechnique", "TwinPistolEquipment",
-        "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathRespawn", "Poisons", "BattleGrid", "PistolAnimation",
-        "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory"
+        "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathDying", "DeathRespawn", "Poisons", "BattleGrid", "PistolAnimation",
+        "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory", "ReviveRules"
       ],
       "featureFolders": []
     },
@@ -53,7 +54,7 @@
     "Character": {
       "services": [
         "Stat", "Skill", "SkillRank", "SkillXP", "Perk", "PerkStatBonus", "PerkForceAffinity", "PerkGrantedFeat", "PerkRefund", "StatusEffect", "StatusEffectApplication", "StatusEffectCatalog", "StatusEffectCombatEvent", "StatusEffectDuration", "StatusEffectNative", "StatusEffectSession", "Race", "Achievement", "Activity",
-        "PlayerDescriptor", "PlayerName", "PlayerKnownName", "PlayerNameOverride", "PlayerIntroduction", "Disguise",
+        "PlayerDescriptor", "PlayerName", "PlayerKnownName", "PlayerNameOverride", "PlayerTemporaryEffects", "PlayerIntroduction", "Disguise",
         "EspionageInfiltration", "Language", "RoleplayXPDetection", "AppearanceRenderState", "TintMapState",
         "TemporaryStatModifier", "MimicryTraitStats", "CreatureStat", "StatRecord", "StatRestoreListeners"
       ],

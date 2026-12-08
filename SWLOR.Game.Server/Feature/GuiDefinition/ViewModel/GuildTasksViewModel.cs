@@ -231,7 +231,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             // and DM bonuses and any XP debt change what the hand-in pays, so the line says so.
             var xpReward = task.Rewards.OfType<GuildTaskXpReward>().FirstOrDefault();
             if (xpReward != null && GuildTaskXp.GivesXp(xpReward.Guild))
-                TaskDetails += $"\n{Skill.GetSkillDetails(GuildTaskXp.SkillOf(xpReward.Guild)).Name} XP (before bonuses): {xpReward.Preview(Player)}";
+                TaskDetails += $"\n{Skill.GetSkillDetails(GuildTaskXp.SkillOf(xpReward.Guild)).Name} XP (before bonuses): {QuestReward.PreviewGuildTaskXp(xpReward, Player)}";
 
             if (isExpired)
             {

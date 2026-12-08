@@ -113,7 +113,7 @@ public class ForceDarkManipulatorTests
         var creepingTerror = File.ReadAllText((root / "SWLOR.Game.Server" / "Feature" / "AbilityDefinition" / "Force" / "CreepingTerrorAbilityDefinition.cs").FullName);
         creepingTerror.Should().Contain("CreateCreepingTerrorField");
         creepingTerror.Should().Contain("SchedulePulses");
-        creepingTerror.Should().Contain("AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(activator,",
+        creepingTerror.Should().Contain("AbilityRepeatedImpact.CaptureRepeatedAbilityImpact(activator,",
             "periodic field pulses must not spend limited attack charges");
         creepingTerror.Should().Contain("HasCustomValidation(ValidateTargetingRange)");
         creepingTerror.Should().Contain("ResolveImpactLocation(activator, target, targetLocation)");

@@ -108,11 +108,12 @@ internal static class ContentInjectionRunner
             var bases = analysis.Classes.Where(type => type.Refusals.Count == 0 && !held.ContainsKey(type.FullName) && type.CtorServices.Count > 0 &&
                                                        derivedKept.Any(entry => entry.Declared.Identifier.ValueText != type.Name &&
                                                                                 Declarations().Ancestors(entry.Declared.Identifier.ValueText).Contains(type.Name))).ToList();
-            // A creation inside a refused file stays as written, so the made type it names stays as it was too.
+            // A creation inside a refused file stays as written, in any form (new X(...), new(...), Activator.CreateInstance), so the made
+            // type it names or may build stays as it was too.
+            var made = analysis.MadeWithServices;
             var createdInKept = files.Where(file => refusedPaths.Contains(file.RelativePath))
-                .SelectMany(file => file.Root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>().Select(creation => (File: file, Creation: creation)))
-                .Select(entry => (entry.File, entry.Creation, Name: SyntaxHelpers.BaseClassName(entry.Creation.Type)))
-                .Where(entry => entry.Name != null).ToList();
+                .SelectMany(file => MadeCreations.Names(file, made, Declarations).Select(name => (File: file, Name: name)))
+                .ToList();
             var created = analysis.Classes.Where(type => type.Refusals.Count == 0 && !held.ContainsKey(type.FullName) && type.CtorServices.Count > 0 && !bases.Contains(type) &&
                                                          createdInKept.Any(entry => entry.Name == type.Name && !type.Parts.Any(part => part.File == entry.File))).ToList();
             foreach (var type in created)

@@ -481,13 +481,21 @@ public class ContentInjectionRewriterTests : ContentInjectionTestRepository
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
         log.ToString().Should().Contain("SWLOR.Game.Server/Feature/Untyped.cs:5: A target-typed new() whose type the tool cannot tell")
+            .And.Contain("ExamineItemPayload takes services, but SWLOR.Game.Server/Feature/Untyped.cs creates it and does not convert")
             .And.NotContain("REFUSED SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/Typed.cs", "the syntax names the type of each new() there")
             .And.NotContain("Catalog.cs", "a name in a string is no use of the type");
+        Text("SWLOR.Game.Server/Feature/ExamineItemPayload.cs").Should().Be(Payload, "the refused file may create it, so it stays as written");
+        Text("SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/Typed.cs").Should().Be(typed);
+
+        // Once the untyped creation names its type, everything converts.
+        Write("SWLOR.Game.Server/Feature/Untyped.cs", untyped.Replace("new(5u)", "new ExamineItemPayload(5u)"));
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
         Text("SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/Typed.cs").Should().Be(
             "using System.Collections.Generic;\nusing static SWLOR.Game.Server.Composition.GameServices;\n" +
             typed["using System.Collections.Generic;\n".Length..].Replace("ExamineItemPayload? payload = new(item);", "ExamineItemPayload? payload = Content.Create<ExamineItemPayload, uint>(item);"));
         Text("SWLOR.Game.Server/Feature/Catalog.cs").Should().Be(inString);
-        Text("SWLOR.Game.Server/Feature/Untyped.cs").Should().Be(untyped);
+        Text("SWLOR.Game.Server/Feature/Untyped.cs").Should().Contain("Use(Content.Create<ExamineItemPayload, uint>(5u))");
     }
 
     [Test]

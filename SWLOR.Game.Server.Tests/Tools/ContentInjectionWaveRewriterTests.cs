@@ -1546,6 +1546,50 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
     }
 
+    [TestCase("", "public ExamineItemPayload Make(uint target) => new(target);")]
+    [TestCase("", "public object Make() => Activator.CreateInstance<ExamineItemPayload>();")]
+    [TestCase("", "public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload));")]
+    [TestCase("using Pay = SWLOR.Game.Server.Feature.ExamineItemPayload;\n", "public object Make(uint target) => new Pay(target);")]
+    [TestCase("using A = System.Activator;\n", "public object Make() => A.CreateInstance<ExamineItemPayload>();")]
+    [TestCase("", "public T Make<T>() where T : ExamineItemPayload => Activator.CreateInstance<T>();")]
+    [TestCase("", "public object Make(Type type) => (ExamineItemPayload)Activator.CreateInstance(type);")]
+    [TestCase("", "public void Make(uint target) => Keep(new(target));")]
+    public void A_made_type_a_refused_file_creates_in_any_form_stays_as_written(string usings, string member)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Badge.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Badge\n    {\n        public Badge(uint id)\n        {\n        }\n\n" +
+                                                    "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        // The named argument refuses the file whatever the member under test does.
+        var creator = "using System;\n" + usings + "\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                      "        public object Named() => new Badge(id: 1u);\n\n        " + member + "\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Badge.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("ExamineItemPayload takes services, but SWLOR.Game.Server/Domain/PayloadMaker.cs creates it and does not convert");
+        Text(PayloadPath).Should().Be(Payload);
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_creation_through_a_using_alias_of_made_content_is_refused()
+    {
+        Write(PayloadPath, Payload);
+        const string creator = "using Pay = SWLOR.Game.Server.Feature.ExamineItemPayload;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make(uint target) => new Pay(target);\n\n        public Pay Typed(uint target) => new(target);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("PayloadMaker.cs:7: Pay is a using alias of ExamineItemPayload").And.Contain("PayloadMaker.cs:9: Pay is a using alias of ExamineItemPayload");
+        Text(PayloadPath).Should().Be(Payload);
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
     [Test]
     public void A_generic_constructor_value_declared_in_the_tree_is_refused()
     {

@@ -675,6 +675,10 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   it is refused.
 - *Discovery by type is listed:* `Activator.CreateInstance(type)` cast to a base or interface of made content with services
   is a refusal, so the wave changes the line to `_content.Create<T>(type)` by hand.
+- *A refused file holds what it reaches.* It stays as written, so a class with a part in it, a base with services that a
+  class in it derives from, and made content with services it creates in any form (`new X(...)`, a target-typed `new(...)`,
+  `Activator.CreateInstance` of a literal type, a constrained type parameter or a cast) stay as written too, each with a
+  refusal naming the file. A creation through a using alias of made content is refused.
 - *Names:* a generic base (`CraftMinigameViewModel<T, P>`) gets its services passed; a `GameServices` member typed as an
   interface `ConvertedServices.json` cannot name (`AbilityImpactState`) is injected like a service; a using alias with a
   service's name (`Slicing`) is no lookup.

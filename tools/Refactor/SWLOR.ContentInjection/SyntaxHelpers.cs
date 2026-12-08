@@ -172,6 +172,17 @@ internal static class SyntaxHelpers
         root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name &&
                                                                               directive.NamespaceOrType.ToString() is "System" or "global::System");
 
+    /// <summary>True when a using alias of the file names the Activator type (<c>using A = System.Activator;</c>).</summary>
+    public static bool IsActivatorAlias(SyntaxNode root, string name) =>
+        root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name &&
+                                                                              directive.NamespaceOrType.ToString().EndsWith("Activator", StringComparison.Ordinal));
+
+    /// <summary>The name of the type a using alias of the file stands for (<c>using P = Feature.Payload;</c> gives <c>Payload</c>), or null when no alias has the name.</summary>
+    public static string? AliasTarget(SyntaxNode root, string name) =>
+        root.DescendantNodes().OfType<UsingDirectiveSyntax>().FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name) is { } directive
+            ? BaseClassName(directive.NamespaceOrType)
+            : null;
+
     public static bool IsPredefined(string type) => Predefined.Contains(type.TrimEnd('?', '[', ']'));
 
     /// <summary>The leading whitespace of the line that holds <paramref name="position"/>.</summary>

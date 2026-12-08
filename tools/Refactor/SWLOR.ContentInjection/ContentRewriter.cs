@@ -427,6 +427,13 @@ internal static class ContentRewriter
                 continue;
             var typeText = type.ToString();
 
+            // A using alias of made content builds it under another name, which the rewrite does not follow.
+            if (type is IdentifierNameSyntax && !made.ContainsKey(typeName) && SyntaxHelpers.AliasTarget(file.Root, typeName) is { } aliasTarget && made.ContainsKey(aliasTarget))
+            {
+                refusals.Add(file.Refuse(creation, $"{typeName} is a using alias of {aliasTarget}, which takes services, and the tool does not rewrite a creation through an alias: write Content.Create by hand."));
+                continue;
+            }
+
             if (!made.TryGetValue(typeName, out var target) || declaredHere.Contains(typeName) && !target.InFile(file))
                 continue;
 
@@ -725,8 +732,7 @@ internal static class ContentRewriter
         {
             // A using alias of the Activator type itself: the call carries no Activator text the passes below look for.
             if (made.Count > 0 && invocation.Expression is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax aliasReceiver, Name.Identifier.ValueText: "CreateInstance" } &&
-                file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == aliasReceiver.Identifier.ValueText &&
-                                                                                        directive.NamespaceOrType.ToString().EndsWith("Activator", StringComparison.Ordinal)))
+                SyntaxHelpers.IsActivatorAlias(file.Root, aliasReceiver.Identifier.ValueText))
             {
                 refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance through the using alias {aliasReceiver.Identifier.ValueText}: made content with services cannot be built by type, so build it with the content factory by hand."));
                 continue;
@@ -817,7 +823,7 @@ internal static class ContentRewriter
     /// False when a target-typed <c>new()</c> the syntax cannot type still cannot build made content: no made type takes that many
     /// values, or it is assigned to a member, or passed to a method or constructor, that the tree declares and never with a made type.
     /// </summary>
-    private static bool MayBuildMade(ImplicitObjectCreationExpressionSyntax creation, IReadOnlyDictionary<string, ContentClass> made, Func<DeclarationIndex> declarations)
+    internal static bool MayBuildMade(ImplicitObjectCreationExpressionSyntax creation, IReadOnlyDictionary<string, ContentClass> made, Func<DeclarationIndex> declarations)
     {
         var count = creation.ArgumentList.Arguments.Count;
         if (!made.Values.Any(type => ValueShapes(type).Any(shape => Fits(shape, count))))

@@ -11,13 +11,17 @@ namespace SWLOR.ContentInjection;
 /// </summary>
 internal static class ReverseRewriter
 {
-    public static (string Text, int Rewrites) Apply(string text)
+    public static (string Text, int Rewrites, IReadOnlyList<int> Left) Apply(string text)
     {
         if (!text.Contains(ServiceName.ContentName, StringComparison.Ordinal) && !text.Contains(".Get<", StringComparison.Ordinal))
-            return (text, 0);
+            return (text, 0, Array.Empty<int>());
 
         var root = TreeFile.Parse(text);
         var edits = new List<TextEdit>();
+
+        // Factory calls the reverse does not turn back into a creation (a hand-written Create whose type arguments do not match its
+        // arguments) stay as written and are listed.
+        var left = new List<int>();
         foreach (var invocation in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
             if (invocation.Expression is not MemberAccessExpressionSyntax { Name: GenericNameSyntax { Identifier.ValueText: "Create" } create } access ||
@@ -28,7 +32,10 @@ internal static class ReverseRewriter
 
             var types = create.TypeArgumentList.Arguments;
             if (types.Count == 0 || invocation.ArgumentList.Arguments.Count != types.Count - 1)
+            {
+                left.Add(root.SyntaxTree.GetLineSpan(invocation.Span).StartLinePosition.Line + 1);
                 continue;
+            }
 
             edits.Add(new TextEdit(invocation.SpanStart, create.Span.End - invocation.SpanStart, "new " + types[0]));
         }
@@ -42,7 +49,7 @@ internal static class ReverseRewriter
             edits.Add(new TextEdit(start, end - start, string.Empty));
         }
 
-        return edits.Count == 0 ? (text, 0) : (TextEdit.Apply(text, edits), edits.Count);
+        return edits.Count == 0 ? (text, 0, left) : (TextEdit.Apply(text, edits), edits.Count, left);
     }
 
     /// <summary>

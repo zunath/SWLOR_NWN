@@ -509,7 +509,7 @@ internal static class ContentRewriter
             }
 
             // nameof(Type.Member) names the member and calls nothing, so it needs no instance.
-            if (access.Expression is MemberAccessExpressionSyntax && access.Ancestors().OfType<InvocationExpressionSyntax>().Any(call => call.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" }))
+            if (access.Ancestors().OfType<InvocationExpressionSyntax>().Any(call => call.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" }))
                 continue;
 
             // A namespace-qualified receiver (SWLOR.Game.Server.Feature.Scripts.Buy) is the singleton only when it spells its full name.

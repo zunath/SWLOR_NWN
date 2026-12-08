@@ -137,6 +137,12 @@ internal static class ContentAnalyzer
                 continue;
             }
 
+            if (declarations.IsChainedBetween(type.Name, copy))
+            {
+                type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} takes services, and a base type overrides {copy.Owner}.{copy.Name} but still calls the base copy by type (Activator.CreateInstance(GetType())): override {copy.Name} by hand."));
+                continue;
+            }
+
             if (type.Syntax.TypeParameterList != null)
             {
                 type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} is generic and takes services, and {copy.Owner}.{copy.Name} copies it with Activator.CreateInstance(GetType()): override {copy.Name} by hand."));

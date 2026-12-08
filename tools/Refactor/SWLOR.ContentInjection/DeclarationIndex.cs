@@ -14,6 +14,7 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, HashSet<string>> _bases = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<CopyMethod>> _copies = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _otherOverrides = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _chainedOverrides = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _partialFiles = new(StringComparer.Ordinal);
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
@@ -51,7 +52,10 @@ internal sealed class DeclarationIndex
                         else if (method.ParameterList.Parameters.Count == 0 && method.Modifiers.Any(modifier => modifier.ValueText == "override") &&
                                  method.Parent is TypeDeclarationSyntax overrider)
                         {
-                            Add(_otherOverrides, overrider.Identifier.ValueText, method.Identifier.ValueText);
+                            // An override that calls base.Name() still reaches the inherited copy.
+                            var chains = method.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
+                                .Any(access => access.Expression is BaseExpressionSyntax && access.Name.Identifier.ValueText == method.Identifier.ValueText);
+                            Add(chains ? _chainedOverrides : _otherOverrides, overrider.Identifier.ValueText, method.Identifier.ValueText);
                         }
 
                         break;
@@ -139,6 +143,11 @@ internal sealed class DeclarationIndex
         Ancestors(type).Where(_copies.ContainsKey).SelectMany(ancestor => _copies[ancestor])
             .Where(copy => !IsOverriddenBetween(type, copy))
             .GroupBy(copy => copy.Name, StringComparer.Ordinal).Select(group => group.First()).ToList();
+
+    /// <summary>True when a base type of <paramref name="type"/> overrides <paramref name="copy"/> and still calls the base copy.</summary>
+    public bool IsChainedBetween(string type, CopyMethod copy) =>
+        Ancestors(type).Any(ancestor => ancestor != copy.Owner && _chainedOverrides.TryGetValue(ancestor, out var names) && names.Contains(copy.Name) &&
+                                        Ancestors(ancestor).Contains(copy.Owner));
 
     /// <summary>True when a base type of <paramref name="type"/> that derives from the owner of <paramref name="copy"/> overrides it with its own logic.</summary>
     private bool IsOverriddenBetween(string type, CopyMethod copy) =>

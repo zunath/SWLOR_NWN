@@ -990,6 +990,53 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void The_reverse_run_leaves_a_hand_written_factory_call_that_is_not_a_creation_and_reports_it()
+    {
+        const string fixture = "using SWLOR.Game.Server.Tests.Support;\n\nnamespace SWLOR.Game.Server.Tests.Feature\n{\n    public class HandTests\n    {\n" +
+                               "        private object Make() => TestContent.WithoutServices.Create<object, int>();\n    }\n}\n";
+        Write("SWLOR.Game.Server.Tests/Feature/HandTests.cs", fixture + "// Content\n");
+        var log = new StringWriter();
+
+        ContentInjectionRunner.Run(new RunOptions(RunMode.Reverse, Path.Combine(Root, "SWLOR.Game.Server.Tests"), string.Empty), log)
+            .Should().Be(ContentInjectionRunner.Ok);
+
+        log.ToString().Should().Contain("LEFT Feature/HandTests.cs:7");
+        Text("SWLOR.Game.Server.Tests/Feature/HandTests.cs").Should().Be(fixture + "// Content\n");
+    }
+
+    [Test]
+    public void A_simple_singleton_reference_inside_nameof_is_not_a_caller()
+    {
+        const string singleton = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        public static void Activate() { Currency.TakeCurrency(1, 1); }\n    }\n}\n";
+        const string user = "namespace SWLOR.Game.Server.Domain\n{\n    public static class Namer\n    {\n        public static string Go() => nameof(SWLOR.Game.Server.Feature.Buy.Activate) + nameof(Buy.Activate);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Buy.cs", singleton);
+        Write("SWLOR.Game.Server/Domain/Namer.cs", user);
+        Converted("SWLOR.Game.Server/Feature/Buy.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Domain/Namer.cs").Should().Be(user);
+    }
+
+    [Test]
+    public void An_override_that_still_calls_the_base_copy_by_type_is_refused_on_the_leaf()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/StatefulEffect.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class StatefulEffect : EffectBase\n    {\n" +
+                                                            "        public override EffectBase Clone()\n        {\n            var copy = base.Clone();\n            return copy;\n        }\n    }\n}\n");
+        const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : StatefulEffect\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", leaf);
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("still calls the base copy by type");
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Be(leaf);
+    }
+
+    [Test]
     public void A_constructor_initializer_that_calls_a_singleton_is_refused()
     {
         const string singleton = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Prices\n    {\n        public static int Base() { return Currency.TakeCurrency(1, 1); }\n    }\n}\n";

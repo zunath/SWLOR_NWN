@@ -653,6 +653,12 @@ service and captured nothing, which capture `this` after the conversion (almost 
 one evaluated per use allocates a delegate per call, so hot ones get a pin); multi-container fixtures; `Domain/` owner
 lines.
 
+**Supported set (owner decision).** The tool is syntax-only, so it converts only the shapes the waves' real files use. A construct
+outside that set refuses its file with a reason, and that file converts by hand in its wave. A review finding about an
+unsupported edge case (a custom collection named like a standard one, a nested type, a hidden virtual, an alias, a constructor
+chain across parts, and the like) is fixed by refusing that shape, with a test, never by extending the tool. Support grows
+only when a wave's real files need it. A refusal on a file a wave targets is reported in that wave's pull request.
+
 **Wave readiness.** Cumulative dry runs of C1 to C10 on `c4cb64773d` changed these points of the tool (each has a rewriter
 test in `ContentInjectionWaveRewriterTests.cs`):
 

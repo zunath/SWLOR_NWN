@@ -35,6 +35,7 @@
         "Combat", "CombatPoint", "CombatRecordAbility", "CombatRecordDamage", "CombatRecorder", "Enmity", "EnmityAttack", "EnmityChange", "PvpCombat", "Resistance", "Recast",
         "Telegraph", "Targeting", "QueuedAttackAnimation",
         "WeaponAttackEligibility", "WeaponDelay", "OrdinaryAttackTraits",
+        "StealthConcealment", "StealthEspionageQuery",
         "PairedRangedTraits", "MeleeTechnique", "TwinPistolEquipment",
         "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathDying", "DeathRespawn", "Poisons", "BattleGrid", "PistolAnimation",
         "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory", "ReviveRules"

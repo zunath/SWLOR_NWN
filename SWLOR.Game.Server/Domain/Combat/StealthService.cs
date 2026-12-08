@@ -24,7 +24,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         public const string CombatEntryWindowVariable = IEspionageStealthQuery.CombatEntryWindowVariable;
 
         private const string TimedExitActiveVariable = "STEALTH_TIMED_EXIT_ACTIVE";
-        private const string GrantedStealthVariable = "STEALTH_GRANTED_WINDOW";
+        internal const string GrantedStealthVariable = "STEALTH_GRANTED_WINDOW";
         private const string GrantedStealthBonusVariable = "STEALTH_GRANTED_BONUS";
         private const float DetectionCheckIntervalSeconds = 30f;
         private const float CloseRangeDetectionCheckIntervalSeconds = 6f;
@@ -54,19 +54,23 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly List<IStealthRetargetListener> _retargetListeners = new();
 
         private readonly IPerkService _perk;
-        private readonly Lazy<IStatService> _stat;
-        private readonly Lazy<IStatusEffectService> _statusEffect;
-        private readonly Lazy<IStatusEffectApplicationService> _statusEffectApplication;
+        private readonly IStatService _stat;
+        private readonly IStatusEffectService _statusEffect;
+        private readonly IStatusEffectApplicationService _statusEffectApplication;
         private readonly IEnmityService _enmity;
-        private readonly Lazy<IEspionageInfiltrationService> _espionageInfiltration;
+        private readonly IEspionageInfiltrationService _espionageInfiltration;
+        private readonly IStealthConcealmentService _concealment;
+        private readonly IStealthEspionageQueryService _espionageQuery;
 
         public StealthService(
             IPerkService perk,
-            Lazy<IStatService> stat,
-            Lazy<IStatusEffectService> statusEffect,
-            Lazy<IStatusEffectApplicationService> statusEffectApplication,
+            IStatService stat,
+            IStatusEffectService statusEffect,
+            IStatusEffectApplicationService statusEffectApplication,
             IEnmityService enmity,
-            Lazy<IEspionageInfiltrationService> espionageInfiltration)
+            IEspionageInfiltrationService espionageInfiltration,
+            IStealthConcealmentService concealment,
+            IStealthEspionageQueryService espionageQuery)
         {
             _perk = perk;
             _stat = stat;
@@ -74,6 +78,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication = statusEffectApplication;
             _enmity = enmity;
             _espionageInfiltration = espionageInfiltration;
+            _concealment = concealment;
+            _espionageQuery = espionageQuery;
         }
 
         public void RegisterAggroListener(IStealthAggroListener listener)
@@ -397,7 +403,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// </summary>
         public bool HasGrantedStealth(uint creature)
         {
-            return GetLocalInt(creature, GrantedStealthVariable) != 0;
+            return _espionageQuery.HasGrantedStealth(creature);
         }
 
         /// <summary>
@@ -563,8 +569,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// </summary>
         public bool IsConcealed(uint creature)
         {
-            return GetIsObjectValid(creature) &&
-                   (GetActionMode(creature, ActionMode.Stealth) || IsInvisible(creature));
+            return _concealment.IsConcealed(creature);
         }
 
         /// <summary>
@@ -572,8 +577,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// </summary>
         public bool IsInvisible(uint creature)
         {
-            return GetIsObjectValid(creature) &&
-                   HasEffect(creature, EffectTypeScript.Invisibility, EffectTypeScript.ImprovedInvisibility);
+            return _concealment.IsInvisible(creature);
         }
 
         /// <summary>
@@ -583,14 +587,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// </summary>
         public bool IsHiddenByInvisibility(uint observer, uint target)
         {
-            return IsInvisible(target) &&
-                   !HasEffect(observer, EffectTypeScript.SeeInvisible, EffectTypeScript.TrueSeeing);
-        }
-
-        private bool HasEffect(uint creature, EffectTypeScript effectType, EffectTypeScript otherEffectType)
-        {
-            return MayHaveScriptType(creature, effectType, otherEffectType) &&
-                   ConcealmentRules.HasEffect(creature, effectType, otherEffectType);
+            return _concealment.IsHiddenByInvisibility(observer, target);
         }
 
         [NWNEventHandler(ScriptName.OnDoListenDetectionBefore)]
@@ -661,7 +658,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// </summary>
         public bool IsStealthDetectionBlocked(uint observer)
         {
-            return GetStealthDetectionBlockedAdjustment(observer) > 0;
+            return _espionageQuery.IsStealthDetectionBlocked(observer);
         }
 
         public int GetCloseRangeDetectionBonus(bool closeRange)
@@ -819,28 +816,25 @@ namespace SWLOR.Game.Server.Domain.Combat
             _perk.GetPerkLevel(creature, PerkType.Stealth);
 
         protected virtual int GetDetection(uint creature) =>
-            _stat.Value.GetDetection(creature);
+            _stat.GetDetection(creature);
 
         protected virtual int GetStealth(uint creature) =>
-            _stat.Value.GetStealth(creature);
-
-        protected virtual int GetStealthDetectionBlockedAdjustment(uint observer) =>
-            _stat.Value.GetStatAdjustment(observer, StatType.StealthDetectionBlocked);
+            _stat.GetStealth(creature);
 
         protected virtual void RemoveStealthStatus(uint creature) =>
-            _statusEffect.Value.RemoveStatusEffect(_statusEffect.Value.GetStatusEffectType(StatusEffectKey.Stealth), creature);
+            _statusEffect.RemoveStatusEffect(_statusEffect.GetStatusEffectType(StatusEffectKey.Stealth), creature);
 
         protected virtual bool HasStealthStatus(uint creature) =>
-            _statusEffect.Value.HasStatusEffect(creature, _statusEffect.Value.GetStatusEffectType(StatusEffectKey.Stealth));
+            _statusEffect.HasStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.Stealth));
 
         protected virtual bool ApplyStealthStatus(uint creature) =>
-            _statusEffectApplication.Value.ApplyStatusEffect(creature, creature, _statusEffectApplication.Value.CreateStatusEffect(StatusEffectKey.Stealth), 0f);
+            _statusEffectApplication.ApplyStatusEffect(creature, creature, _statusEffectApplication.CreateStatusEffect(StatusEffectKey.Stealth), 0f);
 
         protected virtual bool HasRestStatus(uint creature) =>
-            _statusEffect.Value.HasStatusEffect(creature, _statusEffect.Value.GetStatusEffectType(StatusEffectKey.Rest));
+            _statusEffect.HasStatusEffect(creature, _statusEffect.GetStatusEffectType(StatusEffectKey.Rest));
 
         protected virtual void RemoveRestStatus(uint creature) =>
-            _statusEffect.Value.RemoveStatusEffect(_statusEffect.Value.GetStatusEffectType(StatusEffectKey.Rest), creature);
+            _statusEffect.RemoveStatusEffect(_statusEffect.GetStatusEffectType(StatusEffectKey.Rest), creature);
 
         protected virtual void SilenceLightsaberWhileHidden(uint creature) =>
             LightsaberAudioService.SilenceWhileHidden(creature);
@@ -873,13 +867,13 @@ namespace SWLOR.Game.Server.Domain.Combat
         }
 
         protected virtual void CancelInfiltration(uint creature) =>
-            _espionageInfiltration.Value.CancelPlayer(creature);
+            _espionageInfiltration.CancelPlayer(creature);
 
         protected virtual void RecordInfiltrationCombatInitiation(uint attacker) =>
-            _espionageInfiltration.Value.RecordPlayerCombatInitiation(attacker);
+            _espionageInfiltration.RecordPlayerCombatInitiation(attacker);
 
         protected virtual void RecordInfiltrationDetection(uint observer, uint target, bool detected) =>
-            _espionageInfiltration.Value.RecordDetection(observer, target, detected);
+            _espionageInfiltration.RecordDetection(observer, target, detected);
 
         protected virtual void TryAcquireAggroAfterDetection(uint observer, uint target)
         {
@@ -899,8 +893,5 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (_retargetListeners.Count == 0)
                 throw new InvalidOperationException("No stealth retarget listener is registered with the stealth service.");
         }
-
-        protected virtual bool MayHaveScriptType(uint creature, EffectTypeScript effectType, EffectTypeScript otherEffectType) =>
-            AppliedEffects.MayHaveScriptType(creature, effectType, otherEffectType);
     }
 }

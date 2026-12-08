@@ -668,7 +668,14 @@ type are rewritten by `Apply-FacadeRemoval.ps1` from the D6 entries (bare instan
 
 ## Open questions for the owner
 
-None. No decision here changes player-visible behaviour or stored data: every moved body is token-identical apart from the named rewrites, the D3
+1. **`RacialAppearanceRegistry`'s frozen table** (from P5-16v4). The registry now builds its table once, in a static constructor, as an
+   `ImmutableList<AppearanceType>` and a `FrozenDictionary<AppearanceType, IRacialAppearanceDefinition>`, and nothing writes it afterwards. It still
+   holds one `StaticState.txt` line (2 members to 1) because the analyzer accepts only immutable value types: the dictionary's values are the 19
+   definition classes behind an interface, whose head, torso and other part lists are `int[]`. The owner decides between an exemption for this table (a frozen
+   lookup of stateless definitions, built before first use) and moving the definitions into the container with the appearance group (P5-16v5 or the
+   D5 classification). Behaviour is the same either way.
+
+No other decision here changes player-visible behaviour or stored data: every moved body is token-identical apart from the named rewrites, the D3
 redirects call the same pure rule the forward called, the cycle steps and listener lists call the same member with the same arguments at the same
 point (each with one registered implementation), handlers keep their events and positions, no carried key changes, and the saved-character split
 writes the same bytes. The one static field added (`ManagedEntryDepth`'s binding) joins a `StaticState.txt` line that already waits for the owner's P5-0
@@ -696,7 +703,8 @@ classification, for the same reason.
 
 ## Progress
 
-P5-12a: this guide (2026-12-02). P5-12b: the test groundwork, `StaticHelperSource` and 38 readers repointed (2026-12-02, "P5-12b as built" below). P5-12d1: six static helpers become services (2026-12-02, "P5-12d1 as built" below). P5-12q: `ManagedEntryDepth` bound at composition, D17 (2026-12-02, "P5-12q as built" below). P5-12d2: five static helpers become services and `AIContext` takes its services (2026-12-02, "P5-12d2 as built" below). P5-12g: the three recorder scopes and `EquipmentStatTotals` take what their creator passes (2026-12-03, "P5-12g as built" below). P5-12f1: `CraftRankMilestones` and the three style helpers become services (2026-12-03, "P5-12f1 as built" below). P5-12r: the 13 free `Native/` install files become singletons (2026-12-03, "P5-12r as built" below). P5-12f2: the craft session worlds, the payout world, the enhancement reader, the base XP and the checkpoint hook take their services by constructor (2026-12-03, "P5-12f2 as built" below). P5-12f3: the Prospecting, scavenge and fishing worlds take their services by constructor (2026-12-03, "P5-12f3 as built" below; engine, reload and client evidence in the same section). P5-12c: seven static helpers, `CreatureStatusEffect` and `FishingFightLifecycle` made service-free, `IsSingleWeaponType` moved, `ApplyCombatPulse` folded into `AbilityService` (2026-12-04, "P5-12c as built" below). P5-12j: the saved-character family (2026-12-04, "P5-12j as built" below). P5-12h: the requirement checkers of the ability, perk, recipe and mutation rules (2026-12-04, "P5-12h as built" below; client evidence, 2026-12-04, "P5-12h as built" below). Next: the rest of "Order".
+P5-12a: this guide (2026-12-02). P5-12b: the test groundwork, `StaticHelperSource` and 38 readers repointed (2026-12-02, "P5-12b as built" below). P5-12d1: six static helpers become services (2026-12-02, "P5-12d1 as built" below). P5-12q: `ManagedEntryDepth` bound at composition, D17 (2026-12-02, "P5-12q as built" below). P5-12d2: five static helpers become services and `AIContext` takes its services (2026-12-02, "P5-12d2 as built" below). P5-12g: the three recorder scopes and `EquipmentStatTotals` take what their creator passes (2026-12-03, "P5-12g as built" below). P5-12f1: `CraftRankMilestones` and the three style helpers become services (2026-12-03, "P5-12f1 as built" below). P5-12r: the 13 free `Native/` install files become singletons (2026-12-03, "P5-12r as built" below). P5-12f2: the craft session worlds, the payout world, the enhancement reader, the base XP and the checkpoint hook take their services by constructor (2026-12-03, "P5-12f2 as built" below). P5-12f3: the Prospecting, scavenge and fishing worlds take their services by constructor (2026-12-03, "P5-12f3 as built" below; engine, reload and client evidence in the same section). P5-12c: seven static helpers, `CreatureStatusEffect` and `FishingFightLifecycle` made service-free, `IsSingleWeaponType` moved, `ApplyCombatPulse` folded into `AbilityService` (2026-12-04, "P5-12c as built" below). P5-12j: the saved-character family (2026-12-04, "P5-12j as built" below). P5-12h: the requirement checkers of the ability, perk, recipe and mutation rules (2026-12-04, "P5-12h as built" below; client evidence, 2026-12-04, "P5-12h as built" below). P5-16v4 (not a P5-12 row): the runtime state of six content types moved into container services, with the
+`StoreItemPricing` helper and the `RacialAppearanceRegistry` question (2026-12-07, "P5-16v4 as built" below). Next: the rest of "Order".
 
 ### P5-12b as built (2026-12-02)
 
@@ -1224,4 +1232,92 @@ Other files: `ServiceRegistrations.cs` (1 line), `GameServices.Abilities.cs` (`A
   9. **G2, a dark Force ability by hotbar click** (stacks `p512hg-base` and `p512hg-head`, a Force Sensitive Agan Tarn copy holding Force Spark I on the hotbar, a held hostile Womprat 3 m ahead, Self Quick Cast off, the FP regeneration stat lowered by the driver so the number stays put): the hotbar click and the target click are `xdotool` clicks in the client; Force Spark I (3 FP, `TriggersDarkForceConversion`) read from the saved record before and after: with no Dark Force conversion cost stat 30 to 27 FP at both sides; with `DarkForceConversionFPCostPercentAdjustment` at -50 (a temporary driver stat modifier; no C# code grants this stat, so no stance or perk was used) 30 to 28 FP at both sides (3 x 0.5 rounded up is 2); at +100, 30 to 24 FP at both sides (6). The chat reads "Agan Tarn readies Force Spark I on Womprat." and "uses Force Spark I on Womprat: *hit*" or "*miss*" (the chance is 29 percent; the cost is paid either way), the portrait's FP bar shows the same number in the "cast" capture. Captures: `evidence/{base,head}/gaps/{base,head}-g2-{plain,dark-minus50,dark-plus100}-{1-before,2-cast,3-after}.png` and the chat logs `...-chat.txt`; the driver logs are `...-g2-driver.log`.
 
   **Changed methods and the scene that runs each:** `PerkService.CheckRequirements(requirement, uint)` with `CheckCannotHavePerkRequirement`, `CheckCharacterTypeRequirement`, `CheckMustHavePerkRequirement`, `CheckSkillRequirement` (through the registered check), `CheckQuestRequirement` (registered), `CheckBeastLevelRequirement` and `CheckBeastRoleRequirement` (registered): S2, S3, S4, S5 (a perk recipe reads `GetPerkLevel`) and the reload scenario; `PerkService.CheckRequirements(requirement, Player, Beast)` and its record-form members: S3 and the reload scenario (the Perks window reads the record form); `PerkService.GetRequirementText` with `GetBeastLevelRequirementText`, `GetCannotHavePerkRequirementText`, `GetCharacterTypeRequirementText`, `GetMustHavePerkRequirementText`: S2, S3 (the requirement rows and the tooltips); `PerkService.RegisterRequirementCheck` and `GetRequirementCheck`, `BeastMasteryService.RegisterPerkRequirementCheck` and its explicit members, `QuestService`'s and `SkillService`'s: S2 to S4 and the reload scenario (generation 5); `PerkListBuilder.GetPerkRowStatus` and `BuildRequirements`, `PerkPurchaseService`: S2, S3, S4 and the reload scenario (the purchases); `AbilityRequirementCheckService.CheckRequirements`, `AfterActivationAction`, `CheckFPRequirement`, `AfterFPActivationAction`, `GetAdjustedRequiredFP`, `CheckStaminaRequirement`, `AfterStaminaActivationAction`, `GetRequiredStaminaForCheck`, `GetRequiredStaminaForActivation`, `ApplyStaminaAdjustments`, `CheckItemRequirement`, `AfterItemActivationAction`, `GetMatchingItems`, `ShouldPreserveItem` (both the consumed and the preserved result): S1 and the reload scenario; `AbilityRequirementCheckService.RegisterRequirementCheck`, `AbilityTargetCheckService.RegisterRequirementCheck` and `ValidateTarget`, `AbilityActivationStepsService.RegisterRequirementCheck` and `ApplyRequirementEffects`: S1 and the reload scenario; `CraftService.CheckRecipeRequirement`, `CheckPerkRecipeRequirement`, `CheckUnlockRecipeRequirement`, `GetRecipeRequirementText`, `GetPerkRecipeRequirementText`, `GetUnlockRecipeRequirementText`, `BuildRecipeDetail`, `CanPlayerCraftRecipe` and `ResearchViewModel`'s unlock check: S5; `BeastIncubationService.CheckRequirements` with `CheckDayOfWeekRequirement` and `CheckEnzymeRequirement`, `DetermineMutation`, `GetRequirementDescription` with the day-of-week and enzyme descriptions (the field notes), `IncubationProjection.Create`, `Evaluate`, `GetEligibleMutations` and `GetOutcomes`, `IncubatorPanelService.RefreshRecipes` and `RefreshOutcomes`, `IncubatorJobService` (the complete-job prompt), `IncubationFieldNoteService.DescribeRequirements`: S6; `DMPlayerExamineViewModel.LoadTargetPerks` (its "Can Buy" filter reads `PerkService.CheckRequirements(requirement, uint)` for the skill, must-have-perk and cannot-have-perk rules): G1; `AbilityRequirementCheckService.ApplyDarkForceConversionCostAdjustment` (the dark branch, through `GetAdjustedRequiredFP`, `CheckFPRequirement` and `AfterFPActivationAction`): G2.
+
+### P5-16v4 as built (2026-12-07)
+
+Not a P5-12 row: P5-16v4 moves the runtime static state of six content types into container services (the P5-16v list), recorded here because it
+adds one `Domain` static helper (`StoreItemPricing`) and leaves one question for the owner ("Open questions", item 1). Base `aab2b54b2a`; branch
+`claude/mr-p5-16v4`, later merged with the feature branch at `71ab86c3ea` (head `84e8e890d5`). 6 content files change (+55 -206 lines) and 11
+files are new (392 lines).
+
+| Content type | State and members moved | New home (domain, lines interface / class) | Takes |
+|---|---|---|---|
+| `InspiredStatusEffect` | `_lastOvationByPlayer` (carried, `[ReloadCarriedFrom]` the old class); its read and write become `GetLastOvation` and `RememberOvation` | `StandingOvationService` (Social, 18 / 37) | nothing |
+| `StoreManagement` | `_stores` (carried), the `mod_load` handlers `LoadStores` (Rerun) and `ProcessStores` (BootOnly), the hourly `DoCleanStores` | `StoreStockService` (Economy, 27 / 87) | nothing |
+| `StoreManagement` | `StoreServiceItem` and `ApplyIncreasedPriceItemProperty`, which the boot pricing and the acquire handler share | `StoreItemPricing` (Economy, static, 40) | nothing (D1 *Static*: reads and writes the item only) |
+| `MarketBuyViewModel` | the category names and types and the `mod_load` handler that builds them | `MarketCategoryService` (Economy, 27 / 42) | `IPlayerMarketService` |
+| `BankLayoutDefinition` | `_bankWaypointsByArea` and its add | `BankWaypointService` (Economy, 17 / 30) | nothing |
+| `DMSpawnChatCommand` | the `/spawnegg help` lines and the handler that builds them | `BeastEggHelpService` (Companions, 21 / 46) | `IBeastMasteryService` |
+| `RacialAppearanceRegistry` | stays in place: the table is built once in a static constructor (`ImmutableList` and `FrozenDictionary`), `EnsureLoaded` is kept and empty, the API is the same | - | - |
+
+The acquire and sale handlers stay on `StoreManagement`; `TryStandingOvation`, `HealStandingOvation` and `ProcessBank` stay in content. Each service
+has its interface, a `ServiceRegistrations.cs` line, a `GameServices.<Domain>` property, a `ConvertedServices.json` entry and unit tests; the
+handlers keep their events, positions and Rerun or BootOnly (`ScriptHandlerOrder.txt`, `HandlerRenames.txt`, the `BootHandlerClassification`,
+`ReloadAdoption` and `ReloadCarryHistory` snapshots, which keep the old lines).
+
+- **Departures from the inventory.** (1) `StaticState.txt` loses 4 lines, not 6: `MarketBuyViewModel` keeps `ItemsTable`, a static
+  `GuiTableSource` that P5-16v5 owns (3 members to 1), and `RacialAppearanceRegistry` keeps its frozen table (2 to 1, "Open questions", item 1).
+  (2) `InspiredStatusEffect._craftingSkills` became an `ImmutableArray` so the type leaves the baseline. (3) `StoreItemPricing` lives in Economy
+  because `Domain` cannot call `Feature`; it adds the content-to-logic line `Feature.StoreManagement -> Domain/Economy | 1` to
+  `CrossDomainEdges.txt` (content may use any logic; no `UpwardEdges.txt` line). (4) The bank waypoint table has no production reader, at the base
+  and now. (5) `BeastEggHelpService` sits in Companions because it reads `BeastMastery`; Administration would be an upward edge. (6) Standing
+  Ovation has no cooldown message: a second trigger inside the 600 second cooldown does nothing, at both sides.
+- **Baselines.** `StaticState.txt`: the `DMSpawnChatCommand`, `BankLayoutDefinition`, `InspiredStatusEffect` and `StoreManagement` lines go,
+  `RacialAppearanceRegistry` 2 to 1, `MarketBuyViewModel` 3 to 1 (113 to 109 types, 206 to 198 members). `StaticLookups.txt`: no new line, 4 uses
+  more in 3 lines (12,698 to 12,702). `CrossDomainEdges.txt`: the one line above. `DebtReport.md` regenerated.
+- **Token comparison** (Roslyn, base against head, modifiers, receivers and namespaces ignored): 80 members, 64 identical, 15 different, 1 gone
+  (`_isLoaded`). The differences are the named rewrites: the two carried fields gain `[ReloadCarriedFrom]`; `_craftingSkills` becomes an
+  `ImmutableArray`; `TryStandingOvation` calls `GetLastOvation`; `SpawnBeastEgg` reads the service's list; five `MarketBuyViewModel` members read
+  the categories through properties; `ProcessBank` calls `AddBankWaypoint` (the old block equals its body, 46 tokens); in
+  `RacialAppearanceRegistry` the table becomes frozen, `EnsureLoaded`'s body moves to the static constructor and its two callers drop the call.
+- **Tests.** `SWLOR.Game.Server.Tests` filtered to `Inspired`, `Ovation`, `Store`, `Market`, `Bank`, `DMSpawn`, `BeastEgg`, `RacialAppearance`,
+  `Appearance`, `Reload`, `BootHandler`, `ScriptHandler`, `NativeHookDeferral`, `ConvertedService`, `FacadeRemovalData`, `PlayerMessageAudit` and
+  the new tests: 2,356 distinct tests, every filter matched; 19 failures, none from this change (15 read the haks submodule, which the worktree does
+  not check out, and 4 were stale after the master sync at the base too). `SWLOR.Game.Host.Tests` (`Reload`) 61/61; `CharacterizationTests`
+  148/148; `SWLOR.Architecture.Tests` 300/300.
+- **Engine tests** (base `71ab86c3ea`, the feature commit the branch merged, and head `84e8e890d5`; the module packed from this branch's
+  `Module/`, which the PR does not touch, so both ran the one `.mod`; the shared debugserver haks; `SWLOR_ENVIRONMENT=test`; a scratch server
+  home; filter `StatusEffect|HotReloadPlayers|HotReloadSpawns|StoreInventory|Market|BankListing|PropertyStorage|PropertyInstancePlayers|
+  PropertyDeletion|ItemClaimSpace|DMToolbar|AppearanceEditor|RetiredAppearances|Neck|PerformancePerks|PerformanceInstruments|Incubation|
+  Characterization`): 158 tests on each of host and native entry. All four runs: 134 passed, 6 failed, 18 skipped, per-test outcomes identical
+  (0 differences). The 6 failures fail at the base too (5 `AppearanceEditor` binding transcripts that differ at line 130, and the cloak option
+  fixture); the 18 skips are the hot reload scenarios, which skip without a reload by design. No characterization snapshot changed.
+- **Hot reload** (`scripts/run-hot-reload-check.sh --engine-filter HotReloadPlayers --reloads 2`, from a scratch copy with its own compose
+  project and server home, with the digest lines saved before teardown): passed at base and head. 2 reloads applied each time (pauses 129 and
+  128 s at base, 125 and 119 s at head), `reran=100 adopted=9 failed=0` in each generation, `HotReloadPlayers` 17/17 in each of the three
+  generations (`An Inspired effect is found by key and by type ...` among them). Cache digests: 254 at base and 253 at head match the boot in
+  each generation; adopted-state digests: 87 match at both sides. By name, the head's `StoreStockService._stores` (360 stores) and
+  `StandingOvationService._lastOvationByPlayer` (1 entry) are adopted with the same hash in generations 1 to 3, where the base adopted
+  `StoreManagement._stores` (360) and `InspiredStatusEffect._lastOvationByPlayer` (1); the cache digests of `MarketCategoryService`
+  (`_categories` and `_categoryTypes`, 37 each) and `BeastEggHelpService` (11 lines) take the place of `MarketBuyViewModel`'s and
+  `DMSpawnChatCommand`'s. The one cache digest fewer is `MarketBuyViewModel.ItemsTable`: the view model no longer owns a rerun handler, so the
+  check no longer digests it. A digest hash includes type names, so hashes compare within a side, not across.
+- **Client evidence** (2026-12-08; `tools/NwnLiveClient.py` stacks, one at a time, host entry, `SWLOR_ENVIRONMENT=test`, the shared debugserver
+  haks, the one module; a copy of Agan Tarn; a temporary env-gated driver compiled into both builds outside the repository that jumps the
+  character, seeds state and reads the moved state back (it names the home it reads: "old static field" at base, "service ..." at head); every
+  window, purchase, sale, filter, chat command, door and terminal use is a client click or typed line). Captures and the chat and driver logs
+  are in `C:/Temp/mr-p5-16v4/evidence/{base,head}/`. The chat logs read the same at both sides once times are removed (53 lines; only the
+  session header and the random join name differ).
+  1. **Store** (`StoreStockService`, `StoreItemPricing`): 360 stores tracked at both sides. Darryn Beto's store in CZ-220 lists the Warden
+     Bracer at 53 credits (the boot pricing); the purchase reads "Acquired Item: Warden Bracer", "Lost 53 credits", and selling it back reads
+     "Lost Item: Warden Bracer", "Acquired 21 credits"; the store page after the sale is the same at both sides. Captures `s1-01` to `s1-09`.
+  2. **Market** (`MarketCategoryService`): the driver lists four items for another seller on the Global market; the Viscara terminal's Buy
+     window shows the 37 category names (Armor, Beast Egg, Belt, ...), Clear Filters lists all four, Components lists the three components and
+     Miscellaneous the Stim Pack. Captures `s2-02` to `s2-08`.
+  3. **Standing Ovation** (`StandingOvationService`): with an Inspired effect that carries Standing Ovation, a 152 damage hit (applied by the
+     driver as `EffectDamage`) from 190 HP leaves 38, and the handler heals 19 ("A standing ovation lifts you, restoring your health."); the
+     entry is recorded. A second hit inside the 600 second cooldown heals nothing, sends no message and leaves the entry unchanged. Captures
+     `s3-01`, `s3-02`.
+  4. **`/spawnegg help`** (`BeastEggHelpService`): after the driver authorizes the client's own key as a DM (an `AuthorizedDM` record, no key
+     logged), the typed command prints the same 11 lines (usage, "Available beast types:", 9 lines of names). Capture `s4-01`.
+  5. **Bank** (`BankWaypointService`): the driver founds a city with a bank in `tat_anc_flatlnd2` through the property service's own calls; a
+     click on the door "Bank - Style 1" (from inside the door recess; from outside the character stops short of it, at both sides) enters the
+     instance, whose spawn records 4 bank waypoints and creates 4 terminals; a terminal click opens the Bank window (0 / 120 items). The
+     waypoint table has no production reader (departure 4), so the driver reads it. Captures `s5-16`, `s5-17`, `s5-19`.
+  6. **Appearance** (`RacialAppearanceRegistry`): `/customize` opens the Appearance Editor on head 1 (Short Stubble); Next part goes to head 3
+     (Band Goatee) and Previous part back to 1, at both sides. Captures `s6-01` to `s6-03`.
+
+  **Not reached by a client scene:** `StoreStockService.DoCleanStores`, the hourly clean-up the boot handler schedules: the sessions were
+  shorter than an hour, and no unit or engine test runs it at either side; its body is token-identical to the base's. The client stacks ran no
+  reload: the carry of the two adopted fields is shown by the reload check above.
 

@@ -71,10 +71,8 @@ internal static class TargetTyping
         if (initializer.IsKind(SyntaxKind.ComplexElementInitializerExpression))
         {
             // { key, value } in a dictionary's collection initializer: the type argument at the element's position.
-            var outer = initializer.Parent is InitializerExpressionSyntax collection ? CreatedType(collection) : null;
-            if (outer is QualifiedNameSyntax qualifiedOuter)
-                outer = qualifiedOuter.Right;
-            return outer is GenericNameSyntax pair && pair.TypeArgumentList.Arguments.Count == initializer.Expressions.Count
+            var outer = Standard(initializer.Parent is InitializerExpressionSyntax collection ? CreatedType(collection) : null);
+            return outer is GenericNameSyntax pair && KnownCollections.Contains(pair.Identifier.ValueText) && pair.TypeArgumentList.Arguments.Count == initializer.Expressions.Count
                 ? pair.TypeArgumentList.Arguments[initializer.Expressions.IndexOf(element)]
                 : null;
         }

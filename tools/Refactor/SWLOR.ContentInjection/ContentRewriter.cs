@@ -668,6 +668,20 @@ internal static class ContentRewriter
             if (literal != null && made.ContainsKey(literal))
                 continue;
 
+            // Activator.CreateInstance<T>() of a type parameter whose constraint names made content, or a type it derives from.
+            if (activator.Name is GenericNameSyntax && literal != null && invocation.Ancestors().Any(ancestor => ancestor switch
+                {
+                    MethodDeclarationSyntax method => ConstraintMayBeMade(method.TypeParameterList, method.ConstraintClauses, literal, made),
+                    LocalFunctionStatementSyntax local => ConstraintMayBeMade(local.TypeParameterList, local.ConstraintClauses, literal, made),
+                    TypeDeclarationSyntax type => ConstraintMayBeMade(type.TypeParameterList, type.ConstraintClauses, literal, made),
+                    _ => false
+                }))
+            {
+                refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance<{literal}>() builds a {literal} by type, and {literal} is constrained to made content with services or a type it derives from: " +
+                                                     "build it with the content factory by hand."));
+                continue;
+            }
+
             if (invocation.ArgumentList.Arguments is [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }])
             {
                 // The inherited copy method is the one place a base class copies whatever it is; the same call inside made content
@@ -710,6 +724,17 @@ internal static class ContentRewriter
             refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance builds a {targetName} by type, and made content with services is one ({examples}): " +
                                                  $"build it with the content factory by hand (_content.Create<{targetName}>(type) in a service, Content.Create<{targetName}>(type) elsewhere)."));
         }
+    }
+
+    private static bool ConstraintMayBeMade(TypeParameterListSyntax? parameters, SyntaxList<TypeParameterConstraintClauseSyntax> clauses, string parameter, IReadOnlyDictionary<string, ContentClass> made)
+    {
+        if (parameters == null || parameters.Parameters.All(candidate => candidate.Identifier.ValueText != parameter))
+            return false;
+
+        var bases = made.Values.SelectMany(type => type.Parts).SelectMany(part => part.Syntax.BaseList?.Types ?? default)
+            .Select(baseType => SyntaxHelpers.SimpleName(baseType.Type)).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        return clauses.Where(clause => clause.Name.Identifier.ValueText == parameter).SelectMany(clause => clause.Constraints).OfType<TypeConstraintSyntax>()
+            .Select(constraint => SyntaxHelpers.SimpleName(constraint.Type)).OfType<string>().Any(name => made.ContainsKey(name) || bases.Contains(name));
     }
 
     /// <summary>

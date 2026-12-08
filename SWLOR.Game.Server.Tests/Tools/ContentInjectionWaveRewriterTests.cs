@@ -895,6 +895,38 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_dictionary_initializer_of_a_collection_the_tree_declares_does_not_type_the_value_like_a_standard_one()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Box.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Box<TKey, TValue> : System.Collections.IEnumerable\n    {\n" +
+                                                  "        public void Add(TKey key, object value)\n        {\n        }\n\n        public System.Collections.IEnumerator GetEnumerator() => null;\n    }\n}\n");
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        public Box<int, ExamineItemPayload> Make() => new Box<int, ExamineItemPayload> { { 1, new(5) } };\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [Test]
+    public void A_generic_activation_of_a_type_parameter_constrained_to_made_content_is_refused()
+    {
+        Write(PayloadPath, Payload);
+        const string holder = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        public T Build<T>() where T : ExamineItemPayload, new()\n        {\n            return Activator.CreateInstance<T>();\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Activator.CreateInstance<T>() builds a T by type");
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [Test]
     public void A_method_group_in_an_overload_of_a_build_method_is_refused_as_per_use()
     {
         const string definition = "using System;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class OverloadDefinition : IThingListDefinition\n    {\n" +

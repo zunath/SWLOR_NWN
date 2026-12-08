@@ -230,6 +230,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IConversationWindow" })
             // The temporary hit point recording port Character owns, which the combat record damage service answers (the record damage service is the service).
             .Concat(new[] { "ITemporaryHitPointRecording" })
+            // The recast delay display and the trait resistance read Combat owns, which the ability cooldown visual and Mimicry answer (those are the services).
+            .Concat(new[] { "IRecastDelayDisplay", "IMimicryResistanceQuery" })
             .ToArray();
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);

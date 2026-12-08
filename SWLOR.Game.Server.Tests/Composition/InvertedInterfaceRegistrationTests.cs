@@ -49,6 +49,8 @@ public class InvertedInterfaceRegistrationTests
         (typeof(IFeatHotBar), typeof(IQuickCastService)),
         (typeof(IStatDrivenTrackerRefresh), typeof(ICombatService)),
         (typeof(IItemCacheInfo), typeof(IItemDisplayService)),
+        (typeof(IRecastDelayDisplay), typeof(IAbilityCooldownVisualService)),
+        (typeof(IMimicryResistanceQuery), typeof(IMimicryService)),
     };
 
     private static ContainerHost Build()

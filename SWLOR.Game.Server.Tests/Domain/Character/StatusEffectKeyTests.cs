@@ -17,7 +17,7 @@ public class StatusEffectKeyTests : StatusEffectServiceTestBase
     public static IEnumerable<StatusEffectKey> Keys() => Enum.GetValues<StatusEffectKey>().Where(key => key != StatusEffectKey.Invalid);
 
     [Test]
-    public void TheEnumHasSeventyOneKeysNumberedFromOneInOrdinalOrder()
+    public void TheEnumHasSeventyFourKeysNumberedFromOneInOrdinalOrder()
     {
         var keys = Keys().ToList();
 

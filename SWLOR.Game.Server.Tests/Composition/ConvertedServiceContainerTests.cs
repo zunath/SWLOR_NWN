@@ -243,7 +243,7 @@ public class ConvertedServiceContainerTests
     }
 
     [Test]
-    public void Combat_lists_its_sixty_eight_parts_and_each_part_has_a_GameServices_property()
+    public void Combat_lists_its_sixty_nine_parts_and_each_part_has_a_GameServices_property()
     {
         // The cases above would pass vacuously if the list lost its parts. The ability split added the impact
         // geometry and the ability magnitude; the combat split added the damage roll, the defense memory, the rate modifiers, the repeated-target stacks, the damage taken effects, the damage reflection, the ability activation cost, defense, offense and weapon parts, the dealt effects, the triggered damage, the auto-attack, critical hit and defeated enemy effects, the guarded hit, its effects and the guard retaliation, the queued ability bonuses and the ability hit adjustments, and the ability damage bonus, hit riders and area impact parts, and the ability weapon riders and status-applied parts; the native hooks split added the off-hand cycle, the paired ranged shot, the attack action's movement, round, swing, action and ready parts, the eight attack roll parts, and the damage roll's three parts (the roll, its target damage and the Force conversion stance), the four weapon damage parts (the weapon stats, the creature damage, its mitigation and the hit effects), and the presentation's two parts (the pistol launches and the swing animation), and the attack weapon part (the selected profiles, the rolls and the attack weapon); the UsePerkFeat split added the queued weapon ability and its dequeue; the move of the guard and Embattled state out of the status effects added the guard tracking part.

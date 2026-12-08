@@ -818,7 +818,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
-    public void An_intermediate_base_that_hides_the_copy_with_new_virtual_does_not_suppress_the_leaf_override()
+    public void An_intermediate_base_that_hides_the_copy_with_new_virtual_is_refused()
     {
         Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
                                                         "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
@@ -828,9 +828,10 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
                                                    "        public string Name() => Item.GetName(1);\n    }\n}\n");
         Converted("SWLOR.Game.Server/Feature/Leaf.cs");
 
-        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
-        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Contain("Clone()");
+        log.ToString().Should().Contain("hides Clone with new");
     }
 
     [Test]
@@ -1335,5 +1336,36 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
 
         Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Contain("private protected override EffectBase Clone()");
+    }
+
+    [Test]
+    public void A_made_type_that_overrides_a_hiding_copy_method_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/Hider.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class Hider : EffectBase\n    {\n        public new virtual EffectBase Clone()\n        {\n            return null;\n        }\n    }\n}\n");
+        const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : Hider\n    {\n" +
+                            "        public override EffectBase Clone()\n        {\n            return null;\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", leaf);
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("hides Clone with new");
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Be(leaf);
+    }
+
+    [Test]
+    public void A_copy_method_spelled_with_System_Activator_is_a_copy_like_the_short_form()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)System.Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : EffectBase\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Contain("public override EffectBase Clone()");
     }
 }

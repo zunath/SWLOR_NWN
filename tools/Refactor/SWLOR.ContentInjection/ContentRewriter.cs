@@ -472,7 +472,7 @@ internal static class ContentRewriter
 
         foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            if (invocation.Expression is not MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "Activator" } } activator ||
+            if (invocation.Expression is not MemberAccessExpressionSyntax activator || !SyntaxHelpers.IsActivatorType(activator.Expression) ||
                 activator.Name.Identifier.ValueText != "CreateInstance")
             {
                 continue;
@@ -675,7 +675,7 @@ internal static class ContentRewriter
     {
         foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            if (invocation.Expression is not MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "Activator" } } activator ||
+            if (invocation.Expression is not MemberAccessExpressionSyntax activator || !SyntaxHelpers.IsActivatorType(activator.Expression) ||
                 activator.Name.Identifier.ValueText != "CreateInstance")
             {
                 continue;

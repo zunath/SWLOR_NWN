@@ -16,6 +16,7 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, HashSet<string>> _otherOverrides = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _chainedOverrides = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _partialFiles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _hiders = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _typeNamespaces = new(StringComparer.Ordinal);
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
@@ -50,6 +51,9 @@ internal sealed class DeclarationIndex
                         break;
                     case MethodDeclarationSyntax method:
                         AddParameters(method.Identifier.ValueText, method.ParameterList);
+                        if (method.ParameterList.Parameters.Count == 0 && method.Modifiers.Any(modifier => modifier.ValueText == "new") && method.Parent is TypeDeclarationSyntax hider)
+                            Add(_hiders, hider.Identifier.ValueText, method.Identifier.ValueText);
+
                         if (IsCopy(method) && method.Parent is TypeDeclarationSyntax owner)
                         {
                             var access = string.Join(" ", method.Modifiers.Where(modifier => modifier.ValueText is "public" or "protected" or "internal" || modifier.ValueText == "private" && method.Modifiers.Any(other => other.ValueText == "protected")).Select(modifier => modifier.ValueText));
@@ -157,6 +161,10 @@ internal sealed class DeclarationIndex
         SyntaxHelpers.IsPredefined(copy.ReturnType) ||
         _typeNamespaces.TryGetValue(copy.ReturnType, out var namespaces) && namespaces.Contains(copy.Namespace);
 
+    /// <summary>True when a base type of <paramref name="type"/> declares a method of the name of <paramref name="copy"/> with <c>new</c>, which opens a second slot beside it.</summary>
+    public bool HidesCopy(string type, CopyMethod copy) =>
+        Ancestors(type).Any(candidate => _hiders.TryGetValue(candidate, out var names) && names.Contains(copy.Name));
+
     /// <summary>True when a base type of <paramref name="type"/> overrides <paramref name="copy"/> and still calls the base copy.</summary>
     public bool IsChainedBetween(string type, CopyMethod copy) =>
         Ancestors(type).Any(ancestor => ancestor != copy.Owner && _chainedOverrides.TryGetValue(ancestor, out var names) && names.Contains(copy.Name) &&
@@ -178,9 +186,9 @@ internal sealed class DeclarationIndex
             returned = returned is CastExpressionSyntax cast ? cast.Expression : ((ParenthesizedExpressionSyntax)returned).Expression;
         return returned is InvocationExpressionSyntax
         {
-            Expression: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "Activator" }, Name.Identifier.ValueText: "CreateInstance" },
+            Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "CreateInstance", Expression: { } receiver },
             ArgumentList.Arguments: [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }]
-        };
+        } && SyntaxHelpers.IsActivatorType(receiver);
     }
 
     /// <summary>The simple name a member or parameter type names, <c>T?</c> as <c>T</c>; null for generic, array, tuple and predefined types.</summary>

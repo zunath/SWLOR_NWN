@@ -161,6 +161,11 @@ internal static class SyntaxHelpers
     }
 
     /// <summary>True for a type the creator can always name (<c>int</c>, <c>string?</c>, <c>uint[]</c>).</summary>
+    /// <summary><c>Activator</c> or <c>System.Activator</c>.</summary>
+    public static bool IsActivatorType(ExpressionSyntax expression) =>
+        expression is IdentifierNameSyntax { Identifier.ValueText: "Activator" } ||
+        expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Activator", Expression: IdentifierNameSyntax { Identifier.ValueText: "System" } };
+
     public static bool IsPredefined(string type) => Predefined.Contains(type.TrimEnd('?', '[', ']'));
 
     /// <summary>The leading whitespace of the line that holds <paramref name="position"/>.</summary>

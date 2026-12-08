@@ -16,7 +16,7 @@ using SWLOR.NWN.API.Testing;
 namespace SWLOR.Game.Server.Tests.Domain.Combat;
 
 /// <summary>
-/// The death service: dying, the death handler (reputation reset, subdual, the respawn panel, the debt waiver) and the respawn handler,
+/// The death service: the death handler (reputation reset, subdual, the respawn panel, the debt waiver) and the respawn handler,
 /// which sends the player home with the XP debt penalty through the respawn part. The engine is a recording
 /// fake with real local variables, the database an in-memory one, the neighbours scripted proxies, and the unconverted
 /// combat, ability, status effect, recorder, log and feature calls are answered by a subclass.
@@ -24,28 +24,6 @@ namespace SWLOR.Game.Server.Tests.Domain.Combat;
 [TestFixture]
 public class DeathServiceTests : DeathPartsTestBase
 {
-    [Test]
-    public void OnPlayerDying_KillsThePlayerWhenNothingPreventsIt()
-    {
-        _death.OnPlayerDying();
-
-        _death.Calls.Should().Contain("TryPreventFatalDamage:1001:0:True");
-        _engine.CallsTo("EffectDeath").Should().HaveCount(1);
-        _engine.CallsTo("ApplyEffectToObject").Should().HaveCount(1);
-        _engine.CallsTo("ApplyEffectToObject")[0].Arguments[2].Should().Be(Player);
-    }
-
-    [Test]
-    public void OnPlayerDying_DoesNothingWhenFatalDamageIsPrevented()
-    {
-        _death.PreventFatal = true;
-
-        _death.OnPlayerDying();
-
-        _engine.CountOf("EffectDeath").Should().Be(0);
-        _engine.CountOf("ApplyEffectToObject").Should().Be(0);
-    }
-
     [Test]
     public void OnPlayerDeath_ByAnNpcShowsTheRespawnPanelAndWritesTheAudit()
     {
@@ -190,7 +168,7 @@ public class DeathServiceTests : DeathPartsTestBase
         ((Action)assign.Arguments[1]!)();
         _engine.CallsTo("ClearAllActions").Single().Arguments[0].Should().Be(true);
         _engine.CountOf("JumpToLocation").Should().Be(1);
-        _death.Logs.Should().ContainSingle().Which.Should().Be((LogGroup.Death, "RESPAWN - audit-1001 - 150 XP debt"));
+        _death.Logs.Should().ContainSingle().Which.Should().Be((LogGroup.Death, "RESPAWN - audit-1001 - 150 XP lost"));
     }
 
     [Test]
@@ -269,7 +247,18 @@ public class DeathServiceTests : DeathPartsTestBase
         Record.XPDebt.Should().Be(500);
         _engine.CallsTo("SendMessageToPC").Select(call => (string)call.Arguments[1]!).Should().Contain("Requiem spares you any XP debt.");
         _locals.Int(Player, "DEATH_DEBT_WAIVED").Should().Be(0);
-        _death.Logs.Should().ContainSingle().Which.Should().Be((LogGroup.Death, "RESPAWN - audit-1001 - 500 XP debt"));
+        _death.Logs.Should().ContainSingle().Which.Should().Be((LogGroup.Death, "RESPAWN - audit-1001 - 0 XP lost"));
+    }
+
+    [Test]
+    public void OnPlayerRespawn_AuditsOnlyTheXpThisDeathCostAPlayerWhoAlreadyHadDebt()
+    {
+        Record.XPDebt = 1000;
+
+        _death.OnPlayerRespawn();
+
+        Record.XPDebt.Should().Be(1150);
+        _death.Logs.Should().ContainSingle().Which.Should().Be((LogGroup.Death, "RESPAWN - audit-1001 - 150 XP lost"));
     }
 
     [Test]

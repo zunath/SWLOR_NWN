@@ -7,8 +7,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
 {
     /// <summary>
     /// The lifecycle of each ability impact (part 5 of the ability split, Readmes/MaintainabilityRefactorAbilitySplit.md): begin,
-    /// the recurring and batched impacts a cast captures, end and abort. It writes the impact state store
-    /// (<see cref="IAbilityImpactState"/>) the Combat services read.
+    /// end and abort. It writes the impact state store (<see cref="IAbilityImpactState"/>) the Combat services read. The
+    /// recurring and batched impacts a cast captures are <see cref="IAbilityRepeatedImpactService"/>'s.
     /// </summary>
     public interface IAbilityImpactLifecycleService
     {
@@ -28,22 +28,24 @@ namespace SWLOR.Game.Server.Domain.Abilities
             WeaponAbilityTraitActivation weaponTraits = null);
 
         /// <summary>
-        /// Retains the originating ability and cast sequence for recurring impacts without
-        /// consuming another activation's pending bonuses or replacing its impact tracker.
+        /// Registers an impact using already-resolved bonuses and activation-marker geometry.
         /// </summary>
-        Action CaptureRepeatedAbilityImpact(
-            uint activator, Action impactAction, int baseDamage = 0, bool requiresLivingActivator = true);
-
-        /// <summary>
-        /// Captures one cast's recurring impact context while allowing each delayed impact
-        /// to retain its own target or payload. Bonuses are consumed only when an impact lands.
-        /// </summary>
-        Action<T> CaptureRepeatedAbilityImpact<T>(
-            uint activator, Action<T> impactAction, int baseDamage = 0, bool requiresLivingActivator = true,
-            bool retainCapturedBonuses = false);
-
-        Func<int, Action<T>> CaptureRepeatedAbilityImpactBatch<T>(
-            uint activator, Action<T> impactAction, int baseDamage = 0);
+        void BeginAbilityImpact(
+            uint activator,
+            AbilityDetail ability,
+            int nextAbilityDamageBonus,
+            int nextAbilityCriticalRatePercentAdjustment,
+            int nextAbilityDefenseIgnorePercentAdjustment = 0,
+            int nextAttackEnmityBonus = 0,
+            int statusAppliedNextAttackDamageBonus = 0,
+            bool countsAsAttackAttempt = true,
+            int nextAbilityCriticalDamagePercentAdjustment = 0,
+            IReadOnlyList<TelegraphGeometry> activationAreaTelegraphs = null,
+            AbilityImpactSequence sequence = null,
+            AbilityImpactTracker sequenceOwner = null,
+            bool resolveDamageBonusesFromOwner = false,
+            int? triggeringWeaponDamage = null,
+            CombatDamageType? triggeringWeaponDamageType = null);
 
         AbilityImpactSummary EndAbilityImpact(uint activator);
 

@@ -163,6 +163,10 @@ public static class UsePerkFeatSource
             "ClearTemporaryQueuedVariablesOnEquip", "ClearQueuedAbility", "SuppressQueuedAbilityFeedback", "RestoreQueuedAbilityFeedback",
             "RestoreQueuedAbilityFeedbackIfNoQueuedAbility");
         Add("Domain/Combat/CombatWeaponAbilityDequeueService.cs", "DequeueWeaponAbility");
+        // The use entry, its hostile ability delay hold, its target resolution and the held press name (P5-16u6). Listed before the
+        // weapon use step's file, so TryUseAbility reads in the order it had before the move: the entry, then its weapon block.
+        Add("Domain/Abilities/AbilityUseService.cs",
+            "TryUseAbility", "HoldForHostileAbilityDelay", "ResolveAbilityTarget", "HeldHostileAbilityPressName");
         // The weapon queue, its use step (the weapon block of TryUseAbility as a method of its own) and the queued hit: capture
         // stays with the queued part, the hit core's teardown is a method of its own there.
         Add("Domain/Abilities/AbilityWeaponUseService.cs#QueueReadiedWeaponAbility", "TryUseAbility");

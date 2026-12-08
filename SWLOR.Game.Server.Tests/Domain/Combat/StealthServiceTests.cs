@@ -832,6 +832,32 @@ public class StealthServiceTests
     }
 
     [Test]
+    public void TheConcealmentAndEspionageReadsAreAnsweredByTheirParts()
+    {
+        var concealment = ScriptedProxy.Create<IStealthConcealmentService>(out var concealmentCalls);
+        concealmentCalls
+            .On(nameof(IStealthConcealmentService.IsConcealed), args => (uint)args[0]! == Player)
+            .On(nameof(IStealthConcealmentService.IsInvisible), args => (uint)args[0]! == Enemy)
+            .On(nameof(IStealthConcealmentService.IsHiddenByInvisibility), args => (uint)args[0]! == Enemy && (uint)args[1]! == Player);
+        var espionage = ScriptedProxy.Create<IStealthEspionageQueryService>(out var espionageCalls);
+        espionageCalls
+            .On(nameof(IStealthEspionageQueryService.HasGrantedStealth), args => (uint)args[0]! == Player)
+            .On(nameof(IStealthEspionageQueryService.IsStealthDetectionBlocked), args => (uint)args[0]! == Enemy);
+        var stealth = new StealthService(null!, null!, null!, null!, null!, null!, concealment, espionage);
+
+        stealth.IsConcealed(Player).Should().BeTrue();
+        stealth.IsInvisible(Player).Should().BeFalse();
+        stealth.IsHiddenByInvisibility(Enemy, Player).Should().BeTrue();
+        stealth.HasGrantedStealth(Enemy).Should().BeFalse();
+        stealth.IsStealthDetectionBlocked(Enemy).Should().BeTrue();
+
+        concealmentCalls.Calls.Select(call => $"{call.Member}({string.Join(",", call.Arguments)})").Should().Equal(
+            $"IsConcealed({Player})", $"IsInvisible({Player})", $"IsHiddenByInvisibility({Enemy},{Player})");
+        espionageCalls.Calls.Select(call => $"{call.Member}({string.Join(",", call.Arguments)})").Should().Equal(
+            $"HasGrantedStealth({Enemy})", $"IsStealthDetectionBlocked({Enemy})");
+    }
+
+    [Test]
     public void SuppressListenDetection_SkipsTheEventAndAnswersZero()
     {
         _stealth.SuppressListenDetection();
@@ -924,10 +950,20 @@ public class StealthServiceTests
 
     private sealed class TestStealth : StealthService
     {
+        private readonly TestConcealment _concealment;
+        private readonly TestEspionageQuery _espionageQuery;
+
         public TestStealth()
-            : base(FacadeForwarder.For<IPerkService>(), FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.LazyFor<IStatusEffectService>(), FacadeForwarder.LazyFor<IStatusEffectApplicationService>(), FacadeForwarder.For<IEnmityService>(),
-                FacadeForwarder.LazyFor<IEspionageInfiltrationService>())
+            : this(new TestConcealment(), new TestEspionageQuery())
         {
+        }
+
+        private TestStealth(TestConcealment concealment, TestEspionageQuery espionageQuery)
+            : base(FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IStatService>(), FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<IEnmityService>(),
+                FacadeForwarder.For<IEspionageInfiltrationService>(), concealment, espionageQuery)
+        {
+            _concealment = concealment;
+            _espionageQuery = espionageQuery;
         }
 
         public DateTime Now { get; set; }
@@ -935,8 +971,18 @@ public class StealthServiceTests
         public int Detection { get; set; }
         public int StealthRating { get; set; }
         public int StatReads { get; private set; }
-        public bool Blocked { get; set; }
-        public bool MayHaveEffect { get; set; }
+        public bool Blocked
+        {
+            get => _espionageQuery.Blocked;
+            set => _espionageQuery.Blocked = value;
+        }
+
+        public bool MayHaveEffect
+        {
+            get => _concealment.MayHaveEffect;
+            set => _concealment.MayHaveEffect = value;
+        }
+
         public float SpotDistance { get; set; } = 30f;
         public int EnmityCount { get; set; }
         public HashSet<uint> StealthStatus { get; } = new();
@@ -966,8 +1012,6 @@ public class StealthServiceTests
             StatReads++;
             return StealthRating;
         }
-
-        protected override int GetStealthDetectionBlockedAdjustment(uint observer) => Blocked ? 1 : 0;
 
         protected override float GetSpotCheckDistance(uint observer) => SpotDistance;
 
@@ -1009,8 +1053,27 @@ public class StealthServiceTests
             Infiltration.Add($"detect:{observer}:{target}:{detected}");
 
         protected override void TryAcquireAggroAfterDetection(uint observer, uint target) => Aggro.Add((observer, target));
+    }
+
+    /// <summary>The concealment part with its native effect pre-check answered by the test.</summary>
+    private sealed class TestConcealment : StealthConcealmentService
+    {
+        public bool MayHaveEffect { get; set; }
 
         protected override bool MayHaveScriptType(uint creature, EffectTypeScript effectType, EffectTypeScript otherEffectType) =>
             MayHaveEffect;
+    }
+
+    /// <summary>The espionage part with its blocked detection stat answered by the test.</summary>
+    private sealed class TestEspionageQuery : StealthEspionageQueryService
+    {
+        public TestEspionageQuery()
+            : base(FacadeForwarder.For<IStatService>())
+        {
+        }
+
+        public bool Blocked { get; set; }
+
+        protected override int GetStealthDetectionBlockedAdjustment(uint observer) => Blocked ? 1 : 0;
     }
 }

@@ -251,29 +251,30 @@ public class LightsaberPerkBehaviorTests
         nativeLeadership.Should().BeLessThan(nativeResistance,
             "the explicit typed stage must preserve the existing pre-resistance ordering");
 
-        // Both ability damage paths do the same before their physical resistance stage.
+        // Both ability damage paths (player and NPC) run the same late stages, which do the same before their physical
+        // resistance stage.
         var ability = Support.AbilitySource.Read();
+        const string abilityStagesCall =
+            "ApplyIncomingDamageStages(activator, target, damageType, calculatedDamage, targetStatusDamageAdjustment)";
         const string abilityConversionCall =
             "ApplyIncomingPhysicalToForceConversion(activator, target, damageType, ref calculatedDamage, targetStatusDamageAdjustment)";
         const string abilityLeadershipCall =
             "ApplyTypedLeadershipDamageTakenModifier(target, calculatedDamage, damageType)";
         const string abilityResistanceCall =
             "_resistance.ApplyResistanceToDamage(target, damageType, calculatedDamage)";
-        var abilitySearchStart = 0;
-        for (var path = 0; path < 2; path++)
-        {
-            var abilityConversion = ability.IndexOf(abilityConversionCall, abilitySearchStart, StringComparison.Ordinal);
-            abilityConversion.Should().BeGreaterThanOrEqualTo(0);
-            var abilityLeadership = ability.IndexOf(abilityLeadershipCall, abilityConversion, StringComparison.Ordinal);
-            abilityLeadership.Should().BeGreaterThan(abilityConversion);
-            var abilityResistance = ability.IndexOf(abilityResistanceCall, abilityLeadership, StringComparison.Ordinal);
-            abilityLeadership.Should().BeLessThan(abilityResistance,
-                "both player and NPC ability paths must mitigate the post-split physical remainder before resistance");
-            abilitySearchStart = abilityResistance + abilityResistanceCall.Length;
-        }
+        (ability.Split(abilityStagesCall).Length - 1).Should().Be(2,
+            "both player and NPC ability paths must run the late damage stages");
+        var stages = Support.AbilitySource.Member("AbilityIncomingDamageService", "ApplyIncomingDamageStages");
+        var abilityConversion = stages.IndexOf(abilityConversionCall, StringComparison.Ordinal);
+        abilityConversion.Should().BeGreaterThanOrEqualTo(0);
+        var abilityLeadership = stages.IndexOf(abilityLeadershipCall, abilityConversion, StringComparison.Ordinal);
+        abilityLeadership.Should().BeGreaterThan(abilityConversion);
+        var abilityResistance = stages.IndexOf(abilityResistanceCall, abilityLeadership, StringComparison.Ordinal);
+        abilityLeadership.Should().BeLessThan(abilityResistance,
+            "both player and NPC ability paths must mitigate the post-split physical remainder before resistance");
 
-        ability.IndexOf(abilityConversionCall, abilitySearchStart, StringComparison.Ordinal).Should().Be(-1);
-        ability.IndexOf(abilityLeadershipCall, abilitySearchStart, StringComparison.Ordinal).Should().Be(-1);
+        (ability.Split(abilityConversionCall).Length - 1).Should().Be(1, "only the late stages convert");
+        (ability.Split(abilityLeadershipCall).Length - 1).Should().Be(1, "only the late stages apply typed Leadership");
     }
 
     [Test]

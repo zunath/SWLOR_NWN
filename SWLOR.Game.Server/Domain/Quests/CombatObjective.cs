@@ -1,5 +1,4 @@
 using SWLOR.Game.Server.Entity;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Quests
 {
@@ -32,37 +31,5 @@ namespace SWLOR.Game.Server.Domain.Quests
 
         public bool IsComplete(PlayerQuest progress) =>
             progress.CombatProgresses.TryGetValue(Key, out var remaining) && remaining <= 0;
-
-        public void Initialize(uint player, string questId)
-        {
-            var record = DB.Get<Player>(GetObjectUUID(player));
-            if (!record.Quests.TryGetValue(questId, out var progress))
-                record.Quests[questId] = progress = new PlayerQuest();
-            Initialize(progress);
-            DB.Set(record);
-        }
-
-        public void Advance(uint player, string questId)
-        {
-            var record = DB.Get<Player>(GetObjectUUID(player));
-            if (!record.Quests.TryGetValue(questId, out var progress) || !TryAdvance(progress))
-                return;
-            DB.Set(record);
-            SendMessageToPC(player, $"[{Quest.GetQuestById(questId).Name}] {Description}: {Amount - progress.CombatProgresses[Key]} / {Amount}");
-        }
-
-        public bool IsComplete(uint player, string questId)
-        {
-            var record = DB.Get<Player>(GetObjectUUID(player));
-            return record.Quests.TryGetValue(questId, out var progress) && IsComplete(progress);
-        }
-
-        public string GetCurrentStateText(uint player, string questId)
-        {
-            var record = DB.Get<Player>(GetObjectUUID(player));
-            return record.Quests.TryGetValue(questId, out var progress) && progress.CombatProgresses.TryGetValue(Key, out var remaining)
-                ? $"{Amount - remaining} / {Amount} {Description}"
-                : "N/A";
-        }
     }
 }

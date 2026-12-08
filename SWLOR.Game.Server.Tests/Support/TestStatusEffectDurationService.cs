@@ -18,7 +18,7 @@ public sealed class TestStatusEffectDurationService : StatusEffectDurationServic
         IStatusResistance resistance,
         ICombatRecorderService combatRecorder,
         IStatusEffectNativeService native)
-        : base(statusEffect, resistance, combatRecorder, FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.For<IActiveAbilityImpact>(), native)
+        : base(statusEffect, resistance, combatRecorder, FacadeForwarder.For<IStatService>(), FacadeForwarder.For<IActiveAbilityImpact>(), native)
     {
         _bench = bench;
     }

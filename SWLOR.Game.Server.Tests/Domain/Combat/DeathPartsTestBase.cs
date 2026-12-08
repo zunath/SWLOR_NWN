@@ -10,8 +10,8 @@ using SWLOR.NWN.API.Testing;
 namespace SWLOR.Game.Server.Tests.Domain.Combat;
 
 /// <summary>
-/// The two death parts over one scripted engine: the death service (dying, the death handler, the respawn handler) built over a real
-/// respawn part. The engine is a recording fake with real local variables, the database an in-memory one, the neighbours scripted
+/// The three death parts over one scripted engine: the death service (the death handler, the respawn handler) built over a real
+/// respawn part, and the dying part. The engine is a recording fake with real local variables, the database an in-memory one, the neighbours scripted
 /// proxies, and the unconverted combat, ability, status effect, recorder, log and feature calls are answered by a subclass of each part.
 /// </summary>
 public abstract class DeathPartsTestBase
@@ -28,6 +28,7 @@ public abstract class DeathPartsTestBase
     protected LocalVariables _locals = null!;
     protected InMemoryDBService _db = null!;
     internal TestDeath _death = null!;
+    internal TestDeathDying _dying = null!;
     internal TestDeathRespawn _respawn = null!;
     protected INamedAnimationService _animationService = null!;
     protected IMessagingService _messagingService = null!;
@@ -114,5 +115,6 @@ public abstract class DeathPartsTestBase
     {
         _respawn = new TestDeathRespawn(_db, _areasService, _propertyService, _namesService);
         _death = new TestDeath(_db, _animationService, _messagingService, _namesService, _respawn);
+        _dying = new TestDeathDying();
     }
 }

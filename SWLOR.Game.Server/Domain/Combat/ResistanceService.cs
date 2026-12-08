@@ -32,10 +32,10 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         private readonly IDBService _db;
         private readonly IMimicryService _mimicry;
-        private readonly Lazy<IStatService> _stat;
+        private readonly IStatService _stat;
         private readonly IStatusEffectService _statusEffect;
 
-        public ResistanceService(IDBService db, IMimicryService mimicry, Lazy<IStatService> stat, IStatusEffectService statusEffect)
+        public ResistanceService(IDBService db, IMimicryService mimicry, IStatService stat, IStatusEffectService statusEffect)
         {
             _db = db;
             _mimicry = mimicry;
@@ -309,11 +309,11 @@ namespace SWLOR.Game.Server.Domain.Combat
                     ));
         }
 
-        protected virtual NPCStats GetNPCStats(uint npc) => _stat.Value.GetNPCStats(npc);
+        protected virtual NPCStats GetNPCStats(uint npc) => _stat.GetNPCStats(npc);
 
-        protected virtual NPCStats GetNPCStatsNative(CNWSCreature npc) => _stat.Value.GetNPCStatsNative(npc);
+        protected virtual NPCStats GetNPCStatsNative(CNWSCreature npc) => _stat.GetNPCStatsNative(npc);
 
-        protected virtual int GetStatAdjustment(uint creature, StatType stat) => _stat.Value.GetStatAdjustment(creature, stat);
+        protected virtual int GetStatAdjustment(uint creature, StatType stat) => _stat.GetStatAdjustment(creature, stat);
 
         protected virtual CreatureStatusEffect GetCreatureStatusEffects(uint creature) =>
             _statusEffect.GetCreatureStatusEffects(creature);

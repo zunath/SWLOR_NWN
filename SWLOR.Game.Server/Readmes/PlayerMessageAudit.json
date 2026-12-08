@@ -1142,7 +1142,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Foundation/ConversationService.cs",
-    "Line": 372,
+    "Line": 368,
     "Member": "NotifyStartFailure",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This conversation could not be opened. The error has been logged.\"))"

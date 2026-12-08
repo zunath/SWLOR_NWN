@@ -8,18 +8,18 @@ namespace SWLOR.Game.Server.Tests.Support;
 
 /// <summary>
 /// The damage inputs of the ability split (<c>Readmes/MaintainabilityRefactorAbilitySplit.md</c>, part 16) over the bench's
-/// impact state store, magnitude part and resistance stand-in, with its calls into the stat and combat services answered by
-/// the bench, as <see cref="TestAbilityService"/> answered them before the move. The unscaled formula's damage-dealt and
-/// damage-taken stages answer as the stage part's double does (<see cref="TestAbilityDamageStageService"/>).
+/// impact state store, with its calls into the stat and combat services answered by the bench, as
+/// <see cref="TestAbilityService"/> answered them before the move. The unscaled formula is the late damage stages part's
+/// (<see cref="TestAbilityIncomingDamageService"/>).
 /// </summary>
 public sealed class TestAbilityDamageInputService : AbilityDamageInputService
 {
     private readonly AbilityBench _bench;
 
-    public TestAbilityDamageInputService(AbilityBench bench, IAbilityImpactState impactState, ICombatAbilityMagnitudeService magnitude, IResistanceService resistance)
+    public TestAbilityDamageInputService(AbilityBench bench, IAbilityImpactState impactState)
         : base(impactState, FacadeForwarder.For<IStatService>(), FacadeForwarder.For<ICombatRatingService>(), FacadeForwarder.For<ICombatActivityService>(), FacadeForwarder.For<ICombatQueriesService>(),
             FacadeForwarder.For<ICombatAbilityBonusService>(), FacadeForwarder.For<ICombatAbilityDamageBonusService>(), FacadeForwarder.For<ICombatDamageModifiersService>(),
-            FacadeForwarder.For<ICombatRepeatedTargetService>(), FacadeForwarder.For<ICombatDamageTakenService>(), FacadeForwarder.For<ICombatDamageReflectionService>(), magnitude, resistance)
+            FacadeForwarder.For<ICombatRepeatedTargetService>(), FacadeForwarder.For<ICombatDamageTakenService>())
     {
         _bench = bench;
     }
@@ -70,31 +70,6 @@ public sealed class TestAbilityDamageInputService : AbilityDamageInputService
     protected override int GetCurrentStamina(uint creature) => _bench.CurrentStamina;
 
     protected override int GetMaxStamina(uint creature) => _bench.MaxStamina;
-
-    protected override int ApplyDamageDealtModifiers(uint attacker, uint defender, int damage, SkillType skillType, CombatDamageType damageType, bool isAbilityDamage, bool canApplyRandomFlatBonuses, bool isLandedAttack, AbilityDetail ability, out int targetStatusDamagePercentAdjustment, int abilityDamagePercentAdjustment, int lowHPAbilityDamagePercentAdjustment)
-    {
-        Log($"DealtModifiers:{damage}:{abilityDamagePercentAdjustment}:{lowHPAbilityDamagePercentAdjustment}");
-        targetStatusDamagePercentAdjustment = 0;
-        return damage;
-    }
-
-    protected override int ApplyIncomingPhysicalToForceConversion(uint attacker, uint defender, CombatDamageType damageType, ref int physicalDamage, int targetStatusDamagePercentAdjustment)
-    {
-        Log($"ForceConversion:{physicalDamage}");
-        return 0;
-    }
-
-    protected override int ApplyTypedLeadershipDamageTakenModifier(uint defender, int damage, CombatDamageType damageType)
-    {
-        Log($"TypedLeadership:{damage}");
-        return damage;
-    }
-
-    protected override int ApplyDamageTakenModifiers(uint defender, int damage, uint attacker, CombatDamageType damageType, int targetStatusDamagePercentAdjustment, bool typedLeadershipReductionAlreadyApplied)
-    {
-        Log($"TakenModifiers:{damage}:{typedLeadershipReductionAlreadyApplied}");
-        return damage * _bench.IncomingDamageTakenPercent / 100;
-    }
 
     protected override (int DamageBonus, int HitChancePercentAdjustment, int CriticalDamagePercentAdjustment) GetIdleSkillAbilityBonuses(uint activator, SkillType skillType) => _bench.IdleBonuses;
 

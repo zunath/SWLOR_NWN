@@ -76,6 +76,12 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>How an ability's success visual reaches its recipient, a part of the ability service.</summary>
         public static IAbilityImpactVisualService AbilityImpactVisual => FacadeAccessor.Resolve<IAbilityImpactVisualService>();
 
+        /// <summary>The late damage stages of an ability hit and the unscaled damage formula, a part of the ability service.</summary>
+        public static IAbilityIncomingDamageService AbilityIncomingDamage => FacadeAccessor.Resolve<IAbilityIncomingDamageService>();
+
+        /// <summary>The recurring and batched impacts a cast captures, a part of the ability service.</summary>
+        public static IAbilityRepeatedImpactService AbilityRepeatedImpact => FacadeAccessor.Resolve<IAbilityRepeatedImpactService>();
+
         /// <summary>The checks of an activation's target, a part of the ability service.</summary>
         public static IAbilityTargetCheckService AbilityTargetCheck => FacadeAccessor.Resolve<IAbilityTargetCheckService>();
 

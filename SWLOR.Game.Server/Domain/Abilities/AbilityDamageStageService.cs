@@ -10,8 +10,9 @@ namespace SWLOR.Game.Server.Domain.Abilities
     /// from <c>AbilityService</c> unchanged apart from one split: the player and NPC damage formulas ask
     /// <see cref="IAbilityDamageInputService"/> for their inputs (the weapon damage, the bonuses, the attack and the defense)
     /// and then run their stages here, in the original order: the critical rating and mitigation, Force affinity, the
-    /// damage-dealt modifiers, combat readiness, the volley partition, the physical-to-Force conversion, typed Leadership,
-    /// resistance, the damage-taken modifiers and the critical hit effects. Calls into other services sit behind
+    /// damage-dealt modifiers, then the stages both formulas share (combat readiness, the volley partition, the
+    /// physical-to-Force conversion, typed Leadership, resistance and the damage-taken modifiers, one method of
+    /// <see cref="IAbilityIncomingDamageService"/>), and the critical hit effects. Calls into other services sit behind
     /// <c>protected virtual</c> methods whose bodies are the original calls, so a unit test can answer them.
     /// </summary>
     public class AbilityDamageStageService : IAbilityDamageStageService
@@ -21,12 +22,9 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IPerkForceAffinityService _perk;
         private readonly ICombatAbilityHitAdjustmentService _abilityHitAdjustment;
         private readonly ICombatDamageModifiersService _damageModifiers;
-        private readonly ICombatDamageTakenService _damageTaken;
-        private readonly ICombatDamageReflectionService _damageReflection;
         private readonly ICombatFeedbackService _feedback;
         private readonly ICombatCriticalHitEffectsService _criticalHitEffects;
-        private readonly ICombatAbilityMagnitudeService _magnitude;
-        private readonly IResistanceService _resistance;
+        private readonly IAbilityIncomingDamageService _incomingDamage;
 
         public AbilityDamageStageService(
             IAbilityDamageInputService damageInput,
@@ -34,24 +32,18 @@ namespace SWLOR.Game.Server.Domain.Abilities
             IPerkForceAffinityService perk,
             ICombatAbilityHitAdjustmentService abilityHitAdjustment,
             ICombatDamageModifiersService damageModifiers,
-            ICombatDamageTakenService damageTaken,
-            ICombatDamageReflectionService damageReflection,
             ICombatFeedbackService feedback,
             ICombatCriticalHitEffectsService criticalHitEffects,
-            ICombatAbilityMagnitudeService magnitude,
-            IResistanceService resistance)
+            IAbilityIncomingDamageService incomingDamage)
         {
             _damageInput = damageInput;
             _impactState = impactState;
             _perk = perk;
             _abilityHitAdjustment = abilityHitAdjustment;
             _damageModifiers = damageModifiers;
-            _damageTaken = damageTaken;
-            _damageReflection = damageReflection;
             _feedback = feedback;
             _criticalHitEffects = criticalHitEffects;
-            _magnitude = magnitude;
-            _resistance = resistance;
+            _incomingDamage = incomingDamage;
         }
 
         public int CalculateCombatImpactDamage(
@@ -127,22 +119,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 out var targetStatusDamageAdjustment,
                 abilityDamagePercentAdjustment,
                 lowHPAbilityDamagePercentAdjustment);
-            calculatedDamage = _magnitude.ApplyCombatReadinessToActivatedAbilityMagnitude(activator, calculatedDamage);
-            if (WeaponImpactProfile.Get(activator) is { VolleyCount: > 1 } partition)
-                calculatedDamage = WeaponImpactDamagePartition.Partition(calculatedDamage, partition.VolleyIndex, partition.VolleyCount);
-            // Saber Ward / Aegis Eternal: re-type a share of an incoming physical hit into a real Force
-            // instance (mitigated by Force resistance, shown as Force) before physical resistance.
-            ApplyIncomingPhysicalToForceConversion(activator, target, damageType, ref calculatedDamage, targetStatusDamageAdjustment);
-            // Conversion must split first so each portion receives only its own typed Leadership channel.
-            calculatedDamage = ApplyTypedLeadershipDamageTakenModifier(target, calculatedDamage, damageType);
-            calculatedDamage = _resistance.ApplyResistanceToDamage(target, damageType, calculatedDamage);
-            calculatedDamage = ApplyDamageTakenModifiers(
-                target,
-                calculatedDamage,
-                activator,
-                damageType,
-                targetStatusDamagePercentAdjustment: targetStatusDamageAdjustment,
-                typedLeadershipReductionAlreadyApplied: true);
+            calculatedDamage = _incomingDamage.ApplyIncomingDamageStages(activator, target, damageType, calculatedDamage, targetStatusDamageAdjustment);
 
             if (criticalRating > 0)
             {
@@ -236,22 +213,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 out var targetStatusDamageAdjustment,
                 abilityDamagePercentAdjustment,
                 lowHPAbilityDamagePercentAdjustment);
-            calculatedDamage = _magnitude.ApplyCombatReadinessToActivatedAbilityMagnitude(activator, calculatedDamage);
-            if (WeaponImpactProfile.Get(activator) is { VolleyCount: > 1 } partition)
-                calculatedDamage = WeaponImpactDamagePartition.Partition(calculatedDamage, partition.VolleyIndex, partition.VolleyCount);
-            // Saber Ward / Aegis Eternal: re-type a share of an incoming physical hit into a real Force
-            // instance (mitigated by Force resistance, shown as Force) before physical resistance.
-            ApplyIncomingPhysicalToForceConversion(activator, target, damageType, ref calculatedDamage, targetStatusDamageAdjustment);
-            // Conversion must split first so each portion receives only its own typed Leadership channel.
-            calculatedDamage = ApplyTypedLeadershipDamageTakenModifier(target, calculatedDamage, damageType);
-            calculatedDamage = _resistance.ApplyResistanceToDamage(target, damageType, calculatedDamage);
-            calculatedDamage = ApplyDamageTakenModifiers(
-                target,
-                calculatedDamage,
-                activator,
-                damageType,
-                targetStatusDamagePercentAdjustment: targetStatusDamageAdjustment,
-                typedLeadershipReductionAlreadyApplied: true);
+            calculatedDamage = _incomingDamage.ApplyIncomingDamageStages(activator, target, damageType, calculatedDamage, targetStatusDamageAdjustment);
 
             if (criticalRating > 0)
             {
@@ -293,14 +255,6 @@ namespace SWLOR.Game.Server.Domain.Abilities
 
         protected virtual int ApplyDamageDealtModifiers(uint attacker, uint defender, int damage, SkillType skillType, CombatDamageType damageType, bool isAbilityDamage, bool canApplyRandomFlatBonuses, bool isLandedAttack, AbilityDetail ability, out int targetStatusDamagePercentAdjustment, int abilityDamagePercentAdjustment, int lowHPAbilityDamagePercentAdjustment) =>
             _damageModifiers.ApplyDamageDealtModifiers(attacker, defender, damage, skillType, damageType, isAbilityDamage, canApplyRandomFlatBonuses, isLandedAttack, ability, out targetStatusDamagePercentAdjustment, abilityDamagePercentAdjustment, lowHPAbilityDamagePercentAdjustment);
-
-        protected virtual int ApplyIncomingPhysicalToForceConversion(uint attacker, uint defender, CombatDamageType damageType, ref int physicalDamage, int targetStatusDamagePercentAdjustment) =>
-            _damageReflection.ApplyIncomingPhysicalToForceConversion(attacker, defender, damageType, ref physicalDamage, targetStatusDamagePercentAdjustment);
-
-        protected virtual int ApplyTypedLeadershipDamageTakenModifier(uint defender, int damage, CombatDamageType damageType) => _damageTaken.ApplyTypedLeadershipDamageTakenModifier(defender, damage, damageType);
-
-        protected virtual int ApplyDamageTakenModifiers(uint defender, int damage, uint attacker, CombatDamageType damageType, int targetStatusDamagePercentAdjustment, bool typedLeadershipReductionAlreadyApplied) =>
-            _damageTaken.ApplyDamageTakenModifiers(defender, damage, attacker, damageType, targetStatusDamagePercentAdjustment: targetStatusDamagePercentAdjustment, typedLeadershipReductionAlreadyApplied: typedLeadershipReductionAlreadyApplied);
 
         protected virtual int CalculateAbilityCriticalRating(uint attacker, SkillType skillType, bool isAreaAbility, int criticalRateAdjustment, uint defender) =>
             _abilityHitAdjustment.CalculateAbilityCriticalRating(attacker, skillType, isAreaAbility, criticalRateAdjustment, defender);

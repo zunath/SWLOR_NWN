@@ -67,7 +67,7 @@ namespace SWLOR.Game.Server.Domain.World
 
         private readonly IDBService _db;
         private readonly IAbilityService _ability;
-        private readonly IAbilityImpactLifecycleService _lifecycle;
+        private readonly IAbilityRepeatedImpactService _repeatedImpact;
         private readonly ICombatRecorderService _combatRecorder;
         private readonly IDMPresenceService _dmPresence;
         private readonly IPerkService _perk;
@@ -79,7 +79,7 @@ namespace SWLOR.Game.Server.Domain.World
         public TrapsService(
             IDBService db,
             IAbilityService ability,
-            IAbilityImpactLifecycleService lifecycle,
+            IAbilityRepeatedImpactService repeatedImpact,
             ICombatRecorderService combatRecorder,
             IDMPresenceService dmPresence,
             IPerkService perk,
@@ -90,7 +90,7 @@ namespace SWLOR.Game.Server.Domain.World
         {
             _db = db;
             _ability = ability;
-            _lifecycle = lifecycle;
+            _repeatedImpact = repeatedImpact;
             _combatRecorder = combatRecorder;
             _dmPresence = dmPresence;
             _perk = perk;
@@ -149,7 +149,7 @@ namespace SWLOR.Game.Server.Domain.World
             }
 
             RegisterTrap(record, ownerTraps);
-            var trigger = _lifecycle.CaptureRepeatedAbilityImpact(owner, () => ApplyTrapImpact(
+            var trigger = _repeatedImpact.CaptureRepeatedAbilityImpact(owner, () => ApplyTrapImpact(
                 record, snapshotDamage, damageType, statusEffect, statusDurationSeconds, triggerVisualEffect),
                 snapshotDamage, requiresLivingActivator: false);
             ScheduleArming(record, trigger);

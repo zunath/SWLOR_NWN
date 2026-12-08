@@ -65,6 +65,7 @@ namespace SWLOR.Game.Server.Domain.Character
         public IStatusEffect CreateCoveringClaws(int enmityPercentAdjustment) => _factory.CreateCoveringClaws(enmityPercentAdjustment);
         public IStatusEffect CreateCriticalRateStackTracker(string name, EffectIconType icon) => _factory.CreateCriticalRateStackTracker(name, icon);
         public IStatusEffect CreateDamageDealtAdjustment(int damageDealtPercentAdjustment, int nameStrRef, EffectIconType icon, StatusEffectCleanseType cleanseTypes, ResistanceType resistanceType) => _factory.CreateDamageDealtAdjustment(damageDealtPercentAdjustment, nameStrRef, icon, cleanseTypes, resistanceType);
+        public IStatusEffect CreateEmbattled(int stacks, int defensePercent, int forceDefensePercent, int mobilityResistance) => _factory.CreateEmbattled(stacks, defensePercent, forceDefensePercent, mobilityResistance);
         public IStatusEffect CreateEnergizedFormsHaste(int haste) => _factory.CreateEnergizedFormsHaste(haste);
         public IStatusEffect CreateEvasiveCombat(int attackPercent, int evasionPercent, int enmityPercent) => _factory.CreateEvasiveCombat(attackPercent, evasionPercent, enmityPercent);
         public IStatusEffect CreateEvasiveFootwork(int evasionPercent) => _factory.CreateEvasiveFootwork(evasionPercent);

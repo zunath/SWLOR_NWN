@@ -193,7 +193,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 true);
             ApplyEffectAtLocation(DurationType.Temporary, EffectAreaOfEffect(areaOfEffect), location, durationSeconds);
 
-            var applyPulse = AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(activator,
+            var applyPulse = AbilityRepeatedImpact.CaptureRepeatedAbilityImpact(activator,
                 () => ApplyCreepingTerrorPulse(activator, location, scaledPulseDamage, radius),
                 baseDamage: scaledPulseDamage);
 

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System.Collections.Immutable;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Social;
@@ -18,14 +18,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
     public sealed class InspiredStatusEffect : StatusEffectBase, IPreDamageStatusEffect, IDeathDebtWaiverStatusEffect, IInspiredStatusEffect
     {
         // The crafting skills Food also gives Control and Craftsmanship to.
-        private static readonly SkillType[] _craftingSkills =
-        {
-            SkillType.Agriculture, SkillType.Smithery, SkillType.Engineering, SkillType.Fabrication
-        };
-
-        // Standing Ovation's ten-minute cooldown is kept by player, so rebuilding or re-banking Inspired does not reset it.
-        [ReloadState(ReloadStateKind.Carried)]
-        private static readonly Dictionary<string, DateTime> _lastOvationByPlayer = new();
+        private static readonly ImmutableArray<SkillType> _craftingSkills = ImmutableArray.Create(
+            SkillType.Agriculture, SkillType.Smithery, SkillType.Engineering, SkillType.Fabrication);
 
         private bool _requiemUsed;
 
@@ -132,30 +126,15 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
             var now = DateTime.UtcNow;
             var playerId = GetObjectUUID(defender);
-            DateTime? lastOvation = _lastOvationByPlayer.TryGetValue(playerId, out var lastProc) ? lastProc : null;
+            DateTime? lastOvation = StandingOvation.GetLastOvation(playerId);
             if (!PerformanceAudienceRules.IsStandingOvationReady(lastOvation, now))
                 return;
 
-            RememberOvation(playerId, now);
+            StandingOvation.RememberOvation(playerId, now);
 
             // The heal lands after the hit, so it cannot be cancelled by the damage it answers. Weapon hits
             // reach this from GetDamageRoll, which has no OBJECT_SELF, so the module owns the deferral.
             AssignCommand(GetModule(), () => DelayCommand(0f, () => HealStandingOvation(defender)));
-        }
-
-        private static void RememberOvation(string playerId, DateTime now)
-        {
-            var expired = new List<string>();
-            foreach (var (id, proc) in _lastOvationByPlayer)
-            {
-                if ((now - proc).TotalSeconds >= PerformanceAudienceRules.StandingOvationCooldownSeconds)
-                    expired.Add(id);
-            }
-
-            foreach (var id in expired)
-                _lastOvationByPlayer.Remove(id);
-
-            _lastOvationByPlayer[playerId] = now;
         }
 
         private static void HealStandingOvation(uint creature)

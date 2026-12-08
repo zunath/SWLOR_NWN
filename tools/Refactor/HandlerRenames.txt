@@ -175,7 +175,7 @@ SWLOR.Game.Server.Service.DB.Load SWLOR.Game.Server.Domain.Foundation.DBService.
 SWLOR.Game.Server.Service.DMBlueprintCatalog.LoadCustomPalettes SWLOR.Game.Server.Domain.Administration.DMBlueprintCatalogService.LoadCustomPalettes
 SWLOR.Game.Server.Service.Death.InitializeRespawnPoint SWLOR.Game.Server.Domain.Combat.DeathRespawnService.InitializeRespawnPoint
 SWLOR.Game.Server.Service.Death.OnPlayerDeath SWLOR.Game.Server.Domain.Combat.DeathService.OnPlayerDeath
-SWLOR.Game.Server.Service.Death.OnPlayerDying SWLOR.Game.Server.Domain.Combat.DeathService.OnPlayerDying
+SWLOR.Game.Server.Service.Death.OnPlayerDying SWLOR.Game.Server.Domain.Combat.DeathDyingService.OnPlayerDying
 SWLOR.Game.Server.Service.Death.OnPlayerRespawn SWLOR.Game.Server.Domain.Combat.DeathService.OnPlayerRespawn
 SWLOR.Game.Server.Service.Enmity.CreatureAttacked SWLOR.Game.Server.Domain.Combat.EnmityChangeService.CreatureAttacked
 SWLOR.Game.Server.Service.Enmity.CreatureDamaged SWLOR.Game.Server.Domain.Combat.EnmityChangeService.CreatureDamaged
@@ -284,7 +284,7 @@ SWLOR.Game.Server.Service.Property.StartApartmentConversation SWLOR.Game.Server.
 SWLOR.Game.Server.Service.PvpCombat.EndOnDeath SWLOR.Game.Server.Domain.Combat.PvpCombatService.EndOnDeath
 SWLOR.Game.Server.Service.PvpCombat.ForgetExitingPlayer SWLOR.Game.Server.Domain.Combat.PvpCombatService.ForgetExitingPlayer
 SWLOR.Game.Server.Service.PvpCombat.ReduceHealing SWLOR.Game.Server.Domain.Combat.PvpCombatService.ReduceHealing
-SWLOR.Game.Server.Service.Quest.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck
+SWLOR.Game.Server.Service.Quest.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.CacheData SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck SWLOR.Game.Server.Domain.Quests.QuestObjectiveService.RegisterQuestRules SWLOR.Game.Server.Domain.Quests.QuestLifecycleService.RegisterQuestLifecycle
 SWLOR.Game.Server.Service.Quest.CloseItemCollector SWLOR.Game.Server.Domain.Quests.QuestService.CloseItemCollector
 SWLOR.Game.Server.Service.Quest.DisturbItemCollector SWLOR.Game.Server.Domain.Quests.QuestService.DisturbItemCollector
 SWLOR.Game.Server.Service.Quest.EnterQuestTrigger SWLOR.Game.Server.Domain.Quests.QuestService.EnterQuestTrigger
@@ -313,7 +313,7 @@ SWLOR.Game.Server.Service.Snippet.CacheData SWLOR.Game.Server.Domain.Foundation.
 SWLOR.Game.Server.Service.Snippet.ConversationAction SWLOR.Game.Server.Domain.Foundation.SnippetService.ConversationAction
 SWLOR.Game.Server.Service.Snippet.ConversationAppearsWhen SWLOR.Game.Server.Domain.Foundation.SnippetService.ConversationAppearsWhen
 SWLOR.Game.Server.Service.Stat.ApplyPlayerStats SWLOR.Game.Server.Domain.Character.CreatureStatService.ApplyPlayerStats
-SWLOR.Game.Server.Service.Stat.CacheData SWLOR.Game.Server.Domain.Character.StatService.CacheData SWLOR.Game.Server.Domain.Character.CreatureStatService.RegisterStatEffectListener
+SWLOR.Game.Server.Service.Stat.CacheData SWLOR.Game.Server.Domain.Character.StatService.CacheData SWLOR.Game.Server.Domain.Character.CreatureStatService.RegisterStatEffectListener SWLOR.Game.Server.Domain.Combat.ResourceRestoredEffectsService.RegisterResourceRestoredListener
 SWLOR.Game.Server.Service.Stat.ClearWalkModeBeforeDMPossessionChange SWLOR.Game.Server.Domain.Character.CreatureStatService.ClearWalkModeBeforeDMPossessionChange
 SWLOR.Game.Server.Service.Stat.ForgetOutOfCombatMovementState SWLOR.Game.Server.Domain.Character.CreatureStatService.ForgetOutOfCombatMovementState
 SWLOR.Game.Server.Service.Stat.ReapplyFoodHP SWLOR.Game.Server.Domain.Character.CreatureStatService.ReapplyFoodHP
@@ -345,7 +345,7 @@ SWLOR.Game.Server.Service.Craft.UseResearchTerminal SWLOR.Game.Server.Domain.Cra
 SWLOR.Game.Server.Service.Craft.OnRemoveProperty SWLOR.Game.Server.Domain.Crafting.CraftDeviceService.OnRemoveProperty
 SWLOR.Game.Server.Service.Currency.CacheCurrencies SWLOR.Game.Server.Domain.Economy.CurrencyService.CacheCurrencies
 SWLOR.Game.Server.Service.CasinoSlot.OnUsed SWLOR.Game.Server.Domain.Economy.CasinoSlotService.OnUsed
-SWLOR.Game.Server.Service.Guild.LoadData SWLOR.Game.Server.Domain.Economy.GuildService.LoadData
+SWLOR.Game.Server.Service.Guild.LoadData SWLOR.Game.Server.Domain.Economy.GuildService.LoadData SWLOR.Game.Server.Domain.Economy.GuildService.RegisterQuestRewardGiver
 SWLOR.Game.Server.Service.Guild.RefreshGuildTasks SWLOR.Game.Server.Domain.Economy.GuildService.RefreshGuildTasks
 SWLOR.Game.Server.Service.PlayerMarket.CacheData SWLOR.Game.Server.Domain.Economy.PlayerMarketService.CacheData
 SWLOR.Game.Server.Service.PlayerMarket.RemoveOldListings SWLOR.Game.Server.Domain.Economy.PlayerMarketService.RemoveOldListings
@@ -394,7 +394,7 @@ SWLOR.Game.Server.Service.FrameProfiler.Load SWLOR.Game.Server.Core.FrameProfile
 SWLOR.Game.Server.Service.Log.OnApplicationShutdown SWLOR.Game.Server.Core.Log.OnApplicationShutdown
 SWLOR.Game.Server.Feature.EventRegistration.OnModulePreload SWLOR.Game.Server.Feature.EventRegistration.StartServerEvents SWLOR.Game.Server.Feature.EventRegistration.OnModulePreload
 SWLOR.Game.Server.Feature.ServerTasks.ProcessBootUp SWLOR.Game.Server.Feature.ServerTasks.ProcessBootUp SWLOR.Game.Server.Feature.ServerTasks.StartRestartReminders
-SWLOR.Game.Server.Feature.StoreManagement.ProcessStores SWLOR.Game.Server.Feature.StoreManagement.LoadStores SWLOR.Game.Server.Feature.StoreManagement.ProcessStores
+SWLOR.Game.Server.Feature.StoreManagement.ProcessStores SWLOR.Game.Server.Domain.Economy.StoreStockService.LoadStores SWLOR.Game.Server.Domain.Economy.StoreStockService.ProcessStores
 SWLOR.Game.Server.Feature.DialogDefinition.CoxxionTerminalDialog.LoadDoors SWLOR.Game.Server.Domain.World.CoxxionBaseDoorsService.LoadDoors
 SWLOR.Game.Server.Feature.AbilityDefinition.AbilityTargeting.RefreshClientTargetingOnDMPossess SWLOR.Game.Server.Feature.AbilityDefinition.AbilityClientTargeting.RefreshClientTargetingOnDMPossess
 SWLOR.Game.Server.Feature.AbilityDefinition.AbilityTargeting.RefreshClientTargetingOnEnter SWLOR.Game.Server.Feature.AbilityDefinition.AbilityClientTargeting.RefreshClientTargetingOnEnter
@@ -415,7 +415,7 @@ SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnModuleUn
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnModuleUnequip SWLOR.Game.Server.Domain.Companions.TintMapService.OnModuleUnequip
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnPlayerSpawn SWLOR.Game.Server.Domain.Companions.TintMapService.OnPlayerSpawn
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.AppearanceEditorViewModel.CloseAppearanceWindowOnPossessionBefore SWLOR.Game.Server.Feature.AppearanceEditing.AppearanceEditorWindowHandlers.CloseAppearanceWindowOnPossessionBefore
-SWLOR.Game.Server.Feature.ChatCommandDefinition.DMChatCommand.CacheSpawnBeastEggHelp SWLOR.Game.Server.Feature.ChatCommandDefinition.DMSpawnChatCommand.CacheSpawnBeastEggHelp
+SWLOR.Game.Server.Feature.ChatCommandDefinition.DMChatCommand.CacheSpawnBeastEggHelp SWLOR.Game.Server.Domain.Companions.BeastEggHelpService.CacheSpawnBeastEggHelp
 SWLOR.Game.Server.Service.Skill.ResetLimitWarningsOnEnter SWLOR.Game.Server.Domain.Character.SkillXPService.ResetLimitWarningsOnEnter
 SWLOR.Game.Server.Service.Skill.ResetLimitWarningsOnExit SWLOR.Game.Server.Domain.Character.SkillXPService.ResetLimitWarningsOnExit
 SWLOR.Game.Server.Service.HostedEvents.LoadEvents SWLOR.Game.Server.Domain.Social.HostedEventsService.LoadEvents
@@ -426,10 +426,10 @@ SWLOR.Game.Server.Feature.DMActions.DisableGiveLevel SWLOR.Game.Server.Domain.Ad
 SWLOR.Game.Server.Feature.DMActions.GrantRPXPViaDMCommand SWLOR.Game.Server.Domain.Administration.DMActionsService.GrantRPXPViaDMCommand
 SWLOR.Game.Server.Feature.DMActions.DisableTeleportAll SWLOR.Game.Server.Domain.Administration.DMActionsService.DisableTeleportAll
 SWLOR.Game.Server.Feature.DMActions.OnDMSpawnObject SWLOR.Game.Server.Domain.Administration.DMActionsService.OnDMSpawnObject
-SWLOR.Game.Server.Feature.PlayerTemporaryEffects.ApplyTemporaryEffects SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.ApplyTemporaryEffects
+SWLOR.Game.Server.Feature.PlayerTemporaryEffects.ApplyTemporaryEffects SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffectsService.ApplyTemporaryEffects
 SWLOR.Game.Server.Feature.LightsaberAudio.EquipLightsaber SWLOR.Game.Server.Domain.Combat.LightsaberAudioService.EquipLightsaber
 SWLOR.Game.Server.Feature.LightsaberAudio.UnequipLightsaber SWLOR.Game.Server.Domain.Combat.LightsaberAudioService.UnequipLightsaber
-SWLOR.Game.Server.Feature.PlayerTemporaryEffects.RestoreGhostOnSpaceExit SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.RestoreGhostOnSpaceExit
+SWLOR.Game.Server.Feature.PlayerTemporaryEffects.RestoreGhostOnSpaceExit SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffectsService.RestoreGhostOnSpaceExit
 SWLOR.Game.Server.Native.PairedRangedPresentation.StartParking SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.StartParking
 SWLOR.Game.Server.Native.PairedRangedPresentation.OnAreaEnter SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnAreaEnter
 SWLOR.Game.Server.Native.PairedRangedPresentation.OnExit SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnExit
@@ -447,3 +447,4 @@ SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnEquip SWLOR
 SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnRest SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariablesOnRest
 SWLOR.Game.Server.Feature.UsePerkFeat.ForgetDestroyedQueuedWeaponAbility SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ForgetDestroyedQueuedWeaponAbility
 SWLOR.Game.Server.Feature.UsePerkFeat.ProcessQueuedWeaponAbility SWLOR.Game.Server.Domain.Abilities.AbilityQueuedWeaponHitService.ProcessQueuedWeaponAbility
+SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.MarketBuyViewModel.LoadCategories SWLOR.Game.Server.Domain.Economy.MarketCategoryService.LoadCategories

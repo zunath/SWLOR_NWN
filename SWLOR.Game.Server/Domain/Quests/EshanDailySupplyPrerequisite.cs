@@ -1,25 +1,15 @@
 using SWLOR.Game.Server.Entity;
-using SWLOR.Game.Server.Domain.Quests;
-using Player = SWLOR.Game.Server.Entity.Player;
-using static SWLOR.Game.Server.Composition.GameServices;
 
-namespace SWLOR.Game.Server.Feature.QuestDefinition
+namespace SWLOR.Game.Server.Domain.Quests
 {
     public class EshanDailySupplyPrerequisite : IQuestPrerequisite
     {
-        private readonly string _questId;
+        public string QuestId { get; }
         public static TimeSpan RepeatDelay { get; } = TimeSpan.FromHours(24);
 
         public EshanDailySupplyPrerequisite(string questId)
         {
-            _questId = questId;
-        }
-
-        public bool MeetsPrerequisite(uint player)
-        {
-            var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
-            dbPlayer.Quests.TryGetValue(_questId, out var quest);
-            return IsEligible(quest, DateTime.UtcNow);
+            QuestId = questId;
         }
 
         public static bool IsEligible(PlayerQuest quest, DateTime utcNow)

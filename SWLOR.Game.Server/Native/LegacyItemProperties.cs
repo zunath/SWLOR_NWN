@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using NWN.Native.API;
 using SWLOR.Game.Contracts;
-using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Core;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using BaseItem = SWLOR.NWN.API.NWScript.Enum.Item.BaseItem;
@@ -14,8 +13,15 @@ namespace SWLOR.Game.Server.Native;
 /// validates them and discards properties that the current property tables no longer know. <c>NativeSinks.LegacyItemPropertiesSink</c>
 /// only forwards the hooked item loader to <see cref="LoadItem"/>.
 /// </summary>
-public static unsafe class LegacyItemProperties
+public sealed unsafe class LegacyItemProperties
 {
+    private readonly IHookControl _hooks;
+
+    public LegacyItemProperties(IHookControl hooks)
+    {
+        _hooks = hooks;
+    }
+
     public const string ConvertedVariable = "LEGACY_ITEM_PROPERTIES";
     private static readonly Dictionary<ushort, int> DamageBonusAmountByRow = new();
 
@@ -37,10 +43,10 @@ public static unsafe class LegacyItemProperties
     /// (<c>SWLOR.Game.NativeHooks.LegacyItemPropertiesTrampolines</c>), which installs once for the process. Called from
     /// module preload, before any native item load.
     /// </summary>
-    public static void RegisterHook()
+    public void RegisterHook()
     {
         CacheDamageBonusAmounts();
-        NativeHookAccess.Hooks.Enable(NativeHookId.LegacyItemProperties);
+        _hooks.Enable(NativeHookId.LegacyItemProperties);
     }
 
     /// <summary>

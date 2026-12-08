@@ -29,6 +29,7 @@ internal static class FixtureGenerationBuilder
         {
             private ConcurrentQueue<string> _record;
             private IHostCallbacks _callbacks;
+            private IHostServices _services;
             private Signals _signals;
             private long _generation;
 
@@ -53,6 +54,7 @@ internal static class FixtureGenerationBuilder
             public ValueTask ActivateAsync(GenerationActivation activation, CancellationToken cancellationToken)
             {
                 var services = activation.HostServices;
+                _services = services;
                 _record = (ConcurrentQueue<string>)services.Resolve(typeof(ConcurrentQueue<string>));
                 _generation = activation.Generation;
         #if FAIL_ACTIVATE
@@ -70,6 +72,10 @@ internal static class FixtureGenerationBuilder
                 _callbacks.BindSignals(_signals);
                 Scripts = new Dispatcher(_record);
                 MainLoop = new Loop(_record, _callbacks);
+        #if REPORT_FAILED
+                // What the game build does when a step of its reload threw: it activates, and tells the host which steps failed.
+                ((IReloadActivationReport)services.Resolve(typeof(IReloadActivationReport))).ReportFailedSteps(activation.Generation, new[] { FAILED_STEP_NAMES });
+        #endif
                 return ValueTask.CompletedTask;
         #endif
             }
@@ -79,6 +85,10 @@ internal static class FixtureGenerationBuilder
                 _record?.Enqueue($"quiesce generation={_generation} thread={Environment.CurrentManagedThreadId}");
         #if SLOW_QUIESCE
                 System.Threading.Thread.Sleep(400);
+        #endif
+        #if REPORT_QUIESCE_FAILED
+                // What the game build being replaced does when a quiescence or carry step threw: it reports them under its own generation.
+                ((IReloadActivationReport)_services.Resolve(typeof(IReloadActivationReport))).ReportFailedSteps(_generation, new[] { QUIESCE_FAILED_STEP_NAMES });
         #endif
                 return ValueTask.CompletedTask;
             }
@@ -135,10 +145,12 @@ internal static class FixtureGenerationBuilder
     /// <summary>
     /// Compiles the fixture build into <paramref name="directory"/> as <paramref name="fileName"/> (a reload candidate's
     /// folder and the game assembly's file name) and returns the assembly's path. The assembly keeps its own name; the host
-    /// loads it from bytes.
+    /// loads it from bytes. With <paramref name="failedSteps"/> the build activates and reports those reload steps failed; with
+    /// <paramref name="quiescenceFailedSteps"/> it reports those failed when a reload quiesces it.
     /// </summary>
     public static string BuildInto(string directory, string fileName, bool failActivation = false, bool failValidation = false,
-        int? requiredSchemaVersion = null, bool slowQuiescence = false)
+        int? requiredSchemaVersion = null, bool slowQuiescence = false, IReadOnlyList<string>? failedSteps = null,
+        IReadOnlyList<string>? quiescenceFailedSteps = null)
     {
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, fileName);
@@ -155,6 +167,20 @@ internal static class FixtureGenerationBuilder
         {
             symbols.Add("REQUIRED_SCHEMA");
             source = source.Replace("REQUIRED_SCHEMA_VERSION", version.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        }
+
+        if (failedSteps is { Count: > 0 })
+        {
+            symbols.Add("REPORT_FAILED");
+            source = source.Replace("FAILED_STEP_NAMES", string.Join(", ", failedSteps.Select(step => SymbolDisplay.FormatLiteral(step, true))),
+                StringComparison.Ordinal);
+        }
+
+        if (quiescenceFailedSteps is { Count: > 0 })
+        {
+            symbols.Add("REPORT_QUIESCE_FAILED");
+            source = source.Replace("QUIESCE_FAILED_STEP_NAMES",
+                string.Join(", ", quiescenceFailedSteps.Select(step => SymbolDisplay.FormatLiteral(step, true))), StringComparison.Ordinal);
         }
 
         var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: symbols));

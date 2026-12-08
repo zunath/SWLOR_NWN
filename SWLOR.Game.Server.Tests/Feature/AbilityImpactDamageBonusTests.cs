@@ -155,6 +155,7 @@ public class AbilityImpactDamageBonusTests
         var flash = new FlashAbilityDefinition().BuildAbilities()[FeatType.Flash1];
         var service = AbilityInternals.NoNeighbours();
         var lifecycle = AbilityInternals.Lifecycle(service);
+        var repeatedImpact = AbilityInternals.RepeatedImpact(service);
         var impact = AbilityInternals.NewTrackedImpact(
             flash, 0, 0, 0, 0, 0, true, 0, Array.Empty<TelegraphGeometry>(), null);
         var calls = 0;
@@ -168,9 +169,9 @@ public class AbilityImpactDamageBonusTests
             void DeclareDamage(int damage)
             {
                 if (delivery == 2)
-                    lifecycle.CaptureRepeatedAbilityImpact<uint>(caster, _ => { }, baseDamage: damage);
+                    repeatedImpact.CaptureRepeatedAbilityImpact<uint>(caster, _ => { }, baseDamage: damage);
                 else if (delivery == 1)
-                    lifecycle.CaptureRepeatedAbilityImpact(caster, () => { }, baseDamage: damage);
+                    repeatedImpact.CaptureRepeatedAbilityImpact(caster, () => { }, baseDamage: damage);
                 else
                     prepare(caster, damage);
             }

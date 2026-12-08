@@ -29,6 +29,8 @@ namespace SWLOR.Game.Server.Domain.Character
 
         IStatusEffect CreateDamageDealtAdjustment(int damageDealtPercentAdjustment, int nameStrRef, EffectIconType icon, StatusEffectCleanseType cleanseTypes, ResistanceType resistanceType);
 
+        IStatusEffect CreateEmbattled(int stacks, int defensePercent, int forceDefensePercent, int mobilityResistance);
+
         IStatusEffect CreateEnergizedFormsHaste(int haste);
 
         IStatusEffect CreateEvasiveCombat(int attackPercent, int evasionPercent, int enmityPercent);

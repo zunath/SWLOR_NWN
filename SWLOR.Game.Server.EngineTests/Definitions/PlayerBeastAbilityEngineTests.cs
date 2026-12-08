@@ -96,7 +96,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var petHPBefore = GetIsObjectValid(pet) ? GetCurrentHitPoints(pet) : 0;
                 var activated = false;
                 await ctx.ExecuteInCreatureContextAsync(player, () =>
-                    activated = UsePerkFeat.TryUseAbility(player, target, feat, GetLocation(target)));
+                    activated = AbilityUse.TryUseAbility(player, target, feat, GetLocation(target)));
                 ctx.Assert(activated, $"{feat} activates through the player feat pipeline: {AbilityActivation.GetLastActivationDenialReason()}");
                 var wait = (ability.ActivationDelay?.Invoke(player, target, ability.AbilityLevel) ?? 0f) + 8f;
                 if (isTame)

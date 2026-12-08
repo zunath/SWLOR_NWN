@@ -13,7 +13,7 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 namespace SWLOR.Game.Server.EngineTests.Definitions
 {
     /// <summary>
-    /// The handlers of <see cref="DMActionsService"/>, <see cref="LightsaberAudioService"/> and <see cref="PlayerTemporaryEffects"/> across hot reloads
+    /// The handlers of <see cref="DMActionsService"/>, <see cref="LightsaberAudioService"/> and <see cref="PlayerTemporaryEffectsService"/> across hot reloads
     /// (MaintainabilityRefactorHotReload.md). The scenario spans generations of the build, so it keeps its state on the module and runs
     /// in phases, one per generation like <see cref="HotReloadPlayersEngineTests"/>: the first run leaves a headless player online with
     /// a lightsaber in hand and its hum silenced, as stealth leaves it; every later run, in the build it ran in, checks that
@@ -44,8 +44,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             (ScriptName.OnDMJumpAllPlayersToPointBefore, typeof(DMActionsService), nameof(DMActionsService.DisableTeleportAll)),
             (ScriptName.OnModuleEquip, typeof(LightsaberAudioService), nameof(LightsaberAudioService.EquipLightsaber)),
             (ScriptName.OnModuleUnequip, typeof(LightsaberAudioService), nameof(LightsaberAudioService.UnequipLightsaber)),
-            (ScriptName.OnModuleEnter, typeof(PlayerTemporaryEffects), nameof(PlayerTemporaryEffects.ApplyTemporaryEffects)),
-            (ScriptName.OnSpaceExit, typeof(PlayerTemporaryEffects), nameof(PlayerTemporaryEffects.RestoreGhostOnSpaceExit))
+            (ScriptName.OnModuleEnter, typeof(PlayerTemporaryEffectsService), nameof(PlayerTemporaryEffectsService.ApplyTemporaryEffects)),
+            (ScriptName.OnSpaceExit, typeof(PlayerTemporaryEffectsService), nameof(PlayerTemporaryEffectsService.RestoreGhostOnSpaceExit))
         };
 
         [EngineTest("The DM, lightsaber and login effect handlers bind to each build's own classes and a silenced saber hum returns after a hot reload",

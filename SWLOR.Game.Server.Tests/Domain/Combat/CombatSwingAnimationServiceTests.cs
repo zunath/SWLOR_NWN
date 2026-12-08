@@ -185,8 +185,10 @@ public unsafe class CombatSwingAnimationServiceTests
             .Where(member => member is MethodInfo or FieldInfo or Type).Select(member => member.Name).ToArray();
         native.Should().NotContain(["_playbacks", "Playback", "Capture", "Cancel", "CompleteOffHand", "IsPlaying", "TryGetPlayback",
             "ObserverStage", "NeedsAnimationUpdate", "ClearInactive", "CalculateSwingDuration"]);
-        native.Should().Contain(["Roll", "RegisterHooks", "HasQueuedAttack", "GetQueuedAttackTarget", "WithSwingVariant",
+        native.Should().Contain(["Roll", "HasQueuedAttack", "GetQueuedAttackTarget", "WithSwingVariant",
             "WithProjectedAttack", "ReadAnimationReplacements", "AdvanceStage"]);
+        typeof(WeaponAttackAnimation).GetMethod("RegisterHooks", BindingFlags.Instance | BindingFlags.Public)
+            .Should().NotBeNull("the install is the singleton's (D16)");
         Text("NativeSinks", "WeaponAttackAnimationSink.cs").Should().NotContain("Clock.").And.NotContain("Playback");
     }
 

@@ -29,6 +29,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IItemService _item;
         private readonly IGuiService _gui;
         private readonly IBeastMasteryService _beastMastery;
+        private readonly IReviveRulesService _reviveRules;
 
         public BeastEventService(
             IDBService db,
@@ -37,7 +38,8 @@ namespace SWLOR.Game.Server.Domain.Companions
             IStatusEffectApplicationService statusEffect,
             IItemService item,
             IGuiService gui,
-            IBeastMasteryService beastMastery)
+            IBeastMasteryService beastMastery,
+            IReviveRulesService reviveRules)
         {
             _db = db;
             _companionControl = companionControl;
@@ -46,6 +48,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             _item = item;
             _gui = gui;
             _beastMastery = beastMastery;
+            _reviveRules = reviveRules;
         }
 
         /// <summary>
@@ -255,11 +258,11 @@ namespace SWLOR.Game.Server.Domain.Companions
 
         /// <summary>
         /// Records on a master whether its beast was killed by a player or a player's pet. The original call into
-        /// <c>ReviveRules</c>, which keeps the death times in static state.
+        /// <c>ReviveRules</c>, which keeps the death times in the revive history.
         /// </summary>
         protected virtual void RecordBeastDeath(uint master, string beastId, uint killer)
         {
-            ReviveRules.RecordBeastDeath(master, beastId, killer);
+            _reviveRules.RecordBeastDeath(master, beastId, killer);
         }
 
         /// <summary>Restores the stamina and focus of the beasts. The original call into <c>Stat</c>.</summary>

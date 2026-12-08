@@ -15,8 +15,6 @@
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
 SWLOR.Game.Server/ApplicationSettings.cs: Platform -> Character | 1
-SWLOR.Game.Server/Domain/Combat/RecastService.cs: Combat -> Abilities | 4
-SWLOR.Game.Server/Domain/Combat/ResistanceService.cs: Combat -> Abilities | 3
 SWLOR.Game.Server/Domain/Foundation/ConversationService.cs: Foundation -> UI | 6
 SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs: Items -> Combat | 1
 SWLOR.Game.Server/Domain/Items/ItemService.cs: Items -> Combat | 6

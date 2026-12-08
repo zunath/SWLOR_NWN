@@ -247,7 +247,7 @@ internal static class TargetTyping
                             DeclarationExpressionSyntax expression => expression.Type,
                             _ => SyntaxFactory.IdentifierName("var")
                         },
-                    ForEachStatementSyntax forEach when forEach.Identifier.ValueText == name && forEach.Span.Contains(site.Span) => forEach.Type,
+                    ForEachStatementSyntax forEach when forEach.Identifier.ValueText == name && forEach.Statement.Span.Contains(site.Span) => forEach.Type,
                     CatchDeclarationSyntax catchDeclaration when catchDeclaration.Identifier.ValueText == name && catchDeclaration.Parent?.Span.Contains(site.Span) == true => catchDeclaration.Type,
                     ParameterSyntax parameter when parameter.Identifier.ValueText == name && parameter.Parent?.Parent is { } owner && owner.Span.Contains(site.Span) =>
                         parameter.Type ?? (TypeSyntax)SyntaxFactory.IdentifierName("var"),

@@ -959,6 +959,37 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void An_intermediate_base_that_hides_the_copy_with_a_plain_virtual_does_not_suppress_the_leaf_override()
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual EffectBase Clone()\n        {\n            return (EffectBase)Activator.CreateInstance(GetType());\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/StatefulEffect.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class StatefulEffect : EffectBase\n    {\n" +
+                                                            "        public int Stacks { get; set; }\n\n        public virtual EffectBase Clone()\n        {\n            return null;\n        }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : StatefulEffect\n    {\n" +
+                                                   "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Contain("Clone()");
+    }
+
+    [Test]
+    public void A_foreach_variable_is_not_in_scope_in_its_own_collection_expression()
+    {
+        Write(PayloadPath, Payload);
+        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        private ExamineItemPayload items;\n\n" +
+                              "        public void Go(uint target)\n        {\n            foreach (object items in Wrap(items ??= new(target)))\n            {\n            }\n        }\n\n" +
+                              "        private static object[] Wrap(object value) => new[] { value };\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath);
+
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Contain("items ??= Content.Create<ExamineItemPayload");
+    }
+
+    [Test]
     public void A_constructor_initializer_that_calls_a_singleton_is_refused()
     {
         const string singleton = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Prices\n    {\n        public static int Base() { return Currency.TakeCurrency(1, 1); }\n    }\n}\n";

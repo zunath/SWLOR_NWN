@@ -638,7 +638,6 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   observer; a hidden Cloud Mind plays no sound and no effect for the observer (sound match 0.11-0.15 against 0.79-0.82 for visible casts in
   the observer's recorded audio; peak pixel change at the looter 20-25 against 179-188); a clouded looter does not spot a player at Stealth 0
   beside it, then detects at once when the cloud ends (with the Espionage infiltration XP).
-## As built
 
 ### P5-15d2a
 

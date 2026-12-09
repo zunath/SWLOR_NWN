@@ -3391,6 +3391,38 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         log.ToString().Should().Contain("BuffTests.cs:7: Buff is the type argument of Score<...> where it must meet new()");
     }
 
+    // A type parameter named like made content binds the name first, so the creation builds whatever type the caller gives it.
+    [TestCase("        public ExamineItemPayload Make<ExamineItemPayload>() where ExamineItemPayload : new() => new ExamineItemPayload();\n")]
+    [TestCase("        public ExamineItemPayload Make<ExamineItemPayload>() where ExamineItemPayload : new()\n        {\n            ExamineItemPayload made = new();\n            return made;\n        }\n")]
+    [TestCase("        public object Make<ExamineItemPayload>() => System.Activator.CreateInstance<ExamineItemPayload>();\n")]
+    public void A_creation_of_a_type_parameter_named_like_made_content_is_left_as_written(string member)
+    {
+        Write(PayloadPath, Payload);
+        var maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker\n    {\n" + member + "    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
+
+    [Test]
+    public void A_creation_in_a_class_whose_type_parameter_is_named_like_made_content_is_left_as_written()
+    {
+        Write(PayloadPath, Payload);
+        const string maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Maker<ExamineItemPayload> where ExamineItemPayload : new()\n    {\n" +
+                             "        public ExamineItemPayload Make() => new ExamineItemPayload();\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
+
     // C# gives an int no implicit conversion to char, but the tool does not drop a char overload on a number: the call stays untyped.
     [Test]
     public void A_target_typed_new_beside_a_char_overload_given_a_number_is_not_typed()

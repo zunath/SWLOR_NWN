@@ -197,6 +197,37 @@ public class ContentInjectionRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_registered_singleton_moved_out_of_the_converted_files_stops_the_run_before_its_registration_is_dropped()
+    {
+        Write("SWLOR.Game.Server/Feature/PlaceableScripts.cs", PlaceableScripts);
+        Converted("SWLOR.Game.Server/Feature/PlaceableScripts.cs");
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+        Write("SWLOR.Game.Server/Feature/Moved/PlaceableScripts.cs", Text("SWLOR.Game.Server/Feature/PlaceableScripts.cs"));
+        Write("SWLOR.Game.Server/Feature/PlaceableScripts.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Leftover\n    {\n    }\n}\n");
+        var registrations = Text(NameTable.RegistrationsPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Failed);
+
+        log.ToString().Should().Contain("SWLOR.Game.Server.Feature.PlaceableScripts is registered as a content singleton, but no file in ContentInjection.json declares it");
+        Text(NameTable.RegistrationsPath).Should().Be(registrations);
+    }
+
+    [TestCase("SWLOR.Game.Server/Feature/Missing.cs")]
+    [TestCase("SWLOR.Game.Server/Gone/")]
+    public void A_converted_entry_that_names_no_file_stops_the_run(string entry)
+    {
+        Write("SWLOR.Game.Server/Feature/PlaceableScripts.cs", PlaceableScripts);
+        Converted("SWLOR.Game.Server/Feature/PlaceableScripts.cs", entry);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Failed);
+
+        log.ToString().Should().Contain(entry + " in ContentInjection.json name(s) no C# file the tool reads");
+        Text("SWLOR.Game.Server/Feature/PlaceableScripts.cs").Should().Be(PlaceableScripts);
+    }
+
+    [Test]
     public void Made_content_takes_its_services_first_copies_itself_with_them_and_its_creators_use_Content()
     {
         Write("SWLOR.Game.Server/Feature/ExamineItemPayload.cs", Payload);

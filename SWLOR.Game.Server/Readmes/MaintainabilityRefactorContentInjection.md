@@ -660,7 +660,9 @@ directly after a daily sync, and its pull request lists the files master changed
 **What the tool does:** classify each class; find singleton groups that loop; add properties, constructors and forwarding
 constructors; remove `static` where a service is reached; remove the `GameServices` import, prefix and self-qualification;
 add injected singletons and `Content` to callers and creators; rewrite creation sites; regenerate `ContentRegistrations.cs`;
-convert test fixtures and engine-test classes; reverse the characterization project; report what it refused.
+convert test fixtures and engine-test classes; reverse the characterization project; report what it refused. It stops
+before writing anything when an entry of `ContentInjection.json` names no file it reads, or a registered content
+singleton the tree still declares sits outside the listed files, since the registrations it writes would drop it.
 
 **What it cannot do (it exits with the list):** break a cycle; move a handler, static member or state off a made type or
 into a service; make a type data; split a type over 10 services; creation sites with named arguments, initializers or a
@@ -742,7 +744,8 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   name in a file that sees only its namespace; the full name of the other type is left alone, and anything else (a name
   qualified relative to its file, a type nested elsewhere with the name) is refused. A project beside the server (tests,
   tools) sees its own types too, so in its files a simple name its projects also declare, as the created type or in a value
-  type, is refused.
+  type, is refused. A simple name an enclosing method, local function or type takes as a type parameter is that type
+  parameter and is left as written; one a type nested in an enclosing type or a base of one may take is refused.
 - *Static contexts:* static local functions that reach a service lose `static`; a constructor initializer that reads a
   service, and made content creating itself in a static member (`EngineStoredItemConverter.Instance`), are refused. Static
   members of tests without a container create through `TestContent.WithoutServices`. A singleton with a static readonly field

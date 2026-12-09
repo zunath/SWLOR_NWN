@@ -695,6 +695,7 @@ internal static class ContentAnalyzer
                         ImplicitObjectCreationExpressionSyntax implicitCreation => TargetTyping.TargetType(implicitCreation),
                         _ => null
                     }) is { } createdType && SyntaxHelpers.SimpleName(createdType) is { } created && created != type.Name && made.Contains(created) &&
+                    !(createdType is IdentifierNameSyntax && DeclarationIndex.NamesTypeParameter(createdType, created)) &&
                     !(creation.ArgumentList is { } arguments && byName.TryGetValue(created, out var target) && ContentRewriter.PassesServices(target, arguments)));
                 if (!creates)
                     continue;

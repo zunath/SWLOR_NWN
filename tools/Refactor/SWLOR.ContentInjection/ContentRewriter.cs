@@ -1283,7 +1283,8 @@ internal static class ContentRewriter
     /// other type of the tree has its name, else when the file sees only its namespace; a qualified name is the made type when it is its full
     /// name (with or without <c>global::</c>) and another type when it is the full name of that one. Anything else (a name qualified relative
     /// to its file, a nested type of the name, a simple name taken from a declaration in another file, a simple name in a file of a project
-    /// beside the server that declares a type of the name) is not resolved.
+    /// beside the server that declares a type of the name, a type nested in an enclosing type or a base of one) is not resolved. A simple
+    /// name an enclosing type parameter takes is that type parameter, another type.
     /// </summary>
     private static bool? BindsMade(TypeSyntax type, ContentClass target, TreeFile file, TypeDirectory types, DeclarationIndex declarations)
     {
@@ -1293,6 +1294,13 @@ internal static class ContentRewriter
 
         if (type is IdentifierNameSyntax)
         {
+            // A type parameter of an enclosing method, local function or type binds the name before any type, so the creation builds
+            // whatever type the caller gives it; a type nested in an enclosing type or a base of one may take the name too.
+            if (DeclarationIndex.NamesTypeParameter(type, target.Name))
+                return false;
+            if (declarations.MayBindType(type, target.Name))
+                return null;
+
             // A file of a project beside the server may see a type of the name its own project declares, which the directory does not hold.
             if (file.Kind != ProjectKind.Server && declarations.DeclaresOutsideServer(target.Name))
                 return null;

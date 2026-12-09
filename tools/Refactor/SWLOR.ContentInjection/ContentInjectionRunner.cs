@@ -49,6 +49,16 @@ internal static class ContentInjectionRunner
         var names = NameTable.Load(root);
         var files = SourceTree.Load(root);
         var converted = files.Where(file => data.IsConverted(file.RelativePath)).ToList();
+
+        // An entry that names no file the run reads (a file or folder moved or deleted) leaves what it named out of the run, and the
+        // registrations of the singletons there with it: the list is fixed first.
+        var stale = data.Converted.Where(entry => !files.Any(file => entry.EndsWith('/') ? file.RelativePath.StartsWith(entry, StringComparison.Ordinal) : file.RelativePath == entry)).ToList();
+        if (stale.Count > 0)
+        {
+            throw new ContentInjectionException($"{string.Join(", ", stale)} in {Path.GetFileName(options.DataPath)} name(s) no C# file the tool reads: correct the entry to the file or folder " +
+                                                "that now holds that content, or remove it.");
+        }
+
         TargetTyping.DeclaredNames = files.SelectMany(file => file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>())
             .Select(declaration => declaration.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
 
@@ -170,6 +180,18 @@ internal static class ContentInjectionRunner
 
         foreach (var line in changed)
             log.WriteLine(line);
+
+        // A registered singleton the tree still declares outside the converted files (moved out of a listed file or folder) is not read,
+        // so the registrations written below would drop it while it stays a content singleton.
+        var stranded = names.RegisteredSingletons
+            .Where(name => analysis.Classes.All(type => type.FullName != name) &&
+                           (Types().DeclaresTopLevel(name) || Types().DeclaresNested(name[(name.LastIndexOf('.') + 1)..])))
+            .OrderBy(name => name, StringComparer.Ordinal).ToList();
+        if (stranded.Count > 0)
+        {
+            throw new ContentInjectionException($"{string.Join(", ", stranded)} is registered as a content singleton, but no file in {Path.GetFileName(options.DataPath)} declares it: " +
+                                                "list the file that now holds it, or remove its registration by hand.");
+        }
 
         var singletons = analysis.Singletons.Where(type => type.Refusals.Count == 0).Select(type => type.FullName)
             .Concat(names.RegisteredSingletons.Where(name => analysis.Classes.Any(type => type.FullName == name && type.Refusals.Count > 0)))

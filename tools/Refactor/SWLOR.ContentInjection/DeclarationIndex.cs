@@ -220,24 +220,31 @@ internal sealed class DeclarationIndex
         Ancestors(type).Where(ancestor => !IsInterfaceOnly(ancestor) && _inheritable.ContainsKey(ancestor)).SelectMany(ancestor => _inheritable[ancestor]).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>
+    /// True when the simple name <paramref name="name"/>, written as a type at <paramref name="site"/>, binds a type parameter of an
+    /// enclosing method, local function, type or delegate, which C# looks up before any type of that name.
+    /// </summary>
+    public static bool NamesTypeParameter(SyntaxNode site, string name) =>
+        site.Ancestors().Any(node => (node switch
+        {
+            MethodDeclarationSyntax method => method.TypeParameterList,
+            LocalFunctionStatementSyntax local => local.TypeParameterList,
+            TypeDeclarationSyntax type => type.TypeParameterList,
+            DelegateDeclarationSyntax declared => declared.TypeParameterList,
+            _ => null
+        })?.Parameters.Any(parameter => parameter.Identifier.ValueText == name) == true);
+
+    /// <summary>
     /// True when the simple name <paramref name="name"/>, written as a type at <paramref name="site"/>, may bind a type parameter of an
     /// enclosing method, local function, type or delegate, or a type nested in an enclosing type or in a base of one the tree declares,
     /// before the namespace type of that name.
     /// </summary>
     public bool MayBindType(SyntaxNode site, string name)
     {
+        if (NamesTypeParameter(site, name))
+            return true;
+
         foreach (var node in site.Ancestors())
         {
-            var parameters = node switch
-            {
-                MethodDeclarationSyntax method => method.TypeParameterList,
-                LocalFunctionStatementSyntax local => local.TypeParameterList,
-                TypeDeclarationSyntax type => type.TypeParameterList,
-                DelegateDeclarationSyntax declared => declared.TypeParameterList,
-                _ => null
-            };
-            if (parameters?.Parameters.Any(parameter => parameter.Identifier.ValueText == name) == true)
-                return true;
             if (node is TypeDeclarationSyntax enclosing &&
                 Ancestors(enclosing.Identifier.ValueText).Prepend(enclosing.Identifier.ValueText).Any(declared => _nestedTypes.TryGetValue(declared, out var nested) && nested.Contains(name)))
             {

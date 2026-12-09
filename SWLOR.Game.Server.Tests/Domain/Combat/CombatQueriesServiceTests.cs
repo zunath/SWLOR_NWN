@@ -133,8 +133,10 @@ public class CombatQueriesServiceTests
         partyCalls.On(nameof(IPartyRoster.IsInParty), args => _parties.Contains(((uint)args[0]!, (uint)args[1]!)));
         var skill = ScriptedProxy.Create<ISkillService>(out var skillCalls);
         skillCalls
-            .On(nameof(ISkillService.GetWeaponSkill), args => _weaponSkills.GetValueOrDefault((uint)args[1]!, SkillType.Invalid))
             .On(nameof(ISkillService.GetSkillTypeByBaseItem), args => _baseItemSkills.GetValueOrDefault((BaseItem)args[0]!, SkillType.Invalid));
+        var skillWeapon = ScriptedProxy.Create<ISkillWeaponService>(out var skillWeaponCalls);
+        skillWeaponCalls
+            .On(nameof(ISkillWeaponService.GetWeaponSkill), args => _weaponSkills.GetValueOrDefault((uint)args[1]!, SkillType.Invalid));
         var perk = ScriptedProxy.Create<IPerkService>(out var perkCalls);
         perkCalls
             .On(nameof(IPerkService.IsPerkInCategory), args => _perkCategories.Contains(((PerkType)args[0]!, (int)args[1]!)));
@@ -149,7 +151,7 @@ public class CombatQueriesServiceTests
         var twinPistol = ScriptedProxy.Create<ITwinPistolEquipmentService>(out var twinCalls);
         twinCalls.On(nameof(ITwinPistolEquipmentService.GetCompanionWeapon), _ => _companionWeapon);
 
-        _service = new CombatQueriesService(stat, statusEffect, party, skill, perk, perkStatBonus, item, twinPistol, FacadeForwarder.For<IWeaponDamageService>());
+        _service = new CombatQueriesService(stat, statusEffect, party, skill, skillWeapon, perk, perkStatBonus, item, twinPistol, FacadeForwarder.For<IWeaponDamageService>());
     }
 
     [TearDown]

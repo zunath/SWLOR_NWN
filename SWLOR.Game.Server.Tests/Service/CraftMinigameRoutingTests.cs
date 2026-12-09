@@ -164,7 +164,7 @@ public class CraftMinigameRoutingTests
             directory = directory.Parent;
         directory.Should().NotBeNull();
 
-        var source = File.ReadAllText(Path.Combine(directory!.FullName, "SWLOR.Game.Server", "Domain", "Items", "ItemService.cs"));
+        var source = File.ReadAllText(Path.Combine(directory!.FullName, "SWLOR.Game.Server", "Domain", "Items", "ItemEquipService.cs"));
 
         source.Should().Contain("_craftMinigameRouting.IsAnyCraftWindowOpen(creature)");
         source.Should().NotContain("Gui.IsWindowOpen(creature, GuiWindowType.Craft)",

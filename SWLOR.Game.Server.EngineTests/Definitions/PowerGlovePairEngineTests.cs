@@ -660,7 +660,7 @@ public static class PowerGlovePairEngineTests
             foreach (var column in new[] { "EquipableSlots", "WeaponWield", "WeaponType", "NumDice", "DieToRoll", "ReqFeat0" })
                 ctx.Log($"Native base543 {column}={Get2DAString("baseitems", column, (int)BaseItem.CompanionPowerGlove)}.");
             foreach (var item in OwnedItems(actor).Where(item => PowerGloveEquipment.IsPairItem(item) || PowerGloveEquipment.IsGeneratedCompanion(item)))
-                ctx.Log($"Owned glove={item:X8}, base={(int)GetBaseItemType(item)}, directOwner={GetItemPossessor(item, true):X8}, owner={GetItemPossessor(item):X8}, slot={Item.GetItemSlot(actor, item)}, companion={GetLocalObject(item, PowerGloveEquipmentService.CompanionVariable):X8}, main={GetLocalObject(item, PowerGloveEquipmentService.MainWeaponVariable):X8}, linkedOwner={GetLocalObject(item, PowerGloveEquipmentService.OwnerVariable):X8}, useError={Item.GetCreatureItemUseError(actor, item)}, properties={Properties(item)}.");
+                ctx.Log($"Owned glove={item:X8}, base={(int)GetBaseItemType(item)}, directOwner={GetItemPossessor(item, true):X8}, owner={GetItemPossessor(item):X8}, slot={Item.GetItemSlot(actor, item)}, companion={GetLocalObject(item, PowerGloveEquipmentService.CompanionVariable):X8}, main={GetLocalObject(item, PowerGloveEquipmentService.MainWeaponVariable):X8}, linkedOwner={GetLocalObject(item, PowerGloveEquipmentService.OwnerVariable):X8}, useError={ItemRequirement.GetCreatureItemUseError(actor, item)}, properties={Properties(item)}.");
         });
     }
 

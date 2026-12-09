@@ -97,7 +97,7 @@ public sealed class PerkBench : IDisposable
 
         Service = new TestPerkService(this, Db, BeastMastery);
         // The skill rank requirement is answered by the skill service's registered check, so the bench builds the real one.
-        new SkillService(Db, ScriptedProxy.Create<ITwinPistolPairQuery>(out _), BeastMastery, Service).RegisterPerkRequirementCheck();
+        new SkillService(Db, BeastMastery, Service).RegisterPerkRequirementCheck();
         StatBonus = new TestPerkStatBonusService(this, Service, BeastMastery);
         Feats = new TestPerkGrantedFeatService(this, Db, QuickCast, BeastMastery, Service);
         Refund = new TestPerkRefundService(this, Db, QuickCast, StatusEffects, Service, Feats);

@@ -14,12 +14,13 @@ internal sealed class AllocationCombatRatingService : CombatRatingService
     public AllocationCombatRatingService(
         IDBService db,
         ISkillService skill,
+        ISkillWeaponService skillWeapon,
         IItemService item,
         ITwinPistolEquipmentService twinPistolEquipment,
         ICombatQueriesService queries,
         ICombatDamageModifiersService damageModifiers,
         IStatService stat)
-        : base(db, skill, item, twinPistolEquipment, queries, damageModifiers, stat)
+        : base(db, skill, skillWeapon, item, twinPistolEquipment, queries, damageModifiers, stat)
     {
     }
 

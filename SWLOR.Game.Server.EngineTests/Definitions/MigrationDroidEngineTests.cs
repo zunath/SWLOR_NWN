@@ -142,7 +142,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ClearProperties(item);
                     AddItemProperty(DurationType.Permanent, ItemPropertyCustom(ItemPropertyType.HPBonus, -1, bonus), item);
                     AddItemProperty(DurationType.Permanent, ItemPropertyLimitUseByRace(GetRacialType(droid)), item);
-                    ctx.AssertEqual(string.Empty, Item.CanEquip(droid, item), "HP equipment is usable by the droid");
+                    ctx.AssertEqual(string.Empty, ItemEquip.CanEquip(droid, item), "HP equipment is usable by the droid");
                 });
                 await ctx.WaitFrameAsync();
                 await ctx.ExecuteInCreatureContextAsync(droid, () =>

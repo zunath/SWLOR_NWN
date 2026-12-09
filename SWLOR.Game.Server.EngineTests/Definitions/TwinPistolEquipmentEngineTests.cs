@@ -56,8 +56,8 @@ public static class TwinPistolEquipmentEngineTests
         ctx.Assert(TwinPistolEquipment.IsPairItem(main), "The obtained item is the owned Twin Pistol pair");
         ctx.Assert(TwinPistolEquipment.IsGeneratedCompanion(spare), "Only the off-hand item is generated");
         ctx.Assert(TwinPistolEquipment.IsLinkedPair(actor, main, spare), "The generated spare belongs to this exact main and actor");
-        ctx.AssertEqual(SkillType.TwinPistol, Skill.GetWeaponSkill(actor, main), "The owned item uses Twin Pistol without Pistol investment");
-        ctx.AssertEqual(SkillType.TwinPistol, Skill.GetWeaponSkill(actor, spare), "The simulated weapon uses the same skill");
+        ctx.AssertEqual(SkillType.TwinPistol, SkillWeapon.GetWeaponSkill(actor, main), "The owned item uses Twin Pistol without Pistol investment");
+        ctx.AssertEqual(SkillType.TwinPistol, SkillWeapon.GetWeaponSkill(actor, spare), "The simulated weapon uses the same skill");
         ctx.Assert(!GetDroppableFlag(spare), "The temporary gun is not death loot");
         ctx.Assert(GetPlotFlag(spare), "The temporary gun has the native plot flag used to restrict inventory removal");
         for (var property = GetFirstItemProperty(spare); GetIsItemPropertyValid(property); property = GetNextItemProperty(spare))

@@ -106,7 +106,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await Transfer(ctx, owner, ring, droid);
                 await ctx.ExecuteInCreatureContextAsync(droid, () =>
                 {
-                    ctx.Assert(!string.IsNullOrEmpty(Item.CanEquip(droid, ring)), "The droid cannot use the ring");
+                    ctx.Assert(!string.IsNullOrEmpty(ItemEquip.CanEquip(droid, ring)), "The droid cannot use the ring");
                     ClearAllActions();
                     ActionEquipItem(ring, InventorySlot.LeftRing);
                 });

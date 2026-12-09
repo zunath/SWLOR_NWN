@@ -26,6 +26,9 @@ namespace SWLOR.Game.Server.Domain.Space
     {
         Dictionary<FeatType, ShipModuleFeat> ShipModuleFeats { get; }
 
+        /// <summary>The status of each NPC ship, by creature: the registry the spawn, death and leash handlers keep (the same instance).</summary>
+        Dictionary<uint, ShipStatus> NpcShips { get; }
+
         void LoadSpaceSystem();
 
         void EnterServer();
@@ -80,11 +83,24 @@ namespace SWLOR.Game.Server.Domain.Space
         bool IsStarshipAmmo(uint item);
 
         /// <summary>
+        /// Sets a player's current target.
+        /// </summary>
+        /// <param name="creature">The creature whose target will be set.</param>
+        /// <param name="target">The target to set.</param>
+        void SetCurrentTarget(uint creature, uint target);
+
+        /// <summary>
         /// Retrieves the currently selected target of a player. Returns OBJECT_INVALID if not set.
         /// </summary>
         /// <param name="player">The player whose target to retrieve.</param>
         /// <returns>The selected target or OBJECT_INVALID.</returns>
         (uint, ShipStatus) GetCurrentTarget(uint player);
+
+        /// <summary>
+        /// Clears a creature's current target.
+        /// </summary>
+        /// <param name="creature">The creature whose target will be cleared.</param>
+        void ClearCurrentTarget(uint creature);
 
         void SelectTarget();
 
@@ -190,10 +206,7 @@ namespace SWLOR.Game.Server.Domain.Space
 
         void ExamineShipItem();
 
-        void HandleShipModuleFeats();
-
-        /// <summary>Validates and activates the fitted module, then publishes its paid hardware deadline through the regular recast display.</summary>
-        void ActivateShipModule(uint activator, FeatType feat);
+        void ApplyAutoShipRecovery(uint player, ShipStatus shipStatus);
 
         void RestoreShield(uint creature, ShipStatus shipStatus, int amount);
 
@@ -220,25 +233,6 @@ namespace SWLOR.Game.Server.Domain.Space
         /// <returns>A ship status containing current statistics about a creature's ship.</returns>
         ShipStatus GetShipStatus(uint creature);
 
-        /// <summary>
-        /// Applies damage to a ship target. Damage will first be taken to the shields.
-        /// When shields reaches zero, damage will be taken on the hull.
-        /// When hull reaches zero, the ship will explode.
-        /// </summary>
-        /// <param name="attacker">The attacking ship</param>
-        /// <param name="target">The defending, targeted ship</param>
-        /// <param name="amount">The amount of damage to apply to the target.</param>
-        void ApplyShipDamage(uint attacker, uint target, int amount);
-
-        /// <summary>
-        /// Applies damage to a ship target's armor only. This bypasses shields.
-        /// When hull reaches zero, the ship will explode.
-        /// </summary>
-        /// <param name="attacker">The attacking ship</param>
-        /// <param name="target">The defending, targeted ship</param>
-        /// <param name="amount">The amount of damage to apply to the target.</param>
-        void ApplyHullDamage(uint attacker, uint target, int amount);
-
         void ApplyDeath();
 
         /// <summary>Applies the existing ship destruction and pilot cleanup to the specified creature.</summary>
@@ -250,6 +244,8 @@ namespace SWLOR.Game.Server.Domain.Space
         bool CanShipFire(uint ship);
 
         void RestoreLeashedShip();
+
+        bool IsOffensiveShipModule(ShipModuleType type);
 
         void TargetSpaceObject();
 
@@ -277,6 +273,9 @@ namespace SWLOR.Game.Server.Domain.Space
         ShipBonuses GetShipBonuses(uint item);
 
         void PreventSpaceStealth();
+
+        /// <summary>Publishes a timed active module; older records retain their deadline and infer their original start.</summary>
+        void ApplyShipModuleRecast(uint player, ShipModuleFeat feat, ShipStatus.ShipStatusModule module, ShipStatus status);
 
         /// <summary>Replaces stale slot displays with fitted artwork and resumes unexpired hardware cooldowns.</summary>
         void RestoreShipModuleRecasts(uint player);

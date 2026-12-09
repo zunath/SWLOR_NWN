@@ -40,7 +40,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitUntilAsync(() => shipStatus.Hull == shipStatus.MaxHull && shipStatus.Shield == shipStatus.MaxShield, 3f,
                 $"the leashed ship to restore its shield and hull (shield {shipStatus.Shield}/{shipStatus.MaxShield}, hull {shipStatus.Hull}/{shipStatus.MaxHull})");
 
-            await ctx.ExecuteInCreatureContextAsync(target, () => Space.ApplyShipDamage(target, ship, 50));
+            await ctx.ExecuteInCreatureContextAsync(target, () => SpaceDamage.ApplyShipDamage(target, ship, 50));
             ctx.AssertEqual(shipStatus.MaxShield, shipStatus.Shield, "leashed ship's shield after taking damage");
 
             // Delayed salvos route through ApplyShipDamage after activation, so a leashed attacker's damage must be dropped.
@@ -50,8 +50,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.Assert(CreatureAIRules.IsLeashEvading(ship), "ship is still returning home");
             await ctx.ExecuteInCreatureContextAsync(ship, () =>
             {
-                Space.ApplyShipDamage(ship, target, 50);
-                Space.ApplyHullDamage(ship, target, 50);
+                SpaceDamage.ApplyShipDamage(ship, target, 50);
+                SpaceDamage.ApplyHullDamage(ship, target, 50);
             });
             ctx.Assert(targetStatus.Shield >= shieldBeforeSalvo && targetStatus.Hull >= hullBeforeSalvo,
                 $"a leashed ship's delayed damage is dropped (shield {targetStatus.Shield}/{shieldBeforeSalvo}, hull {targetStatus.Hull}/{hullBeforeSalvo})");

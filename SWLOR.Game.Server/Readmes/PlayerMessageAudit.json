@@ -2080,56 +2080,56 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceDeathService.cs",
-    "Line": 170,
+    "Line": 173,
     "Member": "ApplyDeath",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Red(\"The ship has exploded!\"), player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceLaunchService.cs",
-    "Line": 138,
+    "Line": 148,
     "Member": "UseShipComputer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You do not have permission to pilot this starship.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceLaunchService.cs",
-    "Line": 148,
+    "Line": 158,
     "Member": "UseShipComputer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"ERROR: Could not locate ship. Notify an admin.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceLaunchService.cs",
-    "Line": 155,
+    "Line": 165,
     "Member": "UseShipComputer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This ship's controls are in use.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceLaunchService.cs",
-    "Line": 161,
+    "Line": 171,
     "Member": "UseShipComputer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"You do not have the ability to pilot this ship.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceLaunchService.cs",
-    "Line": 175,
+    "Line": 185,
     "Member": "UseShipComputer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"Unable to locate this starship's space destination. Notify an admin.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceLaunchService.cs",
-    "Line": 183,
+    "Line": 193,
     "Member": "UseShipComputer",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"This starship's space destination is unavailable. Notify an admin.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceLaunchService.cs",
-    "Line": 277,
+    "Line": 287,
     "Member": "CheckShipLaunch",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red(\"Unable to reach this starship's space destination. Please try again or notify an admin.\"))"
@@ -2185,7 +2185,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Space/SpaceService.cs",
-    "Line": 1353,
+    "Line": 960,
     "Member": "PreventSpaceStealth",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(creature, ColorToken.Red($\"You cannot enter stealth mode in space.\"))"

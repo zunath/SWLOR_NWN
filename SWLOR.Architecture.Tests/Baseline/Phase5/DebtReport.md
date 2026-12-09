@@ -8,10 +8,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
 | 1. Static service lookup | `StaticLookups.txt` | 1,010 | 12,667 uses | none: GameServices and FacadeAccessor deleted |
-| 2. Large types | `LargeTypes.txt` | 3 | 5,095 lines | none over 1,000 lines |
+| 2. Large types | `LargeTypes.txt` | 3 | 4,702 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 3 | 1,135 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 0 | 0 services | none over 10 services |
-| 5. Deferred resolution | `DeferredResolution.txt` | 11 | 12 parameters | none |
+| 5. Deferred resolution | `DeferredResolution.txt` | 10 | 11 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 0 | 0 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 8 | 28 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 49 | 92 members | each kept with an approved reason, or removed |
@@ -57,7 +57,7 @@ Largest 15 of 1,010 (all in `StaticLookups.txt`):
 
 ## 2. Large types
 
-- 3 types over 1,000 lines, 5,095 lines in all.
+- 3 types over 1,000 lines, 4,702 lines in all.
 - Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
@@ -67,7 +67,7 @@ Largest 3 of 3 (all in `LargeTypes.txt`):
 |---|---:|---|
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel` | 2,081 | ShipManagementViewModel.cs |
 | `SWLOR.Game.Server.Domain.Items.ItemService` | 1,605 | ItemService.cs |
-| `SWLOR.Game.Server.Domain.Space.SpaceService` | 1,409 | SpaceService.cs |
+| `SWLOR.Game.Server.Domain.Space.SpaceService` | 1,016 | SpaceService.cs |
 
 ## 3. Long methods
 
@@ -89,12 +89,12 @@ Largest 3 of 3 (all in `LongMethods.txt`):
 
 ## 5. Deferred resolution
 
-- 12 deferred constructor parameters in 6 files (Lazy 12, Func 0), taken by 6 types, deferring 11 distinct services.
-- By direction in the domain order: up 1, down 8, inside one domain 3.
+- 11 deferred constructor parameters in 6 files (Lazy 11, Func 0), taken by 6 types, deferring 10 distinct services.
+- By direction in the domain order: up 1, down 7, inside one domain 3.
 - Up: Items -> Combat 1.
 - IServiceProvider outside Composition/: 0 uses.
 
-Largest 11 of 11 (all in `DeferredResolution.txt`):
+Largest 10 of 10 (all in `DeferredResolution.txt`):
 
 | Entry | Parameters | Detail |
 |---|---:|---|
@@ -107,7 +107,6 @@ Largest 11 of 11 (all in `DeferredResolution.txt`):
 | `SWLOR.Game.Server/Domain/Items/ItemService.cs -> Character (down)` | 1 | Items -> Character: Lazy 1 (ISkillService) |
 | `SWLOR.Game.Server/Domain/Items/ItemService.cs -> Combat (up)` | 1 | Items -> Combat: Lazy 1 (ITwinPistolEquipmentService) |
 | `SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs -> Quests (inside)` | 1 | Quests -> Quests: Lazy 1 (IQuestService) |
-| `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> Space (down)` | 1 | Social -> Space: Lazy 1 (ISpaceService) |
 | `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> World (down)` | 1 | Social -> World: Lazy 1 (IHoloComService) |
 
 ## 6. Logic referencing content

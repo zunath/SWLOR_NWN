@@ -2211,6 +2211,25 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     [Test]
+    public void A_base_copy_by_type_through_a_static_import_of_the_Activator_type_is_refused_for_the_made_content_deriving_from_it()
+    {
+        const string effectBase = "using static System.Activator;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                  "        public virtual object Copy() => CreateInstance(GetType())!;\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", effectBase);
+        const string burning = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning : EffectBase\n    {\n" +
+                               "        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Burning.cs", burning);
+        Converted("SWLOR.Game.Server/Feature/Burning.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("EffectBase.cs:7: Activator.CreateInstance(GetType()) in EffectBase copies by type outside a copy method the tool overrides");
+        Text("SWLOR.Game.Server/Domain/EffectBase.cs").Should().Be(effectBase);
+        Text("SWLOR.Game.Server/Feature/Burning.cs").Should().Be(burning, "the copy would build Burning without its services");
+    }
+
+    [Test]
     public void A_global_alias_of_another_project_does_not_bind_in_the_server()
     {
         Write(PayloadPath, Payload);

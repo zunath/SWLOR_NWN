@@ -3114,6 +3114,82 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Contain("this.Use(Content.Create<ExamineItemPayload, uint>(5u))");
     }
 
+    // Use(Shelf, params string[]) takes (new(5u), default) in its normal form and wins over Use(ExamineItemPayload, object), which the
+    // syntax cannot rank.
+    [TestCase("private void Use(Shelf shelf, params string[] rest)")]
+    [TestCase("private void Use(Shelf shelf, int count = 0, params string[] rest)")]
+    public void A_target_typed_new_beside_a_params_overload_that_may_take_the_call_is_not_typed(string paramsOverload)
+    {
+        Write(PayloadPath, Payload);
+        var maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Shelf\n    {\n        public Shelf(uint size)\n        {\n        }\n    }\n\n    public class Maker\n    {\n" +
+                    "        public void Go() => Use(new(5u), default);\n\n        private void Use(ExamineItemPayload payload, object other)\n        {\n        }\n\n" +
+                    "        " + paramsOverload + "\n        {\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
+
+    // A params overload that needs more fixed arguments than the call gives cannot take it.
+    [Test]
+    public void A_target_typed_new_beside_a_params_overload_that_cannot_take_the_call_is_typed()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Maker.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Shelf\n    {\n        public Shelf(uint size)\n        {\n        }\n    }\n\n" +
+                                                    "    public class Maker\n    {\n        public void Go() => Use(new(5u), default);\n\n" +
+                                                    "        private void Use(ExamineItemPayload payload, object other)\n        {\n        }\n\n" +
+                                                    "        private void Use(Shelf shelf, int count, int more, params string[] rest)\n        {\n        }\n    }\n}\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Contain("Use(Content.Create<ExamineItemPayload, uint>(5u), default)");
+    }
+
+    // A made type no longer meets new() once it takes services: written as a type argument where new() is required, or given through
+    // an argument to a type parameter whose constraints let made content in.
+    [TestCase("", "public static int Score<T>(int level) where T : new() => level;", "Scorer.Score<Buff>(1)", "Buff is the type argument of Score<...> where it must meet new()")]
+    [TestCase("using B = SWLOR.Game.Server.Feature.Buff;\n", "public static int Score<T>(int level) where T : new() => level;", "Scorer.Score<B>(1)",
+              "B is the type argument of Score<...> where it must meet new(), and Buff takes services")]
+    [TestCase("", "public sealed class Holder<T> where T : class, new()\n        {\n        }\n\n        public static int Score<T>(int level) => level;",
+              "new Scorer.Holder<Buff>().GetHashCode()", "Buff is the type argument of Holder<...> where it must meet new()")]
+    [TestCase("", "public static int Score<T>(T value) where T : new() => 1;", "Scorer.Score(new Buff())",
+              "T must meet new() and a caller may give it through an argument, and nothing it is constrained to rules out made content with services (Buff)")]
+    public void A_made_type_where_new_is_required_is_refused(string usings, string scorer, string call, string reason)
+    {
+        Write("SWLOR.Game.Server/Feature/Buff.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Buff\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/Scorer.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public static class Scorer\n    {\n        " + scorer + "\n    }\n}\n");
+        var user = usings + "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class User\n    {\n        public int Go() => " + call + ";\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/User.cs", user);
+        Converted("SWLOR.Game.Server/Feature/Buff.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain(reason);
+    }
+
+    // Without new(), or with a constraint no made type meets, the made type is free to take services.
+    [TestCase("public static int Score<T>(int level) => level;", "Scorer.Score<Buff>(1)")]
+    [TestCase("public static int Score<T>(T value) where T : System.Exception, new() => 1;", "Scorer.Score(new System.Exception())")]
+    public void A_made_type_where_new_is_not_required_converts(string scorer, string call)
+    {
+        Write("SWLOR.Game.Server/Feature/Buff.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Buff\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/Scorer.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public static class Scorer\n    {\n        " + scorer + "\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/User.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class User\n    {\n        public int Go() => " + call + ";\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Buff.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Buff.cs").Should().Contain("public Buff(IItemService item)");
+    }
+
     [TestCase("this.Use", "1", "double amount")]
     [TestCase("this.Use", "200", "byte count")]
     [TestCase("this.Use", "5L", "ulong count")]

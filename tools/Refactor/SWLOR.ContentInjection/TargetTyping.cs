@@ -210,9 +210,17 @@ internal static class TargetTyping
             ? Enumerable.Empty<LocalFunctionStatementSyntax>()
             : enclosingMember.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Where(local => local.Identifier.ValueText == name && local.Parent != null && local.Parent.Span.Contains(argument.Span));
         // An explicit interface implementation is never reached by a simple name or through this.
-        var candidates = owner.Members.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == name && method.ExplicitInterfaceSpecifier == null)
+        var shapes = owner.Members.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == name && method.ExplicitInterfaceSpecifier == null)
             .Select(method => (Parameters: method.ParameterList, Generic: method.TypeParameterList != null))
             .Concat(locals.Select(local => (Parameters: local.ParameterList, Generic: local.TypeParameterList != null)))
+            .ToList();
+
+        // A params overload may take the call in its normal or its expanded form and win over the others, which the syntax cannot
+        // rank, so a call one of them may take is left untyped.
+        if (shapes.Any(shape => MayTakeWithParams(shape.Parameters, list, index)))
+            return null;
+
+        var candidates = shapes
             .Where(shape => shape.Parameters.Parameters.Count >= count && shape.Parameters.Parameters.Skip(count).All(parameter => parameter.Default != null) &&
                             !shape.Parameters.Parameters.Any(parameter => parameter.Modifiers.Any(SyntaxKind.ParamsKeyword)))
             // The syntax cannot tell whether the type arguments of a generic method infer from the call, and a method whose do not is
@@ -234,6 +242,28 @@ internal static class TargetTyping
         if (types.Count == 0 || types.Any(type => type == null) || types.Select(type => type!.ToString()).Distinct(StringComparer.Ordinal).Count() != 1)
             return null;
         return types[0];
+    }
+
+    /// <summary>
+    /// True when <paramref name="parameters"/> end in a <c>params</c> parameter and may take the arguments of <paramref name="list"/>, in
+    /// its normal form (an array for the last) or expanded (any number of elements): the call gives every fixed parameter without a
+    /// default, and no argument besides the one at <paramref name="index"/> is one a fixed parameter cannot take.
+    /// </summary>
+    private static bool MayTakeWithParams(ParameterListSyntax parameters, ArgumentListSyntax list, int index)
+    {
+        if (parameters.Parameters.LastOrDefault() is not { } last || !last.Modifiers.Any(SyntaxKind.ParamsKeyword))
+            return false;
+
+        var fixedCount = parameters.Parameters.Count - 1;
+        if (list.Arguments.Count < parameters.Parameters.Take(fixedCount).Count(parameter => parameter.Default == null))
+            return false;
+        for (var position = 0; position < Math.Min(fixedCount, list.Arguments.Count); position++)
+        {
+            if (position != index && Accepts(parameters.Parameters[position], list.Arguments[position]) == false)
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>Whether a method with <paramref name="parameters"/> takes the arguments of <paramref name="list"/> other than the one at <paramref name="index"/>: false when one cannot bind, true when each binds for certain, else null.</summary>

@@ -57,6 +57,8 @@ internal static class ContentRewriter
         var made = analysis.MadeWithServices;
         if (made.Count > 0 && text.Contains("CreateInstance", StringComparison.Ordinal))
             RefuseCreationByType(file, made, refusals, declarations);
+        if (made.Count > 0)
+            RefuseNewConstrained(file, made, refusals, declarations);
         if (file.RelativePath.StartsWith(CharacterizationProject, StringComparison.Ordinal) && text.Contains(".Create<", StringComparison.Ordinal))
             RefuseIrreversibleCreates(file, made, types, refusals);
         if (made.Count > 0 || analysis.Singletons.Any())
@@ -953,6 +955,62 @@ internal static class ContentRewriter
 
                 needsAccessorImport = true;
                 return ServiceName.ContentName;
+        }
+    }
+
+    /// <summary>
+    /// A type parameter constrained to <c>new()</c> takes only a type with a public constructor without parameters, which made content
+    /// with services no longer has, so the call would not compile: a made type written as the type argument of a generic the tree
+    /// declares with <c>new()</c> at that place (<c>AIScore.SelfBuff&lt;BolsterAttack1StatusEffect&gt;(1)</c>, matched by name and arity,
+    /// a made type by simple name or through a using alias), and a generic method or local function whose <c>new()</c> type parameter a
+    /// caller may give through an argument (it appears in a parameter's type) while its constraints let made content in, are refused.
+    /// </summary>
+    private static void RefuseNewConstrained(TreeFile file, IReadOnlyDictionary<string, ContentClass> made, List<Refusal> refusals, Func<DeclarationIndex> declarations)
+    {
+        foreach (var generic in file.Root.DescendantNodes().OfType<GenericNameSyntax>())
+        {
+            var arguments = generic.TypeArgumentList.Arguments;
+            for (var position = 0; position < arguments.Count; position++)
+            {
+                var argument = arguments[position];
+                if (SyntaxHelpers.SimpleName(argument) is not { } name)
+                    continue;
+                var madeName = made.ContainsKey(name) ? name
+                    : argument is IdentifierNameSyntax && SyntaxHelpers.AliasTarget(argument, name) is { } aliased && made.ContainsKey(aliased) ? aliased
+                    : null;
+                if (madeName == null || !declarations().NewConstrained(generic.Identifier.ValueText, arguments.Count, position))
+                    continue;
+
+                refusals.Add(file.Refuse(generic, $"{argument} is the type argument of {generic.Identifier.ValueText}<...> where it must meet new(), and {madeName} takes services, " +
+                                                  "so it has no constructor without parameters: build it with the content factory by hand."));
+            }
+        }
+
+        foreach (var declaration in file.Root.DescendantNodes().Where(node => node is MethodDeclarationSyntax or LocalFunctionStatementSyntax))
+        {
+            var (list, clauses, parameters) = declaration switch
+            {
+                MethodDeclarationSyntax method => (method.TypeParameterList, method.ConstraintClauses, method.ParameterList),
+                LocalFunctionStatementSyntax local => (local.TypeParameterList, local.ConstraintClauses, local.ParameterList),
+                _ => throw new InvalidOperationException()
+            };
+            if (list == null)
+                continue;
+
+            foreach (var typeParameter in list.Parameters)
+            {
+                var parameterName = typeParameter.Identifier.ValueText;
+                if (!clauses.Any(clause => clause.Name.Identifier.ValueText == parameterName && clause.Constraints.Any(constraint => constraint is ConstructorConstraintSyntax)) ||
+                    !parameters.Parameters.Any(parameter => parameter.Type?.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(identifier => identifier.Identifier.ValueText == parameterName) == true) ||
+                    MadeTypesAllowed(parameters, parameterName, made, declarations) is not { Count: > 0 } allowed)
+                {
+                    continue;
+                }
+
+                var passable = string.Join(", ", allowed.Take(3)) + (allowed.Count > 3 ? $" and {allowed.Count - 3} more" : string.Empty);
+                refusals.Add(file.Refuse(typeParameter, $"{parameterName} must meet new() and a caller may give it through an argument, and nothing it is constrained to rules out made content " +
+                                                        $"with services ({passable}), which has no constructor without parameters: rule made content out of the constraint or build it with the content factory."));
+            }
         }
     }
 

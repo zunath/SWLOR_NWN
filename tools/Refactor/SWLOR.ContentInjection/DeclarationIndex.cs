@@ -29,6 +29,7 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, HashSet<string>> _inheritable = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _nestedTypes = new(StringComparer.Ordinal);
     private readonly HashSet<string> _outsideServer = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<bool[]>> _newConstrained = new(StringComparer.Ordinal);
     private (IReadOnlyDictionary<string, ContentClass>? Types, IReadOnlySet<string> Names) _reaching = (null, new HashSet<string>());
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
@@ -43,6 +44,29 @@ internal sealed class DeclarationIndex
                 var arity = declared is TypeDeclarationSyntax { TypeParameterList: { } typeParameters } ? typeParameters.Parameters.Count : 0;
                 Add(_typeIdentities, declared.Identifier.ValueText, string.Join(".", enclosing.Prepend(SyntaxHelpers.NamespaceOf(declared))) + "`" + arity);
                 (declared is InterfaceDeclarationSyntax ? _interfaces : _otherKinds).Add(declared.Identifier.ValueText);
+            }
+
+            // Every generic method, local function, type and delegate by name: which of its type parameters are constrained to new().
+            foreach (var generic in file.Root.DescendantNodes())
+            {
+                var (name, list, clauses) = generic switch
+                {
+                    MethodDeclarationSyntax method => (method.Identifier.ValueText, method.TypeParameterList, method.ConstraintClauses),
+                    LocalFunctionStatementSyntax local => (local.Identifier.ValueText, local.TypeParameterList, local.ConstraintClauses),
+                    TypeDeclarationSyntax type => (type.Identifier.ValueText, type.TypeParameterList, type.ConstraintClauses),
+                    DelegateDeclarationSyntax declared => (declared.Identifier.ValueText, declared.TypeParameterList, declared.ConstraintClauses),
+                    _ => (string.Empty, null, default)
+                };
+                if (list == null)
+                    continue;
+
+                var constrained = list.Parameters.Select(parameter => clauses.Any(clause => clause.Name.Identifier.ValueText == parameter.Identifier.ValueText &&
+                                                                                             clause.Constraints.Any(constraint => constraint is ConstructorConstraintSyntax))).ToArray();
+                if (!constrained.Any(isNew => isNew))
+                    continue;
+                if (!_newConstrained.TryGetValue(name, out var shapes))
+                    _newConstrained[name] = shapes = new List<bool[]>();
+                shapes.Add(constrained);
             }
 
             // A project that references the server (tests, tools) sees its own types beside the server's, which TypeDirectory does not hold.
@@ -216,6 +240,14 @@ internal sealed class DeclarationIndex
 
         return false;
     }
+
+    /// <summary>
+    /// True when a generic method, local function, type or delegate the tree declares under <paramref name="name"/> with
+    /// <paramref name="arity"/> type parameters constrains the one at <paramref name="position"/> to <c>new()</c> (any of that name, read
+    /// by simple name, so more than the call may bind).
+    /// </summary>
+    public bool NewConstrained(string name, int arity, int position) =>
+        _newConstrained.TryGetValue(name, out var shapes) && shapes.Any(shape => shape.Length == arity && shape[position]);
 
     /// <summary>True when the receiver of the copy by type that <see cref="IsCopy"/> recognizes in <paramref name="method"/> may be a value.</summary>
     private bool CopyMayCallValue(MethodDeclarationSyntax method) =>

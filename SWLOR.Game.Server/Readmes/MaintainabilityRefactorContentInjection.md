@@ -748,6 +748,11 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   so is one with a static readonly array of any element type or rank. A static property that keeps a value (an auto
   accessor, or the `field` keyword) is runtime state when it can be set and is refused like that field when it is get-only
   and holds such a collection; a property that computes its value is not read as state.
+- *`new()` constraints:* made content with services has no constructor without parameters, so it no longer meets `new()`.
+  A made type written as a type argument (by name or through a using alias) where a generic of that name and arity the
+  tree declares requires `new()` is refused (`AIScore.SelfBuff<BolsterAttack1StatusEffect>(1)`), and so is a generic method
+  or local function whose `new()` type parameter a caller may give through an argument while its constraints let made
+  content in.
 - *Locals:* a local, parameter, loop, catch or type parameter hides a service, singleton or member of its name only where
   it is in scope (its block, a switch's sections, its method, lambda, local function or statement); a service read outside
   that scope is injected. A pattern, `out`, deconstruction or query variable is in scope in a part of its block the tool
@@ -759,7 +764,9 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   types take, a numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`; no type parameters, whose
   inference the syntax cannot tell), so that the call cannot bind elsewhere (an extension method through `this.`, a
   `using static` import), and through `this.` never from a local function; an explicit interface implementation is never
-  a candidate. A call that names any argument is left untyped. An element of a collection is typed only for the framework
+  a candidate. A call that names any argument is left untyped, and so is one a `params` overload of the name may take in
+  its normal or expanded form (it gives every fixed parameter without a default, and no fixed parameter refuses another
+  argument), since that overload may win in a way the syntax cannot rank. An element of a collection is typed only for the framework
   collections (`List`, `Dictionary` and the like), written bare or qualified by the namespace that declares each
   (`System.Collections.Generic`, also after `global::`); any other qualification (`System.Custom.List<T>`) leaves it untyped. Expression-bodied constructors gain a block body; an internal
   singleton a public class takes becomes public.

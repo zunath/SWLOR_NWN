@@ -28,12 +28,6 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// <summary>Shown when the database answered neither the rename of an area that is not loaded nor the check after it.</summary>
         public const string RenameUnknownMessage = "The database is not answering. Check the name in a moment.";
 
-        /// <summary>Shown when an area's startup setting changed nothing because the database refused it.</summary>
-        public const string StartupRefusedMessage = "The database could not store the setting. Try again.";
-
-        /// <summary>Shown when the database answered neither the change of an area's startup setting nor the check after it.</summary>
-        public const string StartupUnknownMessage = "The database is not answering. Check the setting in a moment.";
-
         /// <summary>
         /// Writes a value and says what became of it. A write that fails may have stored the value
         /// before it failed, so the stored value is read back; when that fails too, the outcome is unknown.

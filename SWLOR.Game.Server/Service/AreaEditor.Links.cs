@@ -324,41 +324,21 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// Why a hosted event cannot arrive in an area, or an empty string. Every custom area an event
-        /// arrives in is loaded when the server starts, so it must fit among the areas loaded then.
-        /// An area that is being removed, or whose removal status is not known yet, takes no arrival point:
-        /// finishing the removal would leave the event with nowhere to arrive.
+        /// Why a hosted event cannot arrive in an area, or an empty string. An area that is being removed,
+        /// or whose removal status is not known yet, takes no arrival point: finishing the removal would
+        /// leave the event with nowhere to arrive.
         /// </summary>
-        public static string CheckEventArrival(uint area, string eventId)
+        public static string CheckEventArrival(uint area)
         {
             var session = GetSession(area);
             if (session == null) return string.Empty;
 
-            var removal = CheckNotBeingRemoved(session.Id);
-            if (!string.IsNullOrEmpty(removal)) return removal;
-
-            return AreaEditorLimits.FitsAtStartup(session.Id, GetStartupAreaIds(eventId))
-                ? string.Empty
-                : $"An event's area loads at startup, and {AreaEditorLimits.MaxLoadedAreas} areas already do.";
-        }
-
-        // The saved areas loaded when the server starts: those hosted events arrive in, one event
-        // left out when its arrival point is about to move, and those marked to load at start.
-        private static HashSet<string> GetStartupAreaIds(string exceptEventId)
-        {
-            var ids = HostedEvents.GetPossibleArrivals()
-                .Where(arrival => arrival.Event.Id != exceptEventId)
-                .Select(arrival => arrival.AreaKey)
-                .Where(key => key.StartsWith(ArrivalKeyPrefix, StringComparison.Ordinal))
-                .Select(key => key.Substring(ArrivalKeyPrefix.Length))
-                .ToHashSet();
-            ids.UnionWith(GetSavedAreas().Where(saved => saved.LoadAtBoot).Select(saved => saved.Id));
-            return ids;
+            return CheckNotBeingRemoved(session.Id);
         }
 
         /// <summary>
         /// Resolves a stored arrival area that points at a custom area. False when the value is an ordinary resref.
-        /// The area is invalid while the custom area is not loaded.
+        /// The area is invalid while the custom area is not loaded: a DM loads it before the event.
         /// </summary>
         public static bool TryResolveArrivalKey(string key, out uint area)
         {

@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace SWLOR.Game.Server.Service.AreaEditorService
 {
     /// <summary>
@@ -29,16 +27,5 @@ namespace SWLOR.Game.Server.Service.AreaEditorService
         /// Seconds after an editor's last change before another DM may take over editing the area.
         /// </summary>
         public const int EditorIdleSeconds = 120;
-
-        /// <summary>
-        /// Whether one more area fits among those loaded when the server starts: the areas hosted events
-        /// arrive in and the areas marked to load at start, each counted once. Together they may be no
-        /// more than can be loaded at once, so every one of them does load.
-        /// </summary>
-        public static bool FitsAtStartup(string areaId, IEnumerable<string> startupAreaIds)
-        {
-            var areas = new HashSet<string>(startupAreaIds) { areaId };
-            return areas.Count <= MaxLoadedAreas;
-        }
     }
 }

@@ -719,10 +719,18 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 DB.Set(hostedEvent);
                 ctx.Assert(string.IsNullOrEmpty(HostedEvents.GetArrivalAreaName(hostedEvent)), "the event cannot find an arrival area that is not loaded");
 
-                AreaEditor.LoadBootAreas();
+                // A server start loads no custom area, not even one an event arrives in: a DM loads it.
+                AreaEditor.CleanUpAtStartup();
                 await ctx.WaitFrameAsync();
-                ctx.Assert(AreaEditor.GetSessionById(id) != null, "the area an event arrives in is loaded when the server starts");
+                ctx.Assert(AreaEditor.GetSessionById(id) == null, "the server start does not load the area an event arrives in");
+                ctx.AssertEqual(areaName, HostedEvents.GetClosedArrivalAreaName(hostedEvent), "the event names its area that is not loaded");
+                var closedRefusal = HostedEvents.GoToArrivalPoint(dm, eventId);
+                ctx.Assert(closedRefusal.Contains(areaName) && closedRefusal.Contains("not loaded"),
+                    $"going to the arrival point says the area is not loaded ('{closedRefusal}')");
+
+                ctx.AssertEqual(string.Empty, AreaEditor.Load(dm, id, out _), "a DM loads the event's area");
                 ctx.AssertEqual(areaName, HostedEvents.GetArrivalAreaName(hostedEvent), "the event finds its arrival point again");
+                ctx.AssertEqual(string.Empty, HostedEvents.GetClosedArrivalAreaName(hostedEvent), "a loaded area is not named as closed");
 
                 ctx.AssertEqual(string.Empty, HostedEvents.ClearArrivalPoint(dm, eventId), "clearing the arrival point");
                 ctx.AssertEqual(string.Empty, AreaEditor.Delete(dm, id), "deleting the area once no event arrives there");
@@ -852,7 +860,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var ids = new List<string>();
             try
             {
-                // Two saved areas marked to load when the server starts.
+                // Two saved areas, neither loaded, as after a restart.
                 var tileset = AreaEditor.GetTilesets().First();
                 foreach (var label in new[] { "Gone", "Kept" })
                 {
@@ -860,7 +868,6 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                         AreaEditor.Create(dm, UniqueName(label), tileset.ResRef, 4, 4, tileset.Terrains.FirstOrDefault(), out var session),
                         $"creating the {label} area");
                     ids.Add(session.Id);
-                    ctx.AssertEqual(string.Empty, AreaEditor.SetLoadAtBoot(dm, session.Id, true), "marking it to load at start");
                     var liveArea = session.Area;
                     ctx.AssertEqual(string.Empty, AreaEditor.Unload(dm, session), "unloading it");
                     await ctx.WaitUntilAsync(() => !GetIsObjectValid(liveArea), 30f, "the unloaded area is destroyed");
@@ -875,32 +882,36 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 DB.Set(record);
                 await ctx.WaitFrameAsync();
 
-                // The database does not answer the first read of the record.
+                // The database does not answer the first two reads of the record: the one at startup
+                // and the one a DM's load makes to learn whether the area is being removed.
                 var reads = 0;
                 AreaEditor.SetRemovalRecordReadOverride(() =>
                 {
                     reads++;
-                    if (reads == 1) throw new InvalidOperationException("The record of removals cannot be read (engine test).");
+                    if (reads <= 2) throw new InvalidOperationException("The record of removals cannot be read (engine test).");
                     return DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
                 });
 
-                AreaEditor.LoadBootAreas();
+                AreaEditor.CleanUpAtStartup();
                 await ctx.WaitFrameAsync();
 
                 ctx.Assert(AreaEditor.GetSessionById(goneId) == null && AreaEditor.GetSessionById(keptId) == null,
-                    "no stored area is loaded while the record is unread");
-                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Load(dm, keptId, out _)), "a DM cannot load one meanwhile either");
-                ctx.AssertEqual(1, reads, "only the startup read has asked for the record so far");
+                    "the server start loads no stored area");
+                ctx.Assert(!string.IsNullOrEmpty(AreaEditor.Load(dm, keptId, out _)), "a DM cannot load one while the record cannot be read");
+                ctx.Assert(AreaEditor.GetSessionById(keptId) == null, "the refused load loaded nothing");
+                ctx.AssertEqual(2, reads, "the startup read and the DM's load have asked for the record so far");
                 ctx.Assert(DB.Exists<AreaEditorSavedArea>(goneId), "nothing is removed before the record is read");
 
                 // The retry reads it half a minute later.
-                await ctx.WaitUntilAsync(() => reads >= 2, 60f, "the record is read again");
+                await ctx.WaitUntilAsync(() => reads >= 3, 60f, "the record is read again");
                 await ctx.WaitFrameAsync();
 
                 ctx.Assert(AreaEditor.GetSessionById(goneId) == null, "the area the record lists is not loaded by the retry");
                 ctx.Assert(!DB.Exists<AreaEditorSavedArea>(goneId) && !DB.Exists<AreaEditorSavedAreaData>(AreaEditorSavedAreaData.IdFor(goneId)),
                     "the area the record lists is removed");
-                ctx.Assert(AreaEditor.GetSessionById(keptId) != null, "the other startup area is loaded by the retry that read the record");
+                ctx.Assert(DB.Exists<AreaEditorSavedArea>(keptId) && AreaEditor.GetSessionById(keptId) == null,
+                    "the other area is kept and stays unloaded: a server start loads no custom area");
+                ctx.AssertEqual(string.Empty, AreaEditor.Load(dm, keptId, out _), "a DM loads it once the record is read");
 
                 var after = DB.Get<AreaEditorPendingRemovals>(AreaEditorPendingRemovals.RecordId);
                 ctx.Assert(after == null || !after.AreaIds.Contains(goneId), "the finished removal leaves the record");

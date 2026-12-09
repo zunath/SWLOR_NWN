@@ -46,17 +46,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         // True when the Map button has a map to show: the chosen area is loaded, or the DM stands in a custom area.
         public bool CanOpenAreaMap { get => Get<bool>(); set => Set(value); }
 
-        public bool LoadAtBoot
-        {
-            get => Get<bool>();
-            set
-            {
-                Set(value);
-                if (!_loading)
-                    ApplyLoadAtBoot(value);
-            }
-        }
-
         public string NewAreaName { get => Get<string>(); set => Set(value); }
         public string NewAreaWidth { get => Get<string>(); set => Set(value); }
         public string NewAreaHeight { get => Get<string>(); set => Set(value); }
@@ -113,7 +102,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             CanLoadArea = false;
             IsAreaLoaded = false;
             CanOpenAreaMap = false;
-            LoadAtBoot = false;
 
             NewAreaName = string.Empty;
             NewAreaWidth = DefaultAreaSize;
@@ -137,7 +125,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private void WatchAreas()
         {
             WatchOnClient(model => model.AreaPageIndex);
-            WatchOnClient(model => model.LoadAtBoot);
             WatchOnClient(model => model.NewAreaName);
             WatchOnClient(model => model.NewAreaWidth);
             WatchOnClient(model => model.NewAreaHeight);
@@ -156,7 +143,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             OnPropertyChanged(nameof(SelectedTerrainValue));
             OnPropertyChanged(nameof(AreaPageNumbers));
             OnPropertyChanged(nameof(AreaPageIndex));
-            OnPropertyChanged(nameof(LoadAtBoot));
         }
 
         private void RefreshAreasTab()
@@ -301,7 +287,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             CanLoadArea = area != null && !loaded;
             IsAreaLoaded = loaded;
             CanOpenAreaMap = loaded || CurrentSession(Player) != null;
-            Quietly(() => LoadAtBoot = area != null && area.LoadAtBoot);
 
             AreaDetail = area == null
                 ? "Select an area to see its details."
@@ -489,19 +474,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             var text = ModalInputText ?? string.Empty;
             return text.Replace("\r", " ").Replace("\n", " ").Trim();
-        }
-
-        private void ApplyLoadAtBoot(bool loadAtBoot)
-        {
-            var area = FindSelectedArea();
-            if (area == null)
-                return;
-
-            var message = AreaEditor.SetLoadAtBoot(Player, area.Id, loadAtBoot);
-            if (!string.IsNullOrEmpty(message))
-                _refusedInputs.Add(nameof(LoadAtBoot));
-            LoadAreaList();
-            ShowStatus(message, loadAtBoot ? "This area will load when the server starts." : "This area will no longer load at startup.");
         }
 
         // Opens the map of the chosen loaded area, and puts the tile tools on it, whether or not the DM

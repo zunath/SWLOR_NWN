@@ -21,9 +21,6 @@ namespace SWLOR.Game.Server.Entity
         public string LastSavedByName { get; set; }
         public DateTime DateSaved { get; set; }
 
-        // Loaded again when the server starts. Areas without it are loaded by a DM when needed.
-        public bool LoadAtBoot { get; set; }
-
         // Two-way walk-through connections to regular areas, rebuilt each time the area loads.
         public List<AreaEditorLink> Links { get; set; }
 

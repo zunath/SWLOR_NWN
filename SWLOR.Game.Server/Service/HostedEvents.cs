@@ -175,7 +175,7 @@ namespace SWLOR.Game.Server.Service
             if (string.IsNullOrEmpty(customAreaKey) && !IsPersistentArea(area))
                 return "Players cannot be sent here. Stand in a regular or custom area, not an instance, space, or an out-of-character area.";
 
-            var arrivalError = AreaEditor.CheckEventArrival(area, hostedEvent.Id);
+            var arrivalError = AreaEditor.CheckEventArrival(area);
             if (!string.IsNullOrEmpty(arrivalError))
                 return arrivalError;
 
@@ -216,6 +216,20 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// The name of the custom area an event arrives in while that area is not loaded, or an empty string.
+        /// The server never loads a custom area by itself, so the host loads the event's area before players join.
+        /// </summary>
+        public static string GetClosedArrivalAreaName(HostedEvent hostedEvent)
+        {
+            if (!HostedEventRules.HasArrivalPoint(hostedEvent))
+                return string.Empty;
+
+            return AreaEditor.TryResolveArrivalKey(hostedEvent.ArrivalAreaResref, out var area) && !GetIsObjectValid(area)
+                ? AreaEditor.GetArrivalKeyName(hostedEvent.ArrivalAreaResref)
+                : string.Empty;
+        }
+
+        /// <summary>
         /// Moves the DM, or the creature they possess, to an event's arrival point.
         /// </summary>
         public static string GoToArrivalPoint(uint dm, string eventId)
@@ -224,7 +238,12 @@ namespace SWLOR.Game.Server.Service
             if (hostedEvent == null)
                 return HostedEventRules.EventNotFound;
             if (!GetIsObjectValid(GetArrivalArea(hostedEvent)))
-                return HostedEventRules.NoArrivalPoint;
+            {
+                var closedArea = GetClosedArrivalAreaName(hostedEvent);
+                return string.IsNullOrEmpty(closedArea)
+                    ? HostedEventRules.NoArrivalPoint
+                    : $"'{closedArea}' is not loaded. Load it in the Area Editor first.";
+            }
 
             DMPresence.JumpTo(dm, GetArrivalLocation(hostedEvent), $"the arrival point of event '{hostedEvent.Name}'");
             return string.Empty;
@@ -334,7 +353,11 @@ namespace SWLOR.Game.Server.Service
                 return error;
 
             if (!GetIsObjectValid(GetArrivalArea(hostedEvent)))
-                return "The arrival point no longer exists. Let the host know.";
+            {
+                return string.IsNullOrEmpty(GetClosedArrivalAreaName(hostedEvent))
+                    ? "The arrival point no longer exists. Let the host know."
+                    : HostedEventRules.AreaNotOpen;
+            }
 
             var landing = FindLanding(player, GetArrivalLocation(hostedEvent));
             if (landing == null)

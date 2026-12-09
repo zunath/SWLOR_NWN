@@ -66,10 +66,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                 AddButton(row, "Export", model => model.OnClickExportArea(), model => model.HasAreaSelection);
                 AddButton(row, "Delete", model => model.OnClickDeleteArea(), model => model.HasAreaSelection);
             });
-            col.AddRow(row => row.AddCheckBox()
-                .SetText("Load when the server starts")
-                .BindIsChecked(model => model.LoadAtBoot)
-                .BindIsEnabled(model => model.HasAreaSelection));
 
             AddHeading(col, "New Area");
             col.AddRow(row =>

@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,013 | 12,761 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,013 | 12,834 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 3 | 6,080 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 1 | 17 services | none over 10 services |
@@ -19,10 +19,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,013 files, 12,761 uses: 733 using directives and 12,028 uses in code (7,395 in a static context).
-- SWLOR.Game.Server: 545 file(s), 4,698 use(s) (Feature/ 524, Domain/ 21).
-- SWLOR.Game.Server.EngineTests: 248 file(s), 5,845 use(s).
-- SWLOR.Game.Server.Tests: 191 file(s), 2,054 use(s).
+- 1,013 files, 12,834 uses: 732 using directives and 12,102 uses in code (7,460 in a static context).
+- SWLOR.Game.Server: 544 file(s), 4,767 use(s) (Feature/ 525, Domain/ 19).
+- SWLOR.Game.Server.EngineTests: 248 file(s), 5,846 use(s).
+- SWLOR.Game.Server.Tests: 192 file(s), 2,057 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
 - SWLOR.Game.Server.IntegrationTests: 4 file(s), 26 use(s).
@@ -32,8 +32,8 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,033 (1,360 in a static context).
-- Content (Feature/) types that use it: 522. Static classes: 58. Instance classes that use it from a static member: 192 (149 only from static members).
+- Content (Feature/) uses in code: 4,108 (1,429 in a static context).
+- Content (Feature/) types that use it: 523. Static classes: 59. Instance classes that use it from a static member: 192 (149 only from static members).
 
 Largest 15 of 1,013 (all in `StaticLookups.txt`):
 
@@ -41,7 +41,7 @@ Largest 15 of 1,013 (all in `StaticLookups.txt`):
 |---|---:|---|
 | `SWLOR.Game.Server.EngineTests/Definitions/MeleeTechniqueEngineTests.cs` | 334 | 334 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.Tests/Domain/Combat/CombatFacadeAllocationTests.cs` | 308 | 0 in a static context, 1 import(s) |
-| `SWLOR.Game.Server.EngineTests/Definitions/PerkTrackerRegressionEngineTests.cs` | 247 | 247 in a static context, 0 import(s) |
+| `SWLOR.Game.Server.EngineTests/Definitions/PerkTrackerRegressionEngineTests.cs` | 248 | 248 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatPerkRegressionEngineTests.cs` | 206 | 206 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatHealingBudgetEngineTests.cs` | 144 | 144 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatRecorderEngineTests.cs` | 137 | 137 in a static context, 0 import(s) |

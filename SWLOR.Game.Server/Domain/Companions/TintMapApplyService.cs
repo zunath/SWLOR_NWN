@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Combat;
-using static SWLOR.Game.Server.Domain.Character.RobeModelRenderer;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -28,14 +27,26 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IProgFxCoatService _progFxCoat;
         private readonly ITwinPistolEquipmentService _twinPistolEquipment;
         private readonly IAppearanceFits _fits;
+        private readonly IRobeModelRendererService _robeModelRenderer;
+        private readonly IHelmetModelRendererService _helmetModelRenderer;
+        private readonly ITintMapProjectionRenderService _projectionRender;
+        private readonly ITintMapModelResolverService _tintMapModelResolver;
+        private readonly ITintMapColorResolverService _tintMapColorResolver;
 
         public TintMapApplyService(IDroidService droid, IProgFxCoatService progFxCoat, ITwinPistolEquipmentService twinPistolEquipment,
-            IAppearanceFits fits)
+            IRobeModelRendererService robeModelRenderer, IHelmetModelRendererService helmetModelRenderer,
+            ITintMapProjectionRenderService projectionRender, ITintMapModelResolverService tintMapModelResolver,
+            ITintMapColorResolverService tintMapColorResolver, IAppearanceFits fits)
         {
             _droid = droid;
             _progFxCoat = progFxCoat;
             _twinPistolEquipment = twinPistolEquipment;
             _fits = fits;
+            _robeModelRenderer = robeModelRenderer;
+            _helmetModelRenderer = helmetModelRenderer;
+            _projectionRender = projectionRender;
+            _tintMapModelResolver = tintMapModelResolver;
+            _tintMapColorResolver = tintMapColorResolver;
         }
 
         public void QueueCoatRefresh(uint creature)
@@ -49,7 +60,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 return;
 
             // Plain creature models take the client's own coat and have no tint state to resend.
-            if (TintMapModelResolver.GetCurrentSelections(creature).Count == 0)
+            if (_tintMapModelResolver.GetCurrentSelections(creature).Count == 0)
                 return;
 
             // Applying or removing an environment-map effect makes the client reload the creature's
@@ -74,12 +85,10 @@ namespace SWLOR.Game.Server.Domain.Companions
             // rows already written for other layers, which leaves equipped clothing at row zero.
             // A complete reset also removes legacy wildcard values left by older implementations
             // before the current material-scoped values are installed.
-            var selections = TintMapModelResolver.GetCurrentSelections(creature);
+            var selections = _tintMapModelResolver.GetCurrentSelections(creature);
             var rendersRobeRgb = ApplyRobeModel(creature, selections);
-            HelmetModelRenderer.Apply(creature, selections);
-            NeckModelRenderer.Apply(creature);
-            ShoulderModelRenderer.Apply(creature);
-            PartSkinModelRenderer.Apply(creature);
+            _helmetModelRenderer.Apply(creature, selections);
+            _projectionRender.Apply(creature);
             ProjectNativeRobeColors(creature, selections, rendersRobeRgb);
             ApplyEquippedHelmetColors(creature, selections, resetShaderOverrides);
             if (resetShaderOverrides)
@@ -100,7 +109,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                         creature,
                         selection.Material.Resref,
                         layer,
-                        TintMapColorResolver.GetEffectiveColor(creature, selection, layer));
+                        _tintMapColorResolver.GetEffectiveColor(creature, selection, layer));
                 }
             }
 
@@ -110,7 +119,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                     creature,
                     selections,
                     layer,
-                    TintMapColorResolver.GetEffectiveCreatureColor(creature, layer));
+                    TintMapColorResolverService.GetEffectiveCreatureColor(creature, layer));
             }
 
             // Install authored material exceptions after the model-wide semantic defaults.
@@ -119,21 +128,21 @@ namespace SWLOR.Game.Server.Domain.Companions
             {
                 foreach (var layer in selection.Material.Layers.Where(TintMapVariable.IsCreatureColorLayer))
                 {
-                    var saved = TintMapColorResolver.GetSavedColor(selection, layer);
+                    var saved = _tintMapColorResolver.GetSavedColor(selection, layer);
                     if (saved > 0)
                         WriteMaterialColor(creature, selection.Material.Resref, layer,
-                            TintMapColorResolver.GetEffectiveColor(creature, selection, layer));
+                            _tintMapColorResolver.GetEffectiveColor(creature, selection, layer));
                 }
             }
 
             _progFxCoat.Apply(creature, selections, resetShaderOverrides);
         }
 
-        private static bool ApplyRobeModel(uint creature, IReadOnlyList<TintMapMaterialSelection> selections)
+        private bool ApplyRobeModel(uint creature, IReadOnlyList<TintMapMaterialSelection> selections)
         {
             var robe = selections.FirstOrDefault(selection => selection.ArmorPart == AppearanceArmor.Robe);
             var current = (int)GetPhenoType(creature);
-            var desired = Catalog.ResolvePhenotype(current, robe?.ModelResref);
+            var desired = _robeModelRenderer.Catalog.ResolvePhenotype(current, robe?.ModelResref);
             if (desired != current)
             {
                 var server = NWNXLib.g_pAppManager.m_pServerExoApp;
@@ -161,7 +170,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                     });
                 }
             }
-            return desired != Catalog.GetBasePhenotype(desired);
+            return desired != _robeModelRenderer.Catalog.GetBasePhenotype(desired);
         }
 
         private void ProjectNativeRobeColors(uint creature, IReadOnlyList<TintMapMaterialSelection> selections,
@@ -173,13 +182,13 @@ namespace SWLOR.Game.Server.Domain.Companions
             var creatureStateChanged = false;
             foreach (var layer in Enum.GetValues<TintMapLayerType>().Where(TintMapVariable.IsCreatureColorLayer))
             {
-                var channel = TintMapColorResolver.GetCreatureColorChannel(layer);
+                var channel = TintMapColorResolverService.GetCreatureColorChannel(layer);
                 var nativeColor = GetColor(creature, channel);
                 var active = robes.Any(selection => selection.Material.Layers.Contains(layer)) &&
                              TintMapColor.TryFromStoredValue(
-                                 GetLocalInt(creature, TintMapColorResolver.GetCreatureCustomColorStateVariable(layer)), out _);
+                                 GetLocalInt(creature, TintMapColorResolverService.GetCreatureCustomColorStateVariable(layer)), out _);
                 var update = ResolveNativePaletteUpdate(creature, (int)layer, nativeColor,
-                    active ? TintMapColorResolver.GetEffectiveCreatureColor(creature, layer).PaletteColorId : null);
+                    active ? TintMapColorResolverService.GetEffectiveCreatureColor(creature, layer).PaletteColorId : null);
                 creatureStateChanged |= StoreNativePaletteUpdate(creature, (int)layer, update);
                 if (update.Color != nativeColor)
                     SWLOR.NWN.API.NWScript.NWScript.SetColor(creature, channel, update.Color);
@@ -215,7 +224,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             var itemStateChanged = false;
             foreach (var layer in Enum.GetValues<TintMapLayerType>().Where(layer => !TintMapVariable.IsCreatureColorLayer(layer)))
             {
-                if (!TintMapColorResolver.TryGetArmorColorChannel(layer, out var channel))
+                if (!TintMapColorResolverService.TryGetArmorColorChannel(layer, out var channel))
                     continue;
                 var colorIndex = ArmorColorIndexCalculator.CalculatePerPart(AppearanceArmor.Robe, channel);
                 var nativeColor = GetItemAppearance(item, ItemAppearanceType.ArmorColor, colorIndex);
@@ -224,9 +233,9 @@ namespace SWLOR.Game.Server.Domain.Companions
                 var inheritedColor = ArmorColorIndexCalculator.ShouldUsePerPartColor(nativeColor, hasExplicitPreset)
                     ? nativeColor : 255;
                 var selection = robes.FirstOrDefault(selection => selection.PaletteSource == item &&
-                    selection.Material.Layers.Contains(layer) && TintMapColorResolver.GetSavedColor(selection, layer) > 0);
+                    selection.Material.Layers.Contains(layer) && _tintMapColorResolver.GetSavedColor(selection, layer) > 0);
                 var update = ResolveNativePaletteUpdate(item, colorIndex, nativeColor,
-                    selection == null ? null : TintMapColorResolver.GetEffectiveColor(creature, selection, layer).PaletteColorId,
+                    selection == null ? null : _tintMapColorResolver.GetEffectiveColor(creature, selection, layer).PaletteColorId,
                     inheritedColor);
                 itemStateChanged |= StoreNativePaletteUpdate(item, colorIndex, update);
                 if (update.Color != nativeColor)
@@ -265,7 +274,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             {
                 foreach (var layer in selection.Material.Layers)
                     WriteMaterialColor(helmet, selection.Material.Resref, layer,
-                        TintMapColorResolver.GetEffectiveColor(creature, selection, layer));
+                        _tintMapColorResolver.GetEffectiveColor(creature, selection, layer));
             }
         }
 
@@ -321,7 +330,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             ResetMaterialShaderUniforms(item);
 
-            foreach (var selection in TintMapModelResolver.GetWorldItemSelections(item))
+            foreach (var selection in _tintMapModelResolver.GetWorldItemSelections(item))
             {
                 foreach (var layer in selection.Material.Layers)
                 {
@@ -329,7 +338,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                         item,
                         selection.Material.Resref,
                         layer,
-                        TintMapColorResolver.GetEffectiveColor(OBJECT_INVALID, selection, layer));
+                        _tintMapColorResolver.GetEffectiveColor(OBJECT_INVALID, selection, layer));
                 }
             }
         }
@@ -414,10 +423,10 @@ namespace SWLOR.Game.Server.Domain.Companions
             // material-name-null tweak replaces existing matching rows without needing a reset.
             // A scoped reset leaves a type-zero record which restores every material parameter
             // on the client, discarding other colors written earlier in that update.
-            var layerDefinition = TintMapMaterialRegistry.GetLayer(layer);
+            var layerDefinition = TintMapMaterialRegistryService.GetLayer(layer);
             var shaderColor = color.CustomColor.HasValue
                 ? TintMapShaderColor.Encode(color.CustomColor.Value)
-                : TintMapMaterialRegistry.GetPaletteCoordinate(layer, color.PaletteColorId);
+                : TintMapMaterialRegistryService.GetPaletteCoordinate(layer, color.PaletteColorId);
 
             // Preserve the proven scalar MTR transport. RGB occupies a separate lossless
             // range; palette rows and the native robe fallback retain their existing values.

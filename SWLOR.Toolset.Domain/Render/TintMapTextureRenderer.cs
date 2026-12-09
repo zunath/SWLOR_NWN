@@ -124,14 +124,14 @@ namespace SWLOR.Toolset.Domain.Render
                     // Custom RGB is shaded with its nearest palette swatch's row, like the tint shaders.
                     ? TintMapPaletteColors.GetClosestColorId(tintLayer, customColor)
                     : savedValue > 0 &&
-                      savedValue <= TintMapMaterialRegistry.PaletteColorCount
+                      savedValue <= TintMapMaterialRegistryService.PaletteColorCount
                         ? savedValue - 1
                         : layerColorIndices != null &&
                           layerColorIndices.TryGetValue(layerValue, out var standardIndex)
                             ? standardIndex
                             : 0;
-                paletteIndex = Math.Clamp(paletteIndex, 0, TintMapMaterialRegistry.PaletteColorCount - 1);
-                var definition = TintMapMaterialRegistry.GetLayer(tintLayer);
+                paletteIndex = Math.Clamp(paletteIndex, 0, TintMapMaterialRegistryService.PaletteColorCount - 1);
+                var definition = TintMapMaterialRegistryService.GetLayer(tintLayer);
                 var imageRow = PaletteImageRow(palette, definition.PaletteBaseRow + paletteIndex);
                 // Custom RGB takes the tint shaders' shading of its swatch's row (TintRgbShading).
                 layerRows[layerValue] = isCustom

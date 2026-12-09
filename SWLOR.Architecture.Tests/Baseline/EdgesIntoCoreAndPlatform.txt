@@ -328,8 +328,8 @@ Feature/ChatCommandDefinition -> Platform/Core | 13
 Feature/ChatCommandDefinition -> Platform/Root | 7
 
 # Space -> Foundation (5 edges)
-Domain/Space -> Domain/Foundation | 122
-Domain/Space -> Platform/Entity | 33
+Domain/Space -> Domain/Foundation | 126
+Domain/Space -> Platform/Entity | 35
 Domain/Space -> Platform/Enumeration | 10
 Feature/ShipModuleDefinition -> Domain/Foundation | 43
 Feature/ShipModuleDefinition -> Platform/Entity | 4

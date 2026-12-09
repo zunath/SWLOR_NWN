@@ -29,6 +29,7 @@ public class InvertedInterfaceRegistrationTests
     private static readonly (Type Lower, Type Service)[] Pairs =
     {
         (typeof(IAreaLookup), typeof(IAreaService)),
+        (typeof(IHeadScaleAppearance), typeof(IHelmetModelRendererService)),
         (typeof(ICityUpgradeLookup), typeof(IPropertyCityGovernanceService)),
         (typeof(IQuestAdvancer), typeof(IQuestService)),
         (typeof(IConcealmentQuery), typeof(IStealthConcealmentService)),

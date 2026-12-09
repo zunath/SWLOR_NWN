@@ -82,7 +82,7 @@ namespace SWLOR.Game.Server.Feature
             var helmet = GetItemInSlot(InventorySlot.Head, creature);
             var cloak = GetItemInSlot(InventorySlot.Cloak, creature);
             var showHelmet = GetIsObjectValid(helmet)
-                ? HelmetModelRenderer.IsShownByOwner(helmet)
+                ? HelmetModelRendererService.IsShownByOwner(helmet)
                 : preferences?.ShowHelmet ?? true;
             var showCloak = GetIsObjectValid(cloak)
                 ? GetHiddenWhenEquipped(cloak) == 0

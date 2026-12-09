@@ -45,7 +45,7 @@ public class SpacePilotAppearanceServiceTests
         _race.On("GetDefaultAppearance", _ => new RacialAppearance { AppearanceType = AppearanceType.Human });
         var tint = ScriptedProxy.Create<ITintMapService>(out _tint);
         _tint.On("QueueRefresh", _ => null);
-        _appearance = new SpacePilotAppearanceService(race, space, tint);
+        _appearance = new SpacePilotAppearanceService(race, space, tint, new HelmetModelRendererService(ScriptedProxy.Create<IRacialHeadScaleLimits>(out _)));
     }
 
     [TearDown]

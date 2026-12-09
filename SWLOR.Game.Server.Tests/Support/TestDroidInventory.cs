@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 public sealed class TestDroidInventory : DroidInventoryService
 {
     public TestDroidInventory(IItemService item, IDroidService droid)
-        : base(item, droid)
+        : base(item, droid, new HelmetModelRendererService(ScriptedProxy.Create<IRacialHeadScaleLimits>(out _)))
     {
     }
 

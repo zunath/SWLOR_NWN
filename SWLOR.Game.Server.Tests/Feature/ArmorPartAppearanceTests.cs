@@ -16,15 +16,15 @@ public class ArmorPartAppearanceTests
     public void ResolveUsesTheSlotsModelNameAndPhenotypeFallback()
     {
         var models = new HashSet<string> { "pfh0_legl024", "pfh0_legr024", "pmh0_legl030", "pfh2_chest004" };
-        Assert.That(ArmorPartAppearance.ResolveModel("pfh0", AppearanceArmor.LeftThigh, 24, _ => 0, models.Contains),
+        Assert.That(ArmorPartAppearanceService.ResolveModel("pfh0", AppearanceArmor.LeftThigh, 24, _ => 0, models.Contains),
             Is.EqualTo("pfh0_legl024"));
-        Assert.That(ArmorPartAppearance.ResolveModel("pfh2", AppearanceArmor.RightThigh, 24, _ => 0, models.Contains),
+        Assert.That(ArmorPartAppearanceService.ResolveModel("pfh2", AppearanceArmor.RightThigh, 24, _ => 0, models.Contains),
             Is.EqualTo("pfh0_legr024"));
-        Assert.That(ArmorPartAppearance.ResolveModel("pfh2", AppearanceArmor.Torso, 4, _ => 0, models.Contains),
+        Assert.That(ArmorPartAppearanceService.ResolveModel("pfh2", AppearanceArmor.Torso, 4, _ => 0, models.Contains),
             Is.EqualTo("pfh2_chest004"));
-        Assert.That(ArmorPartAppearance.ResolveModel("pfh0", AppearanceArmor.LeftThigh, 30, _ => 0, models.Contains),
+        Assert.That(ArmorPartAppearanceService.ResolveModel("pfh0", AppearanceArmor.LeftThigh, 30, _ => 0, models.Contains),
             Is.Empty);
-        Assert.That(ArmorPartAppearance.ResolveModel("pfh0", AppearanceArmor.Robe, 20, _ => 0, _ => true),
+        Assert.That(ArmorPartAppearanceService.ResolveModel("pfh0", AppearanceArmor.Robe, 20, _ => 0, _ => true),
             Is.Empty);
     }
 
@@ -34,8 +34,8 @@ public class ArmorPartAppearanceTests
         var models = new HashSet<string> { "pfh0_legl023", "pfh0_legl024", "pmh0_legl023", "pmh0_legl024", "pmh0_legl030" };
         var options = new[] { 0, 23, 24, 30 }.Select(value => new GuiComboEntry(value.ToString(), value)).ToArray();
 
-        var female = ArmorPartAppearance.FilterOptions("pfh0", AppearanceArmor.LeftThigh, options, _ => 0, models.Contains);
-        var male = ArmorPartAppearance.FilterOptions("pmh0", AppearanceArmor.LeftThigh, options, _ => 0, models.Contains);
+        var female = ArmorPartAppearanceService.FilterOptions("pfh0", AppearanceArmor.LeftThigh, options, _ => 0, models.Contains);
+        var male = ArmorPartAppearanceService.FilterOptions("pmh0", AppearanceArmor.LeftThigh, options, _ => 0, models.Contains);
 
         Assert.That(female.Select(option => option.Value), Is.EqualTo(new[] { 0, 23, 24 }));
         Assert.That(male.Select(option => option.Value), Is.EqualTo(new[] { 0, 23, 24, 30 }));
@@ -45,7 +45,7 @@ public class ArmorPartAppearanceTests
     public void CreaturesWithoutModularBodiesKeepEveryOption()
     {
         var options = new[] { 0, 30 }.Select(value => new GuiComboEntry(value.ToString(), value)).ToArray();
-        var kept = ArmorPartAppearance.FilterOptions(string.Empty, AppearanceArmor.LeftThigh, options, _ => 0, _ => false);
+        var kept = ArmorPartAppearanceService.FilterOptions(string.Empty, AppearanceArmor.LeftThigh, options, _ => 0, _ => false);
         Assert.That(kept.Select(option => option.Value), Is.EqualTo(new[] { 0, 30 }));
     }
 
@@ -62,12 +62,12 @@ public class ArmorPartAppearanceTests
             [AppearanceArmor.Neck] = 258,
         };
 
-        var parts = ArmorPartAppearance.FindUnrenderableParts("pfh0",
+        var parts = ArmorPartAppearanceService.FindUnrenderableParts("pfh0",
             part => saved.TryGetValue(part, out var style) ? style : 0, _ => 0, models.Contains);
 
         // The neck has its own repair; unset slots (zero) always render the body part.
         Assert.That(parts, Is.EquivalentTo(new[] { AppearanceArmor.LeftThigh, AppearanceArmor.LeftShin }));
-        Assert.That(ArmorPartAppearance.FindUnrenderableParts(string.Empty, _ => 30, _ => 0, _ => false), Is.Empty);
+        Assert.That(ArmorPartAppearanceService.FindUnrenderableParts(string.Empty, _ => 30, _ => 0, _ => false), Is.Empty);
     }
 
     [Test]
@@ -86,15 +86,15 @@ public class ArmorPartAppearanceTests
             foreach (var part in parts)
             {
                 var styles = ArmorAppearanceCatalog.GetStyles(definition, part);
-                Assert.That(styles, Does.Contain(ArmorPartAppearance.GetRepairStyle(styles, _ => true)), $"{definition.GetType().Name} {part}");
+                Assert.That(styles, Does.Contain(ArmorPartAppearanceService.GetRepairStyle(styles, _ => true)), $"{definition.GetType().Name} {part}");
             }
         }
 
         // Zero (the wearer's own body part) wins where offered; otherwise the first style the body renders.
-        Assert.That(ArmorPartAppearance.GetRepairStyle(ArmorAppearanceCatalog.GetStyles(human, AppearanceArmor.LeftThigh), _ => true), Is.EqualTo(0));
-        Assert.That(ArmorPartAppearance.GetRepairStyle(ArmorAppearanceCatalog.GetStyles(human, AppearanceArmor.LeftShin), _ => true), Is.EqualTo(0));
-        Assert.That(ArmorPartAppearance.GetRepairStyle(ArmorAppearanceCatalog.GetStyles(droid, AppearanceArmor.Torso), _ => true), Is.EqualTo(0));
-        Assert.That(ArmorPartAppearance.GetRepairStyle(new[] { 5, 7, 9 }, style => style == 7), Is.EqualTo(7));
+        Assert.That(ArmorPartAppearanceService.GetRepairStyle(ArmorAppearanceCatalog.GetStyles(human, AppearanceArmor.LeftThigh), _ => true), Is.EqualTo(0));
+        Assert.That(ArmorPartAppearanceService.GetRepairStyle(ArmorAppearanceCatalog.GetStyles(human, AppearanceArmor.LeftShin), _ => true), Is.EqualTo(0));
+        Assert.That(ArmorPartAppearanceService.GetRepairStyle(ArmorAppearanceCatalog.GetStyles(droid, AppearanceArmor.Torso), _ => true), Is.EqualTo(0));
+        Assert.That(ArmorPartAppearanceService.GetRepairStyle(new[] { 5, 7, 9 }, style => style == 7), Is.EqualTo(7));
     }
 
     [Test]
@@ -118,8 +118,8 @@ public class ArmorPartAppearanceTests
 
         foreach (var style in new[] { 1, 2 })
         {
-            Assert.That(ArmorPartAppearance.IsRenderable("pfh0", part, style, _ => 0, models.Contains), Is.False);
-            var repairs = ArmorPartAppearance.PlanRepairs(human, 0, "pfh0",
+            Assert.That(ArmorPartAppearanceService.IsRenderable("pfh0", part, style, _ => 0, models.Contains), Is.False);
+            var repairs = ArmorPartAppearanceService.PlanRepairs(human, 0, "pfh0",
                 saved => saved == part ? style : 0, _ => 0, models.Contains);
             Assert.That(repairs, Is.EquivalentTo(new Dictionary<AppearanceArmor, int> { [part] = 0 }));
         }
@@ -140,7 +140,7 @@ public class ArmorPartAppearanceTests
         foreach (var definition in new[] { ArmorAppearanceCatalog.Definitions[AppearanceType.Human], ArmorAppearanceCatalog.Definitions[AppearanceType.Droid] })
         foreach (var style in new[] { 1, 2 })
         {
-            Assert.That(ArmorPartAppearance.PlanRepairs(definition, 0, "pfh0",
+            Assert.That(ArmorPartAppearanceService.PlanRepairs(definition, 0, "pfh0",
                 saved => saved == part ? style : 0, _ => 0, models.Contains), Is.Empty, $"{part} {style}");
         }
     }
@@ -233,10 +233,10 @@ public class ArmorPartAppearanceTests
         var models = new HashSet<string> { "pfh0_legl001", "pfh0_shinl001" };
         int Saved(AppearanceArmor part) => part == AppearanceArmor.LeftThigh ? 30 : part == AppearanceArmor.LeftShin ? 23 : 0;
 
-        var human = ArmorPartAppearance.PlanRepairs(ArmorAppearanceCatalog.Definitions[AppearanceType.Human], 0, "pfh0",
+        var human = ArmorPartAppearanceService.PlanRepairs(ArmorAppearanceCatalog.Definitions[AppearanceType.Human], 0, "pfh0",
             Saved, _ => 0, models.Contains);
-        var unsupported = ArmorPartAppearance.PlanRepairs(null, 0, "pfe0", Saved, _ => 0, _ => false);
-        var large = ArmorPartAppearance.PlanRepairs(ArmorAppearanceCatalog.Definitions[AppearanceType.Human], 2, "pfh2",
+        var unsupported = ArmorPartAppearanceService.PlanRepairs(null, 0, "pfe0", Saved, _ => 0, _ => false);
+        var large = ArmorPartAppearanceService.PlanRepairs(ArmorAppearanceCatalog.Definitions[AppearanceType.Human], 2, "pfh2",
             Saved, _ => 0, _ => false);
 
         Assert.That(human, Is.EquivalentTo(new Dictionary<AppearanceArmor, int>

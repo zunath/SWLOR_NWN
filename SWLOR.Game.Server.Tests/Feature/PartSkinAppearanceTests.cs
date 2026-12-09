@@ -40,7 +40,7 @@ public class PartSkinAppearanceTests
         var expected = Enum.GetValues<AppearanceArmor>()
             .Where(part => part is not (AppearanceArmor.Invalid or AppearanceArmor.Num or AppearanceArmor.Neck or AppearanceArmor.Robe));
         Assert.That(PartSkinModelCatalog.PartNames.Select(pair => pair.Part), Is.EquivalentTo(expected));
-        Assert.That(PartSkinModelRenderer.Parts, Is.EquivalentTo(expected));
+        Assert.That(PartSkinModelRendererService.Parts, Is.EquivalentTo(expected));
     }
 
     [Test]

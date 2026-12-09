@@ -20,19 +20,25 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly IGuiService _gui;
         private readonly ITintMapItemColorService _itemColor;
         private readonly ITintMapStateService _tintMapState;
+        private readonly ITintMapModelResolverService _tintMapModelResolver;
+        private readonly ITintMapColorResolverService _tintMapColorResolver;
 
         public TintMapCarryService(
             ITintMapApplyService apply,
             IDroidService droid,
             IGuiService gui,
             ITintMapItemColorService itemColor,
-            ITintMapStateService tintMapState)
+            ITintMapStateService tintMapState,
+            ITintMapModelResolverService tintMapModelResolver,
+            ITintMapColorResolverService tintMapColorResolver)
         {
             _apply = apply;
             _droid = droid;
             _gui = gui;
             _itemColor = itemColor;
             _tintMapState = tintMapState;
+            _tintMapModelResolver = tintMapModelResolver;
+            _tintMapColorResolver = tintMapColorResolver;
         }
 
         public TintMapItemColorCarry CaptureItemCustomColors(
@@ -65,10 +71,10 @@ namespace SWLOR.Game.Server.Domain.Companions
                         var variableName = TintMapVariable.GetName(
                             selection.Material.Resref,
                             layer);
-                        var savedColor = TintMapColorResolver.GetSavedColor(selection, layer, includeGlobalColor: false);
+                        var savedColor = _tintMapColorResolver.GetSavedColor(selection, layer, includeGlobalColor: false);
                         var storedValue = TintMapColor.TryFromStoredValue(savedColor, out _) ||
                                           savedColor > 0 &&
-                                          savedColor <= TintMapMaterialRegistry.PaletteColorCount
+                                          savedColor <= TintMapMaterialRegistryService.PaletteColorCount
                             ? savedColor
                             : (int?)null;
                         return new TintMapItemColorSource(
@@ -146,7 +152,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 if (!TryGetCarryTarget(creature, item, slot, registration.Lineage, out var targetItem))
                     return;
 
-                var itemSelections = TintMapModelResolver.GetCurrentSelections(creature)
+                var itemSelections = _tintMapModelResolver.GetCurrentSelections(creature)
                     .Where(selection => selection.PaletteSource == targetItem)
                     .ToList();
                 var selections = itemSelections
@@ -251,7 +257,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             foreach (var destination in replacementDestinations)
             {
                 var equivalentSources = unmatchedSources
-                    .Where(source => TintMapColorResolver.AreEquipmentMaterialsEquivalent(
+                    .Where(source => _tintMapColorResolver.AreEquipmentMaterialsEquivalent(
                         source.MaterialResref,
                         destination,
                         layer))
@@ -330,7 +336,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
         public void CarryStoredEquipmentCustomColors(uint creature)
         {
-            var selections = TintMapModelResolver.GetCurrentSelections(creature);
+            var selections = _tintMapModelResolver.GetCurrentSelections(creature);
             foreach (var itemSelections in selections
                          .Where(selection =>
                              selection.PaletteSource != creature &&
@@ -351,7 +357,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                         TintMapVariable.IsCreatureColorLayer(layer) ||
                         !TintMapColor.TryFromStoredValue(savedColor, out _) &&
                         (savedColor <= 0 ||
-                         savedColor > TintMapMaterialRegistry.PaletteColorCount))
+                         savedColor > TintMapMaterialRegistryService.PaletteColorCount))
                     {
                         continue;
                     }
@@ -371,12 +377,12 @@ namespace SWLOR.Game.Server.Domain.Companions
                         var destinationColor = GetLocalInt(item, destinationVariable);
                         if (TintMapColor.TryFromStoredValue(destinationColor, out _) ||
                             destinationColor > 0 &&
-                            destinationColor <= TintMapMaterialRegistry.PaletteColorCount)
+                            destinationColor <= TintMapMaterialRegistryService.PaletteColorCount)
                         {
                             continue;
                         }
 
-                        if (TintMapColorResolver.HasExplicitItemPresetColor(selection, layer, destinationColor))
+                        if (TintMapColorResolverService.HasExplicitItemPresetColor(selection, layer, destinationColor))
                         {
                             // A per-part palette marker is an explicit opt-out from the item-wide
                             // RGB tint, including while the part's former material is inactive.
@@ -386,7 +392,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                         var matchingColors = storedColors
                             .Where(stored =>
                                 stored.Layer == layer &&
-                                TintMapColorResolver.AreEquipmentMaterialsEquivalent(
+                                _tintMapColorResolver.AreEquipmentMaterialsEquivalent(
                                     stored.MaterialResref,
                                     selection,
                                     layer))

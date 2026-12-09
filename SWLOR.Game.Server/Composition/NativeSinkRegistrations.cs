@@ -110,6 +110,7 @@ namespace SWLOR.Game.Server.Composition
         {
             services.AddSingleton<IChatPortraitSpeakersHook, ChatPortraitSpeakersHook>();
             services.AddSingleton<IClientJsonUtf8GuardHook, ClientJsonUtf8GuardHook>();
+            services.AddSingleton<INeckAppearanceSerializationHook, NeckAppearanceSerializationHook>();
             services.AddSingleton<IPlayerCreationHook, PlayerCreationHook>();
             services.AddSingleton<IPlayerFileCheckpointHook, PlayerFileCheckpointHook>();
             services.AddSingleton<IProgFxCoatEffectHook, ProgFxCoatEffectHook>();

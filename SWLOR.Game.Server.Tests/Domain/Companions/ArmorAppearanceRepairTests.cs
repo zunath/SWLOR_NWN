@@ -23,6 +23,9 @@ public class ArmorAppearanceRepairTests
 
     private TintMapWorld _world = null!;
     private FacadeContainer _container = null!;
+    private INeckAppearanceService NeckAppearance => _container.Get<INeckAppearanceService>();
+    private IRobeAppearanceService RobeAppearance => _container.Get<IRobeAppearanceService>();
+    private IArmorPartAppearanceService ArmorPartAppearance => _container.Get<IArmorPartAppearanceService>();
     private IDisposable _installed = null!;
     private readonly HashSet<string> _models = new(StringComparer.OrdinalIgnoreCase);
 

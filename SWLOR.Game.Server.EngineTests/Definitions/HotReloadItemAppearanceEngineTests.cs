@@ -138,7 +138,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             var body = GetLocalObject(GetModule(), Prefix + "BODY");
             ctx.AssertEqual(typeof(GameServices).Assembly, typeof(ArmorAppearanceCatalog).Assembly, "the armor catalog is of this build's assembly");
-            ctx.AssertEqual(typeof(GameServices).Assembly, typeof(ArmorPartAppearance).Assembly, "the armor part table is of this build's assembly");
+            ctx.AssertEqual(typeof(GameServices).Assembly, typeof(ArmorPartAppearanceService).Assembly, "the armor part table is of this build's assembly");
             ctx.AssertEqual(GetLocalString(GetModule(), Prefix + "TABLES"), ReadTables(body), "the catalog and the part table answer as before the reload");
         }
 
@@ -181,7 +181,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var bodyModel = NeckAppearance.GetBodyModel(body, true);
             var catalog = string.Join(",", ArmorAppearanceCatalog.Definitions.Keys.Select(key => (int)key).OrderBy(key => key)) +
                           $"|torso={ArmorAppearanceCatalog.GetStyles(definition, AppearanceArmor.Torso).Length}|neck={definition.Neck.Length}|robe={definition.Robe.Length}";
-            var unrenderable = ArmorPartAppearance.IsRenderable(bodyModel, AppearanceArmor.Torso, 2, _ => 0, model => model.EndsWith("chest002"));
+            var unrenderable = ArmorPartAppearanceService.IsRenderable(bodyModel, AppearanceArmor.Torso, 2, _ => 0, model => model.EndsWith("chest002"));
             return $"{catalog}|body={bodyModel}|torso2Renderable={unrenderable}";
         }
 

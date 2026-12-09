@@ -23,13 +23,15 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         private ITintMapApplyService TintMapApply { get; }
         private ITintMapCreatureColorService TintMapCreatureColor { get; }
         private ITintMapItemColorService TintMapItemColor { get; }
+        private ITintMapModelResolverService TintMapModelResolver { get; }
 
-        public AppearanceColorService(AppearanceTintEditorService appearanceTintEditorService, ITintMapApplyService tintMapApply, ITintMapCreatureColorService tintMapCreatureColor, ITintMapItemColorService tintMapItemColor)
+        public AppearanceColorService(AppearanceTintEditorService appearanceTintEditorService, ITintMapApplyService tintMapApply, ITintMapCreatureColorService tintMapCreatureColor, ITintMapItemColorService tintMapItemColor, ITintMapModelResolverService tintMapModelResolver)
         {
             AppearanceTintEditorService = appearanceTintEditorService;
             TintMapApply = tintMapApply;
             TintMapCreatureColor = tintMapCreatureColor;
             TintMapItemColor = tintMapItemColor;
+            TintMapModelResolver = tintMapModelResolver;
         }
 
         public void SynchronizeCustomTintControlsToPaletteColor(IAppearanceEditorHost host, int colorId)
@@ -47,7 +49,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             if (host.DoesNotHaveItemEquipped)
                 return false;
 
-            if (colorId < 0 || colorId >= TintMapMaterialRegistry.PaletteColorCount)
+            if (colorId < 0 || colorId >= TintMapMaterialRegistryService.PaletteColorCount)
                 return false;
 
             // A newer preset selection replaces any uncommitted text for this target.
@@ -344,7 +346,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
                     var savedColor = GetLocalInt(item, TintMapVariable.GetName(selection.Material.Resref, layer));
                     if (TintMapColor.TryFromStoredValue(savedColor, out var color))
                         materialColor = TintMapPaletteColors.GetClosestColorId(layer, color);
-                    else if (savedColor is > 0 and <= TintMapMaterialRegistry.PaletteColorCount)
+                    else if (savedColor is > 0 and <= TintMapMaterialRegistryService.PaletteColorCount)
                         materialColor = savedColor - 1;
                     if (materialColor.HasValue)
                         break;
@@ -388,7 +390,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
                     colorChannel));
         }
 
-        public static void CopyColors(IAppearanceEditorHost host, uint item, AppearanceColorTarget copyToTarget, AppearanceColorTarget copyFromTarget)
+        public void CopyColors(IAppearanceEditorHost host, uint item, AppearanceColorTarget copyToTarget, AppearanceColorTarget copyFromTarget)
         {
             var copyFrom = AppearancePartEditService.GetArmorModelType(host, copyFromTarget);
             var copyTo = AppearancePartEditService.GetArmorModelType(host, copyToTarget);

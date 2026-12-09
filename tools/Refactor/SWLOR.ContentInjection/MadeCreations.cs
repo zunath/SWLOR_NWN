@@ -1,0 +1,104 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace SWLOR.ContentInjection;
+
+/// <summary>
+/// The made types with services a file creates, in every form the rewriter changes or refuses: <c>new X(...)</c>; a target-typed
+/// <c>new(...)</c> (the type the syntax gives it, or each made type an untyped one may build); <c>Activator.CreateInstance</c> of a literal
+/// type, also through a using alias of the Activator type or as a bare call under using static System.Activator; <c>Activator.CreateInstance&lt;T&gt;()</c> or <c>Activator.CreateInstance(typeof(T))</c>
+/// of a type parameter, each made type its constraints let a caller pass; an Activator call by type cast to a type made content is
+/// or derives from; and a copy by type
+/// (<c>Activator.CreateInstance(GetType(), ...)</c>) outside a copy method the analysis overrides, which builds whatever derives from its class.
+/// A using alias of a made type is that type. A refused
+/// file keeps each of these as written, so the runner holds the types they name.
+/// </summary>
+internal static class MadeCreations
+{
+    public static IReadOnlySet<string> Names(TreeFile file, IReadOnlyDictionary<string, ContentClass> made, Func<DeclarationIndex> declarations)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        if (made.Count == 0)
+            return names;
+
+        void AddNamed(TypeSyntax? type)
+        {
+            var name = type == null ? null : SyntaxHelpers.BaseClassName(type);
+            if (name != null && !made.ContainsKey(name) && type is IdentifierNameSyntax && SyntaxHelpers.AliasTarget(type, name) is { } aliased)
+                name = aliased;
+            if (name != null && made.ContainsKey(name))
+                names.Add(name);
+        }
+
+        // Each made type that is the named type or derives from it.
+        void AddBuilding(string target)
+        {
+            foreach (var type in made.Values.Where(type => type.Name == target || declarations().Ancestors(type.Name).Contains(target)))
+                names.Add(type.Name);
+        }
+
+        foreach (var creation in file.Root.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
+        {
+            switch (creation)
+            {
+                case ObjectCreationExpressionSyntax explicitCreation:
+                    AddNamed(explicitCreation.Type);
+                    break;
+                case ImplicitObjectCreationExpressionSyntax implicitCreation when TargetTyping.TargetType(implicitCreation) is { } targetType:
+                    AddNamed(targetType);
+                    break;
+                case ImplicitObjectCreationExpressionSyntax untyped:
+                    // The rewriter refuses one the syntax cannot type only where it may get a made type (ContentRewriter.MayReachMade).
+                    if (!ContentRewriter.MayReachMade(untyped, file, made, declarations))
+                        break;
+                    foreach (var type in made.Values.Where(type => ContentRewriter.MayBuildMade(untyped, new Dictionary<string, ContentClass> { [type.Name] = type }, declarations)))
+                        names.Add(type.Name);
+                    break;
+            }
+        }
+
+        foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        {
+            if (SyntaxHelpers.ActivatorCreateInstance(invocation, out _) is not { } createInstance)
+                continue;
+
+            var literal = createInstance is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? argument
+                : invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf ? typeOf.Type : null;
+            if (literal != null)
+            {
+                AddNamed(literal);
+
+                // A type parameter (CreateInstance<T>() or CreateInstance(typeof(T))): each made type its constraints let a caller pass.
+                if (SyntaxHelpers.SimpleName(literal) is { } parameter && ContentRewriter.MadeTypesAllowed(invocation, parameter, made, declarations) is { } allowed)
+                    names.UnionWith(allowed);
+
+                continue;
+            }
+
+            // A copy by type builds whatever derives from the class it is in. Made content overrides a copy method of the shape the
+            // analysis knows in its own file, so only another copy by type (extra arguments, another shape) builds it here.
+            if (invocation.ArgumentList.Arguments is [{ Expression: var copiedType }, ..] && SyntaxHelpers.IsOwnGetType(copiedType) &&
+                invocation.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } owner)
+            {
+                if (!declarations().InCopyMethod(invocation))
+                    AddBuilding(owner.Identifier.ValueText);
+                continue;
+            }
+
+            SyntaxNode outer = invocation;
+            while (outer.Parent is ParenthesizedExpressionSyntax || outer.Parent is PostfixUnaryExpressionSyntax postfix && postfix.IsKind(SyntaxKind.SuppressNullableWarningExpression))
+                outer = outer.Parent;
+            var target = outer.Parent switch
+            {
+                CastExpressionSyntax cast => cast.Type,
+                BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AsExpression) && binary.Left == outer => binary.Right as TypeSyntax,
+                _ => null
+            };
+            if (target != null && SyntaxHelpers.SimpleName(target) is { } targetName)
+                AddBuilding(targetName);
+        }
+
+        return names;
+    }
+}

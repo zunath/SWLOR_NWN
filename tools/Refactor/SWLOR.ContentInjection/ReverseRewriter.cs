@@ -17,7 +17,8 @@ internal static class ReverseRewriter
 
     public static (string Text, int Rewrites, IReadOnlyList<(int Line, string Reason)> Left) Apply(string text)
     {
-        if (!text.Contains(ServiceName.ContentName, StringComparison.Ordinal) && !text.Contains(".Get<", StringComparison.Ordinal))
+        // A gate on names only: trivia may stand between a receiver, its dot and the member (Content. Create<X>, container. Get<X>()).
+        if (!text.Contains(ServiceName.ContentName, StringComparison.Ordinal) && !text.Contains("Get", StringComparison.Ordinal))
             return (text, 0, Array.Empty<(int, string)>());
 
         var root = TreeFile.Parse(text);

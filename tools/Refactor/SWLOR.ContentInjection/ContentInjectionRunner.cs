@@ -203,7 +203,7 @@ internal static class ContentInjectionRunner
             {
                 if (!texts.TryGetValue(file, out var text))
                     return file;
-                var written = new TreeFile(file.RelativePath, file.Kind, file.ImportsGameServicesGlobally, new SourceFile(file.Source.Bom, text));
+                var written = new TreeFile(file.RelativePath, file.Kind, file.ImportsGameServicesGlobally, new SourceFile(file.Source.Bom, text), file.SharedWith);
                 if (SyntaxHelpers.ProjectAliases.TryGetValue(file.Root.SyntaxTree, out var aliases))
                     SyntaxHelpers.ProjectAliases.AddOrUpdate(written.Root.SyntaxTree, aliases);
                 if (ProjectNamespaces.Of(file.Root.SyntaxTree) is { } namespaces)

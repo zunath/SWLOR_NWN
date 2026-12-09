@@ -19,9 +19,12 @@ internal static class SourceTree
         "bin", "obj", ".git", ".vs", ".idea", ".claude", "node_modules", "packages", "TestResults", "SWLOR_Haks", "Module"
     };
 
-    private static readonly Regex ProjectReference = new(@"<ProjectReference\s+Include\s*=\s*""([^""]+)""", RegexOptions.IgnoreCase);
-
-    /// <summary>Every file under <paramref name="root"/> whose project is the server or references it, in ordinal path order.</summary>
+    /// <summary>
+    /// Every file under <paramref name="root"/> that the server or a project referencing it compiles, in ordinal path order: the files of
+    /// its folder, and those its <c>Compile</c> items link from elsewhere in the tree (<see cref="Linked"/>). A file read with one project
+    /// lists the others that compile it in <see cref="TreeFile.SharedWith"/>, and holds itself as each other converted project reads it in
+    /// <see cref="TreeFile.Views"/>.
+    /// </summary>
     public static IReadOnlyList<TreeFile> Load(string root)
     {
         var projects = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
@@ -30,27 +33,43 @@ internal static class SourceTree
         var byProject = new Dictionary<string, List<TreeFile>>(StringComparer.OrdinalIgnoreCase);
         var files = new List<TreeFile>();
         var unrelated = new List<string>();
+        var treeProjects = Walk(root, "*.csproj");
+        ProjectKind Kind(string project) => KindOf(project, root, treeProjects, references);
+        var linked = Linked(root, treeProjects, Kind);
         foreach (var path in Files(root))
         {
-            var project = ProjectFileOf(Path.GetDirectoryName(path)!, root, projects);
-            var kind = project == null ? ProjectKind.Unrelated : KindOf(project, references);
-            if (kind == ProjectKind.Unrelated)
+            // The projects that compile the file: its folder's, then those that link it. It is read with the first that is converted.
+            var own = ProjectFileOf(Path.GetDirectoryName(path)!, root, projects);
+            var compilers = (own == null ? new List<string>() : new List<string> { own })
+                .Concat(linked.TryGetValue(Path.GetFullPath(path), out var linking) ? linking : new List<string>())
+                .DistinctBy(compiler => Path.GetFullPath(compiler), StringComparer.OrdinalIgnoreCase).ToList();
+            var converting = compilers.Where(compiler => Kind(compiler) != ProjectKind.Unrelated).ToList();
+            if (converting.Count == 0)
             {
                 unrelated.Add(path);
                 continue;
             }
 
-            if (!globals.TryGetValue(project!, out var imports))
+            var source = SourceFile.Read(path);
+            TreeFile Read(string project, IReadOnlyList<TreeFile>? views)
             {
-                var globalUsings = Path.Combine(Path.GetDirectoryName(project!)!, "GlobalUsings.cs");
-                imports = File.Exists(globalUsings) &&
-                          SourceFile.Read(globalUsings).Text.Contains("global " + ContentRewriter.UsingStatic, StringComparison.Ordinal);
-                globals[project!] = imports;
+                if (!globals.TryGetValue(project, out var imports))
+                {
+                    var globalUsings = Path.Combine(Path.GetDirectoryName(project)!, "GlobalUsings.cs");
+                    imports = File.Exists(globalUsings) &&
+                              SourceFile.Read(globalUsings).Text.Contains("global " + ContentRewriter.UsingStatic, StringComparison.Ordinal);
+                    globals[project] = imports;
+                }
+
+                var shared = compilers.Where(compiler => !string.Equals(Path.GetFullPath(compiler), Path.GetFullPath(project), StringComparison.OrdinalIgnoreCase))
+                    .Select(compiler => Relative(root, compiler)).ToList();
+                var read = new TreeFile(Relative(root, path), Kind(project), imports, source, shared, views);
+                (byProject.TryGetValue(project, out var members) ? members : byProject[project] = new List<TreeFile>()).Add(read);
+                return read;
             }
 
-            var file = new TreeFile(Relative(root, path), kind, imports, SourceFile.Read(path));
-            files.Add(file);
-            (byProject.TryGetValue(project!, out var members) ? members : byProject[project!] = new List<TreeFile>()).Add(file);
+            var others = converting.Skip(1).Select(project => Read(project, null)).ToList();
+            files.Add(Read(converting[0], others));
         }
 
         // The top-level types of every C# file of the tree, those of the projects the run leaves alone too: a project may reference one.
@@ -191,7 +210,10 @@ internal static class SourceTree
     }
 
     /// <summary>Every <c>.cs</c> file under <paramref name="root"/>, in ordinal order, outside build output and data folders.</summary>
-    public static IReadOnlyList<string> Files(string root)
+    public static IReadOnlyList<string> Files(string root) => Walk(root, "*.cs");
+
+    /// <summary>Every file matching <paramref name="pattern"/> under <paramref name="root"/>, in ordinal order, outside build output and data folders.</summary>
+    private static IReadOnlyList<string> Walk(string root, string pattern)
     {
         var pending = new Stack<string>();
         pending.Push(root);
@@ -199,7 +221,7 @@ internal static class SourceTree
         while (pending.Count > 0)
         {
             var folder = pending.Pop();
-            result.AddRange(Directory.EnumerateFiles(folder, "*.cs"));
+            result.AddRange(Directory.EnumerateFiles(folder, pattern));
             foreach (var child in Directory.EnumerateDirectories(folder))
             {
                 var info = new DirectoryInfo(child);
@@ -215,12 +237,12 @@ internal static class SourceTree
 
     public static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
 
-    private static ProjectKind KindOf(string projectFile, Dictionary<string, bool> references)
+    private static ProjectKind KindOf(string projectFile, string root, IReadOnlyList<string> treeProjects, Dictionary<string, bool> references)
     {
         var name = Path.GetFileNameWithoutExtension(projectFile);
         if (name == ServerProject)
             return ProjectKind.Server;
-        if (!ReferencesServer(projectFile, references))
+        if (!ReferencesServer(projectFile, root, treeProjects, references))
             return ProjectKind.Unrelated;
         if (name == EngineTestProject)
             return ProjectKind.EngineTests;
@@ -244,32 +266,143 @@ internal static class SourceTree
         return project;
     }
 
-    private static bool ReferencesServer(string projectFile, Dictionary<string, bool> cache)
+    /// <summary>
+    /// True when <paramref name="projectFile"/> is the server or references it, directly or through another project: the
+    /// <c>ProjectReference</c> items of its build files (<see cref="Items"/>), under any condition and whatever the order of their
+    /// attributes, each path of a list. A path the tool cannot resolve (<see cref="Unresolved"/>) is taken to name a project outside the
+    /// tree, unless its file name is the server's or that of a project of the tree that references it, which stops the run; so does an
+    /// item that removes references.
+    /// </summary>
+    private static bool ReferencesServer(string projectFile, string root, IReadOnlyList<string> treeProjects, Dictionary<string, bool> cache)
     {
         var full = Path.GetFullPath(projectFile);
         if (cache.TryGetValue(full, out var known))
             return known;
 
         cache[full] = false; // a reference cycle ends here
-        var result = string.Equals(Path.GetFileNameWithoutExtension(full), ServerProject, StringComparison.OrdinalIgnoreCase);
-        if (!result)
-        {
-            foreach (Match match in ProjectReference.Matches(File.ReadAllText(full)))
-            {
-                var include = match.Groups[1].Value;
-                if (include.Contains("$(", StringComparison.Ordinal))
-                    continue;
+        var result = string.Equals(Path.GetFileNameWithoutExtension(full), ServerProject, StringComparison.OrdinalIgnoreCase) ||
+                     References().Any(referenced => ReferencesServer(referenced, root, treeProjects, cache));
+        cache[full] = result;
+        return result;
 
-                var referenced = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(full)!, include.Replace('\\', Path.DirectorySeparatorChar)));
-                if (File.Exists(referenced) && ReferencesServer(referenced, cache))
+        IEnumerable<string> References()
+        {
+            foreach (var (buildFile, item) in Items(full, root, "ProjectReference"))
+            {
+                if (item.Attribute("Remove") != null)
                 {
-                    result = true;
-                    break;
+                    throw new ContentInjectionException($"{Relative(root, buildFile)} removes the project reference {item.Attribute("Remove")!.Value}, and the tool cannot tell which " +
+                                                        "projects remain: write the references the project keeps as Include items.");
+                }
+
+                foreach (var include in Paths(item))
+                {
+                    if (!Unresolved(include))
+                    {
+                        var referenced = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(full)!, include.Replace('\\', Path.DirectorySeparatorChar)));
+                        if (File.Exists(referenced))
+                            yield return referenced;
+                        continue;
+                    }
+
+                    var name = include.Replace('\\', '/')[(include.Replace('\\', '/').LastIndexOf('/') + 1)..];
+                    if (Unresolved(name) || treeProjects.Any(project => string.Equals(Path.GetFileName(project), name, StringComparison.OrdinalIgnoreCase) &&
+                                                                        ReferencesServer(project, root, treeProjects, cache)))
+                    {
+                        throw new ContentInjectionException($"{Relative(root, buildFile)} references the project {include}, which the tool cannot resolve, and a project of that name " +
+                                                            $"may reference {ServerProject}: write its path without properties, wildcards or escapes.");
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The C# files the projects of the tree name in <c>Compile</c> items (in their build files, under any condition), by full path, with
+    /// the projects that name each. A converted project (the server, or one that references it) that compiles a file the tool does not read
+    /// (outside the tree or in a folder it skips) stops the run, as that file would keep what the conversion changes; so does a path the
+    /// tool cannot resolve in any project, as it may name a file of the tree.
+    /// </summary>
+    private static Dictionary<string, List<string>> Linked(string root, IReadOnlyList<string> treeProjects, Func<string, ProjectKind> kindOf)
+    {
+        var linked = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var project in treeProjects)
+        {
+            foreach (var (buildFile, item) in Items(project, root, "Compile"))
+            {
+                foreach (var include in Paths(item))
+                {
+                    if (Unresolved(include))
+                    {
+                        throw new ContentInjectionException($"{Relative(root, buildFile)} compiles {include} into {Relative(root, project)}, and the tool cannot tell which files that " +
+                                                            "names: write each file's path, without properties, wildcards or escapes.");
+                    }
+
+                    var full = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(project))!, include.Replace('\\', Path.DirectorySeparatorChar)));
+                    if (!Reads(root, full))
+                    {
+                        if (kindOf(project) == ProjectKind.Unrelated)
+                            continue;
+
+                        throw new ContentInjectionException($"{Relative(root, buildFile)} compiles {include} into {Relative(root, project)}, a file the tool does not read (outside the tree, " +
+                                                            "or in a folder it skips), so the run would leave it as written: move the file into a folder the tool reads.");
+                    }
+
+                    (linked.TryGetValue(full, out var linking) ? linking : linked[full] = new List<string>()).Add(project);
                 }
             }
         }
 
-        cache[full] = result;
-        return result;
+        return linked;
+    }
+
+    /// <summary>
+    /// The <paramref name="kind"/> items of <paramref name="project"/>'s build files (<see cref="BuildFiles"/>), under any condition, with
+    /// the build file that holds each. A build file that imports another stops the run: the tool does not read what an import adds.
+    /// </summary>
+    private static IEnumerable<(string BuildFile, XElement Item)> Items(string project, string root, string kind)
+    {
+        foreach (var buildFile in BuildFiles(project, root))
+        {
+            var elements = XDocument.Load(buildFile).Descendants().ToList();
+            if (elements.FirstOrDefault(element => element.Name.LocalName == "Import" && element.Attribute("Sdk") == null) is { } import)
+            {
+                throw new ContentInjectionException($"{Relative(root, buildFile)} imports {import.Attribute("Project")?.Value}, and the tool does not read what an import adds to a " +
+                                                    "project (its references, C# files and usings): move those items into the project file.");
+            }
+
+            foreach (var item in elements.Where(element => element.Name.LocalName == kind))
+                yield return (buildFile, item);
+        }
+    }
+
+    /// <summary>The paths of an item's <c>Include</c> list.</summary>
+    private static string[] Paths(XElement item) =>
+        (item.Attribute("Include")?.Value ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    /// <summary>True for a path the tool does not resolve: through a property, an item list or metadata, a wildcard, or an MSBuild escape (<c>%2A</c>).</summary>
+    private static bool Unresolved(string path) =>
+        path.Contains("$(", StringComparison.Ordinal) || path.Contains("@(", StringComparison.Ordinal) || path.IndexOfAny(['%', '*', '?']) >= 0;
+
+    /// <summary>True when the tool reads <paramref name="path"/> (<see cref="Files"/>): a <c>.cs</c> file under <paramref name="root"/>, outside the folders it skips.</summary>
+    private static bool Reads(string root, string path)
+    {
+        var top = Path.GetFullPath(root);
+        var relative = Path.GetRelativePath(top, path);
+        if (!path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || Path.IsPathRooted(relative) || relative == ".." ||
+            relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var folder = top;
+        foreach (var segment in relative.Split(Path.DirectorySeparatorChar)[..^1])
+        {
+            folder = Path.Combine(folder, segment);
+            if (SkippedFolders.Contains(segment) || Directory.Exists(folder) && (new DirectoryInfo(folder).Attributes & FileAttributes.ReparsePoint) != 0)
+                return false;
+        }
+
+        return true;
     }
 }

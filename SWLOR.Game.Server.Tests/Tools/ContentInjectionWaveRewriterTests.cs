@@ -1141,7 +1141,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     [TestCase("<ItemGroup>\n    <Reference Include=\"Vendor.Collections\">\n      <HintPath>lib\\Vendor.Collections.dll</HintPath>\n    </Reference>\n  </ItemGroup>", ContentInjectionRunner.Refused)]
     [TestCase("<ItemGroup>\n    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n  </ItemGroup>", ContentInjectionRunner.Refused)]
     [TestCase("<ItemGroup>\n    <ProjectReference Include=\"..\\..\\Outside\\Outside.csproj\" />\n  </ItemGroup>", ContentInjectionRunner.Refused)]
-    [TestCase("<ItemGroup>\n    <Compile Include=\"$(SharedRoot)\\Shared.cs\" />\n  </ItemGroup>", ContentInjectionRunner.Refused)]
+    [TestCase("<ItemGroup>\n    <Compile Include=\"$(SharedRoot)\\Shared.cs\" />\n  </ItemGroup>", ContentInjectionRunner.Failed)]
     [TestCase("<ItemGroup>\n    <PackageReference Include=\"Vendor.Collections\" Version=\"1.0.0\" />\n  </ItemGroup>", ContentInjectionRunner.Refused)]
     public void A_bare_collection_beside_a_namespace_the_tree_declares_types_an_indexer_assignment_only_when_the_project_reads_every_reference(string items, int expected)
     {
@@ -1476,6 +1476,153 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
             .Should().Be(ContentInjectionRunner.Ok);
 
         Text("SWLOR.Game.Server.Tests/Feature/HandTests.cs").Should().Be(start + "        private object Make() => new ExamineItemPayload(5u);\n\n" + other + "    }\n}\n");
+    }
+
+    [Test]
+    public void The_reverse_run_reads_a_fixture_property_with_trivia_before_its_Get_call()
+    {
+        const string start = "namespace SWLOR.Game.Server.Tests.Feature\n{\n    public class BuyTests\n    {\n        private readonly ServiceContainer _container = new();\n";
+        const string rest = "        public void Run() => Buy.Activate();\n    }\n}\n";
+        Write("SWLOR.Game.Server.Tests/Feature/BuyTests.cs", start + "        private Buy Buy => _container. Get<Buy>();\n\n" + rest);
+
+        ContentInjectionRunner.Run(new RunOptions(RunMode.Reverse, Path.Combine(Root, "SWLOR.Game.Server.Tests"), string.Empty), TextWriter.Null)
+            .Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server.Tests/Feature/BuyTests.cs").Should().Be(start + rest);
+    }
+
+    private static string Maker(string space, string creation = "new ExamineItemPayload(5u)") =>
+        "using SWLOR.Game.Server.Feature;\n\nnamespace " + space + "\n{\n    public class Maker\n    {\n        public object Make() => " + creation + ";\n    }\n}\n";
+
+    // Which projects reference the server is read from the project XML: an item's attributes in any order, under any condition, each
+    // path of a list, and the Directory.Build files of the project.
+    [TestCase("SWLOR.Sim/SWLOR.Sim.csproj", "<ProjectReference Include=\"..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />")]
+    [TestCase("SWLOR.Sim/SWLOR.Sim.csproj", "<ProjectReference Condition=\"'$(Configuration)' != 'Lean'\" Include=\"..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />")]
+    [TestCase("SWLOR.Sim/SWLOR.Sim.csproj", "<ProjectReference\n      Include=\"..\\Vendor\\Vendor.csproj; ..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />")]
+    [TestCase("SWLOR.Sim/Directory.Build.props", "<ProjectReference Include=\"..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />")]
+    public void A_project_whose_build_files_reference_the_server_in_any_form_is_converted(string buildFile, string item)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Sim/SWLOR.Sim.csproj", "<Project />\n");
+        Write(buildFile, "<Project>\n  <ItemGroup>\n    " + item + "\n  </ItemGroup>\n</Project>\n");
+        Write("SWLOR.Sim/Make.cs", Maker("SWLOR.Sim"));
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("SWLOR.Sim/Make.cs:7: A tool creates made content with services");
+    }
+
+    // A reference the tool cannot resolve is taken to a project outside the tree unless its file name is the server's or that of a
+    // project of the tree that references it; one that removes references, and a build file that imports another, stop the run.
+    [TestCase("<ItemGroup>\n    <ProjectReference Include=\"$(ServerRoot)\\SWLOR.Game.Server.csproj\" />\n  </ItemGroup>", ContentInjectionRunner.Failed,
+              "references the project $(ServerRoot)\\SWLOR.Game.Server.csproj, which the tool cannot resolve")]
+    [TestCase("<ItemGroup>\n    <ProjectReference Include=\"$(SimRoot)\\SWLOR.Sim.csproj\" />\n  </ItemGroup>", ContentInjectionRunner.Failed, "which the tool cannot resolve")]
+    [TestCase("<ItemGroup>\n    <ProjectReference Include=\"..\\*\\$(Name).csproj\" />\n  </ItemGroup>", ContentInjectionRunner.Failed, "which the tool cannot resolve")]
+    [TestCase("<ItemGroup>\n    <ProjectReference Include=\"$(VendorRoot)\\Vendor.csproj\" />\n  </ItemGroup>", ContentInjectionRunner.Ok, "Changed 2 file(s)")]
+    [TestCase("<ItemGroup>\n    <ProjectReference Remove=\"..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />\n  </ItemGroup>", ContentInjectionRunner.Failed,
+              "removes the project reference")]
+    [TestCase("<Import Project=\"..\\Shared.props\" />", ContentInjectionRunner.Failed, "SWLOR.Other/SWLOR.Other.csproj imports ..\\Shared.props, and the tool does not read what an import adds")]
+    public void A_reference_the_tool_cannot_resolve_stops_the_run_only_when_it_may_name_the_server(string body, int expected, string message)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Sim/SWLOR.Sim.csproj", "<Project>\n  <ItemGroup>\n    <ProjectReference Include=\"..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />\n  </ItemGroup>\n</Project>\n");
+        Write("SWLOR.Other/SWLOR.Other.csproj", "<Project>\n  " + body + "\n</Project>\n");
+        Write("SWLOR.Other/Make.cs", Maker("SWLOR.Other"));
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(expected, log.ToString());
+
+        log.ToString().Should().Contain(message);
+        Text("SWLOR.Other/Make.cs").Should().Be(Maker("SWLOR.Other"));
+    }
+
+    // A converted project that compiles a file the tool does not read (outside the tree, in a folder it skips) or cannot resolve stops
+    // the run; a project the run leaves alone may compile a file outside the tree.
+    [TestCase("SWLOR.Game.Server/SWLOR.Game.Server.csproj", "<Compile Include=\"..\\..\\Outside\\Shared.cs\" />", ContentInjectionRunner.Failed,
+              "compiles ..\\..\\Outside\\Shared.cs into SWLOR.Game.Server/SWLOR.Game.Server.csproj, a file the tool does not read")]
+    [TestCase("SWLOR.Game.Server/SWLOR.Game.Server.csproj", "<Compile Include=\"..\\Module\\Shared.cs\" />", ContentInjectionRunner.Failed, "a file the tool does not read")]
+    [TestCase("SWLOR.Game.Server/SWLOR.Game.Server.csproj", "<Compile Include=\"..\\Shared\\*.cs\" />", ContentInjectionRunner.Failed, "the tool cannot tell which files that names")]
+    [TestCase("Vendor/Vendor.csproj", "<Compile Include=\"..\\..\\Outside\\Shared.cs\" />", ContentInjectionRunner.Ok, "Changed 2 file(s)")]
+    public void A_converted_project_that_compiles_a_file_the_tool_does_not_read_stops_the_run(string project, string item, int expected, string message)
+    {
+        Write(PayloadPath, Payload);
+        Write(project, "<Project>\n  <ItemGroup>\n    " + item + "\n  </ItemGroup>\n</Project>\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(expected, log.ToString());
+
+        log.ToString().Should().Contain(message);
+        if (expected != ContentInjectionRunner.Ok)
+            Text(PayloadPath).Should().Be(Payload, "nothing is written when the run stops");
+    }
+
+    [Test]
+    public void A_file_a_Compile_item_links_into_the_server_from_a_folder_without_a_project_is_converted_with_it()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/SWLOR.Game.Server.csproj",
+            "<Project>\n  <ItemGroup>\n    <Compile Include=\"..\\Shared\\Make.cs\" Link=\"Shared\\Make.cs\" />\n  </ItemGroup>\n</Project>\n");
+        Write("Shared/Make.cs", Maker("SWLOR.Game.Server.Shared"));
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("Shared/Make.cs").Should().Contain("public object Make() => Content.Create<ExamineItemPayload, uint>(5u);");
+    }
+
+    [Test]
+    public void A_file_another_project_compiles_too_is_refused_when_the_run_would_change_it()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Make.cs", Maker("SWLOR.Game.Server.Feature"));
+        Write("Vendor/Vendor.csproj", "<Project>\n  <ItemGroup>\n    <Compile Include=\"..\\SWLOR.Game.Server\\Feature\\Make.cs\" />\n  </ItemGroup>\n</Project>\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("SWLOR.Game.Server/Feature/Make.cs:1: Vendor/Vendor.csproj compile(s) this file too");
+        Text("SWLOR.Game.Server/Feature/Make.cs").Should().Be(Maker("SWLOR.Game.Server.Feature"));
+    }
+
+    [Test]
+    public void A_creation_through_a_global_alias_of_another_file_of_the_project_is_refused()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/GlobalUsings.cs", "global using Pay = SWLOR.Game.Server.Feature.ExamineItemPayload;\n");
+        Write("SWLOR.Game.Server/Feature/Make.cs", Maker("SWLOR.Game.Server.Feature", "new Pay(5u)"));
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("SWLOR.Game.Server/Feature/Make.cs:7: Pay is a using alias of");
+        Text("SWLOR.Game.Server/Feature/Make.cs").Should().Be(Maker("SWLOR.Game.Server.Feature", "new Pay(5u)"));
+    }
+
+    // The other converted project reads the file with its own global usings: there the alias names made content, so the file is refused
+    // although the server's reading would leave it as written.
+    [Test]
+    public void A_file_another_converted_project_compiles_is_refused_when_that_project_reads_a_creation_in_it()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Make.cs", Maker("SWLOR.Game.Server.Feature", "new Pay(5u)"));
+        Write("SWLOR.Game.Server.Tests/SWLOR.Game.Server.Tests.csproj",
+            "<Project>\n  <ItemGroup>\n    <ProjectReference Include=\"..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />\n" +
+            "    <Compile Include=\"..\\SWLOR.Game.Server\\Feature\\Make.cs\" />\n  </ItemGroup>\n</Project>\n");
+        Write("SWLOR.Game.Server.Tests/GlobalUsings.cs", "global using Pay = SWLOR.Game.Server.Feature.ExamineItemPayload;\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("REFUSED SWLOR.Game.Server/Feature/Make.cs:");
+        Text("SWLOR.Game.Server/Feature/Make.cs").Should().Be(Maker("SWLOR.Game.Server.Feature", "new Pay(5u)"));
     }
 
     [Test]
@@ -2972,15 +3119,19 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server.CharacterizationTests/PayloadTests.cs").Should().Be(test);
     }
 
-    [TestCase("object", true)]
-    [TestCase("uint", false)]
-    public void A_factory_call_of_the_characterization_project_with_other_value_types_than_the_tool_writes_is_refused(string valueType, bool refused)
+    // Every factory call of the syntax is checked, however it is spaced, as the reverse turns each one back into a creation.
+    [TestCase("object", true, "Content.Create")]
+    [TestCase("uint", false, "Content.Create")]
+    [TestCase("object", true, "Content. Create")]
+    [TestCase("object", true, "Content\n            .Create")]
+    [TestCase("object", true, "Content./* factory */Create")]
+    public void A_factory_call_of_the_characterization_project_with_other_value_types_than_the_tool_writes_is_refused(string valueType, bool refused, string call)
     {
         Write(PayloadPath, Payload);
         Write("SWLOR.Game.Server.CharacterizationTests/SWLOR.Game.Server.CharacterizationTests.csproj",
             "<Project>\n  <ItemGroup>\n    <ProjectReference Include=\"..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />\n  </ItemGroup>\n</Project>\n");
         var test = "using SWLOR.Game.Server.Feature;\n\nnamespace SWLOR.Game.Server.CharacterizationTests\n{\n    public class PayloadTests\n    {\n" +
-                   "        private object Make(uint target) => Content.Create<ExamineItemPayload, " + valueType + ">(target);\n    }\n}\n";
+                   "        private object Make(uint target) => " + call + "<ExamineItemPayload, " + valueType + ">(target);\n    }\n}\n";
         Write("SWLOR.Game.Server.CharacterizationTests/PayloadTests.cs", test);
         Converted(PayloadPath);
 

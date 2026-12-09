@@ -542,7 +542,7 @@ a fixture already has, so the reverse keeps one its class still reads other than
 restores (passed on, `this.Content`, a call left as written) and lists it as `LEFT`. Forms the tool refuses (named arguments,
 initializers) are never rewritten, so they never need reversing. `new X(args)` binds by its arguments, so the forward run
 refuses a factory call of the characterization project whose value types are not the ones it writes for `X` (a hand-written
-`object` where the constructor takes a `string` could bind another constructor once reversed). It compares each value type as written, not by simple name, since the factory matches types exactly (`Other.Cell` is not the `Cell` the constructor takes). A rewriter test asserts the round trip on fixtures with
+`object` where the constructor takes a `string` could bind another constructor once reversed). It compares each value type as written, not by simple name, since the factory matches types exactly (`Other.Cell` is not the `Cell` the constructor takes). Both runs read every factory call and fixture property of the syntax, however it is spaced (`Content. Create<X, A>`, `_container. Get<X>()`). A rewriter test asserts the round trip on fixtures with
 each creation form, and the sync gate runs `Forward` then `Reverse` over master's whole characterization project and
 requires identical text.
 
@@ -663,6 +663,13 @@ add injected singletons and `Content` to callers and creators; rewrite creation 
 convert test fixtures and engine-test classes; reverse the characterization project; report what it refused. It stops
 before writing anything when an entry of `ContentInjection.json` names no file it reads, or a registered content
 singleton the tree still declares sits outside the listed files, since the registrations it writes would drop it.
+It reads which projects reference the server from the `ProjectReference` items of each project file and its
+`Directory.Build` files, in any attribute order and under any condition. A reference path through a property, a wildcard or
+an escape is taken to a project outside the tree, unless its file name is the server's or that of a project of the tree that
+references it, which stops the run; so do an item that removes references and a build file that imports another. A file a
+converted project's `Compile` item links in from elsewhere in the tree is read with that project, and the run stops when such
+an item names a file outside what it reads or one it cannot resolve. A file several projects compile is read as each converted
+one sees it, and is refused when the run would change or refuse it for any of them.
 
 **What it cannot do (it exits with the list):** break a cycle; move a handler, static member or state off a made type or
 into a service; make a type data; split a type over 10 services; creation sites with named arguments, initializers or a
@@ -724,7 +731,8 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   `Activator.CreateInstance` of a literal type, of a type parameter (each made type its constraints allow) or cast) stay as
   written too, each with a refusal naming the file. A creation through a using alias of made content is refused, and so is
   one through a using alias named like made content (it binds where it is written unless a type of an enclosing namespace
-  hides it); an alias of another type builds that type.
+  hides it); an alias of another type builds that type. A file that names made content only through a global alias of its
+  project (declared in another file or a `Using` item) is read like one that names it.
 - *Names:* a generic base (`CraftMinigameViewModel<T, P>`) gets its services passed; a `GameServices` member typed as an
   interface `ConvertedServices.json` cannot name (`AbilityImpactState`) is injected like a service; a using alias with a
   service's name (`Slicing`) is no lookup, unless a `using static GameServices` of a namespace nearer the use binds the

@@ -59,23 +59,38 @@ internal static class ContentRewriter
             RefuseCreationByType(file, made, refusals, declarations);
         if (made.Count > 0)
             RefuseNewConstrained(file, made, refusals, declarations);
-        if (file.RelativePath.StartsWith(CharacterizationProject, StringComparison.Ordinal) && text.Contains(".Create<", StringComparison.Ordinal))
+        // Every factory call of the syntax is checked, however it is spaced (Content. Create<X>), as the reverse reads them all.
+        if (file.RelativePath.StartsWith(CharacterizationProject, StringComparison.Ordinal))
             RefuseIrreversibleCreates(file, made, types, refusals);
+        var fixtureCallers = new List<(string Singleton, MemberAccessExpressionSyntax Access)>();
         if (made.Count > 0 || analysis.Singletons.Any())
-        {
-            var fixtureCallers = new List<(string Singleton, MemberAccessExpressionSyntax Access)>();
             RewriteUses(file, analysis, made, classes, edits, refusals, usings, fixtureLines, ref needsAccessorImport, types, declarations, untaken, fixtureCallers);
 
-            // The fixture property that lets such a caller take the singleton is written only with the rest of the file; a refused file is
-            // left as it is, so those callers are untaken too.
-            if (refusals.Count > 0)
+        // A file that another project compiles too (a Compile item links it) is rewritten for the project the tool reads it with, and the
+        // other may not build what that writes (it lacks the services, or the fixture lines a test project gets). Each other converted
+        // project reads it again with its own kind and usings: what that reading would change or refuse refuses the file here.
+        foreach (var view in file.Views)
+        {
+            var other = Apply(view, analysis, converted, types, declarations);
+            refusals.AddRange(other.Refusals);
+            untaken.AddRange(other.Untaken);
+        }
+
+        if (file.SharedWith.Count > 0 && (edits.Count > 0 || fixtureLines.Count > 0 || needsAccessorImport || usings.Count > 0))
+        {
+            refusals.Add(file.Refuse(file.Root, $"{string.Join(", ", file.SharedWith)} compile(s) this file too, and the tool rewrites it for one project only: " +
+                                                "convert it by hand, or give each project its own file."));
+        }
+
+        // The fixture property that lets such a caller take the singleton is written only with the rest of the file; a refused file is
+        // left as it is, so those callers are untaken too.
+        if (refusals.Count > 0)
+        {
+            foreach (var (singletonName, access) in fixtureCallers)
             {
-                foreach (var (singletonName, access) in fixtureCallers)
-                {
-                    var caller = file.Refuse(access, $"{access.Expression}.{access.Name.Identifier.ValueText} becomes an instance member, and this file is left unchanged because it is refused: convert the caller in the same wave.");
-                    refusals.Add(caller);
-                    untaken.Add((singletonName, caller));
-                }
+                var caller = file.Refuse(access, $"{access.Expression}.{access.Name.Identifier.ValueText} becomes an instance member, and this file is left unchanged because it is refused: convert the caller in the same wave.");
+                refusals.Add(caller);
+                untaken.Add((singletonName, caller));
             }
         }
 
@@ -493,7 +508,14 @@ internal static class ContentRewriter
         List<(string Singleton, MemberAccessExpressionSyntax Access)> fixtureCallers)
     {
         var text = file.Text;
-        var mentions = made.Keys.Concat(analysis.Singletons.Select(type => type.Name)).Any(name => text.Contains(name, StringComparison.Ordinal));
+        var rewritten = made.Keys.Concat(analysis.Singletons.Select(type => type.Name)).ToList();
+
+        // A global using alias of the project (in another file, or a Using item) names made content or a singleton without its name.
+        var aliasNames = SyntaxHelpers.ProjectAliases.TryGetValue(file.Root.SyntaxTree, out var aliases)
+            ? aliases.Where(directive => directive.Alias != null && rewritten.Any(name => directive.NamespaceOrType.ToString().Contains(name, StringComparison.Ordinal)))
+                .Select(directive => directive.Alias!.Name.Identifier.ValueText)
+            : Enumerable.Empty<string>();
+        var mentions = rewritten.Concat(aliasNames).Any(name => text.Contains(name, StringComparison.Ordinal));
 
         // A target-typed new() names no type, so a file that names no made content may still build it (Use(new()) for a Use declared
         // in another file, or reached through using static).

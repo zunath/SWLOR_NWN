@@ -300,7 +300,7 @@ public class SpaceItemMigrationTests
         player.UnlockedPerks[PerkType.Starships] = DateTime.UtcNow;
         player.UnlockedRecipes[RecipeType.AurekStrikefighter] = DateTime.UtcNow;
 
-        var migration = Activator.CreateInstance(CharacterMigrations.Named("_28_ConvertSpaceItems"))!;
+        var migration = Activator.CreateInstance(CharacterMigrations.Named("_29_ConvertSpaceItems"))!;
         migration.GetType().GetMethod("MigratePlayerData")!.Invoke(migration, new object[] { player });
 
         player.UnallocatedSP.Should().Be(1 + 11 + 4 + 10 + 3);
@@ -330,7 +330,7 @@ public class SpaceItemMigrationTests
         var characterType = typeof(Migration).Assembly.GetType("SWLOR.Game.Server.Service.MigrationService.SavedCharacter")!;
         var character = Activator.CreateInstance(characterType, Members, null, new object?[] { file, record }, null)!;
 
-        var migration = Activator.CreateInstance(CharacterMigrations.Named("_28_ConvertSpaceItems"))!;
+        var migration = Activator.CreateInstance(CharacterMigrations.Named("_29_ConvertSpaceItems"))!;
         migration.GetType().GetMethod("Migrate")!.Invoke(migration, new[] { character });
 
         var saved = GffReader.Read((byte[])characterType.GetMethod("Serialize", Members)!.Invoke(character, null)!).RootStruct;
@@ -491,7 +491,7 @@ public class SpaceItemMigrationTests
         board.Should().Contain("GiveGoldToCreature(player, item.RetiredSpaceCredits);")
             .And.Contain("unlocked |= dbPlayer.UnlockedHullDesigns.TryAdd(design, DateTime.UtcNow);");
 
-        var migration = Server("Feature", "MigrationDefinition", "ServerMigration", "_33_ConvertSpaceItems.cs");
+        var migration = Server("Feature", "MigrationDefinition", "ServerMigration", "_34_ConvertSpaceItems.cs");
         migration.IndexOf("QuestContractBoard.RefreshRegisteredContracts();", StringComparison.Ordinal)
             .Should().BeGreaterThan(migration.IndexOf("StoredItemSweep.Migrate(Version);", StringComparison.Ordinal),
                 "contracts registered as quests at boot pick up their converted objectives");
@@ -529,7 +529,7 @@ public class SpaceItemMigrationTests
         var player = new Player { Name = "Pilot" };
         player.Quests["qcontract_c1"] = new PlayerQuest { ItemProgresses = { ["beamcannon1"] = 2, ["ref_tilarium"] = 5 } };
         player.Quests["some_quest"] = new PlayerQuest { ItemProgresses = { ["beamcannon1"] = 1 } };
-        var migration = Activator.CreateInstance(CharacterMigrations.Named("_28_ConvertSpaceItems"))!;
+        var migration = Activator.CreateInstance(CharacterMigrations.Named("_29_ConvertSpaceItems"))!;
         migration.GetType().GetMethod("MigratePlayerData")!.Invoke(migration, new object[] { player });
         player.Quests["qcontract_c1"].ItemProgresses.Should().BeEquivalentTo(new Dictionary<string, int> { [beam] = 2, ["ref_tilarium"] = 5 });
         player.Quests["some_quest"].ItemProgresses.Should().ContainKey("beamcannon1", "only player contracts are rebuilt from converted records");

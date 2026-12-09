@@ -59,7 +59,11 @@ namespace SWLOR.Game.Server.Service.LogService
         [LogGroup("PublicDescriptors", ServerEnvironmentType.All)]
         PublicDescriptors,
         [LogGroup("DroidEquipment", ServerEnvironmentType.All)]
-        DroidEquipment
+        DroidEquipment,
+        [LogGroup("ChatCommand", ServerEnvironmentType.All)]
+        ChatCommand,
+        [LogGroup("Loot", ServerEnvironmentType.All)]
+        Loot
     }
 
     public class LogGroupAttribute : Attribute

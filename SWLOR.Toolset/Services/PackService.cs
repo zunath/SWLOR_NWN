@@ -23,9 +23,10 @@ namespace SWLOR.Toolset.Services
 
         public bool IsPacking => _isPacking != 0;
 
-        /// <summary>Runs a pack for the module under the given module root. Returns the CLI
-        /// exit code, or -1 when the pack could not start (already running, CLI missing).</summary>
-        public async Task<int> PackAsync(string moduleRoot)
+        /// <summary>Runs a pack for the module under the given module root and deploys it to the
+        /// debugserver folder (<paramref name="serverFolder"/>, else the one beside the module). Returns
+        /// the CLI exit code, or -1 when the pack could not start (already running, CLI missing).</summary>
+        public async Task<int> PackAsync(string moduleRoot, string? serverFolder = null)
         {
             if (Interlocked.CompareExchange(ref _isPacking, 1, 0) != 0)
             {
@@ -111,10 +112,22 @@ namespace SWLOR.Toolset.Services
                 stopwatch.Stop();
                 _log.AppendLine($"Pack finished with exit code {process.ExitCode} in {stopwatch.ElapsedMilliseconds}ms.");
 
+                var debugServerRoot = string.IsNullOrWhiteSpace(serverFolder)
+                    ? Path.Combine(repoRoot, "debugserver")
+                    : serverFolder;
                 if (process.ExitCode == 0 && !sourceCheckout)
+                {
                     _log.AppendLine("Module packed. Conversation edits need a server build; export your contribution for review and testing.");
+                    // A downloaded workspace has no server build, so only the module goes to a server
+                    // the builder pointed the toolset at.
+                    if (Directory.Exists(Path.Combine(debugServerRoot, "modules")) &&
+                        !DeployToDebugServer(debugServerRoot, moduleRoot, moduleFileName, serverOutput: null))
+                        return -2;
+                }
+
                 if (process.ExitCode == 0 && sourceCheckout &&
-                    !DeployToDebugServer(repoRoot, moduleRoot, moduleFileName))
+                    !DeployToDebugServer(debugServerRoot, moduleRoot, moduleFileName,
+                        Path.Combine(repoRoot, "SWLOR.Game.Server", "bin", "Debug", "net10.0")))
                     return -2;
 
                 return process.ExitCode;
@@ -181,13 +194,13 @@ namespace SWLOR.Toolset.Services
         /// <summary>
         /// Stages the packed module and rebuilt server output, then installs them as one generation.
         /// If either installation fails, the previous generation is restored before returning.
+        /// A null <paramref name="serverOutput"/> installs only the module, leaving the server as it is.
         /// </summary>
-        private bool DeployToDebugServer(string repoRoot, string moduleRoot, string moduleFileName)
+        private bool DeployToDebugServer(string debugServerRoot, string moduleRoot, string moduleFileName, string? serverOutput)
         {
             var transactionRoot = string.Empty;
             try
             {
-                var debugServerRoot = Path.Combine(repoRoot, "debugserver");
                 var modulesDirectory = Path.Combine(debugServerRoot, "modules");
                 if (!Directory.Exists(modulesDirectory))
                 {
@@ -198,9 +211,7 @@ namespace SWLOR.Toolset.Services
 
                 var source = Path.Combine(moduleRoot, moduleFileName);
                 var destination = Path.Combine(modulesDirectory, moduleFileName);
-                var serverOutput = Path.Combine(
-                    repoRoot, "SWLOR.Game.Server", "bin", "Debug", "net10.0");
-                if (!Directory.Exists(serverOutput))
+                if (serverOutput != null && !Directory.Exists(serverOutput))
                     throw new DirectoryNotFoundException(
                         $"The server build output was not found at {serverOutput}.");
 
@@ -217,10 +228,11 @@ namespace SWLOR.Toolset.Services
 
                 Directory.CreateDirectory(Path.GetDirectoryName(stagedModule)!);
                 File.Copy(source, stagedModule);
-                CopyDirectory(serverOutput, stagedDotnet);
+                if (serverOutput != null)
+                    CopyDirectory(serverOutput, stagedDotnet);
 
                 var hadModule = File.Exists(destination);
-                var hadDotnet = Directory.Exists(dotnetDirectory);
+                var hadDotnet = serverOutput != null && Directory.Exists(dotnetDirectory);
                 var installedModule = false;
                 var installedDotnet = false;
 
@@ -240,8 +252,11 @@ namespace SWLOR.Toolset.Services
 
                     File.Move(stagedModule, destination);
                     installedModule = true;
-                    Directory.Move(stagedDotnet, dotnetDirectory);
-                    installedDotnet = true;
+                    if (serverOutput != null)
+                    {
+                        Directory.Move(stagedDotnet, dotnetDirectory);
+                        installedDotnet = true;
+                    }
                 }
                 catch (Exception installException)
                 {
@@ -280,8 +295,9 @@ namespace SWLOR.Toolset.Services
                 }
 
                 TryDeleteTransactionDirectory(transactionRoot);
-                _log.AppendLine($"Deployed '{moduleFileName}' to debugserver\\modules.");
-                _log.AppendLine("Deployed the rebuilt server assembly to debugserver\\dotnet.");
+                _log.AppendLine($"Deployed '{moduleFileName}' to {modulesDirectory}.");
+                if (serverOutput != null)
+                    _log.AppendLine($"Deployed the rebuilt server assembly to {dotnetDirectory}.");
                 return true;
             }
             catch (Exception ex)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using SWLOR.NWN.API.NWScript.Enum;
 
@@ -6,9 +7,16 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition
 {
     public static class ModelResource
     {
-        public static bool Exists(string model) => Exists(model,
-            (name, type) => !string.IsNullOrEmpty(ResManGetAliasFor(name, type)),
-            name => ResManGetFileContents(name, (int)ResType.LOD));
+        // The server loads its haks once at boot and never adds models afterwards, so each
+        // answer holds for the whole run. The appearance editor asks for about 2,000 part
+        // models on every tab switch; uncached, those lookups cost a third of a second.
+        private static readonly ConcurrentDictionary<string, bool> ExistsCache =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        public static bool Exists(string model) =>
+            !string.IsNullOrEmpty(model) && ExistsCache.GetOrAdd(model, static name => Exists(name,
+                (resource, type) => !string.IsNullOrEmpty(ResManGetAliasFor(resource, type)),
+                resource => ResManGetFileContents(resource, (int)ResType.LOD)));
 
         public static bool Exists(string model, Func<string, ResType, bool> hasResource,
             Func<string, string> readLod)

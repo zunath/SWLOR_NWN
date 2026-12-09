@@ -11,7 +11,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance
     /// </summary>
     public static class WeaponOriginalParts
     {
-        private const string VariablePrefix = "APPEARANCE_EDITOR_ORIGINAL_WEAPON_PART_";
+        public const string VariablePrefix = "APPEARANCE_EDITOR_ORIGINAL_WEAPON_PART_";
 
         /// <summary>The weapon's own part for one slot, remembered on the item the first time the editor sees it.</summary>
         public static int Remember(uint item, AppearanceWeapon part, int current, int[] shared)

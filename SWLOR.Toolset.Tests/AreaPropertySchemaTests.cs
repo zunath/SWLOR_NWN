@@ -11,7 +11,12 @@ public sealed class AreaPropertySchemaTests
     [Test]
     public void SwlorAreaSchemaProjectsTheSharedNativeFieldCatalog()
     {
-        var shared = AreaPropertyCatalog.Groups.SelectMany(group => group.Fields).ToArray();
+        // The .are projection: the .git audio group is left out, and the flag bits are one field.
+        var shared = AreaPropertyCatalog.Groups
+            .Where(group => group.Document == AreaPropertyDocumentKind.Area)
+            .SelectMany(group => group.Fields)
+            .DistinctBy(field => field.NativeName)
+            .ToArray();
         var projected = AreSchema.Build().AllFields.ToArray();
 
         projected.Select(field => field.FieldName).Should().Equal(shared.Select(field => field.NativeName));

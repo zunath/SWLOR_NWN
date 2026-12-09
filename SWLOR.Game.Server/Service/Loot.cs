@@ -148,6 +148,7 @@ namespace SWLOR.Game.Server.Service
                 lootList.Add(loot);
 
                 item.OnSpawn?.Invoke(loot);
+                LootAudit.RecordLootTableItem(source, receiver, lootTableName, loot, item.Resref, quantity);
             }
 
             // Astromech gear: a second roll of the same table at the same chance, which drops the astromech form

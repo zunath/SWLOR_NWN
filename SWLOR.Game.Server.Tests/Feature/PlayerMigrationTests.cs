@@ -17,9 +17,10 @@ public class PlayerMigrationTests
     // items or quickbar, so the migrations they reach read and write the file without the game engine.
     private const int RebuildTokens = 3;
 
-    // Migrations 26 (crafting perk conversion) and 28 (space revamp) each grant one rebuild token. Older migrations are retired.
-    private const int OldestUpgradableVersion = 25;
-    private const int PerkConversionTokenVersion = 26;
+    // Player migration 29 (space revamp) grants one rebuild token. Migrations up to 27 are retired, and 28 is master's
+    // next release.
+    private const int OldestUpgradableVersion = 27;
+    private const int SpaceTokenVersion = 29;
 
     private static int Latest => CharacterMigrations.LatestVersion;
 
@@ -37,7 +38,7 @@ public class PlayerMigrationTests
 
         upgraded.Should().NotBeNull("the file and the record are behind the latest migration");
         upgraded!.Record.Version.Should().Be(Latest);
-        upgraded.Record.Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 2, "migrations 26 and 28 each grant one token");
+        upgraded.Record.Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 1, "migration 29 grants one token");
         CharacterMigrations.ReadFileVersion(upgraded.File).Should().Be(Latest);
     }
 
@@ -62,8 +63,8 @@ public class PlayerMigrationTests
 
     [TestCase(new int[0], OldestUpgradableVersion)]
     [TestCase(new[] { 20 }, OldestUpgradableVersion)]
-    [TestCase(new[] { 26 }, 26)]
-    [TestCase(new[] { 26, 27 }, 27)]
+    [TestCase(new[] { 28 }, 28)]
+    [TestCase(new[] { 28, 29 }, 29)]
     public void TheLatestVersionNeverDropsBelowTheOldestUpgradableVersion(int[] registered, int expected)
     {
         // With every migration retired the registry is empty; characters must still be held to the floor and new
@@ -96,7 +97,7 @@ public class PlayerMigrationTests
     }
 
     [Test]
-    public void BonusTokenAndPlayerVersionAreAdvancedTogetherAndOnlyOnce()
+    public void ARecordBehindACurrentFileIsAdvancedOnceWithoutChangingTheFile()
     {
         var file = SavedCharacterFile.Create(Latest);
         var record = Record(OldestUpgradableVersion);
@@ -105,28 +106,18 @@ public class PlayerMigrationTests
 
         upgraded.Should().NotBeNull();
         upgraded!.Record.Version.Should().Be(Latest);
-        upgraded.Record.Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 2, "migrations 26 and 28 each grant one");
+        upgraded.Record.Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 1, "migration 29 grants one");
         upgraded.File.Should().Equal(file, "a file that is not behind any migration is not changed");
         CharacterMigrations.Upgrade(upgraded.File, upgraded.Record).Should().BeNull("a retry finds nothing left to upgrade");
-        upgraded.Record.Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 2);
-    }
-
-    [Test]
-    public void PlayersAtThePerkConversionReleaseDoNotReceiveItsTokenAgain()
-    {
-        var record = Record(PerkConversionTokenVersion);
-
-        var upgraded = CharacterMigrations.Upgrade(SavedCharacterFile.Create(Latest), record);
-
-        (upgraded?.Record ?? record).Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 1, "only migration 28's token is ahead of the record");
+        upgraded.Record.Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 1);
     }
 
     [Test]
     public void PlayersUpgradedByMastersNextReleaseStillReceiveTheSpaceConversion()
     {
-        // Master's next release takes player migration 27. When it ships before the space revamp, characters already
-        // stand at 27, and the space conversion (28) must still run on them.
-        const int mastersNextRelease = 27;
+        // Master's next release takes player migration 28. When it ships before the space revamp, characters already
+        // stand at 28, and the space conversion (29) must still run on them.
+        const int mastersNextRelease = SpaceTokenVersion - 1;
         var record = Record(mastersNextRelease);
 
         var upgraded = CharacterMigrations.Upgrade(SavedCharacterFile.Create(mastersNextRelease), record);
@@ -146,11 +137,11 @@ public class PlayerMigrationTests
         var upgraded = CharacterMigrations.Upgrade(SavedCharacterFile.Create(Latest), record);
 
         upgraded!.Record.Version.Should().Be(Latest);
-        upgraded.Record.Currencies[CurrencyType.RebuildToken].Should().Be(2);
+        upgraded.Record.Currencies[CurrencyType.RebuildToken].Should().Be(1);
     }
 
     /// <summary>
-    /// A restored older character file is upgraded even when its record is current, without a second reward.
+    /// A restored older character file is upgraded even when its record is current, without changing the record again.
     /// </summary>
     [Test]
     public void RestoredOlderCharacterFileIsUpgradedEvenWhenTheRecordIsCurrent()
@@ -174,13 +165,13 @@ public class PlayerMigrationTests
     {
         var original = SavedCharacterFile.Create(OldestUpgradableVersion);
         var first = CharacterMigrations.Upgrade(original, Record(OldestUpgradableVersion));
-        first!.Record.Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 2);
+        first!.Record.Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 1);
 
-        var retried = CharacterMigrations.Upgrade(original, first.Record);
+        var retried = CharacterMigrations.Upgrade(original, first!.Record);
 
         retried.Should().NotBeNull("the unchanged file is still behind");
         retried!.File.Should().Equal(first.File, "the retry reaches the same file");
-        retried.Record.Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 2, "the record reward is not repeated");
+        retried.Record.Currencies[CurrencyType.RebuildToken].Should().Be(RebuildTokens + 1, "the record reward is not repeated");
         retried.Record.Version.Should().Be(Latest);
     }
 

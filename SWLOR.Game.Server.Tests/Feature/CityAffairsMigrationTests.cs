@@ -12,7 +12,7 @@ using SWLOR.Game.Server.Service.PropertyService;
 namespace SWLOR.Game.Server.Tests.Feature;
 
 /// <summary>
-/// Server migration 34's City Affairs step, and the ids City Affairs reserved: the permission on every city permission
+/// Server migration 35's City Affairs step, and the ids City Affairs reserved: the permission on every city permission
 /// record, officers and counts starting empty.
 /// </summary>
 public class CityAffairsMigrationTests
@@ -132,12 +132,12 @@ public class CityAffairsMigrationTests
     [Test]
     public void TheMigrationRunsInTheOneCityRevampVersion()
     {
-        var migration = new _34_PlayerCityRevamp();
+        var migration = new _35_PlayerCityRevamp();
 
-        migration.Version.Should().Be(34);
-        typeof(_34_PlayerCityRevamp).Assembly.GetTypes()
+        migration.Version.Should().Be(35);
+        typeof(_35_PlayerCityRevamp).Assembly.GetTypes()
             .Where(type => typeof(SWLOR.Game.Server.Service.MigrationService.IServerMigration).IsAssignableFrom(type) && type.Name.StartsWith("_34_"))
-            .Should().ContainSingle("City Affairs adds a step to the existing version 34 class, never a second one");
+            .Should().ContainSingle("City Affairs adds a step to the existing version 35 class, never a second one");
     }
 
     [Test]

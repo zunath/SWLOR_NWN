@@ -200,7 +200,7 @@ public class SalesTaxRulesTests
     public void TheReleaseMigration_RunsTheSalesTaxStep()
     {
         var source = File.ReadAllText(Path.Combine(
-            Root, "SWLOR.Game.Server", "Feature", "MigrationDefinition", "ServerMigration", "_34_PlayerCityRevamp.cs"));
+            Root, "SWLOR.Game.Server", "Feature", "MigrationDefinition", "ServerMigration", "_35_PlayerCityRevamp.cs"));
 
         source.Should().Contain("SalesTaxMigration.Run(Version);");
     }

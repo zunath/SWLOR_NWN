@@ -11,15 +11,15 @@ namespace SWLOR.Game.Server.Tests.Feature;
 
 public class MigrationDataTests
 {
-    // Production has run player migration 26 and server migration 31. Master's next release adds player migration
-    // NextPlayerVersion and server migration NextServerVersion once they hold real work. The space revamp sits above them,
-    // at player 28 and server 33, and the city revamp, launched with space, at server 34, so either release can ship first:
+    // Production has run player migration 27 and server migration 32. Master's next release fills the stubs registered at
+    // player migration NextPlayerVersion and server migration NextServerVersion. The space revamp sits above them, at
+    // player 29 and server 34, and the city revamp, launched with space, at server 35, so either release can ship first:
     // the one that ships second keeps or moves above the first's versions. Update these at each post-release cleanup.
-    private const int SpacePlayerVersion = 28;
-    private const int SpaceServerVersion = 33;
-    private const int CityServerVersion = 34;
-    private const int ReleasedPlayerVersion = 26;
-    private const int ReleasedServerVersion = 31;
+    private const int SpacePlayerVersion = 29;
+    private const int SpaceServerVersion = 34;
+    private const int CityServerVersion = 35;
+    private const int ReleasedPlayerVersion = 27;
+    private const int ReleasedServerVersion = 32;
     private const int NextPlayerVersion = ReleasedPlayerVersion + 1;
     private const int NextServerVersion = ReleasedServerVersion + 1;
     private static readonly Assembly ServerAssembly = typeof(SWLOR.Game.Server.Service.Migration).Assembly;
@@ -30,11 +30,13 @@ public class MigrationDataTests
         var migrations = CharacterMigrations.ImplementationTypes
             .Select(type => Activator.CreateInstance(type)!).ToArray();
         migrations.Select(CharacterMigrations.VersionOf).Should().OnlyHaveUniqueItems();
-        // 26 shipped with the crafting revamp; 27 is master's next release; 28 is the space revamp's, above it.
+        // 27 shipped on 2026-12-09; 28 is master's next release; 29 is the space revamp's, above it.
         migrations.Where(migration => CharacterMigrations.VersionOf(migration) > NextPlayerVersion).Select(migration => migration.GetType())
-            .Should().BeEquivalentTo(new[] { CharacterMigrations.Named("_28_ConvertSpaceItems") },
+            .Should().BeEquivalentTo(new[] { CharacterMigrations.Named("_29_ConvertSpaceItems") },
                 "the space revamp receives one combined player-item pass");
-        CharacterMigrations.VersionOf("_28_ConvertSpaceItems").Should().Be(SpacePlayerVersion).And.BeGreaterThan(NextPlayerVersion);
+        migrations.Should().Contain(migration => CharacterMigrations.VersionOf(migration) == NextPlayerVersion,
+            "the next release's player migration is registered");
+        CharacterMigrations.VersionOf("_29_ConvertSpaceItems").Should().Be(SpacePlayerVersion).And.BeGreaterThan(NextPlayerVersion);
         CharacterMigrations.LatestVersion.Should().Be(SpacePlayerVersion);
     }
 
@@ -108,14 +110,14 @@ public class MigrationDataTests
             .Select(type => (IServerMigration)Activator.CreateInstance(type)!).ToArray();
         remaining.Should().OnlyContain(server => server.Version > baseline, "retired migrations are removed, not kept beside the baseline");
         remaining.Select(server => server.GetType()).Should().BeEquivalentTo(
-            new[] { typeof(_32_NextReleaseServerMigration), typeof(_33_ConvertSpaceItems), typeof(_34_PlayerCityRevamp) },
+            new[] { typeof(_33_NextReleaseServerMigration), typeof(_34_ConvertSpaceItems), typeof(_35_PlayerCityRevamp) },
             $"master's next release has one server migration ({NextServerVersion}), the space revamp's one stored-item pass " +
             "sits above it, and the city revamp's one pass follows it");
-        new _32_NextReleaseServerMigration().Version.Should().Be(NextServerVersion);
-        new _33_ConvertSpaceItems().ExecutionType.Should().Be(MigrationExecutionType.PostCacheLoad);
-        new _33_ConvertSpaceItems().Version.Should().Be(SpaceServerVersion).And.BeGreaterThan(NextServerVersion);
-        new _34_PlayerCityRevamp().ExecutionType.Should().Be(MigrationExecutionType.PostDatabaseLoad);
-        new _34_PlayerCityRevamp().Version.Should().Be(CityServerVersion);
+        new _33_NextReleaseServerMigration().Version.Should().Be(NextServerVersion);
+        new _34_ConvertSpaceItems().ExecutionType.Should().Be(MigrationExecutionType.PostCacheLoad);
+        new _34_ConvertSpaceItems().Version.Should().Be(SpaceServerVersion).And.BeGreaterThan(NextServerVersion);
+        new _35_PlayerCityRevamp().ExecutionType.Should().Be(MigrationExecutionType.PostDatabaseLoad);
+        new _35_PlayerCityRevamp().Version.Should().Be(CityServerVersion);
     }
 
     private static object? Invoke(string type, string method, params object[] args) =>

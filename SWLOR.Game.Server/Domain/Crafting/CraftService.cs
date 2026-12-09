@@ -47,7 +47,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
         private readonly ICacheService _cache;
         private readonly IDBService _db;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly ICraftEnhancementPropertyService _enhancement;
         private readonly ISkillService _skill;
         private readonly ISkillXPService _skillXP;
@@ -58,7 +58,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         public CraftService(
             ICacheService cache,
             IDBService db,
-            IItemService item,
+            IItemInventoryService itemInventory,
             ICraftEnhancementPropertyService enhancement,
             ISkillService skill,
             ISkillXPService skillXP,
@@ -69,14 +69,14 @@ namespace SWLOR.Game.Server.Domain.Crafting
         {
             _cache = cache;
             _db = db;
-            _item = item;
+            _itemInventory = itemInventory;
             _enhancement = enhancement;
             _skill = skill;
             _skillXP = skillXP;
             _craftRankMilestones = craftRankMilestones;
             _craftEnhancementReader = craftEnhancementReader;
             _perk = perk;
-            SessionWorld = new NwnCraftSessionWorld(enhancement, db, item, namedAnimation, skillXP, craftEnhancementReader, this);
+            SessionWorld = new NwnCraftSessionWorld(enhancement, db, itemInventory, namedAnimation, skillXP, craftEnhancementReader, this);
             QuickCraftWorld = new NwnQuickCraftWorld(this);
         }
 
@@ -514,7 +514,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             var tempStorage = GetObjectByTag("TEMP_ITEM_STORAGE");
             var item = CreateItemOnObject(detail.Resref, tempStorage);
 
-            foreach (var ip in _item.BuildItemPropertyList(item))
+            foreach (var ip in _itemInventory.BuildItemPropertyList(item))
             {
                 recipeDetails.Add(ip);
                 recipeDetailColors.Add(GuiColor.White);

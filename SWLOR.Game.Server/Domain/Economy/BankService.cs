@@ -21,13 +21,13 @@ namespace SWLOR.Game.Server.Domain.Economy
         private const string CityIdLocalName = "CITY_ID";
 
         private readonly IDBService _db;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly IItemDisplayService _itemDisplay;
 
-        public BankService(IDBService db, IItemService item, IItemDisplayService itemDisplay)
+        public BankService(IDBService db, IItemInventoryService itemInventory, IItemDisplayService itemDisplay)
         {
             _db = db;
-            _item = item;
+            _itemInventory = itemInventory;
             _itemDisplay = itemDisplay;
         }
 
@@ -82,7 +82,7 @@ namespace SWLOR.Game.Server.Domain.Economy
 
         public string GetDepositFailure(uint player, uint item)
         {
-            var canStore = _item.CanBePersistentlyStored(player, item);
+            var canStore = _itemInventory.CanBePersistentlyStored(player, item);
             if (!string.IsNullOrWhiteSpace(canStore))
                 return canStore;
 
@@ -132,7 +132,7 @@ namespace SWLOR.Game.Server.Domain.Economy
             if (!GetIsObjectValid(item))
                 return "That item could not be withdrawn.";
 
-            if (!_item.FitsInInventory(player, item) || !ObjectPlugin.AcquireItem(player, item))
+            if (!_itemInventory.FitsInInventory(player, item) || !ObjectPlugin.AcquireItem(player, item))
             {
                 DestroyObject(item);
                 return "Your inventory is full. Make room and try again.";

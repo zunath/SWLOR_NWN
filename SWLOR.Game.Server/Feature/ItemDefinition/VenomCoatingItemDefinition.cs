@@ -93,7 +93,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                     SetLocalInt(target, PoisonCoatingChargesVariable, charges);
                     SetLocalInt(target, PoisonCoatingPotencyVariable, potency);
 
-                    Item.ReduceItemStack(item, 1);
+                    ItemInventory.ReduceItemStack(item, 1);
 
                     Log.Write(LogGroup.Crafting,
                         $"Player '{GetName(user)}' ({GetObjectUUID(user)}) applied Tier {_tierLabels[tier]}{(concentrated ? " concentrated" : string.Empty)} venom coating to '{GetName(target)}' (potency {potency}, {charges} charges).");

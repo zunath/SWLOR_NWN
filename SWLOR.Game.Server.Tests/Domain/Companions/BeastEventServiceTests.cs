@@ -299,7 +299,7 @@ public class BeastEventServiceTests : BeastTestBase
         RecordingServiceProxy.For<ICompanionControlService>("Control", calls),
         RecordingServiceProxy.For<ICreatureStatService>("CreatureStat", calls),
         RecordingServiceProxy.For<IStatusEffectApplicationService>("StatusEffect", calls, (member, arguments) => member == nameof(IStatusEffectTypeLookup.GetStatusEffectType) ? StatusEffectKeyAnswers.Resolve((StatusEffectKey)arguments[0]!) : null),
-        RecordingServiceProxy.For<IItemService>("Item", calls),
+        RecordingServiceProxy.For<IItemInventoryService>("Item", calls),
         RecordingServiceProxy.For<IGuiService>("Gui", calls),
         _service,
         RecordingServiceProxy.For<IReviveRulesService>("ReviveRules", calls));

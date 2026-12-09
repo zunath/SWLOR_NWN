@@ -48,7 +48,8 @@ public class ItemUseServiceTests
     private LocalVariables _locals = null!;
     private ItemWorld _world = null!;
     private TestItemRequirementService _requirement = null!;
-    private TestItemService _items = null!;
+    private ItemService _items = null!;
+    private ItemInventoryService _inventory = null!;
     private TestItemUseService _use = null!;
     private FacadeContainer _container = null!;
     private readonly List<IDisposable> _scopes = new();
@@ -90,11 +91,13 @@ public class ItemUseServiceTests
         _world.Add(User);
         _players.Add(User);
         _requirement = new TestItemRequirementService();
-        _items = new TestItemService(_requirement);
-        _use = new TestItemUseService(_items);
+        _items = new ItemService();
+        _inventory = new ItemInventoryService(FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ITwinPistolPairQuery>(), _requirement);
+        _use = new TestItemUseService(_inventory);
         _container = new FacadeContainer(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<IItemService>(_items));
+            services.Replace(ServiceDescriptor.Singleton<IItemInventoryService>(_inventory));
             services.Replace(ServiceDescriptor.Singleton<IItemRequirementService>(_requirement));
             services.Replace(ServiceDescriptor.Singleton<IItemUseService>(_use));
         });
@@ -841,20 +844,11 @@ public class ItemUseServiceTests
         "player.StartGuiTimingBar",
     };
 
-    /// <summary>The item service over the requirement part the test answers.</summary>
-    private sealed class TestItemService : ItemService
-    {
-        public TestItemService(IItemRequirementService itemRequirement)
-            : base(FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ITwinPistolPairQuery>(), itemRequirement)
-        {
-        }
-    }
-
     /// <summary>The item use part with the item definitions the running test chooses.</summary>
     private sealed class TestItemUseService : ItemUseService
     {
-        public TestItemUseService(IItemService item)
-            : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<IRecastDelays>(), item)
+        public TestItemUseService(IItemInventoryService itemInventory)
+            : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<IRecastDelays>(), itemInventory)
         {
         }
 
@@ -867,7 +861,7 @@ public class ItemUseServiceTests
     private sealed class ProbingItemUseService : ItemUseService
     {
         public ProbingItemUseService()
-            : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<IRecastDelays>(), FacadeForwarder.For<IItemService>())
+            : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<IRecastDelays>(), FacadeForwarder.For<IItemInventoryService>())
         {
         }
 

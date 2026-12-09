@@ -19,7 +19,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly ICombatResourcesService _combatResources;
         private readonly IStatService _stat;
         private readonly ICacheService _cache;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly ICombatAbilityBonusService _combatAbilityBonus;
         private readonly IMeleeTechniqueService _meleeTechnique;
         private readonly IPairedRangedTraitsService _pairedRangedTraits;
@@ -31,7 +31,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             ICombatResourcesService combatResources,
             IStatService stat,
             ICacheService cache,
-            IItemService item,
+            IItemInventoryService itemInventory,
             ICombatAbilityBonusService combatAbilityBonus,
             IMeleeTechniqueService meleeTechnique,
             IPairedRangedTraitsService pairedRangedTraits,
@@ -42,7 +42,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _combatResources = combatResources;
             _stat = stat;
             _cache = cache;
-            _item = item;
+            _itemInventory = itemInventory;
             _combatAbilityBonus = combatAbilityBonus;
             _meleeTechnique = meleeTechnique;
             _pairedRangedTraits = pairedRangedTraits;
@@ -179,7 +179,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             foreach (var item in GetMatchingItems(requirement, player))
             {
                 var amount = Math.Min(remaining, GetItemStackSize(item));
-                if (amount > 0 && _item.ReduceItemStack(item, amount))
+                if (amount > 0 && _itemInventory.ReduceItemStack(item, amount))
                     remaining -= amount;
 
                 if (remaining <= 0)

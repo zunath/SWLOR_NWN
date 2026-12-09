@@ -46,7 +46,7 @@ public static class QuestServices
     public static QuestService Create(IDBService db)
     {
         var encounters = CreateEncounters(db);
-        var quests = new QuestService(db, encounters, FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IConversationService>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IPerkService>());
+        var quests = new QuestService(db, encounters, FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IConversationService>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IPerkService>());
         var rules = RegisterRules(db, quests, encounters);
         RegisterLifecycle(db, quests, encounters, rules);
         return quests;

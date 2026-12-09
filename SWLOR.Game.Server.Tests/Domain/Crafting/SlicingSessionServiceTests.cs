@@ -29,7 +29,7 @@ public class SlicingSessionServiceTests
 
     private sealed class TestSlicing : SlicingSessionService
     {
-        public TestSlicing(IDBService db, ISlicingService slicing, IItemService item, IGuiService gui, ISpawnService spawn, ICacheService cache)
+        public TestSlicing(IDBService db, ISlicingService slicing, IItemInventoryService item, IGuiService gui, ISpawnService spawn, ICacheService cache)
             : base(db, slicing, item, gui, spawn, cache, FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<IStatService>())
         {
         }
@@ -79,7 +79,7 @@ public class SlicingSessionServiceTests
         var gui = ScriptedProxy.Create<IGuiService>(out _guiCalls);
         _guiCalls.On("IsWindowOpen", _ => _windowOpen);
         _guiCalls.On("CloseWindow", _ => null);
-        var item = ScriptedProxy.Create<IItemService>(out _itemCalls);
+        var item = ScriptedProxy.Create<IItemInventoryService>(out _itemCalls);
         _itemCalls.On("ReduceItemStack", _ => true);
         var cache = ScriptedProxy.Create<ICacheService>(out var cacheCalls);
         cacheCalls.On("GetItemNameByResref", args => "name of " + args[0]);

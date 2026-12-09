@@ -14,7 +14,7 @@ public class QuestContractEscrowTests
 {
     // These rules touch neither the engine nor the database.
     private static readonly InMemoryDBService Db = new();
-    private static readonly QuestContractBoardService Board = new(Db, QuestServices.Create(Db), FacadeForwarder.For<IAuthorizationService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>());
+    private static readonly QuestContractBoardService Board = new(Db, QuestServices.Create(Db), FacadeForwarder.For<IAuthorizationService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IItemDisplayService>());
 
     [Test]
     public void PartialSubmission_CannotBeClaimedByEitherPartyWhileContractIsActive()

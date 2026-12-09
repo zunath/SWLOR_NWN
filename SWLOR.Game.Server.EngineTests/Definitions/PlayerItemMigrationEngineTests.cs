@@ -106,7 +106,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 else
                     ctx.AssertEqual(bag, GetItemPossessor(carried, true), "The displaced carried item shares the recovery bag");
                 var restored = Deserialize(ctx, ObjectPlugin.Serialize(owner));
-                ctx.AssertEqual(existingBag ? 2 : 3, Item.GetInventoryItemCount(restored), "The saved file retains all carried items and the recovered weapon");
+                ctx.AssertEqual(existingBag ? 2 : 3, ItemInventory.GetInventoryItemCount(restored), "The saved file retains all carried items and the recovered weapon");
             });
             await ctx.WaitFrameAsync();
             ctx.AssertEqual(owner, GetItemPossessor(weapon), "A later engine update must not drop the weapon");

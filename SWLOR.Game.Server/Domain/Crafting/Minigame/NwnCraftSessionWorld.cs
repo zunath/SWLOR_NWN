@@ -22,7 +22,7 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
 {
     private readonly ICraftEnhancementPropertyService _craftEnhancementProperty;
     private readonly IDBService _db;
-    private readonly IItemService _item;
+    private readonly IItemInventoryService _itemInventory;
     private readonly INamedAnimationService _namedAnimation;
     private readonly ISkillXPService _skillXP;
     private readonly ICraftEnhancementReaderService _craftEnhancementReader;
@@ -32,7 +32,7 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
     public NwnCraftSessionWorld(
         ICraftEnhancementPropertyService craftEnhancementProperty,
         IDBService db,
-        IItemService item,
+        IItemInventoryService itemInventory,
         INamedAnimationService namedAnimation,
         ISkillXPService skillXP,
         ICraftEnhancementReaderService craftEnhancementReader,
@@ -40,7 +40,7 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
     {
         _craftEnhancementProperty = craftEnhancementProperty;
         _db = db;
-        _item = item;
+        _itemInventory = itemInventory;
         _namedAnimation = namedAnimation;
         _skillXP = skillXP;
         _craftEnhancementReader = craftEnhancementReader;
@@ -162,7 +162,7 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
     {
         var item = ObjectPlugin.Deserialize(serialized);
         if (GetIsObjectValid(item))
-            return _item.TryAcquireItem(player, item);
+            return _itemInventory.TryAcquireItem(player, item);
 
         // Data that no longer loads can never be returned; dropping it keeps the player from being told about it forever.
         Log.Write(LogGroup.Error, $"A saved craft item for {GetObjectUUID(player)} could not be restored and was dropped.", true);
@@ -260,7 +260,7 @@ public sealed class NwnCraftSessionWorld : ICraftSessionWorld
         // The engine will not acquire an item that the temporary storage holds, even into an empty inventory, so the unit is
         // delivered as a copy made from the serialized form the record lists, which nothing holds.
         DestroyObject(unit.Item);
-        return _item.TryAcquireItem(player, ObjectPlugin.Deserialize(unit.Serialized));
+        return _itemInventory.TryAcquireItem(player, ObjectPlugin.Deserialize(unit.Serialized));
     }
 
     public void ApplyVendorValue(uint item, int addGoldPiece) => ItemPlugin.SetAddGoldPieceValue(item, addGoldPiece);

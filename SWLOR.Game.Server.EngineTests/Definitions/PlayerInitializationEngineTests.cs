@@ -144,7 +144,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Track(restored);
                 ctx.AssertEqual(outfit, GetResRef(GetItemInSlot(InventorySlot.Chest, restored)), "The first saved file already has the starting outfit equipped");
                 ctx.Assert(GetIsObjectValid(GetItemPossessedBy(restored, "survival_knife")), "The starting knife is present");
-                ctx.AssertEqual(2, Item.GetInventoryItemCount(restored), "Both starting consumables are retained");
+                ctx.AssertEqual(2, ItemInventory.GetInventoryItemCount(restored), "Both starting consumables are retained");
                 ctx.Assert(GetGold(restored) >= 200, "Starting credits survive the first save");
             });
         }

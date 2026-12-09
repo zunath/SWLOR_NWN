@@ -173,7 +173,7 @@ public static partial class MigrationEngineTests
                 if (!items.ContainsKey(resref)) continue;
                 ctx.Assert(found.Add(resref), "Each legacy container survives only once");
                 bags[resref] = bag;
-                ctx.AssertEqual(1, Item.GetInventoryItemCount(bag), "Each container retains exactly its original visor");
+                ctx.AssertEqual(1, ItemInventory.GetInventoryItemCount(bag), "Each container retains exactly its original visor");
                 var item = GetFirstItemInInventory(bag);
                 ctx.AssertEqual(resref, GetResRef(item), "The exact nested resref survives");
                 AssertVisorCustomization(ctx, item, items[resref], HeadgearSlotMigration.LegacyHeadgear[resref]);

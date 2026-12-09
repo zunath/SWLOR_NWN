@@ -69,7 +69,7 @@ public class DMObjectDetailsServiceTests
         _engine.SetReturnHandler("Get2DAString", arguments =>
             _twoDA.TryGetValue(((string)arguments[0]!, (string)arguments[1]!, (int)arguments[2]!), out var value) ? value : string.Empty);
         _catalog = new DMBlueprintCatalogService(new DMPresenceService(FacadeForwarder.For<IDMObjectSearchService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>(), new DMPresenceControlService()), FacadeForwarder.For<IDMSpawnPreparation>());
-        _service = new DMObjectDetailsService(_catalog, FacadeForwarder.For<IAIProfileDescription>(), FacadeForwarder.For<IAreaService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>(), FacadeForwarder.For<IStatService>());
+        _service = new DMObjectDetailsService(_catalog, FacadeForwarder.For<IAIProfileDescription>(), FacadeForwarder.For<IAreaService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>(), FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IStatService>());
         // The service reads the players in an area through the Area facade, which resolves its instance from a container.
         _container = new FacadeContainer();
         _containerScope = _container.Install();
@@ -868,7 +868,7 @@ public class DMObjectDetailsServiceTests
         _service.GetBlueprintRow(blueprint);
         _engine.ClearCalls();
 
-        new DMObjectDetailsService(_catalog, FacadeForwarder.For<IAIProfileDescription>(), FacadeForwarder.For<IAreaService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>(), FacadeForwarder.For<IStatService>()).GetBlueprintRow(blueprint);
+        new DMObjectDetailsService(_catalog, FacadeForwarder.For<IAIProfileDescription>(), FacadeForwarder.For<IAreaService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>(), FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IStatService>()).GetBlueprintRow(blueprint);
 
         _engine.CallsTo("TemplateToJson").Should().NotBeEmpty("state lives on the instance, not in static fields");
     }

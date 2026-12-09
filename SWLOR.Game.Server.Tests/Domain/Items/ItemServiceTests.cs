@@ -27,11 +27,9 @@ using static SWLOR.Game.Server.Composition.GameServices;
 namespace SWLOR.Game.Server.Tests.Domain.Items;
 
 /// <summary>
-/// Unit tests of the item instance: the engine is a recording fake with real local variables and a scripted world of
-/// items (<see cref="ItemWorld"/>). The use limits are the requirement part's (<see cref="TestItemRequirementService"/>, whose perk
-/// and skill reads the test answers), and the native item repository sits behind the instance's overridable one-line wrappers,
-/// so the test instance answers it. The facade resolves the same instances, because the twin pistol rules call the
-/// requirement part back.
+/// Unit tests of the item instance (the base item type groups, the weapon ability mappings and the item flags): the engine is a
+/// recording fake with real local variables and a scripted world of items (<see cref="ItemWorld"/>). The inventory and stack
+/// operations are <see cref="ItemInventoryServiceTests"/>.
 /// </summary>
 [TestFixture]
 public class ItemServiceTests
@@ -54,8 +52,7 @@ public class ItemServiceTests
     private FakeObjectPlugin _objectPlugin = null!;
     private LocalVariables _locals = null!;
     private ItemWorld _world = null!;
-    private TestItemRequirementService _requirement = null!;
-    private TestItemService _service = null!;
+    private ItemService _service = null!;
     private FacadeContainer _container = null!;
     private readonly List<IDisposable> _scopes = new();
 
@@ -109,12 +106,10 @@ public class ItemServiceTests
 
         _world.Add(User);
         _players.Add(User);
-        _requirement = new TestItemRequirementService();
-        _service = new TestItemService(_requirement);
+        _service = new ItemService();
         _container = new FacadeContainer(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<IItemService>(_service));
-            services.Replace(ServiceDescriptor.Singleton<IItemRequirementService>(_requirement));
         });
         _scopes.Add(_container.Install());
     }
@@ -143,7 +138,7 @@ public class ItemServiceTests
         _service.TwoHandedMeleeItemTypes.Should().Contain(BaseItem.GreatSword);
         _service.OneHandedMeleeItemTypes.Should().Contain(BaseItem.Longsword);
 
-        var other = new TestItemService(_requirement);
+        var other = new ItemService();
         other.WeaponBaseItemTypes.Should().NotBeSameAs(_service.WeaponBaseItemTypes, "each instance owns its lists");
         _service.WeaponBaseItemTypes.Should().BeSameAs(_service.WeaponBaseItemTypes, "an instance hands out the same list every time");
     }
@@ -214,168 +209,6 @@ public class ItemServiceTests
         _service.GetWeaponAccuracyAbilityType(BaseItem.Longsword).Should().Be(AbilityType.Invalid);
     }
 
-    // ---- returning and counting items
-
-    [Test]
-    public void ReturnItem_GivesAContainerBackThroughItsPossessor()
-    {
-        _world.Add(Bag, baseItem: BaseItem.MiscSmall);
-        _world.MakeContainer(Bag);
-        _world.SetPossessor(Bag, Other);
-
-        _service.ReturnItem(User, Bag);
-
-        var assigned = _engine.CallsTo("AssignCommand").Should().ContainSingle().Subject;
-        assigned.Arguments[0].Should().Be(Other);
-        _locals.ClearCalls();
-        ((Action)assigned.Arguments[1]!)();
-        _engine.CallsTo("ActionGiveItem").Should().ContainSingle().Which.Arguments.Should().Equal(Bag, User);
-    }
-
-    [Test]
-    public void ReturnItem_CopiesAnOrdinaryItemToTheTargetAndDestroysTheOriginal()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.MiscSmall);
-
-        _service.ReturnItem(User, ItemA);
-
-        _engine.CallsTo("CopyItem").Should().ContainSingle().Which.Arguments.Should().Equal(ItemA, User, true);
-        _engine.CallsTo("DestroyObject").Should().ContainSingle().Which.Arguments[0].Should().Be(ItemA);
-        _engine.CountOf("AssignCommand").Should().Be(0);
-    }
-
-    [Test]
-    public void GetInventoryItemCount_IsMinusOneWithoutAnInventoryAndOtherwiseTheNumberOfItems()
-    {
-        _world.Add(Bag);
-        _service.GetInventoryItemCount(Bag).Should().Be(-1);
-
-        _world.MakeContainer(Bag);
-        _service.GetInventoryItemCount(Bag).Should().Be(0);
-
-        _world.Add(ItemA);
-        _world.Add(ItemB);
-        _world.Carry(Bag, ItemA, ItemB);
-        _service.GetInventoryItemCount(Bag).Should().Be(2);
-    }
-
-    [Test]
-    public void TryAcquireItem_MovesAnItemThatFitsIntoTheInventory()
-    {
-        _world.Add(ItemA);
-        _objectPlugin.SetReturn("AcquireItem", true);
-
-        _service.TryAcquireItem(User, ItemA).Should().BeTrue();
-
-        _objectPlugin.CallsTo("AcquireItem").Should().ContainSingle().Which.Arguments.Should().Equal(User, ItemA);
-        _engine.CountOf("DestroyObject").Should().Be(0);
-    }
-
-    [Test]
-    public void TryAcquireItem_DestroysAnItemThatHasNoRoom()
-    {
-        _world.Add(ItemA);
-        _service.Fits = (_, _) => false;
-        _objectPlugin.SetReturn("AcquireItem", true);
-
-        _service.TryAcquireItem(User, ItemA).Should().BeFalse();
-
-        _objectPlugin.CountOf("AcquireItem").Should().Be(0, "the engine removes carried items when an item has no room, so it is never asked");
-        _engine.CallsTo("DestroyObject").Should().ContainSingle().Which.Arguments[0].Should().Be(ItemA);
-    }
-
-    [Test]
-    public void TryAcquireItem_DestroysAnItemTheEngineRefuses()
-    {
-        _world.Add(ItemA);
-        _objectPlugin.SetReturn("AcquireItem", false);
-
-        _service.TryAcquireItem(User, ItemA).Should().BeFalse();
-
-        _engine.CallsTo("DestroyObject").Should().ContainSingle().Which.Arguments[0].Should().Be(ItemA);
-    }
-
-    [Test]
-    public void TryAcquireItem_LeavesAnInvalidItemAlone()
-    {
-        _service.TryAcquireItem(User, ItemA).Should().BeFalse();
-
-        _engine.CountOf("DestroyObject").Should().Be(0);
-        _objectPlugin.CountOf("AcquireItem").Should().Be(0);
-    }
-
-    // ---- item property text
-
-    [Test]
-    public void BuildItemPropertyString_JoinsTheNameSubTypeParameterAndCostOfEachProperty()
-    {
-        ArrangePropertyText();
-
-        var text = _service.BuildItemPropertyString(ItemA);
-
-        text.Should().Be("Damage Bonus Slashing Plus 1d4 +3\nAttack Bonus\n");
-    }
-
-    [Test]
-    public void BuildItemPropertyList_HasOneEntryPerPropertyAndAnEmptyOneForAPropertyWithoutAName()
-    {
-        ArrangePropertyText();
-        _world.AddProperty(ItemA, ItemPropertyType.ACBonus);
-
-        var list = _service.BuildItemPropertyList(ItemA);
-
-        list.Should().Equal("Damage Bonus Slashing Plus 1d4 +3", "Attack Bonus", string.Empty);
-    }
-
-    [Test]
-    public void BuildItemPropertyList_AlsoDescribesAListOfProperties()
-    {
-        ArrangePropertyText();
-        var properties = new List<ItemProperty> { _world.Property(ItemA, 1), _world.Property(ItemA, 0) };
-
-        var list = _service.BuildItemPropertyList(properties);
-
-        list.Should().Equal("Attack Bonus", "Damage Bonus Slashing Plus 1d4 +3");
-    }
-
-    // ---- storing, damage rating, stacks, slots
-
-    [Test]
-    public void CanBePersistentlyStored_NamesTheFirstReasonAnItemCannotBeStored()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Longsword, resref: "sword");
-
-        _service.CanBePersistentlyStored(User, ItemA).Should().Be("Item must be in your inventory.");
-
-        _world.Carry(User, ItemA);
-        _service.CanBePersistentlyStored(User, ItemA).Should().BeEmpty();
-
-        _world.Equip(User, InventorySlot.RightHand, ItemA);
-        _service.CanBePersistentlyStored(User, ItemA).Should().Be("Unequip the item first.");
-    }
-
-    [Test]
-    public void CanBePersistentlyStored_RefusesContainersCreditsCursedItemsAndTheDroidControlItem()
-    {
-        _world.Add(Bag, baseItem: BaseItem.MiscSmall);
-        _world.MakeContainer(Bag);
-        _world.Carry(User, Bag);
-        _service.CanBePersistentlyStored(User, Bag).Should().Be("Containers cannot be stored.");
-
-        _world.Add(ItemA, baseItem: BaseItem.Gold);
-        _world.Carry(User, ItemA);
-        _service.CanBePersistentlyStored(User, ItemA).Should().Be("Credits cannot be placed inside.");
-
-        _world.Add(ItemB, baseItem: BaseItem.MiscSmall);
-        _world.Carry(User, ItemB);
-        _engine.SetReturnHandler("GetItemCursedFlag", args => (uint)args[0]! == ItemB);
-        _service.CanBePersistentlyStored(User, ItemB).Should().Be("That item cannot be stored.");
-
-        _world.Add(ItemC, baseItem: BaseItem.MiscSmall, resref: DroidService.DroidControlItemResref);
-        _world.Carry(User, ItemC);
-        _service.CanBePersistentlyStored(User, ItemC).Should().Be("That item cannot be stored.");
-    }
-
     [Test]
     public void GetDMG_AddsUpTheDamageRatingAndIsNeverBelowOne()
     {
@@ -393,32 +226,6 @@ public class ItemServiceTests
     }
 
     [Test]
-    public void ReduceItemStack_ShrinksTheStackAndDestroysTheItemAtZero()
-    {
-        _engine.SetReturn("GetItemStackSize", 5);
-
-        _service.ReduceItemStack(ItemA, 2).Should().BeTrue();
-        _engine.CallsTo("SetItemStackSize").Should().ContainSingle().Which.Arguments.Should().Equal(ItemA, 3);
-
-        _locals.ClearCalls();
-        _service.ReduceItemStack(ItemA, 5).Should().BeTrue();
-        _engine.CallsTo("DestroyObject").Should().ContainSingle().Which.Arguments[0].Should().Be(ItemA);
-        _engine.CountOf("SetItemStackSize").Should().Be(0);
-    }
-
-    [Test]
-    public void ReduceItemStack_RefusesWhatTheStackCannotGive()
-    {
-        _engine.SetReturn("GetItemStackSize", 2);
-
-        _service.ReduceItemStack(ItemA, 3).Should().BeFalse("the stack is smaller than the amount");
-        _service.ReduceItemStack(ItemA, 0).Should().BeFalse("at least one must be taken");
-
-        _engine.CountOf("DestroyObject").Should().Be(0);
-        _engine.CountOf("SetItemStackSize").Should().Be(0);
-    }
-
-    [Test]
     public void TheItemTagFlagsAreReadFromTheItem()
     {
         _world.Add(ItemA, "LEGACY_ITEM");
@@ -427,26 +234,6 @@ public class ItemServiceTests
 
         _service.IsPlayerProducedItem(ItemA).Should().BeTrue();
         _service.IsPlayerProducedItem(ItemB).Should().BeFalse();
-    }
-
-    [TestCase(InventorySlot.Head)]
-    [TestCase(InventorySlot.RightHand)]
-    [TestCase(InventorySlot.Neck)]
-    [TestCase(InventorySlot.CreatureArmor)]
-    public void GetItemSlot_FindsTheSlotAnItemIsEquippedIn(InventorySlot slot)
-    {
-        _world.Add(ItemA);
-        _world.Equip(User, slot, ItemA);
-
-        _service.GetItemSlot(User, ItemA).Should().Be(slot);
-    }
-
-    [Test]
-    public void GetItemSlot_IsInvalidForAnItemThatIsNotEquipped()
-    {
-        _world.Add(ItemA);
-
-        _service.GetItemSlot(User, ItemA).Should().Be(InventorySlot.Invalid);
     }
 
     // ---- the facade resolves this instance
@@ -459,40 +246,5 @@ public class ItemServiceTests
         Item.IsBaseItemType(ItemA, Item.WeaponBaseItemTypes).Should().BeTrue();
         Item.IsAttackWeaponType(BaseItem.Longsword).Should().BeTrue();
         Item.WeaponBaseItemTypes.Should().BeSameAs(_service.WeaponBaseItemTypes);
-    }
-
-    // ---- scenery
-
-    private void ArrangePropertyText()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Longsword);
-        _world.AddProperty(ItemA, ItemPropertyType.DMG, subType: 2, costTable: 4, costTableValue: 3, param1: 1, param1Value: 5);
-        _world.AddProperty(ItemA, ItemPropertyType.Delay);
-        _world.TwoDA("itempropdef", "GameStrRef", (int)ItemPropertyType.DMG, "100");
-        _world.TwoDA("itempropdef", "SubTypeResRef", (int)ItemPropertyType.DMG, "iprp_damagetype");
-        _world.TwoDA("iprp_damagetype", "Name", 2, "200");
-        _world.TwoDA("iprp_paramtable", "TableResRef", 1, "iprp_bonuscost");
-        _world.TwoDA("iprp_bonuscost", "Name", 5, "300");
-        _world.TwoDA("iprp_costtable", "Name", 4, "iprp_meleecost");
-        _world.TwoDA("iprp_meleecost", "Name", 3, "400");
-        _world.TwoDA("itempropdef", "GameStrRef", (int)ItemPropertyType.Delay, "101");
-        _world.StrRef(100, "Damage Bonus");
-        _world.StrRef(101, "Attack Bonus");
-        _world.StrRef(200, "Slashing");
-        _world.StrRef(300, "Plus 1d4");
-        _world.StrRef(400, "+3");
-    }
-
-    /// <summary>The item instance with every call that needs the native engine answered by the test.</summary>
-    private sealed class TestItemService : ItemService
-    {
-        public TestItemService(IItemRequirementService itemRequirement)
-            : base(FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ITwinPistolPairQuery>(), itemRequirement)
-        {
-        }
-
-        public Func<uint, uint, bool> Fits { get; set; } = (_, _) => true;
-
-        public override bool FitsInInventory(uint creature, uint item) => Fits(creature, item);
     }
 }

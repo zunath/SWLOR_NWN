@@ -363,7 +363,7 @@ public class DroidEquipmentDiagnosticsServiceTests
     [Test]
     public void WithoutASubclass_TheEntryCarriesTheSummaryOfTheRealStack()
     {
-        var plain = new DroidEquipmentDiagnosticsService(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IDroidService>());
+        var plain = new DroidEquipmentDiagnosticsService(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IDroidService>());
         _bench.Slots[InventorySlot.RightHand] = Rifle;
         _bench.EventItem = Rifle;
 
@@ -449,7 +449,7 @@ public class DroidEquipmentDiagnosticsServiceTests
     private sealed class RecordingService : DroidEquipmentDiagnosticsService
     {
         public RecordingService()
-            : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IDroidService>())
+            : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IDroidService>())
         {
         }
 

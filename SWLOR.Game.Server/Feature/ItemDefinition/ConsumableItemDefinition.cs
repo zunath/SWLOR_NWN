@@ -278,7 +278,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
 
                     StatusEffectApplication.ApplyStatusEffect(user, beast, new PetFoodStatusEffect(xpBonus), 1800f);
 
-                    Item.ReduceItemStack(item, 1);
+                    ItemInventory.ReduceItemStack(item, 1);
                 });
         }
 
@@ -298,7 +298,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                 .ApplyAction((user, item, target, location, itemPropertyIndex) =>
                 {
                     Currency.GiveCurrency(user, CurrencyType.RebuildToken, 1);
-                    Item.ReduceItemStack(item, 1);
+                    ItemInventory.ReduceItemStack(item, 1);
                     SendMessageToPC(user, $"Total Rebuild Tokens: {Currency.GetCurrency(user, CurrencyType.RebuildToken)}");
                 });
         }
@@ -319,7 +319,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                 .ApplyAction((user, item, target, location, itemPropertyIndex) =>
                 {
                     Currency.GiveCurrency(user, CurrencyType.KyberToken, 1);
-                    Item.ReduceItemStack(item, 1);
+                    ItemInventory.ReduceItemStack(item, 1);
                     SendMessageToPC(user, $"Total Kyber Tokens: {Currency.GetCurrency(user, CurrencyType.KyberToken)}");
                 });
         }

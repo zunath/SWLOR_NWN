@@ -68,7 +68,7 @@ public class AbilityRequirementCheckServiceTests
             .On("ApplyAbilityStaminaCostFPRestore", args => null);
         var cache = ScriptedProxy.Create<ICacheService>(out var cacheScript);
         cacheScript.On("GetItemNameByResref", args => "Medical Supplies");
-        var item = ScriptedProxy.Create<IItemService>(out _item);
+        var item = ScriptedProxy.Create<IItemInventoryService>(out _item);
         _item.On("ReduceItemStack", args => true);
 
         _service = new AbilityRequirementCheckService(

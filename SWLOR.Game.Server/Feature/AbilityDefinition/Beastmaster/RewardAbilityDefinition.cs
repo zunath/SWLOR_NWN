@@ -43,7 +43,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Beastmaster
                 return;
 
             var item = GetItemPossessedBy(activator, PetTreatTag);
-            Item.ReduceItemStack(item, 1);
+            ItemInventory.ReduceItemStack(item, 1);
         }
 
 

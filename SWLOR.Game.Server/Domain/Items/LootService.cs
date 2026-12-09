@@ -25,14 +25,14 @@ namespace SWLOR.Game.Server.Domain.Items
         private const string CorpseCopyItemVariable = "CORPSE_ITEM_COPY";
 
         private readonly IBeastCorpseInfo _beastCorpse;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly IPerkService _perk;
         private readonly IStatService _stat;
 
-        public LootService(IBeastCorpseInfo beastCorpse, IItemService item, IPerkService perk, IStatService stat)
+        public LootService(IBeastCorpseInfo beastCorpse, IItemInventoryService itemInventory, IPerkService perk, IStatService stat)
         {
             _beastCorpse = beastCorpse;
-            _item = item;
+            _itemInventory = itemInventory;
             _perk = perk;
             _stat = stat;
         }
@@ -462,7 +462,7 @@ namespace SWLOR.Game.Server.Domain.Items
 
             if (type == DisturbType.Added)
             {
-                _item.ReturnItem(looter, item);
+                _itemInventory.ReturnItem(looter, item);
                 SendMessageToPC(looter, "You cannot place items inside of corpses.");
             }
             else if (type == DisturbType.Removed)

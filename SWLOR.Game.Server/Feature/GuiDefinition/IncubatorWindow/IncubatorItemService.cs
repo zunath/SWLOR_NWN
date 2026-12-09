@@ -22,14 +22,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
     public class IncubatorItemService
     {
         private IncubatorJobCalculator IncubatorJobCalculator { get; }
-        private IItemService Item { get; }
+        private IItemInventoryService ItemInventory { get; }
         private IItemDisplayService ItemDisplay { get; }
         private ITargetingService Targeting { get; }
 
-        public IncubatorItemService(IncubatorJobCalculator incubatorJobCalculator, IItemService item, IItemDisplayService itemDisplay, ITargetingService targeting)
+        public IncubatorItemService(IncubatorJobCalculator incubatorJobCalculator, IItemInventoryService itemInventory, IItemDisplayService itemDisplay, ITargetingService targeting)
         {
             IncubatorJobCalculator = incubatorJobCalculator;
-            Item = item;
+            ItemInventory = itemInventory;
             ItemDisplay = itemDisplay;
             Targeting = targeting;
         }
@@ -43,7 +43,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
         {
             uint item;
             if (!string.IsNullOrWhiteSpace(host.Session.HydrolaseItem) &&
-                Item.TryAcquireItem(host.Player, item = ObjectPlugin.Deserialize(host.Session.HydrolaseItem)))
+                ItemInventory.TryAcquireItem(host.Player, item = ObjectPlugin.Deserialize(host.Session.HydrolaseItem)))
             {
                 SubtractItemStats(host, item);
                 host.Session.HydrolaseItem = string.Empty;
@@ -53,7 +53,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             host.HydrolaseDetail = "Empty";
             }
             if (!string.IsNullOrWhiteSpace(host.Session.LyaseItem) &&
-                Item.TryAcquireItem(host.Player, item = ObjectPlugin.Deserialize(host.Session.LyaseItem)))
+                ItemInventory.TryAcquireItem(host.Player, item = ObjectPlugin.Deserialize(host.Session.LyaseItem)))
             {
                 SubtractItemStats(host, item);
                 host.Session.LyaseItem = string.Empty;
@@ -63,7 +63,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             host.LyaseDetail = "Empty";
             }
             if (!string.IsNullOrWhiteSpace(host.Session.IsomeraseItem) &&
-                Item.TryAcquireItem(host.Player, item = ObjectPlugin.Deserialize(host.Session.IsomeraseItem)))
+                ItemInventory.TryAcquireItem(host.Player, item = ObjectPlugin.Deserialize(host.Session.IsomeraseItem)))
             {
                 SubtractItemStats(host, item);
                 host.Session.IsomeraseItem = string.Empty;
@@ -77,7 +77,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
                                   string.IsNullOrWhiteSpace(host.Session.LyaseItem) &&
                                   string.IsNullOrWhiteSpace(host.Session.IsomeraseItem);
             if (enzymesReturned && !string.IsNullOrWhiteSpace(host.Session.DnaItem) &&
-                Item.TryAcquireItem(host.Player, ObjectPlugin.Deserialize(host.Session.DnaItem)))
+                ItemInventory.TryAcquireItem(host.Player, ObjectPlugin.Deserialize(host.Session.DnaItem)))
             {
                 host.Session.DnaItem = string.Empty;
                 host.DNAItemResref = IncubatorSession.Blank;
@@ -96,22 +96,22 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
         /// <summary>Returns items another incubator kept. Returns false when some still do not fit.</summary>
         public bool ReturnItemsHeldElsewhere(IIncubatorHost host)
         {
-            if (!string.IsNullOrWhiteSpace(host.Session.HydrolaseItem) && Item.TryAcquireItem(host.Player, ObjectPlugin.Deserialize(host.Session.HydrolaseItem)))
+            if (!string.IsNullOrWhiteSpace(host.Session.HydrolaseItem) && ItemInventory.TryAcquireItem(host.Player, ObjectPlugin.Deserialize(host.Session.HydrolaseItem)))
             {
                 host.Session.HydrolaseItem = string.Empty;
                 host.Session.HydrolaseColor = EnzymeColorType.Invalid;
             }
-            if (!string.IsNullOrWhiteSpace(host.Session.LyaseItem) && Item.TryAcquireItem(host.Player, ObjectPlugin.Deserialize(host.Session.LyaseItem)))
+            if (!string.IsNullOrWhiteSpace(host.Session.LyaseItem) && ItemInventory.TryAcquireItem(host.Player, ObjectPlugin.Deserialize(host.Session.LyaseItem)))
             {
                 host.Session.LyaseItem = string.Empty;
                 host.Session.LyaseColor = EnzymeColorType.Invalid;
             }
-            if (!string.IsNullOrWhiteSpace(host.Session.IsomeraseItem) && Item.TryAcquireItem(host.Player, ObjectPlugin.Deserialize(host.Session.IsomeraseItem)))
+            if (!string.IsNullOrWhiteSpace(host.Session.IsomeraseItem) && ItemInventory.TryAcquireItem(host.Player, ObjectPlugin.Deserialize(host.Session.IsomeraseItem)))
             {
                 host.Session.IsomeraseItem = string.Empty;
                 host.Session.IsomeraseColor = EnzymeColorType.Invalid;
             }
-            if (!string.IsNullOrWhiteSpace(host.Session.DnaItem) && Item.TryAcquireItem(host.Player, ObjectPlugin.Deserialize(host.Session.DnaItem)))
+            if (!string.IsNullOrWhiteSpace(host.Session.DnaItem) && ItemInventory.TryAcquireItem(host.Player, ObjectPlugin.Deserialize(host.Session.DnaItem)))
                 host.Session.DnaItem = string.Empty;
 
             return string.IsNullOrWhiteSpace(host.Session.DnaItem) && string.IsNullOrWhiteSpace(host.Session.HydrolaseItem) &&
@@ -205,7 +205,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
                         return;
                     }
 
-                    var error = Item.CanBePersistentlyStored(host.Player, item);
+                    var error = ItemInventory.CanBePersistentlyStored(host.Player, item);
                     if (!string.IsNullOrWhiteSpace(error))
                     {
                         FloatingTextStringOnCreature(error, host.Player, false);
@@ -330,7 +330,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
                 host.ShowModal($"Will you remove the {name} enzyme?", () =>
                 {
                     var item = ObjectPlugin.Deserialize(serialized);
-                    if (!Item.TryAcquireItem(host.Player, item))
+                    if (!ItemInventory.TryAcquireItem(host.Player, item))
                     {
                         FloatingTextStringOnCreature(ItemService.InventoryFullMessage, host.Player, false);
                         host.SwitchViews();
@@ -353,7 +353,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
                         return;
                     }
 
-                    var error = Item.CanBePersistentlyStored(host.Player, item);
+                    var error = ItemInventory.CanBePersistentlyStored(host.Player, item);
                     if (!string.IsNullOrWhiteSpace(error))
                     {
                         FloatingTextStringOnCreature(error, host.Player, false);

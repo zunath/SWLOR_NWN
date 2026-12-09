@@ -68,7 +68,7 @@ public class CraftServiceTests
         _scopes.Add(ItemPropertyPluginRuntime.Override(_itemProperties));
         _db = new InMemoryDBService();
         var cache = ScriptedProxy.Create<ICacheService>(out _cacheScript);
-        var item = ScriptedProxy.Create<IItemService>(out _itemScript);
+        var item = ScriptedProxy.Create<IItemInventoryService>(out _itemScript);
         _perkLevels.Clear();
         var perk = ScriptedProxy.Create<IPerkService>(out var perkScript);
         perkScript.On("GetPerkLevel", args => _perkLevels.GetValueOrDefault((PerkType)args[1]!));
@@ -125,7 +125,7 @@ public class CraftServiceTests
         var other = new CraftService(
             ScriptedProxy.Create<ICacheService>(out _),
             _db,
-            ScriptedProxy.Create<IItemService>(out _),
+            ScriptedProxy.Create<IItemInventoryService>(out _),
             new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>(), FacadeForwarder.For<IPerkService>());
 
         other.RecipeExists(RecipeType.VenomCoating1).Should().BeFalse();
@@ -138,7 +138,7 @@ public class CraftServiceTests
         var other = new CraftService(
             ScriptedProxy.Create<ICacheService>(out _),
             _db,
-            ScriptedProxy.Create<IItemService>(out _),
+            ScriptedProxy.Create<IItemInventoryService>(out _),
             new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), FacadeForwarder.For<ICraftEnhancementReaderService>(), FacadeForwarder.For<IPerkService>());
 
         _service.SessionWorld.Should().NotBeNull().And.BeSameAs(_service.SessionWorld).And.NotBeSameAs(other.SessionWorld);
@@ -304,7 +304,7 @@ public class CraftServiceTests
         var craft = new CraftService(
             ScriptedProxy.Create<ICacheService>(out _),
             _db,
-            ScriptedProxy.Create<IItemService>(out _),
+            ScriptedProxy.Create<IItemInventoryService>(out _),
             new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()), FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftRankMilestonesService>(), FacadeForwarder.For<INamedAnimationService>(), reader, FacadeForwarder.For<IPerkService>());
         var recipe = new RecipeDetail();
 

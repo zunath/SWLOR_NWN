@@ -64,7 +64,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                         return;
                     }
 
-                    Item.ReduceItemStack(item, 1);
+                    ItemInventory.ReduceItemStack(item, 1);
 
                     Log.Write(LogGroup.Crafting,
                         $"Player '{GetName(user)}' ({GetObjectUUID(user)}) deployed a Tier {_tierLabels[tier]} trap kit.");

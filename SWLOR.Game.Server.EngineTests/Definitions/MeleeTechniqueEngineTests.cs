@@ -557,7 +557,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 foreach (var katar in new[] { off, main })
                 {
                     await ctx.ExecuteInCreatureContextAsync(caster, () => ActionUnequipItem(katar));
-                    await ctx.WaitUntilAsync(() => Item.GetItemSlot(caster, katar) == InventorySlot.Invalid, 6f, "the Katar to return to inventory");
+                    await ctx.WaitUntilAsync(() => ItemInventory.GetItemSlot(caster, katar) == InventorySlot.Invalid, 6f, "the Katar to return to inventory");
                 }
                 var sword = await ctx.EquipItemAsync(caster, "b_longsword", InventorySlot.RightHand);
                 await ctx.ExecuteInCreatureContextAsync(caster, () =>

@@ -16,6 +16,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Whether a creature may equip an item, a part of the item service.</summary>
         public static IItemEquipService ItemEquip => FacadeAccessor.Resolve<IItemEquipService>();
 
+        /// <summary>The inventory and stack operations and the item property text, a part of the item service.</summary>
+        public static IItemInventoryService ItemInventory => FacadeAccessor.Resolve<IItemInventoryService>();
+
         /// <summary>The perk, skill and stat use limits of an item, a part of the item service.</summary>
         public static IItemRequirementService ItemRequirement => FacadeAccessor.Resolve<IItemRequirementService>();
 

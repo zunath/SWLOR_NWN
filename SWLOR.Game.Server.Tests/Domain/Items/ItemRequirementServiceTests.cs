@@ -34,7 +34,7 @@ public class ItemRequirementServiceTests
     private FacadeContainer _container = null!;
     private readonly List<IDisposable> _scopes = new();
 
-    private IItemService Item => _container.Get<IItemService>();
+    private IItemInventoryService ItemInventory => _container.Get<IItemInventoryService>();
 
     private ITwinPistolEquipmentService TwinPistolEquipment => _container.Get<ITwinPistolEquipmentService>();
 
@@ -77,7 +77,7 @@ public class ItemRequirementServiceTests
 
         _service.PerkLevels[PerkType.AlphaRhythm] = 3;
         _service.GetCreatureItemUseError(User, ItemA).Should().BeEmpty();
-        Item.CanCreatureUseItem(User, ItemA).Should().BeTrue();
+        ItemInventory.CanCreatureUseItem(User, ItemA).Should().BeTrue();
     }
 
     [Test]
@@ -88,7 +88,7 @@ public class ItemRequirementServiceTests
         _service.SkillRanks[SkillType.Vibroblade] = 39;
 
         _service.GetCreatureItemUseError(User, ItemA).Should().Be($"This item requires {SkillType.Vibroblade} rank 40 to use.");
-        Item.CanCreatureUseItem(User, ItemA).Should().BeFalse();
+        ItemInventory.CanCreatureUseItem(User, ItemA).Should().BeFalse();
 
         _service.SkillRanks[SkillType.Vibroblade] = 40;
         _service.GetCreatureItemUseError(User, ItemA).Should().BeEmpty();
@@ -159,10 +159,10 @@ public class ItemRequirementServiceTests
         _service.SkillRanks[SkillType.TwinPistol] = 9;
 
         TwinPistolEquipment.IsActivePair(User).Should().BeFalse("the paired main hand's Pistol requirement is read as Twin Pistol");
-        Item.CanCreatureUseItem(User, ItemA).Should().BeTrue("outside an active pair the main hand keeps its Pistol requirement");
+        ItemInventory.CanCreatureUseItem(User, ItemA).Should().BeTrue("outside an active pair the main hand keeps its Pistol requirement");
 
         _service.SkillRanks[SkillType.TwinPistol] = 10;
         TwinPistolEquipment.IsActivePair(User).Should().BeTrue();
-        Item.CanCreatureUseItem(User, ItemA).Should().BeTrue();
+        ItemInventory.CanCreatureUseItem(User, ItemA).Should().BeTrue();
     }
 }

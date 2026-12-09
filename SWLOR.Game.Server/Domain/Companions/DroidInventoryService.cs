@@ -18,12 +18,12 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// </summary>
     public class DroidInventoryService : IDroidInventoryService
     {
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly IDroidService _droid;
 
-        public DroidInventoryService(IItemService item, IDroidService droid)
+        public DroidInventoryService(IItemInventoryService itemInventory, IDroidService droid)
         {
-            _item = item;
+            _itemInventory = itemInventory;
             _droid = droid;
         }
 
@@ -77,7 +77,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             {
                 SendMessageToPC(master, giveItemMessage);
                 AssignCommand(droid, () => ClearAllActions());
-                _item.ReturnItem(master, item);
+                _itemInventory.ReturnItem(master, item);
                 return;
             }
 
@@ -91,7 +91,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 {
                     SpeakString("I'm sorry master. I cannot carry any more items.");
                 });
-                _item.ReturnItem(master, item);
+                _itemInventory.ReturnItem(master, item);
                 return;
             }
 

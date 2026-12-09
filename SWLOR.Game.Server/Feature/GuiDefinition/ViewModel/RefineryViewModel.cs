@@ -151,7 +151,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 if (selectedOnly && !InputItemToggles[index])
                     continue;
 
-                if (!Item.TryAcquireItem(Player, ObjectPlugin.Deserialize(_inputItems[index])))
+                if (!ItemInventory.TryAcquireItem(Player, ObjectPlugin.Deserialize(_inputItems[index])))
                 {
                     kept++;
                     continue;

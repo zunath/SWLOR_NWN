@@ -129,7 +129,7 @@ public class LootServiceTests
     private sealed class TestLootService : LootService
     {
         public TestLootService(IBeastCorpseInfo beastCorpse)
-            : base(beastCorpse, FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IStatService>())
+            : base(beastCorpse, FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IStatService>())
         {
         }
 

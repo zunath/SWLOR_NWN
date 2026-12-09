@@ -43,7 +43,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
                             // Set the remaining count before acquiring: AcquireItem merges into existing stacks.
                             var bait = ObjectPlugin.Deserialize(existingBait);
                             SetItemStackSize(bait, remainingBait);
-                            if (!Item.TryAcquireItem(user, bait))
+                            if (!ItemInventory.TryAcquireItem(user, bait))
                             {
                                 SendMessageToPC(user, ItemService.InventoryFullMessage);
                                 return;

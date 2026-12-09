@@ -194,7 +194,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     name = "[Main Hand] " + name;
                 else if (item == _offHand)
                     name = "[Off Hand] " + name;
-                if (Item.GetItemSlot(Player, item) != InventorySlot.Invalid)
+                if (ItemInventory.GetItemSlot(Player, item) != InventorySlot.Invalid)
                     name += " (held)";
 
                 _entries.Add(new Entry(FeatType.Invalid, item, string.Empty));

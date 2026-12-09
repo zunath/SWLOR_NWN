@@ -21,7 +21,7 @@ public sealed class TestBeastEventService : BeastEventService
     private readonly TestBeastMastery _host;
 
     public TestBeastEventService(TestBeastMastery host, IDBService db)
-        : base(db, FacadeForwarder.For<ICompanionControlService>(), FacadeForwarder.For<ICreatureStatService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IGuiService>(), host, FacadeForwarder.For<IReviveRulesService>())
+        : base(db, FacadeForwarder.For<ICompanionControlService>(), FacadeForwarder.For<ICreatureStatService>(), FacadeForwarder.For<IStatusEffectApplicationService>(), FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IGuiService>(), host, FacadeForwarder.For<IReviveRulesService>())
     {
         _host = host;
     }

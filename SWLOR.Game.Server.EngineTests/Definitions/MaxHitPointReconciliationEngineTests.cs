@@ -120,7 +120,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
         private static async Task UnequipAsync(EngineTestContext ctx, uint player, uint item)
         {
-            var slot = Item.GetItemSlot(player, item);
+            var slot = ItemInventory.GetItemSlot(player, item);
             await ctx.ExecuteInCreatureContextAsync(player, () => ActionUnequipItem(item));
             await ctx.WaitUntilAsync(() => GetItemInSlot(slot, player) != item, 10f, $"unequip {GetResRef(item)}");
             await ctx.WaitFrameAsync();

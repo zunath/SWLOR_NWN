@@ -8,6 +8,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.Payload
     {
         private IItemService Item { get; }
         private IItemDisplayService ItemDisplay { get; }
+        private IItemInventoryService ItemInventory { get; }
 
         public string ItemName { get; set; }
         public string Description { get; set; }
@@ -26,10 +27,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.Payload
         public int StackSize { get; set; } = 1;
         public int Charges { get; set; }
 
-        public ExamineItemPayload(IItemService item, IItemDisplayService itemDisplay, uint itemObject, bool trackLiveItem = false)
+        public ExamineItemPayload(IItemService item, IItemDisplayService itemDisplay, IItemInventoryService itemInventory, uint itemObject, bool trackLiveItem = false)
         {
             Item = item;
             ItemDisplay = itemDisplay;
+            ItemInventory = itemInventory;
             var type = GetBaseItemType(itemObject);
             ItemType = type;
             IsIdentified = GetIdentified(itemObject);
@@ -47,10 +49,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.Payload
             Capture(itemObject);
         }
 
-        public ExamineItemPayload(IItemService item, IItemDisplayService itemDisplay, string itemName, string description, string itemProperties)
+        public ExamineItemPayload(IItemService item, IItemDisplayService itemDisplay, IItemInventoryService itemInventory, string itemName, string description, string itemProperties)
         {
             Item = item;
             ItemDisplay = itemDisplay;
+            ItemInventory = itemInventory;
             ItemName = itemName;
             Description = description;
             ItemProperties = ExamineItemSheet.SortProperties(itemProperties);
@@ -60,7 +63,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.Payload
         public void Capture(uint item)
         {
             ItemProperties = IsIdentified
-                ? ExamineItemSheet.SortProperties(Item.BuildItemPropertyString(item))
+                ? ExamineItemSheet.SortProperties(ItemInventory.BuildItemPropertyString(item))
                 : string.Empty;
             Weight = GetWeight(item);
             StackSize = GetItemStackSize(item);

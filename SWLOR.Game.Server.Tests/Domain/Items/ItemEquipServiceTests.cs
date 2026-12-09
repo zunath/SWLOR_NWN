@@ -54,6 +54,7 @@ public class ItemEquipServiceTests
     private readonly HashSet<uint> _craftWindowOpen = new();
 
     private IItemService Item => _container.Get<IItemService>();
+    private IItemInventoryService ItemInventory => _container.Get<IItemInventoryService>();
 
     [SetUp]
     public void SetUp()
@@ -232,7 +233,7 @@ public class ItemEquipServiceTests
 
         _service.CanEquip(User, pair.Main).Should().BeEmpty();
         _service.CanEquip(User, pair.Off).Should().BeEmpty();
-        Item.CanCreatureUseItem(User, pair.Main).Should().BeTrue("an active pair reads the main hand's skill as Twin Pistol");
+        ItemInventory.CanCreatureUseItem(User, pair.Main).Should().BeTrue("an active pair reads the main hand's skill as Twin Pistol");
     }
 
     [Test]

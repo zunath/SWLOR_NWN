@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Domain.Quests
         private readonly IAuthorizationService _authorization;
         private readonly ICacheService _cache;
         private readonly IGuiService _gui;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly IItemDisplayService _itemDisplay;
         private readonly QuestContractFactory _factory;
 
@@ -54,7 +54,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             IAuthorizationService authorization,
             ICacheService cache,
             IGuiService gui,
-            IItemService item,
+            IItemInventoryService itemInventory,
             IItemDisplayService itemDisplay)
         {
             _db = db;
@@ -62,7 +62,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             _authorization = authorization;
             _cache = cache;
             _gui = gui;
-            _item = item;
+            _itemInventory = itemInventory;
             _itemDisplay = itemDisplay;
             _factory = new QuestContractFactory(_db, _itemDisplay, this);
         }
@@ -564,12 +564,12 @@ namespace SWLOR.Game.Server.Domain.Quests
         }
 
         /// <summary>
-        /// True when the engine finds room for the item in the player's inventory (<see cref="Item.FitsInInventory"/>).
+        /// True when the engine finds room for the item in the player's inventory (<see cref="IItemInventoryService.FitsInInventory"/>).
         /// Reads the native item repository, which cannot run without a server, so a test overrides it.
         /// </summary>
         protected virtual bool FitsInInventory(uint player, uint item)
         {
-            return _item.FitsInInventory(player, item);
+            return _itemInventory.FitsInInventory(player, item);
         }
 
         /// <summary>

@@ -724,7 +724,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                         CraftEnhancementProperty.ApplyCraftedItemProperty(item, ip);
                     }
 
-                    Item.ReduceItemStack(submissionToken, 1);
+                    ItemInventory.ReduceItemStack(submissionToken, 1);
                 }
 
                 _submissionItem = OBJECT_INVALID;
@@ -734,7 +734,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             for (var slot = 0; slot < EnhancementSlotCount; slot++)
             {
                 if (_enhancementItems[slot] != OBJECT_INVALID)
-                    Item.ReduceItemStack(_enhancementItems[slot], 1);
+                    ItemInventory.ReduceItemStack(_enhancementItems[slot], 1);
                 ReturnEnhancement(slot);
             }
         }

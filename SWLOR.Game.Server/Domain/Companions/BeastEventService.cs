@@ -26,7 +26,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly ICompanionControlService _companionControl;
         private readonly ICreatureStatService _creatureStat;
         private readonly IStatusEffectApplicationService _statusEffect;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly IGuiService _gui;
         private readonly IBeastMasteryService _beastMastery;
         private readonly IReviveRulesService _reviveRules;
@@ -36,7 +36,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             ICompanionControlService companionControl,
             ICreatureStatService creatureStat,
             IStatusEffectApplicationService statusEffect,
-            IItemService item,
+            IItemInventoryService itemInventory,
             IGuiService gui,
             IBeastMasteryService beastMastery,
             IReviveRulesService reviveRules)
@@ -45,7 +45,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             _companionControl = companionControl;
             _creatureStat = creatureStat;
             _statusEffect = statusEffect;
-            _item = item;
+            _itemInventory = itemInventory;
             _gui = gui;
             _beastMastery = beastMastery;
             _reviveRules = reviveRules;
@@ -92,12 +92,12 @@ namespace SWLOR.Game.Server.Domain.Companions
         }
 
         /// <summary>
-        /// Gives an item back to its owner. <c>Item.ReturnItem</c> moves the item through the native inventory, which a
+        /// Gives an item back to its owner. <c>ItemInventory.ReturnItem</c> moves the item through the native inventory, which a
         /// unit test cannot run, so a test overrides this.
         /// </summary>
         protected virtual void ReturnItem(uint owner, uint item)
         {
-            _item.ReturnItem(owner, item);
+            _itemInventory.ReturnItem(owner, item);
         }
 
         [NWNEventHandler(ScriptName.OnBeastBlocked)]

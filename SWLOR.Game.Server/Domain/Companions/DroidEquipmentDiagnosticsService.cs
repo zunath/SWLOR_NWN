@@ -16,13 +16,13 @@ namespace SWLOR.Game.Server.Domain.Companions
     public class DroidEquipmentDiagnosticsService : IDroidEquipmentDiagnosticsService
     {
         private readonly IActivityService _activity;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly IDroidService _droid;
 
-        public DroidEquipmentDiagnosticsService(IActivityService activity, IItemService item, IDroidService droid)
+        public DroidEquipmentDiagnosticsService(IActivityService activity, IItemInventoryService itemInventory, IDroidService droid)
         {
             _activity = activity;
-            _item = item;
+            _itemInventory = itemInventory;
             _droid = droid;
         }
 
@@ -40,7 +40,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 return;
 
             var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
-            var slot = _item.GetItemSlot(droid, item);
+            var slot = _itemInventory.GetItemSlot(droid, item);
             if (slot != InventorySlot.Invalid)
                 Record("equipped", droid, item, slot);
         }
@@ -55,7 +55,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                     return;
 
                 var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
-                _unequipSlots[droid] = (item, _item.GetItemSlot(droid, item));
+                _unequipSlots[droid] = (item, _itemInventory.GetItemSlot(droid, item));
             }
             catch (Exception exception)
             {
@@ -72,7 +72,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 ? pending.Slot
                 : InventorySlot.Invalid;
             // An item still in a slot was not unequipped.
-            if (_droid.IsDroid(droid) && _item.GetItemSlot(droid, item) == InventorySlot.Invalid)
+            if (_droid.IsDroid(droid) && _itemInventory.GetItemSlot(droid, item) == InventorySlot.Invalid)
                 Record("unequipped", droid, item, slot);
         }
 

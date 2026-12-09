@@ -68,7 +68,7 @@ public class CraftResearchExperimentServiceTests : SkillFacadeFixture
         var craft = ScriptedProxy.Create<ICraftService>(out var craftScript);
         craftScript.On("GetRecipe", _ => new RecipeDetail { Level = 20 });
         craftScript.On("get_SessionWorld", _ => new NwnCraftSessionWorld(
-            FacadeForwarder.For<ICraftEnhancementPropertyService>(), _db, FacadeForwarder.For<IItemService>(), FacadeForwarder.For<INamedAnimationService>(),
+            FacadeForwarder.For<ICraftEnhancementPropertyService>(), _db, FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<INamedAnimationService>(),
             FacadeForwarder.For<ISkillXPService>(), FacadeForwarder.For<ICraftEnhancementReaderService>(), craft));
         var sessions = ScriptedProxy.Create<ICraftSessionsService>(out var sessionsScript);
         sessionsScript.On("GrantPendingXp", _ =>

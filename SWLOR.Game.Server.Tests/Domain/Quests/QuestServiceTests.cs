@@ -156,7 +156,7 @@ public class QuestServiceTests
     private sealed class TestQuestService : QuestService
     {
         public TestQuestService(IDBService db, IQuestEncounterService encounters)
-            : base(db, encounters, FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IConversationService>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IPerkService>())
+            : base(db, encounters, FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IConversationService>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IPerkService>())
         {
         }
 

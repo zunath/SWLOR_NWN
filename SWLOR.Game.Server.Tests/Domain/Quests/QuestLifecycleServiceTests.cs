@@ -71,7 +71,7 @@ public class QuestLifecycleServiceTests
         _player = new Player(PlayerId);
         _db.With(_player);
         _quests = new QuestService(_db, QuestServices.CreateEncounters(_db), FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICacheService>(),
-            FacadeForwarder.For<IConversationService>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IPerkService>());
+            FacadeForwarder.For<IConversationService>(), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IPerkService>());
 
         var gui = ScriptedProxy.Create<IGuiService>(out _gui);
         var keyItems = ScriptedProxy.Create<IKeyItemService>(out _keyItems);

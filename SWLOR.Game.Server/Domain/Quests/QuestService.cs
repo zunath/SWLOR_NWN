@@ -42,7 +42,7 @@ namespace SWLOR.Game.Server.Domain.Quests
         private readonly ICacheService _cache;
         private readonly IConversationService _conversation;
         private readonly IEnmityService _enmity;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly IPerkService _perk;
 
         public QuestService(
@@ -52,7 +52,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             ICacheService cache,
             IConversationService conversation,
             IEnmityService enmity,
-            IItemService item,
+            IItemInventoryService itemInventory,
             IPerkService perk)
         {
             _db = db;
@@ -61,7 +61,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             _cache = cache;
             _conversation = conversation;
             _enmity = enmity;
-            _item = item;
+            _itemInventory = itemInventory;
             _perk = perk;
         }
 
@@ -724,7 +724,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             var questId = GetLocalString(container, "QUEST_ID");
             if (player != questPlayer || dbPlayer == null || !dbPlayer.Quests.TryGetValue(questId, out var quest))
             {
-                _item.ReturnItem(player, item);
+                _itemInventory.ReturnItem(player, item);
                 SendMessageToPC(player, "This quest collector is no longer available to you.");
                 return;
             }
@@ -733,7 +733,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             if (!quest.ItemProgresses.ContainsKey(resref) ||
                 quest.ItemProgresses[resref] <= 0)
             {
-                _item.ReturnItem(player, item);
+                _itemInventory.ReturnItem(player, item);
                 SendMessageToPC(player, "That item is not required for this quest.");
                 return;
             }
@@ -744,7 +744,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             // fulfilled by another player or taken down). Return the item rather than consuming it.
             if (questDetail == null)
             {
-                _item.ReturnItem(player, item);
+                _itemInventory.ReturnItem(player, item);
                 SendMessageToPC(player, "This quest is no longer available.");
                 return;
             }
@@ -759,7 +759,7 @@ namespace SWLOR.Game.Server.Domain.Quests
                 var rejection = RequireQuestRules().GetCollectTurnInRejectionMessage(collectItemObjective, player, item);
                 if (rejection != string.Empty)
                 {
-                    _item.ReturnItem(player, item);
+                    _itemInventory.ReturnItem(player, item);
                     SendMessageToPC(player, rejection);
                     return;
                 }
@@ -798,13 +798,13 @@ namespace SWLOR.Game.Server.Domain.Quests
             if (stackSize > requiredAmount)
             {
                 dbPlayer.Quests[questId].ItemProgresses[resref] = 0;
-                _item.ReduceItemStack(item, requiredAmount);
-                _item.ReturnItem(player, item);
+                _itemInventory.ReduceItemStack(item, requiredAmount);
+                _itemInventory.ReturnItem(player, item);
             }
             else
             {
                 dbPlayer.Quests[questId].ItemProgresses[resref] -= stackSize;
-                _item.ReduceItemStack(item, stackSize);
+                _itemInventory.ReduceItemStack(item, stackSize);
             }
 
             _db.Set(dbPlayer);

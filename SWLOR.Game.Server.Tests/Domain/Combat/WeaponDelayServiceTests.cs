@@ -49,7 +49,7 @@ public class WeaponDelayServiceTests
         _engine.SetReturnHandler("GetItemPropertyType", _ => _cursor < _properties.Length ? _properties[_cursor] : ItemPropertyType.Invalid);
         _scope = NWScriptRuntime.Override(_engine);
 
-        _items = new ItemService(FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ITwinPistolPairQuery>(), FacadeForwarder.For<IItemRequirementService>());
+        _items = new ItemService();
         _delay = new WeaponDelayService(_items);
     }
 

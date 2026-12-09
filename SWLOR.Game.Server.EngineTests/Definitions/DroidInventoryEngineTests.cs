@@ -301,7 +301,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.ExecuteInCreatureContextAsync(owner, () =>
                 {
                     DeleteLocalBool(droid, "DROID_IS_SPAWNING");
-                    Item.ReturnItem(owner, bag);
+                    ItemInventory.ReturnItem(owner, bag);
                     ctx.AssertEqual(droid, GetItemPossessor(bag), "The container remains carried until the queued return executes");
                     if (fullInventory)
                         ctx.Assert(!ItemPlugin.MoveTo(bag, owner, true), "The full inventory fixture cannot accept the bag");
@@ -652,7 +652,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ClearAllActions();
                 ActionUnequipItem(item);
             });
-            await ctx.WaitUntilAsync(() => Item.GetItemSlot(droid, item) == InventorySlot.Invalid, 5f, "the droid to unequip the item");
+            await ctx.WaitUntilAsync(() => ItemInventory.GetItemSlot(droid, item) == InventorySlot.Invalid, 5f, "the droid to unequip the item");
         }
 
         private static IEnumerable<uint> Items(uint owner)

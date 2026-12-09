@@ -100,7 +100,7 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
 
                     DB.Set(dbPlayer);
 
-                    Item.ReduceItemStack(item, 1);
+                    ItemInventory.ReduceItemStack(item, 1);
                 });
         }
     }

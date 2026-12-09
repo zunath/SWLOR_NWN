@@ -29,11 +29,11 @@ namespace SWLOR.Game.Server.Domain.Companions
     public class DroidService : IDroidService
     {
         private readonly DroidControllerReader _reader;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
 
-        public DroidService(IItemService item, IDroidInstructionsService instructions)
+        public DroidService(IItemInventoryService itemInventory, IDroidInstructionsService instructions)
         {
-            _item = item;
+            _itemInventory = itemInventory;
             _reader = new DroidControllerReader(instructions);
         }
 
@@ -150,7 +150,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             if (!GetIsObjectValid(controller))
                 return;
 
-            var slot = _item.GetItemSlot(droid, item);
+            var slot = _itemInventory.GetItemSlot(droid, item);
             if (slot == InventorySlot.Invalid)
                 return;
 

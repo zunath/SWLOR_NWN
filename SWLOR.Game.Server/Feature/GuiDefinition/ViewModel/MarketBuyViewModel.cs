@@ -345,7 +345,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 // Give the item to the buyer, then take their money. A full inventory leaves the listing and credits alone.
                 var item = ObjectPlugin.Deserialize(dbItem.Data);
                 var purchase = $"{GetItemStackSize(item)}x {GetName(item)}";
-                if (!Item.TryAcquireItem(Player, item))
+                if (!ItemInventory.TryAcquireItem(Player, item))
                 {
                     FloatingTextStringOnCreature(ItemService.InventoryFullMessage, Player, false);
                     return;

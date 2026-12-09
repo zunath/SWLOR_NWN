@@ -43,6 +43,7 @@ namespace SWLOR.Game.Server.Domain.Administration
         private readonly ICacheService _cache;
         private readonly IItemService _item;
         private readonly IItemDisplayService _itemDisplay;
+        private readonly IItemInventoryService _itemInventory;
         private readonly IStatService _stat;
 
         public DMObjectDetailsService(
@@ -52,6 +53,7 @@ namespace SWLOR.Game.Server.Domain.Administration
             ICacheService cache,
             IItemService item,
             IItemDisplayService itemDisplay,
+            IItemInventoryService itemInventory,
             IStatService stat)
         {
             _catalog = catalog;
@@ -60,6 +62,7 @@ namespace SWLOR.Game.Server.Domain.Administration
             _cache = cache;
             _item = item;
             _itemDisplay = itemDisplay;
+            _itemInventory = itemInventory;
             _stat = stat;
         }
 
@@ -300,7 +303,7 @@ namespace SWLOR.Game.Server.Domain.Administration
             if (_itemDisplay.IsEconomyRestricted(item))
                 lines.Add("NPC-only: kept out of player markets and searches");
 
-            var properties = _item.BuildItemPropertyString(item);
+            var properties = _itemInventory.BuildItemPropertyString(item);
             if (!string.IsNullOrWhiteSpace(properties))
             {
                 lines.Add(string.Empty);

@@ -172,7 +172,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     return;
                 droid.LearnedPerks.AddRange(uploaded);
                 Droid.SaveConstructedDroid(_controller, droid);
-                Item.ReduceItemStack(item, 1);
+                ItemInventory.ReduceItemStack(item, 1);
                 RefreshPerks();
                 SendMessageToPC(Player, ColorToken.Green("Instruction disc uploaded to droid successfully."));
             });

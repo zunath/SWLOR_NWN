@@ -16,14 +16,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
     {
         private IDroidService Droid { get; }
         private DroidAssemblyStatsService DroidAssemblyStatsService { get; }
-        private IItemService Item { get; }
+        private IItemInventoryService ItemInventory { get; }
         private ITargetingService Targeting { get; }
 
-        public DroidAssemblyActionService(IDroidService droid, DroidAssemblyStatsService droidAssemblyStatsService, IItemService item, ITargetingService targeting)
+        public DroidAssemblyActionService(IDroidService droid, DroidAssemblyStatsService droidAssemblyStatsService, IItemInventoryService itemInventory, ITargetingService targeting)
         {
             Droid = droid;
             DroidAssemblyStatsService = droidAssemblyStatsService;
-            Item = item;
+            ItemInventory = itemInventory;
             Targeting = targeting;
         }
 
@@ -118,7 +118,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
 
             var item = ObjectPlugin.Deserialize(serialized);
             var part = Droid.LoadDroidPartItemPropertyDetails(item);
-            if (Item.TryAcquireItem(host.Player, item))
+            if (ItemInventory.TryAcquireItem(host.Player, item))
                 DroidAssemblyStatsService.RemovePart(host, part);
         }
 
@@ -141,7 +141,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
                     {
                         var item = ObjectPlugin.Deserialize(host.Session.CpuItem);
                         var part = Droid.LoadDroidPartItemPropertyDetails(item);
-                        if (!Item.TryAcquireItem(host.Player, item))
+                        if (!ItemInventory.TryAcquireItem(host.Player, item))
                         {
                             DroidAssemblyStatsService.ShowError(host, ItemService.InventoryFullMessage);
                             return;
@@ -156,7 +156,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
             {
                 Targeting.EnterTargetingMode(host.Player, ObjectType.Item, "Select a CPU part from your inventory.", item =>
                 {
-                    var error = Item.CanBePersistentlyStored(host.Player, item);
+                    var error = ItemInventory.CanBePersistentlyStored(host.Player, item);
                     if (!string.IsNullOrWhiteSpace(error))
                     {
                         DroidAssemblyStatsService.ShowError(host, error);
@@ -186,7 +186,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
                 {
                     var item = ObjectPlugin.Deserialize(host.Session.HeadItem);
                     var part = Droid.LoadDroidPartItemPropertyDetails(item);
-                    if (!Item.TryAcquireItem(host.Player, item))
+                    if (!ItemInventory.TryAcquireItem(host.Player, item))
                     {
                         DroidAssemblyStatsService.ShowError(host, ItemService.InventoryFullMessage);
                         return;
@@ -200,7 +200,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
             {
                 Targeting.EnterTargetingMode(host.Player, ObjectType.Item, "Select a Head part from your inventory.", item =>
                 {
-                    var error = Item.CanBePersistentlyStored(host.Player, item);
+                    var error = ItemInventory.CanBePersistentlyStored(host.Player, item);
                     if (!string.IsNullOrWhiteSpace(error))
                     {
                         DroidAssemblyStatsService.ShowError(host, error);
@@ -230,7 +230,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
                 {
                     var item = ObjectPlugin.Deserialize(host.Session.BodyItem);
                     var part = Droid.LoadDroidPartItemPropertyDetails(item);
-                    if (!Item.TryAcquireItem(host.Player, item))
+                    if (!ItemInventory.TryAcquireItem(host.Player, item))
                     {
                         DroidAssemblyStatsService.ShowError(host, ItemService.InventoryFullMessage);
                         return;
@@ -244,7 +244,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
             {
                 Targeting.EnterTargetingMode(host.Player, ObjectType.Item, "Select a Body part from your inventory.", item =>
                 {
-                    var error = Item.CanBePersistentlyStored(host.Player, item);
+                    var error = ItemInventory.CanBePersistentlyStored(host.Player, item);
                     if (!string.IsNullOrWhiteSpace(error))
                     {
                         DroidAssemblyStatsService.ShowError(host, error);
@@ -274,7 +274,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
                 {
                     var item = ObjectPlugin.Deserialize(host.Session.ArmsItem);
                     var part = Droid.LoadDroidPartItemPropertyDetails(item);
-                    if (!Item.TryAcquireItem(host.Player, item))
+                    if (!ItemInventory.TryAcquireItem(host.Player, item))
                     {
                         DroidAssemblyStatsService.ShowError(host, ItemService.InventoryFullMessage);
                         return;
@@ -288,7 +288,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
             {
                 Targeting.EnterTargetingMode(host.Player, ObjectType.Item, "Select an Arms part from your inventory.", item =>
                 {
-                    var error = Item.CanBePersistentlyStored(host.Player, item);
+                    var error = ItemInventory.CanBePersistentlyStored(host.Player, item);
                     if (!string.IsNullOrWhiteSpace(error))
                     {
                         DroidAssemblyStatsService.ShowError(host, error);
@@ -318,7 +318,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
                 {
                     var item = ObjectPlugin.Deserialize(host.Session.LegsItem);
                     var part = Droid.LoadDroidPartItemPropertyDetails(item);
-                    if (!Item.TryAcquireItem(host.Player, item))
+                    if (!ItemInventory.TryAcquireItem(host.Player, item))
                     {
                         DroidAssemblyStatsService.ShowError(host, ItemService.InventoryFullMessage);
                         return;
@@ -332,7 +332,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
             {
                 Targeting.EnterTargetingMode(host.Player, ObjectType.Item, "Select a Legs part from your inventory.", item =>
                 {
-                    var error = Item.CanBePersistentlyStored(host.Player, item);
+                    var error = ItemInventory.CanBePersistentlyStored(host.Player, item);
                     if (!string.IsNullOrWhiteSpace(error))
                     {
                         DroidAssemblyStatsService.ShowError(host, error);

@@ -35,7 +35,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
 
         private readonly IDBService _db;
         private readonly ISlicingService _slicing;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly IGuiService _gui;
         private readonly ISpawnService _spawn;
         private readonly ICacheService _cache;
@@ -46,7 +46,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         public SlicingSessionService(
             IDBService db,
             ISlicingService slicing,
-            IItemService item,
+            IItemInventoryService itemInventory,
             IGuiService gui,
             ISpawnService spawn,
             ICacheService cache,
@@ -56,7 +56,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         {
             _db = db;
             _slicing = slicing;
-            _item = item;
+            _itemInventory = itemInventory;
             _gui = gui;
             _spawn = spawn;
             _cache = cache;
@@ -292,7 +292,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
             }
 
             Commit(session);
-            _item.ReduceItemStack(item, 1);
+            _itemInventory.ReduceItemStack(item, 1);
             session.PrimedToolItem = OBJECT_INVALID;
 
             switch (toolType)
@@ -722,7 +722,7 @@ namespace SWLOR.Game.Server.Domain.Crafting
         private void ConsumePrimedTool(ActiveSlicingSession session)
         {
             if (GetIsObjectValid(session.PrimedToolItem) && GetItemPossessor(session.PrimedToolItem) == session.Player)
-                _item.ReduceItemStack(session.PrimedToolItem, 1);
+                _itemInventory.ReduceItemStack(session.PrimedToolItem, 1);
 
             session.PrimedTool = SlicingToolType.Invalid;
             session.PrimedToolItem = OBJECT_INVALID;

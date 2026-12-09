@@ -62,7 +62,7 @@ public static class PowerGloveKatarParityEngineTests
         foreach (var katar in katars)
         {
             await ctx.ExecuteInCreatureContextAsync(actor, () => ActionUnequipItem(katar));
-            await ctx.WaitUntilAsync(() => Item.GetItemSlot(actor, katar) == InventorySlot.Invalid, 6f, "the Katar to return to inventory");
+            await ctx.WaitUntilAsync(() => ItemInventory.GetItemSlot(actor, katar) == InventorySlot.Invalid, 6f, "the Katar to return to inventory");
         }
         ctx.AssertEqual(baseline, Totals(player), "Removing both Katars restores the base record");
 

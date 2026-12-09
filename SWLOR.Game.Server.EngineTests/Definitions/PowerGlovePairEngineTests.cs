@@ -308,7 +308,7 @@ public static class PowerGlovePairEngineTests
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 foreach (var item in OwnedItems(actor).Where(item =>
-                             GetItemPossessor(item, true) == actor && Item.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
+                             GetItemPossessor(item, true) == actor && ItemInventory.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
                     ctx.Assert(ItemPlugin.MoveTo(item, escrow, true), "Setup preserves carried objects in test-owned storage");
             });
             var bag = await CreateCarriedItem(ctx, actor, "bag_b");
@@ -402,7 +402,7 @@ public static class PowerGlovePairEngineTests
                 ClearAllActions();
                 CombatOffHandCycle.CancelPendingHand(actor);
                 foreach (var item in OwnedItems(actor).Where(item =>
-                             GetItemPossessor(item, true) == actor && Item.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
+                             GetItemPossessor(item, true) == actor && ItemInventory.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
                     ctx.Assert(ItemPlugin.MoveTo(item, escrow, true), "Setup preserves all carried objects outside the packed inventory");
                 filler = CreateItemOnObject("sardine_ball", actor);
                 ctx.Track(filler);
@@ -520,7 +520,7 @@ public static class PowerGlovePairEngineTests
             {
                 ctx.Assert(!GetIsPC(actor), "The storage regression exercises a real NPC owner");
                 foreach (var item in OwnedItems(actor).Where(item =>
-                             GetItemPossessor(item, true) == actor && Item.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
+                             GetItemPossessor(item, true) == actor && ItemInventory.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
                     ctx.Assert(ItemPlugin.MoveTo(item, escrow, true), "Setup retains carried objects in test-owned storage");
             });
             var filler = await CreateCarriedItem(ctx, actor, "sardine_ball");
@@ -660,7 +660,7 @@ public static class PowerGlovePairEngineTests
             foreach (var column in new[] { "EquipableSlots", "WeaponWield", "WeaponType", "NumDice", "DieToRoll", "ReqFeat0" })
                 ctx.Log($"Native base543 {column}={Get2DAString("baseitems", column, (int)BaseItem.CompanionPowerGlove)}.");
             foreach (var item in OwnedItems(actor).Where(item => PowerGloveEquipment.IsPairItem(item) || PowerGloveEquipment.IsGeneratedCompanion(item)))
-                ctx.Log($"Owned glove={item:X8}, base={(int)GetBaseItemType(item)}, directOwner={GetItemPossessor(item, true):X8}, owner={GetItemPossessor(item):X8}, slot={Item.GetItemSlot(actor, item)}, companion={GetLocalObject(item, PowerGloveEquipmentService.CompanionVariable):X8}, main={GetLocalObject(item, PowerGloveEquipmentService.MainWeaponVariable):X8}, linkedOwner={GetLocalObject(item, PowerGloveEquipmentService.OwnerVariable):X8}, useError={ItemRequirement.GetCreatureItemUseError(actor, item)}, properties={Properties(item)}.");
+                ctx.Log($"Owned glove={item:X8}, base={(int)GetBaseItemType(item)}, directOwner={GetItemPossessor(item, true):X8}, owner={GetItemPossessor(item):X8}, slot={ItemInventory.GetItemSlot(actor, item)}, companion={GetLocalObject(item, PowerGloveEquipmentService.CompanionVariable):X8}, main={GetLocalObject(item, PowerGloveEquipmentService.MainWeaponVariable):X8}, linkedOwner={GetLocalObject(item, PowerGloveEquipmentService.OwnerVariable):X8}, useError={ItemRequirement.GetCreatureItemUseError(actor, item)}, properties={Properties(item)}.");
         });
     }
 

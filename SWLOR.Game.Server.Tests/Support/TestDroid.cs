@@ -38,9 +38,9 @@ public sealed class TestDroid : DroidService
     }
 
     public TestDroid(IGuiService gui)
-        : base(FacadeForwarder.For<IItemService>(), TestDroidInstructions.Create())
+        : base(FacadeForwarder.For<IItemInventoryService>(), TestDroidInstructions.Create())
     {
-        Inventory = new TestDroidInventory(FacadeForwarder.For<IItemService>(), this);
+        Inventory = new TestDroidInventory(FacadeForwarder.For<IItemInventoryService>(), this);
         Restore = new DroidRestoreService(
             FacadeForwarder.For<IRaceService>(),
             FacadeForwarder.For<IPowerGloveEquipmentService>(),

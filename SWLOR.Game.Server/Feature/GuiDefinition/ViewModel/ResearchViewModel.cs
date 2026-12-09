@@ -240,7 +240,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     : $"Licensed Runs: {researchJob.CurrentLicensedRuns}";
                 TimeReduction = $"Time Reduction: -{researchJob.TimeReduction}%";
                 ItemBonuses = $"Item Bonuses: {researchJob.ItemBonuses}";
-                GuaranteedBonuses = Item.BuildItemPropertyList(researchJob.GuaranteedBonuses);
+                GuaranteedBonuses = ItemInventory.BuildItemPropertyList(researchJob.GuaranteedBonuses);
                 CreditCost = $"Price: {researchJob.CreditCost}cr";
                 TimeCost = $"Time: {researchJob.TimeString}";
                 NextLevelBonus = $"Next Level: {GetUpgradeLevelBonus(researchJob.CurrentLevel + 1)}";
@@ -437,7 +437,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     }
 
                     if (!string.IsNullOrWhiteSpace(dbJob.SerializedItem) &&
-                        !Item.TryAcquireItem(Player, ObjectPlugin.Deserialize(dbJob.SerializedItem)))
+                        !ItemInventory.TryAcquireItem(Player, ObjectPlugin.Deserialize(dbJob.SerializedItem)))
                     {
                         FloatingTextStringOnCreature(ItemService.InventoryFullMessage, Player, false);
                         return;
@@ -483,7 +483,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (string.IsNullOrWhiteSpace(dbJob.SerializedItem))
             {
                 var probe = CreateItemOnObject("blueprint", GetObjectByTag("TEMP_ITEM_STORAGE"));
-                var fits = Item.FitsInInventory(Player, probe);
+                var fits = ItemInventory.FitsInInventory(Player, probe);
                 DestroyObject(probe);
                 if (!fits)
                 {
@@ -498,7 +498,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             else
             {
                 item = ObjectPlugin.Deserialize(dbJob.SerializedItem);
-                if (!Item.TryAcquireItem(Player, item))
+                if (!ItemInventory.TryAcquireItem(Player, item))
                 {
                     FloatingTextStringOnCreature(ItemService.InventoryFullMessage, Player, false);
                     return;

@@ -484,7 +484,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             Targeting.EnterTargetingMode(Player, ObjectType.Item, "Please click on an item within your inventory.", item =>
             {
-                var canBeStored = Item.CanBePersistentlyStored(Player, item);
+                var canBeStored = ItemInventory.CanBePersistentlyStored(Player, item);
                 if (!string.IsNullOrWhiteSpace(canBeStored))
                 {
                     Instructions = canBeStored;
@@ -577,7 +577,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var dbItem = category.Items[itemId];
             var item = ObjectPlugin.Deserialize(dbItem.Data);
-            if (!Item.TryAcquireItem(Player, item))
+            if (!ItemInventory.TryAcquireItem(Player, item))
             {
                 Instructions = ItemService.InventoryFullMessage;
                 InstructionsColor = GuiColor.Red;

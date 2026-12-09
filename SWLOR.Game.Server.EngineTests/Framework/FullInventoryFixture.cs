@@ -30,7 +30,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
             foreach (var resref in new[] { FillerResref, SmallFillerResref })
             {
                 var probe = CreateStorageItem(ctx, resref);
-                while (Item.FitsInInventory(creature, probe) && fillers.Count < 400)
+                while (ItemInventory.FitsInInventory(creature, probe) && fillers.Count < 400)
                 {
                     var filler = CreateItemOnObject(resref, creature);
                     ctx.Assert(GetItemPossessor(filler) == creature, $"A '{resref}' that fits is placed in the inventory");
@@ -42,7 +42,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
             foreach (var resref in new[] { LargeItemResref, StackResref })
             {
                 var item = CreateStorageItem(ctx, resref);
-                ctx.Assert(!Item.FitsInInventory(creature, item), $"The filled inventory has no room for a '{resref}'");
+                ctx.Assert(!ItemInventory.FitsInInventory(creature, item), $"The filled inventory has no room for a '{resref}'");
                 DestroyObject(item);
             }
             return fillers;

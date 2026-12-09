@@ -17,7 +17,7 @@ namespace SWLOR.Game.Server.Tests.Domain.Economy;
 /// <summary>
 /// Unit tests of the bank instance: the engine is replaced by recording fakes (NWScript and the object plugin) and the
 /// database by an in-memory one, so no server is needed. Moving an item into the inventory needs the native engine
-/// (<c>Item.FitsInInventory</c>); that path is covered by the in-engine tests that deposit and withdraw items.
+/// (<c>ItemInventory.FitsInInventory</c>); that path is covered by the in-engine tests that deposit and withdraw items.
 /// </summary>
 [TestFixture]
 public class BankServiceTests
@@ -57,7 +57,7 @@ public class BankServiceTests
         _objectPlugin = new FakeObjectPlugin();
         _objectPluginScope = ObjectPluginRuntime.Override(_objectPlugin);
         _db = new InMemoryDBService();
-        _service = new BankService(_db, FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>());
+        _service = new BankService(_db, FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IItemDisplayService>());
     }
 
     [TearDown]
@@ -371,7 +371,7 @@ public class BankServiceTests
     [Test]
     public void Each_instance_reads_its_own_database()
     {
-        var other = new BankService(new InMemoryDBService(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>());
+        var other = new BankService(new InMemoryDBService(), FacadeForwarder.For<IItemInventoryService>(), FacadeForwarder.For<IItemDisplayService>());
         _db.With(BankedItem());
 
         _service.GetItemCount(PlayerId).Should().Be(1);

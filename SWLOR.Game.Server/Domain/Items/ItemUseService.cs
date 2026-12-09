@@ -25,18 +25,18 @@ namespace SWLOR.Game.Server.Domain.Items
         private readonly IActivityService _activity;
         private readonly ICombatRecording _combatRecorder;
         private readonly IRecastDelays _recast;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
 
         public ItemUseService(
             IActivityService activity,
             ICombatRecording combatRecorder,
             IRecastDelays recast,
-            IItemService item)
+            IItemInventoryService itemInventory)
         {
             _activity = activity;
             _combatRecorder = combatRecorder;
             _recast = recast;
-            _item = item;
+            _itemInventory = itemInventory;
         }
 
         private readonly Dictionary<string, ItemDetail> _items = new();
@@ -210,7 +210,7 @@ namespace SWLOR.Game.Server.Domain.Items
             EventsPlugin.SkipEvent();
 
             // Check item property requirements.
-            if (!_item.CanCreatureUseItem(user, item))
+            if (!_itemInventory.CanCreatureUseItem(user, item))
             {
                 SendMessageToPC(user, "You do not meet the requirements to use this item.");
                 return;

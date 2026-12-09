@@ -18,14 +18,14 @@ namespace SWLOR.Game.Server.Domain.Items
 
         private readonly IDMActorResolver _dmPresence;
         private readonly IDisguiseService _disguise;
-        private readonly IItemService _item;
+        private readonly IItemInventoryService _itemInventory;
         private readonly IPlayerNameService _playerName;
 
-        public ItemTrashService(IDMActorResolver dmPresence, IDisguiseService disguise, IItemService item, IPlayerNameService playerName)
+        public ItemTrashService(IDMActorResolver dmPresence, IDisguiseService disguise, IItemInventoryService itemInventory, IPlayerNameService playerName)
         {
             _dmPresence = dmPresence;
             _disguise = disguise;
-            _item = item;
+            _itemInventory = itemInventory;
             _playerName = playerName;
         }
 
@@ -146,7 +146,7 @@ namespace SWLOR.Game.Server.Domain.Items
         /// <summary>The player-facing description of an item's properties.</summary>
         protected virtual string BuildItemPropertyString(uint item)
         {
-            return _item.BuildItemPropertyString(item);
+            return _itemInventory.BuildItemPropertyString(item);
         }
 
         protected virtual void WriteStructured(LogGroup group, string messageTemplate, params object[] propertyValues)

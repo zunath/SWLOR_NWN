@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Feature
             // Equipping a worn item into another slot adds its stats again while the engine leaves it where it is,
             // so a worn item must be unequipped first, as rings always had to be. Normalized ammunition still
             // moves between ammunition slots.
-            var wornSlot = Item.GetItemSlot(creature, item);
+            var wornSlot = ItemInventory.GetItemSlot(creature, item);
             var isMovingWornItem = wornSlot != InventorySlot.Invalid &&
                                    !(IsAmmunitionSlot(wornSlot) && IsAmmunitionSlot(slot));
             var mainHand = GetItemInSlot(InventorySlot.RightHand, creature);
@@ -277,7 +277,7 @@ namespace SWLOR.Game.Server.Feature
         private static void RunUnequipTriggers(uint player, uint item)
         {
             if (PowerGloveEquipment.IsGeneratedCompanion(item)) return;
-            var slot = Item.GetItemSlot(player, item);
+            var slot = ItemInventory.GetItemSlot(player, item);
 
             foreach (var (perkType, actionList) in Perk.GetAllUnequipTriggers())
             {

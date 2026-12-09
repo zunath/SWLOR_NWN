@@ -269,7 +269,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 if (dbListing != null)
                 {
                     var deserialized = ObjectPlugin.Deserialize(dbListing.Data);
-                    if (!Item.TryAcquireItem(Player, deserialized))
+                    if (!ItemInventory.TryAcquireItem(Player, deserialized))
                     {
                         FloatingTextStringOnCreature(ItemService.InventoryFullMessage, Player, false);
                         return;

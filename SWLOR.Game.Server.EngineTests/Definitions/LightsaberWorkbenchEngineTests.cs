@@ -46,7 +46,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.AssertEqual(owner, GetItemPossessor(token), "Reset without close retains the token");
                 var restored = ObjectPlugin.Deserialize(ObjectPlugin.Serialize(owner));
                 ctx.Track(restored);
-                ctx.AssertEqual(Item.GetInventoryItemCount(owner), Item.GetInventoryItemCount(restored), "A character snapshot retains every selected input");
+                ctx.AssertEqual(ItemInventory.GetInventoryItemCount(owner), ItemInventory.GetInventoryItemCount(restored), "A character snapshot retains every selected input");
                 Call(model, "SelectEnhancement", 0, kit);
                 selectedKit = kit;
                 selectedModel = model;
@@ -110,9 +110,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.AssertEqual(0, Currency.GetCurrency(owner, CurrencyType.KyberToken), "Successful retry consumes one Kyber Token");
                     ctx.AssertEqual(OBJECT_INVALID, ((uint[])Get(model, "_enhancementItems"))[0], "Consumed enhancement selection is cleared");
                     ctx.AssertEqual(OBJECT_INVALID, (uint)Get(model, "_submissionItem"), "Consumed submission selection is cleared");
-                    var count = Item.GetInventoryItemCount(owner);
+                    var count = ItemInventory.GetInventoryItemCount(owner);
                     Call(model, "ConstructSaber");
-                    ctx.AssertEqual(count, Item.GetInventoryItemCount(owner), "Retry without currency cannot create a second saber");
+                    ctx.AssertEqual(count, ItemInventory.GetInventoryItemCount(owner), "Retry without currency cannot create a second saber");
                 }
                 finally { DB.Delete<Player>(playerId); }
             });

@@ -17,7 +17,7 @@ public static class CraftServices
     public static CraftService Create(IDBService? db = null, IPerkService? perk = null) => new(
         ScriptedProxy.Create<ICacheService>(out _),
         db ?? new InMemoryDBService(),
-        ScriptedProxy.Create<IItemService>(out _),
+        ScriptedProxy.Create<IItemInventoryService>(out _),
         new CraftEnhancementPropertyService(FacadeForwarder.For<IResistanceService>()),
         FacadeForwarder.For<ISkillService>(),
         FacadeForwarder.For<ISkillXPService>(),

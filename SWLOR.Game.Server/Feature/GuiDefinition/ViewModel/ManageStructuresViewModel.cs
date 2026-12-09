@@ -445,7 +445,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 }
 
                 var item = ObjectPlugin.Deserialize(structure.SerializedItem);
-                if (!Item.TryAcquireItem(Player, item))
+                if (!ItemInventory.TryAcquireItem(Player, item))
                 {
                     Instructions = ItemService.InventoryFullShortMessage;
                     InstructionColor = GuiColor.Red;

@@ -139,7 +139,7 @@ namespace SWLOR.Game.Server.Feature
 
             if (type == DisturbType.Added)
             {
-                Item.ReturnItem(user, item);
+                ItemInventory.ReturnItem(user, item);
             }
             else
             {

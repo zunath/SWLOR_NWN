@@ -10,7 +10,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// </summary>
 public sealed class TestDroidInventory : DroidInventoryService
 {
-    public TestDroidInventory(IItemService item, IDroidService droid)
+    public TestDroidInventory(IItemInventoryService item, IDroidService droid)
         : base(item, droid)
     {
     }

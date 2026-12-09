@@ -81,7 +81,7 @@ public static class TwinPistolEquipmentRecoveryEngineTests
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 foreach (var item in OwnedItems(actor).Where(item =>
-                             GetItemPossessor(item, true) == actor && Item.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
+                             GetItemPossessor(item, true) == actor && ItemInventory.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
                     ctx.Assert(ItemPlugin.MoveTo(item, escrow, true), "Setup preserves carried objects in test-owned storage");
                 filler = CreateItemOnObject("sardine_ball", actor);
                 ctx.Track(filler);
@@ -148,7 +148,7 @@ public static class TwinPistolEquipmentRecoveryEngineTests
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 foreach (var item in OwnedItems(actor).Where(item =>
-                             GetItemPossessor(item, true) == actor && Item.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
+                             GetItemPossessor(item, true) == actor && ItemInventory.GetItemSlot(actor, item) == InventorySlot.Invalid).ToArray())
                     ctx.Assert(ItemPlugin.MoveTo(item, escrow, true), "Setup preserves carried objects in test-owned storage");
                 filler = CreateItemOnObject("tit_rifle", actor);
                 ctx.Track(filler);

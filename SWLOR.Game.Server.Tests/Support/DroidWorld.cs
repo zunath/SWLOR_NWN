@@ -70,7 +70,7 @@ public sealed class DroidWorld : IDisposable
         DiagnosticsCalls = diagnostics;
         Gui = Proxy<IGuiService>("Gui", out var gui);
         GuiCalls = gui;
-        Item = Proxy<IItemService>("Item", out var item);
+        Item = Proxy<IItemInventoryService>("Item", out var item);
         ItemCalls = item;
         Perk = Proxy<IPerkGrantedFeatService>("Perk", out var perk);
         PerkCalls = perk;
@@ -149,7 +149,7 @@ public sealed class DroidWorld : IDisposable
     public ICompanionControlService Companion { get; }
     public IDroidEquipmentDiagnosticsService Diagnostics { get; }
     public IGuiService Gui { get; }
-    public IItemService Item { get; }
+    public IItemInventoryService Item { get; }
     public IPerkGrantedFeatService Perk { get; }
     public IPowerGloveEquipmentService Glove { get; }
     public IRaceService Race { get; }

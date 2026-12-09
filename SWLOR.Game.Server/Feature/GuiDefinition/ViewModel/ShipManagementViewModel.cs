@@ -1387,7 +1387,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     return;
                 }
 
-                if (!Item.CanCreatureUseItem(Player, item))
+                if (!ItemInventory.CanCreatureUseItem(Player, item))
                 {
                     FloatingTextStringOnCreature("You do not meet the requirements necessary to register this ship.", Player, false);
                     return;
@@ -1484,7 +1484,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                         return;
                     }
 
-                    if (!Item.TryAcquireItem(Player, ObjectPlugin.Deserialize(dbShip.SerializedItem)))
+                    if (!ItemInventory.TryAcquireItem(Player, ObjectPlugin.Deserialize(dbShip.SerializedItem)))
                     {
                         FloatingTextStringOnCreature(ItemService.InventoryFullMessage, Player, false);
                         return;
@@ -1654,7 +1654,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 {
                     var item = ObjectPlugin.Deserialize(module.SerializedItem);
                     var moduleBonus = Space.GetModuleBonus(item);
-                    if (!Item.TryAcquireItem(Player, item))
+                    if (!ItemInventory.TryAcquireItem(Player, item))
                     {
                         SendMessageToPC(Player, ItemService.InventoryFullMessage);
                         return;
@@ -1729,7 +1729,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 {
                     var item = ObjectPlugin.Deserialize(module.SerializedItem);
                     var moduleBonus = Space.GetModuleBonus(item);
-                    if (!Item.TryAcquireItem(Player, item))
+                    if (!ItemInventory.TryAcquireItem(Player, item))
                     {
                         SendMessageToPC(Player, ItemService.InventoryFullMessage);
                         return;
@@ -1803,7 +1803,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 {
                     var item = ObjectPlugin.Deserialize(module.SerializedItem);
                     var moduleBonus = Space.GetModuleBonus(item);
-                    if (!Item.TryAcquireItem(Player, item))
+                    if (!ItemInventory.TryAcquireItem(Player, item))
                     {
                         SendMessageToPC(Player, ItemService.InventoryFullMessage);
                         return;

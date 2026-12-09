@@ -20,7 +20,9 @@ public class QuestKillCreditTests
     {
         // The death handler is the quest service instance's method, borrowed as a static one (DMPossessionHarness.InstanceMethod);
         // the objectives need the static database, so the harness stands in for them and for the injected encounters and database.
-        var method = DMPossessionHarness.InstanceMethod("Domain/Quests/QuestService.cs", "ProgressKillTargetObjectives");
+        // The handler gives the encounters' kill credit the registry itself; the static stand-in has no instance, so it passes its Registry.
+        var method = DMPossessionHarness.InstanceMethod("Domain/Quests/QuestService.cs", "ProgressKillTargetObjectives")
+            .Replace("GetQuestsAssociatedWithNPCGroup(group), this)", "GetQuestsAssociatedWithNPCGroup(group), Registry)");
         var boundaries = """
             using System;
             using System.Collections.Generic;
@@ -50,6 +52,7 @@ public class QuestKillCreditTests
                 public static float GetDistanceBetween(uint a, uint b) => Distance;
                 public static string GetObjectUUID(uint o) => "player";
                 public static Detail GetQuestById(string id) => new();
+                public static readonly object Registry = new();
                 private static readonly Encounters _encounters = new();
                 private static readonly Database _db = new();
                 private static readonly Enmity _enmity = new();
@@ -62,7 +65,7 @@ public class QuestKillCreditTests
             public sealed class Encounters
             {
                 public bool IsQuestEncounterCreature(uint o) => false;
-                public void ProgressKillCredit(uint o, NPCGroupType group, List<string> quests) { }
+                public void ProgressKillCredit(uint o, NPCGroupType group, List<string> quests, object registry) { }
                 public void ClearEncounterForCreature(uint o) { }
             }
             public sealed class Database

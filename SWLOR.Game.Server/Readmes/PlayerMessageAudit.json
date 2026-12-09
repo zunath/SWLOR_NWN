@@ -1513,56 +1513,56 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 94,
+    "Line": 92,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You are not ready to use this object.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 102,
+    "Line": 100,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This encounter object is missing its encounter ID. Please inform an admin.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 108,
+    "Line": 106,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This encounter is already active.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 116,
+    "Line": 114,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You need {Time.GetTimeLongIntervals(remainingCooldown, false)} before you can call this encounter again.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 124,
+    "Line": 122,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"This encounter object is missing its creature resref. Please inform an admin.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 132,
+    "Line": 130,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"The encounter failed to start. Please inform an admin.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 147,
+    "Line": 145,
     "Member": "UseActivator",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"The encounter has begun.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs",
-    "Line": 557,
+    "Line": 556,
     "Member": "SendMessageToNearbyPlayers",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(receiver, message)"

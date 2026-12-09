@@ -11,7 +11,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 2. Large types | `LargeTypes.txt` | 3 | 6,456 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 1 | 19 services | none over 10 services |
-| 5. Deferred resolution | `DeferredResolution.txt` | 12 | 14 parameters | none |
+| 5. Deferred resolution | `DeferredResolution.txt` | 11 | 13 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 1 | 2 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 10 | 37 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 104 | 191 members | each kept with an approved reason, or removed |
@@ -96,12 +96,12 @@ Largest 1 of 1 (all in `ServicesPerType.txt`):
 
 ## 5. Deferred resolution
 
-- 14 deferred constructor parameters in 8 files (Lazy 14, Func 0), taken by 8 types, deferring 11 distinct services.
-- By direction in the domain order: up 1, down 7, inside one domain 6.
+- 13 deferred constructor parameters in 7 files (Lazy 13, Func 0), taken by 7 types, deferring 10 distinct services.
+- By direction in the domain order: up 1, down 7, inside one domain 5.
 - Up: Items -> Combat 1.
 - IServiceProvider outside Composition/: 0 uses.
 
-Largest 12 of 12 (all in `DeferredResolution.txt`):
+Largest 11 of 11 (all in `DeferredResolution.txt`):
 
 | Entry | Parameters | Detail |
 |---|---:|---|
@@ -113,7 +113,6 @@ Largest 12 of 12 (all in `DeferredResolution.txt`):
 | `SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Character (down)` | 1 | Combat -> Character: Lazy 1 (ISkillService) |
 | `SWLOR.Game.Server/Domain/Items/ItemService.cs -> Character (down)` | 1 | Items -> Character: Lazy 1 (ISkillService) |
 | `SWLOR.Game.Server/Domain/Items/ItemService.cs -> Combat (up)` | 1 | Items -> Combat: Lazy 1 (ITwinPistolEquipmentService) |
-| `SWLOR.Game.Server/Domain/Quests/QuestEncounterService.cs -> Quests (inside)` | 1 | Quests -> Quests: Lazy 1 (IQuestService) |
 | `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> Space (down)` | 1 | Social -> Space: Lazy 1 (ISpaceService) |
 | `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> World (down)` | 1 | Social -> World: Lazy 1 (IHoloComService) |
 | `SWLOR.Game.Server/Domain/World/AreaService.cs -> World (inside)` | 1 | World -> World: Lazy 1 (IPropertyService) |

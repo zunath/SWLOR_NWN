@@ -164,7 +164,9 @@ public class ProgFxCoatServiceBehaviorTests
     public void QueueCoatRefresh_WaitsThenSkipsAnObjectThatIsGoneOrHasNoTintState()
     {
         var apply = new TintMapApplyService(ScriptedProxy.Create<IDroidService>(out _), _service,
-            ScriptedProxy.Create<ITwinPistolEquipmentService>(out _), new AppearanceFits());
+            ScriptedProxy.Create<ITwinPistolEquipmentService>(out _), _container.Get<IRobeModelRendererService>(), _container.Get<IHelmetModelRendererService>(),
+            _container.Get<ITintMapProjectionRenderService>(), _container.Get<ITintMapModelResolverService>(),
+            _container.Get<ITintMapColorResolverService>(), new AppearanceFits());
 
         apply.QueueCoatRefresh(Creature);
         apply.QueueCoatRefresh(999);

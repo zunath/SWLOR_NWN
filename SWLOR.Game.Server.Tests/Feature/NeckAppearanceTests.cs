@@ -15,17 +15,17 @@ public class NeckAppearanceTests
     public void FallbackKeepsRaceGenderAndPrefersTheActualBody()
     {
         var models = new HashSet<string> { "pfh2_neck260", "pfh0_neck260", "pmh0_neck257", "pfe0_neck257" };
-        Assert.That(NeckAppearance.ResolveModel("pfh2", 260, _ => 0, models.Contains), Is.EqualTo("pfh2_neck260"));
-        Assert.That(NeckAppearance.ResolveModel("pfh34", 260, _ => 0, models.Contains), Is.EqualTo("pfh0_neck260"));
-        Assert.That(NeckAppearance.ResolveModel("pfh0", 257, _ => 0, models.Contains), Is.Empty);
-        Assert.That(NeckAppearance.ResolveModel("pfh0", 0, _ => 0, models.Contains), Is.Empty);
+        Assert.That(NeckAppearanceService.ResolveModel("pfh2", 260, _ => 0, models.Contains), Is.EqualTo("pfh2_neck260"));
+        Assert.That(NeckAppearanceService.ResolveModel("pfh34", 260, _ => 0, models.Contains), Is.EqualTo("pfh0_neck260"));
+        Assert.That(NeckAppearanceService.ResolveModel("pfh0", 257, _ => 0, models.Contains), Is.Empty);
+        Assert.That(NeckAppearanceService.ResolveModel("pfh0", 0, _ => 0, models.Contains), Is.Empty);
     }
 
     [Test]
     public void MissingFallbackCycleTerminates()
     {
         var visited = new List<string>();
-        Assert.That(NeckAppearance.ResolveModel("pfd2", 159, p => p == 2 ? 0 : 2,
+        Assert.That(NeckAppearanceService.ResolveModel("pfd2", 159, p => p == 2 ? 0 : 2,
             model => { visited.Add(model); return false; }), Is.Empty);
         Assert.That(visited, Is.EqualTo(new[] { "pfd2_neck159", "pfd0_neck159" }));
     }

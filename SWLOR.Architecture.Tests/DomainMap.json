@@ -57,7 +57,7 @@
       "services": [
         "Stat", "Skill", "SkillRank", "SkillWeapon", "SkillXP", "Perk", "PerkStatBonus", "PerkForceAffinity", "PerkGrantedFeat", "PerkRefund", "StatusEffect", "StatusEffectApplication", "StatusEffectCatalog", "StatusEffectCombatEvent", "StatusEffectDuration", "StatusEffectNative", "StatusEffectSession", "Race", "Achievement", "Activity",
         "PlayerDescriptor", "PlayerName", "PlayerKnownName", "PlayerNameOverride", "PlayerTemporaryEffects", "PlayerIntroduction", "Disguise",
-        "EspionageInfiltration", "Language", "RoleplayXPDetection", "AppearanceRenderState", "TintMapState",
+        "EspionageInfiltration", "Language", "RoleplayXPDetection", "AppearanceRenderState", "RobeModelRenderer", "TintMapState",
         "TemporaryStatModifier", "MimicryTraitStats", "CreatureStat", "StatRecord", "StatRestoreListeners",
         "DisguiseIdentity", "PlayerDescriptorEdit", "TemporaryHitPointEffects"
       ],
@@ -123,7 +123,7 @@
     },
     "Companions": {
       "services": [
-        "BeastMastery", "BeastResistanceCalculator", "BeastStableCapacity", "BeastSpawn", "BeastEvent", "BeastIncubation", "IncubationFieldNote", "Droid", "DroidInstructions", "DroidEvent", "DroidDespawn", "DroidSpawn", "DroidRestore", "DroidInventory", "DroidEquipmentDiagnostics", "ProgFxCoat", "TintMap", "ItemAppearanceRefresh", "BeastEggHelp"
+        "BeastMastery", "BeastResistanceCalculator", "BeastStableCapacity", "BeastSpawn", "BeastEvent", "BeastIncubation", "IncubationFieldNote", "Droid", "DroidInstructions", "DroidEvent", "DroidDespawn", "DroidSpawn", "DroidRestore", "DroidInventory", "DroidEquipmentDiagnostics", "ProgFxCoat", "TintMap", "ItemAppearanceRefresh", "BeastEggHelp", "HelmetModelRenderer", "NeckModelRenderer", "ShoulderModelRenderer", "PartSkinModelRenderer", "NeckAppearance", "ArmorPartAppearance", "RobeAppearance", "TintMapMaterialRegistry", "TintMapModelResolver", "TintMapColorResolver"
       ],
       "featureFolders": [
         "BeastDefinition"

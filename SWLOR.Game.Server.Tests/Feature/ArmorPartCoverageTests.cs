@@ -125,8 +125,8 @@ public class ArmorPartCoverageTests
                 {
                     var styles = ArmorAppearanceCatalog.GetStyles(definition!, part);
                     var offered = part == AppearanceArmor.Robe
-                        ? RobeAppearance.FilterStyles(styles, _ => string.Empty, _ => false)
-                        : ArmorPartAppearance.FilterOptions(body, part,
+                        ? RobeAppearanceService.FilterStyles(styles, _ => string.Empty, _ => false)
+                        : ArmorPartAppearanceService.FilterOptions(body, part,
                                 styles.Select(style => new GuiComboEntry(style.ToString(), style)), _ => 0, _ => false)
                             .Select(option => option.Value).ToList();
                     if (!offered.Contains(0))

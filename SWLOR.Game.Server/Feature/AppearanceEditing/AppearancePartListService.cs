@@ -38,11 +38,8 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         private ITintMapCreatureColorService TintMapCreatureColor { get; }
         private ITwinPistolEquipmentService TwinPistolEquipment { get; }
         private IWeaponAppearanceCatalog IWeaponAppearanceCatalog { get; }
-        private IArmorPartAppearanceService ArmorPartAppearance { get; }
-        private INeckAppearanceService NeckAppearance { get; }
-        private IRobeAppearanceService RobeAppearance { get; }
 
-        public AppearancePartListService(AppearanceItemEligibility appearanceItemEligibility, AppearancePartBrowserService appearancePartBrowserService, AppearancePartEditService appearancePartEditService, AppearanceSettingsService appearanceSettingsService, AppearanceSwatchService appearanceSwatchService, AppearanceTintEditorService appearanceTintEditorService, IPowerGloveEquipmentService powerGloveEquipment, ITintMapCreatureColorService tintMapCreatureColor, ITwinPistolEquipmentService twinPistolEquipment, IWeaponAppearanceCatalog iWeaponAppearanceCatalog, IArmorPartAppearanceService armorPartAppearance, INeckAppearanceService neckAppearance, IRobeAppearanceService robeAppearance)
+        public AppearancePartListService(AppearanceItemEligibility appearanceItemEligibility, AppearancePartBrowserService appearancePartBrowserService, AppearancePartEditService appearancePartEditService, AppearanceSettingsService appearanceSettingsService, AppearanceSwatchService appearanceSwatchService, AppearanceTintEditorService appearanceTintEditorService, IPowerGloveEquipmentService powerGloveEquipment, ITintMapCreatureColorService tintMapCreatureColor, ITwinPistolEquipmentService twinPistolEquipment, IWeaponAppearanceCatalog iWeaponAppearanceCatalog)
         {
             AppearanceItemEligibility = appearanceItemEligibility;
             AppearancePartBrowserService = appearancePartBrowserService;
@@ -54,9 +51,6 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             TintMapCreatureColor = tintMapCreatureColor;
             TwinPistolEquipment = twinPistolEquipment;
             IWeaponAppearanceCatalog = iWeaponAppearanceCatalog;
-            ArmorPartAppearance = armorPartAppearance;
-            NeckAppearance = neckAppearance;
-            RobeAppearance = robeAppearance;
         }
 
         public void LoadColorCategoryOptions(IAppearanceEditorHost host)
@@ -370,21 +364,13 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             if (host.SelectedItemTypeIndex == 0) // 0 = Armor
             {
                 GuiBindingList<GuiComboEntry> Available(AppearanceArmor part, IEnumerable<GuiComboEntry> options) =>
-                    ArmorPartAppearance.GetAvailableOptions(host.Session.Target, part, options);
-                var neckOptions = new GuiBindingList<GuiComboEntry>();
-                foreach (var style in NeckAppearance.GetAvailableStyles(host.Session.Target, ArmorAppearanceCatalog.Definitions[appearanceType].Neck.Prepend(0)))
-                    neckOptions.Add(new GuiComboEntry(style.ToString(), style));
-                host.NeckOptions = neckOptions;
+                    AppearancePartEditService.GetAvailableArmorOptions(host.Session.Target, part, options);
+                host.NeckOptions = AppearancePartEditService.GetAvailableNeckOptions(host.Session.Target, appearanceType);
                 host.ChestOptions = Available(AppearanceArmor.Torso, ArmorAppearanceCatalog.Definitions[appearanceType].TorsoOptions);
                 host.BeltOptions = Available(AppearanceArmor.Belt, ArmorAppearanceCatalog.Definitions[appearanceType].BeltOptions);
                 host.PelvisOptions = Available(AppearanceArmor.Pelvis, ArmorAppearanceCatalog.Definitions[appearanceType].PelvisOptions);
-                var robeOptions = new GuiBindingList<GuiComboEntry>();
-                foreach (var style in RobeAppearance.GetAvailableStyles(host.Session.Target, ArmorAppearanceCatalog.Definitions[appearanceType].Robe))
-                    robeOptions.Add(new GuiComboEntry(style.ToString(), style));
-                host.RobeOptions = robeOptions;
-                var repairedNeck = NeckAppearance.RemoveUnavailableNeck(host.Session.Target, item);
-                var repairedParts = ArmorPartAppearance.RemoveUnavailableParts(host.Session.Target, item);
-                if (RobeAppearance.RemoveUnavailableRobe(host.Session.Target, item) || repairedNeck || repairedParts)
+                host.RobeOptions = AppearancePartEditService.GetAvailableRobeOptions(host.Session.Target, appearanceType);
+                if (AppearancePartEditService.RemoveUnavailableArmorStyles(host.Session.Target, item))
                     EquippedItemAppearance.Refresh(host.Session.Target, item);
 
                 host.LeftShoulderOptions = Available(AppearanceArmor.LeftShoulder, ArmorAppearanceCatalog.Definitions[appearanceType].ShoulderOptions);

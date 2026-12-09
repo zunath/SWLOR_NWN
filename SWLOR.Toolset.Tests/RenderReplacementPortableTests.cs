@@ -448,7 +448,7 @@ namespace SWLOR.Toolset.Tests
             var layer = TintMapLayerType.Cloth1;
             var swatchId = TintMapPaletteColors.GetClosestColorId(layer, TintMapPaletteColors.GetColor(layer, 40));
             var swatch = TintMapPaletteColors.GetColor(layer, swatchId);
-            var baseRow = TintMapMaterialRegistry.GetLayer(layer).PaletteBaseRow;
+            var baseRow = TintMapMaterialRegistryService.GetLayer(layer).PaletteBaseRow;
             var swatchRow = new[]
             {
                 ((byte)(swatch.Red / 3), (byte)(swatch.Green / 3), (byte)(swatch.Blue / 3)),
@@ -499,7 +499,7 @@ namespace SWLOR.Toolset.Tests
         {
             var layer = TintMapLayerType.Cloth1;
             var customColor = new TintMapColor(120, 80, 40);
-            var shaderRow = TintMapMaterialRegistry.GetLayer(layer).PaletteBaseRow;
+            var shaderRow = TintMapMaterialRegistryService.GetLayer(layer).PaletteBaseRow;
             File.WriteAllBytes(Path.Combine(_resourceDirectory, "tint.tga"), SolidColorTga(shade, 115, 0));
             File.WriteAllBytes(Path.Combine(_resourceDirectory, "palette.tga"),
                 PaletteRowTga(shaderRow, ((byte)32, (byte)32, (byte)32),
@@ -571,7 +571,7 @@ namespace SWLOR.Toolset.Tests
         public void SoftwareTintRendererDecodesLayerBoundariesLikeTheShader()
         {
             var tattoo2Color = new TintMapColor(255, 0, 0);
-            var tattoo2ShaderRow = TintMapMaterialRegistry.GetLayer(TintMapLayerType.Tattoo2)
+            var tattoo2ShaderRow = TintMapMaterialRegistryService.GetLayer(TintMapLayerType.Tattoo2)
                 .PaletteBaseRow;
             File.WriteAllBytes(Path.Combine(_resourceDirectory, "tint.tga"), SolidColorTga(255, 230, 0));
             File.WriteAllBytes(
@@ -1254,7 +1254,7 @@ namespace SWLOR.Toolset.Tests
             params (byte R, byte G, byte B)[] colors)
         {
             var width = colors.Length;
-            var height = TintMapMaterialRegistry.PaletteTextureHeight;
+            var height = TintMapMaterialRegistryService.PaletteTextureHeight;
             var bytes = new byte[18 + checked(width * height * 3)];
             bytes[2] = 2;
             BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(12, 2), (ushort)width);

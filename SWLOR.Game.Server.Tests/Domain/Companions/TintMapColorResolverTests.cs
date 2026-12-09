@@ -18,6 +18,7 @@ public class TintMapColorResolverTests
 
     private TintMapWorld _world = null!;
     private FacadeContainer _container = null!;
+    private ITintMapColorResolverService TintMapColorResolver => _container.Get<ITintMapColorResolverService>();
     private IDisposable _installed = null!;
 
     [SetUp]
@@ -102,7 +103,7 @@ public class TintMapColorResolverTests
 
         var custom = new TintMapColor(40, 50, 60);
         _world.SetInt(Creature, TintMapVariable.GetCreatureColorStateName(TintMapLayerType.Skin), custom.ToStoredValue());
-        var color = TintMapColorResolver.GetEffectiveCreatureColor(Creature, TintMapLayerType.Skin);
+        var color = TintMapColorResolverService.GetEffectiveCreatureColor(Creature, TintMapLayerType.Skin);
 
         color.CustomColor.Should().Be(custom);
         color.PaletteColorId.Should().Be(TintMapPaletteColors.GetClosestColorId(TintMapLayerType.Skin, custom));
@@ -114,10 +115,10 @@ public class TintMapColorResolverTests
         _world.SetAppearance(Item, ItemAppearanceType.WeaponColor, (int)AppearanceWeapon.Top, 900);
         var selection = ItemSelection(weaponPart: AppearanceWeapon.Top);
 
-        TintMapColorResolver.GetStandardColor(Creature, selection, TintMapLayerType.Metal1)
-            .Should().Be(TintMapMaterialRegistry.PaletteColorCount - 1);
-        TintMapColorResolver.GetStandardColorId(Creature, selection, TintMapLayerType.Metal1)
-            .Should().Be(TintMapMaterialRegistry.PaletteColorCount - 1);
+        TintMapColorResolverService.GetStandardColor(Creature, selection, TintMapLayerType.Metal1)
+            .Should().Be(TintMapMaterialRegistryService.PaletteColorCount - 1);
+        TintMapColorResolverService.GetStandardColorId(Creature, selection, TintMapLayerType.Metal1)
+            .Should().Be(TintMapMaterialRegistryService.PaletteColorCount - 1);
     }
 
     [Test]
@@ -128,10 +129,10 @@ public class TintMapColorResolverTests
         _world.SetAppearance(Item, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 21);
 
         // A zero per-part value inherits the item-wide color.
-        TintMapColorResolver.GetStandardColor(Creature, selection, TintMapLayerType.Cloth1).Should().Be(21);
+        TintMapColorResolverService.GetStandardColor(Creature, selection, TintMapLayerType.Cloth1).Should().Be(21);
 
         _world.SetAppearance(Item, ItemAppearanceType.ArmorColor, perPart, 33);
-        TintMapColorResolver.GetStandardColor(Creature, selection, TintMapLayerType.Cloth1).Should().Be(33);
+        TintMapColorResolverService.GetStandardColor(Creature, selection, TintMapLayerType.Cloth1).Should().Be(33);
     }
 
     [Test]
@@ -143,7 +144,7 @@ public class TintMapColorResolverTests
         _world.SetInt(Item, TintMapNativePaletteProjection.BaselineName(perPart), 41);
         _world.SetInt(Item, TintMapNativePaletteProjection.LastAppliedName(perPart), 45);
 
-        TintMapColorResolver.GetStandardColor(Creature, selection, TintMapLayerType.Cloth1).Should().Be(40);
+        TintMapColorResolverService.GetStandardColor(Creature, selection, TintMapLayerType.Cloth1).Should().Be(40);
     }
 
     [Test]
@@ -158,20 +159,20 @@ public class TintMapColorResolverTests
 
         _world.SetInt(Item, Variable("mat", TintMapLayerType.Cloth1), 9);
         TintMapColorResolver.GetSavedColor(selection, TintMapLayerType.Cloth1).Should().Be(9);
-        TintMapColorResolver.HasExplicitItemPresetColor(selection, TintMapLayerType.Cloth1, 9).Should().BeTrue();
+        TintMapColorResolverService.HasExplicitItemPresetColor(selection, TintMapLayerType.Cloth1, 9).Should().BeTrue();
     }
 
     [Test]
     public void HasExplicitItemPresetColor_RecognisesAPerPartOverrideMarker()
     {
         var selection = ItemSelection(armorPart: AppearanceArmor.Torso);
-        TintMapColorResolver.HasExplicitItemPresetColor(selection, TintMapLayerType.Cloth1, 0).Should().BeFalse();
+        TintMapColorResolverService.HasExplicitItemPresetColor(selection, TintMapLayerType.Cloth1, 0).Should().BeFalse();
 
         _world.SetInt(Item, ArmorColorIndexCalculator.GetPerPartOverrideVariableName(AppearanceArmor.Torso,
             AppearanceArmorColor.Cloth1), 1);
 
-        TintMapColorResolver.HasExplicitItemPresetColor(selection, TintMapLayerType.Cloth1, 0).Should().BeTrue();
-        TintMapColorResolver.HasExplicitItemPresetColor(ItemSelection(), TintMapLayerType.Cloth1, 0).Should().BeFalse();
+        TintMapColorResolverService.HasExplicitItemPresetColor(selection, TintMapLayerType.Cloth1, 0).Should().BeTrue();
+        TintMapColorResolverService.HasExplicitItemPresetColor(ItemSelection(), TintMapLayerType.Cloth1, 0).Should().BeFalse();
     }
 
     [Test]
@@ -205,15 +206,15 @@ public class TintMapColorResolverTests
     [Test]
     public void LayerChannelMappingsAreTheCreatureAndArmorChannels()
     {
-        TintMapColorResolver.GetCreatureColorChannel(TintMapLayerType.Skin).Should().Be(ColorChannel.Skin);
-        TintMapColorResolver.GetCreatureColorChannel(TintMapLayerType.Hair).Should().Be(ColorChannel.Hair);
-        TintMapColorResolver.GetCreatureColorChannel(TintMapLayerType.Tattoo1).Should().Be(ColorChannel.Tattoo1);
-        TintMapColorResolver.GetCreatureColorChannel(TintMapLayerType.Tattoo2).Should().Be(ColorChannel.Tattoo2);
-        ((int)TintMapColorResolver.GetCreatureColorChannel(TintMapLayerType.Metal1)).Should().BeNegative();
+        TintMapColorResolverService.GetCreatureColorChannel(TintMapLayerType.Skin).Should().Be(ColorChannel.Skin);
+        TintMapColorResolverService.GetCreatureColorChannel(TintMapLayerType.Hair).Should().Be(ColorChannel.Hair);
+        TintMapColorResolverService.GetCreatureColorChannel(TintMapLayerType.Tattoo1).Should().Be(ColorChannel.Tattoo1);
+        TintMapColorResolverService.GetCreatureColorChannel(TintMapLayerType.Tattoo2).Should().Be(ColorChannel.Tattoo2);
+        ((int)TintMapColorResolverService.GetCreatureColorChannel(TintMapLayerType.Metal1)).Should().BeNegative();
 
-        TintMapColorResolver.TryGetArmorColorChannel(TintMapLayerType.Leather2, out var channel).Should().BeTrue();
+        TintMapColorResolverService.TryGetArmorColorChannel(TintMapLayerType.Leather2, out var channel).Should().BeTrue();
         channel.Should().Be(AppearanceArmorColor.Leather2);
-        TintMapColorResolver.TryGetArmorColorChannel(TintMapLayerType.Skin, out _).Should().BeFalse();
+        TintMapColorResolverService.TryGetArmorColorChannel(TintMapLayerType.Skin, out _).Should().BeFalse();
     }
 
     [Test]
@@ -225,10 +226,10 @@ public class TintMapColorResolverTests
         _world.SetInt(Creature, Variable("mat", TintMapLayerType.Cloth1), 4);
         _world.SetInt(Creature, "UNRELATED", 5);
 
-        TintMapColorResolver.GetCreatureCustomColorVariables(Creature).Should().BeEquivalentTo(new[] { hair });
-        TintMapColorResolver.GetCreatureTintSnapshotVariables(Creature).Should().Contain(hair).And.Contain(hairState)
+        TintMapColorResolverService.GetCreatureCustomColorVariables(Creature).Should().BeEquivalentTo(new[] { hair });
+        TintMapColorResolverService.GetCreatureTintSnapshotVariables(Creature).Should().Contain(hair).And.Contain(hairState)
             .And.HaveCount(1 + 4);
-        TintMapColorResolver.GetCreatureCustomColorStateVariable(TintMapLayerType.Hair).Should().Be(hairState);
+        TintMapColorResolverService.GetCreatureCustomColorStateVariable(TintMapLayerType.Hair).Should().Be(hairState);
     }
 
     [Test]

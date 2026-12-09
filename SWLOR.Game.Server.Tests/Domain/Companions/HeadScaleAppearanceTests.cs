@@ -9,7 +9,7 @@ using SWLOR.NWN.API.Testing;
 
 namespace SWLOR.Game.Server.Tests.Domain.Companions;
 
-/// <summary>Character's head scale port, answered by Companions: it sets the head the way <see cref="HelmetModelRenderer"/> does.</summary>
+/// <summary>Character's head scale port, answered by Companions: it sets the head the way <see cref="HelmetModelRendererService"/> does.</summary>
 [TestFixture]
 public class HeadScaleAppearanceTests
 {
@@ -18,7 +18,7 @@ public class HeadScaleAppearanceTests
     [Test]
     public void The_adapter_is_the_Character_port()
     {
-        typeof(IHeadScaleAppearance).IsAssignableFrom(typeof(HeadScaleAppearance)).Should().BeTrue();
+        typeof(IHeadScaleAppearance).IsAssignableFrom(typeof(HelmetModelRendererService)).Should().BeTrue();
         typeof(IHeadScaleAppearance).Namespace.Should().Be("SWLOR.Game.Server.Domain.Character");
     }
 
@@ -30,7 +30,7 @@ public class HeadScaleAppearanceTests
         var engine = new FakeNWScript();
         using var engineScope = NWScriptRuntime.Override(engine);
 
-        IHeadScaleAppearance port = new HeadScaleAppearance();
+        IHeadScaleAppearance port = new HelmetModelRendererService(ScriptedProxy.Create<IRacialHeadScaleLimits>(out _));
         port.SetHeadScale(Creature, 1.25f);
 
         var call = engine.CallsTo("SetObjectVisualTransform").Should().ContainSingle().Subject;

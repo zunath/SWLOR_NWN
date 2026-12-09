@@ -111,6 +111,10 @@ public class AppearanceEditorSettingsTests
                 public static void SetHeadScale(uint creature, float scale) => Head = scale;
                 public static bool IsShownByOwner(uint helmet) => HelmetShown;
             }
+            public static class HelmetModelRendererService
+            {
+                public static bool IsShownByOwner(uint helmet) => HelmetShown;
+            }
             public static class ColorToken { public static string Green(string text) => text; }
             public static class PlayerPlugin { public static uint GetGameObject(uint player) => player; }
             public static class DMPresence

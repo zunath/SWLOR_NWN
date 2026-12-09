@@ -23,7 +23,7 @@ public class TintMapSavedColorTests
         while (root != null && !File.Exists(Path.Combine(root.FullName, "SWLOR.Game.Server.sln")))
             root = root.Parent;
         root.Should().NotBeNull();
-        var method = CSharpSyntaxTree.ParseText(StaticHelperSource.ReadRaw("TintMapColorResolver.cs"))
+        var method = CSharpSyntaxTree.ParseText(StaticHelperSource.ReadRaw("TintMapColorResolverService.cs"))
             .GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Single(node => node.Identifier.ValueText == "GetSavedColor")
             .WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(SyntaxKind.PublicKeyword),
@@ -46,6 +46,12 @@ public class TintMapSavedColorTests
                 private static bool HasExplicitItemPresetColor(TintMapMaterialSelection selection,
                     TintMapLayerType layer, int savedColor) => ExplicitPreset;
                 private static Dictionary<string, int> GetItemTintOverrides(uint item) => Locals;
+                private static readonly Registry _tintMapMaterialRegistry = new();
+                private sealed class Registry
+                {
+                    public IReadOnlyList<TintMapMaterialDefinition> GetMaterials(string modelResref) => new List<TintMapMaterialDefinition>();
+                    public bool AreEquipmentMaterialSlotsEquivalent(string a, string b, string c, TintMapLayerType layer) => false;
+                }
             }
             """;
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))!

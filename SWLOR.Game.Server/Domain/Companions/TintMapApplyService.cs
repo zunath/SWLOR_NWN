@@ -34,9 +34,9 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly ITintMapColorResolverService _tintMapColorResolver;
 
         public TintMapApplyService(IDroidService droid, IProgFxCoatService progFxCoat, ITwinPistolEquipmentService twinPistolEquipment,
-            IAppearanceFits fits, IRobeModelRendererService robeModelRenderer, IHelmetModelRendererService helmetModelRenderer,
+            IRobeModelRendererService robeModelRenderer, IHelmetModelRendererService helmetModelRenderer,
             ITintMapProjectionRenderService projectionRender, ITintMapModelResolverService tintMapModelResolver,
-            ITintMapColorResolverService tintMapColorResolver)
+            ITintMapColorResolverService tintMapColorResolver, IAppearanceFits fits)
         {
             _droid = droid;
             _progFxCoat = progFxCoat;

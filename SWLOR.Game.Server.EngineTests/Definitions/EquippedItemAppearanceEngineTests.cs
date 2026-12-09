@@ -631,7 +631,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await AssignedAsync(ctx, creature, () =>
             {
                 var armor = GetItemInSlot(InventorySlot.Chest, creature);
-                var standardColor = typeof(TintMapColorResolver).GetMethod("GetStandardColor",
+                var standardColor = typeof(TintMapColorResolverService).GetMethod("GetStandardColor",
                     BindingFlags.Public | BindingFlags.Static);
                 foreach (var dye in new[] { 37, 82 })
                 {

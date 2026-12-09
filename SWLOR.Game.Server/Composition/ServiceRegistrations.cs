@@ -416,6 +416,10 @@ namespace SWLOR.Game.Server.Composition
             // weapon activation part, so neither takes more than 10 services.
             services.AddSingleton<ICombatMeleeDamageTakenEffectsService, CombatMeleeDamageTakenEffectsService>();
             services.AddSingleton<ICombatHeavyVibrobladeActivationService, CombatHeavyVibrobladeActivationService>();
+            services.AddSingleton<IAbilityTargetingService, AbilityTargetingService>();
+            services.AddSingleton<ILeadershipCommandScalingService, LeadershipCommandScalingService>();
+            // The deflection record and its nearby ally guard, cut from the damage taken effects part so it takes no more than 10 services.
+            services.AddSingleton<ICombatDeflectionAllyGuardService, CombatDeflectionAllyGuardService>();
         }
 
         private static void RegisterCompanionsToItems(IServiceCollection services)

@@ -47,7 +47,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
         {
             DeviceAbilityEffects.ScheduleAreaHostilePulses(
                 activator,
-                AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation),
+                AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation),
                 SkillType.Devices,
                 0,
                 3,

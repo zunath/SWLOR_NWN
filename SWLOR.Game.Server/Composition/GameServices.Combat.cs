@@ -126,6 +126,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The melee damage taken effects and poison, a part of combat.</summary>
         public static ICombatMeleeDamageTakenEffectsService CombatMeleeDamageTakenEffects => FacadeAccessor.Resolve<ICombatMeleeDamageTakenEffectsService>();
 
+        /// <summary>The deflection record and its nearby ally guard, a part of combat.</summary>
+        public static ICombatDeflectionAllyGuardService CombatDeflectionAllyGuard => FacadeAccessor.Resolve<ICombatDeflectionAllyGuardService>();
+
         /// <summary>Damage reflection, the physical-to-Force conversion and Deflecting Return, a part of combat.</summary>
         public static ICombatDamageReflectionService CombatDamageReflection => FacadeAccessor.Resolve<ICombatDamageReflectionService>();
 
@@ -332,6 +335,12 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>How heals, shields and direct ability effects scale (the static class <c>AbilityEffectScaling</c> until it was converted).</summary>
         public static IAbilityEffectScalingService AbilityEffectScaling => FacadeAccessor.Resolve<IAbilityEffectScalingService>();
+
+        /// <summary>The party searches of the ability target queries (the static class <c>AbilityTargeting</c> until it was converted).</summary>
+        public static IAbilityTargetingService AbilityTargeting => FacadeAccessor.Resolve<IAbilityTargetingService>();
+
+        /// <summary>How far and how long a Leadership command reaches (the static class <c>LeadershipCommandScaling</c> until it was converted).</summary>
+        public static ILeadershipCommandScalingService LeadershipCommandScaling => FacadeAccessor.Resolve<ILeadershipCommandScalingService>();
 
         /// <summary>Stealth entry, detection and granted stealth (the facade <c>Service.Stealth</c> until it was removed).</summary>
         public static IStealthService Stealth => FacadeAccessor.Resolve<IStealthService>();

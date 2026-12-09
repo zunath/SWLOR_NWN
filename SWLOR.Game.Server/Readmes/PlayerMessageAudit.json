@@ -372,7 +372,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatAbilityStatusAppliedService.cs",
-    "Line": 327,
+    "Line": 333,
     "Member": "ApplyStatusAppliedTargetStaminaDrain",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\n                ColorToken.Combat($\"-{staminaDrained} STM\"),\n                target,\n                false)"
@@ -519,7 +519,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Combat/CombatDamageTakenEffectsService.cs",
-    "Line": 319,
+    "Line": 317,
     "Member": "ApplyLowHPGuardEffect",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ColorToken.Combat(\"Guardian Reflexes\"), guardRecipient, false)"

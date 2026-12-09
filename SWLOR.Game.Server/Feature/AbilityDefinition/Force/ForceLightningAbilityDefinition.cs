@@ -156,7 +156,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 ? GetLocation(target)
                 : targetLocation;
 
-            foreach (var arcTarget in AbilityTargeting.GetHostileTargetsNearLocation(
+            foreach (var arcTarget in AbilityTargetingService.GetHostileTargetsNearLocation(
                          activator,
                          center,
                          5f,

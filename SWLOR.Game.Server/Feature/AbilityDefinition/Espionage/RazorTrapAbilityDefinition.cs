@@ -57,7 +57,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Espionage
 
         private static void PlaceRazorTrap(uint activator, uint target, Location targetLocation, int baseDamage)
         {
-            var location = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var location = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             Traps.TryPlaceTrap(
                 activator,
                 location,

@@ -492,7 +492,7 @@ public class CombatDamageTakenEffectsServiceTests : CombatDamageTakenTestBase
         _distances[Other] = 2f;
         _inShape.AddRange(new[] { Defender, Ally, Other });
 
-        _effects.TrackDeflection(Defender, DeflectionSource.Melee);
+        _deflectionAllyGuard.TrackDeflection(Defender, DeflectionSource.Melee);
         Deflections()[(Defender, DeflectionSource.Melee)].Should().Be(_now);
         _log.Should().Equal($"Replace {Other} {StatType.Guard} 15 6 {StatType.DeflectionNearbyAllyGuard}");
     }
@@ -501,16 +501,16 @@ public class CombatDamageTakenEffectsServiceTests : CombatDamageTakenTestBase
     public void TheDeflectionGuardNeedsItsSourceItsStatsAndAnAlly()
     {
         _deflectionSources[StatType.DeflectionNearbyAllyGuard] = DeflectionSource.Melee;
-        _effects.TrackDeflection(Defender, DeflectionSource.Ranged);
-        _effects.TrackDeflection(Defender, DeflectionSource.Melee);
+        _deflectionAllyGuard.TrackDeflection(Defender, DeflectionSource.Ranged);
+        _deflectionAllyGuard.TrackDeflection(Defender, DeflectionSource.Melee);
         Stat(Defender, StatType.DeflectionNearbyAllyGuard, 15);
         Stat(Defender, StatType.DeflectionNearbyAllyGuardDurationSeconds, 6);
-        _effects.TrackDeflection(Defender, DeflectionSource.Melee);
+        _deflectionAllyGuard.TrackDeflection(Defender, DeflectionSource.Melee);
         _log.Should().BeEmpty();
 
         _invalid.Add(Gone);
-        _effects.TrackDeflection(Gone, DeflectionSource.Melee);
-        _effects.TrackDeflection(Defender, DeflectionSource.None);
+        _deflectionAllyGuard.TrackDeflection(Gone, DeflectionSource.Melee);
+        _deflectionAllyGuard.TrackDeflection(Defender, DeflectionSource.None);
         Deflections().Keys.Should().BeEquivalentTo(new[] { (Defender, DeflectionSource.Ranged), (Defender, DeflectionSource.Melee) });
     }
 

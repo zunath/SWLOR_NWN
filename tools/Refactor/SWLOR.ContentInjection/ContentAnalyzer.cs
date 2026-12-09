@@ -661,14 +661,16 @@ internal static class ContentAnalyzer
             var made = classes.Where(type => type.IsMadeWithServices).Select(type => type.Name).ToHashSet(StringComparer.Ordinal);
             foreach (var type in classes.Where(type => !type.IsHeld && !type.Needed.Contains(ServiceName.ContentName)))
             {
-                // An explicit new X(...) and a target-typed new(...) the syntax types as X both build X.
+                // An explicit new X(...) and a target-typed new(...) the syntax types as X both build X. One that already passes the
+                // services X takes (ContentRewriter.PassesServices) stays as written and needs no factory.
                 var creates = type.Parts.SelectMany(part => part.Syntax.DescendantNodes()).OfType<BaseObjectCreationExpressionSyntax>()
                     .Any(creation => (creation switch
                     {
                         ObjectCreationExpressionSyntax explicitCreation => explicitCreation.Type,
                         ImplicitObjectCreationExpressionSyntax implicitCreation => TargetTyping.TargetType(implicitCreation),
                         _ => null
-                    }) is { } createdType && SyntaxHelpers.SimpleName(createdType) is { } created && created != type.Name && made.Contains(created));
+                    }) is { } createdType && SyntaxHelpers.SimpleName(createdType) is { } created && created != type.Name && made.Contains(created) &&
+                    !(creation.ArgumentList is { } arguments && byName.TryGetValue(created, out var target) && ContentRewriter.PassesServices(target, arguments)));
                 if (!creates)
                     continue;
 

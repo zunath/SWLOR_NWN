@@ -1411,7 +1411,7 @@ internal static class ContentRewriter
     /// (<c>new DisguiseSoundSetPicker(Cache, this)</c>): a private collaborator that its creator hands the services it holds, which
     /// stays as written.
     /// </summary>
-    private static bool PassesServices(ContentClass target, ArgumentListSyntax arguments)
+    internal static bool PassesServices(ContentClass target, ArgumentListSyntax arguments)
     {
         var serviceTypes = new HashSet<string>(target.CtorServices.Select(service => service.Type), StringComparer.Ordinal) { ServiceName.ContentType };
         var constructors = target.AllMembers.OfType<ConstructorDeclarationSyntax>().Where(constructor => !constructor.Modifiers.Any(SyntaxKind.StaticKeyword)).ToArray();

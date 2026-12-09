@@ -778,7 +778,8 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   it (`ContentService` when the class already has a member named `Content`). A class that is not converted and has a member
   named `Content` uses it only when it is an `IContentFactory`, and a partial class that is not converted is refused (its
   other parts may hold the container or a `Content` member); a partial test fixture does not take singletons from its
-  container either.
+  container either. A creation that already passes the services the made type takes (`new Picker(Item, owner)`) stays as
+  written and gives its class no factory.
 - *Still missing for C9 and C10:* engine-test classes are classified like server content (static ones become content
   singletons registered in the server's `ContentRegistrations.cs`), not as made content the runner builds; singletons of any
   non-server project are registered there; and names are looked up across projects, so tool projects that share class names

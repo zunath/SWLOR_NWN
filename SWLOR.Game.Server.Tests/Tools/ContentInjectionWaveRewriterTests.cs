@@ -3197,6 +3197,24 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Buff.cs").Should().Contain("public Buff(IItemService item)");
     }
 
+    // new Picker(Item, 8u) hands Picker the service Holder holds, so it stays and Holder needs no content factory for it.
+    [Test]
+    public void A_converted_class_that_creates_made_content_by_passing_its_own_services_takes_no_content_factory()
+    {
+        Write("SWLOR.Game.Server/Feature/Picker.cs", "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Picker\n    {\n" +
+                                                     "        private IItemService Item { get; }\n\n        public Picker(IItemService item, uint owner)\n        {\n            Item = item;\n        }\n\n" +
+                                                     "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Holder.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        public string Name() => Item.GetName(1);\n\n" +
+                                                     "        public Picker Pick() => new Picker(Item, 8u);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Holder.cs", "SWLOR.Game.Server/Feature/Picker.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Contain("private IItemService Item { get; }").And.Contain("public Picker Pick() => new Picker(Item, 8u);")
+            .And.NotContain("IContentFactory").And.NotContain("Content.Create");
+    }
+
     // A test project sees its own declarations beside the server's, so there the same call binds the new() one.
     [Test]
     public void A_made_type_passed_where_a_test_project_generic_requires_new_is_refused_in_that_project()

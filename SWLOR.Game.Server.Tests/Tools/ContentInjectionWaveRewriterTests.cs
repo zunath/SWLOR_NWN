@@ -2187,6 +2187,29 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
     }
 
+    // A bare CreateInstance calls the framework Activator under a using static of it: in the file, or a global one of the project.
+    [TestCase("", "using static System.Activator;\n\n", "CreateInstance(typeof(ExamineItemPayload))")]
+    [TestCase("", "using static global::System.Activator;\n\n", "CreateInstance<ExamineItemPayload>()")]
+    [TestCase("SWLOR.Game.Server/StaticImports.cs", "global using static System.Activator;\n", "CreateInstance(typeof(ExamineItemPayload))")]
+    [TestCase("SWLOR.Game.Server/SWLOR.Game.Server.csproj", "<Project>\n  <ItemGroup>\n    <Using Include=\"System.Activator\" Static=\"true\" />\n  </ItemGroup>\n</Project>\n", "CreateInstance<ExamineItemPayload>()")]
+    public void A_bare_CreateInstance_under_a_static_import_of_the_Activator_type_that_builds_made_content_is_refused(string importPath, string import, string call)
+    {
+        Write(PayloadPath, Payload);
+        if (importPath.Length > 0)
+            Write(importPath, import);
+        var creator = (importPath.Length > 0 ? string.Empty : import) +
+                      "namespace SWLOR.Game.Server.Feature\n{\n    public class PayloadMaker\n    {\n        public object Make() => " + call + ";\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain($"PayloadMaker.cs:{(importPath.Length > 0 ? 5 : 7)}: Activator.CreateInstance through using static System.Activator builds ExamineItemPayload, which takes services");
+        Text("SWLOR.Game.Server/Feature/PayloadMaker.cs").Should().Be(creator);
+        Text(PayloadPath).Should().Be(Payload, "the refused file keeps building the made type by type, so the type is held");
+    }
+
     [Test]
     public void A_global_alias_of_another_project_does_not_bind_in_the_server()
     {

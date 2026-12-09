@@ -680,7 +680,7 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   than once is refused, since bases and overrides are read by simple name. A bare `Activator` is the framework type unless
   a using alias of that name binds another where it is called, and a tree that declares a type named `Activator` is not
   converted at all. A call through a using alias of `System.Activator` (`A.CreateInstance`) is checked like one through the
-  name and refused only when it may build made content with services, which the tool then does not rewrite. `System` in
+  name and refused only when it may build made content with services, which the tool then does not rewrite; so is a bare `CreateInstance` that a `using static System.Activator` reaches (in the file, a namespace body, a global using or a static Using item of the project). `System` in
   `System.Activator` (or in an alias target) is the framework namespace unless a using alias named `System` binds another
   there; the target of an alias sees no alias of its own body. Wherever the tool reads a using alias, the file's level
   holds the global aliases of its project too: a `global using X = ...;` in any of its files, and a `<Using Alias="X">`

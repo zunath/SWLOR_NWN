@@ -7,7 +7,7 @@ namespace SWLOR.ContentInjection;
 /// <summary>
 /// The made types with services a file creates, in every form the rewriter changes or refuses: <c>new X(...)</c>; a target-typed
 /// <c>new(...)</c> (the type the syntax gives it, or each made type an untyped one may build); <c>Activator.CreateInstance</c> of a literal
-/// type, also through a using alias of the Activator type; <c>Activator.CreateInstance&lt;T&gt;()</c> or <c>Activator.CreateInstance(typeof(T))</c>
+/// type, also through a using alias of the Activator type or as a bare call under using static System.Activator; <c>Activator.CreateInstance&lt;T&gt;()</c> or <c>Activator.CreateInstance(typeof(T))</c>
 /// of a type parameter, each made type its constraints let a caller pass; an Activator call by type cast to a type made content is
 /// or derives from; and a copy by type
 /// (<c>Activator.CreateInstance(GetType(), ...)</c>) outside a copy method the analysis overrides, which builds whatever derives from its class.
@@ -60,14 +60,10 @@ internal static class MadeCreations
 
         foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            if (invocation.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "CreateInstance" } activator ||
-                !SyntaxHelpers.IsActivatorType(activator.Expression) &&
-                !(activator.Expression is IdentifierNameSyntax alias && SyntaxHelpers.IsActivatorAlias(alias, alias.Identifier.ValueText)))
-            {
+            if (SyntaxHelpers.ActivatorCreateInstance(invocation, out _) is not { } createInstance)
                 continue;
-            }
 
-            var literal = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? argument
+            var literal = createInstance is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? argument
                 : invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf ? typeOf.Type : null;
             if (literal != null)
             {

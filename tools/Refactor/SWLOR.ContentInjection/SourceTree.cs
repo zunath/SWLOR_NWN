@@ -49,14 +49,20 @@ internal static class SourceTree
             (byProject.TryGetValue(project!, out var members) ? members : byProject[project!] = new List<TreeFile>()).Add(file);
         }
 
-        // A global using alias, in any file of a project or as a Using item of its build files, binds in every file of the project.
+        // A global using alias or using static, in any file of a project or as a Using item of its build files, binds in every file of
+        // the project.
         foreach (var (project, members) in byProject)
         {
-            var aliases = members.SelectMany(member => ((CompilationUnitSyntax)member.Root).Usings.Where(directive => directive.GlobalKeyword.ValueText.Length > 0 && directive.Alias != null))
-                .Concat(BuildAliases(project, root))
+            var globalUsings = members.SelectMany(member => ((CompilationUnitSyntax)member.Root).Usings.Where(directive => directive.GlobalKeyword.ValueText.Length > 0))
+                .Concat(BuildUsings(project, root))
                 .ToList();
+            var aliases = globalUsings.Where(directive => directive.Alias != null).ToList();
+            var statics = globalUsings.Where(directive => directive.StaticKeyword.ValueText.Length > 0).ToList();
             foreach (var member in members)
+            {
                 SyntaxHelpers.ProjectAliases.AddOrUpdate(member.Root.SyntaxTree, aliases);
+                SyntaxHelpers.ProjectStaticUsings.AddOrUpdate(member.Root.SyntaxTree, statics);
+            }
         }
 
         return files;
@@ -65,12 +71,13 @@ internal static class SourceTree
     private static readonly Regex ProjectNameTerm = new(@"^\s*'\$\(MSBuildProjectName\)'\s*==\s*'([^']*)'\s*$", RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// The <c>&lt;Using Include="..." Alias="..." /&gt;</c> items that apply to <paramref name="project"/>: in the project file and in the
-    /// <c>Directory.Build.props</c> and <c>Directory.Build.targets</c> MSBuild imports for it (the nearest of each name above it). An item
-    /// applies when its conditions (its own and its group's) are absent or name the project as <c>'$(MSBuildProjectName)' == '...'</c>
-    /// terms joined by <c>Or</c>; any other condition the tool cannot evaluate, so it stops.
+    /// The <c>&lt;Using Include="..." Alias="..." /&gt;</c> and <c>&lt;Using Include="..." Static="true" /&gt;</c> items that apply to
+    /// <paramref name="project"/>: in the project file and in the <c>Directory.Build.props</c> and <c>Directory.Build.targets</c> MSBuild
+    /// imports for it (the nearest of each name above it). An item applies when its conditions (its own and its group's) are absent or
+    /// name the project as <c>'$(MSBuildProjectName)' == '...'</c> terms joined by <c>Or</c>; any other condition the tool cannot evaluate,
+    /// so it stops.
     /// </summary>
-    private static IEnumerable<UsingDirectiveSyntax> BuildAliases(string project, string root)
+    private static IEnumerable<UsingDirectiveSyntax> BuildUsings(string project, string root)
     {
         var name = Path.GetFileNameWithoutExtension(project);
         var buildFiles = new List<string> { project };
@@ -93,8 +100,10 @@ internal static class SourceTree
         foreach (var buildFile in buildFiles)
         {
             var document = XDocument.Load(buildFile);
-            foreach (var item in document.Descendants().Where(element => element.Name.LocalName == "Using" && element.Attribute("Alias") != null))
+            foreach (var item in document.Descendants().Where(element => element.Name.LocalName == "Using" &&
+                                                                         (element.Attribute("Alias") != null || string.Equals(element.Attribute("Static")?.Value?.Trim(), "true", StringComparison.OrdinalIgnoreCase))))
             {
+                var alias = item.Attribute("Alias")?.Value;
                 var conditions = new[] { item.Attribute("Condition")?.Value, item.Parent?.Attribute("Condition")?.Value }.Where(condition => !string.IsNullOrWhiteSpace(condition)).ToList();
                 var applies = true;
                 foreach (var condition in conditions)
@@ -102,15 +111,16 @@ internal static class SourceTree
                     var terms = Regex.Split(condition!, @"\s+Or\s+", RegexOptions.IgnoreCase).Select(term => ProjectNameTerm.Match(term)).ToList();
                     if (terms.Any(term => !term.Success))
                     {
-                        throw new ContentInjectionException($"{Relative(root, buildFile)} adds the global using alias {item.Attribute("Alias")!.Value} under the condition {condition}, " +
-                                                            "and the tool cannot tell whether it applies: write the condition on MSBuildProjectName only, or move the alias into the files that use it.");
+                        var what = alias != null ? $"the global using alias {alias}" : $"the global using static {item.Attribute("Include")?.Value}";
+                        throw new ContentInjectionException($"{Relative(root, buildFile)} adds {what} under the condition {condition}, " +
+                                                            "and the tool cannot tell whether it applies: write the condition on MSBuildProjectName only, or move the using into the files that use it.");
                     }
 
                     applies &= terms.Any(term => term.Groups[1].Value == name);
                 }
 
                 if (applies && item.Attribute("Include")?.Value is { Length: > 0 } include)
-                    yield return SyntaxFactory.ParseCompilationUnit($"global using {item.Attribute("Alias")!.Value} = {include};").Usings[0];
+                    yield return SyntaxFactory.ParseCompilationUnit(alias != null ? $"global using {alias} = {include};" : $"global using static {include};").Usings[0];
             }
         }
     }

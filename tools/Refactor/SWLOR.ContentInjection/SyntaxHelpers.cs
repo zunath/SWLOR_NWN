@@ -307,6 +307,59 @@ internal static class SyntaxHelpers
         return null;
     }
 
+    /// <summary>The global <c>using static</c> directives of each file's project: in any of its files, or as a static Using item of its build files.</summary>
+    public static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SyntaxTree, IReadOnlyList<UsingDirectiveSyntax>> ProjectStaticUsings = new();
+
+    /// <summary>
+    /// True when a <c>using static</c> of the framework Activator type reaches <paramref name="site"/>, so a bare <c>CreateInstance</c>
+    /// there may call it: one of its file or an enclosing namespace body, or a global one of its project. The type is
+    /// <c>global::System.Activator</c>, or <c>System.Activator</c> where no alias named <c>System</c> binds further out.
+    /// </summary>
+    public static bool ImportsActivator(SyntaxNode site)
+    {
+        foreach (var node in site.Ancestors())
+        {
+            var usings = node switch
+            {
+                BaseNamespaceDeclarationSyntax space => space.Usings,
+                CompilationUnitSyntax unit => unit.Usings,
+                _ => default
+            };
+            if (usings.Any(IsActivatorImport))
+                return true;
+        }
+
+        return ProjectStaticUsings.TryGetValue(site.SyntaxTree, out var statics) && statics.Any(IsActivatorImport);
+    }
+
+    private static bool IsActivatorImport(UsingDirectiveSyntax directive) =>
+        directive.StaticKeyword.ValueText.Length > 0 &&
+        (directive.NamespaceOrType.ToString() == "global::System.Activator" || directive.NamespaceOrType.ToString() == "System.Activator" && SystemUnaliased(directive));
+
+    /// <summary>
+    /// The <c>CreateInstance</c> name of a call of the framework Activator type, else null, with how the call reaches the type: null
+    /// through its name (<c>Activator.CreateInstance</c>, <see cref="IsActivatorType"/>), the alias through a using alias of it
+    /// (<c>the using alias A</c>, <see cref="IsActivatorAlias"/>), or <c>using static System.Activator</c> for a bare call
+    /// (<see cref="ImportsActivator"/>; a member of the class named <c>CreateInstance</c> would bind first, which the tool does not check).
+    /// </summary>
+    public static SimpleNameSyntax? ActivatorCreateInstance(InvocationExpressionSyntax invocation, out string? through)
+    {
+        through = null;
+        switch (invocation.Expression)
+        {
+            case MemberAccessExpressionSyntax { Name: { Identifier.ValueText: "CreateInstance" } name, Expression: IdentifierNameSyntax receiver } when IsActivatorAlias(receiver, receiver.Identifier.ValueText):
+                through = $"the using alias {receiver.Identifier.ValueText}";
+                return name;
+            case MemberAccessExpressionSyntax { Name: { Identifier.ValueText: "CreateInstance" } name } access when IsActivatorType(access.Expression):
+                return name;
+            case SimpleNameSyntax { Identifier.ValueText: "CreateInstance" } bare when ImportsActivator(bare):
+                through = "using static System.Activator";
+                return bare;
+            default:
+                return null;
+        }
+    }
+
     /// <summary>
     /// True when the using alias <paramref name="name"/> that binds at <paramref name="site"/> names the framework Activator type
     /// (<c>using A = System.Activator;</c> where no alias named <c>System</c> binds further out, or with <c>global::</c>); an alias of another

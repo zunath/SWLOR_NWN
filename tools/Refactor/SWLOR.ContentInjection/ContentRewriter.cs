@@ -938,24 +938,20 @@ internal static class ContentRewriter
     {
         foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            // Through a using alias of the Activator type itself (using A = System.Activator;) the checks below apply alike.
-            var aliasReceiver = invocation.Expression is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax receiver } &&
-                                SyntaxHelpers.IsActivatorAlias(receiver, receiver.Identifier.ValueText) ? receiver.Identifier.ValueText : null;
-            if (invocation.Expression is not MemberAccessExpressionSyntax activator || aliasReceiver == null && !SyntaxHelpers.IsActivatorType(activator.Expression) ||
-                activator.Name.Identifier.ValueText != "CreateInstance")
-            {
+            // Through a using alias of the Activator type itself (using A = System.Activator;) or a bare call under using static
+            // System.Activator, the checks below apply alike.
+            if (SyntaxHelpers.ActivatorCreateInstance(invocation, out var through) is not { } createInstance)
                 continue;
-            }
 
-            var literalType = activator.Name is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? argument
+            var literalType = createInstance is GenericNameSyntax { TypeArgumentList.Arguments: [var argument] } ? argument
                 : invocation.ArgumentList.Arguments.FirstOrDefault()?.Expression is TypeOfExpressionSyntax typeOf ? typeOf.Type : null;
             var literal = literalType == null ? null : SyntaxHelpers.BaseClassName(literalType);
             if (literal != null && (made.ContainsKey(literal) || literalType is IdentifierNameSyntax && SyntaxHelpers.AliasTarget(literalType, literal) is { } aliased && made.ContainsKey(aliased)))
             {
-                // Through the Activator name, the creation sites rewrite (or refuse) a made type; they do not read an alias of Activator.
-                if (aliasReceiver != null)
+                // Through the Activator name, the creation sites rewrite (or refuse) a made type; they read no other way to the type.
+                if (through != null)
                 {
-                    refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance through the using alias {aliasReceiver} builds {literal}, which takes services: " +
+                    refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance through {through} builds {literal}, which takes services: " +
                                                          "build it with the content factory by hand."));
                 }
 
@@ -968,7 +964,7 @@ internal static class ContentRewriter
             {
                 if (allowed.Count > 0)
                 {
-                    var form = activator.Name is GenericNameSyntax ? $"Activator.CreateInstance<{literal}>()" : $"Activator.CreateInstance(typeof({literal}))";
+                    var form = createInstance is GenericNameSyntax ? $"Activator.CreateInstance<{literal}>()" : $"Activator.CreateInstance(typeof({literal}))";
                     var passable = string.Join(", ", allowed.Take(3)) + (allowed.Count > 3 ? $" and {allowed.Count - 3} more" : string.Empty);
                     refusals.Add(file.Refuse(invocation, $"{form} builds a {literal} by type, and {literal} may be made content with services (nothing it is constrained to rules out {passable}): " +
                                                          "build it with the content factory by hand."));

@@ -76,13 +76,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         /// <summary>
         /// A colour the server shows in the picker carries the hue the picker will derive from it.
+        /// A black, grey or near-grey colour cannot name a hue (the native square turns red on it),
+        /// so it keeps the hue already held: dragging out of it returns to the player's hue, not red.
         /// </summary>
         private void LoadTintPickerHue(GuiColor color)
         {
-            _tintPickerHue = color != null &&
-                             TintMapColorHue.TryGetHue(new TintMapColor(color.R, color.G, color.B), out var hue)
-                ? hue
-                : null;
+            if (color == null)
+                return;
+
+            var loaded = new TintMapColor(color.R, color.G, color.B);
+            if (TintMapColorHue.TryGetHue(loaded, out var hue) &&
+                (_tintPickerHue == null || TintMapColorHue.GetChroma(loaded) >= MinimumHueChroma))
+                _tintPickerHue = hue;
         }
 
         /// <summary>

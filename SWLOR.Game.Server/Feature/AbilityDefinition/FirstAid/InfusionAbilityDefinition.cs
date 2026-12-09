@@ -43,7 +43,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.FirstAid
                 .IsHealingAbility()
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(Infusion1ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -69,7 +69,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.FirstAid
                 .IsHealingAbility()
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(Infusion2ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -89,7 +89,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.FirstAid
 
         private static void ApplyInfusion(uint activator, uint target, string name, HealAmount healPerTick)
         {
-            var friendly = AbilityTargeting.ResolveFriendlyTarget(activator, target);
+            var friendly = AbilityTargetingService.ResolveFriendlyTarget(activator, target);
             var credited = new HashSet<uint>();
             if (StatusEffectApplication.ApplyStatusEffect(
                 activator,

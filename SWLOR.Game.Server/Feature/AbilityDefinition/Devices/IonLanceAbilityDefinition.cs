@@ -110,7 +110,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
         private static void ApplyIonLanceHitEffects(uint activator, uint target)
         {
             DeviceAbilityEffects.ApplyElectricArcVisual(activator, target);
-            DeviceAbilityEffects.ApplyTacticalUplink(activator);
+            DeviceTacticalUplinkEffects.ApplyTacticalUplink(activator);
         }
     }
 }

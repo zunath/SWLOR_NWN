@@ -180,7 +180,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
             if (duration <= 0f || !GetIsObjectValid(sourceTarget))
                 return;
 
-            foreach (var nearby in AbilityTargeting.GetHostileTargetsNearLocation(
+            foreach (var nearby in AbilityTargetingService.GetHostileTargetsNearLocation(
                          activator,
                          GetLocation(sourceTarget),
                          5f,

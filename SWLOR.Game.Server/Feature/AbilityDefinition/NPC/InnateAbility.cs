@@ -222,7 +222,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.NPC
                 if (sequence != null && !sequence.HasRemainingChainArcs(maxArcs))
                     return;
 
-                foreach (var arc in AbilityTargeting.GetHostileTargetsNearLocation(activator, GetLocation(target), radius,
+                foreach (var arc in AbilityTargetingService.GetHostileTargetsNearLocation(activator, GetLocation(target), radius,
                              sequence == null ? maxArcs : 0, predicate: c => c != target))
                 {
                     if (sequence != null && !sequence.TryConsumeChainArc(arc, maxArcs))

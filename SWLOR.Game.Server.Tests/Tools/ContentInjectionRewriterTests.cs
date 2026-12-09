@@ -14,22 +14,8 @@ namespace SWLOR.Game.Server.Tests.Tools;
 /// a person is refused; and forward then reverse reproduces a test file byte for byte.
 /// </summary>
 [TestFixture]
-public class ContentInjectionRewriterTests
+public class ContentInjectionRewriterTests : ContentInjectionTestRepository
 {
-    private static readonly string Services = Lf("""
-        { "services": [
-          { "name": "Bank", "domain": "Economy" },
-          { "name": "Conversation", "domain": "Foundation" },
-          { "name": "Currency", "domain": "Economy" },
-          { "name": "Faction", "domain": "Quests" },
-          { "name": "Item", "domain": "Items" },
-          { "name": "Stat", "domain": "Character" }
-        ] }
-        """);
-
-    private const string ServerProject = "<Project />\n";
-    private const string TestProject = "<Project>\n  <ItemGroup>\n    <ProjectReference Include=\"..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />\n  </ItemGroup>\n</Project>\n";
-
     private static readonly string PlaceableScripts = Lf("""
         using SWLOR.Game.Server.Core;
         using static SWLOR.Game.Server.Composition.GameServices;
@@ -197,27 +183,6 @@ public class ContentInjectionRewriterTests
                                                    "namespace SWLOR.Game.Server.Tests.Feature;\r\n\r\npublic class PayloadWithoutContainerTests\r\n{\r\n" +
                                                    "    [Test]\r\n    public void Builds()\r\n    {\r\n        var payload = new ExamineItemPayload(5u, true);\r\n    }\r\n}\r\n";
 
-    private string _root = null!;
-
-    [SetUp]
-    public void CreateRepository()
-    {
-        _root = Path.Combine(Path.GetTempPath(), "swlor-content-injection-" + Guid.NewGuid().ToString("N")[..8]);
-        Write("SWLOR.Game.Server.sln", string.Empty);
-        Write("SWLOR.Game.Server/SWLOR.Game.Server.csproj", ServerProject);
-        Write(ContentInjectionRunner.MarkerPath, "namespace SWLOR.Game.Server.Core { public interface IContentFactory { } }\n");
-        Write(NameTable.ConvertedServicesPath, Services);
-        Write("SWLOR.Game.Server.Tests/SWLOR.Game.Server.Tests.csproj", TestProject);
-        Converted();
-    }
-
-    [TearDown]
-    public void DeleteRepository()
-    {
-        if (Directory.Exists(_root))
-            Directory.Delete(_root, recursive: true);
-    }
-
     [Test]
     public void A_static_class_that_reaches_services_becomes_a_registered_singleton_and_a_second_run_changes_nothing()
     {
@@ -229,6 +194,37 @@ public class ContentInjectionRewriterTests
         Text("SWLOR.Game.Server/Feature/PlaceableScripts.cs").Should().Be(PlaceableScriptsConverted);
         Text(NameTable.RegistrationsPath).Should().Contain("            services.AddSingleton<SWLOR.Game.Server.Feature.PlaceableScripts>();\n");
         RunTwiceChangesNothing();
+    }
+
+    [Test]
+    public void A_registered_singleton_moved_out_of_the_converted_files_stops_the_run_before_its_registration_is_dropped()
+    {
+        Write("SWLOR.Game.Server/Feature/PlaceableScripts.cs", PlaceableScripts);
+        Converted("SWLOR.Game.Server/Feature/PlaceableScripts.cs");
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+        Write("SWLOR.Game.Server/Feature/Moved/PlaceableScripts.cs", Text("SWLOR.Game.Server/Feature/PlaceableScripts.cs"));
+        Write("SWLOR.Game.Server/Feature/PlaceableScripts.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Leftover\n    {\n    }\n}\n");
+        var registrations = Text(NameTable.RegistrationsPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Failed);
+
+        log.ToString().Should().Contain("SWLOR.Game.Server.Feature.PlaceableScripts is registered as a content singleton, but no file in ContentInjection.json declares it");
+        Text(NameTable.RegistrationsPath).Should().Be(registrations);
+    }
+
+    [TestCase("SWLOR.Game.Server/Feature/Missing.cs")]
+    [TestCase("SWLOR.Game.Server/Gone/")]
+    public void A_converted_entry_that_names_no_file_stops_the_run(string entry)
+    {
+        Write("SWLOR.Game.Server/Feature/PlaceableScripts.cs", PlaceableScripts);
+        Converted("SWLOR.Game.Server/Feature/PlaceableScripts.cs", entry);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Failed);
+
+        log.ToString().Should().Contain(entry + " in ContentInjection.json name(s) no C# file the tool reads");
+        Text("SWLOR.Game.Server/Feature/PlaceableScripts.cs").Should().Be(PlaceableScripts);
     }
 
     [Test]
@@ -429,8 +425,8 @@ public class ContentInjectionRewriterTests
         Text("SWLOR.Game.Server.Tests/Feature/PayloadWithoutContainerTests.cs").Should().Contain("Content.Create<ExamineItemPayload, uint, bool>(5u, true)");
 
         // The parity copy reverses the tests on master's tree, which has no IContentFactory.
-        File.Delete(Path.Combine(_root, ContentInjectionRunner.MarkerPath));
-        ContentInjectionRunner.Run(new RunOptions(RunMode.Reverse, Path.Combine(_root, "SWLOR.Game.Server.Tests"), string.Empty), TextWriter.Null)
+        File.Delete(Path.Combine(Root, ContentInjectionRunner.MarkerPath));
+        ContentInjectionRunner.Run(new RunOptions(RunMode.Reverse, Path.Combine(Root, "SWLOR.Game.Server.Tests"), string.Empty), TextWriter.Null)
             .Should().Be(ContentInjectionRunner.Ok);
 
         Bytes("SWLOR.Game.Server.Tests/Feature/ExamineItemPayloadTests.cs").Should().Equal(withBom);
@@ -483,14 +479,16 @@ public class ContentInjectionRewriterTests
         output.Should().Contain("SWLOR.Game.Server/Feature/Initialized.cs:5: new ExamineItemPayload with an object initializer");
         output.Should().Contain("Stateful._count is runtime state of a content singleton");
         output.Should().Contain("The static member MadeWithStatic.Handler of made content reaches a service");
-        output.Should().Contain("SWLOR.Game.Server/Domain/Caller.cs:5: PlaceableScripts.PurchaseRebuild becomes an instance member");
+        output.Should().Contain("PlaceableScripts would become a content singleton, but 1 call(s) cannot take it (SWLOR.Game.Server/Domain/Caller.cs:5)");
         output.Should().Contain("already has a parameter named item");
         Text("SWLOR.Game.Server/Feature/Named.cs").Should().Be(named);
         Text("SWLOR.Game.Server/Feature/Initialized.cs").Should().Be(initialized);
         Text("SWLOR.Game.Server/Feature/Stateful.cs").Should().Be(state);
         Text("SWLOR.Game.Server/Feature/MadeWithStatic.cs").Should().Be(madeStatic);
         Text("SWLOR.Game.Server/Feature/Clash.cs").Should().Be(clash);
-        Text("SWLOR.Game.Server/Feature/PlaceableScripts.cs").Should().Be(PlaceableScriptsConverted, "a file without a refusal still converts");
+        Text("SWLOR.Game.Server/Feature/PlaceableScripts.cs").Should().Be(PlaceableScripts, "a static class converts only when every server caller can take it");
+        Text("SWLOR.Game.Server/Domain/Caller.cs").Should().Be(caller);
+        Text("SWLOR.Game.Server/Feature/ExamineItemPayload.cs").Should().Be(Payload, "a type that a refused file creates stays as written, or that file would no longer bind");
     }
 
     [Test]
@@ -504,7 +502,7 @@ public class ContentInjectionRewriterTests
                              "        private List<int> Again()\n        {\n            return new();\n        }\n\n        private void Take(Dictionary<int, int> values)\n        {\n        }\n    }\n}\n";
         const string inString = "namespace SWLOR.Game.Server.Feature\n{\n    public class Catalog\n    {\n        public const string Menu = \"ExamineItemPayload\";\n\n" +
                                 "        public void Fill() => Use(new());\n    }\n}\n";
-        const string untyped = "namespace SWLOR.Game.Server.Feature\n{\n    public class Untyped\n    {\n        public object Fill(ExamineItemPayload payload) => Use(new());\n    }\n}\n";
+        const string untyped = "namespace SWLOR.Game.Server.Feature\n{\n    public class Untyped\n    {\n        public object Fill(ExamineItemPayload payload) => Use(new(5u));\n    }\n}\n";
         Write("SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/Typed.cs", typed);
         Write("SWLOR.Game.Server/Feature/Catalog.cs", inString);
         Write("SWLOR.Game.Server/Feature/Untyped.cs", untyped);
@@ -514,13 +512,21 @@ public class ContentInjectionRewriterTests
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
         log.ToString().Should().Contain("SWLOR.Game.Server/Feature/Untyped.cs:5: A target-typed new() whose type the tool cannot tell")
+            .And.Contain("ExamineItemPayload takes services, but SWLOR.Game.Server/Feature/Untyped.cs creates it and does not convert")
             .And.NotContain("REFUSED SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/Typed.cs", "the syntax names the type of each new() there")
             .And.NotContain("Catalog.cs", "a name in a string is no use of the type");
+        Text("SWLOR.Game.Server/Feature/ExamineItemPayload.cs").Should().Be(Payload, "the refused file may create it, so it stays as written");
+        Text("SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/Typed.cs").Should().Be(typed);
+
+        // Once the untyped creation names its type, everything converts.
+        Write("SWLOR.Game.Server/Feature/Untyped.cs", untyped.Replace("new(5u)", "new ExamineItemPayload(5u)"));
+        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
+
         Text("SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/Typed.cs").Should().Be(
             "using System.Collections.Generic;\nusing static SWLOR.Game.Server.Composition.GameServices;\n" +
             typed["using System.Collections.Generic;\n".Length..].Replace("ExamineItemPayload? payload = new(item);", "ExamineItemPayload? payload = Content.Create<ExamineItemPayload, uint>(item);"));
         Text("SWLOR.Game.Server/Feature/Catalog.cs").Should().Be(inString);
-        Text("SWLOR.Game.Server/Feature/Untyped.cs").Should().Be(untyped);
+        Text("SWLOR.Game.Server/Feature/Untyped.cs").Should().Contain("Use(Content.Create<ExamineItemPayload, uint>(5u))");
     }
 
     [Test]
@@ -592,7 +598,7 @@ public class ContentInjectionRewriterTests
     {
         Write("SWLOR.Game.Server/Feature/PlaceableScripts.cs", PlaceableScripts);
         Converted("SWLOR.Game.Server/Feature/PlaceableScripts.cs");
-        File.Delete(Path.Combine(_root, ContentInjectionRunner.MarkerPath));
+        File.Delete(Path.Combine(Root, ContentInjectionRunner.MarkerPath));
         var before = Snapshot();
 
         Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
@@ -625,38 +631,4 @@ public class ContentInjectionRewriterTests
 
         result.Should().Be(ContentInjectionRunner.Ok, log.ToString());
     }
-
-    private void RunTwiceChangesNothing()
-    {
-        var after = Snapshot();
-        Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
-        Snapshot().Should().BeEquivalentTo(after, "a second run changes nothing");
-        Run(RunMode.Check).Should().Be(ContentInjectionRunner.Ok, "the check is clean after an apply");
-    }
-
-    private int Run(RunMode mode, TextWriter? log = null) =>
-        ContentInjectionRunner.Run(new RunOptions(mode, _root, Path.Combine(_root, "tools", "Refactor", "ContentInjection.json")), log ?? TextWriter.Null);
-
-    private void Converted(params string[] paths) =>
-        Write("tools/Refactor/ContentInjection.json", "{ \"converted\": [" + string.Join(", ", paths.OrderBy(path => path, StringComparer.Ordinal).Select(path => $"\"{path}\"")) + "] }");
-
-    private void Write(string relative, string text) => Write(relative, Encoding.Latin1.GetBytes(text));
-
-    /// <summary>A raw string literal with LF line endings, whatever line endings the checkout gave this file.</summary>
-    private static string Lf(string text) => text.Replace("\r\n", "\n");
-
-    private void Write(string relative, byte[] bytes)
-    {
-        var path = Path.Combine(_root, relative);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllBytes(path, bytes);
-    }
-
-    private string Text(string relative) => SourceFile.Read(Path.Combine(_root, relative)).Text;
-
-    private byte[] Bytes(string relative) => File.ReadAllBytes(Path.Combine(_root, relative));
-
-    private Dictionary<string, string> Snapshot() =>
-        Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories)
-            .ToDictionary(path => Path.GetRelativePath(_root, path), path => Convert.ToBase64String(File.ReadAllBytes(path)));
 }

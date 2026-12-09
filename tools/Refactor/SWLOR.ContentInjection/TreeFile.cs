@@ -11,18 +11,27 @@ internal sealed class TreeFile
 
     private SyntaxNode? _root;
 
-    public TreeFile(string relativePath, ProjectKind kind, bool importsGameServicesGlobally, SourceFile source)
+    public TreeFile(string relativePath, ProjectKind kind, bool importsGameServicesGlobally, SourceFile source, IReadOnlyList<string>? sharedWith = null,
+                    IReadOnlyList<TreeFile>? views = null)
     {
         RelativePath = relativePath;
         Kind = kind;
         ImportsGameServicesGlobally = importsGameServicesGlobally;
         Source = source;
+        SharedWith = sharedWith ?? Array.Empty<string>();
+        Views = views ?? Array.Empty<TreeFile>();
     }
 
     /// <summary>Relative to the root, with forward slashes.</summary>
     public string RelativePath { get; }
 
     public ProjectKind Kind { get; }
+
+    /// <summary>The other projects that compile the file (relative paths of their project files): its folder's, or one whose <c>Compile</c> item links it.</summary>
+    public IReadOnlyList<string> SharedWith { get; }
+
+    /// <summary>The file as each other converted project that compiles it reads it (its kind, its global usings), parsed apart.</summary>
+    public IReadOnlyList<TreeFile> Views { get; }
 
     /// <summary>True when the project's <c>GlobalUsings.cs</c> imports the <c>GameServices</c> properties.</summary>
     public bool ImportsGameServicesGlobally { get; }

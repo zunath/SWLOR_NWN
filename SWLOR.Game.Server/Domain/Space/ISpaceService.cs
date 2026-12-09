@@ -37,8 +37,6 @@ namespace SWLOR.Game.Server.Domain.Space
 
         void LoadSpaceSystem();
 
-        void EnterServer();
-
         /// <summary>
         /// Retrieves a ship's detail by type.
         /// </summary>
@@ -153,40 +151,11 @@ namespace SWLOR.Game.Server.Domain.Space
         bool IsPlayerInSpaceMode(uint player);
 
         /// <summary>
-        /// Makes the player enter space mode which changes the player's appearance, loads the ship's hot bar, etc.
+        /// Determines whether an appearance type belongs to a registered ship.
         /// </summary>
-        /// <param name="player">The player entering space mode.</param>
-        /// <param name="shipId">The Id of the ship to enter space with.</param>
-        /// <param name="pilotLocation">The interior location where the Pilot clone should remain.</param>
-        void EnterSpaceMode(uint player, string shipId, Location pilotLocation);
-
-        /// <summary>
-        /// When a player enters the module, if they were piloting a ship, send them to the instance.
-        /// Note that if the server rebooted since they logged off, the normal persistent locations script
-        /// will take over and send them to the last dock they were at.
-        /// </summary>
-        void WarpPlayerInsideShip(uint player);
-
-        /// <summary>
-        /// Restores a player's character appearance after leaving space mode.
-        /// If the stored appearance is missing or was corrupted to a ship appearance,
-        /// it is repaired from the racial default and saved onto the provided entity.
-        /// </summary>
-        /// <param name="player">The player whose appearance will be restored.</param>
-        /// <param name="dbPlayer">The player entity. Mutated if the stored appearance needs repair; the caller is responsible for persisting it.</param>
-        void RestoreCharacterAppearance(uint player, Player dbPlayer);
-
-        /// <summary>
-        /// Makes the player exit space mode which reverts the player's appearance, loads the character's hot bar, etc.
-        /// </summary>
-        /// <param name="player">The player exiting space mode.</param>
-        void ExitSpaceMode(uint player);
-
-        /// <summary>Leaves the player's ship in space as a creature at the player's location, or forgets it when the ship is docked.</summary>
-        void CloneShip(uint player);
-
-        /// <summary>Destroys the pilot's seated stand-in in the ship's interior.</summary>
-        void DestroyPilotClone(uint player);
+        /// <param name="appearance">The appearance type to check.</param>
+        /// <returns>true if the appearance is used by a ship, false otherwise</returns>
+        bool IsShipAppearance(AppearanceType appearance);
 
         /// <summary>
         /// Determines if player can use the specified ship.

@@ -214,7 +214,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitFrameAsync();
             ctx.AssertEqual(Headroom, TemporaryHitPointEffects.ApplyFlat(npc, FirstKey, 5000, 60f), "the replacement waiting on the old pool");
 
-            // The same purge Space.EnterSpaceMode runs on ground effects.
+            // The same purge SpaceEntry.EnterSpaceMode runs on ground effects.
             for (var effect = GetFirstEffect(npc); GetIsEffectValid(effect); effect = GetNextEffect(npc))
                 RemoveEffect(npc, effect);
 

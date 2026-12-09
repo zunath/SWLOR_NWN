@@ -789,7 +789,7 @@ mod_enter
   action      SWLOR.Game.Server.Domain.World.ShuttleService.EnterServer
   action      SWLOR.Game.Server.Domain.Character.SkillService.AddMissingSkills
   action      SWLOR.Game.Server.Domain.Character.SkillXPService.ResetLimitWarningsOnEnter
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.EnterServer
+  action      SWLOR.Game.Server.Domain.Space.SpaceEntryService.EnterServer
   action      SWLOR.Game.Server.Domain.Character.CreatureStatService.ApplyPlayerStats
   action      SWLOR.Game.Server.Domain.Character.StatusEffectSessionService.OnPlayerEnter
   action      SWLOR.Game.Server.Domain.Combat.StealthService.ClearGrantedStealthOnEnter

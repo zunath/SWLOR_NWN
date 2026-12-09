@@ -171,7 +171,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     DB.Set(property);
                     await ctx.ExecuteInCreatureContextAsync(actor.Creature, () =>
                     {
-                        Space.WarpPlayerInsideShip(actor.Creature);
+                        SpaceExit.WarpPlayerInsideShip(actor.Creature);
                         AssignCommand(actor.Creature, () => ClearAllActions());
                     });
                     await CompleteAreaLoad(ctx, actor, ctx.Arena, origin, false);
@@ -228,7 +228,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.ExecuteInCreatureContextAsync(actor.Creature, () =>
             {
                 ClearAllActions();
-                Space.WarpPlayerInsideShip(actor.Creature);
+                SpaceExit.WarpPlayerInsideShip(actor.Creature);
             });
             await ctx.DelaySecondsAsync(0.5f);
             ctx.AssertEqual(ActionType.Invalid, GetCurrentAction(actor.Creature), "login queues no jump into a ship interior");
@@ -442,7 +442,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 property.Positions.Remove(PropertyLocationType.CurrentPosition);
                 DB.Set(property);
                 if (Space.IsPlayerInSpaceMode(actor.Creature))
-                    await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => Space.ExitSpaceMode(actor.Creature));
+                    await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => SpaceExit.ExitSpaceMode(actor.Creature));
                 ShipClones().Remove(ship.Id);
                 foreach (var type in statusWindows)
                     if (Gui.IsWindowOpen(actor.Creature, type))

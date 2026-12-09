@@ -11,7 +11,8 @@ namespace SWLOR.Game.Server.Domain.Space
     /// The NPC ships' combat AI (a part of <c>Space</c>): a repeating tick, scheduled by its own <c>mod_cache_bef</c> handler, runs
     /// every NPC ship in the stay part's registry (<c>ISpaceService.NpcShips</c>) once a second. A ship recovers shield and
     /// capacitor, picks its highest enmity target, starts the combat leash when it strays, fires the repair and offensive modules
-    /// it can use and closes to its shortest weapon's range or keeps its distance.
+    /// it can use and closes to its shortest weapon's range or keeps its distance. The ship status and the ship registry come from the
+    /// stay part (<c>ISpaceService</c>) and the target a ship picks is set through the target part.
     /// </summary>
     public class SpaceNpcAIService : ISpaceNpcAIService
     {
@@ -20,12 +21,14 @@ namespace SWLOR.Game.Server.Domain.Space
         private readonly IEnmityService _enmity;
         private readonly ICombatLeash _leash;
         private readonly ISpaceService _space;
+        private readonly ISpaceTargetService _target;
 
-        public SpaceNpcAIService(IEnmityService enmity, ICombatLeash leash, ISpaceService space)
+        public SpaceNpcAIService(IEnmityService enmity, ICombatLeash leash, ISpaceService space, ISpaceTargetService target)
         {
             _enmity = enmity;
             _leash = leash;
             _space = space;
+            _target = target;
         }
 
         /// <summary>
@@ -109,7 +112,7 @@ namespace SWLOR.Game.Server.Domain.Space
                     : NPCShipKeepDistance;
 
                 // Determine which module(s) to activate
-                _space.SetCurrentTarget(creature, target);
+                _target.SetCurrentTarget(creature, target);
                 var featsToUse = new List<FeatType>();
                 foreach (var (feat, shipModule) in availableModules)
                 {

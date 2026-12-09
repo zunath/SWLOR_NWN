@@ -65,6 +65,12 @@ namespace SWLOR.Game.Server.Domain.Space
         /// <returns>true if registered, false otherwise</returns>
         bool IsRegisteredShipModule(string itemTag);
 
+        /// <summary>Reads a registered ship module's detail by its item tag; false when the tag is not a registered ship module.</summary>
+        bool TryGetShipModuleDetail(string itemTag, out ShipModuleDetail detail);
+
+        /// <summary>Determines whether a creature tag is registered as a space object.</summary>
+        bool IsRegisteredSpaceObject(string tag);
+
         /// <summary>
         /// Determines whether an item is a ship deed.
         /// </summary>
@@ -83,28 +89,6 @@ namespace SWLOR.Game.Server.Domain.Space
         /// Determines whether an item is starship ammo.
         /// </summary>
         bool IsStarshipAmmo(uint item);
-
-        /// <summary>
-        /// Sets a player's current target.
-        /// </summary>
-        /// <param name="creature">The creature whose target will be set.</param>
-        /// <param name="target">The target to set.</param>
-        void SetCurrentTarget(uint creature, uint target);
-
-        /// <summary>
-        /// Retrieves the currently selected target of a player. Returns OBJECT_INVALID if not set.
-        /// </summary>
-        /// <param name="player">The player whose target to retrieve.</param>
-        /// <returns>The selected target or OBJECT_INVALID.</returns>
-        (uint, ShipStatus) GetCurrentTarget(uint player);
-
-        /// <summary>
-        /// Clears a creature's current target.
-        /// </summary>
-        /// <param name="creature">The creature whose target will be cleared.</param>
-        void ClearCurrentTarget(uint creature);
-
-        void SelectTarget();
 
         /// <summary>
         /// Retrieves the slot number (1-30) of the ship module feat.
@@ -173,21 +157,6 @@ namespace SWLOR.Game.Server.Domain.Space
         /// <returns>true if player can use the module, false otherwise</returns>
         bool CanPlayerUseShipModule(uint player, string itemTag);
 
-        void ExamineShipModuleItem();
-
-        /// <summary>
-        /// Applies ship and ship module examine details to an item.
-        /// </summary>
-        void ApplyExamineDetails(uint item);
-
-        /// <summary>
-        /// Combines an item's authored description with its ship module description. An item with no
-        /// authored description reports its base item's placeholder text, which is dropped.
-        /// </summary>
-        string BuildShipModuleDescription(string originalDescription, string baseItemDescription, string moduleDescription);
-
-        void ExamineShipItem();
-
         void ApplyAutoShipRecovery(uint player, ShipStatus shipStatus);
 
         void RestoreShield(uint creature, ShipStatus shipStatus, int amount);
@@ -224,8 +193,6 @@ namespace SWLOR.Game.Server.Domain.Space
 
         bool IsOffensiveShipModule(ShipModuleType type);
 
-        void TargetSpaceObject();
-
         /// <summary>
         /// Retrieves the module bonus item property off a given item.
         /// If the item property doesn't exist, 0 will be returned.
@@ -242,14 +209,5 @@ namespace SWLOR.Game.Server.Domain.Space
         ShipBonuses GetShipBonuses(uint item);
 
         void PreventSpaceStealth();
-
-        /// <summary>Publishes a timed active module; older records retain their deadline and infer their original start.</summary>
-        void ApplyShipModuleRecast(uint player, ShipModuleFeat feat, ShipStatus.ShipStatusModule module, ShipStatus status);
-
-        /// <summary>Replaces stale slot displays with fitted artwork and resumes unexpired hardware cooldowns.</summary>
-        void RestoreShipModuleRecasts(uint player);
-
-        /// <summary>Clears ship-slot timers and texture overrides while preserving regular ability recasts.</summary>
-        void ClearShipModuleRecasts(uint player, Player dbPlayer = null);
     }
 }

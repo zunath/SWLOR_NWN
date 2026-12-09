@@ -39,5 +39,14 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The pilot's seated stand-in in the ship's interior and the character's own appearance put back on leaving space mode, a part of space.</summary>
         public static ISpacePilotAppearanceService SpacePilotAppearance => FacadeAccessor.Resolve<ISpacePilotAppearanceService>();
+
+        /// <summary>The ship target a creature has selected: set, read and cleared, picked by clicking a ship or a space object, a part of space.</summary>
+        public static ISpaceTargetService SpaceTarget => FacadeAccessor.Resolve<ISpaceTargetService>();
+
+        /// <summary>The recast timers and slot artwork of a pilot's fitted ship modules on the hot bar, a part of space.</summary>
+        public static ISpaceModuleRecastService SpaceModuleRecast => FacadeAccessor.Resolve<ISpaceModuleRecastService>();
+
+        /// <summary>What examining a ship or a ship module item shows: the module's description and the perks it requires, a part of space.</summary>
+        public static ISpaceExamineService SpaceExamine => FacadeAccessor.Resolve<ISpaceExamineService>();
     }
 }

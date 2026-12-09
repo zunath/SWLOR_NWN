@@ -141,7 +141,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void UpdateData()
         {
-            var (target, targetStatus) = Space.GetCurrentTarget(Player);
+            var (target, targetStatus) = SpaceTarget.GetCurrentTarget(Player);
 
             if (!GetIsObjectValid(target) || targetStatus == null)
                 return;

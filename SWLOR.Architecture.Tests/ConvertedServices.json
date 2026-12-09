@@ -166,7 +166,7 @@
     { "name": "SkillXP", "domain": "Character" },
     { "name": "Slicing", "domain": "Crafting", "extras": [ { "class": "SlicingSession" } ] },
     { "name": "Snippet", "domain": "Foundation" },
-    { "name": "Space", "domain": "Space", "extras": [ { "part": "SpaceCombatStat" }, { "part": "SpaceDamage" }, { "part": "SpaceDeath" }, { "part": "SpaceEntry" }, { "part": "SpaceExit" }, { "part": "SpaceLandingPoint" }, { "part": "SpaceLaunch" }, { "part": "SpaceModuleActivation" }, { "part": "SpaceNpcAI" }, { "part": "SpacePilotAppearance" } ] },
+    { "name": "Space", "domain": "Space", "extras": [ { "part": "SpaceCombatStat" }, { "part": "SpaceDamage" }, { "part": "SpaceDeath" }, { "part": "SpaceEntry" }, { "part": "SpaceExamine" }, { "part": "SpaceExit" }, { "part": "SpaceLandingPoint" }, { "part": "SpaceLaunch" }, { "part": "SpaceModuleActivation" }, { "part": "SpaceModuleRecast" }, { "part": "SpaceNpcAI" }, { "part": "SpacePilotAppearance" }, { "part": "SpaceTarget" } ] },
     { "name": "Spawn", "domain": "Creatures", "extras": [ { "part": "SpawnObject" }, { "part": "SpawnRegistry" } ] },
     { "name": "StandingOvation", "domain": "Social" },
     { "name": "Stat", "domain": "Character" },

@@ -13,8 +13,8 @@ namespace SWLOR.Game.Server.Domain.Space
     /// launch that reserves the ship until the pilot arrives in the space area (then enters space mode) or the jump expires, the
     /// ship's saved position on arrival, the target cleared when a creature leaves an area, the ship clone left at logout and the
     /// emergency exit that tows an empty ship back to its dock. It owns the carried pending launches and puts their polls back
-    /// after a hot reload. The pilot registries, the space mode check, the ship rules and the current target come from the stay
-    /// part (<c>ISpaceService</c>); entering space from the entry part and the ship clone from the exit part.
+    /// after a hot reload. The pilot registries, the space mode check and the ship rules come from the stay part (<c>ISpaceService</c>); the current
+    /// target from the target part, entering space from the entry part and the ship clone from the exit part.
     /// </summary>
     public class SpaceLaunchService : ISpaceLaunchService, IReloadStateAdopter
     {
@@ -28,6 +28,7 @@ namespace SWLOR.Game.Server.Domain.Space
         private readonly ISpaceExitService _exit;
         private readonly IPropertyService _property;
         private readonly ISpaceService _space;
+        private readonly ISpaceTargetService _target;
 
         public SpaceLaunchService(
             IAreaService area,
@@ -35,7 +36,8 @@ namespace SWLOR.Game.Server.Domain.Space
             IPropertyService property,
             ISpaceService space,
             ISpaceEntryService entry,
-            ISpaceExitService exit)
+            ISpaceExitService exit,
+            ISpaceTargetService target)
         {
             _area = area;
             _db = db;
@@ -43,6 +45,7 @@ namespace SWLOR.Game.Server.Domain.Space
             _space = space;
             _entry = entry;
             _exit = exit;
+            _target = target;
         }
 
         [PlayerSession(PlayerReload.LogoutOnly,
@@ -111,7 +114,7 @@ namespace SWLOR.Game.Server.Domain.Space
                 OBJECT_SELF == GetAreaFromLocation(launch.PilotLocation))
                 launch.HasDeparted = true;
 
-            _space.ClearCurrentTarget(player);
+            _target.ClearCurrentTarget(player);
         }
 
         /// <summary>

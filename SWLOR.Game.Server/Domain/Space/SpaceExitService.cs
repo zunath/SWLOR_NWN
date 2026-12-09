@@ -14,8 +14,9 @@ namespace SWLOR.Game.Server.Domain.Space
     /// <summary>
     /// A pilot leaving space (a part of <c>Space</c>): the pilot sent back inside the ship at login, space mode left (the ship
     /// left in space as a creature, the character's appearance, movement, enmity, module feats and hot bar put back, the stand-in
-    /// destroyed) and the ship clone itself. The pilot registries, the space mode check, the ship catalog, the current target and
-    /// the module recasts come from the stay part (<c>ISpaceService</c>); the pilot's appearance from the appearance part.
+    /// destroyed) and the ship clone itself. The pilot registries, the space mode check and the ship catalog come from the stay part
+    /// (<c>ISpaceService</c>); the current target from the target part, the module recasts from the recast part and the pilot's
+    /// appearance from the appearance part.
     /// </summary>
     public class SpaceExitService : ISpaceExitService
     {
@@ -25,6 +26,8 @@ namespace SWLOR.Game.Server.Domain.Space
         private readonly IDBService _db;
         private readonly IEnmityChangeService _enmityChange;
         private readonly ISpaceService _space;
+        private readonly ISpaceTargetService _target;
+        private readonly ISpaceModuleRecastService _recast;
 
         public SpaceExitService(
             IAbilityAuraService abilityAura,
@@ -32,7 +35,9 @@ namespace SWLOR.Game.Server.Domain.Space
             IDBService db,
             IEnmityChangeService enmityChange,
             ISpaceService space,
-            ISpacePilotAppearanceService appearance)
+            ISpacePilotAppearanceService appearance,
+            ISpaceTargetService target,
+            ISpaceModuleRecastService recast)
         {
             _abilityAura = abilityAura;
             _creatureStat = creatureStat;
@@ -40,6 +45,8 @@ namespace SWLOR.Game.Server.Domain.Space
             _enmityChange = enmityChange;
             _space = space;
             _appearance = appearance;
+            _target = target;
+            _recast = recast;
         }
 
         /// <summary>
@@ -78,12 +85,12 @@ namespace SWLOR.Game.Server.Domain.Space
             var shipId = dbPlayer.ActiveShipId;
             var dbShip = _db.Get<PlayerShip>(shipId);
 
-            _space.ClearCurrentTarget(player);
+            _target.ClearCurrentTarget(player);
             _appearance.RestoreCharacterAppearance(player, dbPlayer);
             _creatureStat.ApplyCreatureMovementRate(player);
             _enmityChange.RemoveCreatureEnmity(player);
 
-            _space.ClearShipModuleRecasts(player, dbPlayer);
+            _recast.ClearShipModuleRecasts(player, dbPlayer);
             // Save the ship's hot bar and unassign the active ship Id.
             dbShip.PlayerHotBars[playerId] = CreaturePlugin.SerializeQuickbar(player);
             dbPlayer.ActiveShipId = Guid.Empty.ToString();

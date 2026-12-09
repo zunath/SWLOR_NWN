@@ -34,8 +34,6 @@ namespace SWLOR.Game.Server.Domain.Space
 
         [ReloadState(ReloadStateKind.Runtime)]
         private readonly Dictionary<uint, ShipStatus> _shipNPCs = new();
-        [ReloadState(ReloadStateKind.Runtime)]
-        private readonly Dictionary<uint, ShipStatus> _spaceObjectInstances = new();
 
         public Dictionary<FeatType, ShipModuleFeat> ShipModuleFeats { get; } = ShipModuleFeat.GetAll();
 
@@ -59,21 +57,11 @@ namespace SWLOR.Game.Server.Domain.Space
         public HashSet<uint> PlayersInSpace => _playersInSpace;
 
 
-        private readonly IAbilityCooldownVisualService _abilityCooldownVisual;
         private readonly IDBService _db;
-        private readonly IGuiService _gui;
-        private readonly IRecastService _recast;
 
-        public SpaceService(
-            IAbilityCooldownVisualService abilityCooldownVisual,
-            IDBService db,
-            IGuiService gui,
-            IRecastService recast)
+        public SpaceService(IDBService db)
         {
-            _abilityCooldownVisual = abilityCooldownVisual;
             _db = db;
-            _gui = gui;
-            _recast = recast;
         }
 
         /// <summary>
@@ -211,6 +199,12 @@ namespace SWLOR.Game.Server.Domain.Space
             return _shipModules.ContainsKey(itemTag);
         }
 
+        /// <summary>Reads a registered ship module's detail by its item tag; false when the tag is not a registered ship module.</summary>
+        public bool TryGetShipModuleDetail(string itemTag, out ShipModuleDetail detail) => _shipModules.TryGetValue(itemTag, out detail);
+
+        /// <summary>Determines whether a creature tag is registered as a space object.</summary>
+        public bool IsRegisteredSpaceObject(string tag) => _spaceObjects.ContainsKey(tag);
+
         /// <summary>
         /// Determines whether an item is a ship deed.
         /// </summary>
@@ -247,90 +241,6 @@ namespace SWLOR.Game.Server.Domain.Space
                 return true;
             }
             return false;
-        }
-
-        /// <summary>
-        /// Sets a player's current target.
-        /// </summary>
-        /// <param name="creature">The creature whose target will be set.</param>
-        /// <param name="target">The target to set.</param>
-        public void SetCurrentTarget(uint creature, uint target)
-        {
-            // Set the VFX to the new target if creature is a player.
-            if (GetIsObjectValid(target) &&
-                GetIsPC(creature))
-            {
-                PlayerPlugin.ApplyLoopingVisualEffectToObject(creature, target, VisualEffect.Vfx_Target_Marker);
-            }
-            SetLocalObject(creature, "SPACE_TARGET", target);
-
-            if(GetIsPC(creature) && !_gui.IsWindowOpen(creature, GuiWindowType.TargetStatus) && GetShipStatus(target) != null)
-                _gui.TogglePlayerWindow(creature, GuiWindowType.TargetStatus);
-        }
-
-        /// <summary>
-        /// Retrieves the currently selected target of a player. Returns OBJECT_INVALID if not set.
-        /// </summary>
-        /// <param name="player">The player whose target to retrieve.</param>
-        /// <returns>The selected target or OBJECT_INVALID.</returns>
-        public (uint, ShipStatus) GetCurrentTarget(uint player)
-        {
-            var target = GetLocalObject(player, "SPACE_TARGET");
-            return (target, GetShipStatus(target));
-        }
-
-        /// <summary>
-        /// Clears a creature's current target.
-        /// </summary>
-        /// <param name="creature">The creature whose target will be cleared.</param>
-        public void ClearCurrentTarget(uint creature)
-        {
-            // Remove the VFX from the current target if it exists.
-            var (target, _) = GetCurrentTarget(creature);
-            if (GetIsObjectValid(target) &&
-                GetIsPC(creature))
-            {
-                PlayerPlugin.ApplyLoopingVisualEffectToObject(creature, target, VisualEffect.None);
-            }
-
-            DeleteLocalObject(creature, "SPACE_TARGET");
-
-            if(GetIsPC(creature) && _gui.IsWindowOpen(creature, GuiWindowType.TargetStatus))
-                _gui.TogglePlayerWindow(creature, GuiWindowType.TargetStatus);
-        }
-
-        /// <summary>
-        /// Handles swapping a player's target to the object they attempted to attack using NWN's combat system.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnInputAttackObjectBefore)]
-        public void SelectTarget()
-        {
-            var player = OBJECT_SELF;
-
-            if (!IsPlayerInSpaceMode(player)) return;
-            EventsPlugin.SkipEvent();
-
-            // Clicking enemies will cause this flag to be true (and we should proceed with target selection)
-            // Being attacked by enemies will have this flag set to false (and we should exit without doing anything else)
-            var clearAllActions = Convert.ToInt32(EventsPlugin.GetEventData("CLEAR_ALL_ACTIONS"));
-            if (clearAllActions == 0) return;
-
-            var target = StringToObject(EventsPlugin.GetEventData("TARGET"));
-            var (currentTarget, _) = GetCurrentTarget(player);
-
-            // Targeted the same object - remove it.
-            if (currentTarget == target)
-            {
-                PlayerPlugin.PlaySound(player, ShipSound.TargetCancel, target);
-                ClearCurrentTarget(player);
-            }
-            // Targeted something new. Remove existing target and pick the new one.
-            else
-            {
-                ClearCurrentTarget(player);
-                SetCurrentTarget(player, target);
-                PlayerPlugin.PlaySound(player, ShipSound.TargetSelect, target);
-            }
         }
 
         /// <summary>
@@ -474,90 +384,6 @@ namespace SWLOR.Game.Server.Domain.Space
             }
 
             return true;
-        }
-
-        /// <summary>
-        /// When a ship module item is examined,
-        /// append the configured description to the item's description and add prerequisite perk item properties.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnExamineObjectBefore)]
-        public void ExamineShipModuleItem()
-        {
-            ApplyShipModuleExamineDetails(StringToObject(EventsPlugin.GetEventData("EXAMINEE_OBJECT_ID")));
-        }
-
-        /// <summary>
-        /// Applies ship and ship module examine details to an item.
-        /// </summary>
-        public void ApplyExamineDetails(uint item)
-        {
-            ApplyShipModuleExamineDetails(item);
-            ApplyShipExamineDetails(item);
-        }
-
-        /// <summary>
-        /// Combines an item's authored description with its ship module description. An item with no
-        /// authored description reports its base item's placeholder text, which is dropped.
-        /// </summary>
-        public string BuildShipModuleDescription(string originalDescription, string baseItemDescription, string moduleDescription)
-        {
-            var original = originalDescription?.Trim() ?? string.Empty;
-            if (original.Length == 0 || original == (baseItemDescription?.Trim() ?? string.Empty))
-                return moduleDescription;
-
-            return $"{original}\n{moduleDescription}";
-        }
-
-        private void ApplyShipModuleExamineDetails(uint item)
-        {
-            // Must be an item
-            if (GetObjectType(item) != ObjectType.Item) return;
-
-            // Tag must be registered with the system.
-            var itemTag = GetTag(item);
-            if (!_shipModules.ContainsKey(itemTag)) return;
-
-            var moduleDetail = GetShipModuleDetailByItemTag(itemTag);
-
-            // A description must have been set.
-            if (string.IsNullOrWhiteSpace(moduleDetail.Description)) return;
-
-            // Append the ship module's description to the item's description.
-            var baseItemDescription = GetStringByStrRef(StringToInt(Get2DAString("baseitems", "Description", (int)GetBaseItemType(item))));
-            SetDescription(item, BuildShipModuleDescription(GetDescription(item, true), baseItemDescription, moduleDetail.Description));
-
-            // Apply item properties defined in code.
-            foreach (var (perkType, level) in moduleDetail.RequiredPerks)
-            {
-                var ip = ItemPropertyCustom(ItemPropertyType.UseLimitationPerk, (int)perkType, level);
-                BiowareXP2.IPSafeAddItemProperty(item, ip, 0.0f, AddItemPropertyPolicy.ReplaceExisting, true, false);
-            }
-        }
-
-        /// <summary>
-        /// When a ship item is examined, add the prerequisite perk item properties.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnExamineObjectBefore)]
-        public void ExamineShipItem()
-        {
-            ApplyShipExamineDetails(StringToObject(EventsPlugin.GetEventData("EXAMINEE_OBJECT_ID")));
-        }
-
-        private void ApplyShipExamineDetails(uint item)
-        {
-            // Must be an item
-            if (GetObjectType(item) != ObjectType.Item) return;
-
-            // Tag must be registered with the system.
-            var itemTag = GetTag(item);
-            if (!_shipTypes.ContainsKey(itemTag)) return;
-            var shipDetail = _shipTypes[itemTag];
-
-            foreach (var (perkType, level) in shipDetail.RequiredPerks)
-            {
-                var ip = ItemPropertyCustom(ItemPropertyType.UseLimitationPerk, (int)perkType, level);
-                BiowareXP2.IPSafeAddItemProperty(item, ip, 0.0f, AddItemPropertyPolicy.ReplaceExisting, true, false);
-            }
         }
 
         public void ApplyAutoShipRecovery(uint player, ShipStatus shipStatus)
@@ -827,40 +653,6 @@ namespace SWLOR.Game.Server.Domain.Space
         }
 
         /// <summary>
-        /// When a creature clicks on a space object, target that object.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnSpaceTarget)]
-        public void TargetSpaceObject()
-        {
-            var creature = GetPlaceableLastClickedBy();
-            var self = OBJECT_SELF;
-
-            var tag = GetTag(self);
-
-            // Space object not registered with the system.
-            if (!_spaceObjects.ContainsKey(tag)) return;
-
-            // Register this instance into the cache.
-            if (!_spaceObjectInstances.ContainsKey(self))
-                _spaceObjectInstances[self] = new ShipStatus();
-
-            var (target, _) = GetCurrentTarget(creature);
-            AssignCommand(creature, () => ClearAllActions());
-
-            // Targeted the same object - remove it.
-            if (target == self)
-            {
-                ClearCurrentTarget(creature);
-            }
-            // Targeted something new. Remove existing target and pick the new one.
-            else
-            {
-                ClearCurrentTarget(creature);
-                SetCurrentTarget(creature, self);
-            }
-        }
-
-        /// <summary>
         /// Retrieves the module bonus item property off a given item.
         /// If the item property doesn't exist, 0 will be returned.
         /// </summary>
@@ -958,59 +750,6 @@ namespace SWLOR.Game.Server.Domain.Space
             });
 
             SendMessageToPC(creature, ColorToken.Red($"You cannot enter stealth mode in space."));
-        }
-
-
-        /// <summary>Pairs fitted high and low modules with their independent feat and recast slots.</summary>
-        private IEnumerable<(ShipModuleFeat Feat, ShipStatus.ShipStatusModule Module)> ModuleRecastSlots(ShipStatus status)
-        {
-            foreach (var (slot, module) in status.HighPowerModules)
-                yield return (ShipModuleFeats[HighSlotToFeat(slot)], module);
-            foreach (var (slot, module) in status.LowPowerModules)
-                yield return (ShipModuleFeats[LowSlotToFeat(slot)], module);
-        }
-
-        /// <summary>Publishes a timed active module; older records retain their deadline and infer their original start.</summary>
-        public void ApplyShipModuleRecast(uint player, ShipModuleFeat feat, ShipStatus.ShipStatusModule module, ShipStatus status)
-        {
-            if (!GetIsObjectValid(player) || !GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player) ||
-                module.RecastTime <= DateTime.UtcNow || !_shipModules.TryGetValue(module.ItemTag, out var detail) ||
-                detail.CalculateRecastAction == null) return;
-            var startedAt = module.RecastStartedAt;
-            if (startedAt == default || startedAt >= module.RecastTime)
-            {
-                // Older fitted records have only the deadline. Estimate elapsed progress without restarting their timer.
-                var seconds = detail.CalculateRecastAction(player, status, module.ModuleBonus);
-                startedAt = module.RecastTime.AddSeconds(-Math.Max(0.1, seconds));
-            }
-            _recast.ApplyRecastDelay(player, feat.RecastGroup, startedAt, module.RecastTime, feat.TextureName, detail.Texture);
-        }
-
-        /// <summary>Replaces stale slot displays with fitted artwork and resumes unexpired hardware cooldowns.</summary>
-        public void RestoreShipModuleRecasts(uint player)
-        {
-            if (!GetIsObjectValid(player) || !GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player)) return;
-            var status = GetShipStatus(player);
-            ClearShipModuleRecasts(player);
-            if (status == null) return;
-            foreach (var (feat, module) in ModuleRecastSlots(status))
-            {
-                if (_shipModules.TryGetValue(module.ItemTag, out var detail)) SetTextureOverride(feat.TextureName, detail.Texture, player);
-                ApplyShipModuleRecast(player, feat, module, status);
-            }
-        }
-
-        /// <summary>Clears ship-slot timers and texture overrides while preserving regular ability recasts.</summary>
-        public void ClearShipModuleRecasts(uint player, Player dbPlayer = null)
-        {
-            dbPlayer ??= _db.Get<Player>(GetObjectUUID(player));
-            foreach (var feat in ShipModuleFeats.Values.Where(x => x.RecastGroup != RecastGroup.Invalid))
-            {
-                _abilityCooldownVisual.ClearRecastDelay(player, feat.RecastGroup);
-                SetTextureOverride(feat.TextureName, string.Empty, player);
-                dbPlayer.RecastTimes?.Remove(feat.RecastGroup);
-            }
-            _db.Set(dbPlayer);
         }
     }
 }

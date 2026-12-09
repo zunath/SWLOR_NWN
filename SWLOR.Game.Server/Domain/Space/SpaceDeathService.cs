@@ -16,8 +16,9 @@ namespace SWLOR.Game.Server.Domain.Space
     /// A ship's destruction (a part of <c>Space</c>): the pilot's pending launch is forgotten; a pilot in space explodes, may drop
     /// each fitted module and loses them all, the ship is left at 1 hull and towed back to its last dock, the pilot leaves space
     /// mode (appearance, movement, enmity, module feats, hot bar, module recasts) and everyone aboard the ship's interior dies. The
-    /// pilot registries, the module catalog, the current target and the module recasts come from the stay part (<c>ISpaceService</c>);
-    /// the pilot's appearance from the appearance part and the pending launches from the launch part.
+    /// pilot registries and the module catalog come from the stay part (<c>ISpaceService</c>); the current target from the target part,
+    /// the module recasts from the recast part, the pilot's appearance from the appearance part and the pending launches from the
+    /// launch part.
     /// </summary>
     public class SpaceDeathService : ISpaceDeathService
     {
@@ -28,6 +29,8 @@ namespace SWLOR.Game.Server.Domain.Space
         private readonly ISpacePilotAppearanceService _appearance;
         private readonly IPropertyService _property;
         private readonly ISpaceService _space;
+        private readonly ISpaceTargetService _target;
+        private readonly ISpaceModuleRecastService _recast;
 
         public SpaceDeathService(
             ICreatureStatService creatureStat,
@@ -36,7 +39,9 @@ namespace SWLOR.Game.Server.Domain.Space
             IPropertyService property,
             ISpaceService space,
             ISpaceLaunchService launch,
-            ISpacePilotAppearanceService appearance)
+            ISpacePilotAppearanceService appearance,
+            ISpaceTargetService target,
+            ISpaceModuleRecastService recast)
         {
             _creatureStat = creatureStat;
             _db = db;
@@ -45,6 +50,8 @@ namespace SWLOR.Game.Server.Domain.Space
             _space = space;
             _launch = launch;
             _appearance = appearance;
+            _target = target;
+            _recast = recast;
         }
 
         /// <summary>
@@ -118,7 +125,7 @@ namespace SWLOR.Game.Server.Domain.Space
                 dbPlayerShip.Status.Shield = 0;
 
                 // Exit space mode
-                _space.ClearCurrentTarget(creature);
+                _target.ClearCurrentTarget(creature);
                 _appearance.RestoreCharacterAppearance(creature, dbPlayer);
                 _creatureStat.ApplyCreatureMovementRate(creature);
                 _enmityChange.RemoveCreatureEnmity(creature);
@@ -144,7 +151,7 @@ namespace SWLOR.Game.Server.Domain.Space
 
                 _space.ShipClones.Remove(dbPlayer.ActiveShipId);
                 PilotReturnLocation.Clear(creature);
-                _space.ClearShipModuleRecasts(creature, dbPlayer);
+                _recast.ClearShipModuleRecasts(creature, dbPlayer);
                 dbPlayer.ActiveShipId = Guid.Empty.ToString();
 
                 // Removing the current position of the ship will automatically send it back to the last dock it was at.

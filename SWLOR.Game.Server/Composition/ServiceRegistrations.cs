@@ -550,6 +550,9 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ISpaceEntryService, SpaceEntryService>();
             services.AddSingleton<ISpaceExitService, SpaceExitService>();
             services.AddSingleton<ISpacePilotAppearanceService, SpacePilotAppearanceService>();
+            services.AddSingleton<ISpaceTargetService, SpaceTargetService>();
+            services.AddSingleton<ISpaceModuleRecastService, SpaceModuleRecastService>();
+            services.AddSingleton<ISpaceExamineService, SpaceExamineService>();
             // The space mode read Abilities owns for its activation checks.
             services.AddSingleton<ISpaceModeQuery, SpaceModeQuery>();
 

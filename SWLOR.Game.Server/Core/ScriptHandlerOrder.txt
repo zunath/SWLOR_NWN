@@ -574,8 +574,8 @@ examine_aft
   action      SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DMPlayerExamineViewModel.ExaminePlayer
 
 examine_bef
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.ExamineShipModuleItem
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.ExamineShipItem
+  action      SWLOR.Game.Server.Domain.Space.SpaceExamineService.ExamineShipModuleItem
+  action      SWLOR.Game.Server.Domain.Space.SpaceExamineService.ExamineShipItem
   action      SWLOR.Game.Server.Feature.EquipmentRestrictions.MarkLegacyOffHandPistolOnExamine
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnExamine
 
@@ -615,7 +615,7 @@ incubator_term
 
 input_atk_bef
   action      SWLOR.Game.Server.Domain.Social.PerformanceService.EndOnAttack
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.SelectTarget
+  action      SWLOR.Game.Server.Domain.Space.SpaceTargetService.SelectTarget
   action      SWLOR.Game.Server.Feature.StatusEffectDefinition.RestStatusEffect.RemoveRestOnAttack
 
 interval_pc_6s
@@ -1155,7 +1155,7 @@ spawn_despawn
   action      SWLOR.Game.Server.Feature.ItemDefinition.HarvesterItemDefinition.CleanupResourcePropPlaceables
 
 spc_target
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.TargetSpaceObject
+  action      SWLOR.Game.Server.Domain.Space.SpaceTargetService.TargetSpaceObject
 
 start_convo
   action      SWLOR.Game.Server.Domain.Foundation.ConversationMenuService.StartFromLocalConversation

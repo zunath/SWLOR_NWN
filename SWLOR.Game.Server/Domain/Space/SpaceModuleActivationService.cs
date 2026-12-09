@@ -11,19 +11,24 @@ namespace SWLOR.Game.Server.Domain.Space
     /// The activation of a fitted ship module (a part of <c>Space</c>): the feat event, the checks that refuse an activation
     /// (capacitor, recast, target type, range, the module's own check), then the fire step: the module's code, the module and
     /// global recast, the capacitor it costs and the saved ship status of a player activator and target. The ship status, the
-    /// slot arithmetic, the current target and the recast display come from the stay part (<c>ISpaceService</c>).
+    /// slot arithmetic come from the stay part (<c>ISpaceService</c>); the current target from the target part and the recast display
+    /// from the recast part.
     /// </summary>
     public class SpaceModuleActivationService : ISpaceModuleActivationService
     {
         private readonly IDBService _db;
         private readonly IPerkService _perk;
         private readonly ISpaceService _space;
+        private readonly ISpaceTargetService _target;
+        private readonly ISpaceModuleRecastService _recast;
 
-        public SpaceModuleActivationService(IDBService db, IPerkService perk, ISpaceService space)
+        public SpaceModuleActivationService(IDBService db, IPerkService perk, ISpaceService space, ISpaceTargetService target, ISpaceModuleRecastService recast)
         {
             _db = db;
             _perk = perk;
             _space = space;
+            _target = target;
+            _recast = recast;
         }
 
         /// <summary>
@@ -92,7 +97,7 @@ namespace SWLOR.Game.Server.Domain.Space
                 return;
             }
 
-            var (target, targetShipStatus) = _space.GetCurrentTarget(activator);
+            var (target, targetShipStatus) = _target.GetCurrentTarget(activator);
             // Modules that act on their user's own ship treat a target they cannot act on as no target.
             if (shipModuleDetails.FallsBackToOwnShip &&
                 GetIsObjectValid(target) &&
@@ -195,7 +200,7 @@ namespace SWLOR.Game.Server.Domain.Space
                 dbShip.Status = activatorShipStatus;
 
                 _db.Set(dbShip);
-                _space.ApplyShipModuleRecast(activator, _space.ShipModuleFeats[feat], shipModule, activatorShipStatus);
+                _recast.ApplyShipModuleRecast(activator, _space.ShipModuleFeats[feat], shipModule, activatorShipStatus);
                 ExecuteScript("pc_target_upd", activator);
             }
 

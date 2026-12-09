@@ -14,8 +14,8 @@ namespace SWLOR.Game.Server.Domain.Space
     /// A pilot entering space (a part of <c>Space</c>): the ship's module feat names, descriptions and artwork put back at login,
     /// the pilot taken out of space at login, and space mode itself (ground effects removed, the seated stand-in, the ship's
     /// appearance, the module feats and the ship's hot bar, the unpiloted ship clone replaced). The pilot registries, the space
-    /// mode check, the ship catalog, the slot feats and the module recasts come from the stay part (<c>ISpaceService</c>); the
-    /// stand-in from the appearance part and leaving space from the exit part.
+    /// mode check, the ship catalog and the slot feats come from the stay part (<c>ISpaceService</c>); the module recasts from the
+    /// recast part, the stand-in from the appearance part and leaving space from the exit part.
     /// </summary>
     public class SpaceEntryService : ISpaceEntryService
     {
@@ -24,6 +24,7 @@ namespace SWLOR.Game.Server.Domain.Space
         private readonly IDBService _db;
         private readonly ISpaceExitService _exit;
         private readonly ISpaceService _space;
+        private readonly ISpaceModuleRecastService _recast;
         private readonly IStatusEffectService _statusEffect;
 
         public SpaceEntryService(
@@ -32,7 +33,8 @@ namespace SWLOR.Game.Server.Domain.Space
             IStatusEffectService statusEffect,
             ISpaceService space,
             ISpacePilotAppearanceService appearance,
-            ISpaceExitService exit)
+            ISpaceExitService exit,
+            ISpaceModuleRecastService recast)
         {
             _creatureStat = creatureStat;
             _db = db;
@@ -40,6 +42,7 @@ namespace SWLOR.Game.Server.Domain.Space
             _space = space;
             _appearance = appearance;
             _exit = exit;
+            _recast = recast;
         }
 
         [PlayerSession(PlayerReload.LoginOnly,
@@ -73,7 +76,7 @@ namespace SWLOR.Game.Server.Domain.Space
             }
             foreach (var (slot, shipModule) in dbPlayerShip.Status.LowPowerModules)
                 ApplyShipModuleFeat(player, _space.GetShipModuleDetailByItemTag(shipModule.ItemTag), _space.LowSlotToFeat(slot));
-            _space.RestoreShipModuleRecasts(player);
+            _recast.RestoreShipModuleRecasts(player);
         }
 
         /// <summary>
@@ -199,7 +202,7 @@ namespace SWLOR.Game.Server.Domain.Space
             if(!_space.PlayersInSpace.Contains(player))
                 _space.PlayersInSpace.Add(player);
 
-            _space.RestoreShipModuleRecasts(player);
+            _recast.RestoreShipModuleRecasts(player);
             ExecuteScript("space_enter", player);
         }
 

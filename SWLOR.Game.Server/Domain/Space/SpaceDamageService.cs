@@ -22,19 +22,22 @@ namespace SWLOR.Game.Server.Domain.Space
         private readonly IPlayerNameService _playerName;
         private readonly IPropertyService _property;
         private readonly ISpaceService _space;
+        private readonly ISpaceTargetService _target;
 
         public SpaceDamageService(
             IDBService db,
             IMessagingService messaging,
             IPlayerNameService playerName,
             IPropertyService property,
-            ISpaceService space)
+            ISpaceService space,
+            ISpaceTargetService target)
         {
             _db = db;
             _messaging = messaging;
             _playerName = playerName;
             _property = property;
             _space = space;
+            _target = target;
         }
 
         /// <summary>
@@ -98,7 +101,7 @@ namespace SWLOR.Game.Server.Domain.Space
                 {
                     AssignCommand(attacker, () => ApplyEffectToObject(DurationType.Instant, EffectDeath(), target));
                 });
-                _space.ClearCurrentTarget(attacker);
+                _target.ClearCurrentTarget(attacker);
             }
             else
             {
@@ -170,7 +173,7 @@ namespace SWLOR.Game.Server.Domain.Space
             {
                 targetShipStatus.Shield = 0;
                 AssignCommand(attacker, () => ApplyEffectToObject(DurationType.Instant, EffectDeath(), target));
-                _space.ClearCurrentTarget(attacker);
+                _target.ClearCurrentTarget(attacker);
             }
             else
             {

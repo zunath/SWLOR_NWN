@@ -105,6 +105,8 @@ public class CoxxionBaseDoorsServiceTests
 
         public void RemoveInstancesFromCache() => throw new NotSupportedException();
 
+        public void RecordInstanceTemplateResrefs(IEnumerable<string> resrefs) => throw new NotSupportedException();
+
         public Dictionary<string, uint> GetAreas() => throw new NotSupportedException();
 
         public List<uint> GetPlayersInArea(uint area) => throw new NotSupportedException();

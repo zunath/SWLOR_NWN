@@ -20,7 +20,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             PlayerAbilityFixture second = null;
             try
             {
-                PlayerDescriptor.SetUnknownDisplayName(first.Creature, SharedDescriptor);
+                PlayerDescriptorEdit.SetUnknownDisplayName(first.Creature, SharedDescriptor);
                 var sharedSlot = GetSlot(first.Creature);
 
                 // The first speaker's line reaches the observer through the engine's own tell path.
@@ -31,7 +31,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 // The first speaker logs out and a different character with the same descriptor takes the slot.
                 first.Dispose();
                 second = await PlayerAbilityFixture.CreateAsync(ctx, 3f);
-                PlayerDescriptor.SetUnknownDisplayName(second.Creature, SharedDescriptor);
+                PlayerDescriptorEdit.SetUnknownDisplayName(second.Creature, SharedDescriptor);
                 ctx.AssertEqual(sharedSlot, GetSlot(second.Creature), "the second player takes the freed slot");
 
                 // The observer clicks the first speaker's old portrait; the client resolves it to the slot's new holder.
@@ -85,8 +85,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 second = await PlayerAbilityFixture.CreateAsync(ctx, 3f);
                 ctx.AssertEqual(sharedSlot, GetSlot(second.Creature), "the second player takes the freed slot");
                 bystander = await PlayerAbilityFixture.CreateAsync(ctx, 5f);
-                PlayerDescriptor.SetUnknownDisplayName(second.Creature, newcomer);
-                PlayerDescriptor.SetUnknownDisplayName(bystander.Creature, newcomer);
+                PlayerDescriptorEdit.SetUnknownDisplayName(second.Creature, newcomer);
+                PlayerDescriptorEdit.SetUnknownDisplayName(bystander.Creature, newcomer);
 
                 await SendClientPortraitClickAsync(ctx, observer.Creature, second.Creature);
                 await ctx.DelaySecondsAsync((float)ChatPortraitTellGuard.ConfirmationDelay.TotalSeconds + 0.5f);
@@ -165,7 +165,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             PlayerAbilityFixture second = null;
             try
             {
-                PlayerDescriptor.SetUnknownDisplayName(first.Creature, SharedDescriptor);
+                PlayerDescriptorEdit.SetUnknownDisplayName(first.Creature, SharedDescriptor);
                 var sharedSlot = GetSlot(first.Creature);
                 await SendClientTellAsync(ctx, first.Creature, GetSlot(observer.Creature), "first line");
 
@@ -175,7 +175,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 // Before the tell is sent, the first speaker logs out and another character takes the slot.
                 first.Dispose();
                 second = await PlayerAbilityFixture.CreateAsync(ctx, 2f);
-                PlayerDescriptor.SetUnknownDisplayName(second.Creature, SharedDescriptor);
+                PlayerDescriptorEdit.SetUnknownDisplayName(second.Creature, SharedDescriptor);
                 ctx.AssertEqual(sharedSlot, GetSlot(second.Creature), "the second player takes the freed slot");
 
                 await SendClientTellAsync(ctx, observer.Creature, sharedSlot, "meant for the first speaker");

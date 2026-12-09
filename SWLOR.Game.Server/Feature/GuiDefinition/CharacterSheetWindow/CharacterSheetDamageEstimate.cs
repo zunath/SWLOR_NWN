@@ -23,10 +23,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
         private IItemService Item { get; }
         private IPairedRangedTraitsService PairedRangedTraits { get; }
         private ISkillService Skill { get; }
+        private ISkillWeaponService SkillWeapon { get; }
         private IStatService Stat { get; }
         private IWeaponDamageService WeaponDamage { get; }
 
-        public CharacterSheetDamageEstimate(ICombatDamageModifiersService combatDamageModifiers, ICombatQueriesService combatQueries, ICombatRatingService combatRating, IDBService db, IItemService item, IPairedRangedTraitsService pairedRangedTraits, ISkillService skill, IStatService stat, IWeaponDamageService weaponDamage)
+        public CharacterSheetDamageEstimate(ICombatDamageModifiersService combatDamageModifiers, ICombatQueriesService combatQueries, ICombatRatingService combatRating, IDBService db, IItemService item, IPairedRangedTraitsService pairedRangedTraits, ISkillService skill, ISkillWeaponService skillWeapon, IStatService stat, IWeaponDamageService weaponDamage)
         {
             CombatDamageModifiers = combatDamageModifiers;
             CombatQueries = combatQueries;
@@ -35,6 +36,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
             Item = item;
             PairedRangedTraits = pairedRangedTraits;
             Skill = skill;
+            SkillWeapon = skillWeapon;
             Stat = stat;
             WeaponDamage = weaponDamage;
         }
@@ -52,7 +54,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
         public (string, string) GetCombatInfo(ICharacterSheetHost host, uint item)
         {
             var itemType = GetBaseItemType(item);
-            var skill = Skill.GetWeaponSkill(host.Target, item);
+            var skill = SkillWeapon.GetWeaponSkill(host.Target, item);
             int skillRank;
 
             if (GetIsPC(host.Target))

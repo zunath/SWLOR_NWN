@@ -20,9 +20,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
         private ICombatRatingService CombatRating { get; }
         private IItemService Item { get; }
         private IPairedRangedTraitsService PairedRangedTraits { get; }
-        private ISkillService Skill { get; }
+        private ISkillWeaponService SkillWeapon { get; }
 
-        public CharacterSheetWeaponRatings(IBeastMasteryService beastMastery, CharacterSheetDamageEstimate characterSheetDamageEstimate, CharacterSheetWeaponTiming characterSheetWeaponTiming, ICombatRatingService combatRating, IItemService item, IPairedRangedTraitsService pairedRangedTraits, ISkillService skill)
+        public CharacterSheetWeaponRatings(IBeastMasteryService beastMastery, CharacterSheetDamageEstimate characterSheetDamageEstimate, CharacterSheetWeaponTiming characterSheetWeaponTiming, ICombatRatingService combatRating, IItemService item, IPairedRangedTraitsService pairedRangedTraits, ISkillWeaponService skillWeapon)
         {
             BeastMastery = beastMastery;
             CharacterSheetDamageEstimate = characterSheetDamageEstimate;
@@ -30,7 +30,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
             CombatRating = combatRating;
             Item = item;
             PairedRangedTraits = pairedRangedTraits;
-            Skill = skill;
+            SkillWeapon = skillWeapon;
         }
 
 
@@ -94,11 +94,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
 
             }
 
-            var mainHandSkill = Skill.GetWeaponSkill(host.Target, mainHand);
+            var mainHandSkill = SkillWeapon.GetWeaponSkill(host.Target, mainHand);
             host.Attack = CombatRating.GetAttack(host.Target, damageStat, mainHandSkill);
             host.AttackTooltip = FormatOffHandTooltip(host.AttackDescription, hasOffhandAttack
                 ? CombatRating.GetAttack(host.Target, CharacterSheetDamageEstimate.GetEquipmentDamageAbility(host.Target, offhandAttackWeapon),
-                    Skill.GetWeaponSkill(host.Target, offhandAttackWeapon)).ToString()
+                    SkillWeapon.GetWeaponSkill(host.Target, offhandAttackWeapon)).ToString()
                 : null);
             host.ForceAttack = CombatRating.GetAttack(host.Target, AbilityType.Willpower, SkillType.Force);
             host.PhysicalDefense = CombatRating.GetDefense(host.Target, CombatDamageType.Physical, AbilityType.Vitality);

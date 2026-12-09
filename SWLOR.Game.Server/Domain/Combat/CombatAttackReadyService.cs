@@ -21,6 +21,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ITwinPistolEquipmentService _twinPistolEquipment;
         private readonly IAttackTargetTraits[] _targetTraits;
         private readonly ISkillService _skill;
+        private readonly ISkillWeaponService _skillWeapon;
         private readonly ICombatAttackSwingService _swing;
         private readonly ICombatAttackRoundService _round;
         private readonly ICombatSwingAnimationService _swingAnimation;
@@ -33,6 +34,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             ITwinPistolEquipmentService twinPistolEquipment,
             IEnumerable<IAttackTargetTraits> targetTraits,
             ISkillService skill,
+            ISkillWeaponService skillWeapon,
             ICombatAttackSwingService swing,
             ICombatAttackRoundService round,
             ICombatSwingAnimationService swingAnimation,
@@ -44,6 +46,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _twinPistolEquipment = twinPistolEquipment;
             _targetTraits = targetTraits.ToArray();
             _skill = skill;
+            _skillWeapon = skillWeapon;
             _swing = swing;
             _round = round;
             _swingAnimation = swingAnimation;
@@ -81,7 +84,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 currentWeaponAttackType);
             if (currentAttackWeapon != null)
             {
-                attackSkillType = _skill.GetWeaponSkill(pCreature.m_idSelf, currentAttackWeapon.m_idSelf);
+                attackSkillType = _skillWeapon.GetWeaponSkill(pCreature.m_idSelf, currentAttackWeapon.m_idSelf);
             }
             var mainSkill = attackSkillType;
             var offSkill = SkillType.Invalid;

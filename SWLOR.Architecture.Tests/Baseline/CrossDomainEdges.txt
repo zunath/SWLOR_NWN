@@ -84,9 +84,6 @@ Feature/PerkDefinition -> Domain/Items | 4
 Feature/AppearanceDefinition -> Domain/Social | 1
 Feature/StatusEffectDefinition -> Domain/Social | 5
 
-# Combat -> Abilities (1 edge)
-Domain/Combat -> Domain/Abilities | 12
-
 # Combat -> Administration (1 edge)
 Domain/Combat -> Domain/Administration | 7
 

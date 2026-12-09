@@ -7,21 +7,21 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,010 | 12,667 uses | none: GameServices and FacadeAccessor deleted |
-| 2. Large types | `LargeTypes.txt` | 3 | 6,080 lines | none over 1,000 lines |
+| 1. Static service lookup | `StaticLookups.txt` | 1,013 | 12,761 uses | none: GameServices and FacadeAccessor deleted |
+| 2. Large types | `LargeTypes.txt` | 3 | 5,861 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 4 | 1,290 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 1 | 17 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 11 | 12 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 0 | 0 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 7 | 26 edges | none |
-| 8. Static entry points and static state | `StaticState.txt` | 104 | 191 members | each kept with an approved reason, or removed |
+| 8. Static entry points and static state | `StaticState.txt` | 49 | 92 members | each kept with an approved reason, or removed |
 | 9. References up the domain order | `UpwardEdges.txt` | 25 | 39 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
-- 1,010 files, 12,667 uses: 730 using directives and 11,937 uses in code (7,316 in a static context).
-- SWLOR.Game.Server: 542 file(s), 4,681 use(s) (Feature/ 519, Domain/ 23).
-- SWLOR.Game.Server.EngineTests: 248 file(s), 5,768 use(s).
+- 1,013 files, 12,761 uses: 733 using directives and 12,028 uses in code (7,395 in a static context).
+- SWLOR.Game.Server: 545 file(s), 4,698 use(s) (Feature/ 524, Domain/ 21).
+- SWLOR.Game.Server.EngineTests: 248 file(s), 5,845 use(s).
 - SWLOR.Game.Server.Tests: 191 file(s), 2,054 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
@@ -32,19 +32,19 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 3,996 (1,335 in a static context).
-- Content (Feature/) types that use it: 517. Static classes: 58. Instance classes that use it from a static member: 192 (149 only from static members).
+- Content (Feature/) uses in code: 4,033 (1,360 in a static context).
+- Content (Feature/) types that use it: 522. Static classes: 58. Instance classes that use it from a static member: 192 (149 only from static members).
 
-Largest 15 of 1,010 (all in `StaticLookups.txt`):
+Largest 15 of 1,013 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server.EngineTests/Definitions/MeleeTechniqueEngineTests.cs` | 332 | 332 in a static context, 0 import(s) |
+| `SWLOR.Game.Server.EngineTests/Definitions/MeleeTechniqueEngineTests.cs` | 334 | 334 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.Tests/Domain/Combat/CombatFacadeAllocationTests.cs` | 308 | 0 in a static context, 1 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/PerkTrackerRegressionEngineTests.cs` | 247 | 247 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatPerkRegressionEngineTests.cs` | 206 | 206 in a static context, 0 import(s) |
-| `SWLOR.Game.Server.EngineTests/Definitions/CombatHealingBudgetEngineTests.cs` | 139 | 139 in a static context, 0 import(s) |
-| `SWLOR.Game.Server.EngineTests/Definitions/CombatRecorderEngineTests.cs` | 133 | 133 in a static context, 0 import(s) |
+| `SWLOR.Game.Server.EngineTests/Definitions/CombatHealingBudgetEngineTests.cs` | 144 | 144 in a static context, 0 import(s) |
+| `SWLOR.Game.Server.EngineTests/Definitions/CombatRecorderEngineTests.cs` | 137 | 137 in a static context, 0 import(s) |
 | `SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ShipManagementViewModel.cs` | 115 | 0 in a static context, 1 import(s) |
 | `SWLOR.Game.Server.Tests/Service/CombatAttackDelayTests.cs` | 107 | 16 in a static context, 1 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/TwinPistolCastCancellationEngineTests.cs` | 106 | 106 in a static context, 0 import(s) |
@@ -57,7 +57,7 @@ Largest 15 of 1,010 (all in `StaticLookups.txt`):
 
 ## 2. Large types
 
-- 3 types over 1,000 lines, 6,080 lines in all.
+- 3 types over 1,000 lines, 5,861 lines in all.
 - Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
@@ -67,7 +67,7 @@ Largest 3 of 3 (all in `LargeTypes.txt`):
 |---|---:|---|
 | `SWLOR.Game.Server.Domain.Space.SpaceService` | 2,394 | SpaceService.cs |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel` | 2,081 | ShipManagementViewModel.cs |
-| `SWLOR.Game.Server.Domain.Items.ItemService` | 1,605 | ItemService.cs |
+| `SWLOR.Game.Server.Domain.Items.ItemService` | 1,386 | ItemService.cs |
 
 ## 3. Long methods
 
@@ -143,30 +143,30 @@ Largest 7 of 7 (all in `DomainCycles.txt`):
 
 ## 8. Static entry points and static state
 
-- To classify: 104 types, 191 static fields, 0 static members that resolve from the container.
-- Logic (outside Feature/): 27 types, 57 fields; written after initialization (runtime state): 19 fields in 9 types.
-- Content (Feature/): 77 types, 134 fields; written after initialization (runtime state): 0 fields in 0 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
+- To classify: 49 types, 92 static fields, 0 static members that resolve from the container.
+- Logic (outside Feature/): 22 types, 49 fields; written after initialization (runtime state): 19 fields in 9 types.
+- Content (Feature/): 27 types, 43 fields; written after initialization (runtime state): 0 fields in 0 types. The other fields are tables built once but held in a mutable type (an array, List, Dictionary).
 - Approved (owner decision 3, not listed): Log (2 fields), Clock (1 fields), Random (1 fields), FrameProfiler (20 fields).
 
-Largest 15 of 104 (all in `StaticState.txt`):
+Largest 15 of 49 (all in `StaticState.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile` | 8 | fields: CreaturePhysical, Devices, Force, Mimicry, Rifle, Staff, Throwing, Vibroblade |
 | `SWLOR.Game.Server.Native.LegacyItemProperties` | 7 | fields: BaseItemLabel, CostTableLabel, CostValueLabel, DamageBonusAmountByRow*, PropertiesListLabel, PropertyNameLabel, SubtypeLabel |
 | `SWLOR.Game.Server.Core.Scheduler` | 6 | fields: DeltaTime*, Time*, _clearCount*, _comparer, _scheduledItems*, _stopwatch* |
-| `SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier` | 6 | fields: DefaultOOCTerms, EmoticonPunctuation, OOCLabels, OOCMarkers, WordPunctuation, WordSeparators |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.CharacterSheetViewModel` | 6 | fields: BottomToggles, CraftingTable, ResistancesTable, StatsTable, Tabs, TopToggles |
-| `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DebugNuiGalleryViewModel` | 6 | fields: ColorCycle, ImageCycle, RowAToggles, RowBToggles, RowCToggles, Tabs |
-| `SWLOR.Game.Server.Feature.MigrationDefinition.StoredObjectMigrations` | 6 | fields: ArmorPaletteLabels, ArmorPartLabels, RenamedTextFields, RevisedPropertyCostTables, RootIcons, SimpleModelRootIcons |
 | `SWLOR.Game.Server.Core.ServerManager` | 5 | fields: Bootstrapper*, Executor*, MainLoop*, NativeInterop*, Scripts* |
-| `SWLOR.Game.Server.Feature.AppearanceDefinition.Preview.AppearancePartNames` | 4 | fields: LowerWidths, Names, SidedStems, UpperWidths |
+| `SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier` | 4 | fields: DefaultOOCTerms, EmoticonPunctuation, WordPunctuation, WordSeparators |
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.AppearanceEditorViewModel` | 4 | fields: EditorTabs, EditorToggles, OutfitsToggles, SettingsToggles |
-| `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.PerformanceOptionsViewModel` | 4 | fields: AllRoutines, AllSets, TabToggles, Tabs |
-| `SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration` | 4 | fields: DroidParts, ModelLetters, RaceHeads, Slots |
-| `SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearances` | 4 | fields: ArmorParts, Cloaks, Heads, Helmets |
+| `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DebugNuiGalleryViewModel` | 4 | fields: RowAToggles, RowBToggles, RowCToggles, Tabs |
 | `SWLOR.Game.Server.Native.SavedPlayerClassLayout` | 4 | fields: ClassLabel, ClassListLabel, IsPCLabel, LevelLabel |
-| `SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponHandFit` | 3 | fields: Axes, RifleReadyTurn, RifleReadyTurnShortFrames |
+| `SWLOR.Game.Server.Native.PlayerFileCheckpoint` | 3 | fields: CharacterIdLabel, CraftSequenceLabel, FieldLabel |
+| `SWLOR.Game.Server.Core.ManagedEntryDepth` | 2 | fields: Current*, _recordingState* |
+| `SWLOR.Game.Server.Core.ReloadBootstrap` | 2 | fields: BootScripts, NestedScripts |
+| `SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.PowerGloveGripFits` | 2 | fields: AuthoredGripCenters, HandGripCenters |
+| `SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponHandFit` | 2 | fields: RifleReadyTurn, RifleReadyTurnShortFrames |
+| `SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.WeaponHandFitCatalog` | 2 | fields: Bodies, Hands |
+| `SWLOR.Game.Server.Feature.GuiDefinition.PerformanceFootworkDefinition` | 2 | fields: CueImages, CueSlots |
 
 ## 9. References up the domain order
 

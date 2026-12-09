@@ -537,6 +537,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IItemDisplayService, ItemDisplayService>();
             services.AddSingleton<IItemEquipService, ItemEquipService>();
             services.AddSingleton<IItemRequirementService, ItemRequirementService>();
+            services.AddSingleton<IItemUseService, ItemUseService>();
             // The same instance, seen through the weapon type read the equipment totals in Character own.
             services.AddSingleton<IAttackWeaponTypes>(provider => provider.GetRequiredService<IItemService>());
             services.AddSingleton<IItemTrashService, ItemTrashService>();

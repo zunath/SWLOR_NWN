@@ -33,7 +33,7 @@ public class ReloadHooksTests
         Names(ReloadHooks.Discover(Game, ReloadHookPhase.Quiesce)).Should().Contain(new[]
         {
             "AbilityInterruptionService.QuiesceForReload",
-            "ItemService.QuiesceForReload",
+            "ItemUseService.QuiesceForReload",
             "FishingService.QuiesceForReload",
             "StealthService.QuiesceForReload",
             "TrapsService.ClearTrapsForReload",

@@ -63,6 +63,8 @@ public class SplitBootHandlerTests
         "SWLOR.Game.Server.Service.Gui.ReplaceNWNGuis",
         // Space split: the NPC ship AI part schedules its own tick out of Space.LoadSpaceSystem.
         "SWLOR.Game.Server.Service.Space.LoadSpaceSystem",
+        // Item split (P5-9d3): the item definitions load in the use part, just before the mappings out of Item.CacheData.
+        "SWLOR.Game.Server.Service.Item.CacheData",
     };
 
     private static IReadOnlyList<string[]> Splits()

@@ -574,7 +574,7 @@ P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026
 XP setting defaults move to `Core` (2026-12-08, "P5-15d4a" under "As built"). P5-15d3b: the disguise identity part, the descriptor edit part
 and `PlayerNameRules`, freeing the three Character lazies (2026-12-08, "P5-15d3b" under "As built"). P5-15d3e: the instance template push
 (2026-12-08, "As built" below). P5-15d2b: the two Combat ports, recast display and trait resistance read (2026-12-08, "P5-15d2b" below).
-Next: P5-15d1c, P5-15d3a, P5-15d3c and P5-15d3d.
+P5-15d3a: the DM control part and the DM list handler (2026-12-08, "P5-15d3a as built" below). Next: P5-15d1c, P5-15d3c and P5-15d3d.
 
 ### P5-15d1a as built (2026-12-07)
 
@@ -818,6 +818,93 @@ this record.
   have moved too far away from the Quartermaster Tobin Raye." The Medical Registration Terminal opens its menu conversation, which closes from
   its close button.
 
+### P5-15d3a as built (2026-12-08)
+
+Branch `claude/mr-p5-15d3a`, base `59cdd90204` (after P5-16v4). Commits: the control part, the DM list handler and the tests; the
+baselines; this record. 47 files, 506 lines added and 129 removed before this record.
+
+- **Parts.**
+  - `DMPresenceControlService : IDMPresenceControlService : IDMWindowPresence` (`Domain/Administration`, 66 lines, 0 services; the interface
+    is 44 lines): `GetDM`, `GetControlledCreature`, `IsControlledByDM`, `GetShownOn` and `GetWindowTargets` (private -> public) move
+    token-identical, `SetWindowTarget` is new, and `_windowTargets` is `Carried` with
+    `[ReloadCarriedFrom("SWLOR.Game.Server.Domain.Administration.DMPresenceService")]`. `ServiceRegistrations.cs` 164 registers it and the
+    `IDMWindowPresence` alias (165) resolves to it. New `GameServices.DMPresenceControl`, a `ConvertedServices.json` entry and an
+    Administration service in `DomainMap.json`.
+  - `DMPresenceService` 313 -> 299 lines, 3 -> 4 services (`IDMObjectSearchService`, `IGuiService`, `ISpaceModeQuery`,
+    `IDMPresenceControlService`): the five moved members are one-line forwards, the two writes call `SetWindowTarget`, and the handler
+    `TogglePlayerListForDM` (`mod_gui_event`, no `BootPhase`) toggles the DM list when a DM controls the player who opens the native player
+    list panel, and does nothing otherwise. `IDMPresenceService` gains `ToggleWindow` (131 lines); `IDMWindowPresence` loses it (29 lines).
+  - `GuiService` 973 -> 972 lines, 4 services: the `GuiPanel.PlayerList` branch of `ReplaceNWNGuis` toggles the player window only when no
+    DM controls the player. `DMObjectSearchService` takes `IDMPresenceControlService` (93 lines, 1 service).
+- **Lazies freed.** `Lazy<IDMObjectSearchService>` and `Lazy<IGuiService>` in `DMPresenceService` (11 `.Value` lines); the
+  `DMPresenceService -> IDMObjectSearchService` and `-> IGuiService` cycles are gone.
+- **Departures from the map.**
+  - The alias was on `ServiceRegistrations.cs` 164 at this base (159 in the map); the part's registration takes 164 and the alias is 165.
+  - `GetWindowTargets` is public on the part (`IDMPresenceControlService` declares it with `SetWindowTarget`).
+  - `CrossDomainEdges.txt` gains two edges where the map expected none: `Feature.Jukebox -> Domain/Administration` and
+    `Feature/ItemDefinition -> Domain/Administration` (`MusicPlayerItemDefinition`), the two content callers of `DMPresence.ToggleWindow`,
+    which now names `IDMPresenceService`, not `IDMWindowPresence`. Both point down from content into logic. Member-count-only changes
+    there and in `EdgesIntoCoreAndPlatform.txt` are put back.
+  - Tests the map does not name: the seven harnesses that compile the moved members from source now read them from
+    `DMPresenceControlService.cs` (`AppearanceEditorSettingsTests`, `AppearanceEditorPossessionFeedbackTests`, `DMChatRoutingTests`,
+    `DMPossessionBroadcastTests`, `DMPossessionPlayerLoopTests`, `DMSettingsWindowTests`, `HoloComCallTargetTests`); the
+    `DMToolbarPossessionTests` stand-in also compiles `SetWindowTarget` and answers the part through it, with a plain `_gui` field; and
+    `SplitBootHandlerTests` lists `Service.Gui.ReplaceNWNGuis` as a split whose parts are not boot handlers.
+  - The old `GuiServiceTests` test of the DM branch keeps its name and now asserts that the window service only asks who is acting.
+  - The comment above `GetAreaJumpLocations` and a comment in the `ReplaceNWNGuis` branch name the part and the handler.
+- **Tests.** Old names are kept. New: `DMPresenceControlServiceTests` (9: no services and the window presence port, targets before and
+  after a window opens elsewhere, per DM and per window, the last target kept and the avatar never listed twice, `GetShownOn` for a DM and
+  for a player, a possessing DM in both possession types, a player, the carried field and its former owner), 6 in `DMPresenceServiceTests`
+  (9 cases: the targets go to the part; the handler for a possessing DM in both possession types, a DM on the avatar, a player, other panels
+  and events, and its `mod_gui_event` registration) and 1 in `GuiServiceTests` (the panel opens the list for a player and not for a
+  controlling DM). Every test construction of `DMPresenceService` takes the part.
+- **Snapshots and baselines.** `HandlerRenames.txt` 210 splits `Service.Gui.ReplaceNWNGuis` into `GuiService.ReplaceNWNGuis` and
+  `DMPresenceService.TogglePlayerListForDM`; `ScriptHandlerOrder.txt` 889 runs the handler after `GuiService.ReplaceNWNGuis`;
+  `ReloadAdoption.txt` 101 names the part's field; `ReloadCarryHistory.txt` gains the part's key (the old key stays, now line 18).
+  `PlayerMessageAudit.json` moves two `DMPresenceService.cs` line numbers and one `GuiService.cs` line number. `DeferredResolution.txt` loses
+  its two d3a lines (14 -> 12 lines, 16 -> 14 parameters); `DebtReport.md` is regenerated (members both ways 1,249 -> 1,248). No debt line is
+  added.
+- **Proof.**
+  - *Unit tests* (`--no-build`, 2 workers): one filter over the d3a test files and guards (36 `FullyQualifiedName~` terms, each matching a
+    test): 3,366 tests, 3,360 passed, 6 failed. 5 read the empty `SWLOR_Haks` submodule (they fail at the base too); 1,
+    `SplitBootHandlerTests`, was fixed (the split above) and passes, 4 of 4. `SWLOR.Game.Server.CharacterizationTests`: 148 of 148, no
+    expectation changed. `SWLOR.Architecture.Tests`: 300 of 300 after the baselines were regenerated.
+  - *Mechanical checks*: the seven scripts with `-Check`: nothing to change (`Move-SupportNamespaces` repeats its warning about
+    `tools/ExportPlayerMessageAudit.ps1`, a file this change does not touch).
+  - *Token comparison* (Roslyn, base against head, the changed source files): 149 members identical, 16 different, 10 new, 2 removed. The
+    differences are the named rewrites: the two plain fields and `.Value` dropped (`CloseWindow`, `ShowWindow`, `ToggleWindow`,
+    `GetAreaJumpLocations`), the five forwards, the two `SetWindowTarget` writes, `GetWindowTargets` private -> public, the carried field's
+    `ReloadCarriedFrom`, `DMObjectSearchService`'s field type, the `ReplaceNWNGuis` branch and the registration. The moved members of the
+    part and `ToggleWindow` on `IDMPresenceService` are token-identical.
+  - *Engine tests*, filter `DMToolbar|DMPossessedName|DMLimbo|DMPlayerExamine|PlayerList|HotReloadPlayers|Composition|Characterization`,
+    base and head: 85 tests on each entry at each side, 68 passed and 17 skipped (the `HotReloadPlayers` tests outside the reload check), no
+    outcome differs.
+  - *Hot reload* at the head: `--reloads 2` applied 2 reloads (252 cache and 87 adopted and world digests matched each time, 103 handlers
+    rerun) and passed. `--engine-filter HotReloadPlayers --reloads 2` applied 2 reloads (254 cache and 87 adopted and world digests
+    matched each time) and a temporary engine test (constructor-injected, no
+    script handler, not committed) passed in all three generations: one `TogglePlayerListForDM` handler bound to this build's
+    `DMPresenceService`, the DM's window target on a second player kept across each reload, the list still open there, and `ToggleWindow`
+    from the DM's avatar closed it there and opened it on the avatar. One test fails in every generation:
+    `HotReloadStatusEffectKeysEngineTests` expects 71 status effect keys and finds 74. It fails at the base too: P5-16v3 took
+    `StatusEffectKey` from 71 keys to 74, the base has the same 74 and the same assertion, and neither file is in this change.
+  - *Client evidence*, base and head Release builds of the same module and haks, one stack at a time, two clients (the DM and a player on
+    one key), a temporary driver outside the repository (it spawns the creature to possess, renames the DM's stored key for the second
+    client, and logs each native panel event and where the list is open; every window, the possession and the search are client inputs).
+    The same steps at both: (S1) the DM presses P: the player list opens on the avatar with the DM row and the DM buttons, and P closes it;
+    (S2) the player presses P: the player list opens for the player (without the DM row) and P closes it; (S3) the DM takes control of a
+    civilian through the radial menu and presses P: the list opens on the civilian (two online, the DM buttons shown) and P closes it;
+    (S4) still possessing, the DM toolbar's Chooser opens on the civilian, and Creatures with Current area lists the civilian's area
+    (10 matches, the two civilians among them) while the avatar is in no area. Each press toggled the list once. The driver logs match line
+    for line except timestamps, object IDs and the moment the civilian was spawned.
+- **Merged with the feature branch** at `01d468c6a2` (after P5-15d2a, P5-15d4b, P5-15d3e, P5-6c1, P5-15d3b and P5-15d4a). Conflicts were
+  only in `DeferredResolution.txt`, `DebtReport.md` and this map, and both sides are kept. After the merge `ServiceRegistrations.cs` registers
+  the part at 166 and the alias at 167, and `DeferredResolution.txt` goes from 11 to 9 lines (12 -> 10 parameters) against the feature
+  branch. The regenerated edge baselines changed only in member counts, which are put back; the two content -> Administration edges stay.
+  The boot and handler snapshots match what the merged tree registers. On the merged tree: `SWLOR.Architecture.Tests` 300 of 300,
+  `SWLOR.Game.Server.CharacterizationTests` 148 of 148, the seven `-Check` scripts change nothing (`Move-SupportNamespaces` adds a warning
+  about a `ClockSeamSourceGuardTests.cs` text edit from the feature branch), and a narrower unit filter (35 `FullyQualifiedName~` terms over
+  the d3a test files and guards, 34 of them matching tests) passes all 2,002 tests. The first run passed 1,847 and then its test host sat
+  idle until the 10-minute hang timeout stopped it; the other 155 passed in a run of their 15 classes (205 of 205, 2 minutes).
 ### P5-15d2b
 
 - **The ports.** `IRecastDelayDisplay` (`Domain/Combat`, 21 lines) holds `ApplyRecastDelay`, `RefreshRecastDelay` and `ClearRecastDelay`,

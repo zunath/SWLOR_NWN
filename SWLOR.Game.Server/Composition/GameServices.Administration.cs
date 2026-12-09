@@ -30,5 +30,8 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>DM avatar visibility and movement (the facade <c>Service.DMPresence</c> until it was removed).</summary>
         public static IDMPresenceService DMPresence => FacadeAccessor.Resolve<IDMPresenceService>();
+
+        /// <summary>Who a DM acts through and where the DM windows are shown, a part of the DM presence.</summary>
+        public static IDMPresenceControlService DMPresenceControl => FacadeAccessor.Resolve<IDMPresenceControlService>();
     }
 }

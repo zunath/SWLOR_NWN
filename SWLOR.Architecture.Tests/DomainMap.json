@@ -138,7 +138,8 @@
     "Administration": {
       "services": [
         "DMActions", "DMBlueprintCatalog", "DMCreatorFavorite", "DMCreatureManagerFavorite", "DMObjectDetails",
-        "DMObjectSearch", "DMPlayerDirectory", "DMPreference", "DMPresence"
+        "DMObjectSearch", "DMPlayerDirectory", "DMPreference", "DMPresence",
+        "DMPresenceControl"
       ],
       "featureFolders": []
     },

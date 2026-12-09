@@ -434,7 +434,7 @@ internal sealed class WeatherWorld : IDisposable
     public sealed class WeatherServiceUnderTest : WeatherService
     {
         public WeatherServiceUnderTest(IDBService db, IPlanetService planets)
-            : base(db, planets, new DMPresenceService(FacadeForwarder.LazyFor<IDMObjectSearchService>(), FacadeForwarder.LazyFor<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>()), FacadeForwarder.For<IPropertyService>(), FacadeForwarder.For<IResistanceService>(), FacadeForwarder.For<IStatService>(), FacadeForwarder.For<ICombatDamageTakenService>())
+            : base(db, planets, new DMPresenceService(FacadeForwarder.For<IDMObjectSearchService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>(), new DMPresenceControlService()), FacadeForwarder.For<IPropertyService>(), FacadeForwarder.For<IResistanceService>(), FacadeForwarder.For<IStatService>(), FacadeForwarder.For<ICombatDamageTakenService>())
         {
         }
 

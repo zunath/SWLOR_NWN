@@ -35,7 +35,7 @@ public class InvertedInterfaceRegistrationTests
         (typeof(IPlayerListRefresh), typeof(IPlayerListService)),
         (typeof(IPropertyIdLookup), typeof(IPropertyService)),
         (typeof(IDMActorResolver), typeof(IDMPresenceService)),
-        (typeof(IDMWindowPresence), typeof(IDMPresenceService)),
+        (typeof(IDMWindowPresence), typeof(IDMPresenceControlService)),
         (typeof(IEspionageEnmityQuery), typeof(IEnmityService)),
         (typeof(IEspionageStealthQuery), typeof(IStealthEspionageQueryService)),
         (typeof(IRecastDelays), typeof(IRecastService)),

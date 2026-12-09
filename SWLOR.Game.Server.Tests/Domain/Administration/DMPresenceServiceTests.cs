@@ -5,7 +5,9 @@ using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.Space;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Core;
 using SWLOR.NWN.API.Engine;
+using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.Testing;
 using static SWLOR.Game.Server.Tests.Support.DMPossessionEngine;
 using static SWLOR.NWN.API.NWScript.NWScript;
@@ -419,13 +421,112 @@ public class DMPresenceServiceTests
         _world.AddPlayer(Player);
         _service.GetShownOn(Player, GuiWindowType.DMToolbar).Should().Equal(Player);
     }
+
+    [Test]
+    public void The_window_targets_are_recorded_on_the_control_part()
+    {
+        var control = new DMPresenceControlService();
+        var service = new DMPresenceService(FacadeForwarder.For<IDMObjectSearchService>(), ScriptedGui(out _), FacadeForwarder.For<ISpaceModeQuery>(), control);
+        PossessingDM(DMPossess);
+
+        service.ToggleWindow(DM, GuiWindowType.DMToolbar);
+
+        control.GetWindowTargets(DM, GuiWindowType.DMToolbar).Should().Equal(DM, Creature);
+    }
+
+    // ---- the DM's player list
+
+    private static IGuiService ScriptedGui(out ScriptedProxy proxy)
+    {
+        var gui = ScriptedProxy.Create<IGuiService>(out proxy);
+        proxy.On("IsWindowOpen", _ => false)
+            .On("ClosePlayerWindow", _ => null)
+            .On("TogglePlayerWindow", _ => null);
+        return gui;
+    }
+
+    private DMPresenceService WithScriptedGui(out ScriptedProxy gui) =>
+        new(FacadeForwarder.For<IDMObjectSearchService>(), ScriptedGui(out gui), FacadeForwarder.For<ISpaceModeQuery>(), new DMPresenceControlService());
+
+    private void NativePanelOpened(uint player, GuiPanel panel = GuiPanel.PlayerList, GuiEventType type = GuiEventType.DisabledPanelAttemptOpen)
+    {
+        _world.Engine.SetReturn("GetLastGuiEventPlayer", player);
+        _world.Engine.SetReturn("GetLastGuiEventType", type);
+        _world.Engine.SetReturn("GetLastGuiEventInteger", (int)panel);
+    }
+
+    [TestCase(DMPossess)]
+    [TestCase(DMPossessFullPower)]
+    public void TogglePlayerListForDM_TogglesTheListOnTheCreatureAPossessingDMControls(int possessionType)
+    {
+        PossessingDM(possessionType);
+        var service = WithScriptedGui(out var gui);
+        NativePanelOpened(DM);
+
+        service.TogglePlayerListForDM();
+
+        var toggle = gui.Calls.Should().ContainSingle(call => call.Member == "TogglePlayerWindow").Subject;
+        toggle.Arguments[0].Should().Be(DM, "the avatar owns the window");
+        toggle.Arguments[1].Should().Be(GuiWindowType.PlayerList);
+        toggle.Arguments[4].Should().Be(Creature, "the list is shown on the creature the DM controls");
+    }
+
+    [Test]
+    public void TogglePlayerListForDM_TogglesTheListOnTheAvatarOfADMWhoIsNotPossessing()
+    {
+        _world.AddPlayer(DM, isDM: true);
+        var service = WithScriptedGui(out var gui);
+        NativePanelOpened(DM);
+
+        service.TogglePlayerListForDM();
+
+        var toggle = gui.Calls.Should().ContainSingle(call => call.Member == "TogglePlayerWindow").Subject;
+        toggle.Arguments[0].Should().Be(DM);
+        toggle.Arguments[1].Should().Be(GuiWindowType.PlayerList);
+        toggle.Arguments[4].Should().Be(DM);
+    }
+
+    [Test]
+    public void TogglePlayerListForDM_LeavesAPlayerToTheWindowService()
+    {
+        _world.AddPlayer(Player);
+        var service = WithScriptedGui(out var gui);
+        NativePanelOpened(Player);
+
+        service.TogglePlayerListForDM();
+
+        gui.Calls.Should().BeEmpty();
+    }
+
+    [TestCase(GuiPanel.Journal, GuiEventType.DisabledPanelAttemptOpen)]
+    [TestCase(GuiPanel.CharacterSheet, GuiEventType.DisabledPanelAttemptOpen)]
+    [TestCase(GuiPanel.PlayerList, GuiEventType.MiniMapOpen)]
+    public void TogglePlayerListForDM_IgnoresOtherPanelsAndEvents(GuiPanel panel, GuiEventType type)
+    {
+        _world.AddPlayer(DM, isDM: true);
+        var service = WithScriptedGui(out var gui);
+        NativePanelOpened(DM, panel, type);
+
+        service.TogglePlayerListForDM();
+
+        gui.Calls.Should().BeEmpty();
+    }
+
+    [Test]
+    public void TogglePlayerListForDM_RunsOnTheModuleGuiEvent()
+    {
+        var handler = typeof(DMPresenceService).GetMethod(nameof(DMPresenceService.TogglePlayerListForDM))!;
+
+        handler.GetCustomAttributes(typeof(NWNEventHandler), false).Cast<NWNEventHandler>().Single().Script
+            .Should().Be(ScriptName.OnModuleGuiEvent);
+    }
 }
 
 /// <summary>The instance with the engine's safe-point search and the area spot list answered by the test.</summary>
 internal sealed class LandingPresenceService : DMPresenceService
 {
     public LandingPresenceService()
-        : base(FacadeForwarder.LazyFor<IDMObjectSearchService>(), FacadeForwarder.LazyFor<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>())
+        : base(FacadeForwarder.For<IDMObjectSearchService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>(), new DMPresenceControlService())
     {
     }
 

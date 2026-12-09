@@ -835,7 +835,32 @@ public class GuiServiceTests
 
         _service.ReplaceNWNGuis();
 
-        _presenceProxy.Calls.Select(call => call.Member).Should().Contain("ToggleWindow");
+        // The DM presence's own handler of the event toggles a DM's list, so the window service only asks who is acting.
+        _presenceProxy.Calls.Select(call => call.Member).Should().Contain("IsControlledByDM").And.NotContain("ToggleWindow");
+        _engine.Engine.CountOf("NuiCreate").Should().Be(0);
+    }
+
+    [Test]
+    public void The_native_player_list_panel_opens_the_list_for_a_player_and_not_for_a_controlling_dm()
+    {
+        _service = new TestGuiService(_db, _presence, typeof(FakeEmotesDefinition), typeof(FakePlayerListDefinition));
+        Login();
+        OpenPanel(GuiPanel.PlayerList, Player);
+        _service.ReplaceNWNGuis();
+        Opened(_engine, GuiWindowType.PlayerList).Should().BeTrue();
+
+        _service.TogglePlayerWindow(Player, GuiWindowType.PlayerList);
+        ClearEngineCalls();
+        _presenceProxy.On("IsControlledByDM", _ => true);
+        _service.ReplaceNWNGuis();
+
+        Opened(_engine, GuiWindowType.PlayerList).Should().BeFalse("the DM presence toggles a DM's list on the creature they control");
+        _presenceProxy.Calls.Select(call => call.Member).Should().NotContain("ToggleWindow");
+    }
+
+    public sealed class FakePlayerListDefinition : IGuiWindowDefinition
+    {
+        public GuiConstructedWindow BuildWindow() => FakeWindows.Build(GuiWindowType.PlayerList);
     }
 
     [Test]

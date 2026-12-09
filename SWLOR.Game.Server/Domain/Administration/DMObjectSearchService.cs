@@ -24,9 +24,9 @@ namespace SWLOR.Game.Server.Domain.Administration
         /// </summary>
         public const int ObjectsPerSlice = 4000;
 
-        private readonly IDMPresenceService _presence;
+        private readonly IDMPresenceControlService _presence;
 
-        public DMObjectSearchService(IDMPresenceService presence)
+        public DMObjectSearchService(IDMPresenceControlService presence)
         {
             _presence = presence;
         }

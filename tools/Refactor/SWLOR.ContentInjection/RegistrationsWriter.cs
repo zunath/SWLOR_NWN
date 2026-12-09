@@ -110,14 +110,12 @@ internal static class RegistrationsWriter
     /// <summary>
     /// The arguments of each <c>ContentSignature</c> line for the <c>Create</c> calls on the content factory in <paramref name="file"/>
     /// (a server file, as the run writes it): <c>typeof(Full.Made), typeof(int)</c>. The factory is read under the name its class holds
-    /// it by (<see cref="DeclaredMembers"/>), with or without <c>this.</c>. A type the tool cannot name in full is refused.
+    /// it by (<see cref="DeclaredMembers"/>), with or without <c>this.</c>. Every invocation of the file is read, however it is spaced
+    /// or spelled. A type the tool cannot name in full is refused.
     /// </summary>
     public static IEnumerable<string> Signatures(TreeFile file, ContentAnalysis analysis, IReadOnlyDictionary<string, Dictionary<string, bool>> members,
-        Func<TypeDirectory> types, List<Refusal> refusals)
+        Func<TypeDirectory> types, Func<DeclarationIndex> declarations, List<Refusal> refusals)
     {
-        if (!file.Text.Contains(".Create<", StringComparison.Ordinal))
-            yield break;
-
         foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
             if (invocation.Expression is not MemberAccessExpressionSyntax { Name: GenericNameSyntax { Identifier.ValueText: "Create" } create } access ||
@@ -138,7 +136,7 @@ internal static class RegistrationsWriter
             var names = new List<string>();
             foreach (var argument in create.TypeArgumentList.Arguments)
             {
-                var full = TypeOfName(argument, invocation, file, analysis, types);
+                var full = TypeOfName(argument, invocation, file, analysis, types, declarations);
                 if (full == null)
                 {
                     refusals.Add(file.Refuse(invocation, $"The tool cannot name {argument} in full to record this Content.Create signature: write its line in ContentRegistrations by hand."));
@@ -162,20 +160,22 @@ internal static class RegistrationsWriter
     /// and <c>typeof</c> refuses the annotation). Null when a name is not known, is a path through an alias or a relative namespace,
     /// holds a generic name (whose type arguments may not be named in full), or is nullable and cannot be told a value or a reference type.
     /// </summary>
-    private static string? TypeOfName(TypeSyntax type, SyntaxNode site, TreeFile file, ContentAnalysis analysis, Func<TypeDirectory> types)
+    private static string? TypeOfName(TypeSyntax type, SyntaxNode site, TreeFile file, ContentAnalysis analysis, Func<TypeDirectory> types,
+        Func<DeclarationIndex> declarations)
     {
         switch (type)
         {
             case PredefinedTypeSyntax predefined:
                 return predefined.Keyword.ValueText;
-            case IdentifierNameSyntax { Identifier.ValueText: "nint" or "nuint" } native:
+            case IdentifierNameSyntax { Identifier.ValueText: "nint" or "nuint" } native when !TypeDirectory.HasAlias(file, native.Identifier.ValueText) &&
+                                                                                           !declarations().MayBindType(site, native.Identifier.ValueText):
                 return native.Identifier.ValueText;
             case ArrayTypeSyntax array:
-                return TypeOfName(array.ElementType, site, file, analysis, types) is { } element
+                return TypeOfName(array.ElementType, site, file, analysis, types, declarations) is { } element
                     ? element + string.Concat(array.RankSpecifiers.Select(rank => "[" + new string(',', rank.Rank - 1) + "]"))
                     : null;
             case NullableTypeSyntax nullable:
-                if (TypeOfName(nullable.ElementType, site, file, analysis, types) is not { } held)
+                if (TypeOfName(nullable.ElementType, site, file, analysis, types, declarations) is not { } held)
                     return null;
                 var isValue = nullable.ElementType switch
                 {
@@ -193,8 +193,19 @@ internal static class RegistrationsWriter
                     null => null
                 };
             case IdentifierNameSyntax identifier:
+            {
+                // A simple name binds a using alias, a type parameter or a type nested around the call before any namespace type, so
+                // those are refused; a made type nested in another is written bare only where it binds (inside its outer type).
                 var simpleName = identifier.Identifier.ValueText;
-                return analysis.ByName.TryGetValue(simpleName, out var made) ? made.FullName : types().FullName(simpleName, file);
+                if (TypeDirectory.HasAlias(file, simpleName))
+                    return null;
+                if (analysis.ByName.TryGetValue(simpleName, out var made) && !types().DeclaresTopLevel(made.FullName))
+                    return made.FullName;
+                if (declarations().MayBindType(site, simpleName))
+                    return null;
+                var seen = types().FullName(simpleName, file);
+                return made == null || seen == made.FullName ? seen : null;
+            }
             case QualifiedNameSyntax or AliasQualifiedNameSyntax when !type.DescendantNodesAndSelf().OfType<GenericNameSyntax>().Any():
                 // A path is copied as written only when it is the full name of a type the tool knows and binds that type both where
                 // it is written and in ContentRegistrations: no using alias, imported type or relative namespace takes its first name.

@@ -2128,28 +2128,71 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
     // A nullable name no server or framework type has may be a value or a reference type, which the typeof differs on; the type
     // arguments of a generic name may not be named in full; a path through a using alias or a namespace relative to the file (or one
-    // a namespace around it declares under its first name) binds another type, or none, in ContentRegistrations.
-    [TestCase("", "Vendor.Thing?")]
-    [TestCase("", "System.Collections.Generic.List<int>")]
-    [TestCase("using D = SWLOR.Game.Server.Domain;\n", "D.Point")]
-    [TestCase("using D = SWLOR.Game.Server.Domain;\n", "D.Point[,]")]
-    [TestCase("", "Domain.Point")]
-    [TestCase("", "System.Guid")]
-    public void A_creation_with_a_value_type_the_signature_cannot_name_is_refused(string usings, string value)
+    // a namespace around it declares under its first name) binds another type, or none, in ContentRegistrations; a simple name binds
+    // a using alias, a type parameter or a nested type before the server's type of that name.
+    [TestCase("", "", "", "Vendor.Thing?")]
+    [TestCase("", "", "", "System.Collections.Generic.List<int>")]
+    [TestCase("using D = SWLOR.Game.Server.Domain;\n", "", "", "D.Point")]
+    [TestCase("using D = SWLOR.Game.Server.Domain;\n", "", "", "D.Point[,]")]
+    [TestCase("", "", "", "Domain.Point")]
+    [TestCase("", "", "", "System.Guid")]
+    [TestCase("using SWLOR.Game.Server.Domain;\nusing Point = Vendor.Point;\n", "", "", "Point")]
+    [TestCase("using SWLOR.Game.Server.Domain;\nusing Point = Vendor.Point;\n", "", "", "Point?")]
+    [TestCase("using SWLOR.Game.Server.Domain;\n", "<Point>", "", "Point")]
+    [TestCase("using SWLOR.Game.Server.Domain;\n", "", "        public struct Point\n        {\n        }\n\n", "Point[]")]
+    public void A_creation_with_a_value_type_the_signature_cannot_name_is_refused(string usings, string typeParameters, string nested, string value)
     {
         Write("SWLOR.Game.Server/Domain/Point.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public struct Point\n    {\n    }\n}\n");
         Write("SWLOR.Game.Server/Feature/System/Guid.cs", "namespace SWLOR.Game.Server.Feature.System\n{\n    public struct Guid\n    {\n    }\n}\n");
         Write(PayloadPath, Payload);
-        Write("SWLOR.Game.Server/Feature/Stall.cs", usings + "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Stall\n    {\n" +
+        Write("SWLOR.Game.Server/Feature/Stall.cs", usings + "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Stall\n    {\n" + nested +
                                                     "        public Stall(IContentFactory factory)\n        {\n            Factory = factory;\n        }\n\n" +
                                                     "        private IContentFactory Factory { get; }\n\n" +
-                                                    "        public ExamineItemPayload Make(" + value + " held) => Factory.Create<ExamineItemPayload, " + value + ">(held);\n    }\n}\n");
+                                                    "        public ExamineItemPayload Make" + typeParameters + "(" + value + " held) => Factory.Create<ExamineItemPayload, " + value + ">(held);\n    }\n}\n");
         Converted(PayloadPath);
 
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
 
         log.ToString().Should().Contain("The tool cannot name " + value + " in full to record this Content.Create signature");
+    }
+
+    // The run rewrites Stall (its new becomes a Content.Create), and the project's global alias still names Point in the file it writes.
+    [Test]
+    public void A_simple_name_a_global_using_alias_takes_in_a_file_the_run_rewrites_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/Point.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public struct Point\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Aliases.cs", "global using Point = Vendor.Point;\n");
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Stall.cs", "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Stall\n    {\n" +
+                                                    "        public Stall(IContentFactory factory)\n        {\n            Factory = factory;\n        }\n\n" +
+                                                    "        private IContentFactory Factory { get; }\n\n" +
+                                                    "        public ExamineItemPayload Make(Point held) => Factory.Create<ExamineItemPayload, Point>(held);\n\n" +
+                                                    "        public ExamineItemPayload Plain() => new ExamineItemPayload(5u);\n    }\n}\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("The tool cannot name Point in full to record this Content.Create signature");
+        Text(NameTable.RegistrationsPath).Should().NotContain("Domain.Point");
+    }
+
+    // The call is read from the syntax, however it is spaced.
+    [Test]
+    public void A_creation_spaced_after_the_dot_records_its_signature()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Stall.cs", "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Stall\n    {\n" +
+                                                    "        public Stall(IContentFactory factory)\n        {\n            Factory = factory;\n        }\n\n" +
+                                                    "        private IContentFactory Factory { get; }\n\n" +
+                                                    "        public ExamineItemPayload Make() => Factory. Create <ExamineItemPayload, int>(5);\n    }\n}\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text(NameTable.RegistrationsPath).Should().Contain("yield return new ContentSignature(typeof(SWLOR.Game.Server.Feature.ExamineItemPayload), typeof(int));");
     }
 
     [Test]

@@ -390,7 +390,10 @@ value type keeps its `?` and a nullable reference type drops it; a nullable name
 (so neither a value nor a reference type for certain), a generic name or a tuple is refused. A path is copied only when
 it is the full name of a server or framework type and binds that type both where it is written and in
 `ContentRegistrations`: one through a using alias (`D.Point`), relative to the file's namespace (`Domain.Point`), or whose
-first name a namespace or type around either file also declares is refused.
+first name a namespace or type around either file also declares is refused. A simple name is refused where a using alias
+(the file's or a project-wide `global using`, also in a file the run rewrites), a type parameter or a type nested around the
+call takes it, and a made type's simple name must bind that made type. Every invocation is read from the syntax, however
+the call is spaced (`Content. Create <X, int>(...)`).
 
 **Native sinks** are bound after `BuildServiceContainer` and before `LoadScripts` on both entries and resolved from the
 container (P5-12; `ServerBootstrapperOrderTests` pins it).

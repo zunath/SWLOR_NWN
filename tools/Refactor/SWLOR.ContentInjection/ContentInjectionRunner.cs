@@ -175,11 +175,20 @@ internal static class ContentInjectionRunner
             .Concat(names.RegisteredSingletons.Where(name => analysis.Classes.Any(type => type.FullName == name && type.Refusals.Count > 0)))
             .ToList();
         // The server's files as the run writes them; the members of their types tell which receivers hold the content factory.
+        // A re-parsed file keeps the project's global using aliases its first parse was given.
         var serverFiles = files.Where(file => file.Kind == ProjectKind.Server)
-            .Select(file => texts.TryGetValue(file, out var text) ? new TreeFile(file.RelativePath, file.Kind, file.ImportsGameServicesGlobally, new SourceFile(file.Source.Bom, text)) : file)
+            .Select(file =>
+            {
+                if (!texts.TryGetValue(file, out var text))
+                    return file;
+                var written = new TreeFile(file.RelativePath, file.Kind, file.ImportsGameServicesGlobally, new SourceFile(file.Source.Bom, text));
+                if (SyntaxHelpers.ProjectAliases.TryGetValue(file.Root.SyntaxTree, out var aliases))
+                    SyntaxHelpers.ProjectAliases.AddOrUpdate(written.Root.SyntaxTree, aliases);
+                return written;
+            })
             .ToList();
         var members = RegistrationsWriter.DeclaredMembers(serverFiles);
-        var signatures = serverFiles.SelectMany(file => RegistrationsWriter.Signatures(file, analysis, members, Types, refusals)).ToList();
+        var signatures = serverFiles.SelectMany(file => RegistrationsWriter.Signatures(file, analysis, members, Types, Declarations, refusals)).ToList();
         var registrationsPath = Path.Combine(root, NameTable.RegistrationsPath);
         var registrations = File.Exists(registrationsPath) ? SourceFile.Read(registrationsPath) : new SourceFile(string.Empty, string.Empty);
         var written = RegistrationsWriter.Write(singletons, signatures, registrations.Text.Length == 0 ? "\n" : registrations.LineEnding);

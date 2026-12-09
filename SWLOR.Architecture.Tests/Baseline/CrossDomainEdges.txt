@@ -83,9 +83,6 @@ Feature/AppearanceDefinition -> Domain/Items | 3
 Feature/AppearanceDefinition -> Domain/Social | 1
 Feature/StatusEffectDefinition -> Domain/Social | 5
 
-# Combat -> Abilities (1 edge)
-Domain/Combat -> Domain/Abilities | 12
-
 # Combat -> Administration (1 edge)
 Domain/Combat -> Domain/Administration | 7
 
@@ -225,10 +222,11 @@ Feature.TlkOverrides -> Domain/Abilities | 2
 Feature.TwinPistolCombatLifecycle -> Domain/Abilities | 5
 Feature.UsePerkFeat -> Domain/Abilities | 3
 
-# Gameplay -> Administration (5 edges)
+# Gameplay -> Administration (6 edges)
 Feature.ArmorDisplay -> Domain/Administration | 3
 Feature.Auditing -> Domain/Administration | 1
 Feature.DMToolbarWindow -> Domain/Administration | 6
+Feature.Jukebox -> Domain/Administration | 1
 Feature.RoleplayXP -> Domain/Administration | 1
 Feature.ServerTasks -> Domain/Administration | 1
 
@@ -342,6 +340,9 @@ Feature.SlicingTerminal -> Feature/GuiDefinition | 1
 Feature.EventRegistration -> Domain/World | 1
 Feature.PersistentLocation -> Domain/World | 1
 Feature.RoleplayXP -> Domain/World | 1
+
+# Items -> Administration (1 edge)
+Feature/ItemDefinition -> Domain/Administration | 1
 
 # Items -> Character (3 edges)
 Domain/Items -> Domain/Character | 31

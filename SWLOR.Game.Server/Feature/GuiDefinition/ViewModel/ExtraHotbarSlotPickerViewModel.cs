@@ -123,7 +123,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                             continue;
 
                         _entries.Add(new Entry(FeatType.Invalid, item, string.Empty));
-                        icons.Add(Item.GetIconResref(item));
+                        icons.Add(ItemDisplay.GetIconResref(item));
                         names.Add(name);
                         tooltips.Add(name);
                     }
@@ -198,7 +198,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     name += " (held)";
 
                 _entries.Add(new Entry(FeatType.Invalid, item, string.Empty));
-                icons.Add(Item.GetIconResref(item));
+                icons.Add(ItemDisplay.GetIconResref(item));
                 names.Add(name);
                 tooltips.Add(item == _mainHand || item == _offHand
                     ? "Click to take this item out of the set."

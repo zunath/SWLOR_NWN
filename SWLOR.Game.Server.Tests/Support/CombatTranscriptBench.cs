@@ -126,11 +126,11 @@ public sealed class CombatTranscriptBench : IDisposable
             Facades = facades;
             _scopes.Add(facades.Install());
             InstallStatAnswers();
-            // The recording flag is read on every event and is part of how a recorder is split; its reads are not part of a transcript.
-            if (_leaves.TryGetValue(typeof(ICombatRecorderService), out var recorder))
-                recorder.Silence("get_IsRecording");
-            if (_leaves.TryGetValue(typeof(ICombatRecording), out var recording))
-                recording.Silence("get_IsRecording");
+            // The recording flag is read on every event and is part of how a recorder is split; its reads are not part of a
+            // transcript, whichever of the recorder's interfaces a service reads it through.
+            foreach (var recordingType in new[] { typeof(ICombatRecorderService), typeof(ICombatRecording), typeof(ICharacterRecording) })
+                if (_leaves.TryGetValue(recordingType, out var recording))
+                    recording.Silence("get_IsRecording");
         }
         catch
         {

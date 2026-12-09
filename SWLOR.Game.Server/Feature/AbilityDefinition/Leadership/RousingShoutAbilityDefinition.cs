@@ -128,7 +128,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
             durationSeconds = LeadershipAbilityEffects.ApplyFieldStewardCommandDurationBonus(activator, durationSeconds);
             ApplyTemporaryHP(
                 target,
-                AbilityEffectScaling.ScaleHealBySourceSocial(activator, shield, shieldAtSocialCap),
+                AbilityEffectScalingService.ScaleHealBySourceSocial(activator, shield, shieldAtSocialCap),
                 durationSeconds);
             Ability.PlaySuccessfulImpactVisualEffect(activator, target);
 

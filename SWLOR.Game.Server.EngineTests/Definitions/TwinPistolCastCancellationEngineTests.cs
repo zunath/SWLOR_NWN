@@ -114,7 +114,7 @@ public static class TwinPistolCastCancellationEngineTests
                     TemporaryStatModifier.Add(actor, StatType.FatalDamageTemporaryHPDurationSeconds, 30, 30f);
                     ObjectPlugin.SetCurrentHitPoints(actor, 1);
                     ctx.AssertEqual(1, GetCurrentHitPoints(actor), "Native fatal-save setup starts at one HP");
-                    ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(actor), "No shield exists before the native dying event");
+                    ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(actor), "No shield exists before the native dying event");
                 }
                 AbilityImpactState.ClearLastCompletedAbilityImpactSummary(actor);
                 ctx.Assert(CombatRecorder.Start(GetArea(actor), "Twin capstone death regression", out var message), message);
@@ -130,7 +130,7 @@ public static class TwinPistolCastCancellationEngineTests
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
                 ApplyEffectToObject(DurationType.Instant, fatalSave ? EffectDamage(2) : EffectDeath(), actor));
             await ctx.WaitUntilAsync(() => !Activity.IsBusy(actor) && (fatalSave
-                    ? !GetIsDead(actor) && GetCurrentHitPoints(actor) > 0 && TemporaryHitPointEffects.GetRemaining(actor) > 0
+                    ? !GetIsDead(actor) && GetCurrentHitPoints(actor) > 0 && TemporaryHitPointEffectsService.GetRemaining(actor) > 0
                     : GetIsDead(actor)), 1f,
                 "the native death/dying event to release the cast before its two-second deadline");
             ctx.Assert(!TwinPistolAbility.HasActiveActivation(actor), "The native event releases the captured Twin activation");

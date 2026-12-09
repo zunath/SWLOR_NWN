@@ -45,7 +45,7 @@ public sealed class CommunicationBench : IDisposable
         Chat = new FakeChatPlugin();
         Events = new FakeEventsPlugin();
         Db = new InMemoryDBService();
-        DMPresence = new DMPresenceService(FacadeForwarder.LazyFor<IDMObjectSearchService>(), FacadeForwarder.LazyFor<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>());
+        DMPresence = new DMPresenceService(FacadeForwarder.For<IDMObjectSearchService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>(), new DMPresenceControlService());
         DMPreference = new DMPreferenceService(Db, DMPresence);
 
         Engine.SetReturnHandler("StringToObject", arguments => uint.TryParse((string)arguments[0]!, out var obj) ? obj : Invalid);

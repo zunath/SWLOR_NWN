@@ -674,7 +674,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             var normalHP = ObjectPlugin.GetCurrentHitPoints(_target);
             var maxHP = GetMaxHitPoints(_target);
-            var temporaryHP = TemporaryHitPointEffects.GetRemaining(_target);
+            var temporaryHP = TemporaryHitPointEffectsService.GetRemaining(_target);
             HP = $"{normalHP + temporaryHP} / {maxHP}";
         }
 

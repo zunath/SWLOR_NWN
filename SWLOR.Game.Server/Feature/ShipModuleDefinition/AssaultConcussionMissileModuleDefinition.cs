@@ -49,7 +49,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                     defenderStat,
                     0);
 
-                Space.ApplyHullDamage(activator, target, damage);
+                SpaceDamage.ApplyHullDamage(activator, target, damage);
                 EnmityChange.ModifyEnmity(activator, target, damage);
             }
 

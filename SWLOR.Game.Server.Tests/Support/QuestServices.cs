@@ -17,7 +17,7 @@ namespace SWLOR.Game.Server.Tests.Support;
 public static class QuestServices
 {
     /// <summary>A quest encounter instance with the real DM presence.</summary>
-    public static QuestEncounterService CreateEncounters(IDBService db) => new(db, new DMPresenceService(FacadeForwarder.LazyFor<IDMObjectSearchService>(), FacadeForwarder.LazyFor<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>()), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IEnmityChangeService>(), FacadeForwarder.LazyFor<IQuestService>());
+    public static QuestEncounterService CreateEncounters(IDBService db) => new(db, new DMPresenceService(FacadeForwarder.For<IDMObjectSearchService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>(), new DMPresenceControlService()), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IEnmityChangeService>());
 
     /// <summary>
     /// The objective checker the container builds, over the given database and the registry and encounters it registers itself with (what

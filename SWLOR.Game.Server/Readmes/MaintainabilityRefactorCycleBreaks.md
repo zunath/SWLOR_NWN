@@ -571,11 +571,11 @@ Each has a recommendation; the coordinator may settle them under the standing ru
 ## Progress
 
 P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d4a: the roleplay
-XP setting defaults move to `Core` (2026-12-08, "P5-15d4a" under "As built").
-P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d3b: the
-disguise identity part, the descriptor edit part and `PlayerNameRules`, freeing the three Character lazies (2026-12-08, "P5-15d3b" under
-"As built").
-P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d3e: the instance template push (2026-12-08, "As built" below).
+XP setting defaults move to `Core` (2026-12-08, "P5-15d4a" under "As built"). P5-15d3b: the disguise identity part, the descriptor edit part
+and `PlayerNameRules`, freeing the three Character lazies (2026-12-08, "P5-15d3b" under "As built"). P5-15d3e: the instance template push
+(2026-12-08, "As built" below). P5-15d2b: the two Combat ports, recast display and trait resistance read (2026-12-08, "P5-15d2b" below).
+P5-15d3a: the DM control part and the DM list handler (2026-12-08, "P5-15d3a as built" below). P5-15d3d: the quest service as a method
+argument of the encounter kill credit (2026-12-08, "P5-15d3d as built" below). Next: P5-15d1c and P5-15d3c.
 
 ### P5-15d1a as built (2026-12-07)
 
@@ -818,3 +818,213 @@ this record.
   window comes back after the reload and a choice works in the new generation. Walking away and pressing a choice closes the window with "You
   have moved too far away from the Quartermaster Tobin Raye." The Medical Registration Terminal opens its menu conversation, which closes from
   its close button.
+
+### P5-15d3a as built (2026-12-08)
+
+Branch `claude/mr-p5-15d3a`, base `59cdd90204` (after P5-16v4). Commits: the control part, the DM list handler and the tests; the
+baselines; this record. 47 files, 506 lines added and 129 removed before this record.
+
+- **Parts.**
+  - `DMPresenceControlService : IDMPresenceControlService : IDMWindowPresence` (`Domain/Administration`, 66 lines, 0 services; the interface
+    is 44 lines): `GetDM`, `GetControlledCreature`, `IsControlledByDM`, `GetShownOn` and `GetWindowTargets` (private -> public) move
+    token-identical, `SetWindowTarget` is new, and `_windowTargets` is `Carried` with
+    `[ReloadCarriedFrom("SWLOR.Game.Server.Domain.Administration.DMPresenceService")]`. `ServiceRegistrations.cs` 164 registers it and the
+    `IDMWindowPresence` alias (165) resolves to it. New `GameServices.DMPresenceControl`, a `ConvertedServices.json` entry and an
+    Administration service in `DomainMap.json`.
+  - `DMPresenceService` 313 -> 299 lines, 3 -> 4 services (`IDMObjectSearchService`, `IGuiService`, `ISpaceModeQuery`,
+    `IDMPresenceControlService`): the five moved members are one-line forwards, the two writes call `SetWindowTarget`, and the handler
+    `TogglePlayerListForDM` (`mod_gui_event`, no `BootPhase`) toggles the DM list when a DM controls the player who opens the native player
+    list panel, and does nothing otherwise. `IDMPresenceService` gains `ToggleWindow` (131 lines); `IDMWindowPresence` loses it (29 lines).
+  - `GuiService` 973 -> 972 lines, 4 services: the `GuiPanel.PlayerList` branch of `ReplaceNWNGuis` toggles the player window only when no
+    DM controls the player. `DMObjectSearchService` takes `IDMPresenceControlService` (93 lines, 1 service).
+- **Lazies freed.** `Lazy<IDMObjectSearchService>` and `Lazy<IGuiService>` in `DMPresenceService` (11 `.Value` lines); the
+  `DMPresenceService -> IDMObjectSearchService` and `-> IGuiService` cycles are gone.
+- **Departures from the map.**
+  - The alias was on `ServiceRegistrations.cs` 164 at this base (159 in the map); the part's registration takes 164 and the alias is 165.
+  - `GetWindowTargets` is public on the part (`IDMPresenceControlService` declares it with `SetWindowTarget`).
+  - `CrossDomainEdges.txt` gains two edges where the map expected none: `Feature.Jukebox -> Domain/Administration` and
+    `Feature/ItemDefinition -> Domain/Administration` (`MusicPlayerItemDefinition`), the two content callers of `DMPresence.ToggleWindow`,
+    which now names `IDMPresenceService`, not `IDMWindowPresence`. Both point down from content into logic. Member-count-only changes
+    there and in `EdgesIntoCoreAndPlatform.txt` are put back.
+  - Tests the map does not name: the seven harnesses that compile the moved members from source now read them from
+    `DMPresenceControlService.cs` (`AppearanceEditorSettingsTests`, `AppearanceEditorPossessionFeedbackTests`, `DMChatRoutingTests`,
+    `DMPossessionBroadcastTests`, `DMPossessionPlayerLoopTests`, `DMSettingsWindowTests`, `HoloComCallTargetTests`); the
+    `DMToolbarPossessionTests` stand-in also compiles `SetWindowTarget` and answers the part through it, with a plain `_gui` field; and
+    `SplitBootHandlerTests` lists `Service.Gui.ReplaceNWNGuis` as a split whose parts are not boot handlers.
+  - The old `GuiServiceTests` test of the DM branch keeps its name and now asserts that the window service only asks who is acting.
+  - The comment above `GetAreaJumpLocations` and a comment in the `ReplaceNWNGuis` branch name the part and the handler.
+- **Tests.** Old names are kept. New: `DMPresenceControlServiceTests` (9: no services and the window presence port, targets before and
+  after a window opens elsewhere, per DM and per window, the last target kept and the avatar never listed twice, `GetShownOn` for a DM and
+  for a player, a possessing DM in both possession types, a player, the carried field and its former owner), 6 in `DMPresenceServiceTests`
+  (9 cases: the targets go to the part; the handler for a possessing DM in both possession types, a DM on the avatar, a player, other panels
+  and events, and its `mod_gui_event` registration) and 1 in `GuiServiceTests` (the panel opens the list for a player and not for a
+  controlling DM). Every test construction of `DMPresenceService` takes the part.
+- **Snapshots and baselines.** `HandlerRenames.txt` 210 splits `Service.Gui.ReplaceNWNGuis` into `GuiService.ReplaceNWNGuis` and
+  `DMPresenceService.TogglePlayerListForDM`; `ScriptHandlerOrder.txt` 889 runs the handler after `GuiService.ReplaceNWNGuis`;
+  `ReloadAdoption.txt` 101 names the part's field; `ReloadCarryHistory.txt` gains the part's key (the old key stays, now line 18).
+  `PlayerMessageAudit.json` moves two `DMPresenceService.cs` line numbers and one `GuiService.cs` line number. `DeferredResolution.txt` loses
+  its two d3a lines (14 -> 12 lines, 16 -> 14 parameters); `DebtReport.md` is regenerated (members both ways 1,249 -> 1,248). No debt line is
+  added.
+- **Proof.**
+  - *Unit tests* (`--no-build`, 2 workers): one filter over the d3a test files and guards (36 `FullyQualifiedName~` terms, each matching a
+    test): 3,366 tests, 3,360 passed, 6 failed. 5 read the empty `SWLOR_Haks` submodule (they fail at the base too); 1,
+    `SplitBootHandlerTests`, was fixed (the split above) and passes, 4 of 4. `SWLOR.Game.Server.CharacterizationTests`: 148 of 148, no
+    expectation changed. `SWLOR.Architecture.Tests`: 300 of 300 after the baselines were regenerated.
+  - *Mechanical checks*: the seven scripts with `-Check`: nothing to change (`Move-SupportNamespaces` repeats its warning about
+    `tools/ExportPlayerMessageAudit.ps1`, a file this change does not touch).
+  - *Token comparison* (Roslyn, base against head, the changed source files): 149 members identical, 16 different, 10 new, 2 removed. The
+    differences are the named rewrites: the two plain fields and `.Value` dropped (`CloseWindow`, `ShowWindow`, `ToggleWindow`,
+    `GetAreaJumpLocations`), the five forwards, the two `SetWindowTarget` writes, `GetWindowTargets` private -> public, the carried field's
+    `ReloadCarriedFrom`, `DMObjectSearchService`'s field type, the `ReplaceNWNGuis` branch and the registration. The moved members of the
+    part and `ToggleWindow` on `IDMPresenceService` are token-identical.
+  - *Engine tests*, filter `DMToolbar|DMPossessedName|DMLimbo|DMPlayerExamine|PlayerList|HotReloadPlayers|Composition|Characterization`,
+    base and head: 85 tests on each entry at each side, 68 passed and 17 skipped (the `HotReloadPlayers` tests outside the reload check), no
+    outcome differs.
+  - *Hot reload* at the head: `--reloads 2` applied 2 reloads (252 cache and 87 adopted and world digests matched each time, 103 handlers
+    rerun) and passed. `--engine-filter HotReloadPlayers --reloads 2` applied 2 reloads (254 cache and 87 adopted and world digests
+    matched each time) and a temporary engine test (constructor-injected, no
+    script handler, not committed) passed in all three generations: one `TogglePlayerListForDM` handler bound to this build's
+    `DMPresenceService`, the DM's window target on a second player kept across each reload, the list still open there, and `ToggleWindow`
+    from the DM's avatar closed it there and opened it on the avatar. One test fails in every generation:
+    `HotReloadStatusEffectKeysEngineTests` expects 71 status effect keys and finds 74. It fails at the base too: P5-16v3 took
+    `StatusEffectKey` from 71 keys to 74, the base has the same 74 and the same assertion, and neither file is in this change.
+  - *Client evidence*, base and head Release builds of the same module and haks, one stack at a time, two clients (the DM and a player on
+    one key), a temporary driver outside the repository (it spawns the creature to possess, renames the DM's stored key for the second
+    client, and logs each native panel event and where the list is open; every window, the possession and the search are client inputs).
+    The same steps at both: (S1) the DM presses P: the player list opens on the avatar with the DM row and the DM buttons, and P closes it;
+    (S2) the player presses P: the player list opens for the player (without the DM row) and P closes it; (S3) the DM takes control of a
+    civilian through the radial menu and presses P: the list opens on the civilian (two online, the DM buttons shown) and P closes it;
+    (S4) still possessing, the DM toolbar's Chooser opens on the civilian, and Creatures with Current area lists the civilian's area
+    (10 matches, the two civilians among them) while the avatar is in no area. Each press toggled the list once. The driver logs match line
+    for line except timestamps, object IDs and the moment the civilian was spawned.
+- **Merged with the feature branch** at `01d468c6a2` (after P5-15d2a, P5-15d4b, P5-15d3e, P5-6c1, P5-15d3b and P5-15d4a). Conflicts were
+  only in `DeferredResolution.txt`, `DebtReport.md` and this map, and both sides are kept. After the merge `ServiceRegistrations.cs` registers
+  the part at 166 and the alias at 167, and `DeferredResolution.txt` goes from 11 to 9 lines (12 -> 10 parameters) against the feature
+  branch. The regenerated edge baselines changed only in member counts, which are put back; the two content -> Administration edges stay.
+  The boot and handler snapshots match what the merged tree registers. On the merged tree: `SWLOR.Architecture.Tests` 300 of 300,
+  `SWLOR.Game.Server.CharacterizationTests` 148 of 148, the seven `-Check` scripts change nothing (`Move-SupportNamespaces` adds a warning
+  about a `ClockSeamSourceGuardTests.cs` text edit from the feature branch), and a narrower unit filter (35 `FullyQualifiedName~` terms over
+  the d3a test files and guards, 34 of them matching tests) passes all 2,002 tests. The first run passed 1,847 and then its test host sat
+  idle until the 10-minute hang timeout stopped it; the other 155 passed in a run of their 15 classes (205 of 205, 2 minutes).
+
+### P5-15d3d as built (2026-12-08)
+
+Branch `claude/mr-p5-15d3d`, base `c3c4fce1b8` (P5-15d3a's head). Commits: the method argument and its tests; the baselines and the player
+message audit; this record. 12 files, 74 lines added and 36 removed before this record.
+
+- **Change.** `QuestEncounterService` 561 -> 560 lines, 5 -> 4 services: the `Lazy<IQuestService>` field (53), its constructor parameter (55)
+  and assignment (61) are gone; the public `ProgressKillCredit` (176) takes `IQuestService quests` and passes it to the private
+  `ProgressKillCredit` (252), whose read (268) is `quests.GetQuestById(questId)`. `IQuestEncounterService` (67 lines) declares the new
+  parameter (35). `QuestService` (934 lines, 8 services, unchanged) passes `this` at 561, its one caller. `DependencyInjection.md` 225 names
+  the method argument where it named the lazy.
+- **Lazy removed.** `Lazy<IQuestService>` in `QuestEncounterService`; the `QuestEncounterService -> IQuestService` cycle is gone. No boot
+  list, handler or reload state changes, so there is no reload check.
+- **Departures from the map.**
+  - Sites at this base: field 53, constructor 55, assignment 61, public method 176, its call 182, private method 252, lazy read 268,
+    `IQuestEncounterService.cs` 35, `QuestService.cs` 561 (the map has 47, 49, 55, 170, 176, 242, 262 and 527, measured before P5-12i1/i2).
+  - `QuestKillCreditTests` compiles the handler body into a static stand-in, which has no `this`: it rewrites the argument to the stand-in's
+    `Registry` object, and its `ProgressKillCredit` stand-in takes the extra parameter.
+  - Unit tests that resolved the quest service through the lazy now pass the installed registry (`_facades.Get<IQuestService>()`) to
+    `ProgressKillCredit`; `QuestServices.CreateEncounters` drops `LazyFor<IQuestService>()`.
+- **Tests.** Old names are kept. New: `QuestEncounterServiceTests.ProgressKillCredit_reads_each_quest_from_the_registry_it_is_given` (the
+  quest is read from the given registry, once per quest id) and
+  `QuestServiceTests.ProgressKillTargetObjectives_gives_the_encounter_kill_credit_this_registry` (the handler passes the creature, its group
+  and itself). `DeadPlayerXPTests` reads the new call text.
+- **Snapshots and baselines.** `DeferredResolution.txt` loses `QuestEncounterService.cs -> Quests (inside) | 1` (12 -> 11 lines, 14 -> 13
+  parameters); `DebtReport.md` is regenerated (inside one domain 6 -> 5, 8 -> 7 files). `PlayerMessageAudit.json` moves eight
+  `QuestEncounterService.cs` line numbers. `CrossDomainEdges.txt` and `EdgesIntoCoreAndPlatform.txt` changed in member counts only (no edge
+  added or removed) and are put back. No debt line is added.
+- **Proof.**
+  - *Unit tests* (`--no-build`, 2 workers, `NUnit.AssemblySelectLimit=100000`): one filter over the d3d test files and the guards (20
+    `FullyQualifiedName~` terms, each matching a test): 2,211 tests, 2,210 passed, 1 failed
+    (`CapstoneQuestDefinitionTests.GeneratedSignatureAbilityFeatRows_UseAbilityNames` reads the empty `SWLOR_Haks` submodule; the base has the
+    same empty folder and the same test file). Without the limit the adapter ran the whole assembly once the filter matched more than its
+    default 2,000 tests, and `ReactionRecipeTests.EveryRecipeCanBeFinishedAtItsLevelFromEveryStartingPosition(VenomCoating1)` (outside the
+    filter) kept one worker spinning in NUnit's work item completion (28 CPU minutes when that run was stopped).
+    `SWLOR.Game.Server.CharacterizationTests`: 148 of 148, no expectation changed. `SWLOR.Architecture.Tests`: 300 of 300 after the baselines were regenerated.
+  - *Mechanical checks*: the seven scripts with `-Check`: nothing to change (`Move-SupportNamespaces` repeats its warnings about
+    `tools/ExportPlayerMessageAudit.ps1` and `ClockSeamSourceGuardTests.cs`, files this change does not touch).
+  - *Token comparison* (Roslyn, base against head, the three source files): 125 members identical, 5 different, 1 removed. The differences
+    are the named rewrites: the constructor (the lazy parameter and assignment), both `ProgressKillCredit` methods (the parameter, the
+    forwarded argument, `_quest.Value` -> `quests`), the interface method (the parameter) and `ProgressKillTargetObjectives` (`, this`); the
+    removed member is the `_quest` field.
+  - *Engine tests*, filter `CapstoneProof|Composition|Characterization` (the kill scenarios are in `Characterization`), base and head: host
+    entry 48 of 48 at both; native entry 48 of 48 at the base and 47 of 48 at the head, where the `CapstoneProof` beast step ("The master's
+    own hit does not prove primal_overrun") failed under load and passed alone on both sides. No outcome differs. No CombatSim or CraftSim:
+    the change touches no combat or crafting formula.
+  - *Client evidence*, base and head Release builds of the same module and haks, one stack at a time, two clients on one key (Agan Tarn and
+    Cale Tarn, a second character with its own UUID), a temporary driver outside the repository (it completes the prerequisite quest and
+    accepts "Glass in the Blood" for both, forms the engine party, moves both beside the encounter call, clears the area's other creatures,
+    leaves the butcher at 1 HP and renames the first client's stored key). The same steps at both: Agan clicks the hidden encounter call in
+    the Viscara Sewers Depths ("The encounter has begun."), the Blood Frenzy Butcher spawns and attacks, Agan clicks it and kills it. Both
+    clients then show "[Glass in the Blood] Blood Frenzy Butcher remaining: 0 {COMPLETE}", "Objective for quest 'Glass in the Blood'
+    complete!" and the Adrenal Glass key item, and both journals move from state 1 ("Defeat the Blood Frenzy Butcher ...") to state 2 ("The
+    Blood Frenzy Butcher is dead and the adrenal glass is yours. Return to Sera Vonn."); the head also captured both state 1 journals.
+    Cale, about 5 m away and never attacking, was on the butcher's enmity table at both sides as well as in Agan's party. The quest chat lines
+    and the driver's encounter, weak and death lines match except timestamps and object IDs.
+- **Merged with P5-15d3a** at `348dfa42c7` (its merge of the feature branch at `01d468c6a2`). Conflicts were only in `DebtReport.md` and
+  this map, and both sides are kept. `DeferredResolution.txt` goes from 9 to 8 lines (10 -> 9 parameters) against P5-15d3a, and
+  `PlayerMessageAudit.json` regenerates to the merged result. The regenerated edge baselines changed only in member counts, which are put
+  back. On the merged tree: `SWLOR.Architecture.Tests` 300 of 300, `SWLOR.Game.Server.CharacterizationTests` 148 of 148, the seven `-Check`
+  scripts change nothing, and the same 20-term unit filter runs 2,224 tests, 2,223 passed and the same `SWLOR_Haks` test failed.
+### P5-15d2b
+
+- **The ports.** `IRecastDelayDisplay` (`Domain/Combat`, 21 lines) holds `ApplyRecastDelay`, `RefreshRecastDelay` and `ClearRecastDelay`,
+  moved with their doc comments from `IAbilityCooldownVisualService` (39 -> 31 lines), which now extends it. `IMimicryResistanceQuery`
+  (`Domain/Combat`, 17 lines) holds `GetResistanceBonus`, moved from `IMimicryService` (81 -> 76 lines), which now extends it. The
+  implementations do not change. `RecastService` (257 lines, 2 services) and `ResistanceService` (327 lines, 4 services) change only the
+  field and constructor parameter types (`RecastService.cs` 26, 28; `ResistanceService.cs` 34, 38); the calls at 142, 196, 204, 209 and 241
+  keep their text. Both files keep their `Domain.Abilities` using, as in d2a; the scanners do not read usings. Other holders of the Abilities
+  interfaces (`SpaceService`, `StatusResistanceTests`, `TwinPistolPerkTests`, the engine tests) still compile through the base interfaces and
+  are unchanged.
+- **Registrations.** `ServiceRegistrations.cs` 121 and 151 (622 -> 626 lines after the merge, each alias with a one-line comment) resolve
+  `IRecastDelayDisplay` to the `IAbilityCooldownVisualService` singleton and `IMimicryResistanceQuery` to the `IMimicryService` singleton.
+  The ports get no `GameServices`, `ConvertedServices.json` or `DomainMap.json` entry. `ConvertedServiceContainerTests` adds both to
+  `notServices`, and `InvertedInterfaceRegistrationTests` gains the two pairs, so the container shows each alias resolves to the Abilities
+  instance. The constructor graph keeps its edges: each alias resolves the instance the service held before.
+- **Baselines.** `UpwardEdges.txt` loses `RecastService.cs: Combat -> Abilities | 4` and `ResistanceService.cs: Combat -> Abilities | 3`.
+  `DomainCycles.txt` loses `Abilities <-> Combat | 2`. `CrossDomainEdges.txt` loses `Domain/Combat -> Domain/Abilities | 12` and its
+  heading. `DebtReport.md` is regenerated; after the merge with P5-15d3b, d3e, d4a and d4b: domain cycles 8 -> 7 (28 -> 26 edges,
+  members both ways 980 -> 576), upward entries 27 -> 25 (46 -> 39 members). The regeneration's other `CrossDomainEdges.txt` and
+  `EdgesIntoCoreAndPlatform.txt` changes were member counts only and were put back. No debt line appears.
+- **Departures.** None in the code. The client scene uses Rampart: 60 s recast, self, no target, in the deployed haks.
+- **Checks.**
+  - *Unit tests* (`--no-build`, 2 workers): `Recast`, `Resistance`, `Mimicry`, `PerksWindow`, `CrossSkillPerkInteractionSafety`,
+    `DMPossessedCombatTarget`, `CombatDamage`, `AbilityCooldownVisual`, `LazyDependencyCycle`, `InvertedInterfaceRegistration`,
+    `ConvertedService`, `FacadeRemovalData`, `HandlerRename`, `BootHandler`, `ScriptHandler`, `Reload`, `StaticHelperSource`,
+    `PlayerMessageAudit`, `ClockSeam`, `TwinPistolPerk` and `SpaceTranscript`. Every filter matched tests. Results: 2,227 tests, 2,215
+    passed, 11 failed, 1 skipped. The base build gives the same 12 outcomes: 8 read the empty `SWLOR_Haks` submodule, and 3 walk up to the
+    repository root. One of those is `MimicryTraitBonuses_AreWiredIntoTheStatAndResistancePipelines`; its needles were checked by hand and
+    hold in the worktree. Every old test name is kept; the two new tests drive each Abilities service through its port.
+  - *Other test projects:* `SWLOR.Game.Server.CharacterizationTests` 148 of 148 with no expectation changed; `SWLOR.Architecture.Tests` 300
+    of 300 after the regeneration.
+  - *Mechanical checks:* the 7 scripts exit 0 in `-Check` mode.
+  - *Token comparison* (Roslyn, base against head; 2 services, 2 interfaces with their ports, the 2 implementations, `ServiceRegistrations`
+    and the 6 test files): 374 members identical, 10 different, 2 removed, 6 new. The 4 moved interface members are identical in their new
+    owners. Each difference is a named rewrite:
+    - the 2 fields and the 2 constructors' parameter types (counted as removed and new, since the key holds the parameter types);
+    - the 2 interface headers (the base interface);
+    - the 2 aliases in `RegisterAbilitiesToCharacter`;
+    - 3 test doubles built from the ports;
+    - the `Pairs` list and the `notServices` list.
+    The other new members are the 2 port types and the 2 tests.
+  - *CombatSim:* `team-fight`, `solo-boss`, `twin-pistol-barrage` and `twin-pistol-crossfire` (seed 1, 50 runs, Markdown and JSON), and the
+    `abilities` table, are byte-identical at base and head. Only the echoed output path in the console differs.
+  - *Engine tests:* `CooldownFeedback|SpaceRecast|DroidCooldown|MimicryTraitPotency|Composition|Characterization` (56 tests). Host entry
+    56 of 56 and native entry 56 of 56, at base and head. No per-test outcome differs, and no characterization snapshot output appears.
+    No reload check: d2b moves no handler or reload state.
+  - *Client* (live stack, native entry, one client, the test character in `ooc_area`; base and head Release builds of the same module; a
+    temporary driver outside the repository):
+    - The driver reports the fields' declared types: the Abilities interfaces at the base, the Combat ports at the head. At both, each field
+      holds the container's Abilities instance.
+    - (A) Rampart on F1, used with real key presses:
+      - The icon greys out (stage 0) and the recharge ring grows.
+      - A second press during recast shows "This ability can be used in N seconds."
+      - Reducing the recast by 15 s with 18 to 21 s left (`IRecastService.ReduceRecastDelay`) jumps the ring to stage 5.
+      - After it expires, the icon returns and F1 works again.
+      - Reducing by 999 s mid-recast clears the ring at once, and F1 works again.
+    - (B) Chitin Guard slotted at 50% trait potency: Fire and Poison read 15 (85% taken) and Ice 0, in the driver and on the Resistances tab
+      of the character sheet.
+    - The same icons, messages and values at both sides. Times, the countdown second and the ring stage at a press differ with the timing
+      of each press under load. At the head, one extra reduction landed with 10 s left and cleared the ring, and the next use repeated the
+      15 s reduction.

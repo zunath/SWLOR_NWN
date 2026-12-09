@@ -97,14 +97,14 @@ public static class TwinPistolFatalSaveEngineTests
                 TemporaryStatModifier.Add(actor, StatType.FatalDamageTemporaryHPDurationSeconds, 30, 30f);
                 ObjectPlugin.SetCurrentHitPoints(actor, 1);
                 ctx.AssertEqual(1, GetCurrentHitPoints(actor), "Fatal damage begins at one actual native HP");
-                ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(actor), "No shield predates the dying event");
+                ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(actor), "No shield predates the dying event");
                 _actor = actor;
                 _dyingEvents = _deathEvents = 0;
                 _dyingSettled = false;
                 ApplyEffectToObject(DurationType.Instant, EffectDamage(2), actor);
             });
             await WaitFrames(ctx, () => _dyingSettled && _dyingEvents == 1 && !GetIsDead(actor) && GetCurrentHitPoints(actor) > 0 &&
-                TemporaryHitPointEffects.GetRemaining(actor) > 0 && !Activity.IsBusy(actor) &&
+                TemporaryHitPointEffectsService.GetRemaining(actor) > 0 && !Activity.IsBusy(actor) &&
                 !TwinPistolAbility.HasActiveActivation(actor), "the native dying save and deferred cast cancellation to settle", 1f);
             ctx.AssertEqual(1, _dyingEvents, "The real module dying hook fired exactly once");
             ctx.AssertEqual(0, _deathEvents, "The fatal-save survivor never entered committed death");

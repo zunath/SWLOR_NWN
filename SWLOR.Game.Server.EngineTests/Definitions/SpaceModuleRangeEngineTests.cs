@@ -192,7 +192,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             SetLocalObject(player.Creature, SpaceTarget, target);
             await ctx.ExecuteInCreatureContextAsync(player.Creature,
-                () => Space.ActivateShipModule(player.Creature, Space.HighSlotToFeat(1)));
+                () => SpaceModuleActivation.ActivateShipModule(player.Creature, Space.HighSlotToFeat(1)));
             return Space.GetShipStatus(player.Creature);
         }
 

@@ -882,7 +882,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffect.HasStatusEffect(creature, statusEffectClass, source);
 
         protected virtual int GetTemporaryHitPoints(uint target) =>
-            TemporaryHitPointEffects.GetRemaining(target);
+            TemporaryHitPointEffectsService.GetRemaining(target);
 
         private sealed class OwnerState
         {

@@ -213,7 +213,7 @@ namespace SWLOR.Toolset.Domain.Documents
             root.SetInt("PaletteID", GffFieldType.Byte, 0);
 
             // A brand-new item has no loot table, recipe, store or any other way for a player to get it.
-            // Item.IsEconomyRestricted treats an unflagged item as searchable, so without this it would
+            // ItemDisplay.IsEconomyRestricted treats an unflagged item as searchable, so without this it would
             // appear on player-facing economy surfaces as something nobody can obtain. Clear the flag
             // once a real source is wired - see the economy rules in AGENTS.md.
             new VarTable(root).SetInt(NoEconomyVariable, 1);

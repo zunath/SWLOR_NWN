@@ -259,8 +259,8 @@ public class SpaceSourceTests
     [Test]
     public void TheRealSourceReadsTheRecastWithItsReceiverDropped()
     {
-        // The recast publishes through the recast service's field today; the split's recast part keeps the call and may hold it
-        // under another field, so the needle reads the call alone.
+        // The recast part publishes through the recast service's field, which the stay part held before the split moved it; the
+        // needle reads the call alone, so it matches under either field.
         SpaceSource.Member("ApplyShipModuleRecast")
             .Should().Contain("ApplyRecastDelay(player, feat.RecastGroup, startedAt, module.RecastTime, feat.TextureName, detail.Texture);")
             .And.NotContain("_recast.");

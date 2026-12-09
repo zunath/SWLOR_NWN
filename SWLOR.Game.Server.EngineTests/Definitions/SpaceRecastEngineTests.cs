@@ -52,19 +52,19 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>SpaceModuleActivation.ActivateShipModule(actor.Creature,FeatType.ShipModule2));
                 ctx.Assert(DB.Get<Player>(actor.Id).RecastTimes[RecastGroup.ShipModule2]>deadline,"identical second slot has independent timing");
                 AbilityCooldownVisual.ClearAllRecastDelays(actor.Creature);
-                Space.RestoreShipModuleRecasts(actor.Creature);
+                SpaceModuleRecast.RestoreShipModuleRecasts(actor.Creature);
                 visual=Visual(actor.Id,RecastGroup.ShipModule1);
                 ctx.AssertEqual(start,Value<DateTime>(visual,"StartedAt"),"restore retains the original start");
                 ctx.AssertEqual(deadline,Value<DateTime>(visual,"EndsAt"),"restore never restarts hardware");
                 ctx.Assert(Value<int>(visual,"Stage")>0,"green progress resumes after reconnect");
                 ctx.Assert(!DB.Get<Player>(actor.Id).RecastTimes.ContainsKey(RecastGroup.ShipModule11),"passive low-slot module has no recharge display");
                 var ship=DB.Get<PlayerShip>(shipId);ship.Status.HighPowerModules[1].RecastStartedAt=default;DB.Set(ship);
-                Space.RestoreShipModuleRecasts(actor.Creature);
+                SpaceModuleRecast.RestoreShipModuleRecasts(actor.Creature);
                 ctx.AssertEqual(start,Value<DateTime>(Visual(actor.Id,RecastGroup.ShipModule1),"StartedAt"),"old persisted records infer elapsed progress from their unchanged deadline");
                 await ctx.WaitUntilAsync(()=>Visual(actor.Id,RecastGroup.ShipModule1)==null,14,"regular scheduler expires first module");
                 await ctx.WaitUntilAsync(()=>Visual(actor.Id,RecastGroup.ShipModule2)==null,4,"regular scheduler expires second module");
                 actor.Update(p=>{p.ActiveShipId=Guid.Empty.ToString();p.RecastTimes[RecastGroup.ShipModule1]=DateTime.UtcNow.AddMinutes(1);p.RecastTimes[RecastGroup.Flash]=DateTime.UtcNow.AddMinutes(1);});
-                Space.RestoreShipModuleRecasts(actor.Creature);
+                SpaceModuleRecast.RestoreShipModuleRecasts(actor.Creature);
                 ctx.Assert(!DB.Get<Player>(actor.Id).RecastTimes.ContainsKey(RecastGroup.ShipModule1),"leaving a ship clears stale slot timers");
                 ctx.Assert(DB.Get<Player>(actor.Id).RecastTimes.ContainsKey(RecastGroup.Flash),"regular ability cooldown survives ship changes");
             }

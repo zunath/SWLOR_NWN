@@ -39,8 +39,7 @@ public class SpaceServiceTests
 
     private static SpaceService NewSpace()
     {
-        return new SpaceService(
-            abilityCooldownVisual: null!, db: null!, gui: null!, recast: null!);
+        return new SpaceService(db: null!);
     }
 
     // ---- slot and feat conversions
@@ -103,6 +102,34 @@ public class SpaceServiceTests
         _space.Invoking(x => x.GetShipDetailByItemTag("ShipDeedLightFreighter")).Should().Throw<KeyNotFoundException>();
         _space.Invoking(x => x.GetShipModuleDetailByItemTag("ship_laser_1")).Should().Throw<KeyNotFoundException>();
     }
+
+    [Test]
+    public void TryGetShipModuleDetail_AnswersFromTheModuleCatalogWithoutThrowing()
+    {
+        var detail = new ShipModuleDetail { Description = "probe" };
+        Catalog<ShipModuleDetail>("_shipModules")["ship_laser_1"] = detail;
+
+        _space.TryGetShipModuleDetail("ship_laser_1", out var found).Should().BeTrue();
+        found.Should().BeSameAs(detail);
+        _space.TryGetShipModuleDetail("ship_laser_2", out var missing).Should().BeFalse();
+        missing.Should().BeNull();
+    }
+
+    [Test]
+    public void IsRegisteredSpaceObject_AnswersFromTheSpaceObjectCatalog()
+    {
+        _space.IsRegisteredSpaceObject("space_beacon").Should().BeFalse();
+
+        Catalog<SpaceObjectDetail>("_spaceObjects")["space_beacon"] = new SpaceObjectDetail();
+
+        _space.IsRegisteredSpaceObject("space_beacon").Should().BeTrue();
+        _space.IsRegisteredSpaceObject("space_other").Should().BeFalse();
+    }
+
+    private Dictionary<string, TDetail> Catalog<TDetail>(string field) =>
+        (Dictionary<string, TDetail>)typeof(SpaceService)
+            .GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(_space)!;
 
     [Test]
     public void NpcShips_IsTheRegistryTheInstanceKeeps()

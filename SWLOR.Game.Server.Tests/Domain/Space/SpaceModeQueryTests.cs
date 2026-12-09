@@ -70,8 +70,7 @@ public class SpaceModeQueryTests
     [Test]
     public void The_query_answers_as_the_space_service_does()
     {
-        var space = new SpaceService(
-            abilityCooldownVisual: null!, db: _db, gui: null!, recast: null!);
+        var space = new SpaceService(db: _db);
         var query = new SpaceModeQuery(_db);
 
         foreach (var creature in new[] { Pilot, Walker, Unrecorded, Npc, Dm })

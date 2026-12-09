@@ -41,6 +41,7 @@ public class SpaceEntryServiceTests
     private readonly Dictionary<FeatType, ShipModuleFeat> _feats = ShipModuleFeat.GetAll();
     private PlayerShip _ship = null!;
     private ScriptedProxy _space = null!;
+    private ScriptedProxy _recast = null!;
     private ScriptedProxy _appearance = null!;
     private ScriptedProxy _exit = null!;
     private ScriptedProxy _creatureStat = null!;
@@ -72,7 +73,7 @@ public class SpaceEntryServiceTests
             .With(new Player($"uuid-{Walker}") { ActiveShipId = Guid.Empty.ToString() })
             .With(_ship);
 
-        var stay = new SpaceService(abilityCooldownVisual: null!, db: null!, gui: null!, recast: null!);
+        var stay = new SpaceService(db: null!);
         var space = ScriptedProxy.Create<ISpaceService>(out _space);
         _space.On("IsPlayerInSpaceMode", args => _inSpace.Contains((uint)args[0]!))
             .On("IsShipAppearance", args => (AppearanceType)args[0]! == AppearanceType.SWLORDewback)
@@ -80,10 +81,11 @@ public class SpaceEntryServiceTests
             .On("GetShipModuleDetailByItemTag", args => Module((string)args[0]!))
             .On("HighSlotToFeat", args => stay.HighSlotToFeat((int)args[0]!))
             .On("LowSlotToFeat", args => stay.LowSlotToFeat((int)args[0]!))
-            .On("RestoreShipModuleRecasts", _ => null)
             .On("get_ShipModuleFeats", _ => _feats)
             .On("get_ShipClones", _ => _clones)
             .On("get_PlayersInSpace", _ => _inSpace);
+        var recast = ScriptedProxy.Create<ISpaceModuleRecastService>(out _recast);
+        _recast.On("RestoreShipModuleRecasts", _ => null);
         var appearance = ScriptedProxy.Create<ISpacePilotAppearanceService>(out _appearance);
         _appearance.On("ClonePlayerAndSit", _ => null);
         var exit = ScriptedProxy.Create<ISpaceExitService>(out _exit);
@@ -93,7 +95,7 @@ public class SpaceEntryServiceTests
         var statusEffect = ScriptedProxy.Create<IStatusEffectService>(out _statusEffect);
         _statusEffect.On("RemoveAllStatusEffects", _ => null);
 
-        _entry = new SpaceEntryService(creatureStat, _db, statusEffect, space, appearance, exit);
+        _entry = new SpaceEntryService(creatureStat, _db, statusEffect, space, appearance, exit, recast);
     }
 
     [TearDown]
@@ -135,7 +137,7 @@ public class SpaceEntryServiceTests
         });
         _engine.CallsTo("SetTextureOverride").Select(call => (call.Arguments[0], call.Arguments[1]))
             .Should().Contain((laserFeat.TextureName, $"{Laser}_tex"));
-        _space.Calls.Should().ContainSingle(call => call.Member == "RestoreShipModuleRecasts").Which.Arguments.Should().Equal(Pilot);
+        _recast.Calls.Should().ContainSingle(call => call.Member == "RestoreShipModuleRecasts").Which.Arguments.Should().Equal(Pilot);
         _exit.Calls.Should().ContainSingle().Which.Arguments.Should().Equal(Pilot);
     }
 
@@ -147,7 +149,7 @@ public class SpaceEntryServiceTests
         _entry.EnterServer();
 
         _players.CountOf("SetTlkOverride").Should().Be(0);
-        _space.Calls.Should().NotContain(call => call.Member == "RestoreShipModuleRecasts");
+        _recast.Calls.Should().BeEmpty();
         _exit.Calls.Should().ContainSingle().Which.Arguments.Should().Equal(Walker);
     }
 
@@ -245,7 +247,7 @@ public class SpaceEntryServiceTests
         _engine.CallsTo("DestroyObject").Should().ContainSingle().Which.Arguments[0].Should().Be(Clone);
         _clones[PilotShip].Should().Be(0x7F000000, "the controls read as occupied at once");
         _inSpace.Should().Equal(Pilot);
-        _space.Calls.Should().ContainSingle(call => call.Member == "RestoreShipModuleRecasts").Which.Arguments.Should().Equal(Pilot);
+        _recast.Calls.Should().ContainSingle(call => call.Member == "RestoreShipModuleRecasts").Which.Arguments.Should().Equal(Pilot);
         _engine.CallsTo("ExecuteScript").Should().ContainSingle().Which.Arguments.Should().Equal("space_enter", Pilot);
         _db.Saved.Select(saved => saved.GetType()).Should().Equal(typeof(Player), typeof(PlayerShip));
     }

@@ -104,7 +104,7 @@ public static class SpaceSource
             "RemoveLandingPoint", "RemoveLandingPointByPropertyId", "GetDockPointsByPlanet",
             // The catalog and its lookups.
             "LoadShips", "LoadShipModules", "LoadShipEnemies", "GetShipDetailByItemTag", "GetShipModuleDetailByItemTag",
-            "IsRegisteredShip", "IsRegisteredShipModule", "IsItemShip", "IsItemShipModule", "IsStarshipAmmo",
+            "IsRegisteredShip", "IsRegisteredShipModule", "TryGetShipModuleDetail", "IsRegisteredSpaceObject", "IsItemShip", "IsItemShipModule", "IsStarshipAmmo",
             // The target.
             "SetCurrentTarget", "GetCurrentTarget", "ClearCurrentTarget", "SelectTarget",
             // The launch.
@@ -180,6 +180,21 @@ public static class SpaceSource
             ("Domain/Space/SpacePilotAppearanceService.cs",
             [
                 "_race", "_tintMap", "ClonePlayerAndSit", "RestoreCharacterAppearance", "DestroyPilotClone"
+            ]),
+            ("Domain/Space/SpaceTargetService.cs",
+            [
+                "_spaceObjectInstances", "_gui", "SetCurrentTarget", "GetCurrentTarget", "ClearCurrentTarget", "SelectTarget",
+                "TargetSpaceObject"
+            ]),
+            ("Domain/Space/SpaceModuleRecastService.cs",
+            [
+                "_abilityCooldownVisual", "_recast", "ModuleRecastSlots", "ApplyShipModuleRecast", "RestoreShipModuleRecasts",
+                "ClearShipModuleRecasts"
+            ]),
+            ("Domain/Space/SpaceExamineService.cs",
+            [
+                "ExamineShipModuleItem", "ApplyExamineDetails", "BuildShipModuleDescription", "ApplyShipModuleExamineDetails",
+                "ExamineShipItem", "ApplyShipExamineDetails"
             ])
         ];
         var homes = names.ToDictionary(name => name, _ => new List<string> { Home }, StringComparer.Ordinal);

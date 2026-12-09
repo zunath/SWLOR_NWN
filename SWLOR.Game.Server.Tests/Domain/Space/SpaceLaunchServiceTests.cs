@@ -49,6 +49,7 @@ public class SpaceLaunchServiceTests
     private bool _canPilot;
     private uint _destination;
     private ScriptedProxy _space = null!;
+    private ScriptedProxy _target = null!;
     private ScriptedProxy _entry = null!;
     private ScriptedProxy _exit = null!;
     private SpaceLaunchService _launch = null!;
@@ -91,9 +92,10 @@ public class SpaceLaunchServiceTests
         var space = ScriptedProxy.Create<ISpaceService>(out _space);
         _space.On("IsPlayerInSpaceMode", args => _inSpace.Contains((uint)args[0]!))
             .On("CanPlayerUseShip", _ => _canPilot)
-            .On("ClearCurrentTarget", _ => null)
             .On("get_ShipClones", _ => _clones)
             .On("get_PlayersInSpace", _ => _inSpace);
+        var target = ScriptedProxy.Create<ISpaceTargetService>(out _target);
+        _target.On("ClearCurrentTarget", _ => null);
         var entry = ScriptedProxy.Create<ISpaceEntryService>(out _entry);
         _entry.On("EnterSpaceMode", args => _inSpace.Add((uint)args[0]!));
         var exit = ScriptedProxy.Create<ISpaceExitService>(out _exit);
@@ -103,7 +105,7 @@ public class SpaceLaunchServiceTests
         var propertyService = ScriptedProxy.Create<IPropertyService>(out var scriptedProperty);
         scriptedProperty.On("GetPropertyId", _ => PilotProperty);
 
-        _launch = new SpaceLaunchService(area, _db, propertyService, space, entry, exit);
+        _launch = new SpaceLaunchService(area, _db, propertyService, space, entry, exit, target);
     }
 
     [TearDown]
@@ -328,7 +330,7 @@ public class SpaceLaunchServiceTests
         _launch.ClearTargetOnAreaExit();
 
         launch.HasDeparted.Should().BeTrue();
-        _space.Calls.Should().ContainSingle(call => call.Member == "ClearCurrentTarget").Which.Arguments.Should().Equal(Pilot);
+        _target.Calls.Should().ContainSingle(call => call.Member == "ClearCurrentTarget").Which.Arguments.Should().Equal(Pilot);
     }
 
     [Test]
@@ -342,7 +344,7 @@ public class SpaceLaunchServiceTests
         _launch.ClearTargetOnAreaExit();
 
         launch.HasDeparted.Should().BeFalse("the pilot left another area, not the ship's interior");
-        _space.Calls.Where(call => call.Member == "ClearCurrentTarget").Select(call => (uint)call.Arguments[0]!).Should().Equal(Pilot);
+        _target.Calls.Where(call => call.Member == "ClearCurrentTarget").Select(call => (uint)call.Arguments[0]!).Should().Equal(Pilot);
     }
 
     [Test]
@@ -476,7 +478,7 @@ public class SpaceLaunchServiceTests
     private sealed class LaunchRecordingSpace : SpaceLaunchService
     {
         public LaunchRecordingSpace()
-            : base(area: null!, db: null!, property: null!, space: null!, entry: null!, exit: null!)
+            : base(area: null!, db: null!, property: null!, space: null!, entry: null!, exit: null!, target: null!)
         {
         }
 

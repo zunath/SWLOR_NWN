@@ -33,6 +33,7 @@ public class SpaceDamageServiceTests
     private readonly Dictionary<uint, ShipStatus> _ships = new();
     private readonly Dictionary<uint, ShipStatus> _npcShips = new();
     private ScriptedProxy _space = null!;
+    private ScriptedProxy _target = null!;
     private ScriptedProxy _messaging = null!;
     private SpaceDamageService _damage = null!;
 
@@ -57,8 +58,9 @@ public class SpaceDamageServiceTests
 
         var space = ScriptedProxy.Create<ISpaceService>(out _space);
         _space.On("GetShipStatus", args => _ships.TryGetValue((uint)args[0]!, out var status) ? status : null)
-            .On("get_NpcShips", _ => _npcShips)
-            .On("ClearCurrentTarget", _ => null);
+            .On("get_NpcShips", _ => _npcShips);
+        var target = ScriptedProxy.Create<ISpaceTargetService>(out _target);
+        _target.On("ClearCurrentTarget", _ => null);
         var messaging = ScriptedProxy.Create<IMessagingService>(out _messaging);
         _messaging.On("SendMessageNearbyToPlayers", _ => null);
         var playerName = ScriptedProxy.Create<IPlayerNameService>(out var scriptedNames);
@@ -66,7 +68,7 @@ public class SpaceDamageServiceTests
         var property = ScriptedProxy.Create<IPropertyService>(out var scriptedProperty);
         scriptedProperty.On("TryGetLoadedInstance", _ => false);
 
-        _damage = new SpaceDamageService(_db, messaging, playerName, property, space);
+        _damage = new SpaceDamageService(_db, messaging, playerName, property, space, target);
     }
 
     [TearDown]
@@ -87,7 +89,7 @@ public class SpaceDamageServiceTests
         raider.Shield.Should().Be(0);
         raider.Hull.Should().Be(15);
         _npcShips[Raider].Should().BeSameAs(raider);
-        _space.Calls.Should().NotContain(call => call.Member == "ClearCurrentTarget");
+        _target.Calls.Should().BeEmpty();
         _engine.CallsTo("ExecuteScript").Select(call => ((string)call.Arguments[0]!, (uint)call.Arguments[1]!))
             .Should().Equal(("pc_target_upd", Pilot));
     }
@@ -129,7 +131,7 @@ public class SpaceDamageServiceTests
 
         (raider.Shield, raider.Hull).Should().Be((0, 0));
         _engine.CountOf("DelayCommand").Should().Be(1, "the death effect waits a frame");
-        _space.Calls.Where(call => call.Member == "ClearCurrentTarget").Select(call => (uint)call.Arguments[0]!)
+        _target.Calls.Where(call => call.Member == "ClearCurrentTarget").Select(call => (uint)call.Arguments[0]!)
             .Should().Equal(Pilot);
         _npcShips.Should().BeEmpty("a destroyed ship is not written back");
     }
@@ -169,7 +171,7 @@ public class SpaceDamageServiceTests
 
         (raider.Shield, raider.Hull).Should().Be((0, 0));
         _engine.CountOf("AssignCommand").Should().Be(1, "the attacker applies the death");
-        _space.Calls.Where(call => call.Member == "ClearCurrentTarget").Select(call => (uint)call.Arguments[0]!)
+        _target.Calls.Where(call => call.Member == "ClearCurrentTarget").Select(call => (uint)call.Arguments[0]!)
             .Should().Equal(Pilot);
     }
 

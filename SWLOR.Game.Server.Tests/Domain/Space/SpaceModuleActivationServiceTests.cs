@@ -31,6 +31,8 @@ public class SpaceModuleActivationServiceTests
     private IDisposable _scope = null!;
     private InMemoryDBService _db = null!;
     private ScriptedProxy _space = null!;
+    private ScriptedProxy _targetProxy = null!;
+    private ScriptedProxy _recast = null!;
     private readonly Dictionary<uint, ShipStatus> _ships = new();
     private readonly List<(uint Activator, ShipStatus Status, uint Target, ShipStatus TargetStatus, int Bonus)> _fired = new();
     private ShipModuleFeat _slot = null!;
@@ -84,13 +86,15 @@ public class SpaceModuleActivationServiceTests
             .On("GetShipStatus", args => _ships.TryGetValue((uint)args[0]!, out var status) ? status : null)
             .On("GetFeatSlotNumber", _ => 1)
             .On("GetShipModuleDetailByItemTag", _ => _detail)
-            .On("GetCurrentTarget", _ => (_target, _ships.TryGetValue(_target, out var status) ? status : null))
-            .On("IsOffensiveShipModule", _ => true)
-            .On("ApplyShipModuleRecast", _ => null);
+            .On("IsOffensiveShipModule", _ => true);
+        var target = ScriptedProxy.Create<ISpaceTargetService>(out _targetProxy);
+        _targetProxy.On("GetCurrentTarget", _ => (_target, _ships.TryGetValue(_target, out var status) ? status : null));
+        var recast = ScriptedProxy.Create<ISpaceModuleRecastService>(out _recast);
+        _recast.On("ApplyShipModuleRecast", _ => null);
         var perk = ScriptedProxy.Create<IPerkService>(out var scriptedPerk);
         scriptedPerk.On("GetPerkLevel", args => (PerkType)args[1]! == PerkType.EnergyManagement ? 1 : 0);
 
-        _activation = new SpaceModuleActivationService(_db, perk, space);
+        _activation = new SpaceModuleActivationService(_db, perk, space, target, recast);
     }
 
     [TearDown]
@@ -110,7 +114,7 @@ public class SpaceModuleActivationServiceTests
         _module.RecastTime.Should().Be(_module.RecastStartedAt.AddSeconds(6));
         _pilot.GlobalRecast.Should().Be(_module.RecastStartedAt.AddSeconds(2));
         _db.Get<PlayerShip>(PilotShip).Status.Should().BeSameAs(_pilot);
-        _space.Calls.Where(call => call.Member == "ApplyShipModuleRecast").Should().ContainSingle()
+        _recast.Calls.Where(call => call.Member == "ApplyShipModuleRecast").Should().ContainSingle()
             .Which.Arguments.Should().Equal(Pilot, _slot, _module, _pilot);
         _engine.CallsTo("ExecuteScript").Select(call => ((string)call.Arguments[0]!, (uint)call.Arguments[1]!))
             .Should().Equal(("pc_target_upd", Pilot));

@@ -16,9 +16,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 try
                 {
                     ctx.AssertEqual("Electronic Components 1", GetDescription(item, true), "the blueprint has no description of its own");
-                    Space.ApplyExamineDetails(item);
+                    SpaceExamine.ApplyExamineDetails(item);
                     ctx.AssertEqual("Deals 18 thermal DMG to your target.", GetDescription(item), "examine shows only the module description");
-                    Space.ApplyExamineDetails(item);
+                    SpaceExamine.ApplyExamineDetails(item);
                     ctx.AssertEqual("Deals 18 thermal DMG to your target.", GetDescription(item), "repeated examines do not stack the text");
                 }
                 finally

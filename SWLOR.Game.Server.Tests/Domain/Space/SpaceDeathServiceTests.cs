@@ -44,6 +44,8 @@ public class SpaceDeathServiceTests
     private readonly Dictionary<FeatType, ShipModuleFeat> _feats = ShipModuleFeat.GetAll();
     private PropertyInstance _instance;
     private ScriptedProxy _space = null!;
+    private ScriptedProxy _target = null!;
+    private ScriptedProxy _recast = null!;
     private ScriptedProxy _launch = null!;
     private ScriptedProxy _appearance = null!;
     private ScriptedProxy _creatureStat = null!;
@@ -89,10 +91,12 @@ public class SpaceDeathServiceTests
         _space.On("IsPlayerInSpaceMode", args => _inSpace.Contains((uint)args[0]!))
             .On("GetShipModuleDetailByItemTag", args => Module((string)args[0]!))
             .On("get_ShipModuleFeats", _ => _feats)
-            .On("ClearCurrentTarget", _ => null)
-            .On("ClearShipModuleRecasts", _ => null)
             .On("get_ShipClones", _ => _clones)
             .On("get_PlayersInSpace", _ => _inSpace);
+        var target = ScriptedProxy.Create<ISpaceTargetService>(out _target);
+        _target.On("ClearCurrentTarget", _ => null);
+        var recast = ScriptedProxy.Create<ISpaceModuleRecastService>(out _recast);
+        _recast.On("ClearShipModuleRecasts", _ => null);
         var appearance = ScriptedProxy.Create<ISpacePilotAppearanceService>(out _appearance);
         _appearance.On("RestoreCharacterAppearance", _ => null)
             .On("DestroyPilotClone", _ => null);
@@ -109,7 +113,7 @@ public class SpaceDeathServiceTests
             return _instance != null;
         });
 
-        _death = new SpaceDeathService(creatureStat, _db, enmityChange, propertyService, space, launch, appearance);
+        _death = new SpaceDeathService(creatureStat, _db, enmityChange, propertyService, space, launch, appearance, target, recast);
     }
 
     [TearDown]
@@ -150,7 +154,7 @@ public class SpaceDeathServiceTests
 
         _engine.CountOf("ApplyEffectToObject").Should().Be(1, "the fireball");
         _db.Saved.Should().BeEmpty();
-        _space.Calls.Should().NotContain(call => call.Member == "ClearCurrentTarget");
+        _target.Calls.Should().BeEmpty();
     }
 
     [Test]
@@ -184,10 +188,12 @@ public class SpaceDeathServiceTests
 
         var player = _db.Get<Player>($"uuid-{Pilot}");
         _space.Calls.Select(call => call.Member).Where(member => !member.StartsWith("get_") && member != "GetShipModuleDetailByItemTag")
-            .Should().Equal("IsPlayerInSpaceMode", "ClearCurrentTarget", "ClearShipModuleRecasts");
+            .Should().Equal("IsPlayerInSpaceMode");
+        _target.Calls.Select(call => call.Member).Should().Equal("ClearCurrentTarget");
+        _recast.Calls.Select(call => call.Member).Should().Equal("ClearShipModuleRecasts");
         _appearance.Calls.Select(call => call.Member).Should().Equal("RestoreCharacterAppearance", "DestroyPilotClone");
         _appearance.Calls.Single(call => call.Member == "RestoreCharacterAppearance").Arguments.Should().Equal(Pilot, player);
-        _space.Calls.Single(call => call.Member == "ClearShipModuleRecasts").Arguments.Should().Equal(Pilot, player);
+        _recast.Calls.Single(call => call.Member == "ClearShipModuleRecasts").Arguments.Should().Equal(Pilot, player);
         _creatureStat.Calls.Should().ContainSingle().Which.Arguments.Should().Equal(Pilot);
         _enmityChange.Calls.Should().ContainSingle().Which.Arguments.Should().Equal(Pilot);
         _creatures.CallsTo("RemoveFeat").Select(call => (FeatType)call.Arguments[1]!).Should().BeEquivalentTo(_feats.Keys);

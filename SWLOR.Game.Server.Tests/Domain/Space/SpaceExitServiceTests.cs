@@ -42,6 +42,8 @@ public class SpaceExitServiceTests
     private readonly Dictionary<string, uint> _clones = new();
     private readonly Dictionary<FeatType, ShipModuleFeat> _feats = ShipModuleFeat.GetAll();
     private ScriptedProxy _space = null!;
+    private ScriptedProxy _target = null!;
+    private ScriptedProxy _recast = null!;
     private ScriptedProxy _appearance = null!;
     private ScriptedProxy _aura = null!;
     private ScriptedProxy _creatureStat = null!;
@@ -76,12 +78,14 @@ public class SpaceExitServiceTests
 
         var space = ScriptedProxy.Create<ISpaceService>(out _space);
         _space.On("IsPlayerInSpaceMode", args => _inSpace.Contains((uint)args[0]!))
-            .On("ClearCurrentTarget", _ => null)
-            .On("ClearShipModuleRecasts", _ => null)
             .On("GetShipDetailByItemTag", _ => new ShipDetail { Appearance = AppearanceType.SWLORDewback })
             .On("get_ShipModuleFeats", _ => _feats)
             .On("get_ShipClones", _ => _clones)
             .On("get_PlayersInSpace", _ => _inSpace);
+        var target = ScriptedProxy.Create<ISpaceTargetService>(out _target);
+        _target.On("ClearCurrentTarget", _ => null);
+        var recast = ScriptedProxy.Create<ISpaceModuleRecastService>(out _recast);
+        _recast.On("ClearShipModuleRecasts", _ => null);
         var appearance = ScriptedProxy.Create<ISpacePilotAppearanceService>(out _appearance);
         _appearance.On("RestoreCharacterAppearance", _ => null).On("DestroyPilotClone", _ => null);
         var aura = ScriptedProxy.Create<IAbilityAuraService>(out _aura);
@@ -91,7 +95,7 @@ public class SpaceExitServiceTests
         var enmityChange = ScriptedProxy.Create<IEnmityChangeService>(out _enmityChange);
         _enmityChange.On("RemoveCreatureEnmity", _ => null);
 
-        _exit = new SpaceExitService(aura, creatureStat, _db, enmityChange, space, appearance);
+        _exit = new SpaceExitService(aura, creatureStat, _db, enmityChange, space, appearance, target, recast);
     }
 
     [TearDown]
@@ -179,8 +183,10 @@ public class SpaceExitServiceTests
         var player = _db.Get<Player>($"uuid-{Pilot}");
         var ship = _db.Get<PlayerShip>(PilotShip);
         _space.Calls.Select(call => call.Member).Where(member => !member.StartsWith("get_") && member != "GetShipDetailByItemTag")
-            .Should().Equal("IsPlayerInSpaceMode", "ClearCurrentTarget", "ClearShipModuleRecasts");
-        _space.Calls.Single(call => call.Member == "ClearShipModuleRecasts").Arguments.Should().Equal(Pilot, player);
+            .Should().Equal("IsPlayerInSpaceMode");
+        _target.Calls.Select(call => call.Member).Should().Equal("ClearCurrentTarget");
+        _recast.Calls.Select(call => call.Member).Should().Equal("ClearShipModuleRecasts");
+        _recast.Calls.Single(call => call.Member == "ClearShipModuleRecasts").Arguments.Should().Equal(Pilot, player);
         _appearance.Calls.Select(call => call.Member).Should().Equal("RestoreCharacterAppearance", "DestroyPilotClone");
         _appearance.Calls.Single(call => call.Member == "RestoreCharacterAppearance").Arguments.Should().Equal(Pilot, player);
         _creatureStat.Calls.Should().ContainSingle().Which.Arguments.Should().Equal(Pilot);

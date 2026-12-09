@@ -35,6 +35,7 @@ public class SpaceNpcAIServiceTests
     private FakeNWScript _engine = null!;
     private IDisposable _scope = null!;
     private ScriptedProxy _space = null!;
+    private ScriptedProxy _targetProxy = null!;
     private ScriptedProxy _enmity = null!;
     private ScriptedProxy _leash = null!;
     private readonly Dictionary<uint, ShipStatus> _npcShips = new();
@@ -83,14 +84,15 @@ public class SpaceNpcAIServiceTests
             .On("ApplyAutoShipRecovery", _ => null)
             .On("GetShipModuleDetailByItemTag", args => _details[(string)args[0]!])
             .On("GetShipStatus", args => (uint)args[0]! == Pilot ? _pilot : null)
-            .On("SetCurrentTarget", _ => null)
             .On("IsOffensiveShipModule", args => (ShipModuleType)args[0]! == ShipModuleType.CombatLaser);
+        var target = ScriptedProxy.Create<ISpaceTargetService>(out _targetProxy);
+        _targetProxy.On("SetCurrentTarget", _ => null);
         var enmity = ScriptedProxy.Create<IEnmityService>(out _enmity);
         _enmity.On("GetHighestEnmityTarget", _ => _target);
         var leash = ScriptedProxy.Create<ICombatLeash>(out _leash);
         _leash.On("TryStartCombatLeashEvade", _ => _strays);
 
-        _ai = new SpaceNpcAIService(enmity, leash, space);
+        _ai = new SpaceNpcAIService(enmity, leash, space, target);
     }
 
     [TearDown]
@@ -127,7 +129,7 @@ public class SpaceNpcAIServiceTests
 
         _space.Calls.Where(call => call.Member == "ApplyAutoShipRecovery").Should().ContainSingle()
             .Which.Arguments.Should().Equal(Raider, _raider);
-        _space.Calls.Where(call => call.Member == "SetCurrentTarget").Should().ContainSingle()
+        _targetProxy.Calls.Where(call => call.Member == "SetCurrentTarget").Should().ContainSingle()
             .Which.Arguments.Should().Equal(Raider, Pilot);
         // The shortest weapon reaches 12 m, so the ship holds at three quarters of it.
         Orders(Raider).Should().Equal(
@@ -211,7 +213,7 @@ public class SpaceNpcAIServiceTests
 
         _space.Calls.Where(call => call.Member == "ApplyAutoShipRecovery").Should().ContainSingle("it still recovers");
         _leash.Calls.Should().ContainSingle().Which.Arguments.Should().Equal(Raider, Pilot);
-        _space.Calls.Should().NotContain(call => call.Member == "SetCurrentTarget");
+        _targetProxy.Calls.Should().BeEmpty();
         _engine.CountOf("AssignCommand").Should().Be(0);
     }
 

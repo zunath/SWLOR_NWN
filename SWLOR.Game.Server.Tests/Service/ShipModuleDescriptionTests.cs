@@ -28,7 +28,7 @@ public class ShipModuleDescriptionTests
     [Test]
     public void BaseItemPlaceholder_IsReplacedByTheModuleDescription()
     {
-        Space.BuildShipModuleDescription("Electronic Components 1", "Electronic Components 1", Module)
+        SpaceExamine.BuildShipModuleDescription("Electronic Components 1", "Electronic Components 1", Module)
             .Should().Be(Module);
     }
 
@@ -37,13 +37,13 @@ public class ShipModuleDescriptionTests
     [TestCase("  \n")]
     public void EmptyDescription_IsTheModuleDescription(string original)
     {
-        Space.BuildShipModuleDescription(original, "Electronic Components 1", Module).Should().Be(Module);
+        SpaceExamine.BuildShipModuleDescription(original, "Electronic Components 1", Module).Should().Be(Module);
     }
 
     [Test]
     public void AuthoredDescription_KeepsItsTextOnItsOwnLine()
     {
-        Space.BuildShipModuleDescription("A salvaged laser.\n", "Electronic Components 1", Module)
+        SpaceExamine.BuildShipModuleDescription("A salvaged laser.\n", "Electronic Components 1", Module)
             .Should().Be("A salvaged laser.\n" + Module);
     }
 }

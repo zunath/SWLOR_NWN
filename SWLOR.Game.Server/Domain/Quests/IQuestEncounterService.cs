@@ -31,8 +31,8 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// <summary>True when the creature was spawned by an encounter activator.</summary>
         bool IsQuestEncounterCreature(uint encounterCreature);
 
-        /// <summary>Credits the kill to every player who took part in the encounter.</summary>
-        void ProgressKillCredit(uint encounterCreature, NPCGroupType npcGroupType, IReadOnlyCollection<string> possibleQuests);
+        /// <summary>Credits the kill to every player who took part in the encounter, reading each quest from <paramref name="quests"/>.</summary>
+        void ProgressKillCredit(uint encounterCreature, NPCGroupType npcGroupType, IReadOnlyCollection<string> possibleQuests, IQuestService quests);
 
         /// <summary>True when the player is on exactly this quest state and has not completed the quest.</summary>
         bool IsPlayerOnQuestState(Player dbPlayer, string questId, int questState);

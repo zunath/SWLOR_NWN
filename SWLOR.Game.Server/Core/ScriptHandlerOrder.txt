@@ -61,6 +61,7 @@ mod_cache_bef  # run by EventRegistration.OnModulePreload through ExecuteScript
   action      SWLOR.Game.Server.Domain.Character.SkillService.RegisterPerkRequirementCheck
   action      SWLOR.Game.Server.Domain.Foundation.SnippetService.CacheData
   action      SWLOR.Game.Server.Domain.Space.SpaceService.LoadSpaceSystem
+  action      SWLOR.Game.Server.Domain.Space.SpaceNpcAIService.ScheduleSpaceNpcAI
   action      SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService.LoadSpawnTables
   action      SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService.StoreSpawns
   action      SWLOR.Game.Server.Domain.Character.StatService.CacheData
@@ -71,6 +72,7 @@ mod_cache_bef  # run by EventRegistration.OnModulePreload through ExecuteScript
   action      SWLOR.Game.Server.Domain.Combat.CombatAbilityStatusAppliedService.RegisterStatusEffectListener
   action      SWLOR.Game.Server.Domain.Quests.CapstoneProofService.RegisterStatusEffectListener
   action      SWLOR.Game.Server.Domain.Character.StatusEffectSessionService.RegisterLoggedOutSource
+  action      SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffectsService.RegisterLimitCheck
   action      SWLOR.Game.Server.Domain.World.TaxiService.LoadTaxiDestinations
   action      SWLOR.Game.Server.Domain.World.WeatherService.LoadData
   action      SWLOR.Game.Server.Feature.KatarAnimationRemap.RegisterEquipmentAnimationRestoration
@@ -588,7 +590,7 @@ explore_trigger
 
 feat_use_bef
   action      SWLOR.Game.Server.Domain.World.PropertyTerminalService.PropertyMenu
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.HandleShipModuleFeats
+  action      SWLOR.Game.Server.Domain.Space.SpaceModuleActivationService.HandleShipModuleFeats
   action      SWLOR.Game.Server.Feature.UsePerkFeat.UseFeat
 
 fish_point

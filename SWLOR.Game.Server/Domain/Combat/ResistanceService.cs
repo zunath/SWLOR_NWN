@@ -31,11 +31,11 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly HashSet<ResistanceType> _validResistanceTypes = new();
 
         private readonly IDBService _db;
-        private readonly IMimicryService _mimicry;
+        private readonly IMimicryResistanceQuery _mimicry;
         private readonly IStatService _stat;
         private readonly IStatusEffectService _statusEffect;
 
-        public ResistanceService(IDBService db, IMimicryService mimicry, IStatService stat, IStatusEffectService statusEffect)
+        public ResistanceService(IDBService db, IMimicryResistanceQuery mimicry, IStatService stat, IStatusEffectService statusEffect)
         {
             _db = db;
             _mimicry = mimicry;

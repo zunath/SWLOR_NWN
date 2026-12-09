@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -12,8 +13,8 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
 internal static partial class StoredObjectMigrations
 {
-    private static readonly string[] ArmorPaletteLabels =
-        { "Leather1Color", "Leather2Color", "Cloth1Color", "Cloth2Color", "Metal1Color", "Metal2Color" };
+    private static readonly ImmutableArray<string> ArmorPaletteLabels =
+        ImmutableArray.Create("Leather1Color", "Leather2Color", "Cloth1Color", "Cloth2Color", "Metal1Color", "Metal2Color");
 
     private static string ArmorPaletteLabel(int index)
     {

@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -11,7 +12,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 
 internal static partial class StoredObjectMigrations
 {
-    private static readonly string[] RenamedTextFields = { "LocalizedName", "DescIdentified", "Description" };
+    private static readonly ImmutableArray<string> RenamedTextFields = ImmutableArray.Create("LocalizedName", "DescIdentified", "Description");
 
     /// <summary>
     /// Mirrors <see cref="FurnitureRenameMigration.RenameItem"/>: the saved name, both descriptions, and the original

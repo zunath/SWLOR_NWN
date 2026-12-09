@@ -54,7 +54,7 @@ public class RecastServiceTests
         _scope = NWScriptRuntime.Override(_engine);
 
         _db = new InMemoryDBService().With(new Player { Id = PlayerId });
-        var visual = ScriptedProxy.Create<IAbilityCooldownVisualService>(out _visual);
+        var visual = ScriptedProxy.Create<IRecastDelayDisplay>(out _visual);
         _visual.On("ApplyRecastDelay", _ => Record("Apply"));
         _visual.On("ClearRecastDelay", _ => Record("Clear"));
         _visual.On("RefreshRecastDelay", _ => Record("Refresh"));
@@ -111,7 +111,7 @@ public class RecastServiceTests
     public void TheCachesAreTheInstancesOwn()
     {
         _recast.CacheRecastGroups();
-        var other = new RecastService(_db, ScriptedProxy.Create<IAbilityCooldownVisualService>(out _));
+        var other = new RecastService(_db, ScriptedProxy.Create<IRecastDelayDisplay>(out _));
 
         var name = () => other.GetRecastGroupName(RecastGroup.Flash);
 

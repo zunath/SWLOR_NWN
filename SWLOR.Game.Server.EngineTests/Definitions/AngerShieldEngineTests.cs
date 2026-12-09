@@ -31,10 +31,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             }
 
             // 68 HP plus 3.75% of 1000 = 105.5, rounded up.
-            ctx.AssertEqual(106, TemporaryHitPointEffects.GetRemaining(beast, "ANGER"), "Anger II grants its shield");
+            ctx.AssertEqual(106, TemporaryHitPointEffectsService.GetRemaining(beast, "ANGER"), "Anger II grants its shield");
             await ctx.DelaySecondsAsync(20f);
-            ctx.Assert(TemporaryHitPointEffects.GetRemaining(beast, "ANGER") > 0, "the shield outlasts the old 12 seconds");
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(beast, "ANGER") == 0, 15f,
+            ctx.Assert(TemporaryHitPointEffectsService.GetRemaining(beast, "ANGER") > 0, "the shield outlasts the old 12 seconds");
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(beast, "ANGER") == 0, 15f,
                 "the shield to expire at 30 seconds");
         }
     }

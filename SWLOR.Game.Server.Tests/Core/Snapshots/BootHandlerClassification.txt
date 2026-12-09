@@ -18,7 +18,7 @@ db_loaded (1)
 mod_content_chg (1)
   BootOnly    SWLOR.Game.Server.Domain.Foundation.WalkmeshService.LoadWalkmeshes
 
-mod_cache_bef (63)
+mod_cache_bef (65)
   Rerun       SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume
   Rerun       SWLOR.Game.Server.Domain.Abilities.AbilityQueuedWeaponHitService.RegisterQueuedWeaponAbilityHits
@@ -62,6 +62,7 @@ mod_cache_bef (63)
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.RegisterPerkRequirementCheck
   Rerun       SWLOR.Game.Server.Domain.Foundation.SnippetService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Space.SpaceService.LoadSpaceSystem
+  Rerun       SWLOR.Game.Server.Domain.Space.SpaceNpcAIService.ScheduleSpaceNpcAI
   Rerun       SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService.LoadSpawnTables
   BootOnly    SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService.StoreSpawns
   Rerun       SWLOR.Game.Server.Domain.Character.StatService.CacheData
@@ -72,6 +73,7 @@ mod_cache_bef (63)
   Rerun       SWLOR.Game.Server.Domain.Combat.CombatAbilityStatusAppliedService.RegisterStatusEffectListener
   Rerun       SWLOR.Game.Server.Domain.Quests.CapstoneProofService.RegisterStatusEffectListener
   Rerun       SWLOR.Game.Server.Domain.Character.StatusEffectSessionService.RegisterLoggedOutSource
+  Rerun       SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffectsService.RegisterLimitCheck
   Rerun       SWLOR.Game.Server.Domain.World.TaxiService.LoadTaxiDestinations
   Rerun       SWLOR.Game.Server.Domain.World.WeatherService.LoadData
   Rerun       SWLOR.Game.Server.Feature.KatarAnimationRemap.RegisterEquipmentAnimationRestoration
@@ -162,5 +164,5 @@ app_shutdown (2)
 == TOTALS ==
 BootOnly    19
 NativeHook  16
-Rerun       103
+Rerun       105
 Retire      2

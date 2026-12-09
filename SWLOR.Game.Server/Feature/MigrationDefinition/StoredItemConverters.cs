@@ -25,7 +25,7 @@ internal sealed class EngineStoredItemConverter : IStoredItemConverter
 
     public bool MigrateStoredObjectData(string original, out string migrated, bool repairHeadgear, Action<RootListing> rootChanged)
         => LootStatRevisionMigration.MigrateStoredObjectData(original, out migrated, repairHeadgear, rootChanged == null ? null :
-            item => rootChanged(new RootListing(Item.GetIconResref(item), PlayerMarket.GetItemMarketCategory(item))));
+            item => rootChanged(new RootListing(ItemDisplay.GetIconResref(item), PlayerMarket.GetItemMarketCategory(item))));
 }
 
 /// <summary>Edits the saved GFF directly, with no game engine; safe to call from several threads.</summary>

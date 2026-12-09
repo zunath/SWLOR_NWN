@@ -1,5 +1,7 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
@@ -14,7 +16,7 @@ public static class RareLootStatRevisionCatalog
     public const string RevisionVariable = "RARE_LOOT_STATS_REVISION";
     public const int CurrentRevision = 1;
 
-    public static readonly IReadOnlyDictionary<string, LootStatChange[]> Changes =
+    public static readonly FrozenDictionary<string, ImmutableArray<LootStatChange>> Changes =
         new Dictionary<string, LootStatChange[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["absdef_l1"] = new LootStatChange[] { new(ItemPropertyType.Attack, 0, 3, 12) },
@@ -309,5 +311,5 @@ public static class RareLootStatRevisionCatalog
             ["worldbrk_w1"] = new LootStatChange[] { new(ItemPropertyType.Attack, 0, 5, 20) },
             ["worldbrk_w3"] = new LootStatChange[] { new(ItemPropertyType.Attack, 0, 8, 12) },
             ["worldbrk_w4"] = new LootStatChange[] { new(ItemPropertyType.Attack, 0, 8, 12) },
-        };
+        }.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.ToImmutableArray(), StringComparer.OrdinalIgnoreCase);
 }

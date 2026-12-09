@@ -1,17 +1,21 @@
 using System;
 using SWLOR.Game.Server.Domain.Character;
-using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.VisualEffect;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
-    public static class AbilityEffectScaling
+    /// <summary>
+    /// How heals, shields and direct ability effects scale with the healer's stat, the source's active Force affinity and combat
+    /// readiness, and the scaled heals and shields themselves. The logic that used to be static in <c>AbilityEffectScaling</c> is moved
+    /// here unchanged; static callers reach the container's instance through <c>GameServices.AbilityEffectScaling</c>. The constants
+    /// and the Social scaling read no service and stay static.
+    /// </summary>
+    public class AbilityEffectScalingService : IAbilityEffectScalingService
     {
         private const int ScalingBaselineStat = 10;
         private const int ScalingCapStat = 26;
-        private const float DirectEffectMaximumStatBonus = 0.25f;
+        internal const float DirectEffectMaximumStatBonus = 0.25f;
 
         /// <summary>
         /// Heals and shields are multiplied by this at a scaling stat of 10 or below, rising in a straight line to
@@ -21,7 +25,21 @@ namespace SWLOR.Game.Server.Domain.Combat
         public const float RestorativeMultiplierAtBaseline = 0.625f;
         public const float RestorativeMultiplierAtCap = 1.25f;
 
-        public static int ScaleDirectEffect(
+        private readonly ICombatAbilityMagnitudeService _combatAbilityMagnitude;
+        private readonly ICombatResourcesService _combatResources;
+        private readonly ITemporaryHitPointEffectsService _temporaryHitPointEffects;
+
+        public AbilityEffectScalingService(
+            ICombatAbilityMagnitudeService combatAbilityMagnitude,
+            ICombatResourcesService combatResources,
+            ITemporaryHitPointEffectsService temporaryHitPointEffects)
+        {
+            _combatAbilityMagnitude = combatAbilityMagnitude;
+            _combatResources = combatResources;
+            _temporaryHitPointEffects = temporaryHitPointEffects;
+        }
+
+        public int ScaleDirectEffect(
             int baseAmount,
             int stat,
             float maximumBonusPercent = DirectEffectMaximumStatBonus,
@@ -42,7 +60,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// Scales a heal or shield by the healer's stat (see <see cref="RestorativeMultiplierAtBaseline"/>), then by the
         /// source's active Force affinity, which adds at most 25% to restorative effects.
         /// </summary>
-        public static int ScaleRestorativeEffect(int baseAmount, int stat, uint source = OBJECT_INVALID)
+        public int ScaleRestorativeEffect(int baseAmount, int stat, uint source = OBJECT_INVALID)
         {
             if (baseAmount <= 0)
                 return baseAmount;
@@ -53,28 +71,28 @@ namespace SWLOR.Game.Server.Domain.Combat
             return ApplyActiveForceAffinityRestorativeMagnitude(source, scaled);
         }
 
-        public static int ApplyActiveForceAffinityRestorativeMagnitude(uint source, int amount)
+        public int ApplyActiveForceAffinityRestorativeMagnitude(uint source, int amount)
         {
             if (source == 0 || source == OBJECT_INVALID || !GetIsObjectValid(source) || amount <= 0)
                 return amount;
 
-            return CombatAbilityMagnitude.ApplyActiveForceAffinityRestorativeMagnitude(source, amount);
+            return _combatAbilityMagnitude.ApplyActiveForceAffinityRestorativeMagnitude(source, amount);
         }
 
-        public static int ApplyActiveForceAffinityMagnitude(uint source, int amount)
+        public int ApplyActiveForceAffinityMagnitude(uint source, int amount)
         {
             if (source == 0 || source == OBJECT_INVALID || !GetIsObjectValid(source) || amount <= 0)
                 return amount;
 
-            return CombatAbilityMagnitude.ApplyActiveForceAffinityMagnitude(source, amount);
+            return _combatAbilityMagnitude.ApplyActiveForceAffinityMagnitude(source, amount);
         }
 
-        public static float ApplyActiveForceAffinityMagnitude(uint source, float amount)
+        public float ApplyActiveForceAffinityMagnitude(uint source, float amount)
         {
             if (source == 0 || source == OBJECT_INVALID || !GetIsObjectValid(source) || amount <= 0f)
                 return amount;
 
-            return CombatAbilityMagnitude.ApplyActiveForceAffinityMagnitude(source, amount);
+            return _combatAbilityMagnitude.ApplyActiveForceAffinityMagnitude(source, amount);
         }
 
         public static int ScaleValueBySourceSocial(uint source, int baseValue, int maximumValue)
@@ -106,7 +124,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             return GetScalingProgress(social);
         }
 
-        public static void ApplyScaledHeal(
+        public void ApplyScaledHeal(
             uint source,
             uint target,
             HealAmount heal,
@@ -114,13 +132,13 @@ namespace SWLOR.Game.Server.Domain.Combat
             float multiplier = 1f)
         {
             var amount = CalculateScaledHeal(source, target, heal, scalingAbility, multiplier);
-            amount = CombatResources.ApplyOutgoingAbilityHealingAdjustment(source, amount);
-            amount = CombatResources.ApplyHealingReceivedAdjustment(target, amount);
+            amount = _combatResources.ApplyOutgoingAbilityHealingAdjustment(source, amount);
+            amount = _combatResources.ApplyHealingReceivedAdjustment(target, amount);
             ApplyEffectToObject(DurationType.Instant, EffectHeal(amount), target);
             ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Healing_M), target);
         }
 
-        public static void ApplyActivatedScaledHeal(
+        public void ApplyActivatedScaledHeal(
             uint source,
             uint target,
             HealAmount heal,
@@ -128,14 +146,14 @@ namespace SWLOR.Game.Server.Domain.Combat
             float multiplier = 1f)
         {
             var amount = CalculateScaledHeal(source, target, heal, scalingAbility, multiplier);
-            amount = CombatResources.ApplyOutgoingAbilityHealingAdjustment(source, amount);
-            amount = CombatAbilityMagnitude.ApplyCombatReadinessToActivatedAbilityMagnitude(source, amount);
-            amount = CombatResources.ApplyHealingReceivedAdjustment(target, amount, isInstantAbilityHeal: true);
+            amount = _combatResources.ApplyOutgoingAbilityHealingAdjustment(source, amount);
+            amount = _combatAbilityMagnitude.ApplyCombatReadinessToActivatedAbilityMagnitude(source, amount);
+            amount = _combatResources.ApplyHealingReceivedAdjustment(target, amount, isInstantAbilityHeal: true);
             ApplyEffectToObject(DurationType.Instant, EffectHeal(amount), target);
             ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Healing_M), target);
         }
 
-        public static int CalculateScaledHeal(
+        public int CalculateScaledHeal(
             uint source,
             uint target,
             HealAmount heal,
@@ -150,7 +168,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             return ScaleRestorativeEffect(baseAmount, GetAbilityScore(scalingSource, scalingAbility), source);
         }
 
-        public static void ApplyTemporaryHP(
+        public void ApplyTemporaryHP(
             uint source,
             uint target,
             string effectKey,
@@ -161,8 +179,8 @@ namespace SWLOR.Game.Server.Domain.Combat
         {
             var amount = CalculateScaledHeal(source, target, shield, scalingAbility, multiplier);
             if (GetIsObjectValid(source))
-                amount = CombatAbilityMagnitude.ApplyCombatReadinessMagnitude(source, amount);
-            TemporaryHitPointEffects.ApplyFlatFromSource(source, target, effectKey, amount, durationSeconds);
+                amount = _combatAbilityMagnitude.ApplyCombatReadinessMagnitude(source, amount);
+            _temporaryHitPointEffects.ApplyFlatFromSource(source, target, effectKey, amount, durationSeconds);
         }
 
         private static float GetScalingProgress(int stat)

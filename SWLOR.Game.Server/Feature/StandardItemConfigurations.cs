@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Core.Bioware;
@@ -13,7 +14,7 @@ namespace SWLOR.Game.Server.Feature
         /// These are valid item types which will receive the OnHitCastSpell item property.
         /// Anything outside this set will not have this item property added automatically.
         /// </summary>
-        private static readonly BaseItem[] _validItemTypes = {
+        private static readonly ImmutableArray<BaseItem> _validItemTypes = ImmutableArray.Create(
                     BaseItem.Armor,
                     BaseItem.Arrow,
                     BaseItem.BastardSword,
@@ -74,7 +75,7 @@ namespace SWLOR.Game.Server.Feature
                     BaseItem.Saberstaff,
                     BaseItem.Electroblade,
                     BaseItem.TwinElectroBlade
-        };
+        );
 
         /// <summary>
         /// Whenever an item with an approved base item type is equipped, the OnHitCastSpell item property will be added to it.

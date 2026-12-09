@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using SWLOR.Game.Server.Core.Bioware;
@@ -15,13 +16,14 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
 {
     public static class ForceWeaponEnhancementMigration
     {
-        private static readonly IReadOnlyDictionary<RecipeType, RecipeType> ReplacementRecipes =
+        // Sorted by recipe number, which is the order the entries are listed in, so MigrateRecipes keeps its order.
+        private static readonly ImmutableSortedDictionary<RecipeType, RecipeType> ReplacementRecipes =
             new Dictionary<RecipeType, RecipeType>
             {
                 [RecipeType.WeaponEnhancementDMGForce1] = RecipeType.WeaponEnhancementDMGPhysical1,
                 [RecipeType.WeaponEnhancementDMGForce2] = RecipeType.WeaponEnhancementDMGPhysical2,
                 [RecipeType.WeaponEnhancementDMGForce3] = RecipeType.WeaponEnhancementDMGPhysical3,
-            };
+            }.ToImmutableSortedDictionary();
 
         public static RecipeType GetReplacementRecipe(RecipeType recipe) =>
             ReplacementRecipes.GetValueOrDefault(recipe, recipe);
@@ -127,7 +129,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
 
         private static bool MigrateItem(uint item)
         {
-            if (Item.IsEconomyRestricted(item)) return false;
+            if (ItemDisplay.IsEconomyRestricted(item)) return false;
             var changed = false;
             var properties = new List<SWLOR.NWN.API.Engine.ItemProperty>();
             for (var ip = GetFirstItemProperty(item); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(item))

@@ -1,5 +1,7 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.Species;
 using Newtonsoft.Json;
@@ -25,7 +27,7 @@ public static class RetiredAppearanceMigration
     private const int HeadReplacement = 1;
 
     /// <summary>The GFF part names an item saves (ArmorPart_*) and a creature saves (BodyPart_*), with their part 2DA.</summary>
-    public static IReadOnlyList<(string Slot, RetiredArmorPart Part)> Slots { get; } = new[]
+    public static ImmutableList<(string Slot, RetiredArmorPart Part)> Slots { get; } = new[]
     {
         ("Neck", RetiredArmorPart.Neck), ("Torso", RetiredArmorPart.Torso), ("Belt", RetiredArmorPart.Belt),
         ("Pelvis", RetiredArmorPart.Pelvis), ("Robe", RetiredArmorPart.Robe),
@@ -36,13 +38,13 @@ public static class RetiredAppearanceMigration
         ("LThigh", RetiredArmorPart.Thigh), ("RThigh", RetiredArmorPart.Thigh),
         ("LShin", RetiredArmorPart.Shin), ("RShin", RetiredArmorPart.Shin),
         ("LFoot", RetiredArmorPart.Foot), ("RFoot", RetiredArmorPart.Foot),
-    };
+    }.ToImmutableList();
 
     /// <summary>
     /// The model letter (appearance.2da RACE) of every parts-based appearance a player or DM template can have: the
     /// native dynamic races and the playable races.
     /// </summary>
-    public static IReadOnlyDictionary<int, char> ModelLetters { get; } = new Dictionary<int, char>
+    public static FrozenDictionary<int, char> ModelLetters { get; } = new Dictionary<int, char>
     {
         [0] = 'd', [1] = 'e', [2] = 'g', [3] = 'a', [4] = 'h', [5] = 'o', [6] = 'h',
         [(int)AppearanceType.Bothan] = 'e', [(int)AppearanceType.Chiss] = 'h', [(int)AppearanceType.Zabrak] = 'h',
@@ -51,10 +53,10 @@ public static class RetiredAppearanceMigration
         [(int)AppearanceType.Echani] = 'h', [(int)AppearanceType.MonCalamari] = 'h', [(int)AppearanceType.Ugnaught] = 'd',
         [(int)AppearanceType.Rodian] = 'e', [(int)AppearanceType.Togruta] = 'h', [(int)AppearanceType.KelDor] = 'h',
         [(int)AppearanceType.Droid] = 'z', [(int)AppearanceType.Nautolan] = 'h', [(int)AppearanceType.Ewok] = 'd',
-    };
+    }.ToFrozenDictionary();
 
     // Built once at type initialization, before any worker thread converts saved data.
-    private static readonly IReadOnlyDictionary<(int Appearance, bool Female), int> RaceHeads = BuildRaceHeads();
+    private static readonly FrozenDictionary<(int Appearance, bool Female), int> RaceHeads = BuildRaceHeads().ToFrozenDictionary();
 
     private static Dictionary<(int, bool), int> BuildRaceHeads()
     {
@@ -129,7 +131,7 @@ public static class RetiredAppearanceMigration
         return changed ? droid.ToString(Formatting.None) : droidJson;
     }
 
-    private static readonly IReadOnlyDictionary<CreaturePart, RetiredArmorPart> DroidParts = new Dictionary<CreaturePart, RetiredArmorPart>
+    private static readonly FrozenDictionary<CreaturePart, RetiredArmorPart> DroidParts = new Dictionary<CreaturePart, RetiredArmorPart>
     {
         [CreaturePart.Neck] = RetiredArmorPart.Neck, [CreaturePart.Torso] = RetiredArmorPart.Torso,
         [CreaturePart.Belt] = RetiredArmorPart.Belt, [CreaturePart.Pelvis] = RetiredArmorPart.Pelvis,
@@ -140,5 +142,5 @@ public static class RetiredAppearanceMigration
         [CreaturePart.LeftThigh] = RetiredArmorPart.Thigh, [CreaturePart.RightThigh] = RetiredArmorPart.Thigh,
         [CreaturePart.LeftShin] = RetiredArmorPart.Shin, [CreaturePart.RightShin] = RetiredArmorPart.Shin,
         [CreaturePart.LeftFoot] = RetiredArmorPart.Foot, [CreaturePart.RightFoot] = RetiredArmorPart.Foot,
-    };
+    }.ToFrozenDictionary();
 }

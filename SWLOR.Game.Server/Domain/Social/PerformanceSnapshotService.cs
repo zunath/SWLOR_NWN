@@ -109,6 +109,6 @@ namespace SWLOR.Game.Server.Domain.Social
         protected virtual int GetStatAdjustment(uint creature, StatType stat) => _stat.GetStatAdjustment(creature, stat);
 
         protected virtual int ScaleBySocial(uint performer, int baseValue, int maximum) =>
-            AbilityEffectScaling.ScaleValueBySourceSocial(performer, baseValue, maximum);
+            AbilityEffectScalingService.ScaleValueBySourceSocial(performer, baseValue, maximum);
     }
 }

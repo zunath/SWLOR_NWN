@@ -37,11 +37,11 @@ public class ConvertedServicesTests
 
         var combat = List.Services.Should().ContainSingle(service => service.Name == "Combat").Subject;
         combat.Domain.Should().Be("Combat");
-        // The ability split added the ability magnitude and the impact geometry; the combat split added the damage roll, the defense memory, the rate modifiers, the repeated-target stacks, the damage taken effects, the damage reflection, the ability activation cost, defense, offense and weapon parts, the dealt effects, the triggered damage, the auto-attack, critical hit and defeated enemy effects, the guarded hit, its effects and the guard retaliation, the queued ability bonuses and the ability hit adjustments; the move of the guard and Embattled state out of the status effects added the guard tracking part.
+        // The ability split added the ability magnitude and the impact geometry; the combat split added the damage roll, the defense memory, the rate modifiers, the repeated-target stacks, the damage taken effects, the damage reflection, the ability activation cost, defense, offense and weapon parts, the dealt effects, the triggered damage, the auto-attack, critical hit and defeated enemy effects, the guarded hit, its effects and the guard retaliation, the queued ability bonuses and the ability hit adjustments; the move of the guard and Embattled state out of the status effects added the guard tracking part; the temporary hit point service took the melee damage taken effects and the Heavy Vibroblade activation parts out of the damage taken effects and the weapon activation.
         combat.Extras.Select(extra => extra.Name).Should().Equal(
             "CombatAbilityActivation", "CombatAbilityAreaImpact", "CombatAbilityBonus", "CombatAbilityCostEffects", "CombatAbilityDamageBonus", "CombatAbilityDefenseEffects", "CombatAbilityHit", "CombatAbilityHitAdjustment", "CombatAbilityHitRiders", "CombatAbilityImpact", "CombatAbilityMagnitude", "CombatAbilityOffenseEffects", "CombatAbilityStatusApplied", "CombatAbilityWeaponActivation", "CombatAbilityWeaponRiders",
             "CombatActivity", "CombatAttackAccuracy", "CombatAttackAction", "CombatAttackCritical", "CombatAttackCriticalRate", "CombatAttackDefense", "CombatAttackFeedback", "CombatAttackMovement", "CombatAttackReady", "CombatAttackRoll", "CombatAttackRound", "CombatAttackSettlement", "CombatAttackSwing", "CombatAttackTiming", "CombatAttackWeapon", "CombatAutoAttackEffects", "CombatCreatureAttackRoll", "CombatCreatureWeaponDamage", "CombatCriticalHitEffects", "CombatDamageCatalog", "CombatDamageModifiers", "CombatDamageReflection", "CombatDamageRoll", "CombatDamageTaken", "CombatDamageTakenEffects",
-            "CombatDealtEffects", "CombatDefeatedEnemyEffects", "CombatDefenseMemory", "CombatFeedback", "CombatForceConversionStance", "CombatGuardRetaliation", "CombatGuardTracking", "CombatGuardedHit", "CombatGuardedHitEffects", "CombatHitEffects", "CombatImpactGeometry", "CombatOffHandCycle", "CombatPairedRangedPresentation", "CombatPairedRangedShot", "CombatQueries", "CombatQueuedAbilityBonus", "CombatQueuedWeaponAbility", "CombatRateModifiers", "CombatRepeatedTarget",
+            "CombatDealtEffects", "CombatDefeatedEnemyEffects", "CombatDefenseMemory", "CombatFeedback", "CombatForceConversionStance", "CombatGuardRetaliation", "CombatGuardTracking", "CombatGuardedHit", "CombatGuardedHitEffects", "CombatHeavyVibrobladeActivation", "CombatHitEffects", "CombatImpactGeometry", "CombatMeleeDamageTakenEffects", "CombatOffHandCycle", "CombatPairedRangedPresentation", "CombatPairedRangedShot", "CombatQueries", "CombatQueuedAbilityBonus", "CombatQueuedWeaponAbility", "CombatRateModifiers", "CombatRepeatedTarget",
             "CombatResources", "CombatSuppression", "CombatSwingAnimation", "CombatTriggeredDamage", "CombatWeaponAbilityDequeue", "CombatWeaponDamageMitigation", "CombatWeaponDamageRoll", "CombatWeaponDamageStats", "CombatWeaponDamageTarget", "CombatWeaponHitEffects");
     }
 
@@ -71,9 +71,7 @@ public class ConvertedServicesTests
     /// </summary>
     private static readonly string[] SupportTypesOfUnconvertedServices =
     [
-        "SWLOR.Game.Server.Domain.Administration.DMSearchText",
         "SWLOR.Game.Server.Domain.Character.OOCDetectionModel",
-        "SWLOR.Game.Server.Domain.Character.OOCMessageScorer",
         "SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier",
         "SWLOR.Game.Server.Domain.Foundation.ActiveAbilityAnimationCatalog"
     ];
@@ -83,17 +81,14 @@ public class ConvertedServicesTests
     /// state or a boot handler on purpose: <c>Random</c>, <c>Log</c> and <c>FrameProfiler</c> stay static (the facade removal
     /// plan), and the rest keep a constant table or a flag. The rules never reached them while each was a unit of its own in
     /// <c>Service</c>; a line goes when its type no longer breaks a rule (the list is kept tight).
-    /// <c>ArmorAppearanceCatalog</c> and <c>ArmorPartAppearance</c> are static classes that left the content namespace whole with their constant
-    /// tables (the catalog of armor parts a body shows, and the model name parts); they stay here until their code is converted.
+    /// <c>ArmorAppearanceCatalog</c> is a static class that left the content namespace whole with its constant table (the catalog of
+    /// armor parts a body shows); it stays here until its code is converted.
     /// <c>PistolAnimationRemap</c> is a static class that left the content namespace whole with its five event handlers (each keeps its
     /// name, event and place in the manifest); <c>PistolAnimationService</c> only forwards to it, and P5-12o folds the static code into the service.
     /// </summary>
     private static readonly string[] StaticHelpersMovedOutOfService =
     [
         "SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap",
-        "SWLOR.Game.Server.Domain.Combat.RecastTimestamp",
-        "SWLOR.Game.Server.Domain.Companions.ArmorPartAppearance",
-        "SWLOR.Game.Server.Domain.Foundation.ColorToken",
         "SWLOR.Game.Server.Domain.Foundation.Random",
         "SWLOR.Game.Server.Domain.Items.ArmorAppearanceCatalog"
     ];

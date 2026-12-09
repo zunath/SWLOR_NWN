@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using NWN.Native.API;
 
 namespace SWLOR.Game.Server.Domain.Foundation
@@ -21,13 +22,12 @@ namespace SWLOR.Game.Server.Domain.Foundation
 
         // Some byte values collapse to the same Unicode character after the engine's CP1252 mapping.
         // Prefer the semantic colors SWLOR actually emits before falling back to a component lookup.
-        private static readonly (byte Red, byte Green, byte Blue)[] KnownColors =
-        {
+        private static readonly ImmutableArray<(byte Red, byte Green, byte Blue)> KnownColors = ImmutableArray.Create<(byte Red, byte Green, byte Blue)>(
             (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 255),
             (0, 0, 0), (255, 255, 0), (0, 255, 255), (255, 127, 0),
             (127, 127, 127), (102, 178, 255), (1, 254, 1), (254, 1, 1),
             (1, 1, 254), (175, 48, 255), (255, 0, 255), (127, 0, 255)
-        };
+        );
 
         public static string TokenStart(byte red, byte green, byte blue)
         {

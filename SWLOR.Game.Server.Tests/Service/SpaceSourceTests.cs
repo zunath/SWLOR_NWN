@@ -264,7 +264,7 @@ public class SpaceSourceTests
         SpaceSource.Member("ApplyShipModuleRecast")
             .Should().Contain("ApplyRecastDelay(player, feat.RecastGroup, startedAt, module.RecastTime, feat.TextureName, detail.Texture);")
             .And.NotContain("_recast.");
-        SpaceSource.HomeOf("ActivateShipModule").Should().Be(Stay);
+        SpaceSource.HomeOf("ActivateShipModule").Should().Be(Activation);
         SpaceSource.Member("ApplyDeath").Should().Contain("void ApplyDeath()").And.Contain("void ApplyDeath(uint creature)");
     }
 

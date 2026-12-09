@@ -61,6 +61,8 @@ public class SplitBootHandlerTests
         // DM presence split: the DM half of the native player list panel moves out of Gui.ReplaceNWNGuis into the DM presence's own
         // handler of the same GUI event (neither part is a boot handler).
         "SWLOR.Game.Server.Service.Gui.ReplaceNWNGuis",
+        // Space split: the NPC ship AI part schedules its own tick out of Space.LoadSpaceSystem.
+        "SWLOR.Game.Server.Service.Space.LoadSpaceSystem",
     };
 
     private static IReadOnlyList<string[]> Splits()

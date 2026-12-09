@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
@@ -21,8 +22,8 @@ namespace SWLOR.Game.Server.Feature
     {
         private const string RepairedGeneratedAmmoVariable = "PISTOL_REPAIRED_GENERATED_AMMO";
 
-        private static readonly HashSet<string> LegacySmallArmsResrefs =
-            new(StringComparer.OrdinalIgnoreCase)
+        private static readonly FrozenSet<string> LegacySmallArmsResrefs =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "blast_se14_d",
                 "blast_jawa_d",
@@ -30,7 +31,7 @@ namespace SWLOR.Game.Server.Feature
                 "extjawa004_wp",
                 "jawa_wp",
                 "jawaaddit_wp",
-            };
+            }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
         [NWNEventHandler(ScriptName.OnItemUnequipAfter)]
         public static void OnItemUnequip()

@@ -49,7 +49,7 @@ public class SpearAppearanceTests
                 variable["Type"]?["value"]?.Value<int>() == 1 &&
                 variable["Value"]?["value"]?.Value<int>() == 1) == true;
             var name = blueprint["LocalizedName"]?["value"]?["0"]?.Value<string>();
-            if (Item.IsEconomyRestricted(baseItem, name, noEconomy, hasInventoryIcon: true) ||
+            if (ItemDisplay.IsEconomyRestricted(baseItem, name, noEconomy, hasInventoryIcon: true) ||
                 blueprint["Plot"]?["value"]?.Value<int>() == 1 ||
                 blueprint["Cursed"]?["value"]?.Value<int>() == 1)
                 continue;

@@ -44,6 +44,8 @@ public class SpaceTranscriptTests
 
     private ISpaceService Space => _bench.Get<ISpaceService>();
 
+    private ISpaceModuleActivationService SpaceModuleActivation => _bench.Get<ISpaceModuleActivationService>();
+
     [SetUp]
     public void SetUp()
     {
@@ -60,96 +62,96 @@ public class SpaceTranscriptTests
             Target(Pilot, Raider);
             _bench.Engine.SetReturn("OBJECT_SELF", Pilot);
             _bench.EventsFake.SetReturn("GetEventData", ((int)FeatType.ShipModule1).ToString(CultureInfo.InvariantCulture));
-        }, () => Space.HandleShipModuleFeats(), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.HandleShipModuleFeats(), () => After(PilotShip, high: 1));
 
         Scenario("fires: a player's laser at a player's ship", () =>
         {
             ArmShips();
             StorePlayer(Wingmate, WingmateShip, Status());
             Target(Pilot, Wingmate);
-        }, () => Space.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
 
         Scenario("fires: a low-power repairer on the pilot's own ship when the target is an asteroid", () =>
         {
             ArmShips();
             Target(Pilot, Asteroid);
-        }, () => Space.ActivateShipModule(Pilot, FeatType.ShipModule11), () => After(PilotShip, low: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.ShipModule11), () => After(PilotShip, low: 1));
 
         Scenario("fires: an NPC ship's laser at a player", () =>
         {
             ArmShips();
             Target(Raider, Pilot);
-        }, () => Space.ActivateShipModule(Raider, FeatType.ShipModule1), () => AfterNpc());
+        }, () => SpaceModuleActivation.ActivateShipModule(Raider, FeatType.ShipModule1), () => AfterNpc());
 
         Scenario("refused: the feat is not a ship module", () =>
         {
             ArmShips();
             Target(Pilot, Raider);
-        }, () => Space.ActivateShipModule(Pilot, FeatType.Flash1), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.Flash1), () => After(PilotShip, high: 1));
 
         Scenario("refused: the player has no ship", () =>
         {
             ArmShips();
             _bench.Db.With(new Player("uuid-Crewmate"));
             Target(Crewmate, Raider);
-        }, () => Space.ActivateShipModule(Crewmate, FeatType.ShipModule1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Crewmate, FeatType.ShipModule1));
 
         Scenario("refused: the slot is past the low-power slots", () =>
         {
             ArmShips();
             Target(Pilot, Raider);
-        }, () => Space.ActivateShipModule(Pilot, FeatType.ShipModule21), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.ShipModule21), () => After(PilotShip, high: 1));
 
         Scenario("refused: not enough capacitor", () =>
         {
             ArmShips(status => status.Capacitor = 5);
             Target(Pilot, Raider);
-        }, () => Space.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
 
         Scenario("refused: the module is recharging", () =>
         {
             ArmShips(status => status.HighPowerModules[1].RecastTime = DateTime.UtcNow.AddMinutes(5));
             Target(Pilot, Raider);
-        }, () => Space.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
 
         Scenario("refused: the global recast is running", () =>
         {
             ArmShips(status => status.GlobalRecast = DateTime.UtcNow.AddMinutes(5));
             Target(Pilot, Raider);
-        }, () => Space.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
 
         Scenario("refused: the laser cannot act on a placeable", () =>
         {
             ArmShips();
             Target(Pilot, Asteroid);
-        }, () => Space.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
 
         Scenario("refused: the target has no ship", () =>
         {
             ArmShips();
             Target(Pilot, Bystander);
-        }, () => Space.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
 
         Scenario("refused: the target is too far away", () =>
         {
             ArmShips();
             Target(Pilot, Raider);
             _bench.Engine.SetReturn("GetDistanceBetween", 50f);
-        }, () => Space.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
 
         Scenario("refused: an NPC ship's offensive module out of range", () =>
         {
             ArmShips();
             Target(Raider, Pilot);
             _bench.Engine.SetReturn("GetDistanceBetween", 50f);
-        }, () => Space.ActivateShipModule(Raider, FeatType.ShipModule1), () => AfterNpc());
+        }, () => SpaceModuleActivation.ActivateShipModule(Raider, FeatType.ShipModule1), () => AfterNpc());
 
         Scenario("refused: the module's own check", () =>
         {
             ArmShips();
             Target(Pilot, Raider);
             _validation = "The probe is jammed.";
-        }, () => Space.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
+        }, () => SpaceModuleActivation.ActivateShipModule(Pilot, FeatType.ShipModule1), () => After(PilotShip, high: 1));
 
         CombatTranscriptBench.AssertGolden(ActivationPath, _text.ToString());
     }

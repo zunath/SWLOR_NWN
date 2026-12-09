@@ -27,7 +27,7 @@ public class DMChatRoutingTests
         _harness = Compile($$"""
             public static class DMPresence
             {
-                {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "GetControlledCreature")}}
+                {{InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "GetControlledCreature")}}
             }
 
             public static class AreaShout

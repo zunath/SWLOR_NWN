@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -30,6 +31,9 @@ internal static class ContentRewriter
 
     /// <summary>The project <c>MasterCopy.ps1</c> reverses (<see cref="ReverseRewriter"/>) to compile it against master.</summary>
     public const string CharacterizationProject = "SWLOR.Game.Server.CharacterizationTests/";
+
+    // new followed by its argument list: a target-typed creation (new(), new (1)), which names no type.
+    private static readonly Regex ImplicitNew = new(@"\bnew\s*\(", RegexOptions.Compiled);
 
     public static FileRewrite Apply(TreeFile file, ContentAnalysis analysis, bool converted, Func<TypeDirectory> types, Func<DeclarationIndex> declarations)
     {
@@ -488,7 +492,10 @@ internal static class ContentRewriter
     {
         var text = file.Text;
         var mentions = made.Keys.Concat(analysis.Singletons.Select(type => type.Name)).Any(name => text.Contains(name, StringComparison.Ordinal));
-        if (!mentions)
+
+        // A target-typed new() names no type, so a file that names no made content may still build it (Use(new()) for a Use declared
+        // in another file, or reached through using static).
+        if (!mentions && !(made.Count > 0 && ImplicitNew.IsMatch(text)))
             return;
 
         var declaredHere = file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Select(type => type.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
@@ -502,7 +509,6 @@ internal static class ContentRewriter
                 refusals.Add(file.Refuse(declaration, $"{declaration.Identifier.ValueText} derives from {baseName}, which takes services: convert it in the same wave (list its file in tools/Refactor/ContentInjection.json)."));
         }
 
-        bool? namesMade = null;
         foreach (var creation in file.Root.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
         {
             var type = creation switch
@@ -514,10 +520,9 @@ internal static class ContentRewriter
 
             if (type == null)
             {
-                // Only a file that names a made type in code can build one with a new() the tool cannot type; a name in a string or a
-                // comment does not count. A creation it misses never compiles: made content has no constructor without its services.
-                namesMade ??= file.Root.DescendantTokens().Any(token => token.IsKind(SyntaxKind.IdentifierToken) && made.ContainsKey(token.ValueText));
-                if (creation is ImplicitObjectCreationExpressionSyntax untyped && namesMade.Value && MayBuildMade(untyped, made, declarations))
+                // A new() the tool cannot type builds made content only where it may get a made type (MayReachMade). A creation it misses
+                // never compiles: made content has no constructor without its services.
+                if (creation is ImplicitObjectCreationExpressionSyntax untyped && MayReachMade(untyped, file, made, declarations) && MayBuildMade(untyped, made, declarations))
                     refusals.Add(file.Refuse(creation, "A target-typed new() whose type the tool cannot tell: if it builds made content with services, write Content.Create by hand."));
                 continue;
             }
@@ -1105,6 +1110,26 @@ internal static class ContentRewriter
         return made.Values.Where(type => required.All(name => name == type.Name || declarations().Ancestors(type.Name).Contains(name)))
             .Select(type => type.Name).OrderBy(name => name, StringComparer.Ordinal).ToList();
     }
+
+    /// <summary>
+    /// True when a target-typed <paramref name="creation"/> the tool cannot type may get a made type from where it is: its file names
+    /// made content in code (a name in a string or a comment does not count), or a name where its type comes from
+    /// (<see cref="CreationAnchors"/>) reaches made content (<see cref="DeclarationIndex.NamesReaching"/>: <c>Use</c> in <c>Use(new())</c>
+    /// for a <c>Use</c> declared elsewhere that takes it, reached through <c>using static</c>), or, when the tool cannot tell where its type
+    /// comes from, any name its file uses does.
+    /// </summary>
+    internal static bool MayReachMade(ImplicitObjectCreationExpressionSyntax creation, TreeFile file, IReadOnlyDictionary<string, ContentClass> made, Func<DeclarationIndex> declarations)
+    {
+        var tokens = IdentifierTokens.GetValue(file.Root, root => root.DescendantTokens().Where(token => token.IsKind(SyntaxKind.IdentifierToken)).Select(token => token.ValueText)
+            .ToHashSet(StringComparer.Ordinal));
+        if (made.Keys.Any(tokens.Contains))
+            return true;
+
+        var reaching = declarations().NamesReaching(made);
+        return CreationAnchors.Of(creation) is { } anchors ? anchors.Overlaps(reaching) : tokens.Overlaps(reaching);
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SyntaxNode, HashSet<string>> IdentifierTokens = new();
 
     /// <summary>
     /// False when a target-typed <c>new()</c> the syntax cannot type still cannot build made content: no made type takes that many

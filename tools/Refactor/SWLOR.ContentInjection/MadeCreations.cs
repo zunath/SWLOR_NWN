@@ -38,7 +38,6 @@ internal static class MadeCreations
                 names.Add(type.Name);
         }
 
-        bool? namesMade = null;
         foreach (var creation in file.Root.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
         {
             switch (creation)
@@ -50,9 +49,8 @@ internal static class MadeCreations
                     AddNamed(targetType);
                     break;
                 case ImplicitObjectCreationExpressionSyntax untyped:
-                    // The rewriter refuses one the syntax cannot type only in a file that names made content in code (ContentRewriter.RewriteUses).
-                    namesMade ??= file.Root.DescendantTokens().Any(token => token.IsKind(SyntaxKind.IdentifierToken) && made.ContainsKey(token.ValueText));
-                    if (!namesMade.Value)
+                    // The rewriter refuses one the syntax cannot type only where it may get a made type (ContentRewriter.MayReachMade).
+                    if (!ContentRewriter.MayReachMade(untyped, file, made, declarations))
                         break;
                     foreach (var type in made.Values.Where(type => ContentRewriter.MayBuildMade(untyped, new Dictionary<string, ContentClass> { [type.Name] = type }, declarations)))
                         names.Add(type.Name);

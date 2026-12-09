@@ -149,6 +149,36 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Circuit.cs").Should().Contain("        public Circuit(IBankService bank)\n            : base(bank)\n");
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void A_partial_class_whose_first_part_names_an_interface_takes_its_base_from_the_part_that_names_it(bool interfaceDeclared)
+    {
+        if (interfaceDeclared)
+            Write("SWLOR.Game.Server/Feature/Disposable.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public interface Disposable\n    {\n        void Release();\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Minigame.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public abstract class Minigame\n    {\n        public bool Full() => Bank.IsFull(1);\n    }\n}\n");
+        const string first = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Circuit : Disposable\n    {\n        public void Release()\n        {\n        }\n    }\n}\n";
+        const string second = "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Circuit : Minigame\n    {\n        public int Size() => 3;\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Circuit.A.cs", first);
+        Write("SWLOR.Game.Server/Feature/Circuit.B.cs", second);
+        Converted("SWLOR.Game.Server/Feature/Minigame.cs", "SWLOR.Game.Server/Feature/Circuit.A.cs", "SWLOR.Game.Server/Feature/Circuit.B.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(interfaceDeclared ? ContentInjectionRunner.Ok : ContentInjectionRunner.Refused, log.ToString());
+
+        if (interfaceDeclared)
+        {
+            (Text("SWLOR.Game.Server/Feature/Circuit.A.cs") + Text("SWLOR.Game.Server/Feature/Circuit.B.cs")).Should().Contain("        public Circuit(IBankService bank)\n            : base(bank)\n",
+                "the interface the tree declares is no base class, so the base comes from the other part");
+            RunTwiceChangesNothing();
+        }
+        else
+        {
+            log.ToString().Should().Contain("The parts of Circuit name Disposable and Minigame first in their base lists, and the tool cannot tell which is its base class");
+            Text("SWLOR.Game.Server/Feature/Circuit.A.cs").Should().Be(first);
+            Text("SWLOR.Game.Server/Feature/Circuit.B.cs").Should().Be(second);
+        }
+    }
+
     [Test]
     public void A_GameServices_member_typed_as_an_interface_the_services_list_cannot_name_is_injected_like_a_service()
     {
@@ -522,6 +552,27 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
             .And.Contain("ExamineItemPayload[] array = { Content.Create<ExamineItemPayload, uint>(target) };")
             .And.Contain("{ [1] = Content.Create<ExamineItemPayload, uint>(target), { 2, Content.Create<ExamineItemPayload, uint>(target) } }");
         RunTwiceChangesNothing();
+    }
+
+    [TestCase("using static SWLOR.Game.Server.Feature.Helpers;\n\n", "Use(new(5u))")]
+    [TestCase("using SWLOR.Game.Server.Feature;\n\n", "Helpers.Use(new(5u))")]
+    [TestCase("using SWLOR.Game.Server.Feature;\n\n", "new Holder { Items = new() { new(5u) } }")]
+    public void An_untyped_new_in_a_file_that_never_names_the_made_type_is_refused_when_its_target_may_take_it(string usings, string call)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Helpers.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public static class Helpers\n    {\n" +
+                                                      "        public static string Use(ExamineItemPayload payload) => payload.Name();\n    }\n\n" +
+                                                      "    public class Holder\n    {\n        public List<ExamineItemPayload> Items { get; set; }\n    }\n}\n");
+        var caller = usings + "namespace SWLOR.Game.Server.Domain\n{\n    public class Caller\n    {\n        public object Go() => " + call + ";\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/Caller.cs", caller);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("SWLOR.Game.Server/Domain/Caller.cs:7: A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Domain/Caller.cs").Should().Be(caller);
+        Text(PayloadPath).Should().Be(Payload, "the refused file keeps building the made type without services, so the type is held");
     }
 
     [Test]

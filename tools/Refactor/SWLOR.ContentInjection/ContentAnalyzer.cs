@@ -52,9 +52,9 @@ internal static class ContentAnalyzer
         {
             var parts = group.ToList();
             if (parts.Count > 1 && parts.All(part => part.Syntax.Modifiers.Any(SyntaxKind.PartialKeyword)))
-                classes.Add(Describe(OrderParts(parts), names));
+                classes.Add(Describe(OrderParts(parts), names, index));
             else
-                classes.AddRange(parts.Select(part => Describe(new[] { part }, names)));
+                classes.AddRange(parts.Select(part => Describe(new[] { part }, names, index)));
         }
 
         // A partial class converts only with every part: a part the list leaves out would keep calling members that become instance members.
@@ -236,11 +236,23 @@ internal static class ContentAnalyzer
             .ToList();
     }
 
-    private static ContentClass Describe(IReadOnlyList<ContentClassPart> parts, NameTable names)
+    private static ContentClass Describe(IReadOnlyList<ContentClassPart> parts, NameTable names, Func<DeclarationIndex>? index)
     {
         var type = new ContentClass(parts, SyntaxHelpers.NamespaceOf(parts[0].Syntax));
-        type.BaseName = parts.SelectMany(part => part.Syntax.BaseList?.Types ?? default).Select(baseType => SyntaxHelpers.BaseClassName(baseType.Type))
-            .FirstOrDefault(name => name != null && !(name.Length > 1 && name[0] == 'I' && char.IsUpper(name[1])));
+
+        // A declaration may name its base class only first in its base list, so the rest are interfaces; of the parts' first names, one
+        // that starts I and a capital or that the tree declares only as an interface is an interface too. Parts that still name two
+        // others leave the tool unable to tell which is the base class.
+        var candidates = parts.Select(part => part.Syntax.BaseList?.Types.FirstOrDefault()?.Type).OfType<TypeSyntax>()
+            .Select(SyntaxHelpers.BaseClassName).OfType<string>()
+            .Where(name => !(name.Length > 1 && name[0] == 'I' && char.IsUpper(name[1])) && index?.Invoke().IsInterfaceOnly(name) != true)
+            .Distinct(StringComparer.Ordinal).ToList();
+        type.BaseName = candidates.FirstOrDefault();
+        if (candidates.Count > 1)
+        {
+            type.Refusals.Add(type.Refuse(type.Syntax, $"The parts of {type.Name} name {string.Join(" and ", candidates)} first in their base lists, and the tool cannot tell which " +
+                                                       "is its base class and which an interface: list the interfaces after the base class in the part that names it."));
+        }
 
         var serviceTypes = names.Names.Values.GroupBy(service => service.Type, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);

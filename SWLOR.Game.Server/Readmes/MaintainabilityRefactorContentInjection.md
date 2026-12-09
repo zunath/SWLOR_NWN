@@ -668,7 +668,7 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   static with one refusal naming the callers (and, when a caller's own class is refused, why), and its converted callers keep
   their static calls. A refused singleton is held the same way. A caller that names the class bare takes it as a member (a member or local of that name already holds it); one that names it by a path of names (`SWLOR.Game.Server.Feature.Buy`, with or without `global::`) binds the type whatever it declares and is refused, as is one outside a class (a struct, a record) or in a type nested in a fixture, and one whose path starts with a using or extern alias or holds a generic name, which the tool does not resolve.
 - *Partial classes* convert as one class: the properties and constructor go in the part that already has a constructor or an
-  injected service, else the file named like the class. Two converted classes with one simple name are both refused.
+  injected service, else the file named like the class. Two converted classes with one simple name are both refused. Only the first name of each part's base list can be the base class; one that starts `I` and a capital, or that the tree declares only as an interface, is not, and parts that still name two others are refused.
 - *Method groups built once.* In a class implementing an `I...Definition` interface, a method group in a public
   parameterless `Build*` method, or in a private method only those call outside a lambda, may name a member that becomes an
   instance member. Elsewhere it is still refused.
@@ -722,7 +722,7 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   of a collection that can change is refused however the type is written (qualified, `global::`, nullable, an alias), and
   so is one with a static readonly array of any element type or rank.
 - *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
-  that no made constructor fits is no refusal. A method of the class that a `new(...)` is passed to types it only when one
+  that no made constructor fits is no refusal. An untyped one is checked in a file that names a made type, and elsewhere when a name where its type comes from reaches one without spelling it: the method and receiver it is passed to, the member it is assigned to, the type of the creation or array it is an element of, the declared type it initializes or returns, walking out through parentheses, conditionals, switch arms, `??`, tuples, untyped collection initializers and lambdas and taking the other operands too (`Use` in `Use(new())` for a `Use` reached through `using static`). A name reaches made content when it is a made type, a member, method, delegate or constructor whose declaration names one, or a type that derives from one or takes or gives one in a member C# calls unnamed (an indexer, an operator, a conversion, `Add`, `Deconstruct`, `GetEnumerator`, `Current`, `GetAwaiter`), all read by simple name; where the walk cannot tell, any name the file uses counts. A method of the class that a `new(...)` is passed to types it only when one
   of that name takes the other arguments for certain (matching `ref`/`out`/`in`, `default` and literals its parameter
   types take, a numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`; no type parameters, whose
   inference the syntax cannot tell), so that the call cannot bind elsewhere (an extension method through `this.`, a

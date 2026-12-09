@@ -21,6 +21,11 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, HashSet<string>> _hiders = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _typeNamespaces = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _typeIdentities = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _interfaces = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _otherKinds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _signatureNames = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _typeLinks = new(StringComparer.Ordinal);
+    private (IReadOnlyDictionary<string, ContentClass>? Types, IReadOnlySet<string> Names) _reaching = (null, new HashSet<string>());
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
     {
@@ -32,6 +37,7 @@ internal sealed class DeclarationIndex
                 var enclosing = declared.Ancestors().OfType<BaseTypeDeclarationSyntax>().Reverse().Select(outer => outer.Identifier.ValueText);
                 var arity = declared is TypeDeclarationSyntax { TypeParameterList: { } typeParameters } ? typeParameters.Parameters.Count : 0;
                 Add(_typeIdentities, declared.Identifier.ValueText, string.Join(".", enclosing.Prepend(SyntaxHelpers.NamespaceOf(declared))) + "`" + arity);
+                (declared is InterfaceDeclarationSyntax ? _interfaces : _otherKinds).Add(declared.Identifier.ValueText);
             }
 
             foreach (var part in file.Root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(type => SyntaxHelpers.IsTopLevel(type) && type.Modifiers.Any(modifier => modifier.ValueText == "partial")))
@@ -51,6 +57,7 @@ internal sealed class DeclarationIndex
 
             foreach (var node in file.Root.DescendantNodes())
             {
+                AddSignatures(node);
                 switch (node)
                 {
                     case FieldDeclarationSyntax field:
@@ -101,6 +108,116 @@ internal sealed class DeclarationIndex
             }
         }
     }
+
+    /// <summary>
+    /// The names through which code may reach a value of one of <paramref name="types"/> without spelling its type: the types themselves;
+    /// the types that derive from one of them, or take or give one through a member C# calls without naming it (an indexer, an operator,
+    /// a conversion, <c>Add</c>, <c>Deconstruct</c>, <c>GetEnumerator</c>, <c>Current</c>, <c>GetAwaiter</c>, <c>GetResult</c>), and so on
+    /// through those; and every field, property, event, method, local function, delegate, constructor (by its type's name) and primary
+    /// constructor parameter whose signature names any of them. Read by simple name, so it holds more than it must.
+    /// </summary>
+    public IReadOnlySet<string> NamesReaching(IReadOnlyDictionary<string, ContentClass> types)
+    {
+        if (ReferenceEquals(_reaching.Types, types))
+            return _reaching.Names;
+
+        var carriers = new HashSet<string>(types.Keys, StringComparer.Ordinal);
+        for (var grew = true; grew;)
+        {
+            grew = false;
+            foreach (var (type, links) in _typeLinks)
+            {
+                if (!carriers.Contains(type) && links.Overlaps(carriers))
+                    grew |= carriers.Add(type);
+            }
+        }
+
+        var names = new HashSet<string>(carriers, StringComparer.Ordinal);
+        foreach (var (name, signature) in _signatureNames)
+        {
+            if (signature.Overlaps(carriers))
+                names.Add(name);
+        }
+
+        _reaching = (types, names);
+        return names;
+    }
+
+    // The signatures NamesReaching reads: a member, method or constructor by the type names its signature holds, and a type by its bases
+    // and the members C# calls on it without naming them.
+    private void AddSignatures(SyntaxNode node)
+    {
+        switch (node)
+        {
+            case BaseFieldDeclarationSyntax field:
+                foreach (var variable in field.Declaration.Variables)
+                    AddSignature(_signatureNames, variable.Identifier.ValueText, field.Declaration.Type);
+                break;
+            case PropertyDeclarationSyntax property:
+                AddSignature(_signatureNames, property.Identifier.ValueText, property.Type);
+                if (property.Identifier.ValueText == "Current")
+                    AddImplicit(property, property.Type);
+                break;
+            case EventDeclarationSyntax declaredEvent:
+                AddSignature(_signatureNames, declaredEvent.Identifier.ValueText, declaredEvent.Type);
+                break;
+            case MethodDeclarationSyntax method:
+                AddSignature(_signatureNames, method.Identifier.ValueText, method.ReturnType, method.ParameterList, method.ConstraintClauses);
+                if (method.Identifier.ValueText is "Add" or "Deconstruct" or "GetEnumerator" or "GetAwaiter" or "GetResult")
+                    AddImplicit(method, method.ReturnType, method.ParameterList);
+                break;
+            case LocalFunctionStatementSyntax local:
+                AddSignature(_signatureNames, local.Identifier.ValueText, local.ReturnType, local.ParameterList, local.ConstraintClauses);
+                break;
+            case DelegateDeclarationSyntax declaredDelegate:
+                AddSignature(_signatureNames, declaredDelegate.Identifier.ValueText, declaredDelegate.ReturnType, declaredDelegate.ParameterList, declaredDelegate.ConstraintClauses);
+                break;
+            case ConstructorDeclarationSyntax constructor:
+                AddSignature(_signatureNames, constructor.Identifier.ValueText, null, constructor.ParameterList);
+                break;
+            case IndexerDeclarationSyntax indexer:
+                AddImplicit(indexer, indexer.Type, indexer.ParameterList);
+                break;
+            case OperatorDeclarationSyntax declaredOperator:
+                AddImplicit(declaredOperator, declaredOperator.ReturnType, declaredOperator.ParameterList);
+                break;
+            case ConversionOperatorDeclarationSyntax conversion:
+                AddImplicit(conversion, conversion.Type, conversion.ParameterList);
+                break;
+            case TypeDeclarationSyntax type:
+                foreach (var baseType in type.BaseList?.Types ?? default)
+                    AddSignature(_typeLinks, type.Identifier.ValueText, baseType.Type);
+                if (type.ParameterList != null)
+                {
+                    AddSignature(_signatureNames, type.Identifier.ValueText, null, type.ParameterList);
+                    foreach (var parameter in type.ParameterList.Parameters)
+                        AddSignature(_signatureNames, parameter.Identifier.ValueText, parameter.Type);
+                }
+
+                break;
+        }
+    }
+
+    private void AddImplicit(MemberDeclarationSyntax member, TypeSyntax type, BaseParameterListSyntax? parameters = null)
+    {
+        if (member.Parent is BaseTypeDeclarationSyntax owner)
+            AddSignature(_typeLinks, owner.Identifier.ValueText, type, parameters);
+    }
+
+    private static void AddSignature(Dictionary<string, HashSet<string>> map, string name, TypeSyntax? type, BaseParameterListSyntax? parameters = null,
+        SyntaxList<TypeParameterConstraintClauseSyntax> constraints = default)
+    {
+        if (!map.TryGetValue(name, out var names))
+            map[name] = names = new HashSet<string>(StringComparer.Ordinal);
+
+        var parts = (parameters?.Parameters.Select(parameter => parameter.Type).OfType<SyntaxNode>() ?? Enumerable.Empty<SyntaxNode>())
+            .Concat(constraints.Select(clause => (SyntaxNode)clause)).Prepend(type).OfType<SyntaxNode>();
+        foreach (var part in parts)
+            names.UnionWith(part.DescendantNodesAndSelf().OfType<SimpleNameSyntax>().Select(simple => simple.Identifier.ValueText));
+    }
+
+    /// <summary>True when the tree declares a type named <paramref name="name"/>, and every one of that name is an interface.</summary>
+    public bool IsInterfaceOnly(string name) => _interfaces.Contains(name) && !_otherKinds.Contains(name);
 
     /// <summary>True when the tree declares a field or property named <paramref name="member"/>.</summary>
     public bool DeclaresMember(string member) => _memberTypes.ContainsKey(member);

@@ -13,7 +13,8 @@ namespace SWLOR.Game.Server.Tests.Domain.Combat;
 
 /// <summary>
 /// How far and how long a Leadership command reaches once the leader's command stats and Social are applied. The stat
-/// service is scripted and the engine is a recording fake that answers the leader's Social score.
+/// service is scripted and the engine is a recording fake that answers the leader's Social score. The scaling service comes
+/// from the test's container, which takes the scripted stat service.
 /// </summary>
 [TestFixture]
 public class LeadershipCommandScalingTests
@@ -23,6 +24,9 @@ public class LeadershipCommandScalingTests
     private readonly List<IDisposable> _scopes = new();
     private readonly Dictionary<StatType, int> _stats = new();
     private int _social;
+    private FacadeContainer _container = null!;
+
+    private ILeadershipCommandScalingService LeadershipCommandScaling => _container.Get<ILeadershipCommandScalingService>();
 
     public class ScriptedStats : DispatchProxy
     {
@@ -46,10 +50,10 @@ public class LeadershipCommandScalingTests
 
         var stats = DispatchProxy.Create<IStatService, ScriptedStats>();
         ((ScriptedStats)(object)stats).Read = stat => _stats.GetValueOrDefault(stat);
-        var container = new FacadeContainer(services =>
+        _container = new FacadeContainer(services =>
             services.Replace(ServiceDescriptor.Singleton(typeof(IStatService), stats)));
-        _scopes.Add(container);
-        _scopes.Add(container.Install());
+        _scopes.Add(_container);
+        _scopes.Add(_container.Install());
     }
 
     [TearDown]

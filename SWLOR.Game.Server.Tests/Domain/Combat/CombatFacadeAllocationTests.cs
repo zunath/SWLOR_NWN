@@ -906,11 +906,11 @@ public class CombatFacadeAllocationTests
         try
         {
             var taken = InstallDamageTakenPart(scopes);
-            var effects = FacadeContainer.Current.Get<ICombatDamageTakenEffectsService>();
             var reflection = FacadeContainer.Current.Get<ICombatDamageReflectionService>();
             var guardedHit = FacadeContainer.Current.Get<ICombatGuardedHitService>();
             var guardedEffects = FacadeContainer.Current.Get<ICombatGuardedHitEffectsService>();
             var memory = FacadeContainer.Current.Get<ICombatDefenseMemoryService>();
+            var deflectionAllyGuard = FacadeContainer.Current.Get<ICombatDeflectionAllyGuardService>();
             var sink = 0;
             var reads = new (string Name, long Bytes, Action Part, Action Forwarder)[]
             {
@@ -919,7 +919,7 @@ public class CombatFacadeAllocationTests
                 ("ApplyDamageTakenModifiers(force)", 56, () => sink += taken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Force), () => sink += GameServices.CombatDamageTaken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Force)),
                 ("ApplyDamageTakenModifiers(typed)", 56, () => sink += taken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Physical, CombatDamageDeliveryType.Direct, -10, true, true), () => sink += GameServices.CombatDamageTaken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Physical, CombatDamageDeliveryType.Direct, -10, true, true)),
                 ("ApplyDamageTakenModifiers(transferred)", 32, () => sink += taken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Physical, CombatDamageDeliveryType.Transferred), () => sink += GameServices.CombatDamageTaken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Physical, CombatDamageDeliveryType.Transferred)),
-                ("TrackDeflection", 24, () => effects.TrackDeflection(Defender, DeflectionSource.Melee), () => GameServices.CombatDamageTakenEffects.TrackDeflection(Defender, DeflectionSource.Melee)),
+                ("TrackDeflection", 24, () => deflectionAllyGuard.TrackDeflection(Defender, DeflectionSource.Melee), () => GameServices.CombatDeflectionAllyGuard.TrackDeflection(Defender, DeflectionSource.Melee)),
                 ("ConsumeGuardedHitNextSkillAbilityExposedDamageBonus", 56, () => sink += guardedEffects.ConsumeGuardedHitNextSkillAbilityExposedDamageBonus(Defender, SkillType.Rifle), () => sink += GameServices.CombatGuardedHitEffects.ConsumeGuardedHitNextSkillAbilityExposedDamageBonus(Defender, SkillType.Rifle)),
                 ("ApplyIncomingPhysicalToForceConversion", 72, () => { var damage = 10; sink += reflection.ApplyIncomingPhysicalToForceConversion(Attacker, Defender, CombatDamageType.Physical, ref damage); }, () => { var damage = 10; sink += GameServices.CombatDamageReflection.ApplyIncomingPhysicalToForceConversion(Attacker, Defender, CombatDamageType.Physical, ref damage); }),
                 ("ForgetDefenseMemory", 184, () => memory.ForgetDefenseMemory(Defender), () => GameServices.CombatDefenseMemory.ForgetDefenseMemory(Defender)),

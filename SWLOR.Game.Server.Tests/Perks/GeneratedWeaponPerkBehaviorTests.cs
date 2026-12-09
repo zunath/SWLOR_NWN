@@ -1829,7 +1829,7 @@ public class GeneratedWeaponPerkBehaviorTests
         source.Should().Contain("public uint ResolveFriendlyTarget(WeaponAbilityProfile profile, uint activator, uint target)");
         source.Should().Contain("You do not have an active Guarded target within range.");
         source.Should().Contain("return CombatGuardTracking.GetActiveGuardedTarget(activator);");
-        source.Should().Contain("AbilityTargeting.ValidateFriendlyTarget(activator, target, false)");
+        source.Should().Contain("AbilityTargetingService.ValidateFriendlyTarget(activator, target, false)");
         source.Should().Contain("CombatGuardTracking.IsActiveGuardedBySource(target, activator)");
         source.Should().Contain("ApplyFriendlyTargetEffects(profile, activator, target, temporaryHPEffectKey)");
         source.Should().Contain("statusEffect.ReassignSource(activator)");

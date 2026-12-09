@@ -2,6 +2,8 @@
 using System.Collections;
 using System.Reflection;
 using FluentAssertions;
+using SWLOR.Game.Server.Service.FactionService;
+using SWLOR.Game.Server.Service.TradeService;
 using NUnit.Framework;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.MigrationDefinition;
@@ -358,28 +360,54 @@ public class SpaceW11nReviewFixTests
         Index(deliver, "var proceeds = result.Fee + result.DepositReturned;").Should().BeGreaterThan(0);
         var paid = deliver.IndexOf("GiveGoldToCreature(player, proceeds);", StringComparison.Ordinal);
         paid.Should().BeGreaterThan(0);
-        paid.Should().BeLessThan(Index(deliver, "ObjectPlugin.SetString(player, PaidContractVariable, contract.Id, true);"));
-        Index(deliver, "ObjectPlugin.SetString(player, PaidContractVariable, contract.Id, true);")
+        paid.Should().BeLessThan(Index(deliver, "ObjectPlugin.SetString(player, PaidContractVariable, delivery.Serialize(), true);"));
+        Index(deliver, "ObjectPlugin.SetString(player, PaidContractVariable, delivery.Serialize(), true);")
             .Should().BeLessThan(Index(deliver, "() => CharacterCheckpoint.Save(player),"), "the mark is saved in the same character save as the proceeds");
         Index(deliver, "() => CharacterCheckpoint.Save(player),").Should().BeLessThan(Index(deliver, "AssignCommand(player, () => TakeGoldFromCreature(proceeds, player, true));"),
             "a save that fails takes the proceeds back");
         Index(deliver, "AssignCommand(player, () => TakeGoldFromCreature(proceeds, player, true));").Should().BeLessThan(Index(deliver, "if (!paid)"));
-        Index(deliver, "if (!paid)").Should().BeLessThan(Index(deliver, "ClearContract(ship, dbPlayer, contract);"),
+        Index(deliver, "if (!paid)").Should().BeLessThan(Index(deliver, "SettleDelivery(player, ship, dbPlayer, contract, delivery);"),
             "the contract is cleared only when the file holds the proceeds");
+        deliver.Should().NotContain("RecordStanding(").And.NotContain("RecordTradeEarnings(",
+            "the standing and the earnings are settled with the contract, where the login can finish them");
     }
 
     [Test]
     public void APaidFreightContract_IsClearedAtLoginWithoutPayingAgain()
     {
         var source = ReadSource("Service", "TradeFreight.cs").Replace("\r\n", "\n");
-        var login = Between(source, "public static void ClearPaidContract()", "private static void ClearContract(");
-        login.Should().Contain("ObjectPlugin.GetString(player, PaidContractVariable)");
-        login.Should().Contain("ClearContract(DB.Get<PlayerShip>(contract.ShipId), dbPlayer, contract);").And.NotContain("GiveGoldToCreature");
+        var login = Between(source, "public static void ClearPaidContract()", "private static void SettleDelivery(");
+        login.Should().Contain("PaidFreight.TryParse(ObjectPlugin.GetString(player, PaidContractVariable), out var paid)");
+        login.Should().Contain("SettleDelivery(player, contract == null ? null : DB.Get<PlayerShip>(contract.ShipId), dbPlayer, contract, paid);")
+            .And.NotContain("GiveGoldToCreature");
+        login.Should().NotContain("if (contract == null)\n                return;",
+            "a restart after the contract was cleared still owes the earnings");
         Index(source, "[NWNEventHandler(ScriptName.OnModuleEnter)]\n        public static void ClearPaidContract()").Should().BeGreaterThan(0);
 
-        var clear = Between(source, "private static void ClearContract(", "public static void DeliverFreight(");
-        Index(clear, "DB.Set(ship);").Should().BeLessThan(Index(clear, "DB.Set(dbPlayer);"),
+        var settle = Between(source, "private static void SettleDelivery(", "public static void DeliverFreight(");
+        Index(settle, "DB.Set(ship);").Should().BeLessThan(Index(settle, "RecordStanding(player, paid.StandingFaction, TradeStandingEvent.DeliveredFreight, record =>"),
             "the load goes before its contract, so a restart never leaves a load no contract can clear");
+        settle.Should().Contain("record.FreightContracts.RemoveAll(x => x.Id == paid.Id);",
+            "the contract goes in the standing's own write, so a restart leaves both or neither");
+        Index(settle, "Space.RecordTradeEarnings(player, paid.Fee, paid.Id);").Should().BeLessThan(Index(settle, "ObjectPlugin.DeleteString(player, PaidContractVariable);"),
+            "the earnings count once by the contract's id before the mark goes");
+    }
+
+    [Test]
+    public void APaidFreightMark_ReadsBackItsFeeAndFaction_AndAnIdOnlyMark()
+    {
+        var mark = new PaidFreight { Id = "c1", Fee = 450, StandingFaction = FactionType.HuttCartel }.Serialize();
+        PaidFreight.TryParse(mark, out var paid).Should().BeTrue();
+        paid.Id.Should().Be("c1");
+        paid.Fee.Should().Be(450);
+        paid.StandingFaction.Should().Be(FactionType.HuttCartel);
+
+        PaidFreight.TryParse("c2", out var old).Should().BeTrue();
+        old.Fee.Should().Be(0);
+        old.StandingFaction.Should().Be(FactionType.Invalid);
+
+        PaidFreight.TryParse(string.Empty, out _).Should().BeFalse();
+        PaidFreight.TryParse("c3|x|1", out _).Should().BeFalse();
     }
 
     [Test]

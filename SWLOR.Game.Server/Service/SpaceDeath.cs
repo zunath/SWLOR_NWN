@@ -56,7 +56,9 @@ namespace SWLOR.Game.Server.Service
             if (IsAtCrewStation(creature))
                 LeaveCrewStation(creature, returnToConsole: false);
 
-            if (!IsPlayerInSpaceMode(creature))
+            // Only a pilot whose ship is in space loses it. A character who still holds an active ship while aboard another
+            // (unseated just above) is not flying it, so their parked ship is not wrecked: the ground death flow runs.
+            if (!IsFlyingOwnShip(creature))
                 return false;
 
             // Ships docked aboard detach where this one died and take back the players who belong to them. Those

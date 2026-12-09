@@ -84,8 +84,8 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
-        /// The character-file local naming the last freight contract whose proceeds were paid. It is saved with the
-        /// proceeds, so a contract a restart left behind is cleared at the next login without paying again.
+        /// The character-file local holding the last delivery whose proceeds were paid (<see cref="PaidFreight"/>). It is
+        /// saved with the proceeds, so the next login finishes a delivery a restart interrupted without paying again.
         /// </summary>
         private const string PaidContractVariable = "FREIGHT_CONTRACT_PAID";
 
@@ -180,32 +180,53 @@ namespace SWLOR.Game.Server.Service
             DB.Set(dbPlayer);
         }
 
-        /// <summary>Clears a contract whose proceeds the character file holds but whose clearing a restart interrupted.</summary>
+        /// <summary>Finishes a delivery whose proceeds the character file holds but whose settling a restart interrupted.</summary>
         [NWNEventHandler(ScriptName.OnModuleEnter)]
         public static void ClearPaidContract()
         {
             var player = GetEnteringObject();
-            if (!GetIsPC(player) || GetIsDM(player))
+            if (!GetIsPC(player) || GetIsDM(player) ||
+                !PaidFreight.TryParse(ObjectPlugin.GetString(player, PaidContractVariable), out var paid))
                 return;
 
-            var paidId = ObjectPlugin.GetString(player, PaidContractVariable);
-            var dbPlayer = string.IsNullOrEmpty(paidId) ? null : DB.Get<Player>(GetObjectUUID(player));
-            var contract = dbPlayer?.FreightContracts.FirstOrDefault(x => x.Id == paidId);
-            if (contract == null)
+            var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
+            if (dbPlayer == null)
                 return;
 
-            ClearContract(DB.Get<PlayerShip>(contract.ShipId), dbPlayer, contract);
-            Log.Write(LogGroup.Space, $"FREIGHT DELIVER - {PlayerName.GetAuditName(player)} - cleared paid contract {contract.Id} after a restart.");
+            var contract = dbPlayer.FreightContracts.FirstOrDefault(x => x.Id == paid.Id);
+            SettleDelivery(player, contract == null ? null : DB.Get<PlayerShip>(contract.ShipId), dbPlayer, contract, paid);
+            if (contract != null)
+                Log.Write(LogGroup.Space, $"FREIGHT DELIVER - {PlayerName.GetAuditName(player)} - cleared paid contract {contract.Id} after a restart.");
         }
 
-        /// <summary>Clears a delivered contract: its sealed load first, so a restart in between never leaves a load without a contract.</summary>
-        private static void ClearContract(PlayerShip ship, Player dbPlayer, FreightContract contract)
+        /// <summary>
+        /// Settles a delivery whose proceeds the character file holds, each part once, so the login can run it again after a
+        /// restart: the sealed load goes first, so a restart never leaves a load without a contract; the contract goes in the
+        /// same write as the destination's standing, so a restart leaves both or neither; the trade earnings count once by
+        /// the contract's id. The mark is then dropped, and the next character save keeps it dropped.
+        /// </summary>
+        private static void SettleDelivery(uint player, PlayerShip ship, Player dbPlayer, FreightContract contract, PaidFreight paid)
         {
-            if (ship != null && ship.SealedFreight.RemoveAll(x => x.ContractId == contract.Id) > 0)
+            if (ship != null && ship.SealedFreight.RemoveAll(x => x.ContractId == paid.Id) > 0)
                 DB.Set(ship);
 
-            dbPlayer.FreightContracts.Remove(contract);
-            DB.Set(dbPlayer);
+            if (contract != null)
+            {
+                var cleared = false;
+                RecordStanding(player, paid.StandingFaction, TradeStandingEvent.DeliveredFreight, record =>
+                {
+                    record.FreightContracts.RemoveAll(x => x.Id == paid.Id);
+                    cleared = true;
+                });
+                if (!cleared)
+                {
+                    dbPlayer.FreightContracts.RemoveAll(x => x.Id == paid.Id);
+                    DB.Set(dbPlayer);
+                }
+            }
+
+            Space.RecordTradeEarnings(player, paid.Fee, paid.Id);
+            ObjectPlugin.DeleteString(player, PaidContractVariable);
         }
 
         /// <summary>Delivers a contract's sealed load from the player's ship docked at its destination.</summary>
@@ -243,11 +264,17 @@ namespace SWLOR.Game.Server.Service
             // The proceeds are saved in the character file with a mark naming the contract, then the contract is cleared:
             // a restart in between leaves a contract that the next login clears without paying again.
             var proceeds = result.Fee + result.DepositReturned;
+            var delivery = new PaidFreight
+            {
+                Id = contract.Id,
+                Fee = result.Fee,
+                StandingFaction = TradeLookup.GetExchange(exchange)?.StandingFaction ?? FactionType.Invalid
+            };
             var paid = CheckpointedChange.Run(
                 () =>
                 {
                     GiveGoldToCreature(player, proceeds);
-                    ObjectPlugin.SetString(player, PaidContractVariable, contract.Id, true);
+                    ObjectPlugin.SetString(player, PaidContractVariable, delivery.Serialize(), true);
                     return true;
                 },
                 () => CharacterCheckpoint.Save(player),
@@ -262,13 +289,11 @@ namespace SWLOR.Game.Server.Service
                 return;
             }
 
-            ClearContract(ship, dbPlayer, contract);
+            SettleDelivery(player, ship, dbPlayer, contract, delivery);
 
             SendMessageToPC(player, result.IsLate
                 ? ColorToken.Red($"Freight delivered late: {result.Fee} credits paid, and the deposit of {contract.Deposit} credits is forfeit.")
                 : ColorToken.Green($"Freight delivered on time: {result.Fee} credits paid and your deposit of {result.DepositReturned} credits returned."));
-            RecordStanding(player, TradeLookup.GetExchange(exchange)?.StandingFaction ?? FactionType.Invalid, TradeStandingEvent.DeliveredFreight);
-            Space.RecordTradeEarnings(player, result.Fee);
             Log.Write(LogGroup.Space, $"FREIGHT DELIVER - {PlayerName.GetAuditName(player)} - {contract.Id} fee {result.Fee} deposit back {result.DepositReturned}{(result.IsLate ? " (late)" : string.Empty)}");
         }
 

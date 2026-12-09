@@ -1,3 +1,4 @@
+using System;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Service.FactionService;
 using SWLOR.Game.Server.Service.LogService;
@@ -51,14 +52,17 @@ namespace SWLOR.Game.Server.Service
             RecordStanding(player, TradeStandingRules.GetFaction(authority), standingEvent);
         }
 
-        /// <summary>Changes the player's standing with a faction; nothing for Invalid.</summary>
-        public static void RecordStanding(uint player, FactionType faction, TradeStandingEvent standingEvent)
+        /// <summary>
+        /// Changes the player's standing with a faction; nothing for Invalid. <paramref name="beforeSave"/> changes the player
+        /// record in the same write as the standing, and runs only when the standing changes.
+        /// </summary>
+        public static void RecordStanding(uint player, FactionType faction, TradeStandingEvent standingEvent, Action<Player> beforeSave = null)
         {
             var amount = TradeStandingRules.GetAmount(standingEvent);
             if (!GetIsPC(player) || faction == FactionType.Invalid || amount == 0)
                 return;
 
-            Faction.AdjustPlayerFactionStanding(player, faction, amount);
+            Faction.AdjustPlayerFactionStanding(player, faction, amount, beforeSave);
             Log.Write(LogGroup.Space, $"TRADE STANDING - {PlayerName.GetAuditName(player)} - {standingEvent} {faction} {amount}");
         }
     }

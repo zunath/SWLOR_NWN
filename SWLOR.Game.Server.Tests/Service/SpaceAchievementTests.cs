@@ -122,7 +122,7 @@ public class SpaceAchievementTests
     [TestCase("Service/SpaceAchievements.cs", "IsWildSpace(OBJECT_SELF)")]
     [TestCase("Service/SpaceSignatureJump.cs", "GrantSiteAchievement(player, signature.Type);")]
     [TestCase("Service/Trade.cs", "Space.RecordTradeEarnings(player, profit, trade.Id);")]
-    [TestCase("Service/TradeFreight.cs", "Space.RecordTradeEarnings(player, result.Fee);")]
+    [TestCase("Service/TradeFreight.cs", "Space.RecordTradeEarnings(player, paid.Fee, paid.Id);")]
     [TestCase("Feature/GuiDefinition/ViewModel/ShipManagementViewModel.cs", "Space.GrantModuleFittedAchievement(Player, moduleDetails);")]
     public void Milestones_GrantTheirAchievements(string file, string expected)
     {

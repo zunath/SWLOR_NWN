@@ -25,6 +25,19 @@ public class SpaceDeathWiringTests
     }
 
     [Test]
+    public void ACharacterKilledAboardAnotherShip_KeepsTheirOwnParkedShip()
+    {
+        var death = ReadServerSource("Service", "SpaceDeath.cs").Replace("\r\n", "\n");
+        var apply = death.Substring(death.IndexOf("public static bool ApplyDeath(uint creature)", System.StringComparison.Ordinal));
+        var unseat = apply.IndexOf("LeaveCrewStation(creature, returnToConsole: false);", System.StringComparison.Ordinal);
+        var gate = apply.IndexOf("if (!IsFlyingOwnShip(creature))\n                return false;", System.StringComparison.Ordinal);
+
+        unseat.Should().BeGreaterThan(0);
+        gate.Should().BeGreaterThan(unseat, "only a pilot whose ship is in space loses it, not a rider who still holds an active ship");
+        apply.Substring(0, gate).Should().NotContain("if (!IsPlayerInSpaceMode(creature))");
+    }
+
+    [Test]
     public void DeferredShipDeaths_DestroyTheShipOnlyOnce()
     {
         // A shot's main hit and its ExtraDamage rider can each queue a death before either runs; the first ejects the

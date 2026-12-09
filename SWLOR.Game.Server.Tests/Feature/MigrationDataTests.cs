@@ -10,12 +10,11 @@ namespace SWLOR.Game.Server.Tests.Feature;
 
 public class MigrationDataTests
 {
-    // Production has run player migration 26 and server migration 31. The next release adds player migration
-    // NextPlayerVersion and server migration NextServerVersion. Neither is registered until it holds real work, because
-    // booting a build records the highest registered version and an empty one would skip work later folded into it.
-    // Update these at each post-release cleanup.
-    private const int ReleasedPlayerVersion = 26;
-    private const int ReleasedServerVersion = 31;
+    // Production has run player migration 27 and server migration 32. The next release fills the stubs registered at
+    // player migration NextPlayerVersion and server migration NextServerVersion. Update these at each post-release
+    // cleanup, which retires the released migrations and registers the next stubs.
+    private const int ReleasedPlayerVersion = 27;
+    private const int ReleasedServerVersion = 32;
     private const int NextPlayerVersion = ReleasedPlayerVersion + 1;
     private const int NextServerVersion = ReleasedServerVersion + 1;
     private static readonly Assembly ServerAssembly = typeof(SWLOR.Game.Server.Service.Migration).Assembly;
@@ -28,7 +27,7 @@ public class MigrationDataTests
         migrations.Select(CharacterMigrations.VersionOf).Should().OnlyHaveUniqueItems();
         migrations.Select(CharacterMigrations.VersionOf).Where(version => version > NextPlayerVersion).Should().BeEmpty(
             $"the next release receives at most one player pass, as migration {NextPlayerVersion}");
-        CharacterMigrations.LatestVersion.Should().BeInRange(ReleasedPlayerVersion, NextPlayerVersion);
+        CharacterMigrations.LatestVersion.Should().Be(NextPlayerVersion, "the next release's player migration is registered");
     }
 
     [Test]
@@ -102,6 +101,7 @@ public class MigrationDataTests
         remaining.Where(server => server.Version <= baseline).Should().BeEmpty("retired migrations are removed, not kept beside the baseline");
         remaining.Where(server => server.Version != NextServerVersion).Should().BeEmpty(
             $"the next release adds at most one combined stored-item pass, as server migration {NextServerVersion}");
+        remaining.Should().Contain(server => server.Version == NextServerVersion, "the next release's server migration is registered");
     }
 
     private static object? Invoke(string type, string method, params object[] args) =>

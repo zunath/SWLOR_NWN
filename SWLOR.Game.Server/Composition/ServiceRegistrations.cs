@@ -373,7 +373,6 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ITelegraphService, TelegraphService>();
             services.AddSingleton<ITwinPistolEquipmentService, TwinPistolEquipmentService>();
             services.AddSingleton<ITwinPistolPairQuery>(provider => provider.GetRequiredService<ITwinPistolEquipmentService>());
-            services.AddSingleton<ITwinPistolPairRules>(provider => provider.GetRequiredService<ITwinPistolEquipmentService>());
             services.AddSingleton<ITwinPistolMasteryService, TwinPistolMasteryService>();
             services.AddSingleton<IWeaponAttackEligibilityService, WeaponAttackEligibilityService>();
             services.AddSingleton<IWeaponDelayService, WeaponDelayService>();
@@ -389,14 +388,16 @@ namespace SWLOR.Game.Server.Composition
         }
 
         // The weapon helpers that became services (the equipment predicates, weapon damage and attack timing, the Twin Pistol
-        // equipment refusal), the shot capture and paired ranged cycle parts of combat, and the two ports whose every registration
-        // a caller takes; a method of its own because RegisterCombat is at the method length limit.
+        // equipment refusal and the pair rules Items reads), the shot capture and paired ranged cycle parts of combat, and the two
+        // ports whose every registration a caller takes; a method of its own because RegisterCombat is at the method length limit.
         private static void RegisterCombatWeapons(IServiceCollection services)
         {
             services.AddSingleton<IEquipmentPredicatesService, EquipmentPredicatesService>();
             services.AddSingleton<IWeaponDamageService, WeaponDamageService>();
             services.AddSingleton<IWeaponAttackTimingService, WeaponAttackTimingService>();
             services.AddSingleton<ITwinPistolEquipmentErrorsService, TwinPistolEquipmentErrorsService>();
+            // The same instance, seen through the Twin Pistol pair rules the Items equip part reads.
+            services.AddSingleton<ITwinPistolPairRules>(provider => provider.GetRequiredService<ITwinPistolEquipmentService>());
             services.AddSingleton<ICombatShotProfileService, CombatShotProfileService>();
             services.AddSingleton<ICombatPairedRangedCycleService, CombatPairedRangedCycleService>();
             // The two attack cycles a channel ends, in the order it ends them: the paired ranged cycle, then the off-hand cycle.

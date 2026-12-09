@@ -558,7 +558,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             if (_encounters.IsQuestEncounterCreature(creature))
             {
                 foreach (var group in groups)
-                    _encounters.ProgressKillCredit(creature, group, GetQuestsAssociatedWithNPCGroup(group));
+                    _encounters.ProgressKillCredit(creature, group, GetQuestsAssociatedWithNPCGroup(group), this);
                 _encounters.ClearEncounterForCreature(creature);
                 return;
             }

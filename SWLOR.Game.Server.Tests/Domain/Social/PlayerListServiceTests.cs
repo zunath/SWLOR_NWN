@@ -1,3 +1,4 @@
+using System.Reflection;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -140,6 +141,52 @@ public class PlayerListServiceTests
         }
     }
 
+    [Test]
+    public void The_relation_reads_who_is_in_space_through_the_space_mode_query()
+    {
+        var query = new SpaceModeDouble(Second);
+        var service = new TestableService(_db, _party, query);
+
+        var relation = Relation(service, viewer: First, viewerSubject: Subject(First, "First"), subject: Subject(Second, "Second"));
+        var reverse = Relation(service, viewer: Second, viewerSubject: Subject(Second, "Second"), subject: Subject(First, "First"));
+
+        (relation.ViewerIsInSpace, relation.TargetIsInSpace).Should().Be((false, true));
+        (reverse.ViewerIsInSpace, reverse.TargetIsInSpace).Should().Be((true, false));
+        query.Asked.Should().Equal(First, Second, Second, First);
+    }
+
+    [Test]
+    public void The_relation_never_asks_whether_a_DM_is_in_space()
+    {
+        var query = new SpaceModeDouble(DmAvatar);
+        var service = new TestableService(_db, _party, query);
+
+        var relation = Relation(service, viewer: First, viewerSubject: Subject(First, "First"), subject: Subject(DmAvatar, "DM", isDm: true));
+
+        relation.TargetIsInSpace.Should().BeFalse();
+        query.Asked.Should().Equal(First);
+    }
+
+    private static PlayerListRelation Relation(PlayerListService service, uint viewer, PlayerListSubject viewerSubject, PlayerListSubject subject) =>
+        (PlayerListRelation)typeof(PlayerListService)
+            .GetMethod("BuildRelation", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(service, new object[] { viewer, false, viewerSubject, subject })!;
+
+    private sealed class SpaceModeDouble : ISpaceModeQuery
+    {
+        private readonly HashSet<uint> _inSpace;
+
+        public SpaceModeDouble(params uint[] inSpace) => _inSpace = new HashSet<uint>(inSpace);
+
+        public List<uint> Asked { get; } = new();
+
+        public bool IsPlayerInSpaceMode(uint player)
+        {
+            Asked.Add(player);
+            return _inSpace.Contains(player);
+        }
+    }
+
     private void Dm(params uint[] dms)
     {
         foreach (var dm in dms)
@@ -160,8 +207,8 @@ public class PlayerListServiceTests
 
     private class TestableService : PlayerListService
     {
-        public TestableService(IDBService db, IPartyService party)
-            : base(db, party, FacadeForwarder.For<IDMPresenceService>(), FacadeForwarder.LazyFor<IDisguiseService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.LazyFor<IHoloComService>(), FacadeForwarder.For<IPlayerNameService>(), FacadeForwarder.LazyFor<IPlayerNameOverrideService>(), FacadeForwarder.LazyFor<ISpaceService>())
+        public TestableService(IDBService db, IPartyService party, ISpaceModeQuery? spaceMode = null)
+            : base(db, party, FacadeForwarder.For<IDMPresenceService>(), FacadeForwarder.LazyFor<IDisguiseService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.LazyFor<IHoloComService>(), FacadeForwarder.For<IPlayerNameService>(), FacadeForwarder.LazyFor<IPlayerNameOverrideService>(), spaceMode ?? FacadeForwarder.For<ISpaceModeQuery>())
         {
         }
 

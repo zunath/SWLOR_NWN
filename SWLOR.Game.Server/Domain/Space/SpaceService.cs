@@ -59,39 +59,21 @@ namespace SWLOR.Game.Server.Domain.Space
         public HashSet<uint> PlayersInSpace => _playersInSpace;
 
 
-        private readonly IAbilityAuraService _abilityAura;
         private readonly IAbilityCooldownVisualService _abilityCooldownVisual;
         private readonly IDBService _db;
-        private readonly IEnmityChangeService _enmityChange;
         private readonly IGuiService _gui;
-        private readonly IRaceService _race;
         private readonly IRecastService _recast;
-        private readonly ICreatureStatService _creatureStat;
-        private readonly IStatusEffectService _statusEffect;
-        private readonly ITintMapService _tintMap;
 
         public SpaceService(
-            IAbilityAuraService abilityAura,
             IAbilityCooldownVisualService abilityCooldownVisual,
             IDBService db,
-            IEnmityChangeService enmityChange,
             IGuiService gui,
-            IRaceService race,
-            IRecastService recast,
-            ICreatureStatService creatureStat,
-            IStatusEffectService statusEffect,
-            ITintMapService tintMap)
+            IRecastService recast)
         {
-            _abilityAura = abilityAura;
             _abilityCooldownVisual = abilityCooldownVisual;
             _db = db;
-            _enmityChange = enmityChange;
             _gui = gui;
-            _race = race;
             _recast = recast;
-            _creatureStat = creatureStat;
-            _statusEffect = statusEffect;
-            _tintMap = tintMap;
         }
 
         /// <summary>
@@ -110,16 +92,6 @@ namespace SWLOR.Game.Server.Domain.Space
             Console.WriteLine($"Loaded {_spaceObjects.Count} space objects.");
 
             Scheduler.ScheduleRepeating(PlayerShipRecovery, TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(100d));
-        }
-
-        [PlayerSession(PlayerReload.LoginOnly,
-            "Takes a pilot out of space at login; the players in space and the ship clones are carried.")]
-        [NWNEventHandler(ScriptName.OnModuleEnter)]
-        public void EnterServer()
-        {
-            var player = GetEnteringObject();
-            ReloadPlayerTlkStrings();
-            WarpPlayerInsideShip(player);
         }
 
         /// <summary>
@@ -422,30 +394,6 @@ namespace SWLOR.Game.Server.Domain.Space
         }
 
         /// <summary>
-        /// When a player enters the game, reapply any custom TLK strings related to ship module feats.
-        /// </summary>
-        private void ReloadPlayerTlkStrings()
-        {
-            var player = GetEnteringObject();
-            if (!GetIsPC(player) || GetIsDM(player)) return;
-            if (!IsPlayerInSpaceMode(player)) return;
-
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
-            var dbPlayerShip = _db.Get<PlayerShip>(dbPlayer.ActiveShipId);
-
-            foreach (var (slot, shipModule) in dbPlayerShip.Status.HighPowerModules)
-            {
-                var shipModuleDetail = _shipModules[shipModule.ItemTag];
-                var feat = HighSlotToFeat(slot);
-                ApplyShipModuleFeat(player, shipModuleDetail, feat);
-            }
-            foreach (var (slot, shipModule) in dbPlayerShip.Status.LowPowerModules)
-                ApplyShipModuleFeat(player, _shipModules[shipModule.ItemTag], LowSlotToFeat(slot));
-            RestoreShipModuleRecasts(player);
-        }
-
-        /// <summary>
         /// Checks whether a player is in Space mode.
         /// </summary>
         /// <param name="player">The player to check</param>
@@ -461,354 +409,13 @@ namespace SWLOR.Game.Server.Domain.Space
         }
 
         /// <summary>
-        /// Makes the player enter space mode which changes the player's appearance, loads the ship's hot bar, etc.
-        /// </summary>
-        /// <param name="player">The player entering space mode.</param>
-        /// <param name="shipId">The Id of the ship to enter space with.</param>
-        /// <param name="pilotLocation">The interior location where the Pilot clone should remain.</param>
-        public void EnterSpaceMode(uint player, string shipId, Location pilotLocation)
-        {
-            // Ground effects must be removed when entering space mode.
-            // Otherwise players could buff on the ground, then get those same bonuses while in space.
-            _statusEffect.RemoveAllStatusEffects(player, includeCraftingStyles: true);
-            for (var effect = GetFirstEffect(player); GetIsEffectValid(effect); effect = GetNextEffect(player))
-            {
-                RemoveEffect(player, effect);
-            }
-
-            ClonePlayerAndSit(player, pilotLocation);
-
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
-            var dbPlayerShip = _db.Get<PlayerShip>(shipId);
-            var shipDetail = _shipTypes[dbPlayerShip.Status.ItemTag];
-
-            // Snapshot the character's appearance at the moment it gets overwritten so exiting
-            // space restores exactly what they looked like, even if the value captured at
-            // character initialization is stale or corrupted.
-            var currentAppearance = GetAppearanceType(player);
-            if (currentAppearance != AppearanceType.Invalid && !IsShipAppearance(currentAppearance))
-            {
-                dbPlayer.OriginalAppearanceType = currentAppearance;
-            }
-
-            // Update player appearance to match that of the ship.
-            SetCreatureAppearanceType(player, shipDetail.Appearance);
-            _creatureStat.ApplyCreatureMovementRate(player);
-
-            // Set active ship Id and serialize the player's hot bar.
-            dbPlayer.SerializedHotBar = CreaturePlugin.SerializeQuickbar(player);
-            dbPlayer.ActiveShipId = shipId;
-
-            foreach(var (slot, shipModule) in dbPlayerShip.Status.HighPowerModules)
-            {
-                var feat = HighSlotToFeat(slot);
-                var shipModuleDetail = _shipModules[shipModule.ItemTag];
-
-                // Passive modules shouldn't be converted to feats.
-                if (shipModuleDetail.Type == ShipModuleType.Passive) continue;
-
-                // Convert current ship module to feat.
-                CreaturePlugin.AddFeat(player, feat);
-
-                // Rename the feat to match the configured name on the ship module.
-                ApplyShipModuleFeat(player, shipModuleDetail, feat);
-            }
-
-            foreach (var (slot, shipModule) in dbPlayerShip.Status.LowPowerModules)
-            {
-                var feat = LowSlotToFeat(slot);
-                var shipModuleDetail = _shipModules[shipModule.ItemTag];
-
-                // Passive modules shouldn't be converted to feats.
-                if (shipModuleDetail.Type == ShipModuleType.Passive) continue;
-
-                // Convert current ship module to feat.
-                CreaturePlugin.AddFeat(player, feat);
-
-                // Rename the feat to match the configured name on the ship module.
-                ApplyShipModuleFeat(player, shipModuleDetail, feat);
-            }
-
-            // Load the player's ship hot bar.
-            if (!dbPlayerShip.PlayerHotBars.ContainsKey(playerId) ||
-                !CreaturePlugin.DeserializeQuickbar(player, dbPlayerShip.PlayerHotBars[playerId]))
-            {
-                const int MaxSlots = 35;
-
-                // Deserialization failed. Clear out the player's hot bar and start fresh.
-                for (var slot = 0; slot <= MaxSlots; slot++)
-                {
-                    PlayerPlugin.SetQuickBarSlot(player, slot, PlayerQuickBarSlot.Empty(QuickBarSlotType.Empty));
-                }
-
-                var currentSlot = 0;
-                foreach (var (slot, shipModule) in dbPlayerShip.Status.HighPowerModules)
-                {
-                    var feat = HighSlotToFeat(slot);
-                    var shipModuleDetail = _shipModules[shipModule.ItemTag];
-                    if (shipModuleDetail.Type != ShipModuleType.Passive)
-                    {
-                        PlayerPlugin.SetQuickBarSlot(player, currentSlot, PlayerQuickBarSlot.UseFeat(feat));
-
-                        currentSlot++;
-                    }
-                }
-                foreach (var (slot, shipModule) in dbPlayerShip.Status.LowPowerModules)
-                {
-                    var feat = LowSlotToFeat(slot);
-                    var shipModuleDetail = _shipModules[shipModule.ItemTag];
-                    if (shipModuleDetail.Type != ShipModuleType.Passive)
-                    {
-                        PlayerPlugin.SetQuickBarSlot(player, currentSlot, PlayerQuickBarSlot.UseFeat(feat));
-
-                        currentSlot++;
-                    }
-                }
-
-                dbPlayerShip.PlayerHotBars[playerId] = CreaturePlugin.SerializeQuickbar(player);
-            }
-
-            _db.Set(dbPlayer);
-            _db.Set(dbPlayerShip);
-
-            // Replace the unpiloted NPC with the player and mark the controls occupied
-            // immediately; DestroyObject may leave the NPC valid until the frame ends.
-            if (_shipClones.TryGetValue(dbPlayerShip.Id, out var clone) && GetIsObjectValid(clone))
-            {
-                DestroyObject(clone);
-            }
-            _shipClones[dbPlayerShip.Id] = OBJECT_INVALID;
-
-            if(!_playersInSpace.Contains(player))
-                _playersInSpace.Add(player);
-
-            RestoreShipModuleRecasts(player);
-            ExecuteScript("space_enter", player);
-        }
-
-        /// <summary>
-        /// When a player enters the module, if they were piloting a ship, send them to the instance.
-        /// Note that if the server rebooted since they logged off, the normal persistent locations script
-        /// will take over and send them to the last dock they were at.
-        /// A player who is no longer piloting (for example, their ship was destroyed) or whose ship
-        /// interior is gone keeps their normal location instead.
-        /// </summary>
-        public void WarpPlayerInsideShip(uint player)
-        {
-            var wasPiloting = IsPlayerInSpaceMode(player);
-            ExitSpaceMode(player);
-            _abilityAura.ReapplyPlayerAuraAOE(player);
-
-            if (!PilotReturnLocation.TryTake(player, wasPiloting, out var location))
-                return;
-
-            AssignCommand(player, () => ClearAllActions());
-            AssignCommand(player, () => ActionJumpToLocation(location));
-        }
-
-        private void ClonePlayerAndSit(uint player, Location pilotLocation)
-        {
-            var copy = CopyObject(player, pilotLocation, OBJECT_INVALID, "spaceship_copy");
-            var chair = GetNearestObjectByTag("pilot_chair", copy);
-            SetName(copy, "Pilot");
-            ChangeToStandardFaction(copy, StandardFaction.Defender);
-            TakeGoldFromCreature(GetGold(copy), copy, true);
-
-            ApplyEffectToObject(DurationType.Instant, EffectHeal(GetMaxHitPoints(copy)), copy);
-
-            for (var item = GetFirstItemInInventory(copy); GetIsObjectValid(item); item = GetNextItemInInventory(copy))
-            {
-                SetDroppableFlag(item, false);
-                DestroyObject(item);
-            }
-
-            AssignCommand(copy, () =>
-            {
-                ClearAllActions();
-            });
-
-            DelayCommand(1f, () =>
-            {
-                AssignCommand(copy, () =>
-                {
-                    ActionSit(chair);
-                });
-            });
-
-            SetPlotFlag(copy, true);
-            SetLocalObject(player, "SPACE_PILOT_CLONE", copy);
-        }
-
-        /// <summary>
-        /// Applies the custom TLKs related to a ship module feat.
-        /// Also applies an override of the ship module onto the ship feat's texture.
-        /// </summary>
-        /// <param name="player">The player who will receive the overrides.</param>
-        /// <param name="shipModuleDetail">The ship module detail whose name, description, and graphic will be loaded.</param>
-        /// <param name="feat">The ship module feat</param>
-        private void ApplyShipModuleFeat(uint player, ShipModuleDetail shipModuleDetail, FeatType feat)
-        {
-            if (!GetIsObjectValid(player)) return;
-            if (!ShipModuleFeats.ContainsKey(feat)) return;
-
-            var shipModuleFeat = ShipModuleFeats[feat];
-
-            PlayerPlugin.SetTlkOverride(player, shipModuleFeat.NameTlkId, shipModuleFeat.SlotName + ":" + shipModuleDetail.Name);
-            PlayerPlugin.SetTlkOverride(player, shipModuleFeat.DescriptionTlkId, shipModuleDetail.Description);
-
-            SetTextureOverride(shipModuleFeat.TextureName, shipModuleDetail.Texture, player);
-        }
-
-        /// <summary>
         /// Determines whether an appearance type belongs to a registered ship.
         /// </summary>
         /// <param name="appearance">The appearance type to check.</param>
         /// <returns>true if the appearance is used by a ship, false otherwise</returns>
-        private bool IsShipAppearance(AppearanceType appearance)
+        public bool IsShipAppearance(AppearanceType appearance)
         {
             return _shipAppearances.Contains(appearance);
-        }
-
-        /// <summary>
-        /// Restores a player's character appearance after leaving space mode.
-        /// If the stored appearance is missing or was corrupted to a ship appearance,
-        /// it is repaired from the racial default and saved onto the provided entity.
-        /// </summary>
-        /// <param name="player">The player whose appearance will be restored.</param>
-        /// <param name="dbPlayer">The player entity. Mutated if the stored appearance needs repair; the caller is responsible for persisting it.</param>
-        public void RestoreCharacterAppearance(uint player, Player dbPlayer)
-        {
-            var appearance = dbPlayer.OriginalAppearanceType;
-
-            if (appearance == AppearanceType.Invalid || IsShipAppearance(appearance))
-            {
-                appearance = _race.GetDefaultAppearance(GetRacialType(player), GetGender(player)).AppearanceType;
-                Log.Write(LogGroup.Space, $"Stored appearance of player {GetName(player)} ({dbPlayer.Id}) was unusable ({dbPlayer.OriginalAppearanceType}). Repaired to racial default {appearance}.");
-                dbPlayer.OriginalAppearanceType = appearance;
-            }
-
-            SetCreatureAppearanceType(player, appearance);
-
-            // The ship model leaves the previous visual transform behind; restore the character's own height.
-            var scale = dbPlayer.AppearanceScale <= 0f ? 1.0f : dbPlayer.AppearanceScale;
-            SetObjectVisualTransform(player, ObjectVisualTransform.Scale, scale);
-            var headScale = dbPlayer.HeadAppearanceScale <= 0f ? 1.0f : dbPlayer.HeadAppearanceScale;
-            HelmetModelRenderer.SetHeadScale(player, headScale);
-
-            // Reapply material colors after the client rebuilds the character model.
-            _tintMap.QueueRefresh(player);
-        }
-
-        /// <summary>
-        /// Makes the player exit space mode which reverts the player's appearance, loads the character's hot bar, etc.
-        /// </summary>
-        /// <param name="player">The player exiting space mode.</param>
-        public void ExitSpaceMode(uint player)
-        {
-            if (!IsPlayerInSpaceMode(player))
-                return;
-
-            CloneShip(player);
-
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
-            var shipId = dbPlayer.ActiveShipId;
-            var dbShip = _db.Get<PlayerShip>(shipId);
-
-            ClearCurrentTarget(player);
-            RestoreCharacterAppearance(player, dbPlayer);
-            _creatureStat.ApplyCreatureMovementRate(player);
-            _enmityChange.RemoveCreatureEnmity(player);
-
-            ClearShipModuleRecasts(player, dbPlayer);
-            // Save the ship's hot bar and unassign the active ship Id.
-            dbShip.PlayerHotBars[playerId] = CreaturePlugin.SerializeQuickbar(player);
-            dbPlayer.ActiveShipId = Guid.Empty.ToString();
-
-            // Remove all module feats from the player.
-            foreach (var (feat, _) in ShipModuleFeats)
-            {
-                CreaturePlugin.RemoveFeat(player, feat);
-            }
-
-            // Load the player's hot bar.
-            if (string.IsNullOrWhiteSpace(dbPlayer.SerializedHotBar) ||
-                !CreaturePlugin.DeserializeQuickbar(player, dbPlayer.SerializedHotBar))
-            {
-                // Deserialization failed. Clear out the player's hot bar and start fresh.
-                for (var slot = 0; slot <= 35; slot++)
-                {
-                    PlayerPlugin.SetQuickBarSlot(player, slot, PlayerQuickBarSlot.Empty(QuickBarSlotType.Empty));
-                }
-
-                dbPlayer.SerializedHotBar = CreaturePlugin.SerializeQuickbar(player);
-            }
-
-            _db.Set(dbPlayer);
-            _db.Set(dbShip);
-
-            // Destroy the NPC clone.
-            DestroyPilotClone(player);
-
-            if (_playersInSpace.Contains(player))
-                _playersInSpace.Remove(player);
-
-            ExecuteScript("space_exit", player);
-        }
-
-        public void CloneShip(uint player)
-        {
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
-            var shipId = dbPlayer.ActiveShipId;
-            var dbShip = _db.Get<PlayerShip>(shipId);
-            var dbProperty = _db.Get<WorldProperty>(dbShip.PropertyId);
-            var shipDetail = GetShipDetailByItemTag(dbShip.Status.ItemTag);
-
-            // The existence of a current location on a ship property indicates it is currently in space.
-            // Spawn an NPC representing the ship at the location of the player.
-            if (dbProperty.Positions.ContainsKey(PropertyLocationType.CurrentPosition))
-            {
-                if (_shipClones.ContainsKey(shipId) &&
-                    !GetIsObjectValid(_shipClones[shipId]))
-                {
-                    var location = GetLocation(player);
-                    var position = GetPositionFromLocation(location);
-                    dbProperty.Positions[PropertyLocationType.CurrentPosition] = new PropertyLocation
-                    {
-                        AreaResref = GetResRef(GetAreaFromLocation(location)),
-                        X = position.X,
-                        Y = position.Y,
-                        Z = position.Z,
-                        Orientation = GetFacingFromLocation(location)
-                    };
-                    _db.Set(dbProperty);
-
-                    var clone = CreateObject(ObjectType.Creature, "player_starship", location);
-                    SetCreatureAppearanceType(clone, shipDetail.Appearance);
-                    SetName(clone, dbProperty.CustomName);
-
-                    _shipClones[dbShip.Id] = clone;
-                }
-            }
-            // Otherwise the assumption is the ship is docked. A clone isn't needed and the ship should be removed
-            // from the cache.
-            else
-            {
-                _shipClones.Remove(dbShip.Id);
-            }
-        }
-
-        public void DestroyPilotClone(uint player)
-        {
-            var copy = GetLocalObject(player, "SPACE_PILOT_CLONE");
-            if (GetIsObjectValid(copy))
-            {
-                DestroyObject(copy);
-            }
-
-            DeleteLocalObject(player, "SPACE_PILOT_CLONE");
         }
 
         /// <summary>

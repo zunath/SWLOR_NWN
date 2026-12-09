@@ -201,7 +201,7 @@ public class CraftingStyleStatusEffectTests
             .OrderBy(name => name)
             .ToList();
 
-        callers.Should().Equal("CharacterFullRebuildViewModel.cs", "SpaceService.cs");
+        callers.Should().Equal("CharacterFullRebuildViewModel.cs", "SpaceEntryService.cs");
     }
 
     private static List<MethodDeclarationSyntax> StatusEffectMethods()

@@ -14,7 +14,10 @@ public class PlayerFacingNameBroadcastTests
         var paths = new List<string>
         {
             Path.Combine(root.FullName, "SWLOR.Game.Server", "Feature", "UsePerkFeat.cs"),
-            Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Space", "SpaceService.cs")
+            Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Space", "SpaceService.cs"),
+            Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Space", "SpaceEntryService.cs"),
+            Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Space", "SpaceExitService.cs"),
+            Path.Combine(root.FullName, "SWLOR.Game.Server", "Domain", "Space", "SpacePilotAppearanceService.cs")
         };
 
         paths.AddRange(Directory.GetFiles(

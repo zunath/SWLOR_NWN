@@ -16,8 +16,8 @@ namespace SWLOR.Game.Server.Domain.Space
     /// A ship's destruction (a part of <c>Space</c>): the pilot's pending launch is forgotten; a pilot in space explodes, may drop
     /// each fitted module and loses them all, the ship is left at 1 hull and towed back to its last dock, the pilot leaves space
     /// mode (appearance, movement, enmity, module feats, hot bar, module recasts) and everyone aboard the ship's interior dies. The
-    /// pilot registries, the module catalog, the current target, the pilot's appearance and the module recasts come from the stay
-    /// part (<c>ISpaceService</c>); the pending launches from the launch part.
+    /// pilot registries, the module catalog, the current target and the module recasts come from the stay part (<c>ISpaceService</c>);
+    /// the pilot's appearance from the appearance part and the pending launches from the launch part.
     /// </summary>
     public class SpaceDeathService : ISpaceDeathService
     {
@@ -25,6 +25,7 @@ namespace SWLOR.Game.Server.Domain.Space
         private readonly IDBService _db;
         private readonly IEnmityChangeService _enmityChange;
         private readonly ISpaceLaunchService _launch;
+        private readonly ISpacePilotAppearanceService _appearance;
         private readonly IPropertyService _property;
         private readonly ISpaceService _space;
 
@@ -34,7 +35,8 @@ namespace SWLOR.Game.Server.Domain.Space
             IEnmityChangeService enmityChange,
             IPropertyService property,
             ISpaceService space,
-            ISpaceLaunchService launch)
+            ISpaceLaunchService launch,
+            ISpacePilotAppearanceService appearance)
         {
             _creatureStat = creatureStat;
             _db = db;
@@ -42,6 +44,7 @@ namespace SWLOR.Game.Server.Domain.Space
             _property = property;
             _space = space;
             _launch = launch;
+            _appearance = appearance;
         }
 
         /// <summary>
@@ -116,7 +119,7 @@ namespace SWLOR.Game.Server.Domain.Space
 
                 // Exit space mode
                 _space.ClearCurrentTarget(creature);
-                _space.RestoreCharacterAppearance(creature, dbPlayer);
+                _appearance.RestoreCharacterAppearance(creature, dbPlayer);
                 _creatureStat.ApplyCreatureMovementRate(creature);
                 _enmityChange.RemoveCreatureEnmity(creature);
 
@@ -171,7 +174,7 @@ namespace SWLOR.Game.Server.Domain.Space
                     }
                 }
 
-                _space.DestroyPilotClone(creature);
+                _appearance.DestroyPilotClone(creature);
             }
         }
     }

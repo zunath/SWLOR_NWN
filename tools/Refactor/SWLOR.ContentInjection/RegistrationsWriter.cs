@@ -136,24 +136,66 @@ internal static class RegistrationsWriter
             var names = new List<string>();
             foreach (var argument in create.TypeArgumentList.Arguments)
             {
-                var written = argument.ToString();
-                var simple = SyntaxHelpers.SimpleName(argument);
-                var full = SyntaxHelpers.IsPredefined(written) ? written
-                    : simple != null && analysis.ByName.TryGetValue(simple, out var made) ? made.FullName
-                    : written.Contains('.') ? written
-                    : simple != null ? types().FullName(simple, file) : null;
+                var full = TypeOfName(argument, file, analysis, types);
                 if (full == null)
                 {
-                    refusals.Add(file.Refuse(invocation, $"The tool cannot name {written} in full to record this Content.Create signature: write its line in ContentRegistrations by hand."));
+                    refusals.Add(file.Refuse(invocation, $"The tool cannot name {argument} in full to record this Content.Create signature: write its line in ContentRegistrations by hand."));
                     names.Clear();
                     break;
                 }
 
-                names.Add("typeof(" + full + (written.EndsWith('?') && !full.EndsWith('?') ? "?" : string.Empty) + ")");
+                names.Add("typeof(" + full + ")");
             }
 
             if (names.Count > 0)
                 yield return string.Join(", ", names);
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="type"/>, a type argument written in <paramref name="file"/>, as <c>typeof</c> takes it in full: a predefined type
+    /// as is, made content by its full name, a name qualified by a namespace as written, any other name as the file sees it; an array
+    /// of any rank holds its element so named. A nullable value type keeps its <c>?</c>, and a nullable reference type drops it (the
+    /// type is the same, and <c>typeof</c> refuses the annotation). Null when a name is not known, holds a generic name (whose type
+    /// arguments may not be named in full), or is nullable and cannot be told a value or a reference type.
+    /// </summary>
+    private static string? TypeOfName(TypeSyntax type, TreeFile file, ContentAnalysis analysis, Func<TypeDirectory> types)
+    {
+        switch (type)
+        {
+            case PredefinedTypeSyntax predefined:
+                return predefined.Keyword.ValueText;
+            case IdentifierNameSyntax { Identifier.ValueText: "nint" or "nuint" } native:
+                return native.Identifier.ValueText;
+            case ArrayTypeSyntax array:
+                return TypeOfName(array.ElementType, file, analysis, types) is { } element
+                    ? element + string.Concat(array.RankSpecifiers.Select(rank => "[" + new string(',', rank.Rank - 1) + "]"))
+                    : null;
+            case NullableTypeSyntax nullable:
+                if (TypeOfName(nullable.ElementType, file, analysis, types) is not { } held)
+                    return null;
+                var isValue = nullable.ElementType switch
+                {
+                    PredefinedTypeSyntax { Keyword.ValueText: "string" or "object" } => false,
+                    PredefinedTypeSyntax or IdentifierNameSyntax { Identifier.ValueText: "nint" or "nuint" } => true,
+                    ArrayTypeSyntax => false,
+                    _ when SyntaxHelpers.SimpleName(nullable.ElementType) is { } simple && analysis.ByName.ContainsKey(simple) => false,
+                    _ => types().IsValueType(held)
+                };
+                return isValue switch
+                {
+                    true => held + "?",
+                    false => held,
+                    null => null
+                };
+            case NameSyntax name:
+                var simpleName = SyntaxHelpers.SimpleName(name);
+                return simpleName != null && analysis.ByName.TryGetValue(simpleName, out var made) ? made.FullName
+                    : name.DescendantNodesAndSelf().OfType<GenericNameSyntax>().Any() ? null
+                    : name is QualifiedNameSyntax or AliasQualifiedNameSyntax ? name.ToString()
+                    : simpleName != null ? types().FullName(simpleName, file) : null;
+            default:
+                return null;
         }
     }
 }

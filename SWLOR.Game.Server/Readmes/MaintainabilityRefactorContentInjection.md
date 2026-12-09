@@ -384,7 +384,10 @@ content check: each made type's constructors take registered types before their 
 tool recorded resolves to exactly one constructor. It builds no made content. The tool records every `Create` call on the
 factory in the server's code under the name its type holds the factory by (`Content`, `ContentService` beside another
 member named `Content`, a `private IContentFactory` property of another name, a service's `_content`), with or without
-`this.`, in any part of the type; a member named `Content` that is no factory is not read as one.
+`this.`, in any part of the type; a member named `Content` that is no factory is not read as one. Each value type is
+written as `typeof` takes it: an array keeps its element named in full and every rank (`int[,]`, `Point[][]`), a nullable
+value type keeps its `?` and a nullable reference type drops it; a nullable name the server and framework do not declare
+(so neither a value nor a reference type for certain), a generic name or a tuple is refused.
 
 **Native sinks** are bound after `BuildServiceContainer` and before `LoadScripts` on both entries and resolved from the
 container (P5-12; `ServerBootstrapperOrderTests` pins it).
@@ -736,7 +739,14 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   service, and made content creating itself in a static member (`EngineStoredItemConverter.Instance`), are refused. Static
   members of tests without a container create through `TestContent.WithoutServices`. A singleton with a static readonly field
   of a collection that can change is refused however the type is written (qualified, `global::`, nullable, an alias), and
-  so is one with a static readonly array of any element type or rank.
+  so is one with a static readonly array of any element type or rank. A static property that keeps a value (an auto
+  accessor, or the `field` keyword) is runtime state when it can be set and is refused like that field when it is get-only
+  and holds such a collection; a property that computes its value is not read as state.
+- *Locals:* a local, parameter, loop, catch or type parameter hides a service, singleton or member of its name only where
+  it is in scope (its block, a switch's sections, its method, lambda, local function or statement); a service read outside
+  that scope is injected. A pattern, `out`, deconstruction or query variable is in scope in a part of its block the tool
+  does not narrow down, so there a bare name or singleton receiver is read as the service (which only adds the property)
+  and a receiver named like the class itself, which the conversion rewrites, is refused.
 - *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
   that no made constructor fits is no refusal. An untyped one is checked in a file that names a made type, and elsewhere when a name where its type comes from reaches one without spelling it: the method and receiver it is passed to, the member it is assigned to, the type of the creation or array it is an element of, the declared type it initializes or returns, walking out through parentheses, conditionals, switch arms, `??`, tuples, untyped collection initializers and lambdas and taking the other operands too (`Use` in `Use(new())` for a `Use` reached through `using static`). A name reaches made content when it is a made type, a member, method, delegate or constructor whose declaration names one, or a type that derives from one or takes or gives one in a member C# calls unnamed (an indexer, an operator, a conversion, `Add`, `Deconstruct`, `GetEnumerator`, `Current`, `GetAwaiter`), all read by simple name; where the walk cannot tell, any name the file uses counts. A method of the class that a `new(...)` is passed to types it only when one
   of that name takes the other arguments for certain (matching `ref`/`out`/`in`, `default` and literals its parameter

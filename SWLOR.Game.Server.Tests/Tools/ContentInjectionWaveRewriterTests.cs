@@ -2015,6 +2015,134 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Be(singleton);
     }
 
+    // A get-only auto property, or one that keeps its value in the field keyword, holds one collection for every container.
+    [TestCase("using System.Collections.Generic;\n", "List<int> Seen { get; } = new();", "is a static get-only collection property that can change")]
+    [TestCase("", "int[] Seen { get; } = new int[4];", "is a static get-only collection property that can change")]
+    [TestCase("using System.Collections.Generic;\n", "List<int> Seen { get => field ??= new(); }", "is a static get-only collection property that can change")]
+    [TestCase("", "int Seen { get; set => field = value; }", "is runtime state of a content singleton")]
+    public void A_singleton_with_a_static_property_that_keeps_changing_state_is_refused(string usings, string property, string reason)
+    {
+        var singleton = usings + "\nnamespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        private static " + property + "\n\n" +
+                        "        public static void Activate() { Currency.TakeCurrency(1, 1); }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Buy.cs", singleton);
+        Converted("SWLOR.Game.Server/Feature/Buy.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Buy.Seen " + reason);
+        Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Be(singleton);
+    }
+
+    // A property that computes its value keeps nothing of its own, so the singleton converts.
+    [Test]
+    public void A_singleton_with_a_static_computed_collection_property_converts()
+    {
+        Write("SWLOR.Game.Server/Feature/Buy.cs", "using System.Collections.Generic;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n" +
+                                                  "        private static List<int> Fresh => new();\n\n" +
+                                                  "        public static void Activate() { Currency.TakeCurrency(1, Fresh.Count); }\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Buy.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Contain("public class Buy").And.Contain("private static List<int> Fresh => new();");
+    }
+
+    // A local hides a service only where it is in scope: in its block, its lambda, its loop.
+    [TestCase("if (flag)\n            {\n                var Item = 1;\n                return Item;\n            }\n\n            return Item.GetName(1).Length;")]
+    [TestCase("if (flag)\n            {\n                int.TryParse(\"1\", out var Item);\n                return Item;\n            }\n\n            return Item.GetName(1).Length;")]
+    [TestCase("System.Func<int, int> next = Item => Item + 1;\n            return next(Item.GetName(1).Length);")]
+    [TestCase("foreach (var Item in new[] { 1 })\n            {\n                flag = Item > 0;\n            }\n\n            return Item.GetName(1).Length;")]
+    [TestCase("switch (flag)\n            {\n                case true:\n                    var Item = 1;\n                    return Item;\n            }\n\n            return Item.GetName(1).Length;")]
+    public void A_service_read_outside_the_scope_of_a_local_named_like_it_is_injected(string body)
+    {
+        Write("SWLOR.Game.Server/Feature/Shop.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Shop\n    {\n        public int Go(bool flag)\n        {\n            " + body +
+                                                   "\n        }\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Shop.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Shop.cs").Should().Contain("private IItemService Item { get; }").And.Contain("public Shop(IItemService item)").And.Contain(body);
+    }
+
+    // Item inside the block is the local: the class reads no service.
+    [Test]
+    public void A_service_name_read_only_where_a_local_of_that_name_is_in_scope_is_the_local()
+    {
+        const string shop = "namespace SWLOR.Game.Server.Feature\n{\n    public class Shop\n    {\n        public int Go(bool flag)\n        {\n            if (flag)\n            {\n" +
+                            "                var Item = \"x\";\n                return Item.Length;\n            }\n\n            return 0;\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Shop.cs", shop);
+        Converted("SWLOR.Game.Server/Feature/Shop.cs");
+
+        Run(RunMode.Apply);
+
+        Text("SWLOR.Game.Server/Feature/Shop.cs").Should().Be(shop);
+    }
+
+    // A pattern variable is in scope in part of its block the tool does not narrow down; a receiver named like the class is rewritten.
+    [Test]
+    public void A_receiver_named_like_its_class_that_may_be_a_pattern_variable_is_refused()
+    {
+        const string shop = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Shop\n    {\n        public static int Count() => Item.GetName(1).Length;\n\n" +
+                            "        public static int Go(object o)\n        {\n            var ok = o is string Shop;\n            return ok ? Shop.Length : 0;\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Shop.cs", shop);
+        Converted("SWLOR.Game.Server/Feature/Shop.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Shop here may be a local of that name or the class Shop");
+        Text("SWLOR.Game.Server/Feature/Shop.cs").Should().Be(shop);
+    }
+
+    // The signature names the element type in full and keeps every rank; a nullable reference type loses its ?, which typeof refuses.
+    [TestCase("int[,]", "int[,]")]
+    [TestCase("int[][,]", "int[][,]")]
+    [TestCase("int?[]", "int?[]")]
+    [TestCase("string?", "string")]
+    [TestCase("nint", "nint")]
+    [TestCase("Point?", "SWLOR.Game.Server.Domain.Point?")]
+    [TestCase("Point[,]", "SWLOR.Game.Server.Domain.Point[,]")]
+    [TestCase("Shelf?", "SWLOR.Game.Server.Domain.Shelf")]
+    [TestCase("System.Guid?", "System.Guid?")]
+    public void A_creation_with_a_composite_value_type_records_its_signature(string value, string recorded)
+    {
+        Write("SWLOR.Game.Server/Domain/Point.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public struct Point\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Domain/Shelf.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public class Shelf\n    {\n    }\n}\n");
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Stall.cs", "using SWLOR.Game.Server.Core;\nusing SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Stall\n    {\n" +
+                                                    "        public Stall(IContentFactory factory)\n        {\n            Factory = factory;\n        }\n\n" +
+                                                    "        private IContentFactory Factory { get; }\n\n" +
+                                                    "        public ExamineItemPayload Make(" + value + " held) => Factory.Create<ExamineItemPayload, " + value + ">(held);\n    }\n}\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text(NameTable.RegistrationsPath).Should().Contain("yield return new ContentSignature(typeof(SWLOR.Game.Server.Feature.ExamineItemPayload), typeof(" + recorded + "));");
+    }
+
+    // A nullable name no server or framework type has may be a value or a reference type, which the typeof differs on; the type
+    // arguments of a generic name may not be named in full.
+    [TestCase("Vendor.Thing?")]
+    [TestCase("System.Collections.Generic.List<int>")]
+    public void A_creation_with_a_value_type_the_signature_cannot_name_is_refused(string value)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Stall.cs", "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Stall\n    {\n" +
+                                                    "        public Stall(IContentFactory factory)\n        {\n            Factory = factory;\n        }\n\n" +
+                                                    "        private IContentFactory Factory { get; }\n\n" +
+                                                    "        public ExamineItemPayload Make(" + value + " held) => Factory.Create<ExamineItemPayload, " + value + ">(held);\n    }\n}\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("The tool cannot name " + value + " in full to record this Content.Create signature");
+    }
+
     [Test]
     public void A_generic_constructor_value_through_a_namespace_alias_named_like_System_is_refused()
     {

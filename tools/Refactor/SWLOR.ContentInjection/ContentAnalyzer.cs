@@ -127,6 +127,15 @@ internal static class ContentAnalyzer
     /// bare, qualified (<c>System.Collections.Generic.Dictionary&lt;K, V&gt;</c>, <c>global::</c>), nullable, or through a using alias.
     /// An array of any element type and rank is one too: its elements can be set.
     /// </summary>
+    /// <summary>
+    /// True when a property keeps a value of its own: an accessor of it has no body (an auto accessor) or reads the <c>field</c>
+    /// keyword. A property whose accessors all have bodies and no <c>field</c> computes its value, and any state it reads is a field
+    /// the field rules see.
+    /// </summary>
+    private static bool IsStored(PropertyDeclarationSyntax property) =>
+        property.AccessorList is { } accessors && accessors.Accessors.Any(accessor => accessor.Body == null && accessor.ExpressionBody == null) ||
+        property.DescendantNodes().OfType<FieldExpressionSyntax>().Any();
+
     private static bool IsMutableCollection(TypeSyntax type)
     {
         if (type is NullableTypeSyntax nullable)
@@ -314,7 +323,15 @@ internal static class ContentAnalyzer
 
         foreach (var member in type.Members)
         {
+            // A local hides a member, service or singleton of its name only where it is in scope (SyntaxHelpers.LocalInScope). Where the
+            // tool cannot tell, a bare name or a singleton receiver is read as the member, service or singleton: that adds a property and
+            // edits nothing there, so the local keeps binding where it is in scope. A receiver named like the class is rewritten, so there
+            // it is refused.
             var locals = SyntaxHelpers.DeclaredLocals(member.Node);
+            bool? LocalAt(IdentifierNameSyntax site) =>
+                locals.Contains(site.Identifier.ValueText) ? SyntaxHelpers.LocalInScope(member.Node, site, site.Identifier.ValueText) : false;
+            bool IsLocal(IdentifierNameSyntax site) => LocalAt(site) == true;
+
             foreach (var identifier in member.Node.DescendantNodes().OfType<IdentifierNameSyntax>())
             {
                 if (SyntaxHelpers.InsideNameof(identifier))
@@ -331,12 +348,19 @@ internal static class ContentAnalyzer
                             member.ExplicitAccesses.Add(access);
                         }
                     }
-                    else if (access.Expression is IdentifierNameSyntax receiver && !locals.Contains(receiver.Identifier.ValueText))
+                    else if (access.Expression is IdentifierNameSyntax receiver)
                     {
                         var receiverName = receiver.Identifier.ValueText;
                         if (receiverName == type.Name)
-                            member.OwnReferences.Add((access, name, SyntaxHelpers.IsInvoked(access), true));
-                        else if (!type.DeclaredNames.Contains(receiverName) && names.TryGet(receiverName, out var singleton) && singleton.IsSingleton)
+                        {
+                            var local = LocalAt(receiver);
+                            if (local == null)
+                                type.Refusals.Add(type.Refuse(receiver, $"{receiverName} here may be a local of that name or the class {type.Name}, which the tool does not tell apart: " +
+                                                                        "rename the local first."));
+                            else if (local == false)
+                                member.OwnReferences.Add((access, name, SyntaxHelpers.IsInvoked(access), true));
+                        }
+                        else if (!type.DeclaredNames.Contains(receiverName) && names.TryGet(receiverName, out var singleton) && singleton.IsSingleton && !IsLocal(receiver))
                         {
                             if (inherited.Contains(receiverName))
                                 RefuseInherited(receiver, receiverName);
@@ -350,7 +374,7 @@ internal static class ContentAnalyzer
 
                 if (identifier.Parent is QualifiedNameSyntax qualified && qualified.Right == identifier || identifier.Parent is MemberBindingExpressionSyntax)
                     continue;
-                if (locals.Contains(name))
+                if (locals.Contains(name) && (!type.DeclaredNames.Contains(name) && !names.TryGet(name, out _) || IsLocal(identifier)))
                     continue;
 
                 if (type.DeclaredNames.Contains(name))
@@ -466,9 +490,14 @@ internal static class ContentAnalyzer
                     type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is runtime state of a content singleton: move it to a service first."));
                 if (node is FieldDeclarationSyntax readonlyField && member.IsStatic && readonlyField.Modifiers.Any(SyntaxKind.ReadOnlyKeyword) && IsMutableCollection(readonlyField.Declaration.Type))
                     type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is a static readonly collection that can change, which stays shared when the class becomes a content singleton: move it to a service first."));
-                if (node is PropertyDeclarationSyntax { AccessorList: { } accessors } && member.IsStatic &&
-                    accessors.Accessors.Any(accessor => accessor.IsKind(SyntaxKind.SetAccessorDeclaration) && accessor.Body == null && accessor.ExpressionBody == null))
-                    type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is runtime state of a content singleton: move it to a service first."));
+                if (node is PropertyDeclarationSyntax stored && member.IsStatic && IsStored(stored))
+                {
+                    if (stored.AccessorList?.Accessors.Any(accessor => !accessor.IsKind(SyntaxKind.GetAccessorDeclaration)) == true)
+                        type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is runtime state of a content singleton: move it to a service first."));
+                    else if (IsMutableCollection(stored.Type))
+                        type.Refusals.Add(type.Refuse(node, $"{type.Name}.{member.Name} is a static get-only collection property that can change, which stays shared when the class " +
+                                                            "becomes a content singleton: move it to a service first."));
+                }
             }
 
             foreach (var staticEvent in type.AllMembers.Where(node => node is EventFieldDeclarationSyntax or EventDeclarationSyntax && node.Modifiers.Any(SyntaxKind.StaticKeyword)))
@@ -538,8 +567,8 @@ internal static class ContentAnalyzer
         var locals = SyntaxHelpers.DeclaredLocals(constructor);
         return initializer.ArgumentList.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier =>
             identifier.Parent is MemberAccessExpressionSyntax access && access.Name == identifier && SyntaxHelpers.IsAccessor(access.Expression) ||
-            SyntaxHelpers.IsReceiver(identifier) && !locals.Contains(identifier.Identifier.ValueText) &&
-            names.TryGet(identifier.Identifier.ValueText, out var service) && !service.IsSingleton && !SyntaxHelpers.IsAliased(identifier));
+            SyntaxHelpers.IsReceiver(identifier) && names.TryGet(identifier.Identifier.ValueText, out var service) && !service.IsSingleton && !SyntaxHelpers.IsAliased(identifier) &&
+            !(locals.Contains(identifier.Identifier.ValueText) && SyntaxHelpers.LocalInScope(constructor, identifier, identifier.Identifier.ValueText) == true));
     }
 
     /// <summary>A private static method that is no handler and no extension method: only its own class calls it.</summary>

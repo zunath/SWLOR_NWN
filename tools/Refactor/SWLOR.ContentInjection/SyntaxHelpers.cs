@@ -221,6 +221,51 @@ internal static class SyntaxHelpers
         return names;
     }
 
+    /// <summary>
+    /// Whether a local of <paramref name="member"/> (one <see cref="DeclaredLocals"/> reads) named <paramref name="name"/> is in scope at
+    /// <paramref name="site"/>: true when one is, false when none is, null when the tool cannot tell. A local of a declaration statement or
+    /// a local function is in scope in its whole block (a switch's sections share one); a parameter in its method, local function or
+    /// lambda; a type parameter in what declares it; a for, using, fixed or foreach variable in its statement; a catch variable in its
+    /// clause. A pattern, out or deconstruction variable or a query variable is in scope in a part of its block the tool does not narrow
+    /// down, so only a site outside that block is sure.
+    /// </summary>
+    public static bool? LocalInScope(SyntaxNode member, SyntaxNode site, string name)
+    {
+        var unsure = false;
+        foreach (var node in member.DescendantNodesAndSelf())
+        {
+            var (declared, scope, exact) = node switch
+            {
+                ParameterSyntax parameter => (parameter.Identifier.ValueText, parameter.Parent is BaseParameterListSyntax list ? list.Parent : parameter.Parent, true),
+                VariableDeclaratorSyntax { Parent.Parent: LocalDeclarationStatementSyntax } local => (local.Identifier.ValueText, StatementList(local), true),
+                VariableDeclaratorSyntax { Parent.Parent: ForStatementSyntax or UsingStatementSyntax or FixedStatementSyntax } variable => (variable.Identifier.ValueText, variable.Parent!.Parent, true),
+                VariableDeclaratorSyntax variable when variable.Parent?.Parent is not FieldDeclarationSyntax and not EventFieldDeclarationSyntax => (variable.Identifier.ValueText, StatementList(variable), false),
+                SingleVariableDesignationSyntax designation => (designation.Identifier.ValueText, StatementList(designation), false),
+                ForEachStatementSyntax loop => (loop.Identifier.ValueText, (SyntaxNode?)loop, true),
+                CatchDeclarationSyntax caught => (caught.Identifier.ValueText, caught.Parent, true),
+                FromClauseSyntax from => (from.Identifier.ValueText, StatementList(from), false),
+                LetClauseSyntax let => (let.Identifier.ValueText, StatementList(let), false),
+                JoinClauseSyntax join => (join.Identifier.ValueText, StatementList(join), false),
+                QueryContinuationSyntax continuation => (continuation.Identifier.ValueText, StatementList(continuation), false),
+                LocalFunctionStatementSyntax function => (function.Identifier.ValueText, StatementList(function), true),
+                TypeParameterSyntax typeParameter => (typeParameter.Identifier.ValueText, typeParameter.Parent?.Parent, true),
+                _ => ((string?)null, (SyntaxNode?)null, false)
+            };
+            if (declared != name || scope == null || !site.AncestorsAndSelf().Contains(scope))
+                continue;
+            if (exact)
+                return true;
+            unsure = true;
+        }
+
+        return unsure ? null : false;
+    }
+
+    /// <summary>The block (or switch, lambda, expression body or member) whose statements a declaration inside <paramref name="node"/> belongs to.</summary>
+    private static SyntaxNode? StatementList(SyntaxNode node) =>
+        node.Ancestors().FirstOrDefault(ancestor => ancestor is BlockSyntax or SwitchStatementSyntax or AnonymousFunctionExpressionSyntax or ArrowExpressionClauseSyntax or
+            AccessorDeclarationSyntax or MemberDeclarationSyntax or GlobalStatementSyntax);
+
     /// <summary>The names a member declares on its class.</summary>
     public static IEnumerable<string> MemberNames(MemberDeclarationSyntax member) => member switch
     {

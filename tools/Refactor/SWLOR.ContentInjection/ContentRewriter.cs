@@ -757,8 +757,11 @@ internal static class ContentRewriter
                 continue;
             }
 
-            if (!qualifiedReceiver && access.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } member && SyntaxHelpers.DeclaredLocals(member).Contains(singleton.Name))
+            if (!qualifiedReceiver && access.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } member && SyntaxHelpers.DeclaredLocals(member).Contains(singleton.Name) &&
+                SyntaxHelpers.LocalInScope(member, access.Expression, singleton.Name) == true)
+            {
                 continue;
+            }
 
             // The tool reads only this part of a partial fixture, which may not be the one that holds its container. A fixture property
             // serves only code of the fixture class itself, not of a type nested in it.
@@ -1466,7 +1469,8 @@ internal static class ContentRewriter
             foreach (var node in statics.Where(node => !losing.Contains(node)))
             {
                 var locals = SyntaxHelpers.DeclaredLocals(node);
-                if (!node.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier => !locals.Contains(identifier.Identifier.ValueText) &&
+                if (!node.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier =>
+                        !(locals.Contains(identifier.Identifier.ValueText) && SyntaxHelpers.LocalInScope(node, identifier, identifier.Identifier.ValueText) == true) &&
                         (SyntaxHelpers.IsReceiver(identifier) && services.Contains(identifier.Identifier.ValueText) && !SyntaxHelpers.IsAliased(identifier) ||
                          identifier.Parent is MemberAccessExpressionSyntax access && access.Name == identifier && SyntaxHelpers.IsAccessor(access.Expression) ||
                          becomeInstance.Contains(identifier.Identifier.ValueText) && SyntaxHelpers.IsInvoked(identifier) ||

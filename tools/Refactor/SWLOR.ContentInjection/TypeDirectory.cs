@@ -31,8 +31,27 @@ internal sealed class TypeDirectory
         return types;
     });
 
+    /// <summary>The same types by full name: true for a value type (a struct or an enum).</summary>
+    private static readonly Lazy<Dictionary<string, bool>> ExternalKinds = new(() =>
+    {
+        var kinds = new Dictionary<string, bool>(StringComparer.Ordinal);
+        var assemblies = new[]
+        {
+            typeof(object).Assembly, typeof(LinkedList<>).Assembly, typeof(Enumerable).Assembly,
+            typeof(System.Collections.Concurrent.ConcurrentDictionary<,>).Assembly, typeof(System.Text.Json.JsonSerializer).Assembly
+        };
+        foreach (var type in assemblies.Distinct().SelectMany(assembly => assembly.GetExportedTypes()))
+        {
+            if (!type.IsNested && !type.IsGenericTypeDefinition && type.FullName != null)
+                kinds[type.FullName] = type.IsValueType;
+        }
+
+        return kinds;
+    });
+
     private readonly Dictionary<string, HashSet<string>> _namespaces = new(StringComparer.Ordinal);
     private readonly HashSet<string> _nested = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool?> _kinds = new(StringComparer.Ordinal);
     private HashSet<string>? _serverNamespaces;
 
     public TypeDirectory(IEnumerable<TreeFile> serverFiles)
@@ -43,11 +62,29 @@ internal sealed class TypeDirectory
             {
                 var name = type is BaseTypeDeclarationSyntax declaration ? declaration.Identifier.ValueText : ((DelegateDeclarationSyntax)type).Identifier.ValueText;
                 if (type.Parent is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax)
-                    Add(name, SyntaxHelpers.NamespaceOf(type));
+                {
+                    var space = SyntaxHelpers.NamespaceOf(type);
+                    Add(name, space);
+                    var full = space.Length == 0 ? name : space + "." + name;
+                    var isValue = type is StructDeclarationSyntax or EnumDeclarationSyntax || type.IsKind(SyntaxKind.RecordStructDeclaration);
+                    _kinds[full] = _kinds.TryGetValue(full, out var known) && known != isValue ? null : isValue;
+                }
                 else
                     _nested.Add(name);
             }
         }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="fullName"/> (with or without <c>global::</c>) is a value type: true for a struct or an enum, false for a
+    /// class, interface, record class or delegate, null when no server or framework type has that full name.
+    /// </summary>
+    public bool? IsValueType(string fullName)
+    {
+        var name = fullName.StartsWith("global::", StringComparison.Ordinal) ? fullName["global::".Length..] : fullName;
+        if (_kinds.TryGetValue(name, out var server))
+            return server;
+        return ExternalKinds.Value.TryGetValue(name, out var external) ? external : null;
     }
 
     /// <summary>True when the server declares a type named <paramref name="name"/> other than the top-level one in <paramref name="space"/>: in another namespace, or nested in a type.</summary>

@@ -11,7 +11,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | 2. Large types | `LargeTypes.txt` | 2 | 3,097 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 2 | 946 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 0 | 0 services | none over 10 services |
-| 5. Deferred resolution | `DeferredResolution.txt` | 4 | 5 parameters | none |
+| 5. Deferred resolution | `DeferredResolution.txt` | 2 | 2 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 0 | 0 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 5 | 22 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 49 | 92 members | each kept with an approved reason, or removed |
@@ -87,19 +87,17 @@ Largest 2 of 2 (all in `LongMethods.txt`):
 
 ## 5. Deferred resolution
 
-- 5 deferred constructor parameters in 2 files (Lazy 5, Func 0), taken by 2 types, deferring 5 distinct services.
-- By direction in the domain order: up 0, down 4, inside one domain 1.
+- 2 deferred constructor parameters in 1 files (Lazy 2, Func 0), taken by 1 types, deferring 2 distinct services.
+- By direction in the domain order: up 0, down 1, inside one domain 1.
 - Up: none.
 - IServiceProvider outside Composition/: 0 uses.
 
-Largest 4 of 4 (all in `DeferredResolution.txt`):
+Largest 2 of 2 (all in `DeferredResolution.txt`):
 
 | Entry | Parameters | Detail |
 |---|---:|---|
-| `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> Character (down)` | 2 | Social -> Character: Lazy 2 (IDisguiseService, IPlayerNameOverrideService) |
 | `SWLOR.Game.Server/Domain/Combat/CombatRecorderService.cs -> Character (down)` | 1 | Combat -> Character: Lazy 1 (IStatService) |
 | `SWLOR.Game.Server/Domain/Combat/CombatRecorderService.cs -> Combat (inside)` | 1 | Combat -> Combat: Lazy 1 (ICombatQueriesService) |
-| `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> World (down)` | 1 | Social -> World: Lazy 1 (IHoloComService) |
 
 ## 6. Logic referencing content
 

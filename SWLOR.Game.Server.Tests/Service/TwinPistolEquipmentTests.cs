@@ -100,7 +100,7 @@ public class TwinPistolEquipmentTests
     [TestCase(BaseItem.LegacyPistol, SkillType.Pistol, true, SkillType.Pistol)]
     public void Requirements_ReinterpretOnlyPairedMainHandPistolRank(BaseItem item, SkillType requirement,
         bool paired, SkillType expected) =>
-        TwinPistolEquipment.ResolveRequirementSkill(item, requirement, paired).Should().Be(expected);
+        ItemRequirement.ResolveRequirementSkill(item, requirement, paired).Should().Be(expected);
 
     [TestCase(InventorySlot.LeftHand, true)]
     [TestCase(InventorySlot.RightHand, false)]

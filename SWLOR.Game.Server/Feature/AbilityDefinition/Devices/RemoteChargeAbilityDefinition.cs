@@ -93,7 +93,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
 
         private static void DetonateRemoteCharge(uint activator, uint target, Location targetLocation, int baseDamage, Type statusEffect)
         {
-            var impactLocation = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var impactLocation = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             var blastRadius = DeviceAbilityEffects.ApplyBlastRadiusBonus(activator, 5f);
             FieldEngineerMarkers.CreateTemporaryFieldEngineerMarker(
                 impactLocation,

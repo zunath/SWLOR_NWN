@@ -28,9 +28,10 @@ namespace SWLOR.Game.Server.Tests.Domain.Items;
 
 /// <summary>
 /// Unit tests of the item instance: the engine is a recording fake with real local variables and a scripted world of
-/// items (<see cref="ItemWorld"/>), the database an in-memory one. The perk and skill services (not converted yet)
-/// and the native item repository sit behind the instance's overridable one-line wrappers, so the test instance
-/// answers them. The facade resolves the same instance, because the twin pistol rules call it back.
+/// items (<see cref="ItemWorld"/>). The use limits are the requirement part's (<see cref="TestItemRequirementService"/>, whose perk
+/// and skill reads the test answers), and the native item repository sits behind the instance's overridable one-line wrappers,
+/// so the test instance answers it. The facade resolves the same instances, because the twin pistol rules call the
+/// requirement part back.
 /// </summary>
 [TestFixture]
 public class ItemServiceTests
@@ -54,7 +55,7 @@ public class ItemServiceTests
     private FakeObjectPlugin _objectPlugin = null!;
     private LocalVariables _locals = null!;
     private ItemWorld _world = null!;
-    private InMemoryDBService _db = null!;
+    private TestItemRequirementService _requirement = null!;
     private TestItemService _service = null!;
     private FacadeContainer _container = null!;
     private readonly List<IDisposable> _scopes = new();
@@ -78,7 +79,6 @@ public class ItemServiceTests
         _objectPlugin = new FakeObjectPlugin();
         _locals = new LocalVariables(_engine);
         _world = new ItemWorld(_engine);
-        _db = new InMemoryDBService();
         _players.Clear();
         _dms.Clear();
         _possessed.Clear();
@@ -116,8 +116,13 @@ public class ItemServiceTests
 
         _world.Add(User);
         _players.Add(User);
-        _service = new TestItemService(new CompanionLookup(), _db);
-        _container = new FacadeContainer(services => services.Replace(ServiceDescriptor.Singleton<IItemService>(_service)));
+        _requirement = new TestItemRequirementService();
+        _service = new TestItemService(_requirement);
+        _container = new FacadeContainer(services =>
+        {
+            services.Replace(ServiceDescriptor.Singleton<IItemService>(_service));
+            services.Replace(ServiceDescriptor.Singleton<IItemRequirementService>(_requirement));
+        });
         _scopes.Add(_container.Install());
     }
 
@@ -146,7 +151,7 @@ public class ItemServiceTests
         _service.TwoHandedMeleeItemTypes.Should().Contain(BaseItem.GreatSword);
         _service.OneHandedMeleeItemTypes.Should().Contain(BaseItem.Longsword);
 
-        var other = new TestItemService(new CompanionLookup(), _db);
+        var other = new TestItemService(_requirement);
         other.WeaponBaseItemTypes.Should().NotBeSameAs(_service.WeaponBaseItemTypes, "each instance owns its lists");
         _service.WeaponBaseItemTypes.Should().BeSameAs(_service.WeaponBaseItemTypes, "an instance hands out the same list every time");
     }
@@ -226,7 +231,7 @@ public class ItemServiceTests
     [Test]
     public void TheDefaultDefinitionSearchFindsTheServersItemLists()
     {
-        var types = new ProbingItemService(new CompanionLookup(), _db).Search().ToList();
+        var types = new ProbingItemService().Search().ToList();
 
         types.Should().NotBeEmpty();
         types.Should().OnlyContain(type => typeof(IItemListDefinition).IsAssignableFrom(type) && !type.IsAbstract && !type.IsInterface);
@@ -633,318 +638,6 @@ public class ItemServiceTests
         _engine.CallsTo("SetFacingPoint").Single().Arguments[0].Should().Be(new Vector3(1.5f, 2.5f, 3.5f));
     }
 
-    // ---- use limits
-
-    [Test]
-    public void GetCreatureItemUseError_NamesTheFirstUnmetPerkRequirement()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Longsword);
-        _world.AddProperty(ItemA, ItemPropertyType.UseLimitationPerk, (int)PerkType.Invalid, 5);
-        _world.AddProperty(ItemA, ItemPropertyType.UseLimitationPerk, (int)PerkType.AlphaRhythm, 3);
-        _service.PerkLevels[PerkType.AlphaRhythm] = 2;
-
-        _service.GetCreatureItemUseError(User, ItemA).Should().Be($"This item requires '{PerkType.AlphaRhythm}' level 3 to use.");
-
-        _service.PerkLevels[PerkType.AlphaRhythm] = 3;
-        _service.GetCreatureItemUseError(User, ItemA).Should().BeEmpty();
-        _service.CanCreatureUseItem(User, ItemA).Should().BeTrue();
-    }
-
-    [Test]
-    public void GetCreatureItemUseError_NamesTheFirstUnmetSkillRequirement()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Longsword);
-        _world.AddProperty(ItemA, ItemPropertyType.RequiresSkill, (int)SkillType.Vibroblade, 40);
-        _service.SkillRanks[SkillType.Vibroblade] = 39;
-
-        _service.GetCreatureItemUseError(User, ItemA).Should().Be($"This item requires {SkillType.Vibroblade} rank 40 to use.");
-        _service.CanCreatureUseItem(User, ItemA).Should().BeFalse();
-
-        _service.SkillRanks[SkillType.Vibroblade] = 40;
-        _service.GetCreatureItemUseError(User, ItemA).Should().BeEmpty();
-    }
-
-    [Test]
-    public void GetCreatureItemUseError_ChecksTheRawAbilityScoreAndNamesTheAbilityFromTheTable()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Longsword);
-        _world.AddProperty(ItemA, ItemPropertyType.RequiresStat, (int)AbilityType.Might, 25);
-        _creaturePlugin.SetReturn("GetRawAbilityScore", 24);
-
-        _service.GetCreatureItemUseError(User, ItemA).Should().Be($"This item requires {AbilityType.Might} 25 to use.");
-
-        _world.TwoDA("iprp_reqstat", "Name", (int)AbilityType.Might, "500");
-        _world.StrRef(500, "Might");
-        _service.GetCreatureItemUseError(User, ItemA).Should().Be("This item requires Might 25 to use.");
-
-        _creaturePlugin.SetReturn("GetRawAbilityScore", 25);
-        _service.GetCreatureItemUseError(User, ItemA).Should().BeEmpty();
-    }
-
-    [Test]
-    public void GetCreatureItemUseError_ReadsAPairedMainHandPistolsSkillRequirementAsTwinPistol()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Pistol);
-        _world.AddProperty(ItemA, ItemPropertyType.RequiresSkill, (int)SkillType.Pistol, 30);
-        _service.SkillRanks[SkillType.Pistol] = 100;
-        _service.SkillRanks[SkillType.TwinPistol] = 10;
-
-        _service.GetCreatureItemUseError(User, ItemA).Should().BeEmpty();
-        _service.GetCreatureItemUseError(User, ItemA, SkillType.TwinPistol)
-            .Should().Be($"This item requires {SkillType.TwinPistol} rank 30 to use.");
-    }
-
-    // ---- equipping
-
-    [Test]
-    public void CanEquip_RefusesAPairingOfALegacyPistolWithACompanionPistol()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.LegacyPistol);
-        _world.Add(ItemB, baseItem: BaseItem.CompanionPistol);
-        _world.Equip(User, InventorySlot.RightHand, ItemA);
-        _world.Equip(User, InventorySlot.LeftHand, ItemB);
-
-        _service.CanEquip(User, ItemA).Should().Be("Legacy pistols cannot be paired with a companion pistol.");
-    }
-
-    [Test]
-    public void CanEquip_ChecksTheHandsTheItemWouldTakeWhenItIsGoingIntoASlot()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.LegacyPistol);
-        _world.Add(ItemB, baseItem: BaseItem.CompanionPistol);
-        _world.Add(ItemC, baseItem: BaseItem.Longsword);
-        _world.Equip(User, InventorySlot.LeftHand, ItemB);
-
-        _service.CanEquip(User, ItemA, InventorySlot.RightHand).Should().Be("Legacy pistols cannot be paired with a companion pistol.");
-        _service.CanEquip(User, ItemC, InventorySlot.Head).Should().BeEmpty("a slot other than a hand does not take the pair rule");
-    }
-
-    [Test]
-    public void CanEquip_LetsOnlyForceSensitivePlayersEquipLightsabersAndSaberstaffs()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Lightsaber);
-        _db.With(new Player(PlayerId) { CharacterType = CharacterType.Standard });
-
-        _service.CanEquip(User, ItemA).Should().Be("Only Force Sensitive characters may equip that item.");
-
-        _db.With(new Player(PlayerId) { CharacterType = CharacterType.ForceSensitive });
-        _service.CanEquip(User, ItemA).Should().BeEmpty();
-    }
-
-    [Test]
-    public void CanEquip_LetsDMsAndNonPlayerCreaturesEquipAnythingElse()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Longsword);
-        _world.Add(ItemB, baseItem: BaseItem.Longsword);
-        _world.AddProperty(ItemA, ItemPropertyType.RequiresSkill, (int)SkillType.Vibroblade, 99);
-        _world.Add(Other);
-
-        _service.CanEquip(Other, ItemA).Should().BeEmpty("a creature that is not a player or a droid is not limited");
-
-        _players.Add(Other);
-        _dms.Add(Other);
-        _service.CanEquip(Other, ItemA).Should().BeEmpty("a DM is not limited");
-        _dms.Remove(Other);
-        _possessed.Add(Other);
-        _service.CanEquip(Other, ItemA).Should().BeEmpty("a possessed creature is not limited");
-    }
-
-    [Test]
-    public void CanEquip_RefusesWhileTheCraftWindowIsOpen()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Longsword);
-        _craftWindowOpen.Add(User);
-
-        _service.CanEquip(User, ItemA).Should().Be("Items cannot be equipped while crafting.");
-    }
-
-    [Test]
-    public void CanEquip_ChecksTheUseLimitsOfAnOrdinaryItemAndThenItsRacialLimits()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Longsword);
-        _world.AddProperty(ItemA, ItemPropertyType.RequiresSkill, (int)SkillType.Vibroblade, 5);
-        _service.SkillRanks[SkillType.Vibroblade] = 1;
-
-        _service.CanEquip(User, ItemA).Should().Be($"This item requires {SkillType.Vibroblade} rank 5 to use.");
-
-        _service.SkillRanks[SkillType.Vibroblade] = 5;
-        _service.CanEquip(User, ItemA).Should().BeEmpty();
-
-        _world.AddProperty(ItemA, ItemPropertyType.UseLimitationRacialType, (int)RacialType.Droid);
-        _service.CanEquip(User, ItemA).Should().Be("This item may only be equipped by Droids.");
-    }
-
-    [Test]
-    public void CanEquip_AppliesTheLimitsToADroidTooAndIgnoresAPlainCreature()
-    {
-        _world.Add(Other, resref: DroidService.DroidResref);
-        _races[Other] = RacialType.Droid;
-        _world.Add(ItemA, baseItem: BaseItem.Armor);
-
-        _service.CanEquip(Other, ItemA).Should().Be("Droids may not equip that item.");
-    }
-
-    [Test]
-    public void CanEquip_ExplainsHowTheCompanionPistolIsMade()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.CompanionPistol);
-        _world.Add(ItemB, baseItem: BaseItem.Pistol);
-        _world.Equip(User, InventorySlot.RightHand, ItemB);
-
-        _service.CanEquip(User, ItemA, InventorySlot.LeftHand)
-            .Should().Be("The off-hand pistol is created automatically by equipping a Twin Pistols item.");
-    }
-
-    [Test]
-    public void CanEquip_RefusesALinkedCompanionPistolWithAnUnsupportedProperty()
-    {
-        var pair = ArrangeLinkedPair();
-        _world.AddProperty(pair.Off, ItemPropertyType.ACBonus);
-
-        _service.CanEquip(User, pair.Off, InventorySlot.LeftHand)
-            .Should().Be("Companion pistols cannot use native or creature-wide equipment bonuses.");
-    }
-
-    [Test]
-    public void CanEquip_AcceptsALinkedPairWhoseMembersMeetTheirRequirements()
-    {
-        var pair = ArrangeLinkedPair();
-
-        _service.CanEquip(User, pair.Main).Should().BeEmpty();
-        _service.CanEquip(User, pair.Off).Should().BeEmpty();
-        _service.CanCreatureUseItem(User, pair.Main).Should().BeTrue("an active pair reads the main hand's skill as Twin Pistol");
-    }
-
-    [Test]
-    public void CanEquip_ChecksBothMembersOfThePairWhicheverHandIsEquippedFirst()
-    {
-        var pair = ArrangeLinkedPair();
-        _world.AddProperty(pair.Main, ItemPropertyType.RequiresSkill, (int)SkillType.Pistol, 10);
-        _service.SkillRanks[SkillType.TwinPistol] = 1;
-
-        _service.CanEquip(User, pair.Main).Should().Be($"This item requires {SkillType.TwinPistol} rank 10 to use.");
-
-        _service.SkillRanks[SkillType.TwinPistol] = 10;
-        _world.AddProperty(pair.Off, ItemPropertyType.RequiresSkill, (int)SkillType.Pistol, 20);
-        _service.SkillRanks[SkillType.Pistol] = 1;
-        _service.CanEquip(User, pair.Off).Should().Be($"This item requires {SkillType.Pistol} rank 20 to use.");
-    }
-
-    [Test]
-    public void CanEquip_RefusesATwinPistolItemWhileAnUnlinkedItemIsInTheOffHand()
-    {
-        var pair = ArrangeLinkedPair();
-        _world.Add(ItemC, baseItem: BaseItem.SmallShield);
-        _world.Equip(User, InventorySlot.LeftHand, ItemC);
-
-        _service.CanEquip(User, pair.Main, InventorySlot.RightHand)
-            .Should().Be("Twin Pistols require both hands. Unequip your off-hand item first.");
-    }
-
-    // ---- racial limits
-
-    [Test]
-    public void GetRacialEquipError_RequiresTheDroidLimitationOnDroidGearForADroid()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Armor);
-        _races[User] = RacialType.Droid;
-
-        _service.GetRacialEquipError(User, ItemA).Should().Be("Droids may not equip that item.");
-
-        _world.AddProperty(ItemA, ItemPropertyType.UseLimitationRacialType, (int)RacialType.Droid);
-        _service.GetRacialEquipError(User, ItemA).Should().BeEmpty();
-    }
-
-    [Test]
-    public void GetRacialEquipError_KeepsDroidOnlyGearFromEveryoneElse()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Armor);
-        _world.AddProperty(ItemA, ItemPropertyType.UseLimitationRacialType, (int)RacialType.Human);
-        _world.AddProperty(ItemA, ItemPropertyType.UseLimitationRacialType, (int)RacialType.Droid);
-
-        _service.GetRacialEquipError(User, ItemA).Should().Be("This item may only be equipped by Droids.");
-    }
-
-    [Test]
-    public void GetRacialEquipError_LeavesAnItemWithNoRacialLimitAlone()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Longsword);
-        _world.AddProperty(ItemA, ItemPropertyType.DMG, costTableValue: 2);
-        _races[User] = RacialType.Droid;
-
-        _service.GetRacialEquipError(User, ItemA).Should().BeEmpty("a sword is not droid gear");
-    }
-
-    // ---- Force Sensitive weapons
-
-    [Test]
-    public void CanEquipForceSensitiveWeapon_IsTrueForDMsAndPossessedCreatures()
-    {
-        _dms.Add(Other);
-        _service.CanEquipForceSensitiveWeapon(Other).Should().BeTrue();
-        _dms.Remove(Other);
-        _possessed.Add(Other);
-        _service.CanEquipForceSensitiveWeapon(Other).Should().BeTrue();
-    }
-
-    [Test]
-    public void CanEquipForceSensitiveWeapon_IsFalseForDroidsAndBeasts()
-    {
-        _world.Add(Other, resref: DroidService.DroidResref);
-        _service.CanEquipForceSensitiveWeapon(Other).Should().BeFalse();
-
-        _world.Add(ItemA);
-        _engine.SetLocalInt(ItemA, "BEAST_TYPE", (int)Enum.GetValues<BeastType>().First(type => type != BeastType.Invalid));
-        _service.CanEquipForceSensitiveWeapon(ItemA).Should().BeFalse();
-    }
-
-    [Test]
-    public void CanEquipForceSensitiveWeapon_IsTrueForAnyOtherCreatureThatIsNotAPlayer()
-    {
-        _world.Add(Other);
-        _service.CanEquipForceSensitiveWeapon(Other).Should().BeTrue();
-    }
-
-    [Test]
-    public void CanEquipForceSensitiveWeapon_AnswersForADMOrAPossessedCreatureWithoutReadingAPlayerRecord()
-    {
-        _dms.Add(User);
-        _service.CanEquipForceSensitiveWeapon(User).Should().BeTrue();
-        _dms.Remove(User);
-        _possessed.Add(User);
-        _service.CanEquipForceSensitiveWeapon(User).Should().BeTrue();
-
-        _db.Reads.Should().BeEmpty();
-    }
-
-    [Test]
-    public void CanEquip_AppliesTheForceSensitiveLimitBeforeTheShortcutForCreaturesThatAreNotPlayers()
-    {
-        const uint beast = 1003;
-        const uint plainCreature = 1004;
-        _world.Add(ItemA, baseItem: BaseItem.Saberstaff);
-        _world.Add(Other, resref: DroidService.DroidResref);
-        _world.Add(beast);
-        _engine.SetLocalInt(beast, "BEAST_TYPE", (int)Enum.GetValues<BeastType>().First(type => type != BeastType.Invalid));
-        _world.Add(plainCreature);
-
-        _service.CanEquip(Other, ItemA).Should().Be("Only Force Sensitive characters may equip that item.");
-        _service.CanEquip(beast, ItemA).Should().Be("Only Force Sensitive characters may equip that item.");
-        _service.CanEquip(plainCreature, ItemA).Should().BeEmpty();
-    }
-
-    [Test]
-    public void CanEquipForceSensitiveWeapon_ReadsAPlayersCharacterType()
-    {
-        _service.CanEquipForceSensitiveWeapon(User).Should().BeFalse("a player with no record is not Force Sensitive");
-
-        _db.With(new Player(PlayerId) { CharacterType = CharacterType.Standard });
-        _service.CanEquipForceSensitiveWeapon(User).Should().BeFalse();
-
-        _db.With(new Player(PlayerId) { CharacterType = CharacterType.ForceSensitive });
-        _service.CanEquipForceSensitiveWeapon(User).Should().BeTrue();
-    }
-
     // ---- returning and counting items
 
     [Test]
@@ -1221,20 +914,6 @@ public class ItemServiceTests
     private IReadOnlyList<string> Messages() =>
         _engine.CallsTo("SendMessageToPC").Select(call => (string)call.Arguments[1]!).ToList();
 
-    /// <summary>A main-hand Twin Pistols item and its generated off-hand companion, linked as the pair rules need.</summary>
-    private (uint Main, uint Off) ArrangeLinkedPair()
-    {
-        _world.Add(ItemA, baseItem: BaseItem.Pistol);
-        _world.Add(ItemB, baseItem: BaseItem.CompanionPistol);
-        _engine.SetLocalInt(ItemA, TwinPistolEquipmentService.PairVariable, 1);
-        _engine.SetLocalInt(ItemB, TwinPistolEquipmentService.SpareVariable, 1);
-        _engine.SetLocalObject(ItemB, TwinPistolEquipmentService.MainWeaponVariable, ItemA);
-        _engine.SetLocalObject(ItemB, TwinPistolEquipmentService.OwnerVariable, User);
-        _world.Equip(User, InventorySlot.RightHand, ItemA);
-        _world.Equip(User, InventorySlot.LeftHand, ItemB);
-        return (ItemA, ItemB);
-    }
-
     private void ArrangePropertyText()
     {
         _world.Add(ItemA, baseItem: BaseItem.Longsword);
@@ -1255,11 +934,11 @@ public class ItemServiceTests
         _world.StrRef(400, "+3");
     }
 
-    /// <summary>The item instance with every call that needs the database, the static catalogs or the native engine answered by the test.</summary>
+    /// <summary>The item instance with every call that needs the native engine answered by the test.</summary>
     private sealed class TestItemService : ItemService
     {
-        public TestItemService(ICompanionLookup beastMastery, IDBService db)
-            : base(beastMastery, db, FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ICraftMinigameRoutingService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IRecastService>(), FacadeForwarder.LazyFor<ISkillService>(), FacadeForwarder.LazyFor<ITwinPistolEquipmentService>())
+        public TestItemService(IItemRequirementService itemRequirement)
+            : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<IRecastDelays>(), FacadeForwarder.For<ITwinPistolPairQuery>(), itemRequirement)
         {
         }
 
@@ -1267,28 +946,16 @@ public class ItemServiceTests
 
         public Func<uint, uint, bool> Fits { get; set; } = (_, _) => true;
 
-        public Dictionary<PerkType, int> PerkLevels { get; } = new();
-
-        public Dictionary<SkillType, int> SkillRanks { get; } = new();
-
         protected override IEnumerable<Type> GetItemListDefinitionTypes() => Definitions;
 
         public override bool FitsInInventory(uint creature, uint item) => Fits(creature, item);
-
-        protected override int GetPerkLevel(uint creature, PerkType perkType) => PerkLevels.GetValueOrDefault(perkType);
-
-        protected override string GetPerkName(PerkType perkType) => perkType.ToString();
-
-        protected override int GetCreatureSkillRank(uint creature, SkillType skillType) => SkillRanks.GetValueOrDefault(skillType);
-
-        protected override string GetSkillName(SkillType skillType) => skillType.ToString();
     }
 
     /// <summary>The instance with the default definition search, which a test can run.</summary>
     private sealed class ProbingItemService : ItemService
     {
-        public ProbingItemService(ICompanionLookup beastMastery, IDBService db)
-            : base(beastMastery, db, FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ICraftMinigameRoutingService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IRecastService>(), FacadeForwarder.LazyFor<ISkillService>(), FacadeForwarder.LazyFor<ITwinPistolEquipmentService>())
+        public ProbingItemService()
+            : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<IRecastDelays>(), FacadeForwarder.For<ITwinPistolPairQuery>(), FacadeForwarder.For<IItemRequirementService>())
         {
         }
 

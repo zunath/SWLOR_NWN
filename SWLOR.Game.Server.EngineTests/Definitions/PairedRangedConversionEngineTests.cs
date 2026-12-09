@@ -135,7 +135,7 @@ public static class PairedRangedConversionEngineTests
                 // with no main projectile or asynchronous launch-detection race in the timing fixture.
                 resolveCompanion.Invoke(GameServices.CombatPairedRangedShot, new object[]
                 {
-                    native, defender, WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol)
+                    native, defender, CombatShotProfile.Capture(actor, companion, SkillType.TwinPistol)
                 });
                 var shot = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
                 ctx.Assert(shot is { Completed: true } && shot.Weapon == companion,
@@ -221,7 +221,7 @@ public static class PairedRangedConversionEngineTests
         {
             if (writer != null && CombatRecorder.IsRecording) CombatRecorder.Stop("Paired projectile conversion regression", out _);
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
             StatusEffect.RemoveStatusEffect(target, typeof(ProjectileConversionProbeStatusEffect), actor, false);
             StatusEffect.RemoveStatusEffect(actor, typeof(BloodWeaponStatusEffect), actor, false);

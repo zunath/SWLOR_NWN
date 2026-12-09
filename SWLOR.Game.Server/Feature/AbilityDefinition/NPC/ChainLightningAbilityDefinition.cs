@@ -47,7 +47,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.NPC
         {
             ApplyLightningBeam(activator, BodyNode.Hand, target);
 
-            foreach (var arc in AbilityTargeting.GetHostileTargetsNearLocation(
+            foreach (var arc in AbilityTargetingService.GetHostileTargetsNearLocation(
                          activator,
                          GetLocation(target),
                          ArcRadius,

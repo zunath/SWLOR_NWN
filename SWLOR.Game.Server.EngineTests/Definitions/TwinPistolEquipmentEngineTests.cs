@@ -56,8 +56,8 @@ public static class TwinPistolEquipmentEngineTests
         ctx.Assert(TwinPistolEquipment.IsPairItem(main), "The obtained item is the owned Twin Pistol pair");
         ctx.Assert(TwinPistolEquipment.IsGeneratedCompanion(spare), "Only the off-hand item is generated");
         ctx.Assert(TwinPistolEquipment.IsLinkedPair(actor, main, spare), "The generated spare belongs to this exact main and actor");
-        ctx.AssertEqual(SkillType.TwinPistol, Skill.GetWeaponSkill(actor, main), "The owned item uses Twin Pistol without Pistol investment");
-        ctx.AssertEqual(SkillType.TwinPistol, Skill.GetWeaponSkill(actor, spare), "The simulated weapon uses the same skill");
+        ctx.AssertEqual(SkillType.TwinPistol, SkillWeapon.GetWeaponSkill(actor, main), "The owned item uses Twin Pistol without Pistol investment");
+        ctx.AssertEqual(SkillType.TwinPistol, SkillWeapon.GetWeaponSkill(actor, spare), "The simulated weapon uses the same skill");
         ctx.Assert(!GetDroppableFlag(spare), "The temporary gun is not death loot");
         ctx.Assert(GetPlotFlag(spare), "The temporary gun has the native plot flag used to restrict inventory removal");
         for (var property = GetFirstItemProperty(spare); GetIsItemPropertyValid(property); property = GetNextItemProperty(spare))
@@ -296,9 +296,9 @@ public static class TwinPistolEquipmentEngineTests
                         await ctx.ExecuteInCreatureContextAsync(actor, () =>
                         {
                             ClearAllActions();
-                            var profile = WeaponShotProfile.Capture(actor, main, SkillType.TwinPistol);
+                            var profile = CombatShotProfile.Capture(actor, main, SkillType.TwinPistol);
                             ctx.AssertEqual(CombatDamageType.Physical, profile.DamageType, "The authored tier uses physical ordinary damage");
-                            ctx.AssertEqual(profile.DamageAbility, WeaponShotProfile.Capture(actor, spare, SkillType.TwinPistol).DamageAbility,
+                            ctx.AssertEqual(profile.DamageAbility, CombatShotProfile.Capture(actor, spare, SkillType.TwinPistol).DamageAbility,
                                 "Both hands use the same damage attribute");
                             CreaturePlugin.SetRawAbilityScore(actor, profile.DamageAbility, attackStat);
                             CreaturePlugin.SetRawAbilityScore(target, AbilityType.Vitality, defenseStat);
@@ -412,7 +412,7 @@ public static class TwinPistolEquipmentEngineTests
 
     private static int[] SampleOrdinaryDamage(EngineTestContext ctx, uint actor, uint target, uint weapon, bool simulated)
     {
-        var profile = WeaponShotProfile.Capture(actor, weapon, SkillType.TwinPistol);
+        var profile = CombatShotProfile.Capture(actor, weapon, SkillType.TwinPistol);
         using var selected = simulated ? GameServices.CombatAttackWeapon.SelectProfile(actor, profile) : null;
         var native = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(actor).AsNWSCreature();
         var defender = NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(target).AsNWSObject();

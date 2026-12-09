@@ -27,20 +27,17 @@ namespace SWLOR.Game.Server.Domain.Character
     public class SkillService : ISkillService, IPerkRequirementCheck
     {
         private readonly IDBService _db;
-        private readonly ITwinPistolPairQuery _twinPistolEquipment;
 
         private readonly ICompanionLookup _companions;
         private readonly IPerkService _perk;
 
         public SkillService(
             IDBService db,
-            ITwinPistolPairQuery twinPistolEquipment,
             ICompanionLookup companions,
             IPerkService perk)
         {
             _companions = companions;
             _db = db;
-            _twinPistolEquipment = twinPistolEquipment;
             _perk = perk;
         }
 
@@ -589,21 +586,6 @@ namespace SWLOR.Game.Server.Domain.Character
                 return SkillType.Unarmed;
 
             return GetSkillTypeByBaseItem(baseItem);
-        }
-
-        /// <summary>Resolves equipped attack identity without rewriting a weapon's stored requirements.</summary>
-        public SkillType GetWeaponSkill(uint creature, uint weapon, SkillType? explicitOverride = null)
-        {
-            if (explicitOverride.HasValue && explicitOverride != SkillType.Invalid)
-                return explicitOverride.Value;
-            if (!GetIsObjectValid(weapon)) return SkillType.Invalid;
-
-            var weaponType = GetBaseItemType(weapon);
-            var main = GetItemInSlot(InventorySlot.RightHand, creature);
-            var off = GetItemInSlot(InventorySlot.LeftHand, creature);
-            if ((weapon == main || weapon == off) && _twinPistolEquipment.IsActivePair(creature))
-                return SkillType.TwinPistol;
-            return weaponType == BaseItem.CompanionPistol ? SkillType.Invalid : GetAttackSkillTypeByBaseItem(weaponType);
         }
 
         /// <summary>

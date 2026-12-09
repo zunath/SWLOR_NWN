@@ -551,7 +551,7 @@ public static class TwinPistolPvpBalanceEngineTests
     private static void ResetShot(EngineTestContext ctx, uint actor, uint target)
     {
         ClearAllActions();
-        CombatOffHandCycle.Cancel(actor);
+        CombatPairedRangedCycle.Cancel(actor);
         GameServices.CombatAttackWeapon.Clear(actor);
         PairedRangedTraits.ClearActor(actor);
         GameServices.CombatAttackTiming.ClearAttackSwingDebt(actor);
@@ -574,7 +574,7 @@ public static class TwinPistolPvpBalanceEngineTests
         ctx.Assert(distance >= 9f && distance < native.MaxAttackRange(target), "The actual companion launch is within native ranged reach");
         native.m_pcCombatRound.StartCombatRound(target);
         native.m_pcCombatRound.m_nCurrentAttack = 0;
-        ResolveCompanion.Invoke(GameServices.CombatPairedRangedShot, new object[] { native, defender, WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol) });
+        ResolveCompanion.Invoke(GameServices.CombatPairedRangedShot, new object[] { native, defender, CombatShotProfile.Capture(actor, companion, SkillType.TwinPistol) });
     }
 
     private static int Cost(FeatType feat) => AbilityCatalog.GetAbilityDetail(feat).Requirements
@@ -599,7 +599,7 @@ public static class TwinPistolPvpBalanceEngineTests
             TwinPistolAbility.Cancel(actor);
             AbilityInterruption.InterruptAbilityActivation(actor);
             CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             GameServices.CombatAttackWeapon.Clear(actor);
             PairedRangedTraits.ClearActor(actor);
             TemporaryStatModifier.Clear(actor);

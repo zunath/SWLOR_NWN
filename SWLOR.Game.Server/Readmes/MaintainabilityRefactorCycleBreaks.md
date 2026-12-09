@@ -574,7 +574,9 @@ P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026
 XP setting defaults move to `Core` (2026-12-08, "P5-15d4a" under "As built"). P5-15d3b: the disguise identity part, the descriptor edit part
 and `PlayerNameRules`, freeing the three Character lazies (2026-12-08, "P5-15d3b" under "As built"). P5-15d3e: the instance template push
 (2026-12-08, "As built" below). P5-15d2b: the two Combat ports, recast display and trait resistance read (2026-12-08, "P5-15d2b" below).
-P5-15d3a: the DM control part and the DM list handler (2026-12-08, "P5-15d3a as built" below). P5-15d3c: the player list refresh relay and the three freed lazies (2026-12-09, "P5-15d3c as built" below). Next: P5-15d1c.
+P5-15d3a: the DM control part and the DM list handler (2026-12-08, "P5-15d3a as built" below). P5-15d3d: the quest service as a method
+argument of the encounter kill credit (2026-12-08, "P5-15d3d as built" below). P5-15d3c: the player list refresh relay and the three freed
+lazies (2026-12-09, "P5-15d3c as built" below). Next: P5-15d1c.
 
 ### P5-15d1a as built (2026-12-07)
 
@@ -906,34 +908,66 @@ baselines; this record. 47 files, 506 lines added and 129 removed before this re
   the d3a test files and guards, 34 of them matching tests) passes all 2,002 tests. The first run passed 1,847 and then its test host sat
   idle until the 10-minute hang timeout stopped it; the other 155 passed in a run of their 15 classes (205 of 205, 2 minutes).
 
-### P5-15d3c as built (2026-12-09)
+### P5-15d3d as built (2026-12-08)
 
-Rule 3, the same form as P5-15d1a's `StatRestoreListenersService`: a relay owned by Character that Social's list registers with.
+Branch `claude/mr-p5-15d3d`, base `c3c4fce1b8` (P5-15d3a's head). Commits: the method argument and its tests; the baselines and the player
+message audit; this record. 12 files, 74 lines added and 36 removed before this record.
 
-- **New** `PlayerNameListRefreshService` (Character, `IPlayerNameListRefreshService : IPlayerListRefresh`, 0 services). `QueueRefresh` forwards
-  to each registered listener in order and throws on an empty list; `RegisterPlayerListRefresh` adds one and ignores a repeat. The list is
-  `[ReloadState(Runtime)]`. The `IPlayerListRefresh` alias in `ServiceRegistrations.cs` (line 592 here, 526 in the map's older numbering) now
-  resolves to the relay.
-- **`PlayerListService`** (Social, now 10 services, the limit is over 10) registers itself through the boot handler `RegisterPlayerListRefresh`
-  (`mod_cache_aft`, `Rerun`, right after `GuiService.CacheData`). `Lazy<IDisguiseService>`, `Lazy<IHoloComService>` and
-  `Lazy<IPlayerNameOverrideService>` are plain constructor parameters; deferred resolution goes from 8 to 6 lines, 9 to 6 parameters.
-- **Departures from the map.** The "Space too if still there" part did not apply: P5-6d2 already replaced `Lazy<ISpaceService>` with
-  `ISpaceModeQuery`. `SplitBootHandlerTests` lists `Service.Gui.CacheData` as a split master handler because of the handler added beside it.
-  The regenerated edge baselines changed only in member counts and are put back. `PlayerListServiceTests.cs` overlaps the P5-9d2 branch
-  on different lines (that branch's line 908 and `HoloComCallTargetTests.cs`).
-- **Tests.** New `PlayerNameListRefreshServiceTests` (5) and two registration tests in `PlayerListServiceTests`; every old test name is kept.
-  A filter over the boot, split boot, relay, inverted registration, lazy cycle, player list, script handler and rename tests passes 540 of 540;
-  `SWLOR.Architecture.Tests` 300 of 300 after regenerating the baselines; `SWLOR.Game.Server.CharacterizationTests` 148 of 148 unchanged; the
-  seven `-Check` scripts change nothing. Three tests that read the empty `SWLOR_Haks` folder of a worktree fail the same way at the base.
-- **Engine** (filter `PlayerList|PlayerName|Composition|Characterization`, 65 tests): the host and native entries each pass 65 of 65 at the
-  base and at the head, with identical per-test outcomes. **Hot reload** (`run-hot-reload-check.sh --reloads 2`): both reloads Applied and every
-  digest matches; with `--engine-filter HotReloadPlayers` the same holds and 17 of 18 pass, the failure being the status effect key test
-  (71 expected, 74 found) that is not related to this change. A temporary engine test, not committed, showed after every reload that the relay
-  holds exactly one listener, this build's list, and that a refresh request reaches it.
-- **Client** (two clients, base against head, the second client opens the list with P): `/afk` typed on one client turns the other's row to
-  "Unassigned [AFK]"; a known name set shows "Agan_Tar... [AFK]"; a HoloCom call enables Answer and Decline. Base and head look the same.
-  The head relay reported one listener, the list. The hot reload was checked by the engine run above, not on the live stack.
-
+- **Change.** `QuestEncounterService` 561 -> 560 lines, 5 -> 4 services: the `Lazy<IQuestService>` field (53), its constructor parameter (55)
+  and assignment (61) are gone; the public `ProgressKillCredit` (176) takes `IQuestService quests` and passes it to the private
+  `ProgressKillCredit` (252), whose read (268) is `quests.GetQuestById(questId)`. `IQuestEncounterService` (67 lines) declares the new
+  parameter (35). `QuestService` (934 lines, 8 services, unchanged) passes `this` at 561, its one caller. `DependencyInjection.md` 225 names
+  the method argument where it named the lazy.
+- **Lazy removed.** `Lazy<IQuestService>` in `QuestEncounterService`; the `QuestEncounterService -> IQuestService` cycle is gone. No boot
+  list, handler or reload state changes, so there is no reload check.
+- **Departures from the map.**
+  - Sites at this base: field 53, constructor 55, assignment 61, public method 176, its call 182, private method 252, lazy read 268,
+    `IQuestEncounterService.cs` 35, `QuestService.cs` 561 (the map has 47, 49, 55, 170, 176, 242, 262 and 527, measured before P5-12i1/i2).
+  - `QuestKillCreditTests` compiles the handler body into a static stand-in, which has no `this`: it rewrites the argument to the stand-in's
+    `Registry` object, and its `ProgressKillCredit` stand-in takes the extra parameter.
+  - Unit tests that resolved the quest service through the lazy now pass the installed registry (`_facades.Get<IQuestService>()`) to
+    `ProgressKillCredit`; `QuestServices.CreateEncounters` drops `LazyFor<IQuestService>()`.
+- **Tests.** Old names are kept. New: `QuestEncounterServiceTests.ProgressKillCredit_reads_each_quest_from_the_registry_it_is_given` (the
+  quest is read from the given registry, once per quest id) and
+  `QuestServiceTests.ProgressKillTargetObjectives_gives_the_encounter_kill_credit_this_registry` (the handler passes the creature, its group
+  and itself). `DeadPlayerXPTests` reads the new call text.
+- **Snapshots and baselines.** `DeferredResolution.txt` loses `QuestEncounterService.cs -> Quests (inside) | 1` (12 -> 11 lines, 14 -> 13
+  parameters); `DebtReport.md` is regenerated (inside one domain 6 -> 5, 8 -> 7 files). `PlayerMessageAudit.json` moves eight
+  `QuestEncounterService.cs` line numbers. `CrossDomainEdges.txt` and `EdgesIntoCoreAndPlatform.txt` changed in member counts only (no edge
+  added or removed) and are put back. No debt line is added.
+- **Proof.**
+  - *Unit tests* (`--no-build`, 2 workers, `NUnit.AssemblySelectLimit=100000`): one filter over the d3d test files and the guards (20
+    `FullyQualifiedName~` terms, each matching a test): 2,211 tests, 2,210 passed, 1 failed
+    (`CapstoneQuestDefinitionTests.GeneratedSignatureAbilityFeatRows_UseAbilityNames` reads the empty `SWLOR_Haks` submodule; the base has the
+    same empty folder and the same test file). Without the limit the adapter ran the whole assembly once the filter matched more than its
+    default 2,000 tests, and `ReactionRecipeTests.EveryRecipeCanBeFinishedAtItsLevelFromEveryStartingPosition(VenomCoating1)` (outside the
+    filter) kept one worker spinning in NUnit's work item completion (28 CPU minutes when that run was stopped).
+    `SWLOR.Game.Server.CharacterizationTests`: 148 of 148, no expectation changed. `SWLOR.Architecture.Tests`: 300 of 300 after the baselines were regenerated.
+  - *Mechanical checks*: the seven scripts with `-Check`: nothing to change (`Move-SupportNamespaces` repeats its warnings about
+    `tools/ExportPlayerMessageAudit.ps1` and `ClockSeamSourceGuardTests.cs`, files this change does not touch).
+  - *Token comparison* (Roslyn, base against head, the three source files): 125 members identical, 5 different, 1 removed. The differences
+    are the named rewrites: the constructor (the lazy parameter and assignment), both `ProgressKillCredit` methods (the parameter, the
+    forwarded argument, `_quest.Value` -> `quests`), the interface method (the parameter) and `ProgressKillTargetObjectives` (`, this`); the
+    removed member is the `_quest` field.
+  - *Engine tests*, filter `CapstoneProof|Composition|Characterization` (the kill scenarios are in `Characterization`), base and head: host
+    entry 48 of 48 at both; native entry 48 of 48 at the base and 47 of 48 at the head, where the `CapstoneProof` beast step ("The master's
+    own hit does not prove primal_overrun") failed under load and passed alone on both sides. No outcome differs. No CombatSim or CraftSim:
+    the change touches no combat or crafting formula.
+  - *Client evidence*, base and head Release builds of the same module and haks, one stack at a time, two clients on one key (Agan Tarn and
+    Cale Tarn, a second character with its own UUID), a temporary driver outside the repository (it completes the prerequisite quest and
+    accepts "Glass in the Blood" for both, forms the engine party, moves both beside the encounter call, clears the area's other creatures,
+    leaves the butcher at 1 HP and renames the first client's stored key). The same steps at both: Agan clicks the hidden encounter call in
+    the Viscara Sewers Depths ("The encounter has begun."), the Blood Frenzy Butcher spawns and attacks, Agan clicks it and kills it. Both
+    clients then show "[Glass in the Blood] Blood Frenzy Butcher remaining: 0 {COMPLETE}", "Objective for quest 'Glass in the Blood'
+    complete!" and the Adrenal Glass key item, and both journals move from state 1 ("Defeat the Blood Frenzy Butcher ...") to state 2 ("The
+    Blood Frenzy Butcher is dead and the adrenal glass is yours. Return to Sera Vonn."); the head also captured both state 1 journals.
+    Cale, about 5 m away and never attacking, was on the butcher's enmity table at both sides as well as in Agan's party. The quest chat lines
+    and the driver's encounter, weak and death lines match except timestamps and object IDs.
+- **Merged with P5-15d3a** at `348dfa42c7` (its merge of the feature branch at `01d468c6a2`). Conflicts were only in `DebtReport.md` and
+  this map, and both sides are kept. `DeferredResolution.txt` goes from 9 to 8 lines (10 -> 9 parameters) against P5-15d3a, and
+  `PlayerMessageAudit.json` regenerates to the merged result. The regenerated edge baselines changed only in member counts, which are put
+  back. On the merged tree: `SWLOR.Architecture.Tests` 300 of 300, `SWLOR.Game.Server.CharacterizationTests` 148 of 148, the seven `-Check`
+  scripts change nothing, and the same 20-term unit filter runs 2,224 tests, 2,223 passed and the same `SWLOR_Haks` test failed.
 ### P5-15d2b
 
 - **The ports.** `IRecastDelayDisplay` (`Domain/Combat`, 21 lines) holds `ApplyRecastDelay`, `RefreshRecastDelay` and `ClearRecastDelay`,
@@ -995,3 +1029,33 @@ Rule 3, the same form as P5-15d1a's `StatRestoreListenersService`: a relay owned
     - The same icons, messages and values at both sides. Times, the countdown second and the ring stage at a press differ with the timing
       of each press under load. At the head, one extra reduction landed with 10 s left and cleared the ring, and the next use repeated the
       15 s reduction.
+
+### P5-15d3c as built (2026-12-09)
+
+Rule 3, the same form as P5-15d1a's `StatRestoreListenersService`: a relay owned by Character that Social's list registers with.
+
+- **New** `PlayerNameListRefreshService` (Character, `IPlayerNameListRefreshService : IPlayerListRefresh`, 0 services). `QueueRefresh` forwards
+  to each registered listener in order and throws on an empty list; `RegisterPlayerListRefresh` adds one and ignores a repeat. The list is
+  `[ReloadState(Runtime)]`. The `IPlayerListRefresh` alias in `ServiceRegistrations.cs` (line 592 here, 526 in the map's older numbering) now
+  resolves to the relay.
+- **`PlayerListService`** (Social, now 10 services, the limit is over 10) registers itself through the boot handler `RegisterPlayerListRefresh`
+  (`mod_cache_aft`, `Rerun`, right after `GuiService.CacheData`). `Lazy<IDisguiseService>`, `Lazy<IHoloComService>` and
+  `Lazy<IPlayerNameOverrideService>` are plain constructor parameters; deferred resolution goes from 8 to 6 lines, 9 to 6 parameters.
+- **Departures from the map.** The "Space too if still there" part did not apply: P5-6d2 already replaced `Lazy<ISpaceService>` with
+  `ISpaceModeQuery`. `SplitBootHandlerTests` lists `Service.Gui.CacheData` as a split master handler because of the handler added beside it.
+  The regenerated edge baselines changed only in member counts and are put back. `PlayerListServiceTests.cs` overlaps the P5-9d2 branch
+  on different lines (that branch's line 908 and `HoloComCallTargetTests.cs`).
+- **Tests.** New `PlayerNameListRefreshServiceTests` (5) and two registration tests in `PlayerListServiceTests`; every old test name is kept.
+  A filter over the boot, split boot, relay, inverted registration, lazy cycle, player list, script handler and rename tests passes 540 of 540;
+  `SWLOR.Architecture.Tests` 300 of 300 after regenerating the baselines; `SWLOR.Game.Server.CharacterizationTests` 148 of 148 unchanged; the
+  seven `-Check` scripts change nothing. Three tests that read the empty `SWLOR_Haks` folder of a worktree fail the same way at the base.
+- **Engine** (filter `PlayerList|PlayerName|Composition|Characterization`, 65 tests): the host and native entries each pass 65 of 65 at the
+  base and at the head, with identical per-test outcomes. **Hot reload** (`run-hot-reload-check.sh --reloads 2`): both reloads Applied and every
+  digest matches; with `--engine-filter HotReloadPlayers` the same holds and 17 of 18 pass, the failure being the status effect key test
+  (71 expected, 74 found) that is not related to this change. A temporary engine test, not committed, showed after every reload that the relay
+  holds exactly one listener, this build's list, and that a refresh request reaches it.
+- **Client** (two clients, base against head, the second client opens the list with P): `/afk` typed on one client turns the other's row to
+  "Unassigned [AFK]"; a known name set shows "Agan_Tar... [AFK]"; a HoloCom call enables Answer and Decline. Base and head look the same.
+  The head relay reported one listener, the list. The hot reload was checked by the engine run above, not on the live stack.
+- **Review fix.** The register handler reruns on a hot reload, so the boot cache digest reads `PlayerListService`'s fields: the queued
+  refresh flag and the exiting player set are transient event state and are now `[ReloadState(Runtime)]` (Codex, #3741).

@@ -74,9 +74,9 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Espionage
 
             var targets = maxTargets <= 1
                 ? new[] { target }
-                : AbilityTargeting.GetHostileTargetsNearLocation(
+                : AbilityTargetingService.GetHostileTargetsNearLocation(
                     activator,
-                    AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation),
+                    AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation),
                     SecondTargetRadius,
                     maxTargets,
                     target,

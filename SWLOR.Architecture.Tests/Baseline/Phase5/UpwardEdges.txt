@@ -14,9 +14,6 @@
 # SWLOR.Game.Server/Readmes/MaintainabilityRefactorPhase5.md. Regenerate (this also rewrites DebtReport.md), then review the diff:
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
-SWLOR.Game.Server/Domain/Items/EquipmentPredicates.cs: Items -> Combat | 1
-SWLOR.Game.Server/Domain/Items/ItemService.cs: Items -> Combat | 6
-SWLOR.Game.Server/Domain/Items/ItemService.cs: Items -> Crafting | 3
 SWLOR.Game.Server/Domain/World/StructureChangedAction.cs: World -> Space | 1
 SWLOR.Game.Server/Feature/AppearanceEditing/AppearanceSettingsService.cs: UI content -> Gameplay content | 3
 SWLOR.Game.Server/Feature/BeastStableTrials.cs: Gameplay content -> Quests content | 1

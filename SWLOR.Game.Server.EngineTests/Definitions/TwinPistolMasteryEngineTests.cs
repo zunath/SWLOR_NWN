@@ -190,7 +190,7 @@ public static class TwinPistolMasteryEngineTests
         PairedRangedAttackStop(actor);
     }
 
-    private static void PairedRangedAttackStop(uint actor) => CombatOffHandCycle.Cancel(actor);
+    private static void PairedRangedAttackStop(uint actor) => CombatPairedRangedCycle.Cancel(actor);
 
     private static Location GroundLocation(uint area, NumericsVector3 position)
     {

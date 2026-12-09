@@ -341,7 +341,9 @@ public class NativeCombatSourceTests
     [Test]
     public void TheHookPartsAreTwentySixAndNoneIsAPartOfCombat()
     {
-        CombatParts.HookParts.Should().HaveCount(26);
+        // The native hooks split's 26 parts and the paired ranged cycle split from the off-hand cycle (the name keeps its count: test
+        // names stay).
+        CombatParts.HookParts.Should().HaveCount(27);
         foreach (var name in CombatParts.HookParts)
         {
             CombatParts.IsPartTypeName(name).Should().BeFalse($"{name} holds hook code, not combat code");

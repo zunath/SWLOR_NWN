@@ -45,7 +45,7 @@ public class CombatAbilityImpactServiceTests : CombatAbilityImpactTestBase
     public void AnImpactThatAlreadyRanItsHitRidersOnThisTargetRunsNoSecondSet()
     {
         var weapon = new WeaponShotProfile(501, SkillType.Rifle, 10, CombatDamageType.Physical, 90, 90, AbilityType.Perception, "1");
-        using var profile = new WeaponImpactProfile(Attacker, weapon, new WeaponImpactActivation());
+        using var profile = new WeaponImpactProfile(AbilityImpactState, Attacker, weapon, new WeaponImpactActivation());
 
         Riders(Hostile(), SkillType.Rifle);
         Lines("Record").Should().ContainSingle();

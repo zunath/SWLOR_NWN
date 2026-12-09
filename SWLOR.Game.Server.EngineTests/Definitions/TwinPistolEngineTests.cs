@@ -59,8 +59,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     AddItemProperty(DurationType.Permanent, ItemPropertyCustom(ItemPropertyType.Accuracy, -1, 19), companion);
                     ctx.AssertEqual(mainAccuracy + 7, CombatRating.GetAccuracy(actor, main, AbilityType.Agility, SkillType.TwinPistol), "Main ACC counts only its own property");
                     ctx.AssertEqual(companionAccuracy + 19, CombatRating.GetAccuracy(actor, companion, AbilityType.Agility, SkillType.TwinPistol), "Companion ACC counts only its own property");
-                    ctx.Assert(WeaponShotProfile.Capture(actor, main, SkillType.TwinPistol).Damage !=
-                               WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol).Damage,
+                    ctx.Assert(CombatShotProfile.Capture(actor, main, SkillType.TwinPistol).Damage !=
+                               CombatShotProfile.Capture(actor, companion, SkillType.TwinPistol).Damage,
                         "The fixture has independently budgeted gun damage");
                 });
                 Observe(actor);
@@ -629,7 +629,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     AssignCommand(actor, () => ActionAttack(target));
                     await ctx.WaitUntilAsync(() => native.m_pcCombatRound.m_nCurrentAttack != initial, 6f, "the independently mitigated main roll");
                     // The companion fires at its place in the stretched swing clip, then travels.
-                    await ctx.WaitUntilAsync(() => !CombatOffHandCycle.HasPendingCompanion(actor), 4f, "the companion roll");
+                    await ctx.WaitUntilAsync(() => !CombatPairedRangedCycle.HasPendingCompanion(actor), 4f, "the companion roll");
                     await ctx.DelaySecondsAsync(PairedRangedPresentation.FlightSeconds(GetDistanceBetween(actor, target)) + .2f);
                     ctx.AssertEqual(penetration ? 1 : 0, Hits.Count(x => x.Weapon == main),
                         "The real launcher preserves its native Piercing flag and main-hand penetration");
@@ -820,7 +820,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static void Stop(uint actor)
         {
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
             _observed = OBJECT_INVALID;
             Hits.Clear();

@@ -4,18 +4,26 @@ using SWLOR.Game.Server.Core;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Creature;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// The target queries of the ability definitions: friendly and hostile targets around a creature or a location, and where an
     /// impact lands. Moved from <c>Feature/AbilityDefinition</c> with the namespace changed; the party reads go through
-    /// Combat's <see cref="IPartyRoster"/>. The client targeting data is <c>AbilityClientTargeting</c>'s.
+    /// Combat's <see cref="IPartyRoster"/>, which the service takes, so the two party searches are instance members and the
+    /// checks that read no service stay static. The client targeting data is <c>AbilityClientTargeting</c>'s.
     /// </summary>
-    public static class AbilityTargeting
+    public class AbilityTargetingService : IAbilityTargetingService
     {
-        private const float DefaultFriendlyTargetRadius = 5f;
+        // Internal, not private: the interface names it as the default radius of the party search.
+        internal const float DefaultFriendlyTargetRadius = 5f;
+
+        private readonly IPartyRoster _partyRoster;
+
+        public AbilityTargetingService(IPartyRoster partyRoster)
+        {
+            _partyRoster = partyRoster;
+        }
 
         public static string ValidateFriendlyTarget(
             uint activator,
@@ -54,7 +62,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             return allowSelf ? activator : OBJECT_INVALID;
         }
 
-        public static IEnumerable<uint> GetFriendlyTargets(
+        public IEnumerable<uint> GetFriendlyTargets(
             uint activator,
             uint target,
             bool affectsParty,
@@ -85,7 +93,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 if (!GetIsObjectValid(creature))
                     continue;
 
-                if (creature == activator || PartyRoster.IsInParty(activator, creature))
+                if (creature == activator || _partyRoster.IsInParty(activator, creature))
                 {
                     if (creature == activator)
                         yieldedActivator = true;
@@ -100,7 +108,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 yield return activator;
         }
 
-        public static IEnumerable<uint> GetFriendlyTargetsNearLocation(
+        public IEnumerable<uint> GetFriendlyTargetsNearLocation(
             uint activator,
             Location location,
             float radius,
@@ -116,7 +124,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 if (!GetIsObjectValid(creature))
                     continue;
 
-                if (creature == activator ? includeActivator : PartyRoster.IsInParty(activator, creature))
+                if (creature == activator ? includeActivator : _partyRoster.IsInParty(activator, creature))
                 {
                     if (creature == activator)
                         yieldedActivator = true;

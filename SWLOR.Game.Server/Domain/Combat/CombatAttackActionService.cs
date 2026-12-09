@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
@@ -19,36 +21,39 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// </summary>
     public unsafe class CombatAttackActionService : ICombatAttackActionService
     {
-        private readonly IPairedRangedTraitsService _pairedRangedTraits;
-        private readonly IOrdinaryAttackTraitsService _ordinaryAttackTraits;
+        private readonly IAttackTargetTraits[] _targetTraits;
         private readonly ICombatQueriesService _queries;
         private readonly ICombatAttackTimingService _attackTiming;
         private readonly IWeaponAttackEligibilityService _weaponAttackEligibility;
         private readonly ICombatOffHandCycleService _offHandCycle;
+        private readonly ICombatPairedRangedCycleService _pairedRangedCycle;
         private readonly ICombatAttackMovementService _movement;
         private readonly ICombatAttackReadyService _ready;
         private readonly IAbilityImpactState _impactState;
+        private readonly ITwinPistolEquipmentErrorsService _twinPistolEquipmentErrors;
 
         public CombatAttackActionService(
-            IPairedRangedTraitsService pairedRangedTraits,
-            IOrdinaryAttackTraitsService ordinaryAttackTraits,
+            IEnumerable<IAttackTargetTraits> targetTraits,
             ICombatQueriesService queries,
             ICombatAttackTimingService attackTiming,
             IWeaponAttackEligibilityService weaponAttackEligibility,
             ICombatOffHandCycleService offHandCycle,
+            ICombatPairedRangedCycleService pairedRangedCycle,
             ICombatAttackMovementService movement,
             ICombatAttackReadyService ready,
-            IAbilityImpactState impactState)
+            IAbilityImpactState impactState,
+            ITwinPistolEquipmentErrorsService twinPistolEquipmentErrors)
         {
-            _pairedRangedTraits = pairedRangedTraits;
-            _ordinaryAttackTraits = ordinaryAttackTraits;
+            _targetTraits = targetTraits.ToArray();
             _queries = queries;
             _attackTiming = attackTiming;
             _weaponAttackEligibility = weaponAttackEligibility;
             _offHandCycle = offHandCycle;
+            _pairedRangedCycle = pairedRangedCycle;
             _movement = movement;
             _ready = ready;
             _impactState = impactState;
+            _twinPistolEquipmentErrors = twinPistolEquipmentErrors;
         }
 
         public int AttackObject(void* creature, void* node)
@@ -59,10 +64,11 @@ namespace SWLOR.Game.Server.Domain.Combat
                 if (_impactState.SuppressesAutoAttacks(pCreature.m_idSelf)) return ACTION_IN_PROGRESS;
                 var pNode = CNWSObjectActionNode.FromPointer(node);
                 var pArea = pCreature.GetArea();
-                _pairedRangedTraits.RecordTargetChange(pCreature.m_idSelf, (uint)pNode.m_pParameter[0]);
-                _pairedRangedTraits.Reconcile(pCreature.m_idSelf);
-                _ordinaryAttackTraits.RecordTargetChange(pCreature.m_idSelf, (uint)pNode.m_pParameter[0]);
-                _ordinaryAttackTraits.Reconcile(pCreature.m_idSelf);
+                foreach (var traits in _targetTraits)
+                {
+                    traits.RecordTargetChange(pCreature.m_idSelf, (uint)pNode.m_pParameter[0]);
+                    traits.Reconcile(pCreature.m_idSelf);
+                }
                 var attackSkillType = _queries.GetEquippedWeaponSkillType(pCreature.m_idSelf);
                 var isPlayerCreature = pCreature.m_bPlayerCharacter == 1;
                 var usesRangedWeapon = isPlayerCreature
@@ -113,10 +119,10 @@ namespace SWLOR.Game.Server.Domain.Combat
                     return ACTION_FAILED;
                 }
 
-                var equipmentError = TwinPistolEquipmentErrors.GetUnusableEquipmentError(pCreature.m_idSelf);
+                var equipmentError = _twinPistolEquipmentErrors.GetUnusableEquipmentError(pCreature.m_idSelf);
                 if (!string.IsNullOrEmpty(equipmentError))
                 {
-                    _offHandCycle.Cancel(pCreature.m_idSelf);
+                    _pairedRangedCycle.Cancel(pCreature.m_idSelf);
                     _attackTiming.ClearAttackSwingDebt(pCreature.m_idSelf);
                     pCreature.ChangeAttackTarget(pNode, OBJECT_INVALID);
                     SendMessageToPC(pCreature.m_idSelf, ColorToken.Red(equipmentError));

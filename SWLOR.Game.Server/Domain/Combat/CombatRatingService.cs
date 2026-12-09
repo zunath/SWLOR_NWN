@@ -30,6 +30,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         private readonly IDBService _db;
         private readonly ISkillService _skill;
+        private readonly ISkillWeaponService _skillWeapon;
         private readonly IItemService _item;
         private readonly ITwinPistolEquipmentService _twinPistolEquipment;
         private readonly ICombatQueriesService _queries;
@@ -39,6 +40,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         public CombatRatingService(
             IDBService db,
             ISkillService skill,
+            ISkillWeaponService skillWeapon,
             IItemService item,
             ITwinPistolEquipmentService twinPistolEquipment,
             ICombatQueriesService queries,
@@ -47,6 +49,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         {
             _db = db;
             _skill = skill;
+            _skillWeapon = skillWeapon;
             _item = item;
             _twinPistolEquipment = twinPistolEquipment;
             _queries = queries;
@@ -938,7 +941,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         protected virtual SkillType GetSkillTypeByBaseItem(BaseItem baseItem) => _skill.GetSkillTypeByBaseItem(baseItem);
 
-        protected virtual SkillType GetWeaponSkill(uint creature, uint weapon) => _skill.GetWeaponSkill(creature, weapon);
+        protected virtual SkillType GetWeaponSkill(uint creature, uint weapon) => _skillWeapon.GetWeaponSkill(creature, weapon);
 
         protected virtual AbilityType GetWeaponDamageAbilityType(uint creature, BaseItem weaponType) =>
             _queries.GetWeaponDamageAbilityType(creature, weaponType);

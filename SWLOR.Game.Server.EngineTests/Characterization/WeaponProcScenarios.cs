@@ -49,7 +49,7 @@ public static class WeaponProcScenarios
         var target = await ScenarioActors.SpawnQuietAsync(scenario, ScenarioActors.Humanoid, -0.5f + distance, 0f);
         await ScenarioActors.MakeDummyAsync(scenario, target);
         var weapon = await scenario.EquipItemAsync(attacker, resref, InventorySlot.RightHand);
-        scenario.AssertEqual(skill, Skill.GetWeaponSkill(attacker, weapon), $"{resref} belongs to the {skill} skill");
+        scenario.AssertEqual(skill, SkillWeapon.GetWeaponSkill(attacker, weapon), $"{resref} belongs to the {skill} skill");
 
         scenario.SetNPCResources(attacker, 100, 100);
         // Every proc is a temporary modifier in one group, so the chance and its payload read as one source.

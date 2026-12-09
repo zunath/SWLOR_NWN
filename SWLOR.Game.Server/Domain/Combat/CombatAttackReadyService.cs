@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
@@ -17,34 +19,40 @@ namespace SWLOR.Game.Server.Domain.Combat
     {
         private readonly ICombatAttackMovementService _movement;
         private readonly ITwinPistolEquipmentService _twinPistolEquipment;
-        private readonly IPairedRangedTraitsService _pairedRangedTraits;
-        private readonly IOrdinaryAttackTraitsService _ordinaryAttackTraits;
+        private readonly IAttackTargetTraits[] _targetTraits;
         private readonly ISkillService _skill;
+        private readonly ISkillWeaponService _skillWeapon;
         private readonly ICombatAttackSwingService _swing;
         private readonly ICombatAttackRoundService _round;
         private readonly ICombatSwingAnimationService _swingAnimation;
         private readonly ICombatAttackWeaponService _attackWeapon;
+        private readonly IEquipmentPredicatesService _equipmentPredicates;
+        private readonly IWeaponAttackTimingService _weaponAttackTiming;
 
         public CombatAttackReadyService(
             ICombatAttackMovementService movement,
             ITwinPistolEquipmentService twinPistolEquipment,
-            IPairedRangedTraitsService pairedRangedTraits,
-            IOrdinaryAttackTraitsService ordinaryAttackTraits,
+            IEnumerable<IAttackTargetTraits> targetTraits,
             ISkillService skill,
+            ISkillWeaponService skillWeapon,
             ICombatAttackSwingService swing,
             ICombatAttackRoundService round,
             ICombatSwingAnimationService swingAnimation,
-            ICombatAttackWeaponService attackWeapon)
+            ICombatAttackWeaponService attackWeapon,
+            IEquipmentPredicatesService equipmentPredicates,
+            IWeaponAttackTimingService weaponAttackTiming)
         {
             _movement = movement;
             _twinPistolEquipment = twinPistolEquipment;
-            _pairedRangedTraits = pairedRangedTraits;
-            _ordinaryAttackTraits = ordinaryAttackTraits;
+            _targetTraits = targetTraits.ToArray();
             _skill = skill;
+            _skillWeapon = skillWeapon;
             _swing = swing;
             _round = round;
             _swingAnimation = swingAnimation;
             _attackWeapon = attackWeapon;
+            _equipmentPredicates = equipmentPredicates;
+            _weaponAttackTiming = weaponAttackTiming;
         }
 
         public int ResolveReadyAttack(CNWSCreature pCreature, CNWSObjectActionNode pNode, uint oidAttackTarget,
@@ -65,10 +73,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             // The equipped-weapon skill above is the safe pre-round fallback used for range
             // and pathing. At resolution time, prefer the weapon for the actual main-hand or
             // off-hand swing so skill-scoped limited effects consume the correct charge.
-            var isDualWieldCycle = !usesRangedWeapon && EquipmentPredicates.HasDualWield(pCreature.m_idSelf);
+            var isDualWieldCycle = !usesRangedWeapon && _equipmentPredicates.HasDualWield(pCreature.m_idSelf);
             var isTwinPistolCycle = _twinPistolEquipment.IsActivePair(pCreature.m_idSelf);
-            _pairedRangedTraits.RecordTargetChange(pCreature.m_idSelf, oidAttackTarget);
-            _ordinaryAttackTraits.RecordTargetChange(pCreature.m_idSelf, oidAttackTarget);
+            foreach (var traits in _targetTraits)
+                traits.RecordTargetChange(pCreature.m_idSelf, oidAttackTarget);
             var currentWeaponAttackType = isDualWieldCycle
                 ? WEAPON_ATTACK_TYPE_MAINHAND
                 : pCombatRound.GetWeaponAttackType();
@@ -76,7 +84,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 currentWeaponAttackType);
             if (currentAttackWeapon != null)
             {
-                attackSkillType = _skill.GetWeaponSkill(pCreature.m_idSelf, currentAttackWeapon.m_idSelf);
+                attackSkillType = _skillWeapon.GetWeaponSkill(pCreature.m_idSelf, currentAttackWeapon.m_idSelf);
             }
             var mainSkill = attackSkillType;
             var offSkill = SkillType.Invalid;
@@ -90,7 +98,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                         (SWLOR.NWN.API.NWScript.Enum.Item.BaseItem)offWeapon.m_nBaseItem);
                     // Either hand's scoped timing effect can drive the shared gate. Actual
                     // attack notifications still consume charges using each roll's own skill.
-                    attackSkillType = WeaponAttackTiming.GetTimingSkill(pCreature.m_idSelf);
+                    attackSkillType = _weaponAttackTiming.GetTimingSkill(pCreature.m_idSelf);
                 }
             }
 

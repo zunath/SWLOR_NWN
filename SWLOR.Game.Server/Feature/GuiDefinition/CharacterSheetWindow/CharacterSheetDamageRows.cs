@@ -22,12 +22,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
         private ICombatAttackTimingService CombatAttackTiming { get; }
         private ICombatResourcesService CombatResources { get; }
         private IStatService Stat { get; }
+        private IEquipmentPredicatesService EquipmentPredicates { get; }
+        private IWeaponDamageService WeaponDamage { get; }
 
-        public CharacterSheetDamageRows(ICombatAttackTimingService combatAttackTiming, ICombatResourcesService combatResources, IStatService stat)
+        public CharacterSheetDamageRows(ICombatAttackTimingService combatAttackTiming, ICombatResourcesService combatResources, IStatService stat, IEquipmentPredicatesService equipmentPredicates, IWeaponDamageService weaponDamage)
         {
             CombatAttackTiming = combatAttackTiming;
             CombatResources = combatResources;
             Stat = stat;
+            EquipmentPredicates = equipmentPredicates;
+            WeaponDamage = weaponDamage;
         }
 
         public void AddRows(ICharacterSheetHost host, Action<string, string, string> addStat)

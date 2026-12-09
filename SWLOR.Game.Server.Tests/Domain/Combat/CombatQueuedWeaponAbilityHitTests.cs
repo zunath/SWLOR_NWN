@@ -80,7 +80,8 @@ public class CombatQueuedWeaponAbilityHitTests
             ScriptedService.Create<ITwinPistolEquipmentService>(_log),
             ScriptedService.Create<IQueuedAttackAnimationService>(_log),
             ScriptedService.Create<ICombatQueuedAbilityBonusService>(_log),
-            ScriptedService.Create<ICombatResourcesService>(_log));
+            ScriptedService.Create<ICombatResourcesService>(_log),
+            FacadeForwarder.For<IWeaponDamageService>());
     }
 
     [TearDown]

@@ -40,7 +40,7 @@ public sealed partial class Simulation
             : new[] { EffectiveMainWeaponDamage(weapon) };
 
     private static int EffectiveMainWeaponDamage(WeaponLoadoutSpec weapon) =>
-        WeaponDamage.CalculateEffectiveDMG(weapon.MainDamage, weapon.SingleWeaponDamagePercent);
+        WeaponDamageService.CalculateEffectiveDMG(weapon.MainDamage, weapon.SingleWeaponDamagePercent);
 
     private void ResolveTwin(Combatant actor, PendingCast cast)
     {

@@ -86,7 +86,7 @@ public static class TwinPistolCrossSkillEngineTests
                 await ctx.WaitUntilAsync(() => !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor) &&
                     AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor) != null, 8f, "the native item-hit callback to resolve the queued replacement");
                 await ctx.ExecuteInCreatureContextAsync(actor, () => ClearAllActions());
-                CombatOffHandCycle.Cancel(actor);
+                CombatPairedRangedCycle.Cancel(actor);
                 await ctx.DelaySecondsAsync(.3f);
                 var summary = AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor);
                 ctx.AssertEqual(1, _itemHitCallbacks, "One launched native projectile dispatches its queued item-hit callback once");
@@ -164,7 +164,7 @@ public static class TwinPistolCrossSkillEngineTests
             }, 3f, "the replacement DMG property to be the only native weapon damage property");
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
-                ctx.AssertEqual(CombatDamageType.Physical, WeaponDamage.GetDamageType(weapon),
+                ctx.AssertEqual(CombatDamageType.Physical, WeaponDamageService.GetDamageType(weapon),
                     "The native return value contains all of this fixture's weapon damage");
 
                 baseline = Sample(64, 0, false);

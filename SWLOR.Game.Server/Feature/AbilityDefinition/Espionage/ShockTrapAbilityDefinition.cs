@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Espionage
 
         private static void PlaceShockTrap(uint activator, uint target, int level, Location targetLocation)
         {
-            var location = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var location = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             Traps.TryPlaceTrap(
                 activator,
                 location,

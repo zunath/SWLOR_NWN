@@ -4,13 +4,10 @@ using System.Numerics;
 using System.Text;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
-using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Domain.Abilities;
-using SWLOR.Game.Server.Domain.Crafting.Minigame;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.Engine;
@@ -22,43 +19,32 @@ using SWLOR.NWN.API.NWScript.Enum.Item.Property;
 namespace SWLOR.Game.Server.Domain.Items
 {
     /// <summary>
-    /// Items: the registered item use actions, equip and use limits, inventory checks, item property text and the base item
-    /// type groups (icons and economy flags are on <see cref="ItemDisplayService"/>). The logic that used to be static in
+    /// Items: the registered item use actions, inventory checks, item property text and the base item type groups (icons and
+    /// economy flags are on <see cref="ItemDisplayService"/>, use limits on <see cref="ItemRequirementService"/> and equip rules
+    /// on <see cref="ItemEquipService"/>). The logic that used to be static in
     /// <c>Service.Item</c>, moved here unchanged: the item definition cache, the 2DA cache, the weapon ability mappings and
     /// the base item type groups are this instance's state. The facade keeps the event handlers and forwards every call to the container's instance.
     /// </summary>
     public class ItemService : IItemService
     {
-        private readonly ICompanionLookup _companions;
-        private readonly IDBService _db;
         private readonly IActivityService _activity;
         private readonly ICombatRecording _combatRecorder;
-        private readonly ICraftMinigameRoutingService _craftMinigameRouting;
-        private readonly IPerkService _perk;
-        private readonly IRecastService _recast;
-        private readonly Lazy<ISkillService> _skill;
-        private readonly Lazy<ITwinPistolEquipmentService> _twinPistolEquipment;
+        private readonly IRecastDelays _recast;
+        private readonly ITwinPistolPairQuery _twinPistolEquipment;
+        private readonly IItemRequirementService _itemRequirement;
 
         public ItemService(
-            ICompanionLookup companions,
-            IDBService db,
             IActivityService activity,
             ICombatRecording combatRecorder,
-            ICraftMinigameRoutingService craftMinigameRouting,
-            IPerkService perk,
-            IRecastService recast,
-            Lazy<ISkillService> skill,
-            Lazy<ITwinPistolEquipmentService> twinPistolEquipment)
+            IRecastDelays recast,
+            ITwinPistolPairQuery twinPistolEquipment,
+            IItemRequirementService itemRequirement)
         {
-            _companions = companions;
-            _db = db;
             _activity = activity;
             _combatRecorder = combatRecorder;
-            _craftMinigameRouting = craftMinigameRouting;
-            _perk = perk;
             _recast = recast;
-            _skill = skill;
             _twinPistolEquipment = twinPistolEquipment;
+            _itemRequirement = itemRequirement;
             _attackWeaponBaseItems = new(_meleeStatMappedBaseItems.Concat(_rangedStatMappedBaseItems));
             ForceSensitiveWeaponBaseItemTypes = LightsaberBaseItemTypes
                 .Concat(SaberstaffBaseItemTypes)
@@ -542,201 +528,8 @@ namespace SWLOR.Game.Server.Domain.Items
         public bool CanCreatureUseItem(uint creature, uint item)
         {
             var skill = item == GetItemInSlot(InventorySlot.RightHand, creature) &&
-                        _twinPistolEquipment.Value.IsActivePair(creature) ? SkillType.TwinPistol : SkillType.Invalid;
-            return string.IsNullOrWhiteSpace(GetCreatureItemUseError(creature, item, skill));
-        }
-
-        public string GetCreatureItemUseError(uint creature, uint item,
-            SkillType weaponSkillRequirementOverride = SkillType.Invalid)
-        {
-            for (var ip = GetFirstItemProperty(item); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(item))
-            {
-                var type = GetItemPropertyType(ip);
-
-                if (type == ItemPropertyType.UseLimitationPerk)
-                {
-                    var perkType = (PerkType)GetItemPropertySubType(ip);
-                    var levelRequired = GetItemPropertyCostTableValue(ip);
-
-                    if (perkType == PerkType.Invalid)
-                        continue;
-
-                    if (GetPerkLevel(creature, perkType) < levelRequired)
-                    {
-                        var perkName = GetPerkName(perkType);
-                        return $"This item requires '{perkName}' level {levelRequired} to use.";
-                    }
-                }
-                else if (type == ItemPropertyType.RequiresSkill)
-                {
-                    var skillType = (SkillType)GetItemPropertySubType(ip);
-                    skillType = _twinPistolEquipment.Value.ResolveRequirementSkill(GetBaseItemType(item), skillType,
-                        weaponSkillRequirementOverride == SkillType.TwinPistol);
-                    var rankRequired = GetItemPropertyCostTableValue(ip);
-
-                    if (GetCreatureSkillRank(creature, skillType) < rankRequired)
-                    {
-                        var skillName = GetSkillName(skillType);
-                        return $"This item requires {skillName} rank {rankRequired} to use.";
-                    }
-                }
-                else if (type == ItemPropertyType.RequiresStat)
-                {
-                    var abilityType = (AbilityType)GetItemPropertySubType(ip);
-                    var statRequired = GetItemPropertyCostTableValue(ip);
-
-                    if (CreaturePlugin.GetRawAbilityScore(creature, abilityType) < statRequired)
-                    {
-                        var abilityNameStrRef = StringToInt(Get2DAString("iprp_reqstat", "Name", (int)abilityType));
-                        var abilityName = abilityNameStrRef == 0
-                            ? abilityType.ToString()
-                            : GetStringByStrRef(abilityNameStrRef);
-
-                        return $"This item requires {abilityName} {statRequired} to use.";
-                    }
-                }
-            }
-
-            return string.Empty;
-        }
-
-        /// <summary>The creature's perk level (the perk service reads the database for a player).</summary>
-        protected virtual int GetPerkLevel(uint creature, PerkType perkType)
-        {
-            return _perk.GetPerkLevel(creature, perkType);
-        }
-
-        /// <summary>The display name of a perk (the perk service keeps the catalog in a static dictionary).</summary>
-        protected virtual string GetPerkName(PerkType perkType)
-        {
-            return _perk.GetPerkDetails(perkType).Name;
-        }
-
-        /// <summary>The creature's skill rank (the skill service reads the database for a player).</summary>
-        protected virtual int GetCreatureSkillRank(uint creature, SkillType skillType)
-        {
-            return _skill.Value.GetCreatureSkillRank(creature, skillType);
-        }
-
-        /// <summary>The display name of a skill (the skill service keeps the catalog in a static dictionary).</summary>
-        protected virtual string GetSkillName(SkillType skillType)
-        {
-            return _skill.Value.GetSkillDetails(skillType).Name;
-        }
-
-        public string CanEquip(uint creature, uint item, InventorySlot? prospectiveSlot = null)
-        {
-            var isPlayer = GetIsPC(creature);
-            var isDroid = _companions.IsDroid(creature);
-            var itemType = GetBaseItemType(item);
-            var hands = prospectiveSlot.HasValue
-                ? _twinPistolEquipment.Value.GetProspectiveHands(creature, item, prospectiveSlot.Value)
-                : (MainHand: GetItemInSlot(InventorySlot.RightHand, creature),
-                   OffHand: GetItemInSlot(InventorySlot.LeftHand, creature));
-            var pairError = _twinPistolEquipment.Value.GetPairCompatibilityError(
-                GetIsObjectValid(hands.MainHand) ? GetBaseItemType(hands.MainHand) : null,
-                GetIsObjectValid(hands.OffHand) ? GetBaseItemType(hands.OffHand) : null);
-            if ((prospectiveSlot == null || prospectiveSlot is InventorySlot.RightHand or InventorySlot.LeftHand) &&
-                !string.IsNullOrEmpty(pairError)) return pairError;
-
-            if (ForceSensitiveWeaponBaseItemTypes.Contains(itemType) &&
-                !CanEquipForceSensitiveWeapon(creature))
-            {
-                return "Only Force Sensitive characters may equip that item.";
-            }
-
-            if ((!isPlayer && !isDroid) || GetIsDM(creature) || GetIsDMPossessed(creature))
-                return string.Empty;
-
-            if (_craftMinigameRouting.IsAnyCraftWindowOpen(creature))
-                return "Items cannot be equipped while crafting.";
-
-            if (itemType == BaseItem.CompanionPistol)
-            {
-                if (!_twinPistolEquipment.Value.IsLinkedPair(creature, hands.MainHand, item))
-                    return "The off-hand pistol is created automatically by equipping a Twin Pistols item.";
-                var propertyError = _twinPistolEquipment.Value.GetCompanionPropertyError(item);
-                if (!string.IsNullOrEmpty(propertyError)) return propertyError;
-            }
-
-            if (_twinPistolEquipment.Value.IsPairItem(item))
-            {
-                if (GetIsObjectValid(hands.OffHand) &&
-                    !_twinPistolEquipment.Value.IsLinkedPair(creature, item, hands.OffHand))
-                    return "Twin Pistols require both hands. Unequip your off-hand item first.";
-            }
-
-            var paired = GetIsObjectValid(hands.MainHand) && GetIsObjectValid(hands.OffHand) &&
-                _twinPistolEquipment.Value.IsPair(GetBaseItemType(hands.MainHand), GetBaseItemType(hands.OffHand));
-            var requirementSkill = paired && item == hands.MainHand ? SkillType.TwinPistol : SkillType.Invalid;
-            var itemUseError = GetCreatureItemUseError(creature, item, requirementSkill);
-            if (!string.IsNullOrWhiteSpace(itemUseError))
-                return itemUseError;
-
-            // Pair requirements must pass for both items, whichever hand is equipped first.
-            if (paired)
-            {
-                var companionError = _twinPistolEquipment.Value.GetCompanionPropertyError(hands.OffHand);
-                if (!string.IsNullOrEmpty(companionError)) return companionError;
-                var mainError = GetCreatureItemUseError(creature, hands.MainHand, SkillType.TwinPistol);
-                if (!string.IsNullOrEmpty(mainError)) return mainError;
-                var offError = GetCreatureItemUseError(creature, hands.OffHand);
-                if (!string.IsNullOrEmpty(offError)) return offError;
-            }
-
-            return GetRacialEquipError(creature, item);
-        }
-
-        /// <summary>
-        /// Checks the Droid-only and no-Droid equip limits of an item.
-        /// </summary>
-        public string GetRacialEquipError(uint creature, uint item)
-        {
-            var race = GetRacialType(creature);
-
-            var needsDroidLimitation = race == RacialType.Droid && DroidBaseItemTypes.Contains(GetBaseItemType(item));
-            var itemHasDroidIP = false;
-
-            for (var ip = GetFirstItemProperty(item); GetIsItemPropertyValid(ip); ip = GetNextItemProperty(item))
-            {
-                if (GetItemPropertyType(ip) != ItemPropertyType.UseLimitationRacialType)
-                    continue;
-
-                var limitationRace = (RacialType)GetItemPropertySubType(ip);
-                if (limitationRace != RacialType.Droid)
-                    continue;
-
-                if (race != RacialType.Droid)
-                    return "This item may only be equipped by Droids.";
-
-                if (needsDroidLimitation)
-                    itemHasDroidIP = true;
-            }
-
-            if (needsDroidLimitation && !itemHasDroidIP)
-                return "Droids may not equip that item.";
-
-            return string.Empty;
-        }
-
-        public bool CanEquipForceSensitiveWeapon(uint creature)
-        {
-            if (GetIsDM(creature) || GetIsDMPossessed(creature))
-                return true;
-
-            if (_companions.IsDroid(creature) ||
-                _companions.GetBeastType(creature) != BeastType.Invalid)
-            {
-                return false;
-            }
-
-            if (!GetIsPC(creature))
-                return true;
-
-            var playerId = GetObjectUUID(creature);
-            var dbPlayer = _db.Get<Player>(playerId);
-
-            return dbPlayer?.CharacterType == CharacterType.ForceSensitive;
+                        _twinPistolEquipment.IsActivePair(creature) ? SkillType.TwinPistol : SkillType.Invalid;
+            return string.IsNullOrWhiteSpace(_itemRequirement.GetCreatureItemUseError(creature, item, skill));
         }
 
         /// <summary>

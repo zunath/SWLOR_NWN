@@ -119,7 +119,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
 
         private static void DeployIncendiaryField(uint activator, uint target, Location targetLocation, int baseDamage)
         {
-            var location = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var location = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
 
             // Script-free custom AoE row: renders the live-server incendiary grenade's fire fog
             // cloud visual only, without the base game fire cloud enter/heartbeat spell effects.

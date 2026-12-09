@@ -12,7 +12,7 @@ using static SWLOR.NWN.API.NWScript.NWScript;
 namespace SWLOR.Game.Server.Tests.Domain.Combat;
 
 /// <summary>
-/// <see cref="TwinPistolEquipmentErrors.GetUnusableEquipmentError"/>, the refusal an attack or an ability earns from the
+/// <see cref="ITwinPistolEquipmentErrorsService.GetUnusableEquipmentError"/>, the refusal an attack or an ability earns from the
 /// creature's current hands, moved out of <c>Feature.TwinPistolEquipmentValidation</c>.
 /// </summary>
 [TestFixture]
@@ -23,6 +23,8 @@ public class TwinPistolEquipmentErrorsTests
     private const uint Invalid = 0x7F000000;
 
     private FacadeContainer _facades = null!;
+
+    private ITwinPistolEquipmentErrorsService TwinPistolEquipmentErrors => _facades.Get<ITwinPistolEquipmentErrorsService>();
     private IDisposable _facadeScope = null!;
     private IDisposable _engineScope = null!;
     private FakeNWScript _engine = null!;
@@ -107,12 +109,12 @@ public class TwinPistolEquipmentErrorsTests
     public void The_validation_class_no_longer_declares_the_member_and_the_callers_name_the_new_class()
     {
         typeof(SWLOR.Game.Server.Feature.TwinPistolEquipmentValidation).GetMethod("GetUnusableEquipmentError").Should().BeNull();
-        typeof(TwinPistolEquipmentErrors).GetMethod(nameof(TwinPistolEquipmentErrors.GetUnusableEquipmentError)).Should().NotBeNull();
+        typeof(TwinPistolEquipmentErrorsService).GetMethod(nameof(ITwinPistolEquipmentErrorsService.GetUnusableEquipmentError)).Should().NotBeNull();
         var root = FindRepositoryRoot();
         foreach (var path in new[] { "Domain/Abilities/AbilityActivationService.cs", "Domain/Combat/CombatAttackActionService.cs" })
         {
             var source = File.ReadAllText(Path.Combine(root, "SWLOR.Game.Server", path));
-            source.Should().Contain("TwinPistolEquipmentErrors.GetUnusableEquipmentError").And.NotContain("TwinPistolEquipmentValidation.");
+            source.Should().Contain("_twinPistolEquipmentErrors.GetUnusableEquipmentError").And.NotContain("TwinPistolEquipmentValidation.");
         }
     }
 

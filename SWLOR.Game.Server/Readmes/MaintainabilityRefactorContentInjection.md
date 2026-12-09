@@ -200,7 +200,10 @@ content and keep their names.
 
 **Static members other code calls.** A caller takes the singleton under its class name, typed as the class
 (`private InnateAbility InnateAbility { get; }`); "Color Color" resolution keeps `InnateAbility.Apply(...)` and its remaining
-static members. A static class converts in the first wave in which all its server callers can take it.
+static members. A static class converts in the first wave in which all its server callers can take it. A bare use of a
+member that becomes an instance member, brought in by a `using static` of the class (the file's own, or a global one of
+its project), is a caller the tool does not rewrite, so it is refused and the class stays static: the import would no
+longer bring the member, and the name could bind an overload that stays static.
 
 **State.** Runtime state of a static content class moves to a service (P5-16, or the wave for anything P5-16 missed). A
 static field initializer that reads a service moves to first use, which is when the type initializer runs today. None
@@ -274,7 +277,10 @@ A content creator writes `Content.Create<...>(...)`; a service writes `_content`
   constructors. `GuiViewModelBase` takes `IGuiService` (98 view models forward it); the weapon ability bases take what P5-16
   leaves them. The compiler checks every hierarchy.
 - **A class copying itself** (33 server sites, 22 of them status effect `Clone` methods) passes its own services, with no
-  factory.
+  factory. Leading arguments that already pass them in the constructor's order (`Item` or `this.Item`) stay as written; a
+  service property named anywhere else in the copy's arguments could be a value, so that copy is refused.
+- **A primary constructor** on a class that would take services or become a content singleton is refused: it would stay
+  beside the constructor the tool writes, and both could take the same values.
 - **Constructors may use their services** after assigning them, at today's time: `ExamineItemPayload` reads `Item`,
   `DefaultAIProfileDefinition` reads `Ability.GetAllAbilityDetails()`. `SentinelGuardStatusEffect` calls the pure
   `StatRules.GetGrantedDeflectionStatType`, to which its `Stat` call only forwards, so its values-free constructor needs no
@@ -381,7 +387,19 @@ as they were.
 
 **Reload validation** builds the candidate's container off the engine thread, now with the content singletons, and runs a
 content check: each made type's constructors take registered types before their values, and each `Create` signature the
-tool recorded resolves to exactly one constructor. It builds no made content.
+tool recorded resolves to exactly one constructor. It builds no made content. The tool records every `Create` call on the
+factory in the server's code under the name its type holds the factory by (`Content`, `ContentService` beside another
+member named `Content`, a `private IContentFactory` property of another name, a service's `_content`), with or without
+`this.`, in any part of the type; a member named `Content` that is no factory is not read as one. Each value type is
+written as `typeof` takes it: an array keeps its element named in full and every rank (`int[,]`, `Point[][]`), a nullable
+value type keeps its `?` and a nullable reference type drops it; a nullable name the server and framework do not declare
+(so neither a value nor a reference type for certain), a generic name or a tuple is refused. A path is copied only when
+it is the full name of a server or framework type and binds that type both where it is written and in
+`ContentRegistrations`: one through a using alias (`D.Point`), relative to the file's namespace (`Domain.Point`), or whose
+first name a namespace or type around either file also declares is refused. A simple name is refused where a using alias
+(the file's or a project-wide `global using`, also in a file the run rewrites), a type parameter or a type nested around the
+call takes it, and a made type's simple name must bind that made type. Every invocation is read from the syntax, however
+the call is spaced (`Content. Create <X, int>(...)`).
 
 **Native sinks** are bound after `BuildServiceContainer` and before `LoadScripts` on both entries and resolved from the
 container (P5-12; `ServerBootstrapperOrderTests` pins it).
@@ -525,8 +543,12 @@ that copy. The 7 `Activator` sites and the 1 `new` site of the definition source
 **The round trip.** The parity copy compiles master's own content, so only the characterization project is reversed. For
 each of its files that exists on master, `Reverse(Forward(master text)) == master text`: forward only adds fixture properties
 and rewrites `new X(args)` to `Content.Create<X, A...>(args)` with the arguments as written, and reverse removes the
-properties and turns `Content.Create<X, A...>(args)` back into `new X(args)`. Forms the tool refuses (named arguments,
-initializers) are never rewritten, so they never need reversing. A rewriter test asserts the round trip on fixtures with
+properties and turns `Content.Create<X, A...>(args)` back into `new X(args)`. The forward run reuses a `Content` property
+a fixture already has, so the reverse keeps one its class still reads other than as the factory of a creation it
+restores (passed on, `this.Content`, a call left as written) and lists it as `LEFT`. Forms the tool refuses (named arguments,
+initializers) are never rewritten, so they never need reversing. `new X(args)` binds by its arguments, so the forward run
+refuses a factory call of the characterization project whose value types are not the ones it writes for `X` (a hand-written
+`object` where the constructor takes a `string` could bind another constructor once reversed). It compares each value type as written, not by simple name, since the factory matches types exactly (`Other.Cell` is not the `Cell` the constructor takes). Both runs read every factory call and fixture property of the syntax, however it is spaced (`Content. Create<X, A>`, `_container. Get<X>()`). A rewriter test asserts the round trip on fixtures with
 each creation form, and the sync gate runs `Forward` then `Reverse` over master's whole characterization project and
 requires identical text.
 
@@ -644,7 +666,16 @@ directly after a daily sync, and its pull request lists the files master changed
 **What the tool does:** classify each class; find singleton groups that loop; add properties, constructors and forwarding
 constructors; remove `static` where a service is reached; remove the `GameServices` import, prefix and self-qualification;
 add injected singletons and `Content` to callers and creators; rewrite creation sites; regenerate `ContentRegistrations.cs`;
-convert test fixtures and engine-test classes; reverse the characterization project; report what it refused.
+convert test fixtures and engine-test classes; reverse the characterization project; report what it refused. It stops
+before writing anything when an entry of `ContentInjection.json` names no file it reads, or a registered content
+singleton the tree still declares sits outside the listed files, since the registrations it writes would drop it.
+It reads which projects reference the server from the `ProjectReference` items of each project file and its
+`Directory.Build` files, in any attribute order and under any condition. A reference path through a property, a wildcard or
+an escape is taken to a project outside the tree, unless its file name is the server's or that of a project of the tree that
+references it, which stops the run; so do an item that removes references and a build file that imports another. A file a
+converted project's `Compile` item links in from elsewhere in the tree is read with that project, and the run stops when such
+an item names a file outside what it reads or one it cannot resolve. A file several projects compile is read as each converted
+one sees it, and is refused when the run would change or refuse it for any of them.
 
 **What it cannot do (it exits with the list):** break a cycle; move a handler, static member or state off a made type or
 into a service; make a type data; split a type over 10 services; creation sites with named arguments, initializers or a
@@ -652,6 +683,143 @@ target type it cannot resolve; method groups over members that become instance m
 service and captured nothing, which capture `this` after the conversion (almost all are built once in a `Build*` method;
 one evaluated per use allocates a delegate per call, so hot ones get a pin); multi-container fixtures; `Domain/` owner
 lines.
+
+**Supported set (owner decision).** The tool is syntax-only, so it converts only the shapes the waves' real files use. A construct
+outside that set refuses its file with a reason, and that file converts by hand in its wave. A review finding about an
+unsupported edge case (a custom collection named like a standard one, a nested type, a hidden virtual, an alias, a constructor
+chain across parts, and the like) is fixed by refusing that shape, with a test, never by extending the tool. Support grows
+only when a wave's real files need it. A refusal on a file a wave targets is reported in that wave's pull request.
+
+**Wave readiness.** Cumulative dry runs of C1 to C10 on `c4cb64773d` changed these points of the tool (each has a rewriter
+test in `ContentInjectionWaveRewriterTests.cs`):
+
+- *A singleton waits for its callers.* A static class converts only when every caller can take it; otherwise it stays
+  static with one refusal naming the callers (and, when a caller's own class is refused, why), and its converted callers keep
+  their static calls. A refused singleton is held the same way. A caller that names the class bare takes it as a member (a member or local of that name already holds it); one that names it by a path of names (`SWLOR.Game.Server.Feature.Buy`, with or without `global::`) binds the type whatever it declares and is refused, as is one outside a class (a struct, a record) or in a type nested in a fixture, and one whose path starts with a using or extern alias or holds a generic name, which the tool does not resolve.
+- *Partial classes* convert as one class: the properties and constructor go in the part that already has a constructor or an
+  injected service, else the file named like the class. Two converted classes with one simple name are both refused. Only the first name of each part's base list can be the base class; one that starts `I` and a capital, or that the tree declares only as an interface, is not, and parts that still name two others are refused.
+- *Method groups built once.* In a class implementing an `I...Definition` interface, a method group in a public
+  parameterless `Build*` method, or in a private method only those call outside a lambda, may name a member that becomes an
+  instance member. Elsewhere it is still refused.
+- *Copies by type.* A made type whose base copies it with `Activator.CreateInstance(GetType())` (`StatusEffectBase.Clone`)
+  gets an override passing its services when it has a services-only constructor; otherwise (values, or a base with services)
+  it is refused. The copy method is a virtual parameterless method returning that call (cast, `as`, `!` and parentheses
+  allowed), and the type it copies is `GetType()`, `this.GetType()` or `base.GetType()`; any other copy by type in a base of made content with services is refused. Overrides match the copy by name and
+  arity (`Clone()` does not override `Clone<T>()`), and a made type whose chain of bases names a type the tree declares more
+  than once is refused, since bases and overrides are read by simple name. A bare `Activator` is the framework type unless
+  a using alias of that name binds another where it is called, and a tree that declares a type named `Activator` is not
+  converted at all. A local, parameter or member named like the receiver's first name (`Activator`, `System` before
+  `.Activator`, or the alias) binds before the type: where one may (a variable of the enclosing member, a member or primary
+  constructor parameter of an enclosing type or of a base the tree declares), a call that builds made content is refused
+  rather than rewritten, and a copy method is no copy the tool overrides. A call through a using alias of `System.Activator` (`A.CreateInstance`) is checked like one through the
+  name and refused only when it may build made content with services, which the tool then does not rewrite; so is a bare `CreateInstance` that a `using static System.Activator` reaches (in the file, a namespace body, a global using or a static Using item of the project). `System` in
+  `System.Activator` (or in an alias target) is the framework namespace unless a using alias named `System` binds another
+  there; the target of an alias sees no alias of its own body. Wherever the tool reads a using alias, the file's level
+  holds the global aliases of its project too: a `global using X = ...;` in any of its files, and a `<Using Alias="X">`
+  item of its project file or of the `Directory.Build.props`/`.targets` MSBuild imports for it. Every condition above the
+  item counts (its own, its group's and a `Choose` branch's, which applies only when every earlier `When` of its `Choose`
+  fails), and one that is anything but `'$(MSBuildProjectName)' == '...'` terms joined by `Or` stops the run, as does an
+  item in a target or a `Using` item that removes or updates others.
+- *Leading services.* The content factory injects every leading constructor parameter of a registered type, so made content
+  whose constructor takes a registered type it does not use as a service before its values is refused, and so is a
+  constructor that takes one after a value or writes one nullable (`IBankService?`), and a class with two constructors that
+  take the same values after different services (with the services added, each takes them all). A creation is refused when
+  the constructor it needs takes a value by reference or as `params`, omits a value that carries an attribute (caller
+  information), or ties with another public constructor of as many parameters. A constructor that
+  already takes a service its base gains passes it among the first arguments of `base(...)` (by the parameter that holds
+  it), or it is refused: the tool adds base services only to constructors that gain them.
+- *Discovery by type is listed:* `Activator.CreateInstance(type)` cast to a base or interface of made content with services
+  is a refusal, so the wave changes the line to `_content.Create<T>(type)` by hand. So is `Activator.CreateInstance<T>()` or
+  `Activator.CreateInstance(typeof(T))` of a type parameter unless its constraints rule made content out (`struct`,
+  `unmanaged`, or a type no made content is or derives from).
+- *A refused file holds what it reaches.* It stays as written, so a class with a part in it, a base with services that a
+  class in it derives from, and made content with services it creates in any form (`new X(...)`, a target-typed `new(...)`,
+  `Activator.CreateInstance` of a literal type, of a type parameter (each made type its constraints allow) or cast) stay as
+  written too, each with a refusal naming the file. A creation through a using alias of made content is refused, and so is
+  one through a using alias named like made content (it binds where it is written unless a type of an enclosing namespace
+  hides it); an alias of another type builds that type. A file that names made content only through a global alias of its
+  project (declared in another file or a `Using` item) is read like one that names it.
+- *Names:* a generic base (`CraftMinigameViewModel<T, P>`) gets its services passed; a `GameServices` member typed as an
+  interface `ConvertedServices.json` cannot name (`AbilityImpactState`) is injected like a service; a using alias with a
+  service's name (`Slicing`) is no lookup, unless a `using static GameServices` of a namespace nearer the use binds the
+  name first. A service or singleton name that a base class of the tree gives a converted class as a member (any access
+  but private) binds that member, which an injected property would hide, so that use is refused. A receiver named
+  `GameServices` is the framework one only bare (no alias of that name binding another type)
+  or qualified by `SWLOR.Game.Server.Composition` or a trailing part of it; a using alias of that namespace or type
+  (`Comp.GameServices`, `Comp::GameServices`, `Services.Item`) is resolved where it binds, after the namespaces on the
+  path to it that enclose the use (`Composition` inside `SWLOR.Game.Server` is the framework namespace). The tool reads a
+  file's usings as one set, so a file whose namespace bodies see different ones (sibling namespaces, or a type outside the
+  innermost body) is refused when it would change, and a value type is not resolved through it. A constructor value type is
+  written as the creator can name it, inside arrays of any rank and nullables too (by its simple name only where the
+  creator binds that name to it: a type of another namespace it sees gets the full name, and a type parameter or nested type
+  of the name where the creation is refuses it); one qualified by a namespace other than
+  `global::` (which may bind relative to its file), a tuple or a pointer is refused. When another type of the tree shares
+  a made type's name, a creation (`new`, `Activator.CreateInstance`) is the made type only by its full name or a simple
+  name in a file that sees only its namespace; the full name of the other type is left alone, and anything else (a name
+  qualified relative to its file, a type nested elsewhere with the name) is refused. A project beside the server (tests,
+  tools) sees its own types too, so in its files a simple name its projects also declare, as the created type or in a value
+  type, is refused. A simple name an enclosing method, local function or type takes as a type parameter is that type
+  parameter and is left as written; one a type nested in an enclosing type or a base of one may take is refused.
+- *Static contexts:* static local functions that reach a service lose `static`; a constructor initializer that reads a
+  service, and made content creating itself in a static member (`EngineStoredItemConverter.Instance`), are refused. Static
+  members of tests without a container create through `TestContent.WithoutServices`. A singleton with a static readonly field
+  of a collection that can change is refused however the type is written (qualified, `global::`, nullable, an alias), and
+  so is one with a static readonly array of any element type or rank. A static property that keeps a value (an auto
+  accessor, or the `field` keyword) is runtime state when it can be set and is refused like that field when it is get-only
+  and holds such a collection; a property that computes its value is not read as state.
+- *`new()` constraints:* made content with services has no constructor without parameters, so it no longer meets `new()`.
+  A made type written as a type argument (by name or through a using alias) where a generic of that name and arity the
+  name may bind requires `new()` is refused (`AIScore.SelfBuff<BolsterAttack1StatusEffect>(1)`), and so is a generic method
+  or local function whose `new()` type parameter a caller may give through an argument while its constraints let made
+  content in. A server file binds nothing a project that references the server declares; a call binds a local function
+  of its member or a method, a bare one only of the enclosing types, the types a static import names and their bases, and
+  one on a type name (no alias, no value or static member of that name) only of that type and its bases; any other call
+  may bind any method of the name.
+- *Locals:* a local, parameter, loop, catch or type parameter hides a service, singleton or member of its name only where
+  it is in scope (its block, a switch's sections, its method, lambda, local function or statement); a service read outside
+  that scope is injected. A pattern, `out`, deconstruction or query variable is in scope in a part of its block the tool
+  does not narrow down, so there a bare name or singleton receiver is read as the service (which only adds the property)
+  and a receiver named like the class itself, which the conversion rewrites, is refused. The leftmost name of a
+  `GameServices` receiver (`GameServices`, an alias of it, or the first part of its namespace) is a value where a local
+  in scope or a member of the class takes that name, and is then no lookup; where a local's scope is not narrowed down,
+  or a member of an enclosing type, a primary constructor or a base class of the tree may take it, the use is refused.
+- *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
+  that no made constructor fits is no refusal. An untyped one is checked in a file that names a made type, and elsewhere when a name where its type comes from reaches one without spelling it: the method and receiver it is passed to, the member it is assigned to, the type of the creation or array it is an element of, the declared type it initializes or returns, walking out through parentheses, conditionals, switch arms, `??`, tuples, untyped collection initializers and lambdas and taking the other operands too (`Use` in `Use(new())` for a `Use` reached through `using static`). A name reaches made content when it is a made type, a member, method, delegate or constructor whose declaration names one, or a type that derives from one or takes or gives one in a member C# calls unnamed (an indexer, an operator, a conversion, `Add`, `Deconstruct`, `GetEnumerator`, `Current`, `GetAwaiter`), all read by simple name; where the walk cannot tell, any name the file uses counts. A method of the class that a `new(...)` is passed to types it only when one
+  of that name takes the other arguments for certain (matching `ref`/`out`/`in`, `default` and literals its parameter
+  types take, a numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`; no type parameters, whose
+  inference the syntax cannot tell), so that the call cannot bind elsewhere (an extension method through `this.`, a
+  `using static` import), and through `this.` never from a local function; an explicit interface implementation is never
+  a candidate. A call that names any argument is left untyped, and so is one a `params` overload of the name may take in
+  its normal or expanded form (it gives every fixed parameter without a default, and no fixed parameter refuses another
+  argument), since that overload may win in a way the syntax cannot rank. A number given to a `char` parameter leaves that
+  overload a candidate (undecided), so such a call is left untyped too. An element of a collection is typed only for the framework
+  collections (`List`, `Dictionary` and the like), written bare or qualified by the namespace that declares each
+  (`System.Collections.Generic`, also after `global::`); any other qualification (`System.Custom.List<T>`) leaves it untyped.
+  A bare one is typed only when every namespace the file imports (its usings, and its project's global usings in any file
+  or build file and implicit usings) is the namespace that declares it or one the tool knows holds no type of that name
+  and arity: the framework's, the tree's, or a package's whose compile assemblies the project's restore
+  (`obj/project.assets.json`) lists and the tool reads, all of them. A namespace it does not know (`System.Custom`, a
+  library it cannot read, any namespace under another SDK's implicit usings) may bring in another type of the name and
+  leaves it untyped, and so does a namespace that encloses the file (or the global one) unless it is known to hold no type
+  of that name. Every namespace is unknown in a
+  project that may get types the tool does not read, since they may land in any namespace: a direct, COM or framework
+  reference (beyond `Microsoft.NETCore.App`), an SDK other than `Microsoft.NET.Sdk`, a project or C# file outside the
+  tree, or packages without a restore it can read, in the project or one it references. Types a source generator writes
+  are not read. A build file's namespace
+  using under a condition the tool does not evaluate is taken to apply, and one it cannot read as a namespace stops the
+  run. Expression-bodied constructors gain a block body; an internal
+  singleton a public class takes becomes public.
+- *Where a creation gets the factory:* a converted class through its injected property, under the name the conversion gives
+  it (`ContentService` when the class already has a member named `Content`). A class that is not converted and has a member
+  named `Content` uses it only when it is an `IContentFactory`, and a partial class that is not converted is refused (its
+  other parts may hold the container or a `Content` member); a partial test fixture does not take singletons from its
+  container either. A creation that already passes the services the made type takes (`new Picker(Item, owner)`) stays as
+  written and gives its class no factory.
+- *Still missing for C9 and C10:* engine-test classes are classified like server content (static ones become content
+  singletons registered in the server's `ContentRegistrations.cs`), not as made content the runner builds; singletons of any
+  non-server project are registered there; and names are looked up across projects, so tool projects that share class names
+  (`Program`, `CommandLineOptions`) are refused. Until engine-test classes convert, a singleton an engine test calls stays
+  static (11 of the 24 held in the C8 run are held only by engine tests, and one more partly).
 
 ## Risks
 

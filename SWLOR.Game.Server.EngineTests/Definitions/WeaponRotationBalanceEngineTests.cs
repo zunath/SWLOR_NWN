@@ -495,7 +495,7 @@ public static class WeaponRotationBalanceEngineTests
             ObservedImpacts.Clear();
             ActivatedDamageByAbility.Clear();
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             TwinPistolAbility.Cancel(actor);
             CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
             SetLocalInt(actor, CreatureStatService.SuppressNaturalRegenVariable, 1);

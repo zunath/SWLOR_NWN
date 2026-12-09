@@ -108,8 +108,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Armor
                     AbilityTargetingFlags.HarmsEnemies)
                 .HasImpactAction((activator, target, _, targetLocation) =>
                 {
-                    var impactLocation = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
-                    foreach (var hostile in AbilityTargeting.GetHostileTargetsNearLocation(
+                    var impactLocation = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
+                    foreach (var hostile in AbilityTargetingService.GetHostileTargetsNearLocation(
                                  activator,
                                  impactLocation,
                                  8f,

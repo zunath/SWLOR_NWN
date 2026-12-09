@@ -31,7 +31,7 @@ public class CombatAttackRollServiceTests
     private static readonly (Type Interface, Type Part, Type[] Services)[] Parts =
     [
         (typeof(ICombatAttackRollService), typeof(CombatAttackRollService), [
-            typeof(IWeaponAttackEligibilityService), typeof(ISkillService), typeof(ICombatQueriesService),
+            typeof(IWeaponAttackEligibilityService), typeof(ISkillWeaponService), typeof(ICombatQueriesService),
             typeof(IMeleeTechniqueService), typeof(IPairedRangedTraitsService), typeof(IStatusEffectCombatEventService),
             typeof(ICombatCreatureAttackRollService), typeof(ICombatForceConversionStanceService),
             typeof(ICombatAttackWeaponService), typeof(ICombatQueuedWeaponAbilityService)]),
@@ -52,7 +52,7 @@ public class CombatAttackRollServiceTests
             typeof(IPlayerNameService), typeof(ICombatAttackCriticalRateService), typeof(ICombatQueuedWeaponAbilityService)]),
         (typeof(ICombatAttackCriticalRateService), typeof(CombatAttackCriticalRateService), [
             typeof(IStatService), typeof(ICombatDamageModifiersService), typeof(ICombatAbilityHitAdjustmentService),
-            typeof(ISkillService), typeof(IDBService)]),
+            typeof(ISkillWeaponService), typeof(IDBService)]),
         (typeof(ICombatAttackSettlementService), typeof(CombatAttackSettlementService), [
             typeof(ICombatDamageTakenEffectsService), typeof(ICombatRecorderService), typeof(ICombatQueuedAbilityBonusService),
             typeof(IPairedRangedTraitsService), typeof(IStatusEffectCombatEventService), typeof(ICombatAttackCriticalService),

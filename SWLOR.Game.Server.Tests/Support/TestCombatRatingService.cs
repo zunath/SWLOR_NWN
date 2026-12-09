@@ -23,7 +23,7 @@ public sealed class TestCombatRatingService : CombatRatingService
         IItemService item,
         ITwinPistolEquipmentService twinPistolEquipment,
         IStatService stat)
-        : base(db, FacadeForwarder.For<ISkillService>(), item, twinPistolEquipment, FacadeForwarder.For<ICombatQueriesService>(),
+        : base(db, FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillWeaponService>(), item, twinPistolEquipment, FacadeForwarder.For<ICombatQueriesService>(),
             FacadeForwarder.For<ICombatDamageModifiersService>(), stat)
     {
         _bench = bench;

@@ -182,7 +182,7 @@ public class CombatHitEffectsServiceTests : CombatHitEffectsTestBase
     {
         var weapon = new WeaponShotProfile(501, SkillType.Pistol, 10, CombatDamageType.Physical, 90, 90, AbilityType.Perception, "1");
         var activation = new WeaponImpactActivation();
-        using var profile = new WeaponImpactProfile(Attacker, weapon, activation);
+        using var profile = new WeaponImpactProfile(AbilityImpactState, Attacker, weapon, activation);
 
         Hit(10, SkillType.Pistol, ability: true);
         Lines("FirstAttack").Should().ContainSingle();

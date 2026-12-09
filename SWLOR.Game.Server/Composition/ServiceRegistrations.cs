@@ -34,6 +34,7 @@ namespace SWLOR.Game.Server.Composition
             RegisterAbilitiesToCharacter(services);
             RegisterCombat(services);
             RegisterCombatDeath(services);
+            RegisterCombatWeapons(services);
             RegisterCombatTracking(services);
             RegisterCompanionsToItems(services);
             RegisterQuestsToWorld(services);
@@ -198,6 +199,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IRoleplayXPDetectionService, RoleplayXPDetectionService>();
             services.AddSingleton<ISkillService, SkillService>();
             services.AddSingleton<ISkillRankService, SkillRankService>();
+            services.AddSingleton<ISkillWeaponService, SkillWeaponService>();
             services.AddSingleton<ISkillXPService, SkillXPService>();
             services.AddSingleton<ICreatureStatService, CreatureStatService>();
             services.AddSingleton<IStatService, StatService>();
@@ -386,6 +388,27 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPlayerDeathListener>(provider => provider.GetRequiredService<IReviveRulesService>());
         }
 
+        // The weapon helpers that became services (the equipment predicates, weapon damage and attack timing, the Twin Pistol
+        // equipment refusal and the pair rules Items reads), the shot capture and paired ranged cycle parts of combat, and the two
+        // ports whose every registration a caller takes; a method of its own because RegisterCombat is at the method length limit.
+        private static void RegisterCombatWeapons(IServiceCollection services)
+        {
+            services.AddSingleton<IEquipmentPredicatesService, EquipmentPredicatesService>();
+            services.AddSingleton<IWeaponDamageService, WeaponDamageService>();
+            services.AddSingleton<IWeaponAttackTimingService, WeaponAttackTimingService>();
+            services.AddSingleton<ITwinPistolEquipmentErrorsService, TwinPistolEquipmentErrorsService>();
+            // The same instance, seen through the Twin Pistol pair rules the Items equip part reads.
+            services.AddSingleton<ITwinPistolPairRules>(provider => provider.GetRequiredService<ITwinPistolEquipmentService>());
+            services.AddSingleton<ICombatShotProfileService, CombatShotProfileService>();
+            services.AddSingleton<ICombatPairedRangedCycleService, CombatPairedRangedCycleService>();
+            // The two attack cycles a channel ends, in the order it ends them: the paired ranged cycle, then the off-hand cycle.
+            services.AddSingleton<IAttackCycleCancellation>(provider => provider.GetRequiredService<ICombatPairedRangedCycleService>());
+            services.AddSingleton<IAttackCycleCancellation>(provider => provider.GetRequiredService<ICombatOffHandCycleService>());
+            // The two trait trackers the attack action tells of the target, in the order it tells them: paired ranged, then ordinary.
+            services.AddSingleton<IAttackTargetTraits>(provider => provider.GetRequiredService<IPairedRangedTraitsService>());
+            services.AddSingleton<IAttackTargetTraits>(provider => provider.GetRequiredService<IOrdinaryAttackTraitsService>());
+        }
+
         // Combat, continued: RegisterCombat holds 150 lines, the long-method limit.
         private static void RegisterCombatTracking(IServiceCollection services)
         {
@@ -397,6 +420,10 @@ namespace SWLOR.Game.Server.Composition
             // weapon activation part, so neither takes more than 10 services.
             services.AddSingleton<ICombatMeleeDamageTakenEffectsService, CombatMeleeDamageTakenEffectsService>();
             services.AddSingleton<ICombatHeavyVibrobladeActivationService, CombatHeavyVibrobladeActivationService>();
+            services.AddSingleton<IAbilityTargetingService, AbilityTargetingService>();
+            services.AddSingleton<ILeadershipCommandScalingService, LeadershipCommandScalingService>();
+            // The deflection record and its nearby ally guard, cut from the damage taken effects part so it takes no more than 10 services.
+            services.AddSingleton<ICombatDeflectionAllyGuardService, CombatDeflectionAllyGuardService>();
         }
 
         private static void RegisterCompanionsToItems(IServiceCollection services)
@@ -452,6 +479,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICraftEnhancementPropertyService, CraftEnhancementPropertyService>();
             services.AddSingleton<ICraftDeviceService, CraftDeviceService>();
             services.AddSingleton<ICraftMinigameRoutingService, CraftMinigameRoutingService>();
+            services.AddSingleton<ICraftWindowQuery>(provider => provider.GetRequiredService<ICraftMinigameRoutingService>());
             services.AddSingleton<ICraftQuickCraftService, CraftQuickCraftService>();
             services.AddSingleton<ICraftResearchExperimentService, CraftResearchExperimentService>();
             services.AddSingleton<ICraftSessionsService, CraftSessionsService>();
@@ -508,6 +536,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IEquipmentUnequipService, EquipmentUnequipService>();
             services.AddSingleton<IItemService, ItemService>();
             services.AddSingleton<IItemDisplayService, ItemDisplayService>();
+            services.AddSingleton<IItemEquipService, ItemEquipService>();
+            services.AddSingleton<IItemRequirementService, ItemRequirementService>();
             // The same instance, seen through the weapon type read the equipment totals in Character own.
             services.AddSingleton<IAttackWeaponTypes>(provider => provider.GetRequiredService<IItemService>());
             services.AddSingleton<IItemTrashService, ItemTrashService>();

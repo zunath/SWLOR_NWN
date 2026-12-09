@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using SWLOR.Game.Server.Tests.Support;
+using SWLOR.Game.Server.Domain.Combat;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -92,7 +93,7 @@ public class StaticHelperSourceTests
     [Test]
     public void ANeedleMatchesTheCallBeforeAndAfterAMove()
     {
-        Write(Old, "static class Scaling { static void Run() { WeaponDamage.GetDamageType(weapon); } }");
+        Write(Old, "static class Scaling { static void Run() { WeaponDamageService.GetDamageType(weapon); } }");
         var before = new StaticHelperReader(_root, ScalingHomes, ["WeaponDamage"]).Read("Scaling.cs");
 
         File.Delete(FullPath(Old));

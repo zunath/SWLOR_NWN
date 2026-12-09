@@ -62,7 +62,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     {
                         var weight = GetWeight(item);
                         var damage = WeaponDamage.GetEffectiveDMG(player.Creature, item);
-                        var damageType = WeaponDamage.GetDamageType(item);
+                        var damageType = WeaponDamageService.GetDamageType(item);
                         editor.OnSelectEquipment()();
                         editor.SelectedItemTypeIndex = itemType;
                         ctx.Assert(editor.HasItemEquipped, "the catalog accepts the equipped Power Glove");
@@ -87,7 +87,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                             ctx.AssertEqual(BaseItem.PowerGlove, GetBaseItemType(item), labels[index] + " remains the same weapon class");
                             ctx.AssertEqual(weight, GetWeight(item), labels[index] + " preserves weapon weight");
                             ctx.AssertEqual(damage, WeaponDamage.GetEffectiveDMG(player.Creature, item), labels[index] + " preserves weapon damage");
-                            ctx.AssertEqual(damageType, WeaponDamage.GetDamageType(item), labels[index] + " preserves damage type");
+                            ctx.AssertEqual(damageType, WeaponDamageService.GetDamageType(item), labels[index] + " preserves damage type");
                             foreach (var outer in new[] { AppearanceWeapon.Top, AppearanceWeapon.Bottom })
                             {
                                 ctx.AssertEqual(1, GetItemAppearance(item, ItemAppearanceType.WeaponModel, (int)outer), "the present blank outer model is retained");

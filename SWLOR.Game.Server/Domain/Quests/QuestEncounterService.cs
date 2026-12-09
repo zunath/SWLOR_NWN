@@ -50,15 +50,13 @@ namespace SWLOR.Game.Server.Domain.Quests
         private readonly IDMPresenceService _presence;
         private readonly IEnmityService _enmity;
         private readonly IEnmityChangeService _enmityChange;
-        private readonly Lazy<IQuestService> _quest;
 
-        public QuestEncounterService(IDBService db, IDMPresenceService presence, IEnmityService enmity, IEnmityChangeService enmityChange, Lazy<IQuestService> quest)
+        public QuestEncounterService(IDBService db, IDMPresenceService presence, IEnmityService enmity, IEnmityChangeService enmityChange)
         {
             _db = db;
             _presence = presence;
             _enmity = enmity;
             _enmityChange = enmityChange;
-            _quest = quest;
         }
 
         [PlayerSession(PlayerReload.LoginOnly,
@@ -173,13 +171,13 @@ namespace SWLOR.Game.Server.Domain.Quests
             return GetLocalBool(encounterCreature, EncounterCreatureFlagVariable);
         }
 
-        public void ProgressKillCredit(uint encounterCreature, NPCGroupType npcGroupType, IReadOnlyCollection<string> possibleQuests)
+        public void ProgressKillCredit(uint encounterCreature, NPCGroupType npcGroupType, IReadOnlyCollection<string> possibleQuests, IQuestService quests)
         {
             var participants = GetParticipantPlayers(encounterCreature);
 
             foreach (var participant in participants)
             {
-                ProgressKillCredit(participant, encounterCreature, npcGroupType, possibleQuests);
+                ProgressKillCredit(participant, encounterCreature, npcGroupType, possibleQuests, quests);
             }
         }
 
@@ -249,7 +247,8 @@ namespace SWLOR.Game.Server.Domain.Quests
             uint player,
             uint encounterCreature,
             NPCGroupType npcGroupType,
-            IReadOnlyCollection<string> possibleQuests)
+            IReadOnlyCollection<string> possibleQuests,
+            IQuestService quests)
         {
             if (!GetIsPC(player) ||
                 GetIsDM(player) ||
@@ -265,7 +264,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             {
                 if (!dbPlayer.Quests.TryGetValue(questId, out var playerQuest)) continue;
 
-                var questDetail = _quest.Value.GetQuestById(questId);
+                var questDetail = quests.GetQuestById(questId);
                 if (!questDetail.States.TryGetValue(playerQuest.CurrentState, out var questState)) continue;
 
                 var killRequiredForQuestAndState = false;

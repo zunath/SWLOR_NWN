@@ -1884,6 +1884,25 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Be(singleton);
     }
 
+    // The elements of an array can be set whatever its element type or rank.
+    [TestCase("int[]", "new int[4]", "Seen[1] = 2;")]
+    [TestCase("int[]?", "new int[4]", "Seen![1] = 2;")]
+    [TestCase("int[,]", "new int[2, 2]", "Seen[1, 1] = 2;")]
+    [TestCase("string[][]", "new string[2][]", "Seen[1] = null;")]
+    public void A_singleton_with_a_static_readonly_array_is_refused(string type, string initializer, string write)
+    {
+        var singleton = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        private static readonly " + type + " Seen = " + initializer + ";\n\n" +
+                        "        public static void Activate() { Currency.TakeCurrency(1, 1); " + write + " }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Buy.cs", singleton);
+        Converted("SWLOR.Game.Server/Feature/Buy.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Buy.Seen is a static readonly collection that can change");
+        Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Be(singleton);
+    }
+
     [Test]
     public void A_generic_constructor_value_through_a_namespace_alias_named_like_System_is_refused()
     {
@@ -1978,6 +1997,64 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
 
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    private const string VendorPayload = "namespace Vendor\n{\n    public class ExamineItemPayload\n    {\n        public ExamineItemPayload(string text)\n        {\n        }\n    }\n}\n";
+
+    // Another type of the tree has the made type's name, and the creation names it in full or is in a file that sees only it.
+    [TestCase("", "new Vendor.ExamineItemPayload(\"x\")")]
+    [TestCase("", "new global::Vendor.ExamineItemPayload(\"x\")")]
+    [TestCase("using Vendor;\n", "new ExamineItemPayload(\"x\")")]
+    [TestCase("", "System.Activator.CreateInstance(typeof(Vendor.ExamineItemPayload))")]
+    public void A_creation_of_another_type_named_like_made_content_is_left_alone(string usings, string creation)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Other/VendorPayload.cs", VendorPayload);
+        var creator = usings + "\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n        public object Make() => " + creation + ";\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [TestCase("", "new SWLOR.Game.Server.Feature.ExamineItemPayload(5u)", "Content.Create<SWLOR.Game.Server.Feature.ExamineItemPayload, uint>(5u)")]
+    [TestCase("", "new global::SWLOR.Game.Server.Feature.ExamineItemPayload(5u)", "Content.Create<global::SWLOR.Game.Server.Feature.ExamineItemPayload, uint>(5u)")]
+    [TestCase("using SWLOR.Game.Server.Feature;\n", "new ExamineItemPayload(5u)", "Content.Create<ExamineItemPayload, uint>(5u)")]
+    public void A_creation_that_names_made_content_beside_another_type_of_its_name_is_rewritten(string usings, string creation, string expected)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Other/VendorPayload.cs", VendorPayload);
+        // Outside Domain/, so the creator is no class the container builds.
+        Write("SWLOR.Game.Server/Feature/PayloadMaker.cs", usings + "\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n        public object Make() => " + creation + ";\n    }\n}\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/PayloadMaker.cs").Should().Contain(expected);
+    }
+
+    // Feature. binds relative to the file's namespaces; the type nested in the base binds before the namespace's.
+    [TestCase("", "", "new Feature.ExamineItemPayload(5u)", "new Feature.ExamineItemPayload(...): the tool cannot tell whether Feature.ExamineItemPayload is SWLOR.Game.Server.Feature.ExamineItemPayload")]
+    [TestCase("", "", "System.Activator.CreateInstance(typeof(Feature.ExamineItemPayload))", "Activator.CreateInstance of Feature.ExamineItemPayload: the tool cannot tell")]
+    [TestCase("using SWLOR.Game.Server.Feature;\n", " : SWLOR.Game.Server.Other.Outer", "new ExamineItemPayload(5u)", "new ExamineItemPayload(...): the tool cannot tell")]
+    public void A_creation_the_tool_cannot_tell_is_made_content_is_refused(string usings, string baseList, string creation, string expected)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Other/Outer.cs", "namespace SWLOR.Game.Server.Other\n{\n    public class Outer\n    {\n        public class ExamineItemPayload\n        {\n" +
+                                                  "            public ExamineItemPayload(uint target)\n            {\n            }\n        }\n    }\n}\n");
+        var creator = usings + "\nnamespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker" + baseList + "\n    {\n        public object Make() => " + creation + ";\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain(expected);
         Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
     }
 

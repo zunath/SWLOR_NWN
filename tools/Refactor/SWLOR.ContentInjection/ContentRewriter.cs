@@ -545,6 +545,16 @@ internal static class ContentRewriter
                 continue;
             }
 
+            var binding = BindsMade(type, target, file, types());
+            if (binding == false)
+                continue;
+            if (binding == null)
+            {
+                refusals.Add(file.Refuse(creation, $"new {typeText}(...): the tool cannot tell whether {typeText} is {target.FullName}, which takes services (another type of the tree is named {typeName}, " +
+                                                   "or the name is qualified relative to its file): write Content.Create by hand if it is."));
+                continue;
+            }
+
             var owner = creation.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
             if (owner != null && owner.Identifier.ValueText == target.Name && target.InFile(file))
             {
@@ -616,8 +626,18 @@ internal static class ContentRewriter
                 continue;
             }
 
-            if (createdName == null || !made.ContainsKey(createdName))
+            if (createdName == null || !made.TryGetValue(createdName, out var createdTarget))
                 continue;
+
+            var createdBinding = BindsMade(createdType!, createdTarget, file, types());
+            if (createdBinding == false)
+                continue;
+            if (createdBinding == null)
+            {
+                refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance of {createdType}: the tool cannot tell whether it is {createdTarget.FullName}, which takes services (another type of the tree is named " +
+                                                     $"{createdName}, or the name is qualified relative to its file): build it with the content factory by hand if it is."));
+                continue;
+            }
 
             if (invocation.ArgumentList.Arguments.Count > (activator.Name is GenericNameSyntax ? 0 : 1))
             {
@@ -1065,6 +1085,35 @@ internal static class ContentRewriter
         site.Ancestors().OfType<MemberDeclarationSyntax>().TakeWhile(member => member != owner).Any(member => member.Modifiers.Any(SyntaxKind.StaticKeyword)) ||
         site.Ancestors().TakeWhile(node => node != owner).Any(node => node is LocalFunctionStatementSyntax local && local.Modifiers.Any(SyntaxKind.StaticKeyword) ||
                                                                       node is AnonymousFunctionExpressionSyntax function && function.Modifiers.Any(SyntaxKind.StaticKeyword));
+
+    /// <summary>
+    /// Whether <paramref name="type"/>, written in <paramref name="file"/> with the simple name of made content <paramref name="target"/>, is
+    /// that type: true when it is, false when it is another type, null when the tool cannot tell. A simple name is the made type when no
+    /// other type of the tree has its name, else when the file sees only its namespace; a qualified name is the made type when it is its full
+    /// name (with or without <c>global::</c>) and another type when it is the full name of that one. Anything else (a name qualified relative
+    /// to its file, a nested type of the name, a simple name taken from a declaration in another file) is not resolved.
+    /// </summary>
+    private static bool? BindsMade(TypeSyntax type, ContentClass target, TreeFile file, TypeDirectory types)
+    {
+        var written = type.ToString();
+        if (written.StartsWith("global::", StringComparison.Ordinal))
+            written = written["global::".Length..];
+
+        if (type is IdentifierNameSyntax)
+        {
+            if (!types.DeclaresOther(target.Name, target.Namespace))
+                return true;
+            if (types.DeclaresNested(target.Name) || type.SyntaxTree != file.Root.SyntaxTree)
+                return null;
+
+            var full = types.FullName(target.Name, file);
+            return full == null ? null : full == target.FullName;
+        }
+
+        if (written == target.FullName)
+            return true;
+        return types.DeclaresTopLevel(written) && !types.DeclaresNested(target.Name) ? false : null;
+    }
 
     /// <summary>
     /// The value types of a creation with <paramref name="count"/> arguments: the types of the first values of the constructors that take

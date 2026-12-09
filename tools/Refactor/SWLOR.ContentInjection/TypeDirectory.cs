@@ -32,17 +32,36 @@ internal sealed class TypeDirectory
     });
 
     private readonly Dictionary<string, HashSet<string>> _namespaces = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _nested = new(StringComparer.Ordinal);
     private HashSet<string>? _serverNamespaces;
 
     public TypeDirectory(IEnumerable<TreeFile> serverFiles)
     {
         foreach (var file in serverFiles)
         {
-            foreach (var type in file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Where(type => type.Parent is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax))
-                Add(type.Identifier.ValueText, SyntaxHelpers.NamespaceOf(type));
-            foreach (var type in file.Root.DescendantNodes().OfType<DelegateDeclarationSyntax>().Where(type => type.Parent is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax))
-                Add(type.Identifier.ValueText, SyntaxHelpers.NamespaceOf(type));
+            foreach (var type in file.Root.DescendantNodes().OfType<MemberDeclarationSyntax>().Where(member => member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax))
+            {
+                var name = type is BaseTypeDeclarationSyntax declaration ? declaration.Identifier.ValueText : ((DelegateDeclarationSyntax)type).Identifier.ValueText;
+                if (type.Parent is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax)
+                    Add(name, SyntaxHelpers.NamespaceOf(type));
+                else
+                    _nested.Add(name);
+            }
         }
+    }
+
+    /// <summary>True when the server declares a type named <paramref name="name"/> other than the top-level one in <paramref name="space"/>: in another namespace, or nested in a type.</summary>
+    public bool DeclaresOther(string name, string space) =>
+        _nested.Contains(name) || _namespaces.TryGetValue(name, out var spaces) && spaces.Any(declared => declared != space);
+
+    /// <summary>True when the server declares a type nested in another type named <paramref name="name"/>.</summary>
+    public bool DeclaresNested(string name) => _nested.Contains(name);
+
+    /// <summary>True when <paramref name="fullName"/> (<c>Vendor.Payload</c>) is the full name of a top-level type the server declares.</summary>
+    public bool DeclaresTopLevel(string fullName)
+    {
+        var dot = fullName.LastIndexOf('.');
+        return dot > 0 && _namespaces.TryGetValue(fullName[(dot + 1)..], out var spaces) && spaces.Contains(fullName[..dot]);
     }
 
     /// <summary>

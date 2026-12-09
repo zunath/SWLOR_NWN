@@ -125,11 +125,14 @@ internal static class ContentAnalyzer
     /// <summary>
     /// A field type of a collection or other object that can change (<see cref="MutableCollections"/>), however it is written:
     /// bare, qualified (<c>System.Collections.Generic.Dictionary&lt;K, V&gt;</c>, <c>global::</c>), nullable, or through a using alias.
+    /// An array of any element type and rank is one too: its elements can be set.
     /// </summary>
     private static bool IsMutableCollection(TypeSyntax type)
     {
         if (type is NullableTypeSyntax nullable)
             type = nullable.ElementType;
+        if (type is ArrayTypeSyntax)
+            return true;
         var name = SyntaxHelpers.BaseClassName(type);
         if (name != null && !MutableCollections.Contains(name) && type is IdentifierNameSyntax && SyntaxHelpers.AliasTarget(type, name) is { } aliased)
             name = aliased;

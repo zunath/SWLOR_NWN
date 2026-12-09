@@ -709,11 +709,15 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   file's usings as one set, so a file whose namespace bodies see different ones (sibling namespaces, or a type outside the
   innermost body) is refused when it would change, and a value type is not resolved through it. A constructor value type is
   written as the creator can name it, inside arrays of any rank and nullables too; one qualified by a namespace other than
-  `global::` (which may bind relative to its file), a tuple or a pointer is refused.
+  `global::` (which may bind relative to its file), a tuple or a pointer is refused. When another type of the tree shares
+  a made type's name, a creation (`new`, `Activator.CreateInstance`) is the made type only by its full name or a simple
+  name in a file that sees only its namespace; the full name of the other type is left alone, and anything else (a name
+  qualified relative to its file, a type nested elsewhere with the name) is refused.
 - *Static contexts:* static local functions that reach a service lose `static`; a constructor initializer that reads a
   service, and made content creating itself in a static member (`EngineStoredItemConverter.Instance`), are refused. Static
   members of tests without a container create through `TestContent.WithoutServices`. A singleton with a static readonly field
-  of a collection that can change is refused however the type is written (qualified, `global::`, nullable, an alias).
+  of a collection that can change is refused however the type is written (qualified, `global::`, nullable, an alias), and
+  so is one with a static readonly array of any element type or rank.
 - *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
   that no made constructor fits is no refusal. A method of the class that a `new(...)` is passed to types it only when one
   of that name takes the other arguments for certain (matching `ref`/`out`/`in`, `default` and literals its parameter

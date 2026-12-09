@@ -1136,6 +1136,27 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Holder.cs").Contains("_box[0] ??= Content.Create<ExamineItemPayload, uint>(target);").Should().Be(readable);
     }
 
+    // A namespace the tree declares is known only while the project gets no types the tool does not read, which may add any type to it.
+    [TestCase("", ContentInjectionRunner.Ok)]
+    [TestCase("<ItemGroup>\n    <Reference Include=\"Vendor.Collections\">\n      <HintPath>lib\\Vendor.Collections.dll</HintPath>\n    </Reference>\n  </ItemGroup>", ContentInjectionRunner.Refused)]
+    [TestCase("<ItemGroup>\n    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n  </ItemGroup>", ContentInjectionRunner.Refused)]
+    [TestCase("<ItemGroup>\n    <ProjectReference Include=\"..\\..\\Outside\\Outside.csproj\" />\n  </ItemGroup>", ContentInjectionRunner.Refused)]
+    [TestCase("<ItemGroup>\n    <Compile Include=\"$(SharedRoot)\\Shared.cs\" />\n  </ItemGroup>", ContentInjectionRunner.Refused)]
+    [TestCase("<ItemGroup>\n    <PackageReference Include=\"Vendor.Collections\" Version=\"1.0.0\" />\n  </ItemGroup>", ContentInjectionRunner.Refused)]
+    public void A_bare_collection_beside_a_namespace_the_tree_declares_types_an_indexer_assignment_only_when_the_project_reads_every_reference(string items, int expected)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/SWLOR.Game.Server.csproj", "<Project>\n  " + items + "\n</Project>\n");
+        Write("SWLOR.Game.Server/Custom/Thing.cs", "namespace System.Custom\n{\n    public class Thing\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Holder.cs", BareListHolder("using System.Collections.Generic;\nusing System.Custom;\n"));
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(expected, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Contains("_box[0] ??= Content.Create<ExamineItemPayload, uint>(target);").Should().Be(expected == ContentInjectionRunner.Ok);
+    }
+
     private static string BareListHolder(string usings) =>
         usings + "\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n" +
         "        private List<ExamineItemPayload> _box;\n\n        public void Go(uint target)\n        {\n            _box[0] ??= new(target);\n        }\n    }\n}\n";
@@ -1403,6 +1424,40 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         log.ToString().Should().Contain("LEFT Feature/HandTests.cs:7");
         Text("SWLOR.Game.Server.Tests/Feature/HandTests.cs").Should().Be(fixture + "// Content\n");
+    }
+
+    // The forward run reuses a Content property the fixture already has, so the reverse keeps one the class still reads otherwise.
+    [TestCase("        private IContentFactory Factory() => Content;\n")]
+    [TestCase("        private object Other() => this.Content.Create<object, int>();\n")]
+    public void The_reverse_run_keeps_a_Content_property_the_fixture_still_reads_and_reports_it(string reader)
+    {
+        string Fixture(string creation) =>
+            "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Tests.Feature\n{\n    public class HandTests\n    {\n" +
+            "        private readonly ServiceContainer _container = new();\n        private IContentFactory Content => _container.Content;\n\n" +
+            "        private object Make() => " + creation + ";\n\n" + reader + "    }\n}\n";
+        Write("SWLOR.Game.Server.Tests/Feature/HandTests.cs", Fixture("Content.Create<ExamineItemPayload, uint>(5u)"));
+        var log = new StringWriter();
+
+        ContentInjectionRunner.Run(new RunOptions(RunMode.Reverse, Path.Combine(Root, "SWLOR.Game.Server.Tests"), string.Empty), log)
+            .Should().Be(ContentInjectionRunner.Ok);
+
+        log.ToString().Should().Contain("LEFT Feature/HandTests.cs:8: a Content property the class still reads");
+        Text("SWLOR.Game.Server.Tests/Feature/HandTests.cs").Should().Be(Fixture("new ExamineItemPayload(5u)"));
+    }
+
+    [TestCase("        private object Other(Holder holder) => holder.Content;\n")]
+    [TestCase("        private object Other() => new Holder { Content = 1 };\n")]
+    public void The_reverse_run_removes_a_Content_property_the_fixture_reads_only_through_restored_creations(string other)
+    {
+        const string start = "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Tests.Feature\n{\n    public class HandTests\n    {\n" +
+                             "        private readonly ServiceContainer _container = new();\n";
+        Write("SWLOR.Game.Server.Tests/Feature/HandTests.cs", start + "        private IContentFactory Content => _container.Content;\n\n" +
+                                                              "        private object Make() => Content.Create<ExamineItemPayload, uint>(5u);\n\n" + other + "    }\n}\n");
+
+        ContentInjectionRunner.Run(new RunOptions(RunMode.Reverse, Path.Combine(Root, "SWLOR.Game.Server.Tests"), string.Empty), TextWriter.Null)
+            .Should().Be(ContentInjectionRunner.Ok);
+
+        Text("SWLOR.Game.Server.Tests/Feature/HandTests.cs").Should().Be(start + "        private object Make() => new ExamineItemPayload(5u);\n\n" + other + "    }\n}\n");
     }
 
     [Test]

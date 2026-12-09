@@ -537,7 +537,9 @@ that copy. The 7 `Activator` sites and the 1 `new` site of the definition source
 **The round trip.** The parity copy compiles master's own content, so only the characterization project is reversed. For
 each of its files that exists on master, `Reverse(Forward(master text)) == master text`: forward only adds fixture properties
 and rewrites `new X(args)` to `Content.Create<X, A...>(args)` with the arguments as written, and reverse removes the
-properties and turns `Content.Create<X, A...>(args)` back into `new X(args)`. Forms the tool refuses (named arguments,
+properties and turns `Content.Create<X, A...>(args)` back into `new X(args)`. The forward run reuses a `Content` property
+a fixture already has, so the reverse keeps one its class still reads other than as the factory of a creation it
+restores (passed on, `this.Content`, a call left as written) and lists it as `LEFT`. Forms the tool refuses (named arguments,
 initializers) are never rewritten, so they never need reversing. `new X(args)` binds by its arguments, so the forward run
 refuses a factory call of the characterization project whose value types are not the ones it writes for `X` (a hand-written
 `object` where the constructor takes a `string` could bind another constructor once reversed). It compares each value type as written, not by simple name, since the factory matches types exactly (`Other.Cell` is not the `Cell` the constructor takes). A rewriter test asserts the round trip on fixtures with
@@ -781,7 +783,11 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   and arity: the framework's, the tree's, or a package's whose compile assemblies the project's restore
   (`obj/project.assets.json`) lists and the tool reads, all of them. A namespace it does not know (`System.Custom`, a
   library it cannot read, any namespace under another SDK's implicit usings) may bring in another type of the name and
-  leaves it untyped, and so does a type of that name in a namespace that encloses the file. A build file's namespace
+  leaves it untyped, and so does a type of that name in a namespace that encloses the file. Every namespace is unknown in a
+  project that may get types the tool does not read, since they may land in any namespace: a direct, COM or framework
+  reference (beyond `Microsoft.NETCore.App`), an SDK other than `Microsoft.NET.Sdk`, a project or C# file outside the
+  tree, or packages without a restore it can read, in the project or one it references. Types a source generator writes
+  are not read. A build file's namespace
   using under a condition the tool does not evaluate is taken to apply, and one it cannot read as a namespace stops the
   run. Expression-bodied constructors gain a block body; an internal
   singleton a public class takes becomes public.

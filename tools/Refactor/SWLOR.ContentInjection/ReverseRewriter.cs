@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace SWLOR.ContentInjection;
@@ -6,22 +7,27 @@ namespace SWLOR.ContentInjection;
 /// Turns converted text back into master's form (MaintainabilityRefactorContentInjection.md, "The round trip"):
 /// <c>Content.Create&lt;X, A...&gt;(args)</c> becomes <c>new X(args)</c> with the arguments as written, and the fixture properties the
 /// forward run adds (<c>Content</c> from a container or <c>TestContent.WithoutServices</c>, a singleton from a container) go, with the
-/// blank line the forward run wrote after each. Needs nothing of the tree: <c>MasterCopy.ps1</c> runs it on the characterization
+/// blank line the forward run wrote after each (a <c>Content</c> property the class still reads otherwise stays). Needs nothing of the tree: <c>MasterCopy.ps1</c> runs it on the characterization
 /// project copied into master's tree, which has no <c>Core/IContentFactory.cs</c>.
 /// </summary>
 internal static class ReverseRewriter
 {
-    public static (string Text, int Rewrites, IReadOnlyList<int> Left) Apply(string text)
+    public const string LeftCall = "a factory call that is not a converted creation stays as written.";
+    public const string LeftProperty = "a Content property the class still reads other than through the creations the reverse restores stays as written.";
+
+    public static (string Text, int Rewrites, IReadOnlyList<(int Line, string Reason)> Left) Apply(string text)
     {
         if (!text.Contains(ServiceName.ContentName, StringComparison.Ordinal) && !text.Contains(".Get<", StringComparison.Ordinal))
-            return (text, 0, Array.Empty<int>());
+            return (text, 0, Array.Empty<(int, string)>());
 
         var root = TreeFile.Parse(text);
         var edits = new List<TextEdit>();
+        int LineOf(SyntaxNode node) => root.SyntaxTree.GetLineSpan(node.Span).StartLinePosition.Line + 1;
 
         // Factory calls the reverse does not turn back into a creation (a hand-written Create whose type arguments do not match its
         // arguments) stay as written and are listed.
-        var left = new List<int>();
+        var left = new List<(int Line, string Reason)>();
+        var restored = new HashSet<SyntaxNode>();
         foreach (var invocation in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
             if (invocation.Expression is not MemberAccessExpressionSyntax { Name: GenericNameSyntax { Identifier.ValueText: "Create" } create } access ||
@@ -33,15 +39,26 @@ internal static class ReverseRewriter
             var types = create.TypeArgumentList.Arguments;
             if (types.Count == 0 || invocation.ArgumentList.Arguments.Count != types.Count - 1)
             {
-                left.Add(root.SyntaxTree.GetLineSpan(invocation.Span).StartLinePosition.Line + 1);
+                left.Add((LineOf(invocation), LeftCall));
                 continue;
             }
 
+            restored.Add(access.Expression);
             edits.Add(new TextEdit(invocation.SpanStart, create.Span.End - invocation.SpanStart, "new " + types[0]));
         }
 
         foreach (var property in root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Where(IsFixtureProperty))
         {
+            // The forward run reuses a Content property a fixture already has, so the reverse cannot tell it from one it wrote: one the
+            // class still reads other than as the factory of a creation the reverse restores (passed on, a call left as written) would
+            // leave that read without the fixture's factory, so it stays and is listed.
+            if (property.Identifier.ValueText == ServiceName.ContentName && property.Parent is TypeDeclarationSyntax owner &&
+                owner.DescendantNodes().OfType<IdentifierNameSyntax>().Any(identifier => !property.Span.Contains(identifier.Span) && !restored.Contains(identifier) && ReadsOwnContent(identifier)))
+            {
+                left.Add((LineOf(property), LeftProperty));
+                continue;
+            }
+
             var start = SyntaxHelpers.LineStart(text, property.SpanStart);
             var end = SyntaxHelpers.NextLineStart(text, property.Span.End);
             if (end < text.Length && IsBlankLine(text, end))
@@ -86,6 +103,21 @@ internal static class ReverseRewriter
                    Expression: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax, Name: GenericNameSyntax { Identifier.ValueText: "Get", TypeArgumentList.Arguments: [var got] } }
                } && got.ToString() == type;
     }
+
+    /// <summary>
+    /// True when <paramref name="identifier"/> may read the class's own <c>Content</c>: the name bare or after <c>this.</c>; not the
+    /// member of another receiver (<c>_container.Content</c>, <c>x?.Content</c>), a qualified name, an argument name or a member an object
+    /// initializer sets.
+    /// </summary>
+    private static bool ReadsOwnContent(IdentifierNameSyntax identifier) =>
+        identifier.Identifier.ValueText == ServiceName.ContentName &&
+        identifier.Parent switch
+        {
+            MemberAccessExpressionSyntax access => access.Expression == identifier || access.Expression is ThisExpressionSyntax,
+            QualifiedNameSyntax or AliasQualifiedNameSyntax or MemberBindingExpressionSyntax or NameColonSyntax or NameEqualsSyntax => false,
+            AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } assignment => assignment.Left != identifier,
+            _ => true
+        };
 
     private static bool IsBlankLine(string text, int start)
     {

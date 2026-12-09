@@ -65,7 +65,7 @@ internal static class SourceTree
                 .ToList();
             var aliases = globalUsings.Where(directive => directive.Alias != null).ToList();
             var statics = globalUsings.Where(directive => directive.StaticKeyword.ValueText.Length > 0).ToList();
-            var namespaces = new ProjectNamespaces(project, BuildFiles(project, root),
+            var namespaces = new ProjectNamespaces(project, root, file => BuildFiles(file, root),
                 globalUsings.Where(directive => directive.Alias == null && directive.StaticKeyword.ValueText.Length == 0 && directive.Name != null)
                     .Select(directive => directive.Name!.ToString()).ToList(),
                 sources);

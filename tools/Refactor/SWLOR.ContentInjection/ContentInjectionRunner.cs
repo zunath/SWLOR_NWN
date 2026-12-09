@@ -236,8 +236,8 @@ internal static class ContentInjectionRunner
         {
             var source = SourceFile.Read(path);
             var (text, count, left) = ReverseRewriter.Apply(source.Text);
-            foreach (var line in left)
-                log.WriteLine($"LEFT {SourceTree.Relative(options.Root, path)}:{line}: a factory call that is not a converted creation stays as written.");
+            foreach (var (line, reason) in left)
+                log.WriteLine($"LEFT {SourceTree.Relative(options.Root, path)}:{line}: {reason}");
             if (count == 0)
                 continue;
 

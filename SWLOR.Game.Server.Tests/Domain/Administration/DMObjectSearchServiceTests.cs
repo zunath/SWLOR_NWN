@@ -38,7 +38,7 @@ public class DMObjectSearchServiceTests
     public void SetUp()
     {
         _world = new DMPossessionEngine();
-        _service = new DMObjectSearchService(new DMPresenceService(FacadeForwarder.LazyFor<IDMObjectSearchService>(), FacadeForwarder.LazyFor<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>()));
+        _service = new DMObjectSearchService(new DMPresenceControlService());
         _objects.Clear();
         _cursor.Clear();
         _world.Engine.SetReturnSequence("GetFirstArea", Cantina);

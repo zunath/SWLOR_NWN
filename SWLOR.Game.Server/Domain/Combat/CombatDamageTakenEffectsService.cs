@@ -15,21 +15,21 @@ namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// The after-damage part of <c>Combat</c>: the damage taken handler and what it sets off (low HP effects, Reversal Cut,
-    /// next skill ability bonuses, recent damage target riders), the melee damage taken effects and poison, avoided
-    /// attacks, and the effects of an attack deflection.
+    /// next skill ability bonuses, recent damage target riders), avoided attacks, and the effects of an attack deflection. The
+    /// melee damage taken effects and poison are <see cref="CombatMeleeDamageTakenEffectsService"/>.
     /// </summary>
     public class CombatDamageTakenEffectsService : ICombatDamageTakenEffectsService
     {
         private readonly ICombatResourcesService _resources;
         private readonly ICombatAttackTimingService _attackTiming;
         private readonly ICombatActivityService _combatActivity;
-        private readonly ICombatTriggeredDamageService _triggeredDamage;
         private readonly IStatService _stat;
         private readonly IStatusEffectService _statusEffect;
         private readonly IStatusEffectApplicationService _statusEffectApplication;
         private readonly ITemporaryStatModifierService _temporaryStatModifier;
         private readonly ICombatRecorderService _combatRecorder;
         private readonly ICombatDefenseMemoryService _defenseMemory;
+        private readonly ITemporaryHitPointEffectsService _temporaryHitPointEffects;
         private readonly IAbilityActivationInterruption[] _activationInterruptions;
         private readonly IEmbattledPressureListener[] _embattledPressureListeners;
 
@@ -37,26 +37,26 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatResourcesService resources,
             ICombatAttackTimingService attackTiming,
             ICombatActivityService combatActivity,
-            ICombatTriggeredDamageService triggeredDamage,
             IStatService stat,
             IStatusEffectService statusEffect,
             IStatusEffectApplicationService statusEffectApplication,
             ITemporaryStatModifierService temporaryStatModifier,
             ICombatRecorderService combatRecorder,
             ICombatDefenseMemoryService defenseMemory,
+            ITemporaryHitPointEffectsService temporaryHitPointEffects,
             IEnumerable<IAbilityActivationInterruption> activationInterruptions,
             IEnumerable<IEmbattledPressureListener> embattledPressureListeners)
         {
             _resources = resources;
             _attackTiming = attackTiming;
             _combatActivity = combatActivity;
-            _triggeredDamage = triggeredDamage;
             _stat = stat;
             _statusEffect = statusEffect;
             _statusEffectApplication = statusEffectApplication;
             _temporaryStatModifier = temporaryStatModifier;
             _combatRecorder = combatRecorder;
             _defenseMemory = defenseMemory;
+            _temporaryHitPointEffects = temporaryHitPointEffects;
             _activationInterruptions = activationInterruptions.ToArray();
             _embattledPressureListeners = embattledPressureListeners.ToArray();
         }
@@ -260,7 +260,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             var temporaryHP = GameMath.PercentOf(GetMaxHitPoints(defender), temporaryHPPercent);
             using var recorderAttribution = _combatRecorder.BeginStatTriggerAttribution(defender, StatType.LowHPTemporaryHPPercent);
-            TemporaryHitPointEffects.ApplyFlat(defender, "LOW_HP_SHIELD", temporaryHP, duration);
+            _temporaryHitPointEffects.ApplyFlat(defender, "LOW_HP_SHIELD", temporaryHP, duration);
         }
 
         private void ApplyLowHPNoSaveTemporaryHPEffect(uint defender, int damage)
@@ -279,7 +279,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             var temporaryHP = GameMath.PercentOf(GetMaxHitPoints(defender), temporaryHPPercent);
             using var recorderAttribution = _combatRecorder.BeginStatTriggerAttribution(defender, StatType.LowHPNoSaveTemporaryHPPercent);
-            TemporaryHitPointEffects.ApplyFlat(defender, "LOW_HP_SHIELD_NO_SAVE", temporaryHP, duration);
+            _temporaryHitPointEffects.ApplyFlat(defender, "LOW_HP_SHIELD_NO_SAVE", temporaryHP, duration);
         }
 
         private void ApplyLowHPGuardEffect(uint defender, int damage)
@@ -428,61 +428,6 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _attackTiming.GrantNextAutoAttackNoDelay(creature, duration);
             else
                 _attackTiming.GrantNextAutoAttackNoDelay(creature, skillType, duration);
-        }
-
-        public void ApplyMeleeDamageTakenEffects(uint defender, uint attacker)
-        {
-            if (!GetIsObjectValid(defender) || !GetIsObjectValid(attacker))
-                return;
-
-            ApplyMeleeDamageTakenPoisonDamage(defender, attacker);
-
-            var chance = _stat.GetStatAdjustment(defender, StatType.MeleeDamageTakenStaminaRestoreChance);
-            if (chance <= 0 || Random.D100(1) > chance)
-                return;
-
-            var staminaRestore = _stat.GetStatAdjustment(defender, StatType.MeleeDamageTakenStaminaRestore);
-            if (staminaRestore > 0)
-            {
-                _resources.RestoreStaminaFromStat(defender, StatType.MeleeDamageTakenStaminaRestore, staminaRestore);
-            }
-
-            var evasion = _stat.GetStatAdjustment(defender, StatType.MeleeDamageTakenEvasionPercentAdjustment);
-            var duration = _stat.GetStatAdjustment(defender, StatType.MeleeDamageTakenEvasionDurationSeconds);
-            if (evasion != 0 && duration > 0)
-            {
-                _temporaryStatModifier.Replace(
-                    defender,
-                    StatType.EvasionPercentAdjustment,
-                    evasion,
-                    duration,
-                    StatType.MeleeDamageTakenEvasionPercentAdjustment);
-            }
-        }
-
-        private void ApplyMeleeDamageTakenPoisonDamage(uint defender, uint attacker)
-        {
-            var chance = _stat.GetStatAdjustment(defender, StatType.MeleeDamageTakenPoisonDamageChance);
-            var damage = _stat.GetStatAdjustment(defender, StatType.MeleeDamageTakenPoisonDamage);
-            if (chance <= 0 || damage <= 0 || Random.D100(1) > chance)
-                return;
-
-            var scalingAbility = GetAbilityTypeFromStatPlusOne(
-                _stat.GetStatAdjustment(defender, StatType.MeleeDamageTakenPoisonDamageScalingAbility));
-            if (scalingAbility != AbilityType.Invalid)
-            {
-                damage = AbilityEffectScaling.ScaleDirectEffect(
-                    damage,
-                    GetAbilityScore(defender, scalingAbility),
-                    source: defender);
-            }
-
-            using var recorderAttribution = _combatRecorder.BeginStatTriggerAttribution(defender, StatType.MeleeDamageTakenPoisonDamage);
-            var appliedDamage = _triggeredDamage.ApplyTriggeredDamage(defender, attacker, damage, CombatDamageType.Poison);
-            if (appliedDamage <= 0)
-                return;
-
-            ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Poison_S), attacker);
         }
 
         public void TrackDeflection(uint creature, DeflectionSource source)

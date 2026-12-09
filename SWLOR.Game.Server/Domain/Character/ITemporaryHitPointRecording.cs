@@ -3,7 +3,7 @@ namespace SWLOR.Game.Server.Domain.Character
     /// <summary>
     /// What the temporary hit point rules tell the combat recorder: a pool about to be removed or replaced, a pool granted and
     /// a pool cut back to the cap. Character owns the interface and the combat record damage service extends it, so the
-    /// recorder calls of <see cref="TemporaryHitPointEffects"/> keep their text and bind to Character (supply rule 3 of
+    /// recorder calls of <see cref="TemporaryHitPointEffectsService"/> bind to Character (supply rule 3 of
     /// MaintainabilityRefactorDomainOrder.md).
     /// </summary>
     public interface ITemporaryHitPointRecording

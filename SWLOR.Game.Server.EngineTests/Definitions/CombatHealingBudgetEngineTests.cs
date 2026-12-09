@@ -344,7 +344,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             Prepare(ctx, target, 1000, 1);
             TemporaryHitPointEffects.ApplyFlat(target, "LIFESTEAL_TARGET", 100, 30f);
             ctx.AssertEqual(1, ObjectPlugin.GetCurrentHitPoints(target), "NWNX reports the target's underlying HP");
-            ctx.AssertEqual(100, TemporaryHitPointEffects.GetRemaining(target), "target has a 100-HP temporary pool");
+            ctx.AssertEqual(100, TemporaryHitPointEffectsService.GetRemaining(target), "target has a 100-HP temporary pool");
             ctx.AssertEqual(101, GetCurrentHitPoints(target), "native current HP already includes the temporary pool");
             ctx.AssertEqual(101, AbilityImpactState.GetRemainingDamageTargetHP(source, target),
                 "damageable health counts the temporary pool exactly once");
@@ -353,7 +353,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     "a hit absorbed by temporary HP still supplies its full damage-derived healing");
 
             AssignCommand(source, () => ApplyEffectToObject(DurationType.Instant, EffectDamage(100), target));
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(target) == 0,
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(target) == 0,
                 3f, "the real hit to consume the temporary pool");
             ctx.AssertEqual(1, GetCurrentHitPoints(target), "underlying HP remains after the shield absorbs the hit");
             ctx.AssertEqual(51, GetCurrentHitPoints(source), "the source receives 50 HP from shield damage");
@@ -418,7 +418,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             GameServices.CombatDefeatedEnemyEffects.ApplyDefeatedEnemyEffects(source);
             GameServices.CombatDefeatedEnemyEffects.ApplyDefeatedEnemyEffects(source);
             ctx.AssertEqual(930, ObjectPlugin.GetCurrentHitPoints(source), "kill recovery heals base HP and retains its 120-HP budget");
-            ctx.AssertEqual(500, TemporaryHitPointEffects.GetRemaining(source), "healing does not replace or consume temporary HP");
+            ctx.AssertEqual(500, TemporaryHitPointEffectsService.GetRemaining(source), "healing does not replace or consume temporary HP");
         }
 
         [EngineTest("Shielded overhealing spends only recovered base HP from shared budgets", Category = "CombatHealing", TimeoutSeconds = 20f)]
@@ -448,7 +448,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             using (GameServices.CombatResources.BeginDamageDerivedHealing(source, target))
                 ctx.AssertEqual(0, GameServices.CombatResources.ApplyDamageDerivedHealing(source, 684, 25), "the 240-HP rolling limit still applies");
             ctx.AssertEqual(859, ObjectPlugin.GetCurrentHitPoints(source), "base HP receives 120 kill HP plus 239 remaining passive HP");
-            ctx.AssertEqual(500, TemporaryHitPointEffects.GetRemaining(source), "overhealing does not refill or consume the shield");
+            ctx.AssertEqual(500, TemporaryHitPointEffectsService.GetRemaining(source), "overhealing does not refill or consume the shield");
         }
 
         [EngineTest("Ability lifesteal includes reactive shields before reserving queued damage", Category = "CombatHealing", TimeoutSeconds = 20f)]
@@ -474,7 +474,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                             400, 0, null, false, damageType: CombatDamageType.Force, awardsCombatPoints: false,
                             resolvesHit: false, canCritical: false, useUnscaledDamage: true);
                         ctx.Assert(damage >= 375 && damage < 600, "the hit is fatal without the reactive shield and survivable with it");
-                        ctx.AssertEqual(500, TemporaryHitPointEffects.GetRemaining(target), "damage calculation grants the shield before queueing the hit");
+                        ctx.AssertEqual(500, TemporaryHitPointEffectsService.GetRemaining(target), "damage calculation grants the shield before queueing the hit");
                         ctx.AssertEqual(1 + GameMath.PercentOf(damage, 8), ObjectPlugin.GetCurrentHitPoints(source),
                             "passive recovery uses the hit's full damage, including shield absorption");
                         ctx.AssertEqual(150, GameServices.CombatResources.ApplyDamageDerivedHealing(source, damage, 40, true),

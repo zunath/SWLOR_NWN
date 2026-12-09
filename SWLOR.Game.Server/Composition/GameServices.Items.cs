@@ -10,6 +10,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Items: use actions, equip and use limits, inventory checks and item text (the facade <c>Service.Item</c> until it was removed).</summary>
         public static IItemService Item => FacadeAccessor.Resolve<IItemService>();
 
+        /// <summary>The item icons, economy flags and legacy flag, a part of the item service.</summary>
+        public static IItemDisplayService ItemDisplay => FacadeAccessor.Resolve<IItemDisplayService>();
+
         /// <summary>The item trash audit (the facade <c>Service.ItemTrash</c> until it was removed).</summary>
         public static IItemTrashService ItemTrash => FacadeAccessor.Resolve<IItemTrashService>();
 

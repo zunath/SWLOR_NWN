@@ -72,8 +72,8 @@ namespace SWLOR.CombatSim.Rules
         {
             Name = CurrentName,
             FlatHeals = true,
-            HealStatMultiplierAtBaseline = AbilityEffectScaling.RestorativeMultiplierAtBaseline,
-            HealStatMultiplierAtCap = AbilityEffectScaling.RestorativeMultiplierAtCap,
+            HealStatMultiplierAtBaseline = AbilityEffectScalingService.RestorativeMultiplierAtBaseline,
+            HealStatMultiplierAtCap = AbilityEffectScalingService.RestorativeMultiplierAtCap,
             ForceAffinityHealingCap = 1.25f,
             TemporaryHpCapPercent = 50f,
             ConvergenceDurationSeconds = 20f,

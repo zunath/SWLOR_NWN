@@ -22,7 +22,7 @@ public class AppearanceEditorPossessionFeedbackTests
         _harness = Compile($$"""
             public static class DMPresence
             {
-                {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "GetControlledCreature")}}
+                {{InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "GetControlledCreature")}}
                 {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "SendMessage")}}
             }
 

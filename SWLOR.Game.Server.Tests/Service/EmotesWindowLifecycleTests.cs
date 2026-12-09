@@ -42,7 +42,7 @@ public class EmotesWindowLifecycleTests
     {
         _world = new DMPossessionEngine();
         _db = new InMemoryDBService();
-        _presence = new DMPresenceService(FacadeForwarder.LazyFor<IDMObjectSearchService>(), FacadeForwarder.LazyFor<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>());
+        _presence = new DMPresenceService(FacadeForwarder.For<IDMObjectSearchService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>(), new DMPresenceControlService());
         _gui = new TestGuiService(_db, _presence, typeof(FakeEmotesDefinition), typeof(FakeDiceDefinition), typeof(FakeAppearanceEditorDefinition));
         _facades = new FacadeContainer(services =>
         {

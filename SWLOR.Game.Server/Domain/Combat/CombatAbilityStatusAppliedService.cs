@@ -96,9 +96,9 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (!_resources.TryUseStatTrigger(activator, StatType.HostileAbilityPartyBuffDamagePercent, cooldown))
                 return;
 
-            var damagePercent = AbilityEffectScaling.ScaleValueBySourceSocial(activator, baseDamage,
+            var damagePercent = AbilityEffectScalingService.ScaleValueBySourceSocial(activator, baseDamage,
                 _stat.GetStatAdjustment(activator, StatType.HostileAbilityPartyBuffMaximumDamagePercent));
-            var accuracyPercent = AbilityEffectScaling.ScaleValueBySourceSocial(activator, baseAccuracy,
+            var accuracyPercent = AbilityEffectScalingService.ScaleValueBySourceSocial(activator, baseAccuracy,
                 _stat.GetStatAdjustment(activator, StatType.HostileAbilityPartyBuffMaximumAccuracyPercent));
             var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
             var duration = LeadershipCommandScaling.ApplyLeadershipCommandDurationBonus(activator, baseDuration);

@@ -29,29 +29,29 @@ public class EconomyRestrictedItemTests
     [Test]
     public void IsEconomyRestrictedName_FlagsReservedNpcPrefixes()
     {
-        Item.IsEconomyRestrictedName("[NPC] Mandalorian Armor").Should().BeTrue();
-        Item.IsEconomyRestrictedName("(NPC 2) Sith Lightsaber").Should().BeTrue();
-        Item.IsEconomyRestrictedName("  [NPC] Padded leading whitespace").Should().BeTrue();
-        Item.IsEconomyRestrictedName("[npc] lowercase variant").Should().BeTrue();
+        ItemDisplay.IsEconomyRestrictedName("[NPC] Mandalorian Armor").Should().BeTrue();
+        ItemDisplay.IsEconomyRestrictedName("(NPC 2) Sith Lightsaber").Should().BeTrue();
+        ItemDisplay.IsEconomyRestrictedName("  [NPC] Padded leading whitespace").Should().BeTrue();
+        ItemDisplay.IsEconomyRestrictedName("[npc] lowercase variant").Should().BeTrue();
     }
 
     [Test]
     public void IsEconomyRestrictedName_FlagsBlankNames()
     {
-        Item.IsEconomyRestrictedName(null).Should().BeTrue();
-        Item.IsEconomyRestrictedName("").Should().BeTrue();
-        Item.IsEconomyRestrictedName("   ").Should().BeTrue();
+        ItemDisplay.IsEconomyRestrictedName(null).Should().BeTrue();
+        ItemDisplay.IsEconomyRestrictedName("").Should().BeTrue();
+        ItemDisplay.IsEconomyRestrictedName("   ").Should().BeTrue();
     }
 
     [Test]
     public void IsEconomyRestrictedName_AllowsOrdinaryPlayerItems()
     {
-        Item.IsEconomyRestrictedName("Basic Longsword").Should().BeFalse();
-        Item.IsEconomyRestrictedName("Lightsaber").Should().BeFalse();
-        Item.IsEconomyRestrictedName("Warocas Leg").Should().BeFalse();
-        Item.IsEconomyRestrictedName("DNA: Warocas").Should().BeFalse();
+        ItemDisplay.IsEconomyRestrictedName("Basic Longsword").Should().BeFalse();
+        ItemDisplay.IsEconomyRestrictedName("Lightsaber").Should().BeFalse();
+        ItemDisplay.IsEconomyRestrictedName("Warocas Leg").Should().BeFalse();
+        ItemDisplay.IsEconomyRestrictedName("DNA: Warocas").Should().BeFalse();
         // "NPC" appearing mid-name must not trip the anchored prefix match.
-        Item.IsEconomyRestrictedName("Datapad on NPC Movements").Should().BeFalse();
+        ItemDisplay.IsEconomyRestrictedName("Datapad on NPC Movements").Should().BeFalse();
     }
 
     /// <summary>
@@ -78,7 +78,7 @@ public class EconomyRestrictedItemTests
                 continue;
 
             checkedCount++;
-            if (!Item.IsEconomyRestrictedName(name))
+            if (!ItemDisplay.IsEconomyRestrictedName(name))
                 offenders.Add($"{Path.GetFileName(file)}: '{name}'");
         }
 

@@ -16,7 +16,7 @@ public class LinkedBankStorageTests
     [Test]
     public void BankService_UsesCanonicalStorageIdAndCap()
     {
-        var bank = new BankService(new InMemoryDBService(), FacadeForwarder.For<IItemService>());
+        var bank = new BankService(new InMemoryDBService(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>());
         bank.GetItemCountText(5).Should().Be("5 / 120 Items");
         bank.GetStoragePercentage(240).Should().Be(1f);
 
@@ -75,7 +75,7 @@ public class LinkedBankStorageTests
     public void BankService_ConstrainsItemQueriesToGlobalBankStorage()
     {
         var db = new InMemoryDBService();
-        var bank = new BankService(db, FacadeForwarder.For<IItemService>());
+        var bank = new BankService(db, FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>());
 
         bank.GetItemCount("player-id");
         bank.SearchItems("player-id", string.Empty, 0);
@@ -93,7 +93,7 @@ public class LinkedBankStorageTests
     [Test]
     public void BankService_SearchQueryFiltersByNameOnlyWhenSearchTextIsGiven()
     {
-        var bank = new BankService(new InMemoryDBService(), FacadeForwarder.For<IItemService>());
+        var bank = new BankService(new InMemoryDBService(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>());
         var method = GetPrivateBankMethod("BuildSearchQuery", typeof(string), typeof(string));
 
         var all = ((DBQuery<InventoryItem>)method.Invoke(bank, new object[] { "player-id", string.Empty })!)
@@ -192,7 +192,7 @@ public class LinkedBankStorageTests
         source.Should().NotContain("new DBQuery<InventoryItem>");
         source.Should().NotContain("ObjectPlugin.Serialize");
         source.Should().NotContain("ObjectPlugin.Deserialize");
-        source.Should().NotContain("Item.IsLegacyItem");
+        source.Should().NotContain("ItemDisplay.IsLegacyItem");
         source.Should().NotContain("AddFieldSearch(nameof(InventoryItem.StorageId)");
     }
 

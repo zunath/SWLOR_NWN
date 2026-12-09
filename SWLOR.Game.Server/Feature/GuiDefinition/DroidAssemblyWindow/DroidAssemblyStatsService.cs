@@ -14,12 +14,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
     /// </summary>
     public class DroidAssemblyStatsService
     {
-        private IItemService Item { get; }
+        private IItemDisplayService ItemDisplay { get; }
         private ICraftRankMilestonesService CraftRankMilestones { get; }
 
-        public DroidAssemblyStatsService(IItemService item, ICraftRankMilestonesService craftRankMilestones)
+        public DroidAssemblyStatsService(IItemDisplayService itemDisplay, ICraftRankMilestonesService craftRankMilestones)
         {
-            Item = item;
+            ItemDisplay = itemDisplay;
             CraftRankMilestones = craftRankMilestones;
         }
 
@@ -111,7 +111,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.DroidAssemblyWindow
             var assemblyTier = CraftRankMilestones.GetDroidAssemblyTier(host.Player);
 
             var serialized = ObjectPlugin.Serialize(item);
-            var icon = Item.GetIconResref(item);
+            var icon = ItemDisplay.GetIconResref(item);
             switch (part.PartType)
             {
                 case DroidPartItemPropertySubType.CPU:

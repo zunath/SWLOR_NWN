@@ -8,6 +8,7 @@ using SWLOR.Game.Server.Domain.Administration;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWNX;
+using SWLOR.NWN.API.NWScript.Enum;
 using Vector = NWN.Native.API.Vector;
 using Vector2 = System.Numerics.Vector2;
 
@@ -19,23 +20,22 @@ namespace SWLOR.Game.Server.Domain.Administration
     /// </summary>
     public class DMPresenceService : IDMPresenceService
     {
-        private readonly Lazy<IDMObjectSearchService> _dmObjectSearch;
-        private readonly Lazy<IGuiService> _gui;
+        private readonly IDMObjectSearchService _dmObjectSearch;
+        private readonly IGuiService _gui;
 
         private readonly ISpaceModeQuery _space;
+        private readonly IDMPresenceControlService _control;
 
-        public DMPresenceService(Lazy<IDMObjectSearchService> dmObjectSearch, Lazy<IGuiService> gui, ISpaceModeQuery space)
+        public DMPresenceService(IDMObjectSearchService dmObjectSearch, IGuiService gui, ISpaceModeQuery space, IDMPresenceControlService control)
         {
             _dmObjectSearch = dmObjectSearch;
             _gui = gui;
             _space = space;
+            _control = control;
         }
 
         // How far from its target the engine's jump action looks for a safe point.
         private const float JumpSearchRadius = 20f;
-
-        [ReloadState(ReloadStateKind.Carried)]
-        private readonly Dictionary<(string DMId, GuiWindowType Type), uint> _windowTargets = new();
 
         public bool GetIsManifested(uint dm)
         {
@@ -139,9 +139,8 @@ namespace SWLOR.Game.Server.Domain.Administration
             return isSafe;
         }
 
-        // The area's jump spots come from the DM object search. That service takes this one, so the call stays in this
-        // wrapper and a unit test subclass answers it.
-        protected virtual IEnumerable<Location> GetAreaJumpLocations(uint area) => _dmObjectSearch.Value.GetAreaJumpLocations(area);
+        // The area's jump spots come from the DM object search; a unit test subclass answers it.
+        protected virtual IEnumerable<Location> GetAreaJumpLocations(uint area) => _dmObjectSearch.GetAreaJumpLocations(area);
 
         // The engine cancels a jump to a spot it cannot land on and tells no one, so the spot is checked first.
         private void JumpToFirstLanding(uint dm, IEnumerable<Location> locations, string destination)
@@ -201,30 +200,11 @@ namespace SWLOR.Game.Server.Domain.Administration
             return $"{GetName(dm)} ({GetPCPlayerName(controlled)}) [{GetPCPublicCDKey(controlled)}]";
         }
 
-        public uint GetDM(uint actor)
-        {
-            return GetIsDMPossessed(actor) ? GetMaster(actor) : actor;
-        }
+        public uint GetDM(uint actor) => _control.GetDM(actor);
 
-        public uint GetControlledCreature(uint actor)
-        {
-            // GetIsPC is true for whatever a player controls, and false for a possessing DM's avatar.
-            if (GetIsPC(actor))
-                return actor;
+        public uint GetControlledCreature(uint actor) => _control.GetControlledCreature(actor);
 
-            // Possession only changes the object a player controls; GetFirstPC keeps returning the avatar.
-            var controlled = PlayerPlugin.GetGameObject(actor);
-            return GetIsDMPossessed(controlled) ? controlled : actor;
-        }
-
-        public bool IsControlledByDM(uint player)
-        {
-            if (GetIsDM(player) || GetIsDMPossessed(player))
-                return true;
-
-            var controlled = PlayerPlugin.GetGameObject(player);
-            return GetIsDM(controlled) || GetIsDMPossessed(controlled);
-        }
+        public bool IsControlledByDM(uint player) => _control.IsControlledByDM(player);
 
         public bool IsDMPresentInArea(uint area)
         {
@@ -248,17 +228,17 @@ namespace SWLOR.Game.Server.Domain.Administration
             var moved = false;
             foreach (var target in GetWindowTargets(dm, type))
             {
-                if (target == controlled || !GetIsObjectValid(target) || !_gui.Value.IsWindowOpen(target, type))
+                if (target == controlled || !GetIsObjectValid(target) || !_gui.IsWindowOpen(target, type))
                     continue;
 
-                _gui.Value.ClosePlayerWindow(dm, type, target);
+                _gui.ClosePlayerWindow(dm, type, target);
                 moved = true;
             }
 
-            if (!moved || !_gui.Value.IsWindowOpen(controlled, type))
-                _gui.Value.TogglePlayerWindow(dm, type, payload, tetherObject, controlled);
+            if (!moved || !_gui.IsWindowOpen(controlled, type))
+                _gui.TogglePlayerWindow(dm, type, payload, tetherObject, controlled);
 
-            _windowTargets[(GetObjectUUID(dm), type)] = controlled;
+            _control.SetWindowTarget(dm, type, controlled);
         }
 
         public void ShowWindow(uint actor, GuiWindowType type)
@@ -267,32 +247,20 @@ namespace SWLOR.Game.Server.Domain.Administration
             var controlled = GetControlledCreature(dm);
             foreach (var target in GetWindowTargets(dm, type))
             {
-                if (target != controlled && GetIsObjectValid(target) && _gui.Value.IsWindowOpen(target, type))
-                    _gui.Value.ClosePlayerWindow(dm, type, target);
+                if (target != controlled && GetIsObjectValid(target) && _gui.IsWindowOpen(target, type))
+                    _gui.ClosePlayerWindow(dm, type, target);
             }
 
-            if (!_gui.Value.IsWindowOpen(controlled, type))
-                _gui.Value.TogglePlayerWindow(dm, type, uiTarget: controlled);
+            if (!_gui.IsWindowOpen(controlled, type))
+                _gui.TogglePlayerWindow(dm, type, uiTarget: controlled);
 
-            _windowTargets[(GetObjectUUID(dm), type)] = controlled;
+            _control.SetWindowTarget(dm, type, controlled);
         }
 
-        public IEnumerable<uint> GetShownOn(uint actor, GuiWindowType type)
-        {
-            var dm = GetDM(actor);
-            var targets = GetIsDM(dm)
-                ? GetWindowTargets(dm, type).Append(actor)
-                : new[] { actor };
-            return targets.Distinct().Where(target => GetIsObjectValid(target));
-        }
+        public IEnumerable<uint> GetShownOn(uint actor, GuiWindowType type) => _control.GetShownOn(actor, type);
 
         // The DM avatar, and the object a window was last opened on through ToggleWindow.
-        private IEnumerable<uint> GetWindowTargets(uint dm, GuiWindowType type)
-        {
-            yield return dm;
-            if (_windowTargets.TryGetValue((GetObjectUUID(dm), type), out var previous) && previous != dm)
-                yield return previous;
-        }
+        private IEnumerable<uint> GetWindowTargets(uint dm, GuiWindowType type) => _control.GetWindowTargets(dm, type);
 
         public void SendMessage(uint actor, string message)
         {
@@ -302,12 +270,30 @@ namespace SWLOR.Game.Server.Domain.Administration
         public void CloseWindow(uint actor, GuiWindowType type)
         {
             var dm = GetDM(actor);
-            _gui.Value.ClosePlayerWindow(dm, type, GetControlledCreature(dm));
+            _gui.ClosePlayerWindow(dm, type, GetControlledCreature(dm));
             foreach (var target in GetWindowTargets(dm, type))
             {
                 if (GetIsObjectValid(target))
-                    _gui.Value.ClosePlayerWindow(dm, type, target);
+                    _gui.ClosePlayerWindow(dm, type, target);
             }
+        }
+
+        /// <summary>
+        /// When a DM opens the native player list panel, opens or closes the player list on the creature they control. The
+        /// window service opens it for everyone else.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnModuleGuiEvent)]
+        public void TogglePlayerListForDM()
+        {
+            var player = GetLastGuiEventPlayer();
+            var type = GetLastGuiEventType();
+            if (type != GuiEventType.DisabledPanelAttemptOpen) return;
+
+            var panelType = (GuiPanel)GetLastGuiEventInteger();
+            if (panelType != GuiPanel.PlayerList || !IsControlledByDM(player))
+                return;
+
+            ToggleWindow(player, GuiWindowType.PlayerList);
         }
     }
 }

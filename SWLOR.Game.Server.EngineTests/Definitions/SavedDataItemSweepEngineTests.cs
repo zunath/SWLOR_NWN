@@ -40,7 +40,7 @@ public static partial class MigrationEngineTests
                 ctx.Assert(EnzymeBaseItemMigration.MigrateSavedObject(original, out var data), $"{resref} saved conversion runs");
                 ctx.Assert(ItemIconMigration.MigrateObject(item), $"{resref} native conversion runs");
                 ctx.Assert(GetItemAppearance(item, ItemAppearanceType.SimpleModel, 0) == model, $"{resref} native model");
-                ctx.Assert(Item.GetIconResref(item) == $"iit_midmisc_{model:000}", $"{resref} native icon lookup");
+                ctx.Assert(ItemDisplay.GetIconResref(item) == $"iit_midmisc_{model:000}", $"{resref} native icon lookup");
                 for (var pass = 0; pass < 3; pass++)
                 {
                     var restored = ObjectPlugin.Deserialize(data);

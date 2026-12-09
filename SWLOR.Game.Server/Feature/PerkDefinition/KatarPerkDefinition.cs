@@ -79,7 +79,7 @@ namespace SWLOR.Game.Server.Feature.PerkDefinition
 
                 .AddPerkLevel()
                 .GrantsFeat(FeatType.IronGuardTrainingTrait)
-                .Description("Grants a 15% chance to guard against physical attacks, reducing that hit's damage by 20% and generating Enmity equal to the hit's incoming damage before Guard reduction.")
+                .Description("Grants a 15% chance to guard against hits that deal physical damage, reducing that hit's damage by 20% and generating Enmity equal to the hit's incoming damage before Guard reduction.")
                 .IncreasesStat(StatType.Guard, 15)
                 .Price(2)
                 .RequirementSkill(SkillType.Katar, 5)

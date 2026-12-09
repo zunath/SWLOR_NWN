@@ -7,6 +7,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.Payload
     public class ExamineItemPayload: GuiPayloadBase
     {
         private IItemService Item { get; }
+        private IItemDisplayService ItemDisplay { get; }
 
         public string ItemName { get; set; }
         public string Description { get; set; }
@@ -25,16 +26,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.Payload
         public int StackSize { get; set; } = 1;
         public int Charges { get; set; }
 
-        public ExamineItemPayload(IItemService item, uint itemObject, bool trackLiveItem = false)
+        public ExamineItemPayload(IItemService item, IItemDisplayService itemDisplay, uint itemObject, bool trackLiveItem = false)
         {
             Item = item;
+            ItemDisplay = itemDisplay;
             var type = GetBaseItemType(itemObject);
             ItemType = type;
             IsIdentified = GetIdentified(itemObject);
             BaseItemName = GetBaseItemName(type);
             ItemName = IsIdentified ? GetName(itemObject) : ExamineItemSheet.UnidentifiedTitle(BaseItemName);
             Description = GetDescription(itemObject, false, IsIdentified);
-            IconResref = Item.GetIconResref(itemObject);
+            IconResref = ItemDisplay.GetIconResref(itemObject);
             IconSlotWidth = GetBaseItemSlots(type, "InvSlotWidth");
             IconSlotHeight = GetBaseItemSlots(type, "InvSlotHeight");
             if (trackLiveItem)
@@ -45,9 +47,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.Payload
             Capture(itemObject);
         }
 
-        public ExamineItemPayload(IItemService item, string itemName, string description, string itemProperties)
+        public ExamineItemPayload(IItemService item, IItemDisplayService itemDisplay, string itemName, string description, string itemProperties)
         {
             Item = item;
+            ItemDisplay = itemDisplay;
             ItemName = itemName;
             Description = description;
             ItemProperties = ExamineItemSheet.SortProperties(itemProperties);

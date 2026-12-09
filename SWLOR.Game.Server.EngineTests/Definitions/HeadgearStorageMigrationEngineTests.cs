@@ -41,7 +41,7 @@ public static partial class MigrationEngineTests
         await ctx.ExecuteInCreatureContextAsync(owner, () =>
         {
             correctHelmet = ObjectPlugin.Serialize(item);
-            helmetIcon = Item.GetIconResref(item);
+            helmetIcon = ItemDisplay.GetIconResref(item);
             StampLegacyVisor(item);
             if (alreadyHelmet)
             {
@@ -50,7 +50,7 @@ public static partial class MigrationEngineTests
             }
             // NUI cannot render PLTs and can return the same fallback for both
             // helmet models. Seed stale record metadata explicitly in that case.
-            legacyIcon = alreadyHelmet ? "ihelm_223" : Item.GetIconResref(item);
+            legacyIcon = alreadyHelmet ? "ihelm_223" : ItemDisplay.GetIconResref(item);
             if (alreadyHelmet)
                 ctx.AssertEqual(223, GetItemAppearance(item, ItemAppearanceType.SimpleModel, 0), "The saved helmet actually starts with the reserved model");
             ctx.Assert(legacyIcon != helmetIcon, "The saved record starts with stale icon metadata");

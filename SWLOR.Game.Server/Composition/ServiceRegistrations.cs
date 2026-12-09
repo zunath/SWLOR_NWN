@@ -79,7 +79,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAnimationPlayerService, AnimationPlayerService>();
             services.AddSingleton<IAuthorizationService, AuthorizationService>();
             services.AddSingleton<IBackgroundJobService, BackgroundJobService>();
-            services.AddSingleton<IItemCacheInfo, ItemCacheInfo>();
+            // The display part of Items, seen through the item reads the cache in Foundation makes.
+            services.AddSingleton<IItemCacheInfo>(provider => provider.GetRequiredService<IItemDisplayService>());
             services.AddSingleton<ICacheService, CacheService>();
             services.AddSingleton<IConversationMenuService, ConversationMenuService>();
             services.AddSingleton<IConversationService, ConversationService>();
@@ -500,6 +501,7 @@ namespace SWLOR.Game.Server.Composition
             // Items
             services.AddSingleton<IEquipmentUnequipService, EquipmentUnequipService>();
             services.AddSingleton<IItemService, ItemService>();
+            services.AddSingleton<IItemDisplayService, ItemDisplayService>();
             // The same instance, seen through the weapon type read the equipment totals in Character own.
             services.AddSingleton<IAttackWeaponTypes>(provider => provider.GetRequiredService<IItemService>());
             services.AddSingleton<IItemTrashService, ItemTrashService>();

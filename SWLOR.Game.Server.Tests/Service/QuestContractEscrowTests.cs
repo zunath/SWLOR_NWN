@@ -14,7 +14,7 @@ public class QuestContractEscrowTests
 {
     // These rules touch neither the engine nor the database.
     private static readonly InMemoryDBService Db = new();
-    private static readonly QuestContractBoardService Board = new(Db, QuestServices.Create(Db), FacadeForwarder.For<IAuthorizationService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IItemService>());
+    private static readonly QuestContractBoardService Board = new(Db, QuestServices.Create(Db), FacadeForwarder.For<IAuthorizationService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>());
 
     [Test]
     public void PartialSubmission_CannotBeClaimedByEitherPartyWhileContractIsActive()
@@ -65,7 +65,7 @@ public class QuestContractEscrowTests
         contract.Status = QuestContractStatus.Fulfilled;
         Board.TryReleaseSubmission(abandoned, contract).Should().BeFalse();
         abandoned.PlayerId.Should().Be("worker");
-        new QuestContractFactory(Db, FacadeForwarder.For<IItemService>(), Board).BuildQuest(contract).OnAbandonActions.Should().ContainSingle();
+        new QuestContractFactory(Db, FacadeForwarder.For<IItemDisplayService>(), Board).BuildQuest(contract).OnAbandonActions.Should().ContainSingle();
     }
 
     [Test]

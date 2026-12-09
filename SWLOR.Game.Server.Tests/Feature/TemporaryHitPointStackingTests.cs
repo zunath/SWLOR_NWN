@@ -39,7 +39,7 @@ public class TemporaryHitPointStackingTests
     [TestCase(0, 0)]
     public void TotalTemporaryHitPoints_AreCappedAtHalfOfMaxHP(int maxHitPoints, int expectedCap)
     {
-        TemporaryHitPointEffects.CalculateMaximumTotal(maxHitPoints).Should().Be(expectedCap);
+        TemporaryHitPointEffectsService.CalculateMaximumTotal(maxHitPoints).Should().Be(expectedCap);
     }
 
     [TestCase(300, 500, 0, 300)]
@@ -48,20 +48,20 @@ public class TemporaryHitPointStackingTests
     [TestCase(300, 500, 650, 0)]
     public void NewPool_TopsUpToTheCapAcrossOtherSources(int requested, int cap, int otherPools, int expected)
     {
-        TemporaryHitPointEffects.CalculateGrantedAmount(requested, cap, otherPools).Should().Be(expected);
+        TemporaryHitPointEffectsService.CalculateGrantedAmount(requested, cap, otherPools).Should().Be(expected);
     }
 
     [Test]
     public void Trim_TakesTheExcessFromThePoolsInOrder()
     {
-        TemporaryHitPointEffects.CalculateTrimmedAmounts(new[] { 100, 250, 150 }, 300)
+        TemporaryHitPointEffectsService.CalculateTrimmedAmounts(new[] { 100, 250, 150 }, 300)
             .Should().Equal(0, 50, 150);
     }
 
     [Test]
     public void Trim_WithoutExcess_KeepsEveryPool()
     {
-        TemporaryHitPointEffects.CalculateTrimmedAmounts(new[] { 100, 250 }, 0)
+        TemporaryHitPointEffectsService.CalculateTrimmedAmounts(new[] { 100, 250 }, 0)
             .Should().Equal(100, 250);
     }
 

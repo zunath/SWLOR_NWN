@@ -38,7 +38,7 @@
         "StealthConcealment", "StealthEspionageQuery",
         "PairedRangedTraits", "MeleeTechnique", "TwinPistolEquipment",
         "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathDying", "DeathRespawn", "Poisons", "BattleGrid", "PistolAnimation",
-        "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory", "ReviveRules"
+        "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory", "ReviveRules", "AbilityEffectScaling"
       ],
       "featureFolders": []
     },
@@ -57,7 +57,7 @@
         "PlayerDescriptor", "PlayerName", "PlayerKnownName", "PlayerNameOverride", "PlayerTemporaryEffects", "PlayerIntroduction", "Disguise",
         "EspionageInfiltration", "Language", "RoleplayXPDetection", "AppearanceRenderState", "TintMapState",
         "TemporaryStatModifier", "MimicryTraitStats", "CreatureStat", "StatRecord", "StatRestoreListeners",
-        "DisguiseIdentity", "PlayerDescriptorEdit"
+        "DisguiseIdentity", "PlayerDescriptorEdit", "TemporaryHitPointEffects"
       ],
       "featureFolders": [
         "PerkDefinition", "StatusEffectDefinition", "AppearanceDefinition"

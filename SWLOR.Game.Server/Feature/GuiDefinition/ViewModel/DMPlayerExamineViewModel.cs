@@ -413,7 +413,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             TrueName = GetName(_target);
             AccountName = GetPCPlayerName(_target);
             PublicCDKey = GetPCPublicCDKey(_target);
-            var currentHP = ObjectPlugin.GetCurrentHitPoints(_target) + TemporaryHitPointEffects.GetRemaining(_target);
+            var currentHP = ObjectPlugin.GetCurrentHitPoints(_target) + TemporaryHitPointEffectsService.GetRemaining(_target);
             Health = $"{currentHP:N0} / {GetMaxHitPoints(_target):N0}";
             FP = GetClassByPosition(1, _target) == ClassType.Standard
                 ? "0 / 0"

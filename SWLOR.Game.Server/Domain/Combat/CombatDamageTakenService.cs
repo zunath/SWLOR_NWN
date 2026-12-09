@@ -33,6 +33,8 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatRecordDamageService _combatRecordDamage;
         private readonly IPvpCombatService _pvpCombat;
         private readonly IEnmityChangeService _enmityChange;
+        private readonly ITemporaryHitPointEffectsService _temporaryHitPointEffects;
+        private readonly IAbilityEffectScalingService _abilityEffectScaling;
 
         public CombatDamageTakenService(
             ICombatQueriesService queries,
@@ -42,7 +44,9 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatRecorderService combatRecorder,
             ICombatRecordDamageService combatRecordDamage,
             IPvpCombatService pvpCombat,
-            IEnmityChangeService enmityChange)
+            IEnmityChangeService enmityChange,
+            ITemporaryHitPointEffectsService temporaryHitPointEffects,
+            IAbilityEffectScalingService abilityEffectScaling)
         {
             _queries = queries;
             _resources = resources;
@@ -52,6 +56,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             _combatRecordDamage = combatRecordDamage;
             _pvpCombat = pvpCombat;
             _enmityChange = enmityChange;
+            _temporaryHitPointEffects = temporaryHitPointEffects;
+            _abilityEffectScaling = abilityEffectScaling;
         }
 
         public int ApplyDamageTakenModifiers(
@@ -381,7 +387,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 StatType.FatalDamageTemporaryHPPercent);
             var tempHP = HealAmount.FromRate(temporaryHPPercent).ForMaxHitPoints(GetMaxHitPoints(defender));
             if (scalingAbilityScore > 0)
-                tempHP = AbilityEffectScaling.ScaleRestorativeEffect(tempHP, scalingAbilityScore);
+                tempHP = _abilityEffectScaling.ScaleRestorativeEffect(tempHP, scalingAbilityScore);
 
             _statusEffect.RemoveStatusEffectsWithStat(defender, StatType.FatalDamageTemporaryHPPercent, false);
 
@@ -395,7 +401,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (GetIsObjectValid(temporaryHPSource))
             {
                 using var recorderAttribution = _combatRecorder.BeginStatTriggerAttribution(temporaryHPSource, StatType.FatalDamageTemporaryHPPercent);
-                TemporaryHitPointEffects.ApplyFlatFromSource(
+                _temporaryHitPointEffects.ApplyFlatFromSource(
                     temporaryHPSource,
                     defender,
                     TemporaryHitPointEffectKey.FatalDamageSave,
@@ -405,7 +411,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             else
             {
                 using var recorderAttribution = _combatRecorder.BeginStatTriggerAttribution(defender, StatType.FatalDamageTemporaryHPPercent);
-                TemporaryHitPointEffects.ApplyFlat(
+                _temporaryHitPointEffects.ApplyFlat(
                     defender,
                     TemporaryHitPointEffectKey.FatalDamageSave,
                     tempHP,
@@ -443,7 +449,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             var temporaryHP = GameMath.PercentOf(maxHP, temporaryHPPercent);
             using var recorderAttribution = _combatRecorder.BeginStatTriggerAttribution(defender, StatType.LowHPTemporaryHPPercent);
-            TemporaryHitPointEffects.ApplyFlat(defender, "LOW_HP_SHIELD", temporaryHP, duration);
+            _temporaryHitPointEffects.ApplyFlat(defender, "LOW_HP_SHIELD", temporaryHP, duration);
         }
 
         public bool IsHostileAttackSource(uint defender, uint attacker)

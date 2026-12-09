@@ -161,6 +161,8 @@ public class FacadeRemovalRunnerTests
     [TestCase("{ \"facades\": [ { \"facade\": \"A.Taxi\" }, { \"facade\": \"Taxi\" } ] }", "same simple name")]
     [TestCase("{ \"facades\": [ { \"facade\": \"A\", \"constants\": [ { \"name\": \"X\", \"owner\": \"N.R\" } ] }, { \"facade\": \"B\", \"constants\": [ { \"name\": \"X\", \"owner\": \"N.R\" }, { \"name\": \"X\", \"owner\": \"N.S\" } ] } ] }", "N.R.X is the owner of a constant of more than one facade")]
     [TestCase("{ \"facades\": [ { \"facade\": \"B\", \"constants\": [ { \"name\": \"X\", \"owner\": \"N.R\" }, { \"name\": \"X\", \"owner\": \"N.S\" } ] } ] }", "the constant X is listed twice")]
+    [TestCase("{ \"facades\": [ { \"facade\": \"B\", \"constants\": [ { \"name\": \"X\", \"owner\": \"N.R\", \"arguments\": \"2\" } ] } ] }", "the \"arguments\" of X must be a whole number")]
+    [TestCase("{ \"facades\": [ { \"facade\": \"B\", \"constants\": [ { \"name\": \"X\", \"owner\": \"N.R\", \"arguments\": -1 } ] } ] }", "the \"arguments\" of X must be a whole number")]
     [TestCase("{ \"facades\": [ { \"facade\": \"B\", \"members\": {} } ] }", "\"members\" must be an array")]
     [TestCase("{ \"facades\": [ { \"facade\": \"B\", \"members\": [ { \"names\": [\"X\"] } ] } ] }", "every \"members\" entry needs an \"owner\"")]
     [TestCase("{ \"facades\": [ { \"facade\": \"B\", \"members\": [ { \"owner\": \"P\", \"names\": [\"A.X\"] } ] } ] }", "must be plain names")]

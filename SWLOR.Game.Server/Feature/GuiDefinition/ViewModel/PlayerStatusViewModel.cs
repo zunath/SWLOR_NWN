@@ -185,7 +185,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private void UpdateHP()
         {
-            var currentHP = ObjectPlugin.GetCurrentHitPoints(Player) + TemporaryHitPointEffects.GetRemaining(Player);
+            var currentHP = ObjectPlugin.GetCurrentHitPoints(Player) + TemporaryHitPointEffectsService.GetRemaining(Player);
             var maxHP = GetMaxHitPoints(Player);
 
             Bar1Value = $"{currentHP} / {maxHP}";

@@ -446,7 +446,7 @@ public class TwinPistolEquipmentServiceTests
         public uint DroidOwner;
 
         public TestEquipment(IItemRequirementService itemRequirement, ItemWorld world)
-            : base(itemRequirement, FacadeForwarder.For<ISkillService>(), ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService())
+            : base(itemRequirement, FacadeForwarder.For<ISkillService>(), ScriptedProxy.Create<ICompanionLookup>(out _), ItemAppearanceRefreshFixture.Create())
         {
             _itemWorld = world;
         }

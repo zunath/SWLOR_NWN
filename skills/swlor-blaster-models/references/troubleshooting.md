@@ -68,7 +68,7 @@ to make the model show up. Verify the catalog ID and the committed model/icon di
 
 ## Weapon changes only after unequipping
 
-Inspect `Domain/Companions/EquippedItemAppearance.cs`
+Inspect `Domain/Companions/ItemAppearanceRefreshService.cs`
 under `SWLOR.Game.Server`. Existing refresh support invalidates the relevant
 client appearance state and uses delayed hand/quickbar refresh. Keep appearance
 editor callers routed through this service; do not introduce actual unequip/equip

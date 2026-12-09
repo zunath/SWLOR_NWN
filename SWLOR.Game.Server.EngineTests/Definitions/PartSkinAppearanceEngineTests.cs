@@ -47,8 +47,8 @@ public static class PartSkinAppearanceEngineTests
             {
                 SetGender(creature, gender);
                 foreach (var (part, style) in parts)
-                    EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)part, style);
-                EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robe);
+                    ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)part, style);
+                ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robe);
                 EquippedItemAppearance.Refresh(creature, armor);
                 var body = NeckAppearance.GetBodyModel(creature);
                 var packet = NeckAppearancePacket.Read(item);

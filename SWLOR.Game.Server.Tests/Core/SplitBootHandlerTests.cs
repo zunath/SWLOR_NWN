@@ -63,6 +63,8 @@ public class SplitBootHandlerTests
         "SWLOR.Game.Server.Service.Gui.ReplaceNWNGuis",
         // Space split: the NPC ship AI part schedules its own tick out of Space.LoadSpaceSystem.
         "SWLOR.Game.Server.Service.Space.LoadSpaceSystem",
+        // Appearance: the item appearance refresh registers with the worn item relay and the tint map apply service out of the material registry load.
+        "SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapMaterialRegistry.Load",
     };
 
     private static IReadOnlyList<string[]> Splits()

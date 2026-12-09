@@ -16,6 +16,14 @@ namespace SWLOR.Game.Server.Domain.Items
         void Refresh(uint creature, uint item);
 
         /// <summary>
+        /// Redraws a worn item on its wearer, choosing whether the wearer's shader overrides are cleared first.
+        /// </summary>
+        /// <param name="creature">The creature wearing the item.</param>
+        /// <param name="item">The worn item.</param>
+        /// <param name="resetShaderOverrides">True to clear the wearer's shader overrides before the colours are written again.</param>
+        void Refresh(uint creature, uint item, bool resetShaderOverrides);
+
+        /// <summary>
         /// Copies the look of a saved outfit's template onto the clothes the creature wears in its chest slot, then redraws them.
         /// </summary>
         /// <param name="creature">The creature wearing the clothes.</param>

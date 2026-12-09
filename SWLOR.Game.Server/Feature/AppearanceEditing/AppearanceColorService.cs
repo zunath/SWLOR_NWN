@@ -24,14 +24,16 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         private ITintMapCreatureColorService TintMapCreatureColor { get; }
         private ITintMapItemColorService TintMapItemColor { get; }
         private ITintMapModelResolverService TintMapModelResolver { get; }
+        private IItemAppearanceRefreshService ItemAppearanceRefresh { get; }
 
-        public AppearanceColorService(AppearanceTintEditorService appearanceTintEditorService, ITintMapApplyService tintMapApply, ITintMapCreatureColorService tintMapCreatureColor, ITintMapItemColorService tintMapItemColor, ITintMapModelResolverService tintMapModelResolver)
+        public AppearanceColorService(AppearanceTintEditorService appearanceTintEditorService, ITintMapApplyService tintMapApply, ITintMapCreatureColorService tintMapCreatureColor, ITintMapItemColorService tintMapItemColor, ITintMapModelResolverService tintMapModelResolver, IItemAppearanceRefreshService itemAppearanceRefresh)
         {
             AppearanceTintEditorService = appearanceTintEditorService;
             TintMapApply = tintMapApply;
             TintMapCreatureColor = tintMapCreatureColor;
             TintMapItemColor = tintMapItemColor;
             TintMapModelResolver = tintMapModelResolver;
+            ItemAppearanceRefresh = itemAppearanceRefresh;
         }
 
         public void SynchronizeCustomTintControlsToPaletteColor(IAppearanceEditorHost host, int colorId)
@@ -190,7 +192,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             AppearanceTintEditorService.LoadTintMapEditor(host);
         }
 
-        public static void ModifyHelmetCloakColor(IAppearanceEditorHost host, AppearanceArmorColor colorChannel, int colorId)
+        public void ModifyHelmetCloakColor(IAppearanceEditorHost host, AppearanceArmorColor colorChannel, int colorId)
         {
             host.ToggleItemEquippedFlags();
             if (host.DoesNotHaveItemEquipped)
@@ -200,13 +202,13 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             SetItemColorInPlace(host, item, (int)colorChannel, colorId);
         }
 
-        public static void SetItemColorInPlace(IAppearanceEditorHost host, uint item, int colorIndex, int colorId)
+        public void SetItemColorInPlace(IAppearanceEditorHost host, uint item, int colorIndex, int colorId)
         {
             if (!GetIsObjectValid(item))
                 return;
 
-            EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorColor, colorIndex, colorId);
-            EquippedItemAppearance.Refresh(host.Session.Target, item, resetShaderOverrides: false);
+            ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorColor, colorIndex, colorId);
+            ItemAppearanceRefresh.Refresh(host.Session.Target, item, resetShaderOverrides: false);
         }
 
         public bool ApplyArmorPaletteColor(IAppearanceEditorHost host, int colorId)
@@ -433,7 +435,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             var copyToIndex = ArmorColorIndexCalculator.CalculatePerPart(copyTo, colorChannel);
 
             host.ChangeColor(copyToTarget, colorChannel, sourceUsesPerPartColor ? sourceColor : 255);
-            EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorColor,
+            ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorColor,
                 copyToIndex, sourceUsesPerPartColor ? sourceColor : 255);
             if (sourceUsesPerPartColor)
                 MarkPerPartColorOverride(item, copyTo, colorChannel);
@@ -468,12 +470,12 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
                     var source = copyToRight ? left : right;
                     var destination = copyToRight ? right : left;
                     CopyColors(host, item, destination, source);
-                    EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel,
+                    ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel,
                         (int)AppearancePartEditService.GetArmorModelType(host, destination),
                         GetItemAppearance(item, ItemAppearanceType.ArmorModel, (int)AppearancePartEditService.GetArmorModelType(host, source)));
                 }
 
-                EquippedItemAppearance.Refresh(host.Session.Target, item);
+                ItemAppearanceRefresh.Refresh(host.Session.Target, item);
                 host.LoadItemParts();
             }
             finally

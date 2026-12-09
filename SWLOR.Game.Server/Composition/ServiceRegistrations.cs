@@ -471,8 +471,10 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IProgFxCoatService, ProgFxCoatService>();
             services.AddSingleton<ITintMapApplyService, TintMapApplyService>();
             services.AddSingleton<IItemAppearanceRefreshService, ItemAppearanceRefreshService>();
-            // The same instance, seen through the worn item's look the Items, Combat and wardrobe services ask for.
-            services.AddSingleton<IEquippedItemAppearance>(provider => provider.GetRequiredService<IItemAppearanceRefreshService>());
+            // The worn item's look the Items, Combat, wardrobe and renderer services ask for: the relay the refresh service registers
+            // with from OnModuleCacheBefore (the refresh service takes the tint map services these classes feed, so none of them can take it).
+            services.AddSingleton<IEquippedItemAppearanceRelay, EquippedItemAppearanceRelay>();
+            services.AddSingleton<IEquippedItemAppearance>(provider => provider.GetRequiredService<IEquippedItemAppearanceRelay>());
             services.AddSingleton<ITintMapItemColorService, TintMapItemColorService>();
             services.AddSingleton<ITintMapCarryService, TintMapCarryService>();
             services.AddSingleton<ITintMapCatalogService, TintMapCatalogService>();

@@ -88,12 +88,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var definition = ArmorAppearanceCatalog.Definitions[GetAppearanceType(body)];
                 var neck = NeckAppearance.GetAvailableStyles(body, definition.Neck).FirstOrDefault(style => style > 0);
                 var robe = RobeAppearance.GetAvailableStyles(body, definition.Robe).FirstOrDefault(style => style > 1);
-                EquippedItemAppearance.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Neck, neck);
-                EquippedItemAppearance.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robe);
-                EquippedItemAppearance.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, 2);
-                EquippedItemAppearance.Set(chest, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 40);
-                EquippedItemAppearance.Set(helmet, ItemAppearanceType.SimpleModel, -1, 45);
-                EquippedItemAppearance.Set(helmet, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 5);
+                ItemAppearanceRefreshService.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Neck, neck);
+                ItemAppearanceRefreshService.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robe);
+                ItemAppearanceRefreshService.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, 2);
+                ItemAppearanceRefreshService.Set(chest, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 40);
+                ItemAppearanceRefreshService.Set(helmet, ItemAppearanceType.SimpleModel, -1, 45);
+                ItemAppearanceRefreshService.Set(helmet, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 5);
                 EquippedItemAppearance.Refresh(body, chest);
                 EquippedItemAppearance.Refresh(body, helmet);
             });

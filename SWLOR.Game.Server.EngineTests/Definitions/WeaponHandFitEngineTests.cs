@@ -109,9 +109,9 @@ public static class WeaponHandFitEngineTests
         if (GetIsObjectValid(armor))
         {
             // The fixture's outfit must not replace the natural hands under test.
-            EquippedItemAppearance.Set(armor, SWLOR.NWN.API.NWScript.Enum.Item.ItemAppearanceType.ArmorModel,
+            ItemAppearanceRefreshService.Set(armor, SWLOR.NWN.API.NWScript.Enum.Item.ItemAppearanceType.ArmorModel,
                 (int)SWLOR.NWN.API.NWScript.Enum.Item.AppearanceArmor.RightHand, 0);
-            EquippedItemAppearance.Set(armor, SWLOR.NWN.API.NWScript.Enum.Item.ItemAppearanceType.ArmorModel,
+            ItemAppearanceRefreshService.Set(armor, SWLOR.NWN.API.NWScript.Enum.Item.ItemAppearanceType.ArmorModel,
                 (int)SWLOR.NWN.API.NWScript.Enum.Item.AppearanceArmor.LeftHand, 0);
             EquippedItemAppearance.Refresh(creature, armor);
         }

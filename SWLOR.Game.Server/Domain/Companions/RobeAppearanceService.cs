@@ -40,7 +40,7 @@ namespace SWLOR.Game.Server.Domain.Companions
 
             // Keep the armor, its other parts and all saved dyes. Missing robe geometry
             // must not hide the body through parts_robe's otherwise valid hiding flags.
-            EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
+            ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
             return true;
         }
     }

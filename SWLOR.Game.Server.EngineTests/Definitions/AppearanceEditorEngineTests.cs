@@ -39,7 +39,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var cloak = await ctx.EquipItemAsync(civilian, "advent_cloak", InventorySlot.Cloak);
             await RunAssignedAsync(ctx, civilian, () =>
             {
-                EquippedItemAppearance.Set(cloak, ItemAppearanceType.SimpleModel, -1, 175);
+                ItemAppearanceRefreshService.Set(cloak, ItemAppearanceType.SimpleModel, -1, 175);
                 EquippedItemAppearance.Refresh(civilian, cloak);
                 TintMapApply.ApplyCurrentColors(civilian);
                 var selection = TintMapModelResolver.GetCurrentSelections(civilian)
@@ -91,7 +91,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 })
                 {
                     SetCreatureBodyPart(part, 1, civilian);
-                    EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)part, 1);
+                    ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)part, 1);
                     editor.SelectedPartCategoryIndex = category;
                     InvokePrivate(editor, "LoadBodyParts");
                     foreach (var model in models)
@@ -104,11 +104,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                             $"{part} exposed outfit follows {model}");
                     }
 
-                    EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)part, 151);
+                    ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)part, 151);
                     BodyPartAppearance.Set(part, models[0], civilian);
                     ctx.AssertEqual(151, GetItemAppearance(outfit, ItemAppearanceType.ArmorModel, (int)part),
                         $"{part} retains a separate glove or sleeve");
-                    EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)part, 0);
+                    ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)part, 0);
                     BodyPartAppearance.Set(part, 1, civilian);
                     ctx.AssertEqual(0, GetItemAppearance(outfit, ItemAppearanceType.ArmorModel, (int)part),
                         $"{part} retains native model inheritance");
@@ -832,7 +832,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 editor = BindWithoutClient(civilian);
                 AssertTintInput(ctx, editor, skin, "New editor restores creature RGB");
 
-                EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 187);
+                ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 187);
                 editor.OnSelectEquipment()();
                 editor.OnClickColorTarget(AppearanceColorTarget.Robe, AppearanceArmorColor.Cloth1)();
                 ctx.Assert(editor.IsCustomTintAvailable && editor.IsCustomTintEditable,
@@ -869,7 +869,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 {
                     SetGender(civilian, gender);
                     var outfit = GetItemInSlot(InventorySlot.Chest, civilian);
-                    EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 3);
+                    ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 3);
                     var channels = new[]
                     {
                         (AppearanceArmorColor.Leather1, TintMapLayerType.Leather1),
@@ -880,7 +880,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     };
                     foreach (var (channel, _) in channels)
                     {
-                        EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorColor,
+                        ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorColor,
                             ArmorColorIndexCalculator.CalculatePerPart(AppearanceArmor.Robe, channel), 255);
                         DeleteLocalInt(outfit, ArmorColorIndexCalculator.GetPerPartOverrideVariableName(AppearanceArmor.Robe, channel));
                     }
@@ -924,13 +924,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
         private static void ConfigureRgbArmor(uint outfit)
         {
-            EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
-            EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, 98);
-            EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftForearm, 6);
-            EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightForearm, 6);
+            ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
+            ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, 98);
+            ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftForearm, 6);
+            ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightForearm, 6);
             foreach (var part in new[] { AppearanceArmor.LeftForearm, AppearanceArmor.RightForearm })
             {
-                EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorColor,
+                ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorColor,
                     ArmorColorIndexCalculator.CalculatePerPart(part, AppearanceArmorColor.Leather2), 255);
                 DeleteLocalInt(outfit, ArmorColorIndexCalculator.GetPerPartOverrideVariableName(part, AppearanceArmorColor.Leather2));
             }

@@ -41,8 +41,8 @@ public static class NeckAppearanceEngineTests
                     if (string.IsNullOrEmpty(NeckAppearance.GetModel(creature, neck))) continue;
                     foreach (var robe in new[] { 187, 1, 0 })
                     {
-                        EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Neck, neck);
-                        EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robe);
+                        ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Neck, neck);
+                        ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robe);
                         EquippedItemAppearance.Refresh(creature, armor);
                         var expected = NeckModelRenderer.GetItemProjection(item);
                         var packet = NeckAppearancePacket.Read(item);

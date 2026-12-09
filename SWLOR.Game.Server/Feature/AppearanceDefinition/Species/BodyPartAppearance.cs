@@ -2,6 +2,7 @@ using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.NWN.API.NWScript.Enum.Creature;
 using SWLOR.NWN.API.NWScript.Enum.Item;
+using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Feature.AppearanceDefinition.Species
 {
@@ -24,7 +25,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.Species
 
             // Outfits often explicitly repeat the naked model instead of using model zero.
             // Keep that exposed part in step with body edits; separate sleeves/gloves remain authored.
-            EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)part, model);
+            ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)part, model);
             EquippedItemAppearance.Refresh(creature, armor);
         }
     }

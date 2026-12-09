@@ -188,6 +188,10 @@ public class ContentInjectionRulesTests
             // the container's state into it (D17 of the static helpers map: Bind) and the generation unbinds it (Unbind).
             "SWLOR.Game.Server.Core.ManagedEntryDepth: sets ManagedEntryDepth._recordingState (ICombatRecordingState) outside its constructor",
             "SWLOR.Game.Server.Core.ManagedEntryDepth: sets ManagedEntryDepth._recordingState (ICombatRecordingState) outside its constructor",
+            // The equipped item appearance relay takes no service, so the renderers, twin pistol and Power Glove equipment and the wardrobe
+            // can hold Items' port without a construction loop through the refresh service: the refresh service's Rerun handler registers
+            // itself into it (P5-12l).
+            "SWLOR.Game.Server.Domain.Items.EquippedItemAppearanceRelay: sets EquippedItemAppearanceRelay._target (IEquippedItemAppearance) outside its constructor",
         }, "services come in through constructors only (owner decision 8)");
     }
 

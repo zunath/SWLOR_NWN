@@ -121,4 +121,33 @@ public class TintMapApplyServiceTests
         rendersRobeRgb.Should().BeFalse();
         _world.Engine.CallsTo("SetPhenoType").Should().BeEmpty();
     }
+
+    private sealed class CloakListener : IPhenotypeCloakRefresh
+    {
+        public void RefreshCloak(uint creature, uint cloak)
+        {
+        }
+    }
+
+    [Test]
+    public void RegisterPhenotypeCloakRefresh_keeps_each_listener_once_however_often_it_registers()
+    {
+        var field = typeof(TintMapApplyService).GetField("_phenotypeCloakRefreshes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var first = new CloakListener();
+        var second = new CloakListener();
+
+        _service.RegisterPhenotypeCloakRefresh(first);
+        _service.RegisterPhenotypeCloakRefresh(first);
+        _service.RegisterPhenotypeCloakRefresh(second);
+
+        ((IReadOnlyList<IPhenotypeCloakRefresh>)field.GetValue(_service)!).Should().Equal(first, second);
+    }
+
+    [Test]
+    public void The_tint_map_apply_service_takes_neither_the_refresh_service_nor_anything_that_takes_it()
+    {
+        typeof(TintMapApplyService).GetConstructors().Single().GetParameters().Select(parameter => parameter.ParameterType)
+            .Should().NotContain(typeof(IItemAppearanceRefreshService)).And.NotContain(typeof(SWLOR.Game.Server.Domain.Items.IEquippedItemAppearance))
+            .And.HaveCount(9);
+    }
 }

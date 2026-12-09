@@ -44,10 +44,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.Assert(GetIsObjectValid(outfit), "The replacement outfit exists.");
                     SetItemCursedFlag(outfit, false);
                     SetPlotFlag(outfit, false);
-                    EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
-                    EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftForearm, 6);
+                    ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
+                    ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftForearm, 6);
                     for (var index = 0; index < 6 * (1 + (int)AppearanceArmor.Num); index++)
-                        EquippedItemAppearance.Set(outfit, ItemAppearanceType.ArmorColor, index,
+                        ItemAppearanceRefreshService.Set(outfit, ItemAppearanceType.ArmorColor, index,
                             index < 6 ? colors[index] : 255);
                 });
                 await ctx.WaitFrameAsync();
@@ -105,7 +105,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 SetItemCursedFlag(helmet, false);
                 SetPlotFlag(helmet, false);
-                EquippedItemAppearance.Set(helmet, ItemAppearanceType.SimpleModel, 0, 114);
+                ItemAppearanceRefreshService.Set(helmet, ItemAppearanceType.SimpleModel, 0, 114);
                 // Establish a projected helmet as a control, independently of the equip hook.
                 TintMapApply.ApplyCurrentColors(npc);
             });
@@ -147,7 +147,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 SetItemCursedFlag(helmet, false);
                 SetPlotFlag(helmet, false);
-                EquippedItemAppearance.Set(helmet, ItemAppearanceType.SimpleModel, 0, 114);
+                ItemAppearanceRefreshService.Set(helmet, ItemAppearanceType.SimpleModel, 0, 114);
                 TintMapApply.ApplyCurrentColors(npc);
             });
             AssertProjectedHead(ctx, npc, helmetScale, "The original wearer");
@@ -316,7 +316,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 SetItemCursedFlag(helmet, false);
                 SetPlotFlag(helmet, false);
-                EquippedItemAppearance.Set(helmet, ItemAppearanceType.SimpleModel, 0, 114);
+                ItemAppearanceRefreshService.Set(helmet, ItemAppearanceType.SimpleModel, 0, 114);
                 TintMapApply.ApplyCurrentColors(npc);
             });
             AssertProjectedHead(ctx, npc, 0.85f, "The fixture wearer");
@@ -386,7 +386,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 {
                     await RunAssignedAsync(ctx, npc, () =>
                     {
-                        EquippedItemAppearance.Set(helmet, ItemAppearanceType.SimpleModel, 0, model);
+                        ItemAppearanceRefreshService.Set(helmet, ItemAppearanceType.SimpleModel, 0, model);
                         EquippedItemAppearance.Refresh(npc, helmet);
                     });
                     await ctx.WaitFrameAsync();

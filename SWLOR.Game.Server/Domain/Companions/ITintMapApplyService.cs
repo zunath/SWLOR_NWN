@@ -37,5 +37,11 @@ namespace SWLOR.Game.Server.Domain.Companions
         /// <summary>Writes one material colour of one layer.</summary>
         void ApplyColor(uint creature, TintMapMaterialSelection selection, TintMapLayerType layer,
             TintMapColorSelection color);
+
+        /// <summary>
+        /// Adds a listener that redraws a worn cloak after a phenotype change. Called from the listener's
+        /// <c>OnModuleCacheBefore</c> handler, so a hot reload registers the new build's instance.
+        /// </summary>
+        void RegisterPhenotypeCloakRefresh(IPhenotypeCloakRefresh listener);
     }
 }

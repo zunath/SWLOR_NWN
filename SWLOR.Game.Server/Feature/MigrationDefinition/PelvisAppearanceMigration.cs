@@ -128,13 +128,13 @@ public static class PelvisAppearanceMigration
                     .Where(variable => variable.Type == LocalVariableType.Int).Select(variable => variable.Key).ToArray();
                 NormalizeLegacyGlobalTints(localNames, colors, ReadLocal,
                     (name, value) => SetLocalInt(obj, name, value), name => DeleteLocalInt(obj, name));
-                EquippedItemAppearance.Set(obj, ItemAppearanceType.ArmorColor, ColorIndex(TintMapLayerType.Cloth1), cloth2);
-                EquippedItemAppearance.Set(obj, ItemAppearanceType.ArmorColor, ColorIndex(TintMapLayerType.Cloth2), cloth1);
+                ItemAppearanceRefreshService.Set(obj, ItemAppearanceType.ArmorColor, ColorIndex(TintMapLayerType.Cloth1), cloth2);
+                ItemAppearanceRefreshService.Set(obj, ItemAppearanceType.ArmorColor, ColorIndex(TintMapLayerType.Cloth2), cloth1);
                 SetLocalInt(obj, OverrideName(TintMapLayerType.Cloth1), 1);
                 SetLocalInt(obj, OverrideName(TintMapLayerType.Cloth2), 1);
                 foreach (var (name, value) in colors) SetLocalInt(obj, name, value);
                 RemoveOldTints(name => DeleteLocalInt(obj, name));
-                EquippedItemAppearance.Set(obj, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Pelvis, Current);
+                ItemAppearanceRefreshService.Set(obj, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Pelvis, Current);
                 changed = true;
             }
             var original = GetLocalString(obj, "CONSTRUCTED_DROID");

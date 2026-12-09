@@ -52,8 +52,11 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The ProgFX coatings (stoneskin, barkskin, Shadow Shield) drawn on tint-map materials.</summary>
         public static IProgFxCoatService ProgFxCoat => FacadeAccessor.Resolve<IProgFxCoatService>();
 
-        /// <summary>The redraw of a worn item for the client and the copy of a saved outfit or helmet onto it, for callers that cannot name <c>EquippedItemAppearance</c>.</summary>
+        /// <summary>The redraw of a worn item for the client and the copy of a saved outfit or helmet onto it, for callers that cannot take it through a constructor.</summary>
         public static IItemAppearanceRefreshService ItemAppearanceRefresh => FacadeAccessor.Resolve<IItemAppearanceRefreshService>();
+
+        /// <summary>The former static <c>EquippedItemAppearance</c>, folded into <see cref="IItemAppearanceRefreshService"/> (a temporary alias: content calls it statically; it goes when content takes the service by constructor). Its static <c>Set</c> is <c>ItemAppearanceRefreshService.Set</c>.</summary>
+        public static IItemAppearanceRefreshService EquippedItemAppearance => FacadeAccessor.Resolve<IItemAppearanceRefreshService>();
 
         /// <summary>Rendering a worn helmet through the head and the creature's own head size (the static class <c>HelmetModelRenderer</c> until it was converted).</summary>
         public static IHelmetModelRendererService HelmetModelRenderer => FacadeAccessor.Resolve<IHelmetModelRendererService>();

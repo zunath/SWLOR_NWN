@@ -44,7 +44,7 @@ public static class PowerGloveFitEngineTests
                 SetGender(wearer, body.Item2);
                 foreach (var robe in new[] { 186, 187 })
                 {
-                    EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robe);
+                    ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robe);
                     EquippedItemAppearance.Refresh(wearer, armor);
                     ChangeGlove(wearer, right, 104);
                     var model = $"{body.Item3}_robe{robe}";
@@ -70,7 +70,7 @@ public static class PowerGloveFitEngineTests
                     AssertNoGripLocals(ctx, right, "Invisible main");
                     AssertNoGripLocals(ctx, left, "Invisible companion");
                     ChangeGlove(wearer, right, 104);
-                    EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
+                    ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
                     EquippedItemAppearance.Refresh(wearer, armor);
                     AssertGripPair(ctx, right, left, authored, $"{body.Item3}_handr{body.Item4:D3}",
                         $"{body.Item3}_handl{body.Item4:D3}", 104, "Removing the costume restores the natural fit");
@@ -94,7 +94,7 @@ public static class PowerGloveFitEngineTests
             {
                 SetBody(wearer, sample.Item1, sample.Item3, sample.Item3);
                 SetGender(wearer, sample.Item2);
-                EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, sample.Item4);
+                ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, sample.Item4);
                 EquippedItemAppearance.Refresh(wearer, armor);
                 ChangeGlove(wearer, right, sample.Item5);
                 AssertPair(ctx, right, left, sample.Item6, "Embedded costume shape sets the paired scale");
@@ -136,25 +136,25 @@ public static class PowerGloveFitEngineTests
             AssertPair(ctx, right, left, naturalFit, "Natural hand edit");
             ctx.AssertEqual(201, GetCreatureBodyPart(CreaturePart.LeftHand, wearer), "Fit retains the selected natural hand");
 
-            EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, 1);
-            EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, 1);
+            ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, 1);
+            ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, 1);
             EquippedItemAppearance.Refresh(wearer, armor);
             AssertPair(ctx, right, left, naturalFit, "Bare-hand armor style one retains both natural hands");
-            EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, 45);
-            EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, 45);
+            ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, 45);
+            ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, 45);
             EquippedItemAppearance.Refresh(wearer, armor);
             AssertPair(ctx, right, left, Expected("pmh0_handr045", "pmh0_handl045", 101),
                 "An explicit armor hand model overrides both natural hands");
-            EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, 2);
-            EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, 0);
+            ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, 2);
+            ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, 0);
             EquippedItemAppearance.Refresh(wearer, armor);
             AssertPair(ctx, right, left, Expected("pmh0_handr001", "pmh0_handl201", 101),
                 "Armor hand styles zero and two both expose the natural hand");
 
             SetBody(wearer, AppearanceType.Human, 1, 1);
             SetGender(wearer, Gender.Female);
-            EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, 109);
-            EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, 109);
+            ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, 109);
+            ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, 109);
             EquippedItemAppearance.Refresh(wearer, armor);
             AssertPair(ctx, right, left, 1f, "Human female armored hands retain the compact fit");
 
@@ -275,8 +275,8 @@ public static class PowerGloveFitEngineTests
                 // Either side alone used to enlarge both gloves.
                 foreach (var (armorRight, armorLeft) in new[] { (150, 0), (0, 150), (150, 150) })
                 {
-                    EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, armorRight);
-                    EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, armorLeft);
+                    ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, armorRight);
+                    ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, armorLeft);
                     EquippedItemAppearance.Refresh(wearer, armor);
                     var label = $"{body} appearance {appearance} armor hands {armorRight}/{armorLeft}";
                     AssertPair(ctx, right, left, natural.Scale, label);
@@ -628,7 +628,7 @@ public static class PowerGloveFitEngineTests
         await ctx.ExecuteInCreatureContextAsync(creature, () =>
         {
             var armor = GetItemInSlot(InventorySlot.Chest, creature);
-            EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
+            ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
             ClearArmorHands(armor);
             SetBody(creature, AppearanceType.Human, 1, 1);
             EquippedItemAppearance.Refresh(creature, armor);
@@ -659,14 +659,14 @@ public static class PowerGloveFitEngineTests
 
     private static void ClearArmorHands(uint armor)
     {
-        EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, 0);
-        EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, 0);
+        ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightHand, 0);
+        ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftHand, 0);
     }
 
     private static void ChangeGlove(uint creature, uint item, int appearance)
     {
-        EquippedItemAppearance.Set(item, ItemAppearanceType.WeaponColor, (int)AppearanceWeapon.Middle, appearance / 100);
-        EquippedItemAppearance.Set(item, ItemAppearanceType.WeaponModel, (int)AppearanceWeapon.Middle, appearance % 100);
+        ItemAppearanceRefreshService.Set(item, ItemAppearanceType.WeaponColor, (int)AppearanceWeapon.Middle, appearance / 100);
+        ItemAppearanceRefreshService.Set(item, ItemAppearanceType.WeaponModel, (int)AppearanceWeapon.Middle, appearance % 100);
         EquippedItemAppearance.Refresh(creature, item);
     }
 

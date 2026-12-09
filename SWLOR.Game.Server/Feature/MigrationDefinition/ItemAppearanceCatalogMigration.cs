@@ -161,15 +161,15 @@ public static class ItemAppearanceCatalogMigration
         switch (count)
         {
             case WeaponParts:
-                EquippedItemAppearance.Set(item, ItemAppearanceType.WeaponModel, index, value / 10);
-                EquippedItemAppearance.Set(item, ItemAppearanceType.WeaponColor, index, value % 10);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.WeaponModel, index, value / 10);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.WeaponColor, index, value % 10);
                 break;
             case ArmorParts:
                 // A cosmetic part change keeps the armor's value and weight.
-                EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, index, value);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, index, value);
                 break;
             default:
-                EquippedItemAppearance.Set(item, ItemAppearanceType.SimpleModel, index, value);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.SimpleModel, index, value);
                 break;
         }
     }

@@ -371,7 +371,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
                 host.PelvisOptions = Available(AppearanceArmor.Pelvis, ArmorAppearanceCatalog.Definitions[appearanceType].PelvisOptions);
                 host.RobeOptions = AppearancePartEditService.GetAvailableRobeOptions(host.Session.Target, appearanceType);
                 if (AppearancePartEditService.RemoveUnavailableArmorStyles(host.Session.Target, item))
-                    EquippedItemAppearance.Refresh(host.Session.Target, item);
+                    AppearancePartEditService.RefreshItem(host.Session.Target, item);
 
                 host.LeftShoulderOptions = Available(AppearanceArmor.LeftShoulder, ArmorAppearanceCatalog.Definitions[appearanceType].ShoulderOptions);
                 host.LeftBicepOptions = Available(AppearanceArmor.LeftBicep, ArmorAppearanceCatalog.Definitions[appearanceType].BicepOptions);

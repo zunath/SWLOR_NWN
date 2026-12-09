@@ -47,7 +47,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             if (style <= 0 || !string.IsNullOrEmpty(GetModel(creature, style)))
                 return false;
             // Zero follows the wearer's naked neck; keep every other part and dye.
-            EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Neck, 0);
+            ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Neck, 0);
             return true;
         }
     }

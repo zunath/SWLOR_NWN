@@ -140,6 +140,9 @@ public class ConvertedServiceContainerTests
             // The pistol animation remap folded into the pistol animation service (D8): its old name reaches the same instance until
             // the content that calls it through that name is converted.
             .Append("IPistolAnimationService PistolAnimationRemap")
+            // The equipped item appearance folded into the item appearance refresh service (D8): its old name reaches the same instance
+            // until the content that calls it through that name is converted.
+            .Append("IItemAppearanceRefreshService EquippedItemAppearance")
             .OrderBy(text => text, StringComparer.Ordinal);
 
         typeof(GameServices).GetProperties(Declared).Select(property => $"{property.PropertyType.Name} {property.Name}")
@@ -193,8 +196,10 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "ICapstoneProofCatalog" })
             // The examine window port the GUI service calls, which the examine window content answers.
             .Concat(new[] { "IExamineItemWindowOpener" })
-            // The worn item's look Items owns, which the item appearance refresh service answers: the same instance, no service of its own.
-            .Concat(new[] { "IEquippedItemAppearance" })
+            // The worn item's look Items owns, which the item appearance refresh service answers through the relay: no service of its own.
+            // The relay is the container's instance of that port, which the refresh service registers with at boot (the services the
+            // refresh service depends on cannot take it): a holder of one reference, no service of the game and no GameServices property.
+            .Concat(new[] { "IEquippedItemAppearance", "IEquippedItemAppearanceRelay" })
             // The explicit throw play Foundation owns, which the pistol animation service answers: the same instance, no service of its own.
             .Concat(new[] { "IExplicitThrowAnimation" })
             // The fits Character owns, which the appearance fit content answers.

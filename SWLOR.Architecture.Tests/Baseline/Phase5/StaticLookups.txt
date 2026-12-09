@@ -51,7 +51,7 @@ SWLOR.Game.Server.EngineTests/Definitions/AfkNameEngineTests.cs | 68
 SWLOR.Game.Server.EngineTests/Definitions/AllySupportCombatPointEngineTests.cs | 24
 SWLOR.Game.Server.EngineTests/Definitions/AngerShieldEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/AppearanceEditorDmEngineTests.cs | 10
-SWLOR.Game.Server.EngineTests/Definitions/AppearanceEditorEngineTests.cs | 32
+SWLOR.Game.Server.EngineTests/Definitions/AppearanceEditorEngineTests.cs | 33
 SWLOR.Game.Server.EngineTests/Definitions/AppliedEffectsEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/AttackReachEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/AutomaticTargetingOwnershipEngineTests.cs | 32
@@ -97,7 +97,7 @@ SWLOR.Game.Server.EngineTests/Definitions/DualWieldEngineTests.cs | 98
 SWLOR.Game.Server.EngineTests/Definitions/EmbattledRefreshEngineTests.cs | 15
 SWLOR.Game.Server.EngineTests/Definitions/EpicenterSunderEngineTests.cs | 9
 SWLOR.Game.Server.EngineTests/Definitions/EquipmentRecordReconciliationEngineTests.cs | 14
-SWLOR.Game.Server.EngineTests/Definitions/EquippedItemAppearanceEngineTests.cs | 28
+SWLOR.Game.Server.EngineTests/Definitions/EquippedItemAppearanceEngineTests.cs | 33
 SWLOR.Game.Server.EngineTests/Definitions/EshanOrbitMigrationEngineTests.cs | 8
 SWLOR.Game.Server.EngineTests/Definitions/ExamineItemEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/ExtraHotbarSetupEngineTests.cs | 9
@@ -117,7 +117,7 @@ SWLOR.Game.Server.EngineTests/Definitions/HoloComHologramEngineTests.cs | 24
 SWLOR.Game.Server.EngineTests/Definitions/HostileAbilityDelayEngineTests.cs | 25
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadAIInstructionsEngineTests.cs | 11
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadAppearanceFitsEngineTests.cs | 8
-SWLOR.Game.Server.EngineTests/Definitions/HotReloadItemAppearanceEngineTests.cs | 13
+SWLOR.Game.Server.EngineTests/Definitions/HotReloadItemAppearanceEngineTests.cs | 15
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadMimicryWitnessEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadPlayerEffectsEngineTests.cs | 3
 SWLOR.Game.Server.EngineTests/Definitions/HotReloadPlayersEngineTests.cs | 8
@@ -150,11 +150,11 @@ SWLOR.Game.Server.EngineTests/Definitions/MimicryObservationEngineTests.cs | 21
 SWLOR.Game.Server.EngineTests/Definitions/MimicryPotencyEngineTests.cs | 28
 SWLOR.Game.Server.EngineTests/Definitions/MimicryTraitPotencyEngineTests.cs | 30
 SWLOR.Game.Server.EngineTests/Definitions/MusicCollectionEngineTests.cs | 53
-SWLOR.Game.Server.EngineTests/Definitions/NeckAppearanceEngineTests.cs | 3
+SWLOR.Game.Server.EngineTests/Definitions/NeckAppearanceEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/NpcGearHitPointEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/PairedHandWeightEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/PairedRangedConversionEngineTests.cs | 26
-SWLOR.Game.Server.EngineTests/Definitions/PartSkinAppearanceEngineTests.cs | 4
+SWLOR.Game.Server.EngineTests/Definitions/PartSkinAppearanceEngineTests.cs | 5
 SWLOR.Game.Server.EngineTests/Definitions/PartyAuraEngineTests.cs | 23
 SWLOR.Game.Server.EngineTests/Definitions/PartyCacheEngineTests.cs | 14
 SWLOR.Game.Server.EngineTests/Definitions/PelvisAppearanceMigrationEngineTests.cs | 7
@@ -183,7 +183,7 @@ SWLOR.Game.Server.EngineTests/Definitions/PlayerListNamePrivacyEngineTests.cs | 
 SWLOR.Game.Server.EngineTests/Definitions/PlayerPerkFeatRestorationEngineTests.cs | 11
 SWLOR.Game.Server.EngineTests/Definitions/PlayerTechniqueLearningEngineTests.cs | 15
 SWLOR.Game.Server.EngineTests/Definitions/PowerGloveAppearanceEngineTests.cs | 5
-SWLOR.Game.Server.EngineTests/Definitions/PowerGloveFitEngineTests.cs | 14
+SWLOR.Game.Server.EngineTests/Definitions/PowerGloveFitEngineTests.cs | 27
 SWLOR.Game.Server.EngineTests/Definitions/PowerGloveKatarParityEngineTests.cs | 10
 SWLOR.Game.Server.EngineTests/Definitions/PowerGlovePairEngineTests.cs | 83
 SWLOR.Game.Server.EngineTests/Definitions/ProjectileConversionProbeStatusEffect.cs | 1
@@ -216,7 +216,7 @@ SWLOR.Game.Server.EngineTests/Definitions/ShipLaunchEngineTests.cs | 68
 SWLOR.Game.Server.EngineTests/Definitions/ShipManagementAccessEngineTests.cs | 62
 SWLOR.Game.Server.EngineTests/Definitions/ShipModuleExamineEngineTests.cs | 2
 SWLOR.Game.Server.EngineTests/Definitions/ShipSupportCombatPointEngineTests.cs | 34
-SWLOR.Game.Server.EngineTests/Definitions/ShoulderAppearanceEngineTests.cs | 3
+SWLOR.Game.Server.EngineTests/Definitions/ShoulderAppearanceEngineTests.cs | 4
 SWLOR.Game.Server.EngineTests/Definitions/ShuttleTicketChargeEngineTests.cs | 6
 SWLOR.Game.Server.EngineTests/Definitions/ShuttleTicketEngineTests.cs | 29
 SWLOR.Game.Server.EngineTests/Definitions/SingleWeaponEngineTests.cs | 34
@@ -245,7 +245,7 @@ SWLOR.Game.Server.EngineTests/Definitions/TelegraphedAbilityEngineTests.cs | 21
 SWLOR.Game.Server.EngineTests/Definitions/TemporaryHitPointCapEngineTests.cs | 24
 SWLOR.Game.Server.EngineTests/Definitions/TemporaryHitPointDisplayEngineTests.cs | 7
 SWLOR.Game.Server.EngineTests/Definitions/ThrowingStanceEngineTests.cs | 13
-SWLOR.Game.Server.EngineTests/Definitions/TintMapEngineTests.cs | 91
+SWLOR.Game.Server.EngineTests/Definitions/TintMapEngineTests.cs | 93
 SWLOR.Game.Server.EngineTests/Definitions/TrapDamageEngineTests.cs | 45
 SWLOR.Game.Server.EngineTests/Definitions/TrapPlacementEngineTests.cs | 6
 SWLOR.Game.Server.EngineTests/Definitions/TunicListingMarketCategoryEngineTests.cs | 14
@@ -272,6 +272,7 @@ SWLOR.Game.Server.EngineTests/Definitions/WalkModeEngineTests.cs | 26
 SWLOR.Game.Server.EngineTests/Definitions/WardrobeEngineTests.cs | 16
 SWLOR.Game.Server.EngineTests/Definitions/WeaponAbilityCrossSkillTraitEngineTests.cs | 60
 SWLOR.Game.Server.EngineTests/Definitions/WeaponAbilityDamageTypeEngineTests.cs | 26
+SWLOR.Game.Server.EngineTests/Definitions/WeaponHandFitEngineTests.cs | 1
 SWLOR.Game.Server.EngineTests/Definitions/WeaponRotationBalanceEngineTests.cs | 57
 SWLOR.Game.Server.EngineTests/Definitions/WeaponStatusSpreadEngineTests.cs | 22
 SWLOR.Game.Server.EngineTests/Definitions/WeatherEngineTests.cs | 14
@@ -480,7 +481,6 @@ SWLOR.Game.Server.Tests/Support/AbilityCache.cs | 2
 SWLOR.Game.Server.Tests/Support/CommunicationBench.cs | 3
 SWLOR.Game.Server.Tests/Support/SavedCharacterTestData.cs | 1
 SWLOR.Game.Server/Domain/Character/StatusEffectBase.cs | 11
-SWLOR.Game.Server/Domain/Companions/EquippedItemAppearance.cs | 9
 SWLOR.Game.Server/Domain/Space/SpaceObjectBuilder.cs | 3
 SWLOR.Game.Server/Domain/UI/GuiViewModelBase.cs | 4
 SWLOR.Game.Server/Domain/UI/GuiWindowBuilder.cs | 7
@@ -669,6 +669,7 @@ SWLOR.Game.Server/Feature/AchievementProgression.cs | 51
 SWLOR.Game.Server/Feature/AppearanceDefinition/ItemAppearance/HornFit.cs | 2
 SWLOR.Game.Server/Feature/AppearanceDefinition/ItemAppearance/PowerGloveFit.cs | 7
 SWLOR.Game.Server/Feature/AppearanceDefinition/Preview/AppearancePreview.cs | 2
+SWLOR.Game.Server/Feature/AppearanceDefinition/Species/BodyPartAppearance.cs | 2
 SWLOR.Game.Server/Feature/AreaConfiguration.cs | 2
 SWLOR.Game.Server/Feature/ArmorDisplay.cs | 12
 SWLOR.Game.Server/Feature/Auditing.cs | 10
@@ -832,7 +833,7 @@ SWLOR.Game.Server/Feature/KatarAnimationRemap.cs | 8
 SWLOR.Game.Server/Feature/MigrationDefinition/EquipmentTypeMigration.cs | 11
 SWLOR.Game.Server/Feature/MigrationDefinition/ForceWeaponEnhancementMigration.cs | 2
 SWLOR.Game.Server/Feature/MigrationDefinition/HeadgearSlotMigration.cs | 14
-SWLOR.Game.Server/Feature/MigrationDefinition/ItemAppearanceCatalogMigration.cs | 2
+SWLOR.Game.Server/Feature/MigrationDefinition/ItemAppearanceCatalogMigration.cs | 3
 SWLOR.Game.Server/Feature/MigrationDefinition/LootStatRevisionMigration.cs | 24
 SWLOR.Game.Server/Feature/MigrationDefinition/ObsoleteItemMigration.cs | 4
 SWLOR.Game.Server/Feature/MigrationDefinition/PelvisAppearanceMigration.cs | 2

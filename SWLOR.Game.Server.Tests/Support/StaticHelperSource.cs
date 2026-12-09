@@ -114,7 +114,7 @@ public static class StaticHelperSource
             ["DroidInstructions.cs"] = ["Domain/Companions/DroidInstructions.cs", "Domain/Companions/DroidInstructionsService.cs"],
             ["EquipmentPredicates.cs"] = ["Domain/Items/EquipmentPredicates.cs", "Domain/Combat/EquipmentPredicatesService.cs"],
             ["EquipmentStatTotals.cs"] = ["Domain/Character/EquipmentStatTotals.cs"],
-            ["EquippedItemAppearance.cs"] = ["Domain/Companions/EquippedItemAppearance.cs"],
+            ["EquippedItemAppearance.cs"] = ["Domain/Companions/EquippedItemAppearance.cs", "Domain/Companions/ItemAppearanceRefreshService.cs"],
             ["EshanDailySupplyPrerequisite.cs"] = ["Domain/Quests/EshanDailySupplyPrerequisite.cs", "Domain/Quests/QuestPrerequisiteService.cs"],
             ["FabricatorSetup.cs"] = ["Domain/Crafting/Minigame/Fabricator/FabricatorSetup.cs", "Domain/Crafting/CraftService.cs"],
             ["FishingFightLifecycle.cs"] = ["Domain/World/FishingFightLifecycle.cs"],

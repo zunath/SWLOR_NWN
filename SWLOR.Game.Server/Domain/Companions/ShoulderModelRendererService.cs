@@ -5,6 +5,7 @@ using System.Linq;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.NWN.API.NWScript.Enum.Creature;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -17,11 +18,14 @@ namespace SWLOR.Game.Server.Domain.Companions
     {
         private readonly IAppearanceRenderStateService _appearanceRenderState;
         private readonly INeckAppearanceService _neckAppearance;
+        private readonly IEquippedItemAppearance _equippedItemAppearance;
 
-        public ShoulderModelRendererService(IAppearanceRenderStateService appearanceRenderState, INeckAppearanceService neckAppearance)
+        public ShoulderModelRendererService(IAppearanceRenderStateService appearanceRenderState, INeckAppearanceService neckAppearance,
+            IEquippedItemAppearance equippedItemAppearance)
         {
             _appearanceRenderState = appearanceRenderState;
             _neckAppearance = neckAppearance;
+            _equippedItemAppearance = equippedItemAppearance;
         }
 
         private ShoulderModelCatalog Catalog => _appearanceRenderState.GetShoulderCatalog();
@@ -68,7 +72,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             _appearanceRenderState.PruneShoulderProjections();
             // Publish both projections before refreshing, so nested tint application terminates.
             if (refresh)
-                EquippedItemAppearance.Refresh(creature, armor, resetShaderOverrides: false);
+                _equippedItemAppearance.Refresh(creature, armor, resetShaderOverrides: false);
         }
 
         private ushort Resolve(string body, AppearanceArmor part, ushort source)

@@ -402,7 +402,7 @@ SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.NeckModelRenderer.Load SW
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.PartSkinModelRenderer.Load SWLOR.Game.Server.Domain.Companions.TintMapCatalogService.LoadPartSkinCatalog
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.RobeModelRenderer.Load SWLOR.Game.Server.Domain.Companions.TintMapCatalogService.LoadRobeCatalog
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.ShoulderModelRenderer.Load SWLOR.Game.Server.Domain.Companions.TintMapCatalogService.LoadShoulderCatalog
-SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapMaterialRegistry.Load SWLOR.Game.Server.Domain.Companions.TintMapCatalogService.LoadMaterials
+SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapMaterialRegistry.Load SWLOR.Game.Server.Domain.Companions.TintMapCatalogService.LoadMaterials SWLOR.Game.Server.Domain.Companions.ItemAppearanceRefreshService.RegisterRefreshListeners
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnAppearanceEdit SWLOR.Game.Server.Domain.Companions.TintMapService.OnAppearanceEdit
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnAreaEnter SWLOR.Game.Server.Domain.Companions.TintMapService.OnAreaEnter
 SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap.TintMapService.OnCreatureSpawn SWLOR.Game.Server.Domain.Companions.TintMapService.OnCreatureSpawn

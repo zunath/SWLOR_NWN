@@ -95,7 +95,7 @@ public class AppearanceFitsTests
     {
         public MirrorGlove(IAppearanceFits fits)
             : base(ScriptedProxy.Create<IItemRequirementService>(out _),
-                ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService(), fits)
+                ScriptedProxy.Create<ICompanionLookup>(out _), ItemAppearanceRefreshFixture.Create(), fits)
         {
         }
 

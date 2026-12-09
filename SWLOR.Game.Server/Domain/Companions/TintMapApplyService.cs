@@ -32,6 +32,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly ITintMapProjectionRenderService _projectionRender;
         private readonly ITintMapModelResolverService _tintMapModelResolver;
         private readonly ITintMapColorResolverService _tintMapColorResolver;
+        private readonly List<IPhenotypeCloakRefresh> _phenotypeCloakRefreshes = new();
 
         public TintMapApplyService(IDroidService droid, IProgFxCoatService progFxCoat, ITwinPistolEquipmentService twinPistolEquipment,
             IRobeModelRendererService robeModelRenderer, IHelmetModelRendererService helmetModelRenderer,
@@ -47,6 +48,12 @@ namespace SWLOR.Game.Server.Domain.Companions
             _projectionRender = projectionRender;
             _tintMapModelResolver = tintMapModelResolver;
             _tintMapColorResolver = tintMapColorResolver;
+        }
+
+        public void RegisterPhenotypeCloakRefresh(IPhenotypeCloakRefresh listener)
+        {
+            if (!_phenotypeCloakRefreshes.Contains(listener))
+                _phenotypeCloakRefreshes.Add(listener);
         }
 
         public void QueueCoatRefresh(uint creature)
@@ -166,7 +173,10 @@ namespace SWLOR.Game.Server.Domain.Companions
                     {
                         if (GetIsObjectValid(creature) && (int)GetPhenoType(creature) == desired &&
                             GetItemInSlot(InventorySlot.Cloak, creature) == cloak)
-                            EquippedItemAppearance.Refresh(creature, cloak, resetShaderOverrides: false);
+                        {
+                            foreach (var listener in _phenotypeCloakRefreshes)
+                                listener.RefreshCloak(creature, cloak);
+                        }
                     });
                 }
             }

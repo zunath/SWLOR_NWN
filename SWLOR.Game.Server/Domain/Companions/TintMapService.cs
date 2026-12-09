@@ -25,6 +25,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly INeckAppearanceService _neckAppearance;
         private readonly IArmorPartAppearanceService _armorPartAppearance;
         private readonly IRobeAppearanceService _robeAppearance;
+        private readonly IItemAppearanceRefreshService _itemAppearanceRefresh;
 
         public TintMapService(
             ITintMapApplyService apply,
@@ -34,7 +35,8 @@ namespace SWLOR.Game.Server.Domain.Companions
             IHelmetModelRendererService helmetModelRenderer,
             INeckAppearanceService neckAppearance,
             IArmorPartAppearanceService armorPartAppearance,
-            IRobeAppearanceService robeAppearance)
+            IRobeAppearanceService robeAppearance,
+            IItemAppearanceRefreshService itemAppearanceRefresh)
         {
             _apply = apply;
             _carry = carry;
@@ -44,6 +46,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             _neckAppearance = neckAppearance;
             _armorPartAppearance = armorPartAppearance;
             _robeAppearance = robeAppearance;
+            _itemAppearanceRefresh = itemAppearanceRefresh;
         }
 
         [PlayerSession(PlayerReload.LoginOnly,
@@ -174,7 +177,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 _carry.CarryStoredEquipmentCustomColors(creature);
                 _creatureColor.CarryStoredCreatureCustomColors(creature);
                 if (recoveredRobe || recoveredNeck || recoveredParts)
-                    EquippedItemAppearance.Refresh(creature, armor, resetShaderOverrides);
+                    _itemAppearanceRefresh.Refresh(creature, armor, resetShaderOverrides);
                 else
                     _apply.ApplyCurrentColors(creature, resetShaderOverrides);
             });

@@ -4,6 +4,7 @@ using System.Linq;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.NWN.API.NWScript.Enum.Creature;
 using SWLOR.NWN.API.NWScript.Enum.Item;
@@ -16,11 +17,14 @@ namespace SWLOR.Game.Server.Domain.Companions
     {
         private readonly IAppearanceRenderStateService _appearanceRenderState;
         private readonly INeckAppearanceService _neckAppearance;
+        private readonly IEquippedItemAppearance _equippedItemAppearance;
 
-        public NeckModelRendererService(IAppearanceRenderStateService appearanceRenderState, INeckAppearanceService neckAppearance)
+        public NeckModelRendererService(IAppearanceRenderStateService appearanceRenderState, INeckAppearanceService neckAppearance,
+            IEquippedItemAppearance equippedItemAppearance)
         {
             _appearanceRenderState = appearanceRenderState;
             _neckAppearance = neckAppearance;
+            _equippedItemAppearance = equippedItemAppearance;
         }
 
         private NeckModelCatalog Catalog => _appearanceRenderState.GetNeckCatalog();
@@ -61,7 +65,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             {
                 // Publish the cache before refreshing: the nested tint application sees
                 // the same projection and cannot start another equipment refresh.
-                EquippedItemAppearance.Refresh(creature, armor, resetShaderOverrides: false);
+                _equippedItemAppearance.Refresh(creature, armor, resetShaderOverrides: false);
             }
         }
 

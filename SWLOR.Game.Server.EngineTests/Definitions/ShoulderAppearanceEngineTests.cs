@@ -43,9 +43,9 @@ public static class ShoulderAppearanceEngineTests
             foreach (var style in new[] { 6, 13, 140, 141, 185, 256, 258, 260 })
             foreach (var robe in new[] { 200, 3, 0 })
             {
-                EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftShoulder, style);
-                EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightShoulder, style);
-                EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robe);
+                ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftShoulder, style);
+                ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightShoulder, style);
+                ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robe);
                 EquippedItemAppearance.Refresh(creature, armor);
                 var packet = NeckAppearancePacket.Read(item);
                 foreach (var part in new[] { AppearanceArmor.LeftShoulder, AppearanceArmor.RightShoulder })

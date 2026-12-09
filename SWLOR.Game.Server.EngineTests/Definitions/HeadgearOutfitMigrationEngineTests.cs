@@ -51,12 +51,12 @@ public static partial class MigrationEngineTests
                 var color = cycle + 19;
                 await ctx.ExecuteInCreatureContextAsync(player, () =>
                 {
-                    EquippedItemAppearance.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, model);
-                    EquippedItemAppearance.Set(chest, ItemAppearanceType.ArmorColor, 0, color);
+                    ItemAppearanceRefreshService.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, model);
+                    ItemAppearanceRefreshService.Set(chest, ItemAppearanceType.ArmorColor, 0, color);
                     ctx.Assert(Wardrobe.Store(player, DB.Get<PlayerOutfit>(outfit.Id), out _), "The production outfit store saves the worn clothes");
                     StoredItemSweepRunner.Run();
-                    EquippedItemAppearance.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, model + 2);
-                    EquippedItemAppearance.Set(chest, ItemAppearanceType.ArmorColor, 0, color + 2);
+                    ItemAppearanceRefreshService.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, model + 2);
+                    ItemAppearanceRefreshService.Set(chest, ItemAppearanceType.ArmorColor, 0, color + 2);
                     LoadOutfit();
                     ctx.AssertEqual(model, GetItemAppearance(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso), $"Cycle {cycle}: normal outfit save and load restores the model");
                     ctx.AssertEqual(color, GetItemAppearance(chest, ItemAppearanceType.ArmorColor, 0), $"Cycle {cycle}: normal outfit save and load restores the dye");

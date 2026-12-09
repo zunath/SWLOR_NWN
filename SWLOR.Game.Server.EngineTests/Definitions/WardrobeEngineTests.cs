@@ -35,17 +35,17 @@ public static class WardrobeEngineTests
 
             await ctx.ExecuteInCreatureContextAsync(player, () =>
             {
-                EquippedItemAppearance.Set(helmet, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 21);
-                EquippedItemAppearance.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, 1);
+                ItemAppearanceRefreshService.Set(helmet, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 21);
+                ItemAppearanceRefreshService.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, 1);
                 DB.Set(outfit);
                 ctx.Assert(Wardrobe.Store(player, DB.Get<PlayerOutfit>(outfit.Id), out _), "The outfit saves");
                 var stored = DB.Get<PlayerOutfit>(outfit.Id);
                 ctx.Assert(Wardrobe.HasHelmet(stored), "The worn helmet is saved with the outfit");
                 ctx.AssertEqual(savedModel, stored.HelmetId, "The saved helmet model is recorded");
 
-                EquippedItemAppearance.Set(helmet, ItemAppearanceType.SimpleModel, -1, otherModel);
-                EquippedItemAppearance.Set(helmet, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 5);
-                EquippedItemAppearance.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, 2);
+                ItemAppearanceRefreshService.Set(helmet, ItemAppearanceType.SimpleModel, -1, otherModel);
+                ItemAppearanceRefreshService.Set(helmet, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 5);
+                ItemAppearanceRefreshService.Set(chest, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Torso, 2);
 
                 ctx.Assert(Wardrobe.Wear(player, stored, out var message), "The outfit is worn");
                 ctx.AssertEqual(string.Empty, message, "Wearing reports no problem");

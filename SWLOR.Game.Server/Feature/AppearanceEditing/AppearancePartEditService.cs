@@ -26,8 +26,9 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         private IRobeAppearanceService RobeAppearance { get; }
         private IArmorPartAppearanceService ArmorPartAppearance { get; }
         private INeckAppearanceService NeckAppearance { get; }
+        private IItemAppearanceRefreshService ItemAppearanceRefresh { get; }
 
-        public AppearancePartEditService(AppearanceTintEditorService appearanceTintEditorService, IArmorPartAppearanceService armorPartAppearance, INeckAppearanceService neckAppearance, IRobeAppearanceService robeAppearance, ITintMapCarryService tintMapCarry, IWeaponAppearanceCatalog iWeaponAppearanceCatalog)
+        public AppearancePartEditService(IItemAppearanceRefreshService itemAppearanceRefresh, AppearanceTintEditorService appearanceTintEditorService, IArmorPartAppearanceService armorPartAppearance, INeckAppearanceService neckAppearance, IRobeAppearanceService robeAppearance, ITintMapCarryService tintMapCarry, IWeaponAppearanceCatalog iWeaponAppearanceCatalog)
         {
             AppearanceTintEditorService = appearanceTintEditorService;
             TintMapCarry = tintMapCarry;
@@ -35,6 +36,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             RobeAppearance = robeAppearance;
             ArmorPartAppearance = armorPartAppearance;
             NeckAppearance = neckAppearance;
+            ItemAppearanceRefresh = itemAppearanceRefresh;
         }
 
         public GuiBindingList<GuiComboEntry> GetAvailableArmorOptions(uint target, AppearanceArmor part, IEnumerable<GuiComboEntry> options) =>
@@ -55,6 +57,8 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
                 robeOptions.Add(new GuiComboEntry(style.ToString(), style));
             return robeOptions;
         }
+
+        public void RefreshItem(uint target, uint item) => ItemAppearanceRefresh.Refresh(target, item);
 
         public bool RemoveUnavailableArmorStyles(uint target, uint item)
         {
@@ -140,19 +144,19 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             var tintCarry = TintMapCarry.CaptureItemCustomColors(item, previousTintSelections);
             if (colorId > -1)
             {
-                EquippedItemAppearance.Set(item, ItemAppearanceType.WeaponColor, type, colorId);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.WeaponColor, type, colorId);
                 partId %= 100;
             }
 
             if (IWeaponAppearanceCatalog.Definitions.TryGetValue(itemType, out var weapon) && weapon.IsSimple)
                 modelType = ItemAppearanceType.SimpleModel;
 
-            EquippedItemAppearance.Set(item, modelType, type, partId);
+            ItemAppearanceRefreshService.Set(item, modelType, type, partId);
             // The original item stays equipped. Its new material keys are available now,
             // so carry custom tints before another model/preset click can arrive.
             TintMapCarry.QueueItemCustomColorCarry(
                 host.Session.Target, item, item, host.Player, slot, armorPart, tintCarry, applyImmediately: true);
-            EquippedItemAppearance.Refresh(host.Session.Target, item);
+            ItemAppearanceRefresh.Refresh(host.Session.Target, item);
         }
 
         /// <summary>

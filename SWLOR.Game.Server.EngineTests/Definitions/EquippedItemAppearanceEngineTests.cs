@@ -66,12 +66,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 AddItemProperty(DurationType.Permanent, ItemPropertyACBonus(5), template);
                 for (var part = 0; part < (int)AppearanceArmor.Num; ++part)
                     // Belt and shoulder styles 1 and 2 show nothing, so worn armor is repaired to 0 (master #3260).
-                    EquippedItemAppearance.Set(template, ItemAppearanceType.ArmorModel, part,
+                    ItemAppearanceRefreshService.Set(template, ItemAppearanceType.ArmorModel, part,
                         part == (int)AppearanceArmor.Robe ? 0
                         : part is (int)AppearanceArmor.Belt or (int)AppearanceArmor.RightShoulder or (int)AppearanceArmor.LeftShoulder ? 3
                         : 1);
                 for (var index = 0; index < 120; ++index)
-                    EquippedItemAppearance.Set(template, ItemAppearanceType.ArmorColor, index, 20 + index % 100);
+                    ItemAppearanceRefreshService.Set(template, ItemAppearanceType.ArmorColor, index, 20 + index % 100);
                 for (var part = 0; part < (int)AppearanceArmor.Num; ++part)
                 for (var channel = 0; channel < 6; ++channel)
                     SetLocalInt(template, ArmorColorIndexCalculator.GetPerPartOverrideVariableName(
@@ -96,8 +96,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             await AssignedAsync(ctx, creature, () =>
             {
-                EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftFoot, 2);
-                EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorColor,
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftFoot, 2);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorColor,
                     ArmorColorIndexCalculator.CalculatePerPart(AppearanceArmor.LeftFoot, AppearanceArmorColor.Cloth1), 77);
                 SetLocalInt(item, ArmorColorIndexCalculator.GetPerPartOverrideVariableName(
                     AppearanceArmor.LeftFoot, AppearanceArmorColor.Cloth1), 1);
@@ -108,8 +108,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             await AssignedAsync(ctx, creature, () =>
             {
-                EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightFoot, 3);
-                EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorColor,
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.RightFoot, 3);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorColor,
                     ArmorColorIndexCalculator.CalculatePerPart(AppearanceArmor.RightFoot, AppearanceArmorColor.Cloth1), 66);
                 BindEditor(creature).OnClickCopyToLeft()();
                 AssertMirrored(ctx, item, false, "copy right to left");
@@ -118,8 +118,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             await AssignedAsync(ctx, creature, () =>
             {
-                EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
-                EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftForearm, 6);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.LeftForearm, 6);
                 var editor = BindEditor(creature);
                 editor.OnClickColorTarget(AppearanceColorTarget.Global, AppearanceArmorColor.Leather2)();
                 ctx.Assert(editor.IsCustomTintEditable, "RGB safety fixture has a tintable armor material.");
@@ -173,9 +173,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await VerifyGenuineEquipmentEventsAsync(ctx, creature, item, InventorySlot.Chest, observation);
             await AssignedAsync(ctx, creature, () =>
             {
-                EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 0);
                 foreach (var part in new[] { AppearanceArmor.LeftForearm, AppearanceArmor.RightForearm })
-                    EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, (int)part, 6);
+                    ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, (int)part, 6);
                 EquippedItemAppearance.Refresh(creature, item);
                 SeedGameplaySentinels(ctx, creature, item);
             });
@@ -238,7 +238,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             var creature = await SpawnCivilianAsync(ctx, male ? "colonisthuman2" : "civilian");
             if (male)
-                await AssignedAsync(ctx, creature, () => EquippedItemAppearance.Set(
+                await AssignedAsync(ctx, creature, () => ItemAppearanceRefreshService.Set(
                     GetItemInSlot(InventorySlot.Chest, creature), ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, 187));
             var item = GetItemInSlot(InventorySlot.Chest, creature);
             var cloak = await ctx.EquipItemAsync(creature, "advent_cloak", InventorySlot.Cloak);
@@ -246,7 +246,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await VerifyGenuineEquipmentEventsAsync(ctx, creature, item, InventorySlot.Chest, observation);
             await AssignedAsync(ctx, creature, () =>
             {
-                EquippedItemAppearance.Set(cloak, ItemAppearanceType.SimpleModel, -1, 175);
+                ItemAppearanceRefreshService.Set(cloak, ItemAppearanceType.SimpleModel, -1, 175);
                 SeedGameplaySentinels(ctx, creature, item);
                 SeedGameplaySentinels(ctx, creature, cloak);
             });
@@ -300,7 +300,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             {
                 await AssignedAsync(ctx, creature, () =>
                 {
-                    EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robeId);
+                    ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, (int)AppearanceArmor.Robe, robeId);
                     TintMapApply.ApplyCurrentColors(creature);
                     if (robeId > 1)
                     {
@@ -372,8 +372,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 // editor's public-appearance eligibility check is part of the exercise.
                 for (var index = 0; index < 3; ++index)
                 {
-                    EquippedItemAppearance.Set(weapon, ItemAppearanceType.WeaponModel, index, 1);
-                    EquippedItemAppearance.Set(weapon, ItemAppearanceType.WeaponColor, index, 1);
+                    ItemAppearanceRefreshService.Set(weapon, ItemAppearanceType.WeaponModel, index, 1);
+                    ItemAppearanceRefreshService.Set(weapon, ItemAppearanceType.WeaponColor, index, 1);
                 }
                 SeedGameplaySentinels(ctx, creature, weapon);
             });
@@ -390,8 +390,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.AssertEqual(2, GetItemAppearance(weapon, ItemAppearanceType.WeaponModel, index), $"Weapon model {index}");
                     ctx.AssertEqual(2, GetItemAppearance(weapon, ItemAppearanceType.WeaponColor, index), $"Weapon color {index}");
                 }
-                EquippedItemAppearance.Set(weapon, ItemAppearanceType.WeaponModel, (int)AppearanceWeapon.Top, 3);
-                EquippedItemAppearance.Set(weapon, ItemAppearanceType.WeaponColor, (int)AppearanceWeapon.Top, 3);
+                ItemAppearanceRefreshService.Set(weapon, ItemAppearanceType.WeaponModel, (int)AppearanceWeapon.Top, 3);
+                ItemAppearanceRefreshService.Set(weapon, ItemAppearanceType.WeaponColor, (int)AppearanceWeapon.Top, 3);
                 EquippedItemAppearance.Refresh(creature, weapon);
                 ctx.AssertEqual(3, GetItemAppearance(weapon, ItemAppearanceType.WeaponModel, (int)AppearanceWeapon.Top),
                     "Direct batch refresh keeps the edited weapon model");
@@ -422,7 +422,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 {
                     SetItemCursedFlag(item, false);
                     SetPlotFlag(item, false);
-                    EquippedItemAppearance.Set(item, ItemAppearanceType.SimpleModel, -1, test.Initial);
+                    ItemAppearanceRefreshService.Set(item, ItemAppearanceType.SimpleModel, -1, test.Initial);
                 });
             }
             await ctx.DelaySecondsAsync(0.5f);
@@ -454,9 +454,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     InvokeModify(editor, test.Slot == InventorySlot.LeftHand ? (int)ItemAppearanceType.SimpleModel : -1, test.Edited);
                     ctx.AssertEqual(test.Edited, GetItemAppearance(item, ItemAppearanceType.SimpleModel, -1),
                         $"{test.Slot}: the actual editor changes the simple model");
-                    EquippedItemAppearance.Set(item, ItemAppearanceType.SimpleModel, -1, test.Batch);
+                    ItemAppearanceRefreshService.Set(item, ItemAppearanceType.SimpleModel, -1, test.Batch);
                     if (test.Slot is InventorySlot.Head or InventorySlot.Cloak)
-                        EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 77);
+                        ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorColor, (int)AppearanceArmorColor.Cloth1, 77);
                     EquippedItemAppearance.Refresh(creature, item);
                     ctx.AssertEqual(test.Batch, GetItemAppearance(item, ItemAppearanceType.SimpleModel, -1),
                         $"{test.Slot}: direct batched visual refresh retains the simple model");
@@ -491,7 +491,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 {
                     SetItemCursedFlag(item, false);
                     SetPlotFlag(item, false);
-                    EquippedItemAppearance.Set(item, ItemAppearanceType.SimpleModel, -1, test.Unsupported);
+                    ItemAppearanceRefreshService.Set(item, ItemAppearanceType.SimpleModel, -1, test.Unsupported);
 
                     var editor = BindEditor(creature);
                     editor.SelectedItemTypeIndex = test.Page;
@@ -502,7 +502,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.AssertEqual(test.Unsupported, GetItemAppearance(item, ItemAppearanceType.SimpleModel, -1),
                         $"{test.Slot}: the unsupported model is left unchanged");
 
-                    EquippedItemAppearance.Set(item, ItemAppearanceType.SimpleModel, -1, SupportedModel);
+                    ItemAppearanceRefreshService.Set(item, ItemAppearanceType.SimpleModel, -1, SupportedModel);
                     editor = BindEditor(creature);
                     editor.SelectedItemTypeIndex = test.Page;
                     ctx.Assert(editor.HasItemEquipped, $"{test.Slot}: a supported model is editable");
@@ -640,7 +640,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     TintMapApply.ApplyCurrentColors(creature);
                     SetCreatureBodyPart(SWLOR.NWN.API.NWScript.Enum.Creature.CreaturePart.Head, 139, creature);
                     for (var channel = 0; channel < 6; channel++)
-                        EquippedItemAppearance.Set(armor, ItemAppearanceType.ArmorColor, channel, dye + channel);
+                        ItemAppearanceRefreshService.Set(armor, ItemAppearanceType.ArmorColor, channel, dye + channel);
                     EquippedItemAppearance.Refresh(creature, armor);
 
                     var heads = TintMapModelResolver.GetCurrentSelections(creature)

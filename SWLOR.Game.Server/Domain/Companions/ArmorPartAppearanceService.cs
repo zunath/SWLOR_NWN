@@ -131,7 +131,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 DefaultPhenotype, ModelResource.Exists);
             // Keep every other part and all saved dyes.
             foreach (var (part, style) in repairs)
-                EquippedItemAppearance.Set(item, ItemAppearanceType.ArmorModel, (int)part, style);
+                ItemAppearanceRefreshService.Set(item, ItemAppearanceType.ArmorModel, (int)part, style);
             return repairs.Count > 0;
         }
 

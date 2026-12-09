@@ -224,9 +224,9 @@
       "reason": "Hit point and temporary hit point pool reads from the native effect list (NWNXUtils and CNWSObject calls) that only a running server reaches; the in-engine tests CombatRecorderEngineTests and TemporaryHitPointCapEngineTests cover them. They moved here from Native in P5-16b5."
     },
     {
-      "pattern": "SWLOR.Game.Server/Domain/Companions/EquippedItemAppearance.cs",
+      "pattern": "SWLOR.Game.Server/Domain/Companions/ItemAppearanceRefreshService.cs",
       "area": "Engine-only code",
-      "reason": "Writes an equipped item's model parts and dyes through native item data (CNWSItem part arrays), clears the creature's native appearance fields and resends them to clients, so only a running server reaches it (16 of 221 lines run in a unit test); the EquippedItemAppearance, AppearanceEditor, Wardrobe, PowerGloveAppearance and TwinPistolAppearance in-engine tests cover it. It moved here from Feature in P5-2k."
+      "reason": "Writes an equipped item's model parts and dyes through native item data (CNWSItem part arrays), clears the creature's native appearance fields and resends them to clients, so only a running server reaches almost all of it; the EquippedItemAppearance, AppearanceEditor, Wardrobe, PowerGloveAppearance and TwinPistolAppearance in-engine tests cover it. It is the former static EquippedItemAppearance, folded into the item appearance refresh service."
     },
     {
       "pattern": "SWLOR.Game.Server/Domain/Combat/LightsaberAudioService.cs",

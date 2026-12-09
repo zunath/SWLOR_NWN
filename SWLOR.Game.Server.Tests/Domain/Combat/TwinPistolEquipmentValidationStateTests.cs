@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Tests.Domain.Combat;
 [TestFixture]
 public class TwinPistolEquipmentValidationStateTests
 {
-    private static TwinPistolEquipmentService Create() => new(null!, FacadeForwarder.For<ISkillService>(), ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService());
+    private static TwinPistolEquipmentService Create() => new(null!, FacadeForwarder.For<ISkillService>(), ScriptedProxy.Create<ICompanionLookup>(out _), ItemAppearanceRefreshFixture.Create());
 
     [Test]
     public void Revalidation_DoesNotNestAndEndsPerCreature()

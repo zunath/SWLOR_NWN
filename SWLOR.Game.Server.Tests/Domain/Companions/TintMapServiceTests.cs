@@ -44,7 +44,7 @@ public class TintMapServiceTests
         var gui = ScriptedProxy.Create<IGuiService>(out _gui);
         _gui.On("PublishRefreshEvent", _ => null);
         _service = new TintMapService(apply, carry, creatureColor, gui, _container.Get<IHelmetModelRendererService>(), _container.Get<INeckAppearanceService>(),
-            _container.Get<IArmorPartAppearanceService>(), _container.Get<IRobeAppearanceService>());
+            _container.Get<IArmorPartAppearanceService>(), _container.Get<IRobeAppearanceService>(), _container.Get<IItemAppearanceRefreshService>());
     }
 
     [TearDown]

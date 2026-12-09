@@ -63,13 +63,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     {
                         for (var index = 0; index < 3; ++index)
                         {
-                            EquippedItemAppearance.Set(item, ItemAppearanceType.WeaponModel, index, 1);
-                            EquippedItemAppearance.Set(item, ItemAppearanceType.WeaponColor, index, 1);
+                            ItemAppearanceRefreshService.Set(item, ItemAppearanceType.WeaponModel, index, 1);
+                            ItemAppearanceRefreshService.Set(item, ItemAppearanceType.WeaponColor, index, 1);
                         }
                     }
                     else
                     {
-                        EquippedItemAppearance.Set(item, ItemAppearanceType.SimpleModel, -1, test.Initial);
+                        ItemAppearanceRefreshService.Set(item, ItemAppearanceType.SimpleModel, -1, test.Initial);
                     }
                 });
             }

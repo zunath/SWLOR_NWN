@@ -5,6 +5,7 @@ using System.Linq;
 using NWN.Native.API;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using InventorySlot = SWLOR.NWN.API.NWScript.Enum.InventorySlot;
@@ -21,11 +22,14 @@ namespace SWLOR.Game.Server.Domain.Companions
     {
         private readonly IAppearanceRenderStateService _appearanceRenderState;
         private readonly INeckAppearanceService _neckAppearance;
+        private readonly IEquippedItemAppearance _equippedItemAppearance;
 
-        public PartSkinModelRendererService(IAppearanceRenderStateService appearanceRenderState, INeckAppearanceService neckAppearance)
+        public PartSkinModelRendererService(IAppearanceRenderStateService appearanceRenderState, INeckAppearanceService neckAppearance,
+            IEquippedItemAppearance equippedItemAppearance)
         {
             _appearanceRenderState = appearanceRenderState;
             _neckAppearance = neckAppearance;
+            _equippedItemAppearance = equippedItemAppearance;
         }
 
         private PartSkinModelCatalog Catalog => _appearanceRenderState.GetPartSkinCatalog();
@@ -65,7 +69,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             _appearanceRenderState.PrunePartSkinProjections();
             // Publish every projection before refreshing, so nested tint application terminates.
             if (refresh)
-                EquippedItemAppearance.Refresh(creature, armor, resetShaderOverrides: false);
+                _equippedItemAppearance.Refresh(creature, armor, resetShaderOverrides: false);
         }
 
         public ushort GetItemProjection(CNWSItem item, AppearanceArmor part, ushort source)

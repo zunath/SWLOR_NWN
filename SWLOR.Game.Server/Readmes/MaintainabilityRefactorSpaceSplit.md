@@ -1174,5 +1174,10 @@ tests), `da94434f64` (the baselines) and this record. Moved bodies are token-ide
     the pilot to the CZ-220 hangar.
   - Logging out in space: Escape, Exit to Main Menu, Yes. The ship's clone stays in space beside the pilot's last position, the pilot
     leaves `PlayersInSpace`, and the pilot's copy stays in the interior (on the base too).
-  - Not played: logging back in. The client container stops when the game quits, and starting it again needs a new copy of the key file,
-    which this run was not cleared to make. The login path (`EnterServer`, `WarpPlayerInsideShip`) does not move in this PR.
+  - Logging back in (a second run, base then head, the head build at `45555fdbef`): launched by a click on the computer, logged out in
+    space as above, then the client was started again on the same profile and Play clicked. The pilot enters and is moved at once to
+    the pilot seat in the ship's interior (`nw_0` (33.6, 38.0); two area loads), on foot: space mode ended, the active ship cleared,
+    out of `PlayersInSpace`. The ship's clone stays in space where it was left (the same object, its `ShipClones` entry and current
+    position kept), and the pilot's copy the logout left in the interior is gone. Chat: the welcome line, "[Server] You are now in a
+    Full PVP Area.", a loading tip and the same line again; no space message. The login path (`EnterServer`, `WarpPlayerInsideShip`)
+    does not move in this PR.

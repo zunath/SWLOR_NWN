@@ -213,10 +213,10 @@ SWLOR.Game.Server.Service.HoloCom.OnModuleChat SWLOR.Game.Server.Domain.World.Ho
 SWLOR.Game.Server.Service.HoloCom.OnModuleDeath SWLOR.Game.Server.Domain.World.HoloComService.OnModuleDeath
 SWLOR.Game.Server.Service.HoloCom.OnModuleEnter SWLOR.Game.Server.Domain.World.HoloComService.OnModuleEnter
 SWLOR.Game.Server.Service.HoloCom.OnModuleLeave SWLOR.Game.Server.Domain.World.HoloComService.OnModuleLeave
-SWLOR.Game.Server.Service.Item.CacheData SWLOR.Game.Server.Domain.Items.ItemService.CacheData
-SWLOR.Game.Server.Service.Item.EnsureAcquiredItemActivation SWLOR.Game.Server.Domain.Items.ItemService.EnsureAcquiredItemActivation
-SWLOR.Game.Server.Service.Item.EnsureInventoryItemActivations SWLOR.Game.Server.Domain.Items.ItemService.EnsureInventoryItemActivations
-SWLOR.Game.Server.Service.Item.UseItem SWLOR.Game.Server.Domain.Items.ItemService.UseItem
+SWLOR.Game.Server.Service.Item.CacheData SWLOR.Game.Server.Domain.Items.ItemUseService.CacheItemDefinitions SWLOR.Game.Server.Domain.Items.ItemService.CacheData
+SWLOR.Game.Server.Service.Item.EnsureAcquiredItemActivation SWLOR.Game.Server.Domain.Items.ItemUseService.EnsureAcquiredItemActivation
+SWLOR.Game.Server.Service.Item.EnsureInventoryItemActivations SWLOR.Game.Server.Domain.Items.ItemUseService.EnsureInventoryItemActivations
+SWLOR.Game.Server.Service.Item.UseItem SWLOR.Game.Server.Domain.Items.ItemUseService.UseItem
 SWLOR.Game.Server.Service.KeyItem.LoadData SWLOR.Game.Server.Domain.Items.KeyItemService.LoadData
 SWLOR.Game.Server.Service.KeyItem.ObtainKeyItem SWLOR.Game.Server.Domain.Items.KeyItemService.ObtainKeyItem
 SWLOR.Game.Server.Service.LightsaberWorkbench.UseLightsaberWorkbench SWLOR.Game.Server.Domain.Items.LightsaberWorkbenchService.UseLightsaberWorkbench

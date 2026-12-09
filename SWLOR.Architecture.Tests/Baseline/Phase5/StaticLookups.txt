@@ -340,7 +340,8 @@ SWLOR.Game.Server.Tests/Domain/Creatures/AIServiceDecisionTests.cs | 3
 SWLOR.Game.Server.Tests/Domain/Creatures/CompanionControlServiceTests.cs | 11
 SWLOR.Game.Server.Tests/Domain/Creatures/NPCGroupServiceTests.cs | 3
 SWLOR.Game.Server.Tests/Domain/Economy/GuildServiceTests.cs | 3
-SWLOR.Game.Server.Tests/Domain/Items/ItemServiceTests.cs | 6
+SWLOR.Game.Server.Tests/Domain/Items/ItemServiceTests.cs | 5
+SWLOR.Game.Server.Tests/Domain/Items/ItemUseServiceTests.cs | 4
 SWLOR.Game.Server.Tests/Domain/Quests/CapstoneProofServiceTests.cs | 4
 SWLOR.Game.Server.Tests/Domain/Quests/QuestContractBoardServiceTests.cs | 2
 SWLOR.Game.Server.Tests/Domain/Social/ChatCommandServiceTests.cs | 2

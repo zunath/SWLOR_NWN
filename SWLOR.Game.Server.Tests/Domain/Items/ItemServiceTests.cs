@@ -49,7 +49,6 @@ public class ItemServiceTests
     private const string PlayerId = PlayerEngine.PlayerId;
 
     private FakeNWScript _engine = null!;
-    private FakeEventsPlugin _events = null!;
     private FakePlayerPlugin _playerPlugin = null!;
     private FakeCreaturePlugin _creaturePlugin = null!;
     private FakeObjectPlugin _objectPlugin = null!;
@@ -65,7 +64,6 @@ public class ItemServiceTests
     private readonly HashSet<uint> _possessed = new();
     private readonly Dictionary<uint, RacialType> _races = new();
     private readonly Dictionary<uint, Vector3> _positions = new();
-    private readonly Dictionary<string, string> _eventData = new();
     private readonly HashSet<uint> _craftWindowOpen = new();
     private int _simpleModel;
 
@@ -73,7 +71,6 @@ public class ItemServiceTests
     public void SetUp()
     {
         _engine = new FakeNWScript();
-        _events = new FakeEventsPlugin();
         _playerPlugin = new FakePlayerPlugin();
         _creaturePlugin = new FakeCreaturePlugin();
         _objectPlugin = new FakeObjectPlugin();
@@ -84,10 +81,8 @@ public class ItemServiceTests
         _possessed.Clear();
         _races.Clear();
         _positions.Clear();
-        _eventData.Clear();
         _craftWindowOpen.Clear();
         _simpleModel = 7;
-        ScriptedItems.Details.Clear();
 
         _engine.SetReturnHandler("GetIsPC", args => _players.Contains((uint)args[0]!));
         _engine.SetReturnHandler("GetIsDM", args => _dms.Contains((uint)args[0]!));
@@ -106,10 +101,8 @@ public class ItemServiceTests
             _ => 1
         });
         _engine.SetReturn("OBJECT_SELF", User);
-        _events.SetReturnHandler("GetEventData", args => _eventData.GetValueOrDefault((string)args[0]!, "0"));
 
         _scopes.Add(NWScriptRuntime.Override(_engine));
-        _scopes.Add(EventsPluginRuntime.Override(_events));
         _scopes.Add(PlayerPluginRuntime.Override(_playerPlugin));
         _scopes.Add(CreaturePluginRuntime.Override(_creaturePlugin));
         _scopes.Add(ObjectPluginRuntime.Override(_objectPlugin));
@@ -133,7 +126,6 @@ public class ItemServiceTests
             _scopes[index].Dispose();
         _scopes.Clear();
         _container.Dispose();
-        ScriptedItems.Details.Clear();
     }
 
     // ---- base item type groups
@@ -204,438 +196,22 @@ public class ItemServiceTests
     }
 
     [Test]
+    public void CacheData_FillsOnlyTheMappingsAndReadsNoBaseItemTable()
+    {
+        _engine.SetReturn("Get2DARowCount", 2);
+
+        _service.CacheData();
+
+        _engine.CountOf("Get2DARowCount").Should().Be(0);
+        _engine.CountOf("Get2DAString").Should().Be(0);
+        _service.GetWeaponDamageAbilityType(BaseItem.Longsword).Should().Be(AbilityType.Might);
+    }
+
+    [Test]
     public void TheMappingsAreEmptyUntilTheCacheIsLoaded()
     {
         _service.GetWeaponDamageAbilityType(BaseItem.Longsword).Should().Be(AbilityType.Invalid);
         _service.GetWeaponAccuracyAbilityType(BaseItem.Longsword).Should().Be(AbilityType.Invalid);
-    }
-
-    [Test]
-    public void CacheData_ReadsTheBaseItemsTableAndRegistersTheDefinitions()
-    {
-        _engine.SetReturn("Get2DARowCount", 2);
-        _world.TwoDA("baseitems", "CritThreat", 0, "2");
-        _world.TwoDA("baseitems", "CritHitMult", 0, "3");
-        _world.TwoDA("baseitems", "WeaponSize", 0, "4");
-        ScriptedItems.Details["USED_ITEM"] = new ItemDetail();
-        _service.Definitions.Add(typeof(ScriptedItems));
-        ArrangeUse("USED_ITEM", null);
-
-        _service.CacheData();
-        _service.UseItem();
-
-        _engine.CountOf("Get2DAString").Should().Be(6, "three columns for each of the two rows");
-        _events.CountOf("SkipEvent").Should().Be(1, "the cached definition took the use over from the engine");
-    }
-
-    [Test]
-    public void TheDefaultDefinitionSearchFindsTheServersItemLists()
-    {
-        var types = new ProbingItemService().Search().ToList();
-
-        types.Should().NotBeEmpty();
-        types.Should().OnlyContain(type => typeof(IItemListDefinition).IsAssignableFrom(type) && !type.IsAbstract && !type.IsInterface);
-    }
-
-    // ---- repairing activation actions
-
-    [Test]
-    public void EnsureAcquiredItemActivation_AddsTheDeclaredSpellOnce()
-    {
-        var spell = CastSpell.ACTIVATE_ITEM;
-        RegisterItem("SPELL_ITEM", new ItemDetail { ActivationSpell = spell });
-        _world.Add(ItemA, "SPELL_ITEM", BaseItem.MiscSmall);
-        _engine.SetReturn("GetModuleItemAcquired", ItemA);
-
-        _service.EnsureAcquiredItemActivation();
-
-        _engine.CallsTo("ItemPropertyCastSpell").Should().ContainSingle()
-            .Which.Arguments.Should().Equal(spell, CastSpellNumberUses.UNLIMITED_USE);
-        var added = _engine.CallsTo("AddItemProperty").Should().ContainSingle().Subject;
-        added.Arguments[0].Should().Be(DurationType.Permanent);
-        added.Arguments[2].Should().Be(ItemA);
-    }
-
-    [Test]
-    public void EnsureAcquiredItemActivation_LeavesAnItemThatAlreadyHasTheSpell()
-    {
-        RegisterItem("SPELL_ITEM", new ItemDetail { ActivationSpell = CastSpell.ACTIVATE_ITEM });
-        _world.Add(ItemA, "SPELL_ITEM", BaseItem.MiscSmall);
-        _world.AddProperty(ItemA, ItemPropertyType.DMG, costTableValue: 3);
-        _world.AddProperty(ItemA, ItemPropertyType.CastSpell, (int)CastSpell.ACTIVATE_ITEM);
-        _engine.SetReturn("GetModuleItemAcquired", ItemA);
-
-        _service.EnsureAcquiredItemActivation();
-
-        _engine.CountOf("AddItemProperty").Should().Be(0);
-    }
-
-    [Test]
-    public void EnsureAcquiredItemActivation_RepairsTheSpellWhenOnlyAnotherCastSpellIsOnTheItem()
-    {
-        RegisterItem("SPELL_ITEM", new ItemDetail { ActivationSpell = CastSpell.ACTIVATE_ITEM });
-        _world.Add(ItemA, "SPELL_ITEM", BaseItem.MiscSmall);
-        _world.AddProperty(ItemA, ItemPropertyType.CastSpell, (int)CastSpell.AID_3);
-        _engine.SetReturn("GetModuleItemAcquired", ItemA);
-
-        _service.EnsureAcquiredItemActivation();
-
-        _engine.CountOf("AddItemProperty").Should().Be(1);
-    }
-
-    [Test]
-    public void EnsureAcquiredItemActivation_IgnoresItemsWithoutADefinitionOrASpellAndInvalidItems()
-    {
-        RegisterItem("PLAIN_ITEM", new ItemDetail());
-        _world.Add(ItemA, "PLAIN_ITEM", BaseItem.MiscSmall);
-        _world.Add(ItemB, "UNREGISTERED", BaseItem.MiscSmall);
-        foreach (var item in new[] { ItemA, ItemB, ItemC })
-        {
-            _engine.SetReturn("GetModuleItemAcquired", item);
-            _service.EnsureAcquiredItemActivation();
-        }
-
-        _engine.CountOf("AddItemProperty").Should().Be(0);
-    }
-
-    [Test]
-    public void EnsureAcquiredItemActivation_RepairsTheContentsOfABagToo()
-    {
-        RegisterItem("SPELL_ITEM", new ItemDetail { ActivationSpell = CastSpell.ACTIVATE_ITEM });
-        _world.Add(Bag, "BAG", BaseItem.MiscSmall);
-        _world.Add(ItemA, "SPELL_ITEM", BaseItem.MiscSmall);
-        _world.Add(ItemB, "SPELL_ITEM", BaseItem.MiscSmall);
-        _world.Carry(Bag, ItemA, ItemB);
-        _engine.SetReturn("GetModuleItemAcquired", Bag);
-
-        _service.EnsureAcquiredItemActivation();
-
-        _engine.CallsTo("AddItemProperty").Select(call => (uint)call.Arguments[2]!).Should().Equal(ItemA, ItemB);
-    }
-
-    [Test]
-    public void EnsureInventoryItemActivations_RepairsAPlayersInventoryAndSkipsDMsAndCreatures()
-    {
-        RegisterItem("SPELL_ITEM", new ItemDetail { ActivationSpell = CastSpell.ACTIVATE_ITEM });
-        _world.Add(ItemA, "SPELL_ITEM", BaseItem.MiscSmall);
-        _world.Add(Bag, "BAG", BaseItem.MiscSmall);
-        _world.Add(ItemB, "SPELL_ITEM", BaseItem.MiscSmall);
-        _world.Carry(User, ItemA, Bag);
-        _world.Carry(Bag, ItemB);
-        _world.Add(Other);
-        _world.Carry(Other, ItemC);
-
-        _engine.SetReturn("GetEnteringObject", Other);
-        _service.EnsureInventoryItemActivations();
-        _dms.Add(User);
-        _engine.SetReturn("GetEnteringObject", User);
-        _players.Add(Other);
-        _service.EnsureInventoryItemActivations();
-        _engine.CountOf("AddItemProperty").Should().Be(0, "a creature that is not a player and a DM are skipped");
-
-        _dms.Remove(User);
-        _service.EnsureInventoryItemActivations();
-
-        _engine.CallsTo("AddItemProperty").Select(call => (uint)call.Arguments[2]!).Should().Equal(ItemA, ItemB);
-    }
-
-    // ---- using a registered item
-
-    [Test]
-    public void UseItem_SkipsAnItemTheCacheDoesNotKnow()
-    {
-        ArrangeUse("UNKNOWN", null);
-
-        _service.UseItem();
-
-        _events.CountOf("SkipEvent").Should().Be(0);
-        _engine.CountOf("SendMessageToPC").Should().Be(0);
-    }
-
-    [Test]
-    public void UseItem_RefusesAUserWhoDoesNotMeetTheItemsRequirements()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail());
-        _world.AddProperty(ItemA, ItemPropertyType.UseLimitationPerk, (int)PerkType.AlphaRhythm, 3);
-
-        _service.UseItem();
-
-        _events.CountOf("SkipEvent").Should().Be(1);
-        Messages().Should().Equal("You do not meet the requirements to use this item.");
-    }
-
-    [Test]
-    public void UseItem_RefusesABusyUser()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail());
-        Activity.SetBusy(User, ActivityStatusType.UseItem);
-
-        _service.UseItem();
-
-        Messages().Should().Equal("You are busy.");
-    }
-
-    [Test]
-    public void UseItem_RefusesWhileTheRecastGroupIsOnCooldown()
-    {
-        var group = Enum.GetValues<RecastGroup>().First(value => value != RecastGroup.Invalid);
-        ArrangeUse("USED_ITEM", new ItemDetail { RecastGroup = group, RecastCooldown = 30f });
-        _players.Remove(User);
-        _engine.SetLocalString(User, $"ABILITY_RECAST_ID_{(int)group}", RecastTimestamp.Format(DateTime.UtcNow.AddMinutes(10)));
-
-        _service.UseItem();
-
-        Messages().Should().ContainSingle().Which.Should().StartWith("This item can be used in ");
-    }
-
-    [Test]
-    public void UseItem_SendsTheValidationMessageAndStops()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail
-        {
-            ValidateAction = (_, _, _, _, _) => "Not now.",
-            ApplyAction = (_, _, _, _, _) => Assert.Fail("a failed validation never applies the item")
-        });
-
-        _service.UseItem();
-
-        Messages().Should().Equal("Not now.");
-        _engine.CountOf("DelayCommand").Should().Be(0);
-    }
-
-    [Test]
-    public void UseItem_SendsTheInitializationMessageAndAppliesTheItemAfterTheDelay()
-    {
-        var applied = new List<(uint User, uint Item, uint Target, int Index)>();
-        ArrangeUse("USED_ITEM", new ItemDetail
-        {
-            InitializationMessageAction = (_, _, _, _, _) => "You begin.",
-            DelayAction = (_, _, _, _, _) => 2f,
-            UserFacesTarget = true,
-            ActivationAnimation = Animation.LoopingPause,
-            ApplyAction = (user, item, target, _, index) => applied.Add((user, item, target, index))
-        });
-        _eventData["ITEM_PROPERTY_INDEX"] = "4";
-        _eventData["TARGET_OBJECT_ID"] = Target.ToString();
-        _world.Add(Target);
-        _positions[Target] = new Vector3(1, 2, 3);
-        _engine.SetReturnHandler("GetArea", _ => Area1);
-        _engine.SetReturn("GetDistanceBetween", 1f);
-
-        _service.UseItem();
-
-        Messages().Should().Equal("You begin.");
-        _events.CountOf("SkipEvent").Should().Be(1);
-        _engine.CallsTo("AssignCommand").Select(call => (uint)call.Arguments[0]!).Should().Equal(User, User);
-        _playerPlugin.CallsTo("StartGuiTimingBar").Single().Arguments.Take(2).Should().Equal(User, 2f);
-        _locals.Int(User, "IS_BUSY").Should().Be(1);
-        _locals.Int(User, "BUSY_TYPE").Should().Be((int)ActivityStatusType.UseItem);
-        var delays = _engine.CallsTo("DelayCommand").ToList();
-        delays.Select(call => (float)call.Arguments[0]!).Should().Equal(0.1f, 2f + 0.1f);
-
-        ((Action)delays[1].Arguments[1]!)();
-
-        applied.Should().Equal((User, ItemA, Target, 4));
-        _locals.Int(User, "IS_BUSY").Should().Be(0);
-        _engine.CountOf("DestroyObject").Should().Be(0);
-    }
-
-    [Test]
-    public void UseItem_WatchesTheUsersPositionAndInterruptsTheActionWhenTheyMove()
-    {
-        var applied = 0;
-        ArrangeUse("USED_ITEM", new ItemDetail { ApplyAction = (_, _, _, _, _) => applied++ });
-
-        _service.UseItem();
-        var check = _engine.CallsTo("DelayCommand").First();
-        _positions[User] = new Vector3(5, 0, 0);
-        ((Action)check.Arguments[1]!)();
-
-        Messages().Should().Equal("You move and interrupt your action.");
-        _playerPlugin.CallsTo("StopGuiTimingBar").Should().ContainSingle();
-        _locals.Int(User, "IS_BUSY").Should().Be(0);
-
-        applied.Should().Be(0);
-    }
-
-    [Test]
-    public void UseItem_KeepsWatchingWhileTheUserStandsStill()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail { ApplyAction = (_, _, _, _, _) => { } });
-
-        _service.UseItem();
-        var check = _engine.CallsTo("DelayCommand").First();
-        _locals.ClearCalls();
-        ((Action)check.Arguments[1]!)();
-
-        _engine.CallsTo("DelayCommand").Should().ContainSingle().Which.Arguments[0].Should().Be(0.1f);
-        _engine.CountOf("SendMessageToPC").Should().Be(0);
-    }
-
-    [Test]
-    public void UseItem_AppliesNothingWhenTheUserMovedBeforeTheDelayEnded()
-    {
-        var applied = 0;
-        ArrangeUse("USED_ITEM", new ItemDetail { ApplyAction = (_, _, _, _, _) => applied++ });
-
-        _service.UseItem();
-        var apply = _engine.CallsTo("DelayCommand").Last();
-        _positions[User] = new Vector3(1, 1, 1);
-        ((Action)apply.Arguments[1]!)();
-
-        applied.Should().Be(0);
-        _locals.Int(User, "IS_BUSY").Should().Be(0);
-    }
-
-    [Test]
-    public void UseItem_ValidatesAgainWhenTheDelayEndsAndSendsWhatItFinds()
-    {
-        var validations = 0;
-        var applied = 0;
-        ArrangeUse("USED_ITEM", new ItemDetail
-        {
-            ValidateAction = (_, _, _, _, _) => ++validations == 1 ? string.Empty : "Too late.",
-            ApplyAction = (_, _, _, _, _) => applied++
-        });
-
-        _service.UseItem();
-        var apply = _engine.CallsTo("DelayCommand").Last();
-        ((Action)apply.Arguments[1]!)();
-
-        applied.Should().Be(0);
-        Messages().Should().Equal("Too late.");
-    }
-
-    [Test]
-    public void UseItem_StartsTheRecastWhenTheItemIsApplied()
-    {
-        var group = Enum.GetValues<RecastGroup>().First(value => value != RecastGroup.Invalid);
-        ArrangeUse("USED_ITEM", new ItemDetail
-        {
-            RecastGroup = group,
-            RecastCooldown = 30f,
-            ApplyAction = (_, _, _, _, _) => { }
-        });
-        _players.Remove(User);
-
-        _service.UseItem();
-        ((Action)_engine.CallsTo("DelayCommand").Last().Arguments[1]!)();
-
-        _engine.CallsTo("SetLocalString").Should().Contain(call => (string)call.Arguments[1]! == $"ABILITY_RECAST_ID_{(int)group}");
-    }
-
-    [Test]
-    public void UseItem_UsesUpAChargeAndDestroysTheItemOnTheLastOne()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail
-        {
-            ApplyAction = (_, _, _, _, _) => { },
-            ReducesItemChargeAction = (_, _, _, _, _) => true
-        });
-        _engine.SetReturnSequence("GetItemCharges", 3, 1);
-
-        _service.UseItem();
-        ((Action)_engine.CallsTo("DelayCommand").Last().Arguments[1]!)();
-        _engine.CallsTo("SetItemCharges").Should().ContainSingle().Which.Arguments.Should().Equal(ItemA, 2);
-        _engine.CountOf("DestroyObject").Should().Be(0);
-
-        _locals.ClearCalls();
-        _service.UseItem();
-        ((Action)_engine.CallsTo("DelayCommand").Last().Arguments[1]!)();
-        _engine.CallsTo("DestroyObject").Should().ContainSingle().Which.Arguments[0].Should().Be(ItemA);
-    }
-
-    [Test]
-    public void UseItem_RefusesATargetThatIsTooFarAwayOrInAnotherArea()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail { ApplyAction = (_, _, _, _, _) => { } });
-        _world.Add(Target);
-        _eventData["TARGET_OBJECT_ID"] = Target.ToString();
-        _engine.SetReturn("GetDistanceBetween", 2f);
-
-        _service.UseItem();
-        Messages().Should().Equal("Your target is too far away.");
-
-        _locals.ClearCalls();
-        _engine.SetReturnHandler("GetArea", _ => Area1);
-        _engine.SetReturn("GetDistanceBetween", 9f);
-        _service.UseItem();
-        Messages().Should().Equal("Your target is too far away.");
-    }
-
-    [Test]
-    public void UseItem_AcceptsATargetInRangeAndLetsAnItemOverrideTheDistance()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail
-        {
-            ApplyAction = (_, _, _, _, _) => { },
-            CalculateDistanceAction = (_, _, _, _, _) => 20f
-        });
-        _world.Add(Target);
-        _eventData["TARGET_OBJECT_ID"] = Target.ToString();
-        _engine.SetReturnHandler("GetArea", _ => Area1);
-        _engine.SetReturn("GetDistanceBetween", 15f);
-
-        _service.UseItem();
-
-        Messages().Should().BeEmpty();
-        _engine.CallsTo("DelayCommand").Should().HaveCount(2);
-    }
-
-    [Test]
-    public void UseItem_RefusesAGroundLocationThatIsTooFarAway()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail { ApplyAction = (_, _, _, _, _) => { } });
-        _engine.SetReturn("GetDistanceBetweenLocations", 8f);
-
-        _service.UseItem();
-        Messages().Should().Equal("That location is too far away.");
-
-        _locals.ClearCalls();
-        _engine.SetReturn("GetDistanceBetweenLocations", 1f);
-        _engine.SetReturn("GetAreaFromLocation", Area2);
-        _service.UseItem();
-        Messages().Should().Equal(new[] { "That location is too far away." }, "another area is too far however near the location is");
-    }
-
-    [Test]
-    public void UseItem_DoesNotCheckTheDistanceToAnItemTheUserCarries()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail { ApplyAction = (_, _, _, _, _) => { } });
-        _world.Add(Target);
-        _world.SetPossessor(Target, User);
-        _eventData["TARGET_OBJECT_ID"] = Target.ToString();
-        _engine.SetReturn("GetDistanceBetween", 50f);
-
-        _service.UseItem();
-
-        Messages().Should().BeEmpty();
-    }
-
-    [Test]
-    public void UseItem_DoesNothingBeyondTheMessageForAnItemWithoutAnApplyAction()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail { InitializationMessageAction = (_, _, _, _, _) => "Hello." });
-
-        _service.UseItem();
-
-        Messages().Should().Equal("Hello.");
-        _engine.CountOf("DelayCommand").Should().Be(0);
-        _locals.Int(User, "IS_BUSY").Should().Be(0);
-    }
-
-    [Test]
-    public void UseItem_ReadsTheTargetPositionFromTheEventWhenThereIsNoTarget()
-    {
-        ArrangeUse("USED_ITEM", new ItemDetail { UserFacesTarget = true });
-        _eventData["TARGET_POSITION_X"] = "1.5";
-        _eventData["TARGET_POSITION_Y"] = "2.5";
-        _eventData["TARGET_POSITION_Z"] = "3.5";
-
-        _service.UseItem();
-        ((Action)_engine.CallsTo("AssignCommand").Single().Arguments[1]!)();
-
-        _engine.CallsTo("SetFacingPoint").Single().Arguments[0].Should().Be(new Vector3(1.5f, 2.5f, 3.5f));
     }
 
     // ---- returning and counting items
@@ -887,33 +463,6 @@ public class ItemServiceTests
 
     // ---- scenery
 
-    private void RegisterItem(string tag, ItemDetail detail)
-    {
-        ScriptedItems.Details[tag] = detail;
-        if (!_service.Definitions.Contains(typeof(ScriptedItems)))
-            _service.Definitions.Add(typeof(ScriptedItems));
-        _service.CacheData();
-    }
-
-    private void ArrangeUse(string tag, ItemDetail? detail)
-    {
-        if (detail != null)
-            RegisterItem(tag, detail);
-        _world.Add(ItemA, tag, BaseItem.MiscSmall);
-        _eventData["ITEM_OBJECT_ID"] = ItemA.ToString();
-        _eventData["TARGET_OBJECT_ID"] = ObjectInvalid.ToString();
-        _eventData["ITEM_PROPERTY_INDEX"] = "0";
-        _eventData["TARGET_POSITION_X"] = "0";
-        _eventData["TARGET_POSITION_Y"] = "0";
-        _eventData["TARGET_POSITION_Z"] = "0";
-        _positions[User] = Vector3.Zero;
-        _engine.SetReturn("GetDistanceBetweenLocations", 1f);
-        _engine.SetReturn("GetAreaFromLocation", Area1);
-    }
-
-    private IReadOnlyList<string> Messages() =>
-        _engine.CallsTo("SendMessageToPC").Select(call => (string)call.Arguments[1]!).ToList();
-
     private void ArrangePropertyText()
     {
         _world.Add(ItemA, baseItem: BaseItem.Longsword);
@@ -938,35 +487,12 @@ public class ItemServiceTests
     private sealed class TestItemService : ItemService
     {
         public TestItemService(IItemRequirementService itemRequirement)
-            : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<IRecastDelays>(), FacadeForwarder.For<ITwinPistolPairQuery>(), itemRequirement)
+            : base(FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ITwinPistolPairQuery>(), itemRequirement)
         {
         }
-
-        public List<Type> Definitions { get; } = new();
 
         public Func<uint, uint, bool> Fits { get; set; } = (_, _) => true;
 
-        protected override IEnumerable<Type> GetItemListDefinitionTypes() => Definitions;
-
         public override bool FitsInInventory(uint creature, uint item) => Fits(creature, item);
-    }
-
-    /// <summary>The instance with the default definition search, which a test can run.</summary>
-    private sealed class ProbingItemService : ItemService
-    {
-        public ProbingItemService()
-            : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<IRecastDelays>(), FacadeForwarder.For<ITwinPistolPairQuery>(), FacadeForwarder.For<IItemRequirementService>())
-        {
-        }
-
-        public IEnumerable<Type> Search() => GetItemListDefinitionTypes();
-    }
-
-    /// <summary>An item list whose items the running test chooses.</summary>
-    public sealed class ScriptedItems : IItemListDefinition
-    {
-        public static Dictionary<string, ItemDetail> Details { get; } = new();
-
-        public Dictionary<string, ItemDetail> BuildItems() => new(Details);
     }
 }

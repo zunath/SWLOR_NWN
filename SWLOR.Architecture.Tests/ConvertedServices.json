@@ -95,7 +95,7 @@
     { "name": "HoloCom", "domain": "World" },
     { "name": "HostedEvents", "domain": "Social" },
     { "name": "IncubationFieldNote", "domain": "Companions" },
-    { "name": "Item", "domain": "Items", "extras": [ { "part": "ItemDisplay" }, { "part": "ItemEquip" }, { "part": "ItemRequirement" } ] },
+    { "name": "Item", "domain": "Items", "extras": [ { "part": "ItemDisplay" }, { "part": "ItemEquip" }, { "part": "ItemRequirement" }, { "part": "ItemUse" } ] },
     { "name": "ItemAppearanceRefresh", "domain": "Companions" },
     { "name": "ItemTrash", "domain": "Items" },
     { "name": "KeyItem", "domain": "Items" },

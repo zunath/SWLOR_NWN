@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Core.Bioware;
 using SWLOR.Game.Server.Enumeration;
@@ -17,19 +18,19 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
         // Tier 6 is the display tier 5.5 (Chiro).
         private const int ChiroTier = 6;
 
-        private static readonly Dictionary<int, int> _lightsaberDamage = new()
+        private static readonly FrozenDictionary<int, int> _lightsaberDamage = new Dictionary<int, int>
         {
             [1] = 5, [2] = 9, [3] = 13, [4] = 17, [5] = 21, [ChiroTier] = 24
-        };
-        private static readonly Dictionary<int, int> _saberstaffDamage = new()
+        }.ToFrozenDictionary();
+        private static readonly FrozenDictionary<int, int> _saberstaffDamage = new Dictionary<int, int>
         {
             [1] = 5, [2] = 9, [3] = 13, [4] = 17, [5] = 21, [ChiroTier] = 24
-        };
+        }.ToFrozenDictionary();
 
-        private static readonly Dictionary<int, int> _requiredSkill = new()
+        private static readonly FrozenDictionary<int, int> _requiredSkill = new Dictionary<int, int>
         {
             [1] = 0, [2] = 10, [3] = 20, [4] = 30, [5] = 40, [ChiroTier] = 50
-        };
+        }.ToFrozenDictionary();
 
         // iprp_skill rows for the weapon skill requirement property.
         private const int LightsaberSkillSubtype = 38;

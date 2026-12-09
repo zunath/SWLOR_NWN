@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -68,11 +69,11 @@ public static class Grip
             _ => 0
         };
 
-    public static IReadOnlyList<string> CombatSuffixes { get; } = Array.AsReadOnly(
-        new[] { "slashl", "slashr", "slasho", "stab", "closeh", "closel", "reach",
-            "readyl", "readyr", "parryl", "parryr" });
+    public static ImmutableList<string> CombatSuffixes { get; } = ImmutableList.Create(
+        "slashl", "slashr", "slasho", "stab", "closeh", "closel", "reach",
+        "readyl", "readyr", "parryl", "parryr");
 
-    private static readonly string[] OneHandedAnimationSources = { "1h", "2w" };
+    private static readonly ImmutableArray<string> OneHandedAnimationSources = ImmutableArray.Create("1h", "2w");
 
     /// <summary>
     /// Changes ready, parry and ordinary attack clips from 1h/2w to the corresponding

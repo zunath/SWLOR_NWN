@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,8 +15,8 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 public static class ItemIconMigration
 {
     // Fixed legacy appearances for the combined player and stored-item migrations.
-    private static readonly Dictionary<string, (int BaseItem, int OldModel, int NewModel, string OldIcon, string NewIcon)> Models =
-        new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenDictionary<string, (int BaseItem, int OldModel, int NewModel, string OldIcon, string NewIcon)> Models =
+        new Dictionary<string, (int BaseItem, int OldModel, int NewModel, string OldIcon, string NewIcon)>(StringComparer.OrdinalIgnoreCase)
         {
             ["abdamaryllia"] = (516, 5, 19, "iit_ess2_005", "iit_ess2_019"),
             ["abdamarylx"] = (516, 5, 127, "iit_ess2_005", "iit_ess2_127"),
@@ -1378,7 +1379,7 @@ public static class ItemIconMigration
             ["wen_stm5"] = (516, 238, 177, "iit_ess2_238", "iit_ess2_177"),
             ["wyneevixna"] = (518, 54, 8, "iit_ess4_054", "iit_ess4_008"),
             ["yuusntan"] = (516, 5, 127, "iit_ess2_005", "iit_ess2_127"),
-        };
+        }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Converts recognized pre-update appearances; leaves customized models intact.</summary>
     public static int GetUpdatedModel(string resref, int baseItem, int currentModel)

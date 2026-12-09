@@ -1,0 +1,76 @@
+== SWLOR.Game.Server.Feature.ItemDefinition.DroidControlItemDefinition._skillsUsedForAverages
+  sequence
+  Vibroblade(36)
+  Vibroknife(37)
+  Lightsaber(38)
+  HeavyVibroblade(39)
+  Spear(40)
+  TwinBlade(41)
+  Saberstaff(42)
+  Katar(43)
+  Staff(44)
+  Pistol(45)
+  Rifle(46)
+  Throwing(47)
+  Unarmed(51)
+  TwinPistol(52)
+  Force(5)
+  Devices(33)
+  FirstAid(8)
+== SWLOR.Game.Server.Feature.ItemDefinition.SaberUpgradeItemDefinition._lightsaberDamage
+  map
+  1 => 5
+  2 => 9
+  3 => 13
+  4 => 17
+  5 => 21
+  6 => 24
+== SWLOR.Game.Server.Feature.ItemDefinition.SaberUpgradeItemDefinition._requiredSkill
+  map
+  1 => 0
+  2 => 10
+  3 => 20
+  4 => 30
+  5 => 40
+  6 => 50
+== SWLOR.Game.Server.Feature.ItemDefinition.SaberUpgradeItemDefinition._saberstaffDamage
+  map
+  1 => 5
+  2 => 9
+  3 => 13
+  4 => 17
+  5 => 21
+  6 => 24
+== SWLOR.Game.Server.Feature.ItemDefinition.TrapKitItemDefinition._tierLabels
+  map
+  1 => "I"
+  2 => "II"
+  3 => "III"
+  4 => "IV"
+  5 => "V"
+== SWLOR.Game.Server.Feature.ItemDefinition.VenomCoatingItemDefinition._tierLabels
+  map
+  1 => "I"
+  2 => "II"
+  3 => "III"
+  4 => "IV"
+  5 => "V"
+== SWLOR.Game.Server.Feature.LootTableDefinition.EnzymeLootTableDefinition._primaryWeights
+  sequence
+  70
+  50
+  20
+  15
+  10
+  8
+  6
+  4
+  2
+  1
+== SWLOR.Game.Server.Feature.LootTableDefinition.EnzymeLootTableDefinition._secondaryWeights
+  sequence
+  50
+  20
+  15
+  10
+  8

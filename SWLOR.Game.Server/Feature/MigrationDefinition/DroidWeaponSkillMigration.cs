@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Core.Bioware;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -18,11 +19,9 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 public static class DroidWeaponSkillMigration
 {
     /// <summary>Each new skill and the existing skills whose lowest total it receives.</summary>
-    public static IReadOnlyList<(DroidStatSubType Skill, DroidStatSubType[] Group)> Groups { get; } = new[]
-    {
-        (DroidStatSubType.Unarmed, new[] { DroidStatSubType.Katar, DroidStatSubType.Staff }),
-        (DroidStatSubType.TwinPistol, new[] { DroidStatSubType.Pistol, DroidStatSubType.Rifle, DroidStatSubType.Throwing }),
-    };
+    public static ImmutableList<(DroidStatSubType Skill, ImmutableArray<DroidStatSubType> Group)> Groups { get; } = ImmutableList.Create(
+        (DroidStatSubType.Unarmed, ImmutableArray.Create(DroidStatSubType.Katar, DroidStatSubType.Staff)),
+        (DroidStatSubType.TwinPistol, ImmutableArray.Create(DroidStatSubType.Pistol, DroidStatSubType.Rifle, DroidStatSubType.Throwing)));
 
     /// <summary>The skills to add to an item with these permanent DroidStat properties, and their values.</summary>
     public static IEnumerable<(DroidStatSubType Skill, int Value)> GetMissingSkills(IReadOnlyCollection<(int Subtype, int Value)> droidStats)

@@ -30,7 +30,8 @@ public class CombatWeaponDamageRollServiceTests
         (typeof(ICombatWeaponDamageRollService), typeof(CombatWeaponDamageRollService), [
             typeof(IWeaponAttackEligibilityService), typeof(ISkillService), typeof(ICombatForceConversionStanceService),
             typeof(ICombatRatingService), typeof(ICombatPointService), typeof(ICombatWeaponDamageTargetService),
-            typeof(ICombatWeaponDamageStatsService), typeof(ICombatWeaponHitEffectsService), typeof(ICombatAttackWeaponService)]),
+            typeof(ICombatWeaponDamageStatsService), typeof(ICombatWeaponHitEffectsService), typeof(ICombatAttackWeaponService),
+            typeof(IWeaponDamageService)]),
         (typeof(ICombatWeaponDamageTargetService), typeof(CombatWeaponDamageTargetService), [
             typeof(ICombatAutoAttackEffectsService), typeof(IStatService), typeof(IStatusEffectCombatEventService),
             typeof(ICombatDamageReflectionService), typeof(ICombatDamageRollService), typeof(ICombatCreatureWeaponDamageService),

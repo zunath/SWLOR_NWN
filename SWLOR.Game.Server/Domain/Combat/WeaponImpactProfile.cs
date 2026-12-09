@@ -1,14 +1,15 @@
 using System;
-using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// Explicit impact source; never changes equipment or another hand's captured values. The current source of each actor
-    /// is state of the combat queries service (<c>Domain/Combat/CombatQueriesService.cs</c>), reached through <c>Combat</c>.
+    /// is state of the ability impact store (<see cref="IAbilityImpactState"/>), which the scope's creator passes in; readers
+    /// ask the store (<see cref="IAbilityImpactState.GetWeaponImpactProfile"/>).
     /// </summary>
     public sealed class WeaponImpactProfile : IDisposable
     {
+        private readonly IAbilityImpactState _impactState;
         private readonly uint _actor;
         private readonly WeaponImpactProfile _previous;
         public WeaponShotProfile Weapon { get; }
@@ -17,24 +18,24 @@ namespace SWLOR.Game.Server.Domain.Combat
         public int VolleyIndex { get; }
         public int VolleyCount { get; }
 
-        public WeaponImpactProfile(uint actor, WeaponShotProfile weapon, WeaponImpactActivation activation,
+        public WeaponImpactProfile(IAbilityImpactState impactState, uint actor, WeaponShotProfile weapon, WeaponImpactActivation activation,
             int accuracyAdjustment = 0, int volleyIndex = 0, int volleyCount = 1)
         {
+            _impactState = impactState;
             _actor = actor;
-            _previous = Get(actor);
+            _previous = _impactState.GetWeaponImpactProfile(actor);
             Weapon = weapon;
             Activation = activation;
             AccuracyAdjustment = accuracyAdjustment;
             VolleyIndex = volleyIndex;
             VolleyCount = volleyCount;
-            GameServices.CombatQueries.SetWeaponImpactProfile(actor, this);
+            _impactState.SetWeaponImpactProfile(actor, this);
         }
 
-        public static WeaponImpactProfile Get(uint actor) => GameServices.CombatQueries.GetWeaponImpactProfile(actor);
         public void Dispose()
         {
-            if (_previous != null) GameServices.CombatQueries.SetWeaponImpactProfile(_actor, _previous);
-            else GameServices.CombatQueries.RemoveWeaponImpactProfile(_actor);
+            if (_previous != null) _impactState.SetWeaponImpactProfile(_actor, _previous);
+            else _impactState.RemoveWeaponImpactProfile(_actor);
         }
     }
 }

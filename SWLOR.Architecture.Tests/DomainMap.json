@@ -39,6 +39,7 @@
         "PairedRangedTraits", "MeleeTechnique", "TwinPistolEquipment",
         "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathDying", "DeathRespawn", "Poisons", "BattleGrid", "PistolAnimation",
         "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory", "ReviveRules", "AbilityEffectScaling",
+        "EquipmentPredicates", "WeaponDamage", "WeaponAttackTiming", "TwinPistolEquipmentErrors",
         "AbilityTargeting", "LeadershipCommandScaling"
       ],
       "featureFolders": []

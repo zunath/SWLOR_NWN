@@ -23,7 +23,7 @@ public sealed class TestAbilityImpactLifecycleService : AbilityImpactLifecycleSe
         IStatusEffectCombatEventService statusEffectCombatEvents)
         : base(impactState, meleeTechnique, damageDelivery, statusEffectCombatEvents, FacadeForwarder.For<ICombatQueriesService>(),
             FacadeForwarder.For<ICombatAbilityBonusService>(), FacadeForwarder.For<ICombatQueuedAbilityBonusService>(),
-            FacadeForwarder.For<ICombatResourcesService>(), FacadeForwarder.For<ICombatCriticalHitEffectsService>())
+            FacadeForwarder.For<ICombatResourcesService>(), FacadeForwarder.For<ICombatCriticalHitEffectsService>(), FacadeForwarder.For<IWeaponDamageService>())
     {
         _bench = bench;
     }

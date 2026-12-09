@@ -256,6 +256,6 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
         if (!GetIsObjectValid(actor)) return;
         AssignCommand(actor, () => ClearAllActions());
         TwinPistolAbility.Cancel(actor); AbilityInterruption.InterruptAbilityActivation(actor); CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-        CombatOffHandCycle.Cancel(actor); PairedRangedTraits.ClearActor(actor); TemporaryStatModifier.Clear(actor);
+        CombatPairedRangedCycle.Cancel(actor); PairedRangedTraits.ClearActor(actor); TemporaryStatModifier.Clear(actor);
     }
 }

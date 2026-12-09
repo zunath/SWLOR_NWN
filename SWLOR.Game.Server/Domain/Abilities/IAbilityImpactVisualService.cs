@@ -1,5 +1,6 @@
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
+using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.VisualEffect;
 
 namespace SWLOR.Game.Server.Domain.Abilities
@@ -34,5 +35,13 @@ namespace SWLOR.Game.Server.Domain.Abilities
         /// hands play the mismatched-grip cast gesture, instead of the native Point Pistol pose.
         /// </summary>
         bool TryPlayPistolShotFallback(uint activator, AbilityDetail ability);
+
+        /// <summary>
+        /// Plays an impact's native animation while preserving explicit throw carriers, after the authored clip and the pistol shot
+        /// fallback declined: immediately for an ability with an immediate native impact duration, with the ability's temporary
+        /// replacement when <paramref name="impactAnimation"/> is <see cref="Animation.Invalid"/> and it names one, otherwise on
+        /// the action queue. Releases a preceding named clip's replacements first.
+        /// </summary>
+        void PlayNativeImpactAnimation(uint activator, AbilityDetail trackedAbility, Animation impactAnimation, Animation animation);
     }
 }

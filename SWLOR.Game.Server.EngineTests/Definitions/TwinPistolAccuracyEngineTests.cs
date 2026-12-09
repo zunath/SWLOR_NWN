@@ -33,7 +33,7 @@ public static class TwinPistolAccuracyEngineTests
         var weapons = paired ? new[] { main, GetItemInSlot(InventorySlot.LeftHand, actor) } : new[] { main };
         await ctx.ExecuteInCreatureContextAsync(actor, () =>
         {
-            var before = weapons.Select(weapon => WeaponShotProfile.Capture(actor, weapon, SkillType.TwinPistol).Accuracy).ToArray();
+            var before = weapons.Select(weapon => CombatShotProfile.Capture(actor, weapon, SkillType.TwinPistol).Accuracy).ToArray();
             var forceBefore = CombatRating.GetAccuracy(actor, main, AbilityType.Willpower, SkillType.Force,
                 ignoreWeaponAccuracyStatOverride: true);
             var globalBefore = Stat.GetStatAdjustment(actor, StatType.Accuracy);
@@ -42,7 +42,7 @@ public static class TwinPistolAccuracyEngineTests
                 "Purchasing Balanced Grip adds one general accuracy bonus without checking an equipment slot");
             for (var index = 0; index < weapons.Length; index++)
                 ctx.AssertEqual(before[index] + 5,
-                    WeaponShotProfile.Capture(actor, weapons[index], SkillType.TwinPistol).Accuracy,
+                    CombatShotProfile.Capture(actor, weapons[index], SkillType.TwinPistol).Accuracy,
                     "Each real weapon receives five accuracy, never ten when two weapons are equipped");
             ctx.AssertEqual(forceBefore + 5,
                 CombatRating.GetAccuracy(actor, main, AbilityType.Willpower, SkillType.Force, ignoreWeaponAccuracyStatOverride: true),

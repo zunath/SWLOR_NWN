@@ -112,7 +112,7 @@ public static class StaticHelperSource
             ["DMActions.cs"] = ["Domain/Administration/DMActions.cs", "Domain/Administration/DMActionsService.cs"],
             ["DroidControllerReader.cs"] = ["Domain/Companions/DroidControllerReader.cs"],
             ["DroidInstructions.cs"] = ["Domain/Companions/DroidInstructions.cs", "Domain/Companions/DroidInstructionsService.cs"],
-            ["EquipmentPredicates.cs"] = ["Domain/Items/EquipmentPredicates.cs"],
+            ["EquipmentPredicates.cs"] = ["Domain/Items/EquipmentPredicates.cs", "Domain/Combat/EquipmentPredicatesService.cs"],
             ["EquipmentStatTotals.cs"] = ["Domain/Character/EquipmentStatTotals.cs"],
             ["EquippedItemAppearance.cs"] = ["Domain/Companions/EquippedItemAppearance.cs"],
             ["EshanDailySupplyPrerequisite.cs"] = ["Domain/Quests/EshanDailySupplyPrerequisite.cs", "Domain/Quests/QuestPrerequisiteService.cs"],
@@ -155,7 +155,7 @@ public static class StaticHelperSource
             ["PerkRequirementQuest.cs"] = ["Domain/Character/PerkRequirementQuest.cs", "Domain/Character/PerkService.cs", "Domain/Quests/QuestService.cs"],
             ["PerkRequirementSkill.cs"] = ["Domain/Character/PerkRequirementSkill.cs", "Domain/Character/PerkService.cs"],
             ["PerkRequirementUnlock.cs"] = ["Domain/Character/PerkRequirementUnlock.cs", "Domain/Character/PerkService.cs"],
-            ["PistolAnimationRemap.cs"] = ["Domain/Combat/PistolAnimationRemap.cs"],
+            ["PistolAnimationRemap.cs"] = ["Domain/Combat/PistolAnimationRemap.cs", "Domain/Combat/PistolAnimationService.cs"],
             ["PlayerFileCheckpointHook.cs"] = ["Domain/Crafting/Minigame/PlayerFileCheckpointHook.cs"],
             ["PlayerShipAccess.cs"] = ["Domain/Space/PlayerShipAccess.cs", "Domain/Space/PlayerShipAccessService.cs"],
             ["PlayerTemporaryEffects.cs"] = ["Domain/Character/PlayerTemporaryEffects.cs", "Domain/Character/PlayerTemporaryEffectsService.cs"],
@@ -186,12 +186,12 @@ public static class StaticHelperSource
             ["TintMapColorResolver.cs"] = ["Domain/Companions/TintMapColorResolver.cs"],
             ["TintMapMaterialRegistry.cs"] = ["Domain/Companions/TintMapMaterialRegistry.cs"],
             ["TintMapModelResolver.cs"] = ["Domain/Companions/TintMapModelResolver.cs"],
-            ["TwinPistolEquipmentValidation.cs"] = ["Feature/TwinPistolEquipmentValidation.cs", "Domain/Combat/TwinPistolEquipmentErrors.cs"],
+            ["TwinPistolEquipmentValidation.cs"] = ["Feature/TwinPistolEquipmentValidation.cs", "Domain/Combat/TwinPistolEquipmentErrors.cs", "Domain/Combat/TwinPistolEquipmentErrorsService.cs"],
             ["TwinPistolTrialObjective.cs"] = ["Domain/Quests/TwinPistolTrialObjective.cs", "Domain/Quests/QuestObjectiveService.cs"],
-            ["WeaponAttackTiming.cs"] = ["Domain/Combat/WeaponAttackTiming.cs"],
-            ["WeaponDamage.cs"] = ["Domain/Combat/WeaponDamage.cs", "Domain/Items/EquipmentPredicates.cs"],
-            ["WeaponImpactProfile.cs"] = ["Domain/Combat/WeaponImpactProfile.cs"],
-            ["WeaponShotProfile.cs"] = ["Domain/Combat/WeaponShotProfile.cs"]
+            ["WeaponAttackTiming.cs"] = ["Domain/Combat/WeaponAttackTiming.cs", "Domain/Combat/WeaponAttackTimingService.cs"],
+            ["WeaponDamage.cs"] = ["Domain/Combat/WeaponDamage.cs", "Domain/Items/EquipmentPredicates.cs", "Domain/Combat/WeaponDamageService.cs", "Domain/Combat/EquipmentPredicatesService.cs"],
+            ["WeaponImpactProfile.cs"] = ["Domain/Combat/WeaponImpactProfile.cs", "Domain/Combat/AbilityImpactStore.cs"],
+            ["WeaponShotProfile.cs"] = ["Domain/Combat/WeaponShotProfile.cs", "Domain/Combat/CombatShotProfileService.cs"]
         };
 
     // Every property of GameServices is a receiver the moves change: code that moves into a service reads through the field the

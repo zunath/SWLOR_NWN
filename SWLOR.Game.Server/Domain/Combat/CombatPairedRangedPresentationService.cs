@@ -199,7 +199,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             AssignCommand(source, () => ApplyEffectToObject(DurationType.Instant,
                 EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2, !hit), target));
             LaunchCounts[actor] = GetLaunchCount(actor) + 1;
-            AssignCommand(actor, () => PlaySound(PistolAnimationRemap.PistolShotSound));
+            AssignCommand(actor, () => PlaySound(PistolAnimationService.PistolShotSound));
         }
 
         private static void DestroyAnchors(IEnumerable<uint> anchors)

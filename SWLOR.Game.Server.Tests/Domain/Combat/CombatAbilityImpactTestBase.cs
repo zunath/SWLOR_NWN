@@ -38,6 +38,9 @@ public abstract class CombatAbilityImpactTestBase
     protected readonly List<IDisposable> _scopes = new();
     protected readonly List<string> _log = new();
     protected FacadeContainer _facades = null!;
+
+    /// <summary>The impact store of the fixture's container, where a weapon impact profile registers itself.</summary>
+    protected IAbilityImpactState AbilityImpactState => _facades.Get<IAbilityImpactState>();
     protected IPartyService _partyProxy = null!;
     protected IPartyRoster _rosterProxy = null!;
     protected FakeNWScript _engine = null!;
@@ -122,7 +125,7 @@ public abstract class CombatAbilityImpactTestBase
     [SetUp]
     public void SetUp()
     {
-        // The impact profile is read through Combat from the queries part of the installed container.
+        // The impact profile is read from the impact store of the installed container.
         _scopes.Add(_facades.Install());
         _now = new DateTime(2026, 11, 7, 12, 0, 0, DateTimeKind.Utc);
         _scopes.Add(Clock.OverrideForTests(() => _now));
@@ -378,7 +381,8 @@ public abstract class CombatAbilityImpactTestBase
         });
 
         _damageBonus = new CombatAbilityDamageBonusService(queries, resources, activity, guardedHitEffects, stat, statusEffect, temporary);
-        _hitRiders = new CombatAbilityHitRidersService(resources, timing, damageTakenEffects, stat, statusApplication, temporary);
+        // The weapon impact profile store the rider gate reads: the container's, where a test's profile scope registers.
+        _hitRiders = new CombatAbilityHitRidersService(resources, timing, damageTakenEffects, stat, statusApplication, temporary, FacadeForwarder.For<IAbilityImpactState>());
         _areaImpactPart = new CombatAbilityAreaImpactService(queries, resources, triggeredDamage, stat, statusEffect, statusApplication, statusDuration, temporary, ability);
         _weaponRiders = new CombatAbilityWeaponRidersService(queries, resources, defeatedEnemyEffects, stat, statusEffect, statusApplication, temporary, enmity);
         _statusApplied = new CombatAbilityStatusAppliedService(resources, timing, stat, statusEffect, statusApplication, temporary, ability, recorder,

@@ -41,8 +41,8 @@ public class ConvertedServicesTests
         combat.Extras.Select(extra => extra.Name).Should().Equal(
             "CombatAbilityActivation", "CombatAbilityAreaImpact", "CombatAbilityBonus", "CombatAbilityCostEffects", "CombatAbilityDamageBonus", "CombatAbilityDefenseEffects", "CombatAbilityHit", "CombatAbilityHitAdjustment", "CombatAbilityHitRiders", "CombatAbilityImpact", "CombatAbilityMagnitude", "CombatAbilityOffenseEffects", "CombatAbilityStatusApplied", "CombatAbilityWeaponActivation", "CombatAbilityWeaponRiders",
             "CombatActivity", "CombatAttackAccuracy", "CombatAttackAction", "CombatAttackCritical", "CombatAttackCriticalRate", "CombatAttackDefense", "CombatAttackFeedback", "CombatAttackMovement", "CombatAttackReady", "CombatAttackRoll", "CombatAttackRound", "CombatAttackSettlement", "CombatAttackSwing", "CombatAttackTiming", "CombatAttackWeapon", "CombatAutoAttackEffects", "CombatCreatureAttackRoll", "CombatCreatureWeaponDamage", "CombatCriticalHitEffects", "CombatDamageCatalog", "CombatDamageModifiers", "CombatDamageReflection", "CombatDamageRoll", "CombatDamageTaken", "CombatDamageTakenEffects",
-            "CombatDealtEffects", "CombatDefeatedEnemyEffects", "CombatDefenseMemory", "CombatDeflectionAllyGuard", "CombatFeedback", "CombatForceConversionStance", "CombatGuardRetaliation", "CombatGuardTracking", "CombatGuardedHit", "CombatGuardedHitEffects", "CombatHeavyVibrobladeActivation", "CombatHitEffects", "CombatImpactGeometry", "CombatMeleeDamageTakenEffects", "CombatOffHandCycle", "CombatPairedRangedPresentation", "CombatPairedRangedShot", "CombatQueries", "CombatQueuedAbilityBonus", "CombatQueuedWeaponAbility", "CombatRateModifiers", "CombatRepeatedTarget",
-            "CombatResources", "CombatSuppression", "CombatSwingAnimation", "CombatTriggeredDamage", "CombatWeaponAbilityDequeue", "CombatWeaponDamageMitigation", "CombatWeaponDamageRoll", "CombatWeaponDamageStats", "CombatWeaponDamageTarget", "CombatWeaponHitEffects");
+            "CombatDealtEffects", "CombatDefeatedEnemyEffects", "CombatDefenseMemory", "CombatDeflectionAllyGuard", "CombatFeedback", "CombatForceConversionStance", "CombatGuardRetaliation", "CombatGuardTracking", "CombatGuardedHit", "CombatGuardedHitEffects", "CombatHeavyVibrobladeActivation", "CombatHitEffects", "CombatImpactGeometry", "CombatMeleeDamageTakenEffects", "CombatOffHandCycle", "CombatPairedRangedCycle", "CombatPairedRangedPresentation", "CombatPairedRangedShot", "CombatQueries", "CombatQueuedAbilityBonus", "CombatQueuedWeaponAbility", "CombatRateModifiers", "CombatRepeatedTarget",
+            "CombatResources", "CombatShotProfile", "CombatSuppression", "CombatSwingAnimation", "CombatTriggeredDamage", "CombatWeaponAbilityDequeue", "CombatWeaponDamageMitigation", "CombatWeaponDamageRoll", "CombatWeaponDamageStats", "CombatWeaponDamageTarget", "CombatWeaponHitEffects");
     }
 
     [Test]
@@ -83,12 +83,9 @@ public class ConvertedServicesTests
     /// <c>Service</c>; a line goes when its type no longer breaks a rule (the list is kept tight).
     /// <c>ArmorAppearanceCatalog</c> is a static class that left the content namespace whole with its constant table (the catalog of
     /// armor parts a body shows); it stays here until its code is converted.
-    /// <c>PistolAnimationRemap</c> is a static class that left the content namespace whole with its five event handlers (each keeps its
-    /// name, event and place in the manifest); <c>PistolAnimationService</c> only forwards to it, and P5-12o folds the static code into the service.
     /// </summary>
     private static readonly string[] StaticHelpersMovedOutOfService =
     [
-        "SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap",
         "SWLOR.Game.Server.Domain.Foundation.Random",
         "SWLOR.Game.Server.Domain.Items.ArmorAppearanceCatalog"
     ];

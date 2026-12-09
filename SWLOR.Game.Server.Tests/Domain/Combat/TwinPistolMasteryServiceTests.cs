@@ -225,7 +225,7 @@ public class TwinPistolMasteryServiceTests
         private readonly Func<bool> _hasPair;
 
         public TestMastery(InMemoryDBService db, IKeyItemService keyItem, IQuestService quest, Func<bool> hasPair)
-            : base(db, keyItem, quest)
+            : base(db, keyItem, quest, FacadeForwarder.For<IEquipmentPredicatesService>())
         {
             _hasPair = hasPair;
         }

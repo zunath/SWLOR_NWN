@@ -140,6 +140,9 @@ public class ConvertedServiceContainerTests
             .Append("LegacyItemProperties LegacyItemProperties")
             // The Heavy Vibroblade hit point cost: a content singleton the unconverted Heavy Vibroblade ability base reaches here until it is converted.
             .Append("HeavyVibrobladeHitPointCost HeavyVibrobladeHitPointCost")
+            // The pistol animation remap folded into the pistol animation service (D8): its old name reaches the same instance until
+            // the content that calls it through that name is converted.
+            .Append("IPistolAnimationService PistolAnimationRemap")
             .OrderBy(text => text, StringComparer.Ordinal);
 
         typeof(GameServices).GetProperties(Declared).Select(property => $"{property.PropertyType.Name} {property.Name}")
@@ -226,6 +229,9 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IQueuedWeaponAbilityHitListener" })
             // The Embattled pressure notice Combat owns, which the guard tracking part answers (the part is the service).
             .Concat(new[] { "IEmbattledPressureListener" })
+            // The attack cycle ports Combat owns: the channel's cancellation of a pending swing and the attack action's target change,
+            // which the off-hand and paired ranged cycles and the two attack traits services answer (each of them is the service).
+            .Concat(new[] { "IAttackCycleCancellation", "IAttackTargetTraits" })
             // The conversation window port Foundation owns, which the conversation window content answers.
             .Concat(new[] { "IConversationWindow" })
             // The recast delay display and the trait resistance read Combat owns, which the ability cooldown visual and Mimicry answer (those are the services).
@@ -258,12 +264,12 @@ public class ConvertedServiceContainerTests
     }
 
     [Test]
-    public void Combat_lists_its_seventy_two_parts_and_each_part_has_a_GameServices_property()
+    public void Combat_lists_its_seventy_four_parts_and_each_part_has_a_GameServices_property()
     {
         // The cases above would pass vacuously if the list lost its parts. The ability split added the impact
-        // geometry and the ability magnitude; the combat split added the damage roll, the defense memory, the rate modifiers, the repeated-target stacks, the damage taken effects, the damage reflection, the ability activation cost, defense, offense and weapon parts, the dealt effects, the triggered damage, the auto-attack, critical hit and defeated enemy effects, the guarded hit, its effects and the guard retaliation, the queued ability bonuses and the ability hit adjustments, and the ability damage bonus, hit riders and area impact parts, and the ability weapon riders and status-applied parts; the native hooks split added the off-hand cycle, the paired ranged shot, the attack action's movement, round, swing, action and ready parts, the eight attack roll parts, and the damage roll's three parts (the roll, its target damage and the Force conversion stance), the four weapon damage parts (the weapon stats, the creature damage, its mitigation and the hit effects), and the presentation's two parts (the pistol launches and the swing animation), and the attack weapon part (the selected profiles, the rolls and the attack weapon); the UsePerkFeat split added the queued weapon ability and its dequeue; the move of the guard and Embattled state out of the status effects added the guard tracking part; the temporary hit point service took the melee damage taken effects and the Heavy Vibroblade activation parts out of the damage taken effects and the weapon activation; the ability targeting service took the deflection ally guard part out of the damage taken effects.
+        // geometry and the ability magnitude; the combat split added the damage roll, the defense memory, the rate modifiers, the repeated-target stacks, the damage taken effects, the damage reflection, the ability activation cost, defense, offense and weapon parts, the dealt effects, the triggered damage, the auto-attack, critical hit and defeated enemy effects, the guarded hit, its effects and the guard retaliation, the queued ability bonuses and the ability hit adjustments, and the ability damage bonus, hit riders and area impact parts, and the ability weapon riders and status-applied parts; the native hooks split added the off-hand cycle, the paired ranged shot, the attack action's movement, round, swing, action and ready parts, the eight attack roll parts, and the damage roll's three parts (the roll, its target damage and the Force conversion stance), the four weapon damage parts (the weapon stats, the creature damage, its mitigation and the hit effects), and the presentation's two parts (the pistol launches and the swing animation), and the attack weapon part (the selected profiles, the rolls and the attack weapon); the UsePerkFeat split added the queued weapon ability and its dequeue; the move of the guard and Embattled state out of the status effects added the guard tracking part; the temporary hit point service took the melee damage taken effects and the Heavy Vibroblade activation parts out of the damage taken effects and the weapon activation; the static helpers' conversion added the paired ranged cycle (split from the off-hand cycle) and the shot profile; the ability targeting service took the deflection ally guard part out of the damage taken effects.
         var combat = ConvertedServiceFixtures.Load().Single(service => service.Name == "Combat");
-        combat.Parts.Should().HaveCount(72);
+        combat.Parts.Should().HaveCount(74);
         Rules(combat).Should().NotBeNull();
         combat.Parts.Should().OnlyContain(part => typeof(GameServices).GetProperty(part.Name.Substring(1, part.Name.Length - 1 - "Service".Length), BindingFlags.Public | BindingFlags.Static) != null);
     }

@@ -119,7 +119,28 @@ public class CombatAttackActionPartsTests
         Held(first.GetRequiredService<ICombatAttackRoundService>(), "_swing").Should().BeSameAs(first.GetRequiredService<ICombatAttackSwingService>());
         Held(first.GetRequiredService<ICombatAttackSwingService>(), "_offHandCycle").Should().BeSameAs(first.GetRequiredService<ICombatOffHandCycleService>());
         Held(action, "_offHandCycle").Should().BeSameAs(first.GetRequiredService<ICombatOffHandCycleService>());
+        Held(first.GetRequiredService<ICombatAttackSwingService>(), "_pairedRangedCycle").Should().BeSameAs(first.GetRequiredService<ICombatPairedRangedCycleService>());
+        Held(action, "_pairedRangedCycle").Should().BeSameAs(first.GetRequiredService<ICombatPairedRangedCycleService>());
         first.GetRequiredService<ICombatAttackActionService>().Should().NotBeSameAs(second.GetRequiredService<ICombatAttackActionService>());
+    }
+
+    [Test]
+    public void The_action_and_ready_parts_tell_the_paired_ranged_traits_then_the_ordinary_traits_of_a_target_change()
+    {
+        var services = new ServiceCollection();
+        CompositionRoot.RegisterServerServices(services);
+        using var provider = ContainerHost.Create(services);
+
+        // The order the two attack traits services were called in before they shared the port.
+        var traits = new IAttackTargetTraits[]
+        {
+            provider.GetRequiredService<IPairedRangedTraitsService>(), provider.GetRequiredService<IOrdinaryAttackTraitsService>()
+        };
+        provider.GetServices<IAttackTargetTraits>().Should().Equal(traits);
+        ((IAttackTargetTraits[])Held(provider.GetRequiredService<ICombatAttackActionService>(), "_targetTraits")!).Should().Equal(traits);
+        ((IAttackTargetTraits[])Held(provider.GetRequiredService<ICombatAttackReadyService>(), "_targetTraits")!).Should().Equal(traits);
+        typeof(IPairedRangedTraitsService).GetInterfaces().Should().Contain(typeof(IAttackTargetTraits));
+        typeof(IOrdinaryAttackTraitsService).GetInterfaces().Should().Contain(typeof(IAttackTargetTraits));
     }
 
     [Test]
@@ -141,10 +162,10 @@ public class CombatAttackActionPartsTests
     }
 
     [TestCase("CombatAttackMovementService", "_leash = leash;", "_attackTiming = attackTiming;")]
-    [TestCase("CombatAttackActionService", "_pairedRangedTraits = pairedRangedTraits;", "_ordinaryAttackTraits = ordinaryAttackTraits;", "_queries = queries;", "_attackTiming = attackTiming;", "_weaponAttackEligibility = weaponAttackEligibility;", "_offHandCycle = offHandCycle;", "_movement = movement;", "_ready = ready;", "_impactState = impactState;")]
-    [TestCase("CombatAttackReadyService", "_movement = movement;", "_twinPistolEquipment = twinPistolEquipment;", "_pairedRangedTraits = pairedRangedTraits;", "_ordinaryAttackTraits = ordinaryAttackTraits;", "_skill = skill;", "_swing = swing;", "_round = round;", "_swingAnimation = swingAnimation;", "_attackWeapon = attackWeapon;")]
+    [TestCase("CombatAttackActionService", "_targetTraits = targetTraits.ToArray();", "_queries = queries;", "_attackTiming = attackTiming;", "_weaponAttackEligibility = weaponAttackEligibility;", "_offHandCycle = offHandCycle;", "_pairedRangedCycle = pairedRangedCycle;", "_movement = movement;", "_ready = ready;", "_impactState = impactState;", "_twinPistolEquipmentErrors = twinPistolEquipmentErrors;")]
+    [TestCase("CombatAttackReadyService", "_movement = movement;", "_twinPistolEquipment = twinPistolEquipment;", "_targetTraits = targetTraits.ToArray();", "_skill = skill;", "_swing = swing;", "_round = round;", "_swingAnimation = swingAnimation;", "_attackWeapon = attackWeapon;", "_equipmentPredicates = equipmentPredicates;", "_weaponAttackTiming = weaponAttackTiming;")]
     [TestCase("CombatAttackRoundService", "_movement = movement;", "_attackTiming = attackTiming;", "_swing = swing;")]
-    [TestCase("CombatAttackSwingService", "_statusEffectCombatEvent = statusEffectCombatEvent;", "_attackTiming = attackTiming;", "_offHandCycle = offHandCycle;", "_swingAnimation = swingAnimation;")]
+    [TestCase("CombatAttackSwingService", "_statusEffectCombatEvent = statusEffectCombatEvent;", "_attackTiming = attackTiming;", "_offHandCycle = offHandCycle;", "_swingAnimation = swingAnimation;", "_pairedRangedCycle = pairedRangedCycle;", "_weaponAttackTiming = weaponAttackTiming;")]
     public void A_part_constructor_only_keeps_what_it_is_given(string part, params string[] statements)
     {
         var source = File.ReadAllText(Path.Combine(FindServerFolder(), "Domain", "Combat", part + ".cs"));

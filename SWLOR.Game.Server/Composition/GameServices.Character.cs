@@ -91,6 +91,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The skill rank rules: the cap total, rank limits and ceilings, decay and the XP a skill can still take.</summary>
         public static ISkillRankService SkillRank => FacadeAccessor.Resolve<ISkillRankService>();
 
+        /// <summary>The skill an equipped weapon attacks with (<c>GetWeaponSkill</c>), which reads the Twin Pistol pairing.</summary>
+        public static ISkillWeaponService SkillWeapon => FacadeAccessor.Resolve<ISkillWeaponService>();
+
         /// <summary>Skill XP awards and the formulas that size them: <c>GiveSkillXP</c>, the delta, practice and Espionage XP.</summary>
         public static ISkillXPService SkillXP => FacadeAccessor.Resolve<ISkillXPService>();
 

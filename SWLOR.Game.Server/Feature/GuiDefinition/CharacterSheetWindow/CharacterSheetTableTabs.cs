@@ -27,9 +27,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
         private CharacterSheetUtilityRows CharacterSheetUtilityRows { get; }
         private IResistanceService Resistance { get; }
         private ISkillService Skill { get; }
+        private ISkillWeaponService SkillWeapon { get; }
         private IStatService Stat { get; }
 
-        public CharacterSheetTableTabs(IBeastMasteryService beastMastery, CharacterSheetAccuracyRows characterSheetAccuracyRows, CharacterSheetDamageEstimate characterSheetDamageEstimate, CharacterSheetDamageRows characterSheetDamageRows, CharacterSheetSurvivalRows characterSheetSurvivalRows, CharacterSheetUtilityRows characterSheetUtilityRows, IResistanceService resistance, ISkillService skill, IStatService stat)
+        public CharacterSheetTableTabs(IBeastMasteryService beastMastery, CharacterSheetAccuracyRows characterSheetAccuracyRows, CharacterSheetDamageEstimate characterSheetDamageEstimate, CharacterSheetDamageRows characterSheetDamageRows, CharacterSheetSurvivalRows characterSheetSurvivalRows, CharacterSheetUtilityRows characterSheetUtilityRows, IResistanceService resistance, ISkillService skill, ISkillWeaponService skillWeapon, IStatService stat)
         {
             BeastMastery = beastMastery;
             CharacterSheetAccuracyRows = characterSheetAccuracyRows;
@@ -39,6 +40,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
             CharacterSheetUtilityRows = characterSheetUtilityRows;
             Resistance = resistance;
             Skill = skill;
+            SkillWeapon = skillWeapon;
             Stat = stat;
         }
 
@@ -64,7 +66,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
         {
             var mainHand = GetItemInSlot(InventorySlot.RightHand, host.Target);
             var mainHandType = GetBaseItemType(mainHand);
-            var skill = Skill.GetWeaponSkill(host.Target, mainHand);
+            var skill = SkillWeapon.GetWeaponSkill(host.Target, mainHand);
 
             if (BeastMastery.IsPlayerBeast(host.Target))
             {

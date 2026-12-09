@@ -158,9 +158,6 @@ namespace SWLOR.Game.Server.Domain.Character
         /// </summary>
         SkillType GetAttackSkillTypeByBaseItem(BaseItem baseItem);
 
-        /// <summary>Resolves equipped attack identity without rewriting a weapon's stored requirements.</summary>
-        SkillType GetWeaponSkill(uint creature, uint weapon, SkillType? explicitOverride = null);
-
         /// <summary>
         /// When the module loads, cache all XP chart data used for quick access. The chart is a constant table
         /// built when <see cref="SkillXPChart"/> loads, so there is nothing left to build here.

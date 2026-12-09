@@ -27,6 +27,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectService _statusEffect;
         private readonly IPartyRoster _party;
         private readonly ISkillService _skill;
+        private readonly ISkillWeaponService _skillWeapon;
         private readonly IPerkService _perk;
         private readonly IPerkStatBonusService _perkStatBonus;
         private readonly IItemService _item;
@@ -38,6 +39,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectService statusEffect,
             IPartyRoster party,
             ISkillService skill,
+            ISkillWeaponService skillWeapon,
             IPerkService perk,
             IPerkStatBonusService perkStatBonus,
             IItemService item,
@@ -48,6 +50,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffect = statusEffect;
             _party = party;
             _skill = skill;
+            _skillWeapon = skillWeapon;
             _perk = perk;
             _perkStatBonus = perkStatBonus;
             _item = item;
@@ -440,7 +443,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var rightHand = GetItemInSlot(InventorySlot.RightHand, creature);
             if (GetIsObjectValid(rightHand))
             {
-                var rightSkillType = _skill.GetWeaponSkill(creature, rightHand);
+                var rightSkillType = _skillWeapon.GetWeaponSkill(creature, rightHand);
                 if (rightSkillType != SkillType.Invalid)
                     return rightSkillType;
             }
@@ -449,7 +452,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (!GetIsObjectValid(leftHand))
                 return SkillType.Invalid;
 
-            return _skill.GetWeaponSkill(creature, leftHand);
+            return _skillWeapon.GetWeaponSkill(creature, leftHand);
         }
 
         public bool AbilityMatchesHeavyVibrobladeDefenseAbilityTrigger(

@@ -26,6 +26,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IPartyRoster _party;
         private readonly ICompanionLookup _companions;
         private readonly ISkillService _skill;
+        private readonly ISkillWeaponService _skillWeapon;
         private readonly ISkillXPService _skillXP;
         private readonly IStatService _stat;
 
@@ -37,6 +38,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             IPartyRoster party,
             ICompanionLookup companions,
             ISkillService skill,
+            ISkillWeaponService skillWeapon,
             ISkillXPService skillXP,
             IStatService stat,
             ISpaceModeQuery space)
@@ -46,6 +48,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _party = party;
             _companions = companions;
             _skill = skill;
+            _skillWeapon = skillWeapon;
             _skillXP = skillXP;
             _stat = stat;
             _space = space;
@@ -514,7 +517,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         }
 
         /// <summary>The unconverted <c>Skill</c> service.</summary>
-        protected virtual SkillType GetWeaponSkill(uint creature, uint weapon) => _skill.GetWeaponSkill(creature, weapon);
+        protected virtual SkillType GetWeaponSkill(uint creature, uint weapon) => _skillWeapon.GetWeaponSkill(creature, weapon);
 
         /// <summary>The unconverted <c>Skill</c> service.</summary>
         protected virtual SkillAttribute GetSkillDetails(SkillType skillType) => _skill.GetSkillDetails(skillType);

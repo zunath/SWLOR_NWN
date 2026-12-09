@@ -9,8 +9,9 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 namespace SWLOR.Game.Server.Domain.Items
 {
     /// <summary>
-    /// Items: the registered item use actions, equip and use limits, inventory checks, item property text and the base item
-    /// type groups (icons and economy flags are on <see cref="IItemDisplayService"/>). <c>Service.Item</c> is the static
+    /// Items: the registered item use actions, inventory checks, item property text and the base item type groups (icons and
+    /// economy flags are on <see cref="IItemDisplayService"/>, use limits on <see cref="IItemRequirementService"/> and equip
+    /// rules on <see cref="IItemEquipService"/>). <c>Service.Item</c> is the static
     /// facade and keeps the event handlers; every member of it forwards to this interface.
     /// </summary>
     public interface IItemService : IAttackWeaponTypes
@@ -55,26 +56,6 @@ namespace SWLOR.Game.Server.Domain.Items
         /// Checks all item use limitation properties against a creature's effective requirements.
         /// </summary>
         bool CanCreatureUseItem(uint creature, uint item);
-
-        /// <summary>
-        /// The reason a creature may not use an item (the first unmet perk, skill or stat limitation), or an empty string when it may. Pass SkillType.TwinPistol to check a paired main-hand pistol against the Twin Pistol rank.
-        /// </summary>
-        string GetCreatureItemUseError(uint creature, uint item, SkillType weaponSkillRequirementOverride = SkillType.Invalid);
-
-        /// <summary>
-        /// Why a creature cannot equip an item (pair rules, the Force Sensitive limit, the crafting window, use limits, racial limits), or an empty string when it can. The prospective slot is the slot the item is about to go into.
-        /// </summary>
-        string CanEquip(uint creature, uint item, InventorySlot? prospectiveSlot = null);
-
-        /// <summary>
-        /// Checks the Droid-only and no-Droid equip limits of an item.
-        /// </summary>
-        string GetRacialEquipError(uint creature, uint item);
-
-        /// <summary>
-        /// True when the creature may equip Force Sensitive weapons: DMs and non-player creatures may, droids and beasts may not, and a player must be Force Sensitive.
-        /// </summary>
-        bool CanEquipForceSensitiveWeapon(uint creature);
 
         /// <summary>
         /// Returns an item to a target.

@@ -39,19 +39,19 @@ public class PowerGloveEquipmentService : IPowerGloveEquipmentService
         (ObjectVisualTransformDataScopeType)ObjectVisualTransformDataScopeItemType.ItemPart3
     };
 
-    private readonly IItemService _item;
+    private readonly IItemRequirementService _itemRequirement;
 
     private readonly ICompanionLookup _companions;
     private readonly IEquippedItemAppearance _equippedItemAppearance;
     private readonly IAppearanceFits _fits;
 
-    public PowerGloveEquipmentService(IItemService item, ICompanionLookup companions, IEquippedItemAppearance equippedItemAppearance,
+    public PowerGloveEquipmentService(IItemRequirementService itemRequirement, ICompanionLookup companions, IEquippedItemAppearance equippedItemAppearance,
         IAppearanceFits fits)
     {
         _companions = companions;
         _equippedItemAppearance = equippedItemAppearance;
         _fits = fits;
-        _item = item;
+        _itemRequirement = itemRequirement;
     }
 
     public bool IsCreatingCompanion { get; private set; }
@@ -122,7 +122,7 @@ public class PowerGloveEquipmentService : IPowerGloveEquipmentService
         var companion = GetItemInSlot(InventorySlot.LeftHand, creature);
         return IsLinkedPair(creature, main, companion) &&
                !GetIsItemPropertyValid(GetFirstItemProperty(companion)) &&
-               string.IsNullOrWhiteSpace(_item.GetCreatureItemUseError(creature, main));
+               string.IsNullOrWhiteSpace(_itemRequirement.GetCreatureItemUseError(creature, main));
     }
 
     /// <summary>The line every Power Glove's description carries, so players can see why its bonuses count twice.</summary>
@@ -164,7 +164,7 @@ public class PowerGloveEquipmentService : IPowerGloveEquipmentService
                 RemovePair(creature);
             return;
         }
-        if (!string.IsNullOrWhiteSpace(_item.GetCreatureItemUseError(creature, main)))
+        if (!string.IsNullOrWhiteSpace(_itemRequirement.GetCreatureItemUseError(creature, main)))
         {
             RemovePair(creature, main);
             return;

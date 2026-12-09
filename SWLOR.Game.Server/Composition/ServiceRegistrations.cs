@@ -198,6 +198,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IRoleplayXPDetectionService, RoleplayXPDetectionService>();
             services.AddSingleton<ISkillService, SkillService>();
             services.AddSingleton<ISkillRankService, SkillRankService>();
+            services.AddSingleton<ISkillWeaponService, SkillWeaponService>();
             services.AddSingleton<ISkillXPService, SkillXPService>();
             services.AddSingleton<ICreatureStatService, CreatureStatService>();
             services.AddSingleton<IStatService, StatService>();
@@ -372,6 +373,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ITelegraphService, TelegraphService>();
             services.AddSingleton<ITwinPistolEquipmentService, TwinPistolEquipmentService>();
             services.AddSingleton<ITwinPistolPairQuery>(provider => provider.GetRequiredService<ITwinPistolEquipmentService>());
+            services.AddSingleton<ITwinPistolPairRules>(provider => provider.GetRequiredService<ITwinPistolEquipmentService>());
             services.AddSingleton<ITwinPistolMasteryService, TwinPistolMasteryService>();
             services.AddSingleton<IWeaponAttackEligibilityService, WeaponAttackEligibilityService>();
             services.AddSingleton<IWeaponDelayService, WeaponDelayService>();
@@ -471,6 +473,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICraftEnhancementPropertyService, CraftEnhancementPropertyService>();
             services.AddSingleton<ICraftDeviceService, CraftDeviceService>();
             services.AddSingleton<ICraftMinigameRoutingService, CraftMinigameRoutingService>();
+            services.AddSingleton<ICraftWindowQuery>(provider => provider.GetRequiredService<ICraftMinigameRoutingService>());
             services.AddSingleton<ICraftQuickCraftService, CraftQuickCraftService>();
             services.AddSingleton<ICraftResearchExperimentService, CraftResearchExperimentService>();
             services.AddSingleton<ICraftSessionsService, CraftSessionsService>();
@@ -527,6 +530,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IEquipmentUnequipService, EquipmentUnequipService>();
             services.AddSingleton<IItemService, ItemService>();
             services.AddSingleton<IItemDisplayService, ItemDisplayService>();
+            services.AddSingleton<IItemEquipService, ItemEquipService>();
+            services.AddSingleton<IItemRequirementService, ItemRequirementService>();
             // The same instance, seen through the weapon type read the equipment totals in Character own.
             services.AddSingleton<IAttackWeaponTypes>(provider => provider.GetRequiredService<IItemService>());
             services.AddSingleton<IItemTrashService, ItemTrashService>();

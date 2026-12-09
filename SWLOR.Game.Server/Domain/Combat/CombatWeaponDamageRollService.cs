@@ -25,7 +25,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private const int AttributeNegativeOffset = 256;
 
         private readonly IWeaponAttackEligibilityService _weaponAttackEligibility;
-        private readonly ISkillService _skill;
+        private readonly ISkillWeaponService _skillWeapon;
         private readonly ICombatForceConversionStanceService _forceConversion;
         private readonly ICombatRatingService _rating;
         private readonly ICombatPointService _point;
@@ -37,7 +37,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         public CombatWeaponDamageRollService(
             IWeaponAttackEligibilityService weaponAttackEligibility,
-            ISkillService skill,
+            ISkillWeaponService skillWeapon,
             ICombatForceConversionStanceService forceConversion,
             ICombatRatingService rating,
             ICombatPointService point,
@@ -48,7 +48,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             IWeaponDamageService weaponDamage)
         {
             _weaponAttackEligibility = weaponAttackEligibility;
-            _skill = skill;
+            _skillWeapon = skillWeapon;
             _forceConversion = forceConversion;
             _rating = rating;
             _point = point;
@@ -127,7 +127,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 }
                 var weaponSkillType = weapon == null
                     ? SkillType.Invalid
-                    : _skill.GetWeaponSkill(attacker.m_idSelf, weapon.m_idSelf);
+                    : _skillWeapon.GetWeaponSkill(attacker.m_idSelf, weapon.m_idSelf);
 
                 // Imbuement Stance converts the wearer's hostile weapon auto-attacks to Force damage for an FP cost.
                 damageProfile = _forceConversion.ApplyForceConversionStance(attacker, defender, damageProfile);

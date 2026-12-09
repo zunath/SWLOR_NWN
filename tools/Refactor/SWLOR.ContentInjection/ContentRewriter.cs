@@ -555,7 +555,7 @@ internal static class ContentRewriter
                 continue;
             }
 
-            var binding = BindsMade(type, target, file, types());
+            var binding = BindsMade(type, target, file, types(), declarations());
             if (binding == false)
                 continue;
             if (binding == null)
@@ -601,11 +601,13 @@ internal static class ContentRewriter
                 continue;
             }
 
-            // A value type written here names what the creation's place binds first: a type parameter or a nested type of that name.
-            if (values.SelectMany(value => SyntaxHelpers.LeadingNames(SyntaxFactory.ParseTypeName(value))).FirstOrDefault(name => declarations().MayBindType(creation, name)) is { } shadowed)
+            // A value type written here names what the creation's place binds first: a type parameter or a nested type of that name, or
+            // in a project beside the server, a type that project declares (the directory holds the server's only).
+            if (values.SelectMany(value => SyntaxHelpers.LeadingNames(SyntaxFactory.ParseTypeName(value)))
+                    .FirstOrDefault(name => declarations().MayBindType(creation, name) || file.Kind != ProjectKind.Server && declarations().DeclaresOutsideServer(name)) is { } shadowed)
             {
                 refusals.Add(file.Refuse(creation, $"new {typeName}(...): its value type {string.Join(", ", values.Where(value => SyntaxHelpers.LeadingNames(SyntaxFactory.ParseTypeName(value)).Contains(shadowed)))} " +
-                                                   $"would name the type parameter or nested type {shadowed} here: write Content.Create by hand."));
+                                                   $"may name another type {shadowed} here (a type parameter, a nested type or a type of this project): write Content.Create by hand."));
                 continue;
             }
 
@@ -649,7 +651,7 @@ internal static class ContentRewriter
             if (createdName == null || !made.TryGetValue(createdName, out var createdTarget))
                 continue;
 
-            var createdBinding = BindsMade(createdType!, createdTarget, file, types());
+            var createdBinding = BindsMade(createdType!, createdTarget, file, types(), declarations());
             if (createdBinding == false)
                 continue;
             if (createdBinding == null)
@@ -1219,9 +1221,10 @@ internal static class ContentRewriter
     /// that type: true when it is, false when it is another type, null when the tool cannot tell. A simple name is the made type when no
     /// other type of the tree has its name, else when the file sees only its namespace; a qualified name is the made type when it is its full
     /// name (with or without <c>global::</c>) and another type when it is the full name of that one. Anything else (a name qualified relative
-    /// to its file, a nested type of the name, a simple name taken from a declaration in another file) is not resolved.
+    /// to its file, a nested type of the name, a simple name taken from a declaration in another file, a simple name in a file of a project
+    /// beside the server that declares a type of the name) is not resolved.
     /// </summary>
-    private static bool? BindsMade(TypeSyntax type, ContentClass target, TreeFile file, TypeDirectory types)
+    private static bool? BindsMade(TypeSyntax type, ContentClass target, TreeFile file, TypeDirectory types, DeclarationIndex declarations)
     {
         var written = type.ToString();
         if (written.StartsWith("global::", StringComparison.Ordinal))
@@ -1229,6 +1232,10 @@ internal static class ContentRewriter
 
         if (type is IdentifierNameSyntax)
         {
+            // A file of a project beside the server may see a type of the name its own project declares, which the directory does not hold.
+            if (file.Kind != ProjectKind.Server && declarations.DeclaresOutsideServer(target.Name))
+                return null;
+
             if (!types.DeclaresOther(target.Name, target.Namespace))
                 return true;
             if (types.DeclaresNested(target.Name) || type.SyntaxTree != file.Root.SyntaxTree)

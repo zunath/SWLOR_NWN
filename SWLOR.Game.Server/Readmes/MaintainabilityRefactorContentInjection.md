@@ -729,7 +729,9 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   `global::` (which may bind relative to its file), a tuple or a pointer is refused. When another type of the tree shares
   a made type's name, a creation (`new`, `Activator.CreateInstance`) is the made type only by its full name or a simple
   name in a file that sees only its namespace; the full name of the other type is left alone, and anything else (a name
-  qualified relative to its file, a type nested elsewhere with the name) is refused.
+  qualified relative to its file, a type nested elsewhere with the name) is refused. A project beside the server (tests,
+  tools) sees its own types too, so in its files a simple name its projects also declare, as the created type or in a value
+  type, is refused.
 - *Static contexts:* static local functions that reach a service lose `static`; a constructor initializer that reads a
   service, and made content creating itself in a static member (`EngineStoredItemConverter.Instance`), are refused. Static
   members of tests without a container create through `TestContent.WithoutServices`. A singleton with a static readonly field

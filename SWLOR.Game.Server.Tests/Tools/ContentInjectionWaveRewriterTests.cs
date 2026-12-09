@@ -2494,8 +2494,31 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
 
-        log.ToString().Should().Contain("new Holder(...): its value type Cell would name the type parameter or nested type Cell here");
+        log.ToString().Should().Contain("new Holder(...): its value type Cell may name another type Cell here");
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(creator);
+    }
+
+    // A test project sees its own types beside the server's: one named like the made type, or like a value type, may be what a name binds.
+    [TestCase("SWLOR.Game.Server.Tests/Feature/ExamineItemPayload.cs", "namespace SWLOR.Game.Server.Tests.Feature\n{\n    public class ExamineItemPayload\n    {\n        public ExamineItemPayload(uint id)\n        {\n        }\n    }\n}\n",
+              "var payload = new ExamineItemPayload(5u);", "new ExamineItemPayload(...): the tool cannot tell whether ExamineItemPayload is SWLOR.Game.Server.Feature.ExamineItemPayload")]
+    [TestCase("SWLOR.Game.Server.Tests/Feature/Cell.cs", "namespace SWLOR.Game.Server.Tests.Feature\n{\n    public struct Cell\n    {\n    }\n}\n",
+              "var holder = new Holder(default);", "new Holder(...): its value type Cell may name another type Cell here")]
+    public void A_creation_in_a_test_whose_project_declares_a_type_of_a_name_it_writes_is_refused(string declaredPath, string declared, string statement, string message)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Domain/Cell.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public struct Cell\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Holder.cs", CellHolder);
+        Write(declaredPath, declared);
+        var fixture = "using SWLOR.Game.Server.Domain;\nusing SWLOR.Game.Server.Feature;\n\nnamespace SWLOR.Game.Server.Tests.Feature\n{\n    public class PayloadTests\n    {\n" +
+                      "        public void Builds()\n        {\n            " + statement + "\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server.Tests/Feature/PayloadTests.cs", fixture);
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Holder.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("PayloadTests.cs:10: " + message);
+        Text("SWLOR.Game.Server.Tests/Feature/PayloadTests.cs").Should().Be(fixture);
     }
 
     [Test]

@@ -28,6 +28,7 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, HashSet<string>> _typeMembers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _inheritable = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _nestedTypes = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _outsideServer = new(StringComparer.Ordinal);
     private (IReadOnlyDictionary<string, ContentClass>? Types, IReadOnlySet<string> Names) _reaching = (null, new HashSet<string>());
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
@@ -42,6 +43,18 @@ internal sealed class DeclarationIndex
                 var arity = declared is TypeDeclarationSyntax { TypeParameterList: { } typeParameters } ? typeParameters.Parameters.Count : 0;
                 Add(_typeIdentities, declared.Identifier.ValueText, string.Join(".", enclosing.Prepend(SyntaxHelpers.NamespaceOf(declared))) + "`" + arity);
                 (declared is InterfaceDeclarationSyntax ? _interfaces : _otherKinds).Add(declared.Identifier.ValueText);
+            }
+
+            // A project that references the server (tests, tools) sees its own types beside the server's, which TypeDirectory does not hold.
+            if (file.Kind is not ProjectKind.Server and not ProjectKind.Unrelated)
+            {
+                foreach (var declared in file.Root.DescendantNodes().OfType<MemberDeclarationSyntax>())
+                {
+                    if (declared is BaseTypeDeclarationSyntax type)
+                        _outsideServer.Add(type.Identifier.ValueText);
+                    else if (declared is DelegateDeclarationSyntax declaredDelegate)
+                        _outsideServer.Add(declaredDelegate.Identifier.ValueText);
+                }
             }
 
             foreach (var part in file.Root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(type => SyntaxHelpers.IsTopLevel(type) && type.Modifiers.Any(modifier => modifier.ValueText == "partial")))
@@ -164,6 +177,9 @@ internal sealed class DeclarationIndex
     /// </summary>
     public bool ActivatorMayBeValue(ExpressionSyntax receiver) =>
         SyntaxHelpers.ActivatorLeadingName(receiver) is { } name && MayBindValue(receiver, name);
+
+    /// <summary>True when a project that references the server (tests, tools) declares a type named <paramref name="name"/>, at any depth.</summary>
+    public bool DeclaresOutsideServer(string name) => _outsideServer.Contains(name);
 
     /// <summary>
     /// The members the base classes of <paramref name="type"/> that the tree declares give it (any access but private), by name: a simple

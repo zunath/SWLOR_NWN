@@ -113,6 +113,15 @@ namespace SWLOR.Toolset.Editors
         private readonly AreaInstanceClipboard _areaInstanceClipboard = new();
         private readonly Dictionary<string, ModuleEntryEditor> _moduleEntries = new(StringComparer.OrdinalIgnoreCase);
 
+        private SwlorTileLightColorSource? _tileLightColors;
+
+        /// <summary>
+        /// One light colour list for every open area: it follows the 2DA stack itself, so a
+        /// per-editor copy would only add a reload subscription per area opened.
+        /// </summary>
+        private SwlorTileLightColorSource? TileLightColors() =>
+            _twoDaService == null ? null : _tileLightColors ??= new SwlorTileLightColorSource(_twoDaService);
+
         private ModuleEntryEditor? ModuleEntryForWorkspace()
         {
             var root = _workspaceContext.Workspace?.ModuleRoot;
@@ -1302,6 +1311,46 @@ namespace SWLOR.Toolset.Editors
             {
                 _log.AppendLine(
                     $"Edit Copy failed for {type.Extension()} blueprint '{sourceResRef}': {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Writes a new module blueprint made from a placed object, as it is placed, under the next
+        /// free copy resref of its template (Aurora's Edit Copy naming), lists it in the Custom
+        /// palette, and opens it.
+        /// </summary>
+        private string? TryCreateBlueprintFromInstance(ResourceType type, JsonGffStruct instance)
+        {
+            var workspace = _workspaceContext.Workspace;
+            if (workspace == null || !ModuleWorkspace.BlueprintTypes.Contains(type))
+                return null;
+
+            var template = Nwn.Authoring.Areas.Placement.InstanceFieldMap.GetTemplateResRef(type, instance);
+            var baseResRef = string.IsNullOrWhiteSpace(template) ? type.Extension().TrimStart('.') : template;
+            try
+            {
+                var resRef = BlueprintCopyFactory.NextResRef(workspace, type, baseResRef);
+                var built = Nwn.Authoring.Areas.Placement.InstanceBlueprintBuilder.Create(type, instance, resRef);
+                var path = workspace.GetResourcePath(type, resRef);
+                var content = BlueprintCopyFactory.CreateFileContent(type, built.Document, resRef);
+
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                SwlorFileWriteAccess.Writer.WriteNewAtomic(path, content);
+                _workspaceContext.RefreshCatalogEntry(type, resRef);
+                _categories?.NotifyChanged();
+
+                var dropped = built.Dropped.Count == 0
+                    ? string.Empty
+                    : $" Left out what a blueprint cannot hold: {string.Join(", ", built.Dropped)}.";
+                _log.AppendLine(
+                    $"Made {type.Extension()} blueprint '{resRef}' from a placed object ({path}).{dropped}");
+                TryOpenEditor(type, resRef);
+                return resRef;
+            }
+            catch (Exception ex)
+            {
+                _log.AppendLine($"Could not make a {type.Extension()} blueprint from the placed object: {ex.Message}");
                 return null;
             }
         }
@@ -3883,7 +3932,9 @@ namespace SWLOR.Toolset.Editors
                             ResolveTransitionDestination,
                             ResolveTriggerChoices,
                             ChoicePreviews()),
-                        ModuleEntryForWorkspace());
+                        ModuleEntryForWorkspace(),
+                        TileLightColors(),
+                        TryCreateBlueprintFromInstance);
                     editor.Closed += _ => _openAreaEditors.Remove(resRef);
                     editor.TilesetChanged += () => _factory.NotifyActiveAreaChanged();
                     editor.CloseRequested += _ => _factory.CloseDocument(editor);

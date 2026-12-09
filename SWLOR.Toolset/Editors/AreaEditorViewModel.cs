@@ -104,37 +104,13 @@ namespace SWLOR.Toolset.Editors
 
         public ObservableCollection<InstanceListSectionViewModel> Sections { get; } = new();
 
-        /// <summary>
-        /// The front page of this area document (0 = Scene, 1 = Properties). This belongs to the
-        /// document rather than its transient view so changing document tabs returns the builder to
-        /// the page they were using.
-        /// </summary>
-        [ObservableProperty]
-        private int _selectedRootTabIndex;
-
-        /// <summary>Whether the top-level Area Properties card is expanded in this open document.</summary>
-        public bool AreaPropertiesExpanded
-        {
-            get => PropertiesPage.AreaPropertiesExpanded;
-            set
-            {
-                if (PropertiesPage.AreaPropertiesExpanded == value)
-                    return;
-
-                PropertiesPage.AreaPropertiesExpanded = value;
-                OnPropertyChanged();
-            }
-        }
-
-        /// <summary>The Properties page's retained scroll position, stored without an Avalonia dependency.</summary>
-        public Vector2 PropertiesScrollOffset { get; set; }
-
         /// <summary>The last camera owned by this open area tab, restored when its view is recreated.</summary>
         public AreaViewportState? ViewportState { get; set; }
 
         public bool IsDirty =>
             _areSession.UndoStack.IsDirty ||
             _gitSession.UndoStack.IsDirty ||
+            _gitBytesDirty ||
             _gicDirty;
 
         /// <summary>Resource index used by the 3D View tab to resolve mesh/tile textures; null when game data services aren't loaded.</summary>
@@ -299,7 +275,7 @@ namespace SWLOR.Toolset.Editors
 
         /// <summary>Where the selection stands, for the status bar - Aurora put coordinates there too.</summary>
         public string SelectionCoordinates => SelectedSceneInstance is { } instance
-            ? $"x {instance.Position.X:0.00}  y {instance.Position.Y:0.00}  z {instance.Position.Z:0.00}"
+            ? $"x {instance.Position.X:0.000}  y {instance.Position.Y:0.000}  z {instance.Position.Z:0.000}"
             : string.Empty;
 
         /// <summary>A one-letter stand-in for the selection's icon until blueprint thumbnails exist.</summary>
@@ -475,7 +451,19 @@ namespace SWLOR.Toolset.Editors
             {
                 _syncingSelection = false;
             }
+
+            OnPropertyChanged(nameof(SelectedInstanceIdentity));
         }
+
+        /// <summary>
+        /// The selected placement as Area Contents names it (kind and list index), or null when no
+        /// object is selected. Announced once a selection change has settled into the sections,
+        /// unlike <see cref="SelectedSceneInstance"/>, which changes first.
+        /// </summary>
+        public (ResourceType Type, int Index)? SelectedInstanceIdentity =>
+            Sections.FirstOrDefault(section => section.SelectedRow != null) is { SelectedRow: { } row } selected
+                ? (selected.BlueprintType, row.Index)
+                : null;
 
         /// <summary>Called by the view when a 3D-view click lands on an instance (or empty space - instance is null).</summary>
         public void SelectSceneInstance(InstanceMarker? instance) => ApplySelection(instance);
@@ -512,6 +500,7 @@ namespace SWLOR.Toolset.Editors
                     _syncingSelection = false;
                 }
 
+                OnPropertyChanged(nameof(SelectedInstanceIdentity));
                 return;
             }
 
@@ -890,6 +879,7 @@ namespace SWLOR.Toolset.Editors
                 OnPropertyChanged(nameof(HasTileSelection));
                 OnPropertyChanged(nameof(TileSelectionStatus));
                 OnPropertyChanged(nameof(HasViewportHud));
+                OnInspectorTileSelectionChanged();
             }
         }
 
@@ -953,6 +943,10 @@ namespace SWLOR.Toolset.Editors
             var section = Sections.FirstOrDefault(candidate => candidate.BlueprintType == type);
             if (section == null || string.IsNullOrWhiteSpace(resRef) || !CanArmObjectPlacement(type, resRef))
                 return false;
+
+            // A trigger is an outline on the ground, so it is drawn rather than dropped.
+            if (type == ResourceType.Utt)
+                return ArmTriggerDraw(resRef, source == Shell.Panels.PaletteSource.Standard);
 
             CancelTilePlacement();
             _pendingPlacementSection = section;
@@ -1398,8 +1392,11 @@ namespace SWLOR.Toolset.Editors
             AreaInstanceClipboard? instanceClipboard = null,
             Action<uint>? openTlkRow = null,
             Triggers.TriggerEditorServices? triggerEditorServices = null,
-            ModuleEntryEditor? moduleEntry = null)
+            ModuleEntryEditor? moduleEntry = null,
+            Nwn.Toolset.Avalonia.Areas.Tiles.ITileLightColorSource? tileLightColors = null,
+            Func<ResourceType, JsonGffStruct, string?>? createBlueprintFromInstance = null)
         {
+            _createBlueprintFromInstance = createBlueprintFromInstance;
             _scriptSlotHost = scriptSlotHost;
             _resolveBlueprintModel = resolveBlueprintModel;
             _resolvePlacedCreatureModel = resolvePlacedCreatureModel;
@@ -1446,6 +1443,8 @@ namespace SWLOR.Toolset.Editors
             _sceneInstanceEditor = new AreaSceneInstanceEditor(_instanceEditor);
             _tileEditor = new AreaTileEditor(_documentEdits, ResolveTilesetForEditing);
             _tileEditor.PaintRejected += () => PaintRejected?.Invoke();
+            CreateTileInspector(tileLightColors);
+            CreateResizeEditor();
             _savedGicBytes = _gicSession.ToBytes();
 
             var areContext = new EditorFieldContext(
@@ -1454,8 +1453,19 @@ namespace SWLOR.Toolset.Editors
                 resolveStrRef,
                 openTlkRow,
                 Domain.GameData.Tlk.TlkService.IsEditableCustomStrRef);
+            // Music and ambient sound live in the .git file's AreaProperties struct, not the .are.
+            var gitContext = new EditorFieldContext(
+                _gitSession.Document,
+                (description, mutation) => RunGitEdit(description, mutation),
+                resolveStrRef,
+                openTlkRow,
+                Domain.GameData.Tlk.TlkService.IsEditableCustomStrRef);
             PropertiesPage = new AreaPropertiesPageViewModel(
-                areContext, choices: new SwlorAreaPropertyChoiceSource(lookups, _areSession.Document));
+                areContext,
+                choices: new SwlorAreaPropertyChoiceSource(lookups, _areSession.Document, _gitSession.Document),
+                scriptSlotHost: scriptSlotHost,
+                instanceContext: gitContext,
+                audioPreview: soundPreview == null ? null : new SwlorAreaAudioPreview(lookups, soundPreview));
 
             foreach (var definition in AreaInstanceSectionCatalog.All)
             {
@@ -1479,9 +1489,11 @@ namespace SWLOR.Toolset.Editors
             {
                 section.PropertyChanged += (_, e) =>
                 {
-                    if (e.PropertyName == nameof(InstanceListSectionViewModel.SelectedRow))
-                        OnSectionSelectionChanged(section);
+                    if (e.PropertyName != nameof(InstanceListSectionViewModel.SelectedRow))
+                        return;
 
+                    OnSectionSelectionChanged(section);
+                    OnInspectorSelectionChanged();
                 };
 
                 // Every path that changes a list ends in that section's RefreshFromDocument, so this
@@ -1520,9 +1532,6 @@ namespace SWLOR.Toolset.Editors
 
         /// <summary>Asks Area Contents to expand, select, and scroll to one exact placement.</summary>
         public event Action<ResourceType, int>? AreaContentsRevealRequested;
-
-        /// <summary>Asks the view to scroll the requested instance editor into view.</summary>
-        public event Action<InstanceListSectionViewModel>? InstancePropertiesRequested;
 
         /// <summary>
         /// Consumes the newest camera request. The request remains here when Go To opens an area
@@ -1631,9 +1640,8 @@ namespace SWLOR.Toolset.Editors
                 return;
 
             RevealInstance(type, index, frameCamera: false);
-            section.IsExpanded = true;
-            SelectedRootTabIndex = 1;
-            InstancePropertiesRequested?.Invoke(section);
+            IsInspectorOpen = true;
+            InspectorTab = Nwn.Toolset.Avalonia.Areas.Inspector.AreaInspectorTab.Selection;
         }
 
         /// <summary>
@@ -2014,6 +2022,9 @@ namespace SWLOR.Toolset.Editors
         /// </remarks>
         public async Task<bool> TrySaveAsync()
         {
+            // A weather slider writes after a short pause; a save inside that pause must keep it.
+            PropertiesPage.CommitPendingEdits();
+
             // A Map Note instance requires MapNoteEnabled before it is written. The blueprint
             // editor already performs this normalization; embedded waypoint editors must get the
             // same save hook or the area silently writes an incomplete placement.
@@ -2027,7 +2038,8 @@ namespace SWLOR.Toolset.Editors
             // instances, so treating a GIT-only save as an area catalog change makes Explorer and
             // Search rebuild their catalog views for a file they never read.
             var catalogEntryChanged = _areSession.UndoStack.IsDirty;
-            var placementsChanged = _gitSession.UndoStack.IsDirty;
+            // A resize rewrites GIT bytes without an undo entry, and still moves placements.
+            var placementsChanged = _gitSession.UndoStack.IsDirty || _gitBytesDirty;
             var instancePairReloaded = false;
             var tilesetBefore = TilesetResRef;
 
@@ -2040,10 +2052,11 @@ namespace SWLOR.Toolset.Editors
             // external tool reordered the GIT used to write the stale GIC straight over it without
             // noticing - exactly the correspondence ReloadInstancePair exists to protect - because
             // the clean half returned Nothing before it ever looked at the file.
-            var pairWillBeWritten = _gitSession.UndoStack.IsDirty || _gicDirty;
+            var gitDirty = _gitSession.UndoStack.IsDirty || _gitBytesDirty;
+            var pairWillBeWritten = gitDirty || _gicDirty;
 
             var gitPlan = await PlanSaveAsync(
-                _gitSession, checkExternalWhenClean: pairWillBeWritten).ConfigureAwait(true);
+                _gitSession, gitDirty, checkExternalWhenClean: pairWillBeWritten).ConfigureAwait(true);
             if (gitPlan == SavePlan.Cancel)
                 return false;
 
@@ -2127,6 +2140,8 @@ namespace SWLOR.Toolset.Editors
             var gitResult = ApplySavePlan(_gitSession, gitPlan);
             if (!gitResult.Success)
                 return false;
+            if (gitPlan == SavePlan.Write || gitResult.Reloaded)
+                MarkGitBytesSaved();
 
             var gicResult = ApplySavePlan(_gicSession, gicPlan);
             if (!gicResult.Success)
@@ -2350,12 +2365,14 @@ namespace SWLOR.Toolset.Editors
         [RelayCommand(CanExecute = nameof(CanUndoAre))]
         private void UndoAre()
         {
+            PropertiesPage.CommitPendingEdits();
             var reselect = CaptureReselectKey();
 
             _documentEdits.UndoArea();
             _moduleEntry?.NotifyChanged();
             _tileEditor?.InvalidatePlacementValidity();
             RefreshAreaPropertyFields();
+            AfterInstancesChangedByAreaHistory();
 
             if (_sceneBuildRequested)
                 _ = BuildSceneAsync(reselect);
@@ -2368,12 +2385,14 @@ namespace SWLOR.Toolset.Editors
         [RelayCommand(CanExecute = nameof(CanRedoAre))]
         private void RedoAre()
         {
+            PropertiesPage.CommitPendingEdits();
             var reselect = CaptureReselectKey();
 
             _documentEdits.RedoArea();
             _moduleEntry?.NotifyChanged();
             _tileEditor?.InvalidatePlacementValidity();
             RefreshAreaPropertyFields();
+            AfterInstancesChangedByAreaHistory();
 
             if (_sceneBuildRequested)
                 _ = BuildSceneAsync(reselect);
@@ -2390,10 +2409,13 @@ namespace SWLOR.Toolset.Editors
         [RelayCommand(CanExecute = nameof(CanUndoInstances))]
         private void UndoInstances()
         {
+            PropertiesPage.CommitPendingEdits();
             var reselect = CaptureReselectKey();
 
             _documentEdits.UndoInstances();
             RefreshInstanceSections();
+            // The area's music and ambient sound live in the .git's AreaProperties struct.
+            RefreshAreaPropertyFields();
             RefreshGicDirty();
 
             if (_sceneBuildRequested)
@@ -2407,10 +2429,13 @@ namespace SWLOR.Toolset.Editors
         [RelayCommand(CanExecute = nameof(CanRedoInstances))]
         private void RedoInstances()
         {
+            PropertiesPage.CommitPendingEdits();
             var reselect = CaptureReselectKey();
 
             _documentEdits.RedoInstances();
             RefreshInstanceSections();
+            // The area's music and ambient sound live in the .git's AreaProperties struct.
+            RefreshAreaPropertyFields();
             RefreshGicDirty();
 
             if (_sceneBuildRequested)
@@ -2447,6 +2472,8 @@ namespace SWLOR.Toolset.Editors
 
         void IEditorDocument.Undo()
         {
+            // A pending slider edit is the newest edit: write it before choosing a history.
+            PropertiesPage.CommitPendingEdits();
             var newest = _documentEdits.LastUndoableTarget;
             if (newest == AreaDocumentEditTarget.Area)
                 UndoAre();
@@ -2460,6 +2487,8 @@ namespace SWLOR.Toolset.Editors
 
         void IEditorDocument.Redo()
         {
+            // A pending slider edit is the newest edit: write it before choosing a history.
+            PropertiesPage.CommitPendingEdits();
             var newest = _documentEdits.LastRedoableTarget;
             if (newest == AreaDocumentEditTarget.Area)
                 RedoAre();
@@ -2508,6 +2537,7 @@ namespace SWLOR.Toolset.Editors
             foreach (var section in Sections)
                 section.Dispose();
             if (_moduleEntry != null) _moduleEntry.Changed -= OnModuleEntryChanged;
+            _tileInspector?.Dispose();
             _documentEdits.Dispose();
             Closed?.Invoke(this);
             return base.OnClose();
@@ -2537,7 +2567,12 @@ namespace SWLOR.Toolset.Editors
             }
         }
 
-        private void RefreshAreaPropertyFields() => PropertiesPage.RefreshAreaPropertyFields();
+        private void RefreshAreaPropertyFields()
+        {
+            PropertiesPage.RefreshAreaPropertyFields();
+            // Tile lights, heights and variants live in the .are too, so its undo moves them.
+            _tileInspector?.Refresh();
+        }
 
         /// <summary>Re-resolves custom-TLK watermarks after the shared table is regenerated.</summary>
         public void RefreshTlkLabels() => PropertiesPage.RefreshTlkLabels();
@@ -2554,7 +2589,7 @@ namespace SWLOR.Toolset.Editors
         /// unsaved terrain or area-property work.
         /// </summary>
         public bool HasUnsavedInstanceChanges =>
-            _gitSession.UndoStack.IsDirty || _gicDirty;
+            _gitSession.UndoStack.IsDirty || _gitBytesDirty || _gicDirty;
 
         /// <summary>
         /// Picks up instance files written by a blueprint rename without closing a clean open area.
@@ -2593,7 +2628,9 @@ namespace SWLOR.Toolset.Editors
                 _gicSession.ReloadFrom(externalGic, externalGicBytes);
                 _savedGicBytes = _gicSession.ToBytes();
                 _gicDirty = false;
+                MarkGitBytesSaved();
                 RefreshInstanceSections();
+                RefreshAreaPropertyFields();
                 _log.AppendLine(
                     $"Reloaded externally changed instance pair {_gitSession.FilePath} and {_gicSession.FilePath}.");
                 return true;

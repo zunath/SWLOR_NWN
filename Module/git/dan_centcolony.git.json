@@ -142721,7 +142721,7 @@
                     },
                     "ModelPart3": {
                       "type": "byte",
-                      "value": 104
+                      "value": 44
                     },
                     "Plot": {
                       "type": "byte",
@@ -142859,7 +142859,7 @@
                     },
                     "xModelPart3": {
                       "type": "word",
-                      "value": 104
+                      "value": 44
                     },
                     "XOrientation": {
                       "type": "float",

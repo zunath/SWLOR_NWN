@@ -40,9 +40,7 @@ public class SpaceServiceTests
     private static SpaceService NewSpace()
     {
         return new SpaceService(
-            abilityAura: null!, abilityCooldownVisual: null!, db: null!, enmityChange: null!, gui: null!,
-            race: null!, recast: null!,
-            creatureStat: null!, statusEffect: null!, tintMap: null!);
+            abilityCooldownVisual: null!, db: null!, gui: null!, recast: null!);
     }
 
     // ---- slot and feat conversions

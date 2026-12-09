@@ -168,7 +168,19 @@ public static class SpaceSource
                 "_pendingShipLaunches", "_area", "_property", "ExitServer", "UpdateSpacePosition", "ClearTargetOnAreaExit", "UseShipComputer",
                 "OnCarriedStateAdopted", "ScheduleShipLaunchCheck", "TryCompleteShipLaunch", "CheckShipLaunch", "PerformEmergencyExit"
             ]),
-            ("Domain/Space/SpaceDeathService.cs", ["_property", "ApplyDeath"])
+            ("Domain/Space/SpaceDeathService.cs", ["_creatureStat", "_enmityChange", "_property", "ApplyDeath"]),
+            ("Domain/Space/SpaceEntryService.cs",
+            [
+                "_creatureStat", "_statusEffect", "EnterServer", "ReloadPlayerTlkStrings", "EnterSpaceMode", "ApplyShipModuleFeat"
+            ]),
+            ("Domain/Space/SpaceExitService.cs",
+            [
+                "_abilityAura", "_creatureStat", "_enmityChange", "WarpPlayerInsideShip", "ExitSpaceMode", "CloneShip"
+            ]),
+            ("Domain/Space/SpacePilotAppearanceService.cs",
+            [
+                "_race", "_tintMap", "ClonePlayerAndSit", "RestoreCharacterAppearance", "DestroyPilotClone"
+            ])
         ];
         var homes = names.ToDictionary(name => name, _ => new List<string> { Home }, StringComparer.Ordinal);
         foreach (var (part, members) in moves)

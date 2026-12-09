@@ -60,7 +60,7 @@ mod_enter (59)
               Adds missing skills in Redis; the login already did.
   LoginOnly   SWLOR.Game.Server.Domain.Character.SkillXPService.ResetLimitWarningsOnEnter
               Forgets the login's rank limit warnings; a reload skips this login handler and the set starts empty, so a player online through a reload can see the warning again.
-  LoginOnly   SWLOR.Game.Server.Domain.Space.SpaceService.EnterServer
+  LoginOnly   SWLOR.Game.Server.Domain.Space.SpaceEntryService.EnterServer
               Takes a pilot out of space at login; the players in space and the ship clones are carried.
   LoginOnly   SWLOR.Game.Server.Domain.Character.CreatureStatService.ApplyPlayerStats
               The movement rate and walk setting stay in the engine.

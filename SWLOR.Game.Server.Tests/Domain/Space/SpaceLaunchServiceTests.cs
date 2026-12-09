@@ -49,6 +49,8 @@ public class SpaceLaunchServiceTests
     private bool _canPilot;
     private uint _destination;
     private ScriptedProxy _space = null!;
+    private ScriptedProxy _entry = null!;
+    private ScriptedProxy _exit = null!;
     private SpaceLaunchService _launch = null!;
 
     [SetUp]
@@ -89,17 +91,19 @@ public class SpaceLaunchServiceTests
         var space = ScriptedProxy.Create<ISpaceService>(out _space);
         _space.On("IsPlayerInSpaceMode", args => _inSpace.Contains((uint)args[0]!))
             .On("CanPlayerUseShip", _ => _canPilot)
-            .On("EnterSpaceMode", args => _inSpace.Add((uint)args[0]!))
-            .On("CloneShip", _ => null)
             .On("ClearCurrentTarget", _ => null)
             .On("get_ShipClones", _ => _clones)
             .On("get_PlayersInSpace", _ => _inSpace);
+        var entry = ScriptedProxy.Create<ISpaceEntryService>(out _entry);
+        _entry.On("EnterSpaceMode", args => _inSpace.Add((uint)args[0]!));
+        var exit = ScriptedProxy.Create<ISpaceExitService>(out _exit);
+        _exit.On("CloneShip", _ => null);
         var area = ScriptedProxy.Create<IAreaService>(out var scriptedArea);
         scriptedArea.On("GetAreaByResref", _ => _destination);
         var propertyService = ScriptedProxy.Create<IPropertyService>(out var scriptedProperty);
         scriptedProperty.On("GetPropertyId", _ => PilotProperty);
 
-        _launch = new SpaceLaunchService(area, _db, propertyService, space);
+        _launch = new SpaceLaunchService(area, _db, propertyService, space, entry, exit);
     }
 
     [TearDown]
@@ -220,7 +224,7 @@ public class SpaceLaunchServiceTests
 
         _launch.UpdateSpacePosition();
 
-        _space.Calls.Should().ContainSingle(call => call.Member == "EnterSpaceMode")
+        _entry.Calls.Should().ContainSingle(call => call.Member == "EnterSpaceMode")
             .Which.Arguments.Take(2).Should().Equal(Pilot, PilotShip);
         _engine.CallsTo("SetLocalBool").Should().ContainSingle().Which.Arguments.Should().Equal(Pilot, "SPACE_INSTANCE_LOCATION_SET", true);
         _engine.CallsTo("SetLocalLocation").Should().ContainSingle().Which.Arguments[1].Should().Be("SPACE_INSTANCE_LOCATION");
@@ -239,7 +243,7 @@ public class SpaceLaunchServiceTests
 
         _launch.UpdateSpacePosition();
 
-        _space.Calls.Should().NotContain(call => call.Member == "EnterSpaceMode");
+        _entry.Calls.Should().NotContain(call => call.Member == "EnterSpaceMode");
         _db.Saved.Should().BeEmpty("only a pilot in space has a position to save");
         Pending(_launch).Should().ContainKey(Pilot, "the poll decides what becomes of a launch that went elsewhere");
     }
@@ -284,7 +288,7 @@ public class SpaceLaunchServiceTests
 
         Pending(_launch).Should().BeEmpty();
         _engine.CountOf("SendMessageToPC").Should().Be(0);
-        _space.Calls.Should().NotContain(call => call.Member == "EnterSpaceMode");
+        _entry.Calls.Should().NotContain(call => call.Member == "EnterSpaceMode");
     }
 
     [Test]
@@ -295,7 +299,7 @@ public class SpaceLaunchServiceTests
 
         Check(launch);
 
-        _space.Calls.Should().ContainSingle(call => call.Member == "EnterSpaceMode");
+        _entry.Calls.Should().ContainSingle(call => call.Member == "EnterSpaceMode");
         _db.Get<WorldProperty>(PilotProperty).Positions.Should().ContainKey(PropertyLocationType.CurrentPosition);
         Pending(_launch).Should().BeEmpty();
     }
@@ -351,7 +355,7 @@ public class SpaceLaunchServiceTests
         _launch.ExitServer();
 
         Pending(_launch).Should().BeEmpty();
-        _space.Calls.Should().ContainSingle(call => call.Member == "CloneShip").Which.Arguments.Should().Equal(Pilot);
+        _exit.Calls.Should().ContainSingle(call => call.Member == "CloneShip").Which.Arguments.Should().Equal(Pilot);
         _inSpace.Should().BeEmpty();
     }
 
@@ -364,7 +368,7 @@ public class SpaceLaunchServiceTests
         _launch.ExitServer();
 
         Pending(_launch).Should().BeEmpty();
-        _space.Calls.Should().NotContain(call => call.Member == "CloneShip");
+        _exit.Calls.Should().NotContain(call => call.Member == "CloneShip");
     }
 
     // ---- the emergency exit
@@ -472,7 +476,7 @@ public class SpaceLaunchServiceTests
     private sealed class LaunchRecordingSpace : SpaceLaunchService
     {
         public LaunchRecordingSpace()
-            : base(area: null!, db: null!, property: null!, space: null!)
+            : base(area: null!, db: null!, property: null!, space: null!, entry: null!, exit: null!)
         {
         }
 

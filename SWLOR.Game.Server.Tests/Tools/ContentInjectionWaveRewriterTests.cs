@@ -1625,6 +1625,69 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Make.cs").Should().Be(Maker("SWLOR.Game.Server.Feature", "new Pay(5u)"));
     }
 
+    // A using static of a converting singleton, in the file or as a global using of its project, brings its members in by simple name.
+    [TestCase(false, 7)]
+    [TestCase(true, 5)]
+    public void A_bare_call_through_a_using_static_of_a_singleton_holds_the_singleton(bool global, int line)
+    {
+        const string singleton = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        public static void Activate() { Currency.TakeCurrency(1, 1); }\n\n" +
+                                 "        public static void Activate(object value) { }\n    }\n}\n";
+        var caller = (global ? string.Empty : "using static SWLOR.Game.Server.Feature.Buy;\n\n") +
+                     "namespace SWLOR.Game.Server.Feature.Other\n{\n    public class Caller\n    {\n        public void Run() => Activate();\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Buy.cs", singleton);
+        Write("SWLOR.Game.Server/Feature/Other/Caller.cs", caller);
+        if (global)
+            Write("SWLOR.Game.Server/GlobalUsings.cs", "global using static SWLOR.Game.Server.Feature.Buy;\n");
+        Converted("SWLOR.Game.Server/Feature/Buy.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain($"Buy.cs:3: Buy would become a content singleton, but 1 call(s) cannot take it (SWLOR.Game.Server/Feature/Other/Caller.cs:{line})");
+        Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Be(singleton, "the singleton stays static until its caller converts");
+        Text("SWLOR.Game.Server/Feature/Other/Caller.cs").Should().Be(caller);
+    }
+
+    [Test]
+    public void Made_content_with_a_primary_constructor_is_refused()
+    {
+        const string made = "namespace SWLOR.Game.Server.Feature\n{\n    public class Tagged(uint target = 0)\n    {\n        public string Name() => Item.GetName(target);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Tagged.cs", made);
+        Converted("SWLOR.Game.Server/Feature/Tagged.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("Tagged.cs:3: Tagged has a primary constructor");
+        Text("SWLOR.Game.Server/Feature/Tagged.cs").Should().Be(made);
+    }
+
+    // A self copy passes the services first, in the order the constructor takes them, bare or through this; one that names a service
+    // elsewhere could be a value, so the copy is refused rather than shifted.
+    [TestCase("this.Item, _target", "this.Item, _target")]
+    [TestCase("Item, _target", "Item, _target")]
+    [TestCase("_target", "Item, _target")]
+    [TestCase("_target, this.Item", null)]
+    public void A_self_copy_keeps_the_services_it_passes_and_is_refused_where_a_service_name_stands_elsewhere(string arguments, string? expected)
+    {
+        var payload = Payload.Replace("        public string Name()", "        public ExamineItemPayload Copy() => new ExamineItemPayload(" + arguments + ");\n\n        public string Name()");
+        Write(PayloadPath, payload);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(expected == null ? ContentInjectionRunner.Refused : ContentInjectionRunner.Ok, log.ToString());
+
+        if (expected == null)
+        {
+            log.ToString().Should().Contain("ExamineItemPayload copies itself passing this.Item where the tool does not take it for the service it writes there");
+            Text(PayloadPath).Should().Be(payload);
+        }
+        else
+        {
+            Text(PayloadPath).Should().Contain("public ExamineItemPayload Copy() => new ExamineItemPayload(" + expected + ");");
+        }
+    }
+
     [Test]
     public void A_simple_singleton_reference_inside_nameof_is_not_a_caller()
     {

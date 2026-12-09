@@ -517,10 +517,48 @@ internal static class ContentRewriter
             : Enumerable.Empty<string>();
         var mentions = rewritten.Concat(aliasNames).Any(name => text.Contains(name, StringComparison.Ordinal));
 
+        // A using static of a singleton that converts (the file's own, or a global one of its project) imports its members by simple name.
+        var imports = file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().Where(directive => directive.StaticKeyword.ValueText.Length > 0)
+            .Concat(SyntaxHelpers.ProjectStaticUsings.TryGetValue(file.Root.SyntaxTree, out var projectStatics) ? projectStatics : Enumerable.Empty<UsingDirectiveSyntax>())
+            .Select(directive => (Directive: directive,
+                                  Singleton: SyntaxHelpers.SimpleName(directive.NamespaceOrType) is { } importedName && analysis.ByName.TryGetValue(importedName, out var importedType) &&
+                                             importedType.IsSingleton && importedType.Refusals.Count == 0 ? importedType : null))
+            .Where(import => import.Singleton != null)
+            .ToList();
+
         // A target-typed new() names no type, so a file that names no made content may still build it (Use(new()) for a Use declared
         // in another file, or reached through using static).
-        if (!mentions && !(made.Count > 0 && ImplicitNew.IsMatch(text)))
+        if (!mentions && imports.Count == 0 && !(made.Count > 0 && ImplicitNew.IsMatch(text)))
             return;
+
+        // A bare use of a member such an import brings in, which becomes an instance member, is a caller the rewrite does not reach: once
+        // the member is an instance member the import no longer brings it, and the name may bind another overload that stays static. It
+        // is refused, and the singleton stays static until the caller converts.
+        foreach (var (directive, imported) in imports)
+        {
+            var parts = imported!.Parts.Select(part => part.Syntax).ToHashSet();
+            foreach (var identifier in file.Root.DescendantNodes().OfType<IdentifierNameSyntax>())
+            {
+                var name = identifier.Identifier.ValueText;
+                if (!imported.InstanceMembers.Contains(name) || !ImportedUse(identifier) || identifier.Ancestors().OfType<ClassDeclarationSyntax>().Any(parts.Contains))
+                    continue;
+
+                var refusal = file.Refuse(identifier, $"{imported.Name}.{name} becomes an instance member, and this caller reaches it through using static {directive.NamespaceOrType}: " +
+                                                      "convert the caller in the same wave.");
+                refusals.Add(refusal);
+                untaken.Add((imported.FullName, refusal));
+            }
+        }
+
+        // A name used on its own (a call, a read, the start of a member access), not the member of another receiver, a qualified name or a label.
+        static bool ImportedUse(IdentifierNameSyntax identifier) =>
+            !identifier.Ancestors().OfType<UsingDirectiveSyntax>().Any() &&
+            identifier.Parent switch
+            {
+                MemberAccessExpressionSyntax access => access.Expression == identifier,
+                QualifiedNameSyntax or AliasQualifiedNameSyntax or MemberBindingExpressionSyntax or NameColonSyntax or NameEqualsSyntax => false,
+                _ => true
+            };
 
         var declaredHere = file.Root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Select(type => type.Identifier.ValueText).ToHashSet(StringComparer.Ordinal);
         var convertedHere = converted.Where(Converts).SelectMany(type => type.Parts).Where(part => part.File == file).Select(part => part.Syntax).ToHashSet();
@@ -855,12 +893,30 @@ internal static class ContentRewriter
         if (creation.ArgumentList == null)
             return;
 
+        // The leading arguments that pass a service already (its property, bare or through this), in the order the constructor takes them.
+        // One that names a service property past them could be a service or a value, and inserting the services would shift the values.
         var properties = type.CtorServices.Select(type.PropertyName).ToList();
         var arguments = creation.ArgumentList.Arguments;
-        var passed = arguments.TakeWhile(argument => argument.Expression is IdentifierNameSyntax identifier && properties.Contains(identifier.Identifier.ValueText)).Count();
+        var passed = 0;
+        while (passed < arguments.Count && passed < properties.Count && arguments[passed].NameColon == null && Passes(arguments[passed].Expression) == properties[passed])
+            passed++;
+        if (arguments.Skip(passed).FirstOrDefault(argument => Passes(argument.Expression) is { } name && properties.Contains(name)) is { } stray)
+        {
+            refusals.Add(type.Refuse(stray, $"{type.Name} copies itself passing {stray.Expression} where the tool does not take it for the service it writes there " +
+                                            "(after a value, or out of the services' order): write the copy by hand."));
+            return;
+        }
+
         var missing = properties.Skip(passed).ToList();
         if (missing.Count > 0)
             InsertArguments(creation.ArgumentList, passed, missing, edits);
+
+        static string? Passes(ExpressionSyntax expression) => expression switch
+        {
+            IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+            MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: IdentifierNameSyntax name } => name.Identifier.ValueText,
+            _ => null
+        };
     }
 
     /// <summary>

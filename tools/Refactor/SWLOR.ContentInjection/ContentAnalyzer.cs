@@ -107,6 +107,14 @@ internal static class ContentAnalyzer
         foreach (var type in classes.Where(type => !type.IsHeld && (type.CtorServices.Count > MaximumServices || type.IsSingleton && type.Needed.Count > MaximumServices)))
             type.Refusals.Add(type.Refuse(type.Syntax, $"{type.Name} would take {Math.Max(type.CtorServices.Count, type.Needed.Count)} services, more than {MaximumServices}: split it first."));
 
+        // A primary constructor would stay beside the constructor with services the tool writes, and both may take the same values
+        // (Content.Create<X>() then matches two); the tool does not fold one into the other.
+        foreach (var type in classes.Where(type => !type.IsHeld && (type.CtorServices.Count > 0 || type.IsSingleton)))
+        {
+            if (type.Parts.FirstOrDefault(part => part.Syntax.ParameterList != null) is { } primary)
+                type.Refusals.Add(type.Refuse(primary.Syntax.ParameterList!, $"{type.Name} has a primary constructor, which would stay beside the constructor with services the tool writes: make it an ordinary constructor first."));
+        }
+
         if (index != null)
         {
             foreach (var type in classes.Where(type => !type.IsHeld && type.IsMadeWithServices && !type.Parts.Any(part => part.Syntax.Modifiers.Any(SyntaxKind.AbstractKeyword))))

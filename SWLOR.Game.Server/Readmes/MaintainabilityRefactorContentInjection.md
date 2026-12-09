@@ -200,7 +200,10 @@ content and keep their names.
 
 **Static members other code calls.** A caller takes the singleton under its class name, typed as the class
 (`private InnateAbility InnateAbility { get; }`); "Color Color" resolution keeps `InnateAbility.Apply(...)` and its remaining
-static members. A static class converts in the first wave in which all its server callers can take it.
+static members. A static class converts in the first wave in which all its server callers can take it. A bare use of a
+member that becomes an instance member, brought in by a `using static` of the class (the file's own, or a global one of
+its project), is a caller the tool does not rewrite, so it is refused and the class stays static: the import would no
+longer bring the member, and the name could bind an overload that stays static.
 
 **State.** Runtime state of a static content class moves to a service (P5-16, or the wave for anything P5-16 missed). A
 static field initializer that reads a service moves to first use, which is when the type initializer runs today. None
@@ -274,7 +277,10 @@ A content creator writes `Content.Create<...>(...)`; a service writes `_content`
   constructors. `GuiViewModelBase` takes `IGuiService` (98 view models forward it); the weapon ability bases take what P5-16
   leaves them. The compiler checks every hierarchy.
 - **A class copying itself** (33 server sites, 22 of them status effect `Clone` methods) passes its own services, with no
-  factory.
+  factory. Leading arguments that already pass them in the constructor's order (`Item` or `this.Item`) stay as written; a
+  service property named anywhere else in the copy's arguments could be a value, so that copy is refused.
+- **A primary constructor** on a class that would take services or become a content singleton is refused: it would stay
+  beside the constructor the tool writes, and both could take the same values.
 - **Constructors may use their services** after assigning them, at today's time: `ExamineItemPayload` reads `Item`,
   `DefaultAIProfileDefinition` reads `Ability.GetAllAbilityDetails()`. `SentinelGuardStatusEffect` calls the pure
   `StatRules.GetGrantedDeflectionStatType`, to which its `Stat` call only forwards, so its values-free constructor needs no

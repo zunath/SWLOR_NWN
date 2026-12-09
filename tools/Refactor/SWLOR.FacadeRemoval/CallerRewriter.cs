@@ -13,7 +13,9 @@ namespace SWLOR.FacadeRemoval;
 /// (or its project's global usings do, when they import <c>SWLOR.Game.Server.Service</c>).</item>
 /// <item><c>Service.Taxi.X</c> and <c>SWLOR.Game.Server.Service.Taxi.X</c> become <c>Taxi.X</c>.</item>
 /// <item>An explicit name (<c>Combat</c>) becomes <c>GameServices.Combat.X</c>, with <c>using SWLOR.Game.Server.Composition;</c>.</item>
-/// <item>A moved constant <c>Combat.MaximumHitRate</c> becomes <c>CombatRules.MaximumHitRate</c>, with a using of the owner's namespace.</item>
+/// <item>A moved constant <c>Combat.MaximumHitRate</c> becomes <c>CombatRules.MaximumHitRate</c>, with a using of the owner's namespace.
+/// A constant listed with an argument count (a static overload beside an instance member of the same name) moves only for a call
+/// with that many arguments; any other use keeps its text.</item>
 /// <item>A bare name the file declares itself (<c>Snippet</c> as a property, <c>DB</c> as a test stub class) is not the facade and stays
 /// alone; a qualified call in such a file is written <c>GameServices.Snippet.X</c>.</item>
 /// </list>
@@ -71,7 +73,7 @@ internal static class CallerRewriter
             if (bare && shadowed)
                 continue;
 
-            if (facade.Constant(member) is { } constant)
+            if (facade.Constant(member, ArgumentCount(access)) is { } constant)
             {
                 edits.Add(new TextEdit(access.Expression.SpanStart, access.Expression.Span.Length, constant.OwnerName));
                 if (constant.OwnerNamespace.Length > 0)
@@ -234,7 +236,8 @@ internal static class CallerRewriter
                 continue;
             }
 
-            var moved = owners.FirstOrDefault(owner => owner.Constant.Name == member && Names(owner.Constant.Owner, prefix));
+            var moved = owners.FirstOrDefault(owner =>
+                owner.Constant.Name == member && owner.Constant.Matches(ArgumentCount(access)) && Names(owner.Constant.Owner, prefix));
             if (moved.Facade != null)
                 edits.Add(new TextEdit(access.Expression.SpanStart, access.Expression.Span.Length, moved.Facade.Name));
         }
@@ -262,6 +265,12 @@ internal static class CallerRewriter
     /// </summary>
     public static bool Names(string fullName, string prefix) =>
         fullName == prefix || fullName.EndsWith("." + prefix, StringComparison.Ordinal);
+
+    /// <summary>The number of arguments when <paramref name="access"/> is the called expression of a call, or null.</summary>
+    private static int? ArgumentCount(MemberAccessExpressionSyntax access) =>
+        access.Parent is InvocationExpressionSyntax invocation && invocation.Expression == access
+            ? invocation.ArgumentList.Arguments.Count
+            : null;
 
     /// <summary>The dotted text of a name made only of identifiers (<c>Taxi</c>, <c>SWLOR.Game.Server.Service.Taxi</c>, <c>global::X.Y</c>), or null.</summary>
     public static string? DottedName(ExpressionSyntax expression) => expression switch

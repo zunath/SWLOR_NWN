@@ -1233,8 +1233,8 @@ public class CombatUpgradeBibleSyncTests : SkillFacadeFixture
         // listed number is the minimum any character gets.
         const int BaselineWillpower = 10;
         const int CapWillpower = 26;
-        var baseline = (decimal)AbilityEffectScaling.RestorativeMultiplierAtBaseline;
-        var cap = (decimal)AbilityEffectScaling.RestorativeMultiplierAtCap;
+        var baseline = (decimal)AbilityEffectScalingService.RestorativeMultiplierAtBaseline;
+        var cap = (decimal)AbilityEffectScalingService.RestorativeMultiplierAtCap;
         cap.Should().Be(baseline * 2, "the descriptions say WIL doubles the amount at 26");
         var perPoint = ((cap - baseline) / baseline / (CapWillpower - BaselineWillpower) * 100m)
             .ToString("0.##", CultureInfo.InvariantCulture);

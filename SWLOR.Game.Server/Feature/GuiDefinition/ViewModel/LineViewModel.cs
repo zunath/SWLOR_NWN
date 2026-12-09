@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Domain.Crafting.Minigame;
@@ -24,15 +25,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private const string FightHeader = "Something is on the line!";
 
-        private static readonly string[] ActionIds =
-        {
+        private static readonly ImmutableArray<string> ActionIds = ImmutableArray.Create(
             LineActionIds.SetHook,
             LineActionIds.Reel,
             LineActionIds.GiveLine,
-            LineActionIds.Hold
-        };
+            LineActionIds.Hold);
 
-        private static readonly string[] ActionNames = { "Set Hook", "Reel", "Give Line", "Hold" };
+        private static readonly ImmutableArray<string> ActionNames = ImmutableArray.Create("Set Hook", "Reel", "Give Line", "Hold");
 
         private FishingFight _fight;
 

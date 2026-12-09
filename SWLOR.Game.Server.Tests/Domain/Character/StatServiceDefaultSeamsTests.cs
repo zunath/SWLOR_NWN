@@ -61,7 +61,7 @@ public class StatServiceDefaultSeamsTests
             _facades.Get<IResourceRestoredListener>());
         _creatureSeams = new DefaultCreatureSeams(
             _facades.Get<IDBService>(), _facades.Get<ICombatRecorderService>(), _facades.Get<ICompanionLookup>(),
-            _facades.Get<IStatusEffectService>(), _facades.Get<IStatService>());
+            _facades.Get<IStatusEffectService>(), _facades.Get<IStatService>(), _facades.Get<ITemporaryHitPointEffectsService>());
         _recordSeams = new DefaultRecordSeams(_facades.Get<IDBService>(), _facades.Get<IStatService>(), _facades.Get<IAttackWeaponTypes>(), _facades.Get<IResistanceTypes>());
         _ratingSeams = new DefaultRatingSeams(
             _facades.Get<IDBService>(), _facades.Get<IItemService>(), _facades.Get<ITwinPistolEquipmentService>(), _facades.Get<IStatService>());
@@ -210,8 +210,9 @@ public class StatServiceDefaultSeamsTests
             ICharacterRecording combatRecorder,
             ICompanionLookup companions,
             IStatusEffectService statusEffect,
-            IStatService stat)
-            : base(db, combatRecorder, companions, statusEffect, stat)
+            IStatService stat,
+            ITemporaryHitPointEffectsService temporaryHitPointEffects)
+            : base(db, combatRecorder, companions, statusEffect, stat, temporaryHitPointEffects)
         {
         }
 

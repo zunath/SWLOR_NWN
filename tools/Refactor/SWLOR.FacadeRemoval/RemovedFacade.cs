@@ -36,5 +36,7 @@ internal sealed record RemovedFacade(string Facade, bool Explicit, IReadOnlyList
     /// <summary>The facade's source file, relative to the repository root. While it exists the facade is not removed in that tree.</summary>
     public string SourcePath => "SWLOR.Game.Server/Service/" + Facade.Replace('.', '/') + ".cs";
 
-    public RemovedConstant? Constant(string name) => Constants.FirstOrDefault(constant => constant.Name == name);
+    /// <summary>The constant a use of <paramref name="name"/> with <paramref name="argumentCount"/> arguments (null for a use that is no call) reads, or null.</summary>
+    public RemovedConstant? Constant(string name, int? argumentCount) =>
+        Constants.FirstOrDefault(constant => constant.Name == name && constant.Matches(argumentCount));
 }

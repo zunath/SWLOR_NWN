@@ -87,7 +87,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
                     activator,
                     friendly,
                     new CleanseOrder1StatusEffect(),
-                    AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(19, 1.5f), new HealAmount(25, 2f)),
+                    AbilityEffectScalingService.ScaleHealBySourceSocial(activator, new HealAmount(19, 1.5f), new HealAmount(25, 2f)),
                     duration);
                 LeadershipAbilityEffects.ApplyTriageProtocol(activator, friendly, duration);
                 ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Remove_Condition), friendly);
@@ -112,7 +112,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
                     activator,
                     friendly,
                     new CleanseOrder2StatusEffect(),
-                    AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(54, 3f), new HealAmount(68, 3.75f)),
+                    AbilityEffectScalingService.ScaleHealBySourceSocial(activator, new HealAmount(54, 3f), new HealAmount(68, 3.75f)),
                     duration);
                 LeadershipAbilityEffects.ApplyTriageProtocol(activator, friendly, duration);
                 ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Remove_Condition), friendly);

@@ -213,6 +213,10 @@ namespace SWLOR.Game.Server.Composition
             // Part 5 of the status effect split: the native effect, the three effect scripts and the ticks.
             services.AddSingleton<IStatusEffectNativeService, StatusEffectNativeService>();
             services.AddSingleton<ITemporaryStatModifierService, TemporaryStatModifierService>();
+            // It registers itself with the status effects as their temporary hit point limit check.
+            services.AddSingleton<ITemporaryHitPointEffectsService, TemporaryHitPointEffectsService>();
+            // The combat record damage service, seen through the notices the temporary hit point rules send.
+            services.AddSingleton<ITemporaryHitPointRecording>(provider => provider.GetRequiredService<ICombatRecordDamageService>());
             services.AddSingleton<ITintMapStateService, TintMapStateService>();
         }
 
@@ -382,6 +386,11 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICombatGuardTrackingService, CombatGuardTrackingService>();
             // The same instance, seen through the notice the attack settlement and the damage taken parts send when a hostile creature pressures a defender.
             services.AddSingleton<IEmbattledPressureListener>(provider => provider.GetRequiredService<ICombatGuardTrackingService>());
+            services.AddSingleton<IAbilityEffectScalingService, AbilityEffectScalingService>();
+            // The melee damage taken effects, cut from the damage taken effects part, and the Heavy Vibroblade riders, cut from the
+            // weapon activation part, so neither takes more than 10 services.
+            services.AddSingleton<ICombatMeleeDamageTakenEffectsService, CombatMeleeDamageTakenEffectsService>();
+            services.AddSingleton<ICombatHeavyVibrobladeActivationService, CombatHeavyVibrobladeActivationService>();
         }
 
         private static void RegisterCompanionsToItems(IServiceCollection services)

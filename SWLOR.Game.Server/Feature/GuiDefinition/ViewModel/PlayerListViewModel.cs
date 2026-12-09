@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
@@ -26,7 +27,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
         private static readonly GuiColor DescriptorColor = new(180, 180, 180);
         private static readonly GuiColor DisguisedDescriptorColor = new(255, 127, 0);
-        private static readonly Dictionary<PlayerListStatus, (string Text, GuiColor Color)> StatusDisplay = new()
+        private static readonly FrozenDictionary<PlayerListStatus, (string Text, GuiColor Color)> StatusDisplay = new Dictionary<PlayerListStatus, (string Text, GuiColor Color)>
         {
             [PlayerListStatus.None] = (string.Empty, new GuiColor(255, 255, 255)),
             [PlayerListStatus.Leader] = ("Leader", new GuiColor(221, 181, 93)),
@@ -34,7 +35,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             [PlayerListStatus.Grouped] = ("Grouped", new GuiColor(150, 150, 150)),
             [PlayerListStatus.Hostile] = ("Hostile", new GuiColor(230, 60, 60)),
             [PlayerListStatus.DM] = ("DM", new GuiColor(100, 180, 255)),
-        };
+        }.ToFrozenDictionary();
 
         private List<PlayerListEntry> _entries = new();
         private readonly List<PlayerListEntry> _visibleEntries = new();

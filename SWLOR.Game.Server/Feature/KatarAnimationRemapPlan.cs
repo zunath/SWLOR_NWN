@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Foundation;
 
@@ -12,7 +13,7 @@ namespace SWLOR.Game.Server.Feature
     /// </summary>
     public static class KatarAnimationRemapPlan
     {
-        public static IReadOnlyList<(string Source, string Replacement)> Pairs { get; } = new[]
+        public static ImmutableList<(string Source, string Replacement)> Pairs { get; } = new[]
         {
             // Core 1h attack chain -> unarmed equivalents.
             ("1hreadyr", "nwreadyr"),
@@ -27,7 +28,7 @@ namespace SWLOR.Game.Server.Feature
             // 1h parries are mapped to unarmed-style dodges.
             ("1hparryl", "dodges"),
             ("1hparryr", "dodgelr"),
-        };
+        }.ToImmutableList();
 
         /// <summary>
         /// The Power Glove is a standard one-handed weapon and the off-hand companion glove is held in the
@@ -35,13 +36,13 @@ namespace SWLOR.Game.Server.Feature
         /// Mapping those layers to the controller-free no-hold clip drops them, and both arms swing with
         /// the walk or run as bare hands do.
         /// </summary>
-        public static IReadOnlyList<(string Source, string Replacement)> PowerGloveCarryPairs { get; } = new[]
+        public static ImmutableList<(string Source, string Replacement)> PowerGloveCarryPairs { get; } = new[]
         {
             ("walk_swordr", NamedAnimationPlayback.NoHoldName),
             ("run_swordr", NamedAnimationPlayback.NoHoldName),
             ("walk_swordl", NamedAnimationPlayback.NoHoldName),
             ("run_swordl", NamedAnimationPlayback.NoHoldName),
-        };
+        }.ToImmutableList();
 
         /// <summary>
         /// The mappings to write, where an empty replacement restores the native animation.

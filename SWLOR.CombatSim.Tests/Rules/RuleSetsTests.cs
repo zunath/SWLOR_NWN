@@ -181,8 +181,8 @@ namespace SWLOR.CombatSim.Tests.Rules
             var rules = RuleSets.Current();
 
             rules.FlatHeals.Should().BeTrue();
-            rules.HealStatMultiplierAtBaseline.Should().Be(AbilityEffectScaling.RestorativeMultiplierAtBaseline);
-            rules.HealStatMultiplierAtCap.Should().Be(AbilityEffectScaling.RestorativeMultiplierAtCap);
+            rules.HealStatMultiplierAtBaseline.Should().Be(AbilityEffectScalingService.RestorativeMultiplierAtBaseline);
+            rules.HealStatMultiplierAtCap.Should().Be(AbilityEffectScalingService.RestorativeMultiplierAtCap);
             HealFormula.From(rules).Should().Be(HealFormula.Game);
         }
 

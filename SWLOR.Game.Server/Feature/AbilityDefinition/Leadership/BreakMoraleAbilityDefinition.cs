@@ -140,7 +140,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
 
         private static int ScaleSocialPenalty(uint activator, int baseValue, int maximumValue)
         {
-            return AbilityEffectScaling.ScaleValueBySourceSocial(activator, baseValue, maximumValue);
+            return AbilityEffectScalingService.ScaleValueBySourceSocial(activator, baseValue, maximumValue);
         }
     }
 }

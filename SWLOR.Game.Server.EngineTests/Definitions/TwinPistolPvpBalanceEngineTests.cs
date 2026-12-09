@@ -288,7 +288,7 @@ public static class TwinPistolPvpBalanceEngineTests
                 ctx.AssertEqual(94, CombatRating.GetDefense(target, CombatDamageType.Physical, AbilityType.Vitality), "Actual rotation defense");
                 ctx.AssertEqual(134, CombatRating.GetEvasion(target, SkillType.Invalid), "Actual rotation evasion");
                 ctx.AssertEqual(30000, GetMaxHitPoints(target), "Actual native rotation HP budget");
-                ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(target), "The fresh rotation target has no reactive shield");
+                ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(target), "The fresh rotation target has no reactive shield");
                 ResetShot(ctx, actor, target);
                 PvpCombat.EndForTesting(actor);
                 health = GetCurrentHitPoints(target);
@@ -359,7 +359,7 @@ public static class TwinPistolPvpBalanceEngineTests
                 ctx.SeedRandom(1);
                 LaunchCompanion(ctx, actor, target, companion);
                 ctx.AssertEqual(initialHP, GetCurrentHitPoints(target), "Pending damage does not change target HP");
-                ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(target), "Pending damage grants no fatal/low-HP shield or spends its cooldown");
+                ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(target), "Pending damage grants no fatal/low-HP shield or spends its cooldown");
                 ctx.AssertEqual(0, _protectorDamage, "Pending damage does not damage the redirect protector");
                 if (channel == "redirect") ctx.Assert(StatusEffect.GetStatusEffect<ForceIntercept1StatusEffect>(target) != null,
                     "The pending projectile does not consume its one-use redirect");
@@ -369,7 +369,7 @@ public static class TwinPistolPvpBalanceEngineTests
             });
             await ctx.DelaySecondsAsync(.6f);
             ctx.AssertEqual(initialHP, GetCurrentHitPoints(target), "Discarded damage leaves target HP untouched");
-            ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(target), "Discarded damage consumes no protection trigger");
+            ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(target), "Discarded damage consumes no protection trigger");
             ctx.AssertEqual(0, _protectorDamage, "Discarded damage leaves the protector untouched");
             if (GetCurrentHitPoints(protector) != protectorHP)
                 ctx.Log($"The protector lost {protectorHP - GetCurrentHitPoints(protector)} HP to something other than the attacker: " +
@@ -386,13 +386,13 @@ public static class TwinPistolPvpBalanceEngineTests
                 ctx.SeedRandom(1);
                 LaunchCompanion(ctx, actor, target, companion);
                 arriving = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
-                ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(target), "Even the valid retry leaves protection untouched until arrival");
+                ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(target), "Even the valid retry leaves protection untouched until arrival");
             });
             await ctx.DelaySecondsAsync(.6f);
             ctx.Assert(!GetIsDead(target), "The same target survives the valid arrival");
             if (channel is "fatal" or "lowHP")
             {
-                ctx.Assert(TemporaryHitPointEffects.GetRemaining(target) > 0,
+                ctx.Assert(TemporaryHitPointEffectsService.GetRemaining(target) > 0,
                     "The valid arrival can still trigger the protection cooldown that the discarded shot did not consume");
                 if (channel == "fatal") ctx.AssertEqual(0, arriving.Damage, "A successful fatal save finalizes this incoming damage to zero");
             }

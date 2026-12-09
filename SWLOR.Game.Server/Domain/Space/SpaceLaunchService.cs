@@ -13,8 +13,8 @@ namespace SWLOR.Game.Server.Domain.Space
     /// launch that reserves the ship until the pilot arrives in the space area (then enters space mode) or the jump expires, the
     /// ship's saved position on arrival, the target cleared when a creature leaves an area, the ship clone left at logout and the
     /// emergency exit that tows an empty ship back to its dock. It owns the carried pending launches and puts their polls back
-    /// after a hot reload. The pilot registries, the space mode check, the ship rules, entering space and the current target
-    /// come from the stay part (<c>ISpaceService</c>).
+    /// after a hot reload. The pilot registries, the space mode check, the ship rules and the current target come from the stay
+    /// part (<c>ISpaceService</c>); entering space from the entry part and the ship clone from the exit part.
     /// </summary>
     public class SpaceLaunchService : ISpaceLaunchService, IReloadStateAdopter
     {
@@ -24,15 +24,25 @@ namespace SWLOR.Game.Server.Domain.Space
 
         private readonly IAreaService _area;
         private readonly IDBService _db;
+        private readonly ISpaceEntryService _entry;
+        private readonly ISpaceExitService _exit;
         private readonly IPropertyService _property;
         private readonly ISpaceService _space;
 
-        public SpaceLaunchService(IAreaService area, IDBService db, IPropertyService property, ISpaceService space)
+        public SpaceLaunchService(
+            IAreaService area,
+            IDBService db,
+            IPropertyService property,
+            ISpaceService space,
+            ISpaceEntryService entry,
+            ISpaceExitService exit)
         {
             _area = area;
             _db = db;
             _property = property;
             _space = space;
+            _entry = entry;
+            _exit = exit;
         }
 
         [PlayerSession(PlayerReload.LogoutOnly,
@@ -45,7 +55,7 @@ namespace SWLOR.Game.Server.Domain.Space
             if (!_space.IsPlayerInSpaceMode(player))
                 return;
 
-            _space.CloneShip(player);
+            _exit.CloneShip(player);
 
             if (_space.PlayersInSpace.Contains(player))
                 _space.PlayersInSpace.Remove(player);
@@ -237,7 +247,7 @@ namespace SWLOR.Game.Server.Domain.Space
 
             SetLocalLocation(player, "SPACE_INSTANCE_LOCATION", launch.PilotLocation);
             SetLocalBool(player, "SPACE_INSTANCE_LOCATION_SET", true);
-            _space.EnterSpaceMode(player, launch.ShipId, launch.PilotLocation);
+            _entry.EnterSpaceMode(player, launch.ShipId, launch.PilotLocation);
             return true;
         }
 

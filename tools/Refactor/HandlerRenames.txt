@@ -373,7 +373,7 @@ SWLOR.Game.Server.Service.PlayerName.ReleaseKnownNamesOnExit SWLOR.Game.Server.D
 SWLOR.Game.Server.Service.PlayerName.ClearAfkOnExit SWLOR.Game.Server.Domain.Character.PlayerNameOverrideService.ClearAfkOnExit
 SWLOR.Game.Server.Service.PlayerName.PreventAmbiguousTellTargets SWLOR.Game.Server.Domain.Character.PlayerNameOverrideService.PreventAmbiguousTellTargets
 SWLOR.Game.Server.Service.Space.LoadSpaceSystem SWLOR.Game.Server.Domain.Space.SpaceService.LoadSpaceSystem SWLOR.Game.Server.Domain.Space.SpaceNpcAIService.ScheduleSpaceNpcAI
-SWLOR.Game.Server.Service.Space.EnterServer SWLOR.Game.Server.Domain.Space.SpaceService.EnterServer
+SWLOR.Game.Server.Service.Space.EnterServer SWLOR.Game.Server.Domain.Space.SpaceEntryService.EnterServer
 SWLOR.Game.Server.Service.Space.ExitServer SWLOR.Game.Server.Domain.Space.SpaceLaunchService.ExitServer
 SWLOR.Game.Server.Service.Space.LoadLandingPoints SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.AssignLandingPointIds SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.LoadLandingPoints
 SWLOR.Game.Server.Service.Space.SelectTarget SWLOR.Game.Server.Domain.Space.SpaceService.SelectTarget

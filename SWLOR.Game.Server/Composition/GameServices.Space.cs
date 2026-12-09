@@ -30,5 +30,14 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>A ship's destruction: the lost modules, the tow back to the dock and the pilot and crew killed, a part of space.</summary>
         public static ISpaceDeathService SpaceDeath => FacadeAccessor.Resolve<ISpaceDeathService>();
+
+        /// <summary>The login handler that takes a pilot out of space and the entry into space mode: ground effects removed, the stand-in seated, the ship's appearance, module feats and hot bar, a part of space.</summary>
+        public static ISpaceEntryService SpaceEntry => FacadeAccessor.Resolve<ISpaceEntryService>();
+
+        /// <summary>A pilot leaving space: sent back inside the ship, space mode left and the ship left in space as a creature, a part of space.</summary>
+        public static ISpaceExitService SpaceExit => FacadeAccessor.Resolve<ISpaceExitService>();
+
+        /// <summary>The pilot's seated stand-in in the ship's interior and the character's own appearance put back on leaving space mode, a part of space.</summary>
+        public static ISpacePilotAppearanceService SpacePilotAppearance => FacadeAccessor.Resolve<ISpacePilotAppearanceService>();
     }
 }

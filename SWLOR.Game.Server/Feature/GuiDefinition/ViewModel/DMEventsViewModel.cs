@@ -326,10 +326,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var areaName = HostedEvents.GetArrivalAreaName(hostedEvent);
 
             HeaderText = HostedEventRules.DescribeTiming(hostedEvent, now, _formZone);
-            HasArrival = areaName.Length > 0;
-            ArrivalText = HasArrival
+            // A custom area is loaded by a DM, never by the server, so an event's area may not be loaded.
+            var closedAreaName = areaName.Length > 0 ? string.Empty : HostedEvents.GetClosedArrivalAreaName(hostedEvent);
+            HasArrival = areaName.Length > 0 || closedAreaName.Length > 0;
+            ArrivalText = areaName.Length > 0
                 ? $"Arrival point: {areaName}"
-                : "Arrival point: none. Players cannot join until you set one.";
+                : closedAreaName.Length > 0
+                    ? $"Arrival point: {closedAreaName} (not loaded)"
+                    : "Arrival point: none. Players cannot join until you set one.";
             SummaryText = DiscordEventImport.IsSyncedFromDiscord(hostedEvent)
                 ? "Listed from Discord. Change its details there."
                 : $"Players at the event: {total} ({online} online).";

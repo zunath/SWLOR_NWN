@@ -108,6 +108,18 @@ Bind the `AddToggles` widget to a plain value property synchronized through
 the swap logic on every client echo (client pushes re-run property setters — only the
 echo push is suppressed, not the setter body).
 
+In `Initialize`, set the toggle value with `TabToggles.SyncTo(...)`, never by assigning the
+property: a plain assignment runs the tab swap before the tabs' own properties exist, which
+throws and leaves the window half-bound (blank bound labels, dead tabs).
+
+The client draws each toggle about 150 wide (154 with its gap) whatever width the widget is
+given, so size the widget for its option count (two options: 310f) and split more than four
+across rows in a 700f panel. A setter that refuses a client change must send the old value
+again after the client update ends (`OnClientPropertyUpdated`), because a correction made
+inside the update is not sent and the control keeps showing the refused value. A label with
+no width of its own is cut to the narrowest row of its column; give long bound lines a width.
+(All four seen in the Area Editor, 2026-12.)
+
 ### R5 — Use the standard root layout shape (doc-only; helper-enforced)
 Only ONE root layout shape has been proven to track window geometry correctly as the
 client resizes a window (CharacterSheet's shape):

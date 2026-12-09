@@ -10,7 +10,7 @@ namespace SWLOR.Game.Server.Service.GuiService
         /// <summary>
         /// Converts an object to the Json representation.
         /// Only the following types are allowed:
-        /// string, int, float, bool, GuiRectangle, GuiColor, GuiBindingList
+        /// string, int, float, bool, GuiRectangle, GuiColor, GuiBindingList, GuiJsonText
         /// </summary>
         /// <param name="value">The object to convert.</param>
         /// <returns>Json representation of the object.</returns>
@@ -109,6 +109,10 @@ namespace SWLOR.Game.Server.Service.GuiService
                 }
 
                 return jsonArray;
+            }
+            else if (value is GuiJsonText jsonText)
+            {
+                return JsonParse(jsonText.Text);
             }
             else
             {

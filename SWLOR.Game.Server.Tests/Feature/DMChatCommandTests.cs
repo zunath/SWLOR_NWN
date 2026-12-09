@@ -40,6 +40,20 @@ public class DMChatCommandTests
     }
 
     [Test]
+    public void AreaEditor_OpensForDMsAndAdminsWithoutATarget()
+    {
+        var commands = new DMChatCommand().BuildChatCommands();
+
+        commands.Should().ContainKey("areaeditor");
+
+        var command = commands["areaeditor"];
+        command.Authorization.Should().Be(AuthorizationLevel.DM | AuthorizationLevel.Admin);
+        command.AvailableToAllOnTestEnvironment.Should().BeFalse("custom areas are stored and shared with every DM");
+        command.RequiresTarget.Should().BeFalse();
+        command.DoAction.Should().NotBeNull();
+    }
+
+    [Test]
     public void SpawnBeastEgg_AllowsStaffAndTestUsersToCreateTypedEggs()
     {
         var commands = new DMChatCommand().BuildChatCommands();

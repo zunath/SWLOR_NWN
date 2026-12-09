@@ -37,6 +37,10 @@ namespace SWLOR.Game.Server.Service
         private static readonly Dictionary<string, HostedEvent> Events = new();
         // Discord event ID -> the start time of the occurrence a DM cancelled or ended in game.
         private static readonly Dictionary<string, DateTime> DiscordDismissals = new();
+
+        // Arrival areas whose save the database did not confirm, by event Id: the stored event may hold
+        // one of them instead of the cached arrival point, until a later save of the event is confirmed.
+        private static readonly Dictionary<string, HashSet<string>> UnconfirmedArrivals = new();
         private static bool _sweepScheduled;
 
         [NWNEventHandler(ScriptName.OnModuleLoad)]
@@ -65,6 +69,24 @@ namespace SWLOR.Game.Server.Service
         public static List<HostedEvent> GetEvents()
         {
             return HostedEventRules.OrderForDisplay(Events.Values);
+        }
+
+        /// <summary>
+        /// Every area an event may arrive in: its arrival point, and any arrival point whose save the
+        /// database did not confirm, which the stored event may hold instead.
+        /// </summary>
+        public static List<(HostedEvent Event, string AreaKey)> GetPossibleArrivals()
+        {
+            var arrivals = new List<(HostedEvent Event, string AreaKey)>();
+            foreach (var hostedEvent in Events.Values)
+            {
+                var keys = new HashSet<string> { hostedEvent.ArrivalAreaResref ?? string.Empty };
+                if (UnconfirmedArrivals.TryGetValue(hostedEvent.Id, out var unconfirmed))
+                    keys.UnionWith(unconfirmed);
+                arrivals.AddRange(keys.Where(key => !string.IsNullOrEmpty(key)).Select(key => (hostedEvent, key)));
+            }
+
+            return arrivals;
         }
 
         public static HostedEvent GetEvent(string eventId)
@@ -148,17 +170,26 @@ namespace SWLOR.Game.Server.Service
 
             var controlled = DMPresence.GetControlledCreature(dm);
             var area = GetArea(controlled);
-            if (!IsPersistentArea(area))
-                return "Players cannot be sent here. Stand in a regular area, not an instance, space, or an out-of-character area.";
+            // A custom area is stored by its saved-area Id: the resref the engine gives it changes with every load.
+            var customAreaKey = AreaEditor.GetArrivalKey(area);
+            if (string.IsNullOrEmpty(customAreaKey) && !IsPersistentArea(area))
+                return "Players cannot be sent here. Stand in a regular or custom area, not an instance, space, or an out-of-character area.";
 
+            var arrivalError = AreaEditor.CheckEventArrival(area);
+            if (!string.IsNullOrEmpty(arrivalError))
+                return arrivalError;
+
+            // The move is made on a copy: the cache keeps the old arrival point until the new one is saved,
+            // so a custom area is never free to be unloaded or deleted while the stored event still arrives there.
             var position = GetPosition(controlled);
-            hostedEvent.ArrivalAreaResref = GetResRef(area);
-            hostedEvent.ArrivalX = position.X;
-            hostedEvent.ArrivalY = position.Y;
-            hostedEvent.ArrivalZ = position.Z;
-            hostedEvent.ArrivalFacing = GetFacing(controlled);
-            Store(hostedEvent);
-            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} set the arrival point of event '{hostedEvent.Name}' ({hostedEvent.Id}) to {hostedEvent.ArrivalAreaResref}.");
+            var updated = hostedEvent.Copy();
+            updated.ArrivalAreaResref = string.IsNullOrEmpty(customAreaKey) ? GetResRef(area) : customAreaKey;
+            updated.ArrivalX = position.X;
+            updated.ArrivalY = position.Y;
+            updated.ArrivalZ = position.Z;
+            updated.ArrivalFacing = GetFacing(controlled);
+            StoreArrival(updated);
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} set the arrival point of event '{updated.Name}' ({updated.Id}) to {updated.ArrivalAreaResref}.");
             return string.Empty;
         }
 
@@ -168,9 +199,10 @@ namespace SWLOR.Game.Server.Service
             if (hostedEvent == null)
                 return HostedEventRules.EventNotFound;
 
-            hostedEvent.ArrivalAreaResref = string.Empty;
-            Store(hostedEvent);
-            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} cleared the arrival point of event '{hostedEvent.Name}' ({hostedEvent.Id}).");
+            var updated = hostedEvent.Copy();
+            updated.ArrivalAreaResref = string.Empty;
+            StoreArrival(updated);
+            Log.Write(LogGroup.DM, $"{DMPresence.DescribeDM(dm)} cleared the arrival point of event '{updated.Name}' ({updated.Id}).");
             return string.Empty;
         }
 
@@ -184,6 +216,20 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// The name of the custom area an event arrives in while that area is not loaded, or an empty string.
+        /// The server never loads a custom area by itself, so the host loads the event's area before players join.
+        /// </summary>
+        public static string GetClosedArrivalAreaName(HostedEvent hostedEvent)
+        {
+            if (!HostedEventRules.HasArrivalPoint(hostedEvent))
+                return string.Empty;
+
+            return AreaEditor.TryResolveArrivalKey(hostedEvent.ArrivalAreaResref, out var area) && !GetIsObjectValid(area)
+                ? AreaEditor.GetArrivalKeyName(hostedEvent.ArrivalAreaResref)
+                : string.Empty;
+        }
+
+        /// <summary>
         /// Moves the DM, or the creature they possess, to an event's arrival point.
         /// </summary>
         public static string GoToArrivalPoint(uint dm, string eventId)
@@ -192,7 +238,12 @@ namespace SWLOR.Game.Server.Service
             if (hostedEvent == null)
                 return HostedEventRules.EventNotFound;
             if (!GetIsObjectValid(GetArrivalArea(hostedEvent)))
-                return HostedEventRules.NoArrivalPoint;
+            {
+                var closedArea = GetClosedArrivalAreaName(hostedEvent);
+                return string.IsNullOrEmpty(closedArea)
+                    ? HostedEventRules.NoArrivalPoint
+                    : $"'{closedArea}' is not loaded. Load it in the Area Editor first.";
+            }
 
             DMPresence.JumpTo(dm, GetArrivalLocation(hostedEvent), $"the arrival point of event '{hostedEvent.Name}'");
             return string.Empty;
@@ -302,7 +353,11 @@ namespace SWLOR.Game.Server.Service
                 return error;
 
             if (!GetIsObjectValid(GetArrivalArea(hostedEvent)))
-                return "The arrival point no longer exists. Let the host know.";
+            {
+                return string.IsNullOrEmpty(GetClosedArrivalAreaName(hostedEvent))
+                    ? "The arrival point no longer exists. Let the host know."
+                    : HostedEventRules.AreaNotOpen;
+            }
 
             var landing = FindLanding(player, GetArrivalLocation(hostedEvent));
             if (landing == null)
@@ -404,17 +459,37 @@ namespace SWLOR.Game.Server.Service
             };
         }
 
+        // A save that fails may have reached the database all the same. Until a later save of the event
+        // is confirmed it counts as arriving at both points, so neither area is unloaded or deleted.
+        private static void StoreArrival(HostedEvent updated)
+        {
+            try
+            {
+                Store(updated);
+            }
+            catch
+            {
+                if (!UnconfirmedArrivals.TryGetValue(updated.Id, out var keys))
+                    UnconfirmedArrivals[updated.Id] = keys = new HashSet<string>();
+                keys.Add(updated.ArrivalAreaResref ?? string.Empty);
+                throw;
+            }
+        }
+
+        // Saved before it reaches the cache, so a failed save leaves the cache as the database has it.
         private static void Store(HostedEvent hostedEvent)
         {
-            Events[hostedEvent.Id] = hostedEvent;
             DB.Set(hostedEvent);
+            UnconfirmedArrivals.Remove(hostedEvent.Id);
+            Events[hostedEvent.Id] = hostedEvent;
             RefreshWindows();
         }
 
         private static void Remove(HostedEvent hostedEvent)
         {
-            Events.Remove(hostedEvent.Id);
             DB.Delete<HostedEvent>(hostedEvent.Id);
+            UnconfirmedArrivals.Remove(hostedEvent.Id);
+            Events.Remove(hostedEvent.Id);
             RefreshWindows();
         }
 
@@ -596,9 +671,13 @@ namespace SWLOR.Game.Server.Service
 
         private static uint GetArrivalArea(HostedEvent hostedEvent)
         {
-            return HostedEventRules.HasArrivalPoint(hostedEvent)
-                ? Area.GetAreaByResref(hostedEvent.ArrivalAreaResref)
-                : OBJECT_INVALID;
+            if (!HostedEventRules.HasArrivalPoint(hostedEvent))
+                return OBJECT_INVALID;
+
+            // An arrival point inside a custom area resolves only while that area is loaded.
+            return AreaEditor.TryResolveArrivalKey(hostedEvent.ArrivalAreaResref, out var customArea)
+                ? customArea
+                : Area.GetAreaByResref(hostedEvent.ArrivalAreaResref);
         }
 
         private static Location GetArrivalLocation(HostedEvent hostedEvent)

@@ -97,6 +97,16 @@ namespace SWLOR.Game.Server.Domain.Administration
         bool IsDMPresentInArea(uint area);
 
         /// <summary>
+        /// Opens or closes a DM window on the creature the DM controls, keeping the DM avatar as the window's
+        /// owner, the way the /plctools and /music commands do for possessed creatures.
+        /// </summary>
+        /// <param name="actor">A DM avatar or the creature they possess.</param>
+        /// <param name="type">The window to toggle.</param>
+        /// <param name="payload">An optional payload for the window.</param>
+        /// <param name="tetherObject">An optional object the window closes away from, as in <c>Gui.TogglePlayerWindow</c>.</param>
+        void ToggleWindow(uint actor, GuiWindowType type, GuiPayloadBase payload = null, uint tetherObject = OBJECT_INVALID);
+
+        /// <summary>
         /// Shows a DM window on the creature the DM controls, moving it from any object it was left on.
         /// Unlike <see cref="ToggleWindow"/>, a window already shown in the right place stays open.
         /// </summary>

@@ -175,5 +175,5 @@ Domain/Crafting/Minigame/PlayerFileCheckpointHook.cs
 Entity/EntityBase.cs
 Feature/GuiDefinition/ViewModel/IncubatorViewModel.cs
 Feature/GuiDefinition/ViewModel/PerksViewModel.cs
-Domain/Character/TemporaryHitPointEffects.cs
+Domain/Character/TemporaryHitPointEffectsService.cs
 Domain/Combat/CombatGuardTrackingService.cs

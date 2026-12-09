@@ -30,8 +30,8 @@ public class DMPossessionPlayerLoopTests
         _harness = Compile($$"""
             public static class DMPresence
             {
-                {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "GetControlledCreature")}}
-                {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "IsControlledByDM")}}
+                {{InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "GetControlledCreature")}}
+                {{InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "IsControlledByDM")}}
                 {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "IsDMPresentInArea")}}
                 {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "SendMessage")}}
             }

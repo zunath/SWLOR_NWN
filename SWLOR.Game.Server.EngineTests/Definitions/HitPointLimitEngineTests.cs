@@ -18,7 +18,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
     {
         private const string LimitCategory = "HitPointLimit";
         private const int MaximumNPCHitPoints = 30000;
-        private const int Limit = TemporaryHitPointEffects.MaximumReportedHitPoints;
+        private const int Limit = TemporaryHitPointEffectsService.MaximumReportedHitPoints;
         private const int Headroom = Limit - MaximumNPCHitPoints;
         // Guardian Ward IV's grant on a 30,000 HP NPC in the CombatLoad run.
         private const int OverflowingTemporaryHP = 4641;
@@ -59,7 +59,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 AssignCommand(npc, () => ApplyEffectToObject(DurationType.Instant, EffectDamage(1), npc));
                 await ctx.DelaySecondsAsync(2f);
                 ctx.Assert(GetIsDead(npc), $"The {label} NPC must still read as dead while overflowed.");
-                ctx.AssertEqual(OverflowingTemporaryHP, TemporaryHitPointEffects.GetRemaining(npc), $"{label} pool after damage while reported dead");
+                ctx.AssertEqual(OverflowingTemporaryHP, TemporaryHitPointEffectsService.GetRemaining(npc), $"{label} pool after damage while reported dead");
                 ctx.AssertEqual(MaximumNPCHitPoints, ObjectPlugin.GetCurrentHitPoints(npc), $"{label} base HP after damage while reported dead");
 
                 RemoveAllTemporaryHitPoints(npc);
@@ -79,17 +79,17 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             // A percent shield large enough to pass the limit even at the lowest Willpower multiplier.
             AbilityEffectScaling.ApplyTemporaryHP(npc, npc, TemporaryHitPointEffectKey.GuardianWard, HealAmount.Percent(20f), 60f);
-            ctx.AssertEqual(Headroom, TemporaryHitPointEffects.GetRemaining(npc), "Guardian Ward pool at the limit");
+            ctx.AssertEqual(Headroom, TemporaryHitPointEffectsService.GetRemaining(npc), "Guardian Ward pool at the limit");
             ctx.AssertEqual(Limit, GetCurrentHitPoints(npc), "reported HP at the limit");
 
             TemporaryHitPointEffects.ApplyFlat(npc, SecondKey, 1000, 60f);
-            ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(npc, SecondKey), "a second pool with no room left");
+            ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(npc, SecondKey), "a second pool with no room left");
 
             AssignCommand(npc, () => ApplyEffectToObject(DurationType.Instant, EffectDamage(1000), npc));
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(npc) == Headroom - 1000,
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(npc) == Headroom - 1000,
                 5f, "damage to be absorbed by the temporary HP pool");
             TemporaryHitPointEffects.ApplyFlat(npc, SecondKey, 5000, 60f);
-            ctx.AssertEqual(1000, TemporaryHitPointEffects.GetRemaining(npc, SecondKey), "a second pool fills the absorbed room");
+            ctx.AssertEqual(1000, TemporaryHitPointEffectsService.GetRemaining(npc, SecondKey), "a second pool fills the absorbed room");
             ctx.AssertEqual(Limit, GetCurrentHitPoints(npc), "reported HP after refilling");
 
             // The cap is measured from maximum HP, so healing a wounded NPC under its pool cannot overflow.
@@ -98,7 +98,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitFrameAsync();
             ObjectPlugin.SetCurrentHitPoints(npc, 20000);
             TemporaryHitPointEffects.ApplyFlat(npc, FirstKey, 12000, 60f);
-            ctx.AssertEqual(Headroom, TemporaryHitPointEffects.GetRemaining(npc), "a wounded NPC's pool");
+            ctx.AssertEqual(Headroom, TemporaryHitPointEffectsService.GetRemaining(npc), "a wounded NPC's pool");
             ApplyEffectToObject(DurationType.Instant, EffectHeal(10000), npc);
             await ctx.WaitUntilAsync(() => ObjectPlugin.GetCurrentHitPoints(npc) == MaximumNPCHitPoints,
                 5f, "the heal to restore the NPC to full HP");
@@ -116,7 +116,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var npc = await SpawnNPCAsync(ctx, arena, "nw_rat001", MaximumNPCHitPoints, immortal: false);
 
             TemporaryHitPointEffects.ApplyFlat(npc, FirstKey, 5000, 60f);
-            ctx.AssertEqual(Headroom, TemporaryHitPointEffects.GetRemaining(npc), "first pool at the limit");
+            ctx.AssertEqual(Headroom, TemporaryHitPointEffectsService.GetRemaining(npc), "first pool at the limit");
             await ctx.WaitFrameAsync();
 
             // The engine keeps counting a removed pool until the frame ends, so a same-frame
@@ -124,21 +124,21 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             TemporaryHitPointEffects.ApplyFlat(npc, FirstKey, 5000, 60f);
             ctx.AssertEqual(Limit, GetCurrentHitPoints(npc), "reported HP in the replacement frame");
             ctx.Assert(!GetIsDead(npc), "A same-frame replacement must not read the NPC as dead.");
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(npc, FirstKey) == Headroom,
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(npc, FirstKey) == Headroom,
                 3f, "the replaced pool to refill once the engine releases the old one");
             ctx.AssertEqual(Limit, GetCurrentHitPoints(npc), "reported HP after the refill");
 
             TemporaryHitPointEffects.Remove(npc, FirstKey);
             TemporaryHitPointEffects.ApplyFlat(npc, SecondKey, 5000, 60f);
             ctx.AssertEqual(Limit, GetCurrentHitPoints(npc), "reported HP when another pool follows a removal");
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(npc, SecondKey) == Headroom,
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(npc, SecondKey) == Headroom,
                 3f, "the second pool to fill the released room");
 
             // A later removal cancels a grant that is still waiting for room.
             TemporaryHitPointEffects.ApplyFlat(npc, SecondKey, 5000, 60f);
             TemporaryHitPointEffects.Remove(npc, SecondKey);
             await ctx.DelaySecondsAsync(1f);
-            ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(npc), "pools after a cancelled refill");
+            ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(npc), "pools after a cancelled refill");
             ctx.AssertEqual(MaximumNPCHitPoints, GetCurrentHitPoints(npc), "reported HP after a cancelled refill");
             ctx.Assert(!GetIsDead(npc), "The NPC must stay alive throughout.");
         }
@@ -157,13 +157,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
             // Maximum HP drops natively while the grant waits, without the limit check a budget change schedules.
             ObjectPlugin.SetMaxHitPoints(npc, 4000);
-            var cap = TemporaryHitPointEffects.GetMaximumTotal(npc);
+            var cap = TemporaryHitPointEffectsService.GetMaximumTotal(npc);
             ctx.Assert(cap < Headroom, $"the cap falls below the reserved amount (cap {cap})");
 
             await ctx.WaitFrameAsync();
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(npc, FirstKey) > 0, 2f, "the deferred grant to land");
-            ctx.AssertEqual(cap, TemporaryHitPointEffects.GetRemaining(npc, FirstKey), "the deferred grant lands only up to the lowered cap");
-            ctx.AssertEqual(cap, TemporaryHitPointEffects.GetGrantedAmount(npc, FirstKey), "the granted amount follows what landed");
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(npc, FirstKey) > 0, 2f, "the deferred grant to land");
+            ctx.AssertEqual(cap, TemporaryHitPointEffectsService.GetRemaining(npc, FirstKey), "the deferred grant lands only up to the lowered cap");
+            ctx.AssertEqual(cap, TemporaryHitPointEffectsService.GetGrantedAmount(npc, FirstKey), "the granted amount follows what landed");
         }
 
         [EngineTest("Temporary HP grants waiting on a removed pool share its room without claiming it twice", Category = LimitCategory, TimeoutSeconds = 30f)]
@@ -186,10 +186,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.AssertEqual(0, TemporaryHitPointEffects.ApplyFlat(npc, FirstKey, 5000, 60f), "a grant in the next frame cannot claim reserved room");
 
             await ctx.WaitUntilAsync(() =>
-                    TemporaryHitPointEffects.GetRemaining(npc, SecondKey) == 2000 &&
-                    TemporaryHitPointEffects.GetRemaining(npc, thirdKey) == Headroom - 2000,
+                    TemporaryHitPointEffectsService.GetRemaining(npc, SecondKey) == 2000 &&
+                    TemporaryHitPointEffectsService.GetRemaining(npc, thirdKey) == Headroom - 2000,
                 3f, "both waiting grants to land in full");
-            ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(npc, FirstKey), "the refused grants");
+            ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(npc, FirstKey), "the refused grants");
             ctx.AssertEqual(Limit, GetCurrentHitPoints(npc), "reported HP after the waiting grants land");
 
             // Replacing a key releases its reservation for the replacement itself.
@@ -197,10 +197,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             TemporaryHitPointEffects.Remove(npc, thirdKey);
             ctx.AssertEqual(Headroom, TemporaryHitPointEffects.ApplyFlat(npc, SecondKey, 5000, 60f), "a grant waiting on both removed pools");
             ctx.AssertEqual(Headroom, TemporaryHitPointEffects.ApplyFlat(npc, SecondKey, 5000, 60f), "its replacement reclaims the same room");
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(npc, SecondKey) == Headroom,
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(npc, SecondKey) == Headroom,
                 3f, "the replacement to land in full");
             await ctx.DelaySecondsAsync(0.5f);
-            ctx.AssertEqual(Headroom, TemporaryHitPointEffects.GetRemaining(npc), "pools after the cancelled first grant");
+            ctx.AssertEqual(Headroom, TemporaryHitPointEffectsService.GetRemaining(npc), "pools after the cancelled first grant");
             ctx.Assert(!GetIsDead(npc), "The NPC must stay alive throughout.");
         }
 
@@ -219,10 +219,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 RemoveEffect(npc, effect);
 
             await ctx.DelaySecondsAsync(1f);
-            ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(npc), "pools after the purge");
+            ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(npc), "pools after the purge");
             ctx.AssertEqual(MaximumNPCHitPoints, GetCurrentHitPoints(npc), "reported HP after the purge");
             ctx.AssertEqual(Headroom, TemporaryHitPointEffects.ApplyFlat(npc, SecondKey, 5000, 60f), "a new grant after the purge");
-            ctx.AssertEqual(Headroom, TemporaryHitPointEffects.GetRemaining(npc, SecondKey), "the cancelled grant left no reserved room behind");
+            ctx.AssertEqual(Headroom, TemporaryHitPointEffectsService.GetRemaining(npc, SecondKey), "the cancelled grant left no reserved room behind");
         }
 
         [EngineTest("Raising an NPC's maximum HP trims temporary HP back under the limit", Category = LimitCategory, TimeoutSeconds = 30f)]
@@ -240,9 +240,9 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ctx.Assert(GetCurrentHitPoints(npc) > 0 && !GetIsDead(npc), "Raising the maximum must not read the NPC as dead.");
 
             // The newest pool is dropped first, then the older one is trimmed to the remaining room.
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(npc, FirstKey) == Headroom,
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(npc, FirstKey) == Headroom,
                 3f, "the older pool to be trimmed to the room under the new maximum");
-            ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(npc, SecondKey), "the newest pool");
+            ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(npc, SecondKey), "the newest pool");
 
             ApplyEffectToObject(DurationType.Instant, EffectHeal(5000), npc);
             await ctx.WaitUntilAsync(() => ObjectPlugin.GetCurrentHitPoints(npc) == MaximumNPCHitPoints,
@@ -263,13 +263,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitFrameAsync();
             ctx.AssertEqual(Headroom, TemporaryHitPointEffects.ApplyFlatFromSource(caster, npc, TemporaryHitPointEffectKey.GuardianWard, 5000, 60f),
                 "the recast waiting on the replaced pool");
-            ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(npc, TemporaryHitPointEffectKey.GuardianWard), "the pool before it lands");
-            ctx.Assert(TemporaryHitPointEffects.IsActivePoolFromSource(npc, TemporaryHitPointEffectKey.GuardianWard, caster),
+            ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(npc, TemporaryHitPointEffectKey.GuardianWard), "the pool before it lands");
+            ctx.Assert(TemporaryHitPointEffectsService.IsActivePoolFromSource(npc, TemporaryHitPointEffectKey.GuardianWard, caster),
                 "A pool waiting for room must still count as active for its source's riders.");
 
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(npc, TemporaryHitPointEffectKey.GuardianWard) == Headroom,
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(npc, TemporaryHitPointEffectKey.GuardianWard) == Headroom,
                 3f, "the recast pool to land");
-            ctx.Assert(TemporaryHitPointEffects.IsActivePoolFromSource(npc, TemporaryHitPointEffectKey.GuardianWard, caster),
+            ctx.Assert(TemporaryHitPointEffectsService.IsActivePoolFromSource(npc, TemporaryHitPointEffectKey.GuardianWard, caster),
                 "The landed pool must count as active for its source.");
         }
 
@@ -310,12 +310,12 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var shield = TemporaryHitPointEffects.ApplyFlat(npc, key, Limit - 25000, 60f);
             ctx.AssertEqual(Limit - 25000, shield, "Guardian's Resolve pool");
             StatusEffectApplication.ApplyStatusEffect(npc, npc,
-                new GuardiansResolveStatusEffect(shield, TemporaryHitPointEffects.GetGrantGeneration(npc, key)), 60f);
+                new GuardiansResolveStatusEffect(shield, TemporaryHitPointEffectsService.GetGrantGeneration(npc, key)), 60f);
 
             CreatureStat.SetNPCMaxHitPoints(npc, MaximumNPCHitPoints);
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(npc, key) == Headroom,
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(npc, key) == Headroom,
                 3f, "the pool to be trimmed under the raised maximum");
-            ctx.AssertEqual(Headroom, TemporaryHitPointEffects.GetGrantedAmount(npc, key), "recorded grant after the trim");
+            ctx.AssertEqual(Headroom, TemporaryHitPointEffectsService.GetGrantedAmount(npc, key), "recorded grant after the trim");
 
             // Status hooks see each hit before the pool absorbs it; these notifications drive
             // only the status, so its healing shows how much shield it still tracks.
@@ -393,10 +393,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.ExecuteInCreatureContextAsync(npc, () =>
                 ctx.Assert(AbilityUse.TryUseAbility(npc, npc, FeatType.GuardianWard4, GetLocation(npc)),
                     $"Guardian Ward IV must start on its caster: {AbilityActivation.GetLastActivationDenialReason()}"));
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(npc, TemporaryHitPointEffectKey.GuardianWard) > 0,
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(npc, TemporaryHitPointEffectKey.GuardianWard) > 0,
                 10f, "Guardian Ward IV's temporary HP to land");
 
-            var remaining = TemporaryHitPointEffects.GetRemaining(npc);
+            var remaining = TemporaryHitPointEffectsService.GetRemaining(npc);
             ctx.Assert(remaining <= Headroom, $"Temporary HP must stop at {Headroom}, but the NPC holds {remaining}.");
             ctx.AssertEqual(MaximumNPCHitPoints + remaining, GetCurrentHitPoints(npc), "reported HP");
 
@@ -415,16 +415,16 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 npc,
                 AbilityEffectScaling.CalculateScaledHeal(npc, npc, HealAmount.Percent(15f)));
             AbilityEffectScaling.ApplyTemporaryHP(npc, npc, TemporaryHitPointEffectKey.GuardianWard, HealAmount.Percent(15f), 60f);
-            ctx.AssertEqual(expected, TemporaryHitPointEffects.GetRemaining(npc), "Guardian Ward pool");
+            ctx.AssertEqual(expected, TemporaryHitPointEffectsService.GetRemaining(npc), "Guardian Ward pool");
 
             // Both pools stay under the 50% total cap, so only the engine limit could shrink them.
             TemporaryHitPointEffects.ApplyFlat(npc, SecondKey, 3000, 60f);
-            ctx.AssertEqual(3000, TemporaryHitPointEffects.GetRemaining(npc, SecondKey), "a stacked second pool");
+            ctx.AssertEqual(3000, TemporaryHitPointEffectsService.GetRemaining(npc, SecondKey), "a stacked second pool");
             ctx.AssertEqual(10000 + expected + 3000, GetCurrentHitPoints(npc), "reported HP");
 
             await ctx.WaitFrameAsync();
             AbilityEffectScaling.ApplyTemporaryHP(npc, npc, TemporaryHitPointEffectKey.GuardianWard, HealAmount.Percent(15f), 60f);
-            ctx.AssertEqual(expected, TemporaryHitPointEffects.GetRemaining(npc, TemporaryHitPointEffectKey.GuardianWard), "a replaced pool keeps its full amount at once");
+            ctx.AssertEqual(expected, TemporaryHitPointEffectsService.GetRemaining(npc, TemporaryHitPointEffectKey.GuardianWard), "a replaced pool keeps its full amount at once");
         }
 
         private static async Task<uint> SpawnNPCAsync(

@@ -905,7 +905,7 @@ public class PlayerListServiceTests
     private sealed class LandableDMPresenceService : DMPresenceService
     {
         public LandableDMPresenceService()
-            : base(FacadeForwarder.LazyFor<IDMObjectSearchService>(), FacadeForwarder.LazyFor<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>())
+            : base(FacadeForwarder.For<IDMObjectSearchService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>(), new DMPresenceControlService())
         {
         }
 

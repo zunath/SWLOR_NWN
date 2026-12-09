@@ -66,9 +66,9 @@ public class CombatAbilityWeaponActivationServiceTests : CombatAbilityActivation
             $"Replace {Activator} {StatType.NextAutoAttackDamageBonus} 6 9 {StatType.NextAutoAttackDamageBonus}",
             $"Trigger {Activator} {StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent} 30",
             $"Attribute {Activator} {StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent}");
-        var shield = SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffects.GetGrantedAmount(
+        var shield = SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffectsService.GetGrantedAmount(
             Activator, SWLOR.Game.Server.Domain.Combat.TemporaryHitPointEffectKey.GuardiansResolve);
-        var generation = SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffects.GetGrantGeneration(
+        var generation = SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffectsService.GetGrantGeneration(
             Activator, SWLOR.Game.Server.Domain.Combat.TemporaryHitPointEffectKey.GuardiansResolve);
         shield.Should().Be(10, "10% of 100 HP fits under every cap");
         generation.Should().BeGreaterThan(0);
@@ -92,21 +92,21 @@ public class CombatAbilityWeaponActivationServiceTests : CombatAbilityActivation
 
         _log.Clear();
         Stat(Activator, StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent, 10);
-        Private(_weaponActivation, "ApplyGuardiansResolve", Activator);
+        Private(_heavyVibrobladeActivation, "ApplyGuardiansResolve", Activator);
         Stat(Activator, StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent, 0);
         Stat(Activator, StatType.HeavyVibrobladeDefenseGuardiansResolveDurationSeconds, 8);
-        Private(_weaponActivation, "ApplyGuardiansResolve", Activator);
+        Private(_heavyVibrobladeActivation, "ApplyGuardiansResolve", Activator);
         _log.Should().BeEmpty("no duration, then no shield");
 
         Stat(Activator, StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent, 10);
         _triggerReady = false;
-        Private(_weaponActivation, "ApplyGuardiansResolve", Activator);
+        Private(_heavyVibrobladeActivation, "ApplyGuardiansResolve", Activator);
         _log.Should().Equal($"Trigger {Activator} {StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent} 0");
 
         // A creature with no hit points gets no pool, so no status follows the grant.
         _log.Clear();
         _triggerReady = true;
-        Private(_weaponActivation, "ApplyGuardiansResolve", Activator);
+        Private(_heavyVibrobladeActivation, "ApplyGuardiansResolve", Activator);
         _log.Should().Equal(
             $"Trigger {Activator} {StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent} 0",
             $"Attribute {Activator} {StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent}");
@@ -354,7 +354,9 @@ public class CombatAbilityWeaponActivationServiceTests : CombatAbilityActivation
         part.Should().BeOfType<CombatAbilityWeaponActivationService>();
         _facades.Get<ICombatAbilityWeaponActivationService>().Should().BeSameAs(part);
         const BindingFlags Instance = BindingFlags.NonPublic | BindingFlags.Instance;
-        typeof(CombatAbilityWeaponActivationService).GetField("_offenseEffects", Instance)!.GetValue(part)
+        typeof(CombatAbilityWeaponActivationService).GetField("_heavyVibrobladeActivation", Instance)!.GetValue(part)
+            .Should().BeSameAs(_facades.Get<ICombatHeavyVibrobladeActivationService>());
+        typeof(CombatHeavyVibrobladeActivationService).GetField("_offenseEffects", Instance)!.GetValue(_facades.Get<ICombatHeavyVibrobladeActivationService>())
             .Should().BeSameAs(_facades.Get<ICombatAbilityOffenseEffectsService>());
         typeof(CombatAbilityWeaponActivationService).GetField("_enmityChange", Instance)!.GetValue(part)
             .Should().BeSameAs(_facades.Get<IEnmityChangeService>());

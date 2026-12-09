@@ -18,6 +18,9 @@ namespace SWLOR.CombatSim.Tests.Engine
         private const int BaselineWillpower = 10;
         private const int TargetMaxHp = 1000;
 
+        // The game's scaling with no source reads no service (the Force affinity step stops at an invalid source), so it needs no container.
+        private static readonly AbilityEffectScalingService AbilityEffectScaling = new(null!, null!, null!);
+
         private static AbilityEffect Effect(FeatType feat)
         {
             EffectCatalog.TryGet(feat, out var effect).Should().BeTrue($"{feat} is a modeled ability");

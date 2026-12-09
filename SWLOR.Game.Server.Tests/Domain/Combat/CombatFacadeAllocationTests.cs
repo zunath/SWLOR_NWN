@@ -986,6 +986,7 @@ public class CombatFacadeAllocationTests
         {
             var taken = InstallDamageTakenPart(scopes);
             var effects = FacadeContainer.Current.Get<ICombatDamageTakenEffectsService>();
+            var meleeEffects = FacadeContainer.Current.Get<ICombatMeleeDamageTakenEffectsService>();
             var reflection = FacadeContainer.Current.Get<ICombatDamageReflectionService>();
             var guardedHit = FacadeContainer.Current.Get<ICombatGuardedHitService>();
             var guardedEffects = FacadeContainer.Current.Get<ICombatGuardedHitEffectsService>();
@@ -1010,7 +1011,7 @@ public class CombatFacadeAllocationTests
                 ("ApplyLowHPGuardEffectFromProtectedTarget", () => effects.ApplyLowHPGuardEffectFromProtectedTarget(Attacker, Defender, 10), () => GameServices.CombatDamageTakenEffects.ApplyLowHPGuardEffectFromProtectedTarget(Attacker, Defender, 10)),
                 ("TrackGuardedHit", () => guardedEffects.TrackGuardedHit(Defender), () => GameServices.CombatGuardedHitEffects.TrackGuardedHit(Defender)),
                 ("TrackAvoidedAttack", () => effects.TrackAvoidedAttack(Defender, Attacker), () => GameServices.CombatDamageTakenEffects.TrackAvoidedAttack(Defender, Attacker)),
-                ("ApplyMeleeDamageTakenEffects", () => effects.ApplyMeleeDamageTakenEffects(Defender, Attacker), () => GameServices.CombatDamageTakenEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker)),
+                ("ApplyMeleeDamageTakenEffects", () => meleeEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker), () => GameServices.CombatMeleeDamageTakenEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker)),
                 ("ApplyGuardedHitModifiers", () => sink += guardedHit.ApplyGuardedHitModifiers(Defender, Attacker, 10, CombatDamageType.Physical, true), () => sink += GameServices.CombatGuardedHit.ApplyGuardedHitModifiers(Defender, Attacker, 10, CombatDamageType.Physical, true)),
                 ("IsHostileAttackSource", () => sink += taken.IsHostileAttackSource(Defender, Attacker) ? 1 : 0, () => sink += GameServices.CombatDamageTaken.IsHostileAttackSource(Defender, Attacker) ? 1 : 0),
                 ("GetGuardDamageReductionPercent", () => sink += taken.GetGuardDamageReductionPercent(Defender), () => sink += GameServices.CombatDamageTaken.GetGuardDamageReductionPercent(Defender)),

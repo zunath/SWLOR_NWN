@@ -582,8 +582,8 @@ public static class PowerGloveFitEngineTests
                 ctx.AssertEqual(1, InventoryItems(wearer).Count(item => PowerGloveEquipment.IsGeneratedCompanion(item)), label + " retains exactly one temporary cosmetic hand");
                 ctx.Assert(companionIdentity != GetObjectUUID(left), label + " regenerates the cosmetic hand instead of retaining a saved economy object");
                 ctx.Assert(!GetIsObjectValid(GetObjectByUUID(companionIdentity)), label + " leaves no archived companion behind");
-                ctx.Assert(!Item.IsEconomyRestricted(right), label + " keeps the real glove available to the economy");
-                ctx.Assert(Item.IsEconomyRestricted(left), label + " excludes the cosmetic companion from the economy");
+                ctx.Assert(!ItemDisplay.IsEconomyRestricted(right), label + " keeps the real glove available to the economy");
+                ctx.Assert(ItemDisplay.IsEconomyRestricted(left), label + " excludes the cosmetic companion from the economy");
                 ctx.AssertEqual(saved.Values.Sum(value => value.Quantity), restored.Sum(GetItemStackSize), label + " preserves all stack quantities");
                 foreach (var item in restored)
                 {

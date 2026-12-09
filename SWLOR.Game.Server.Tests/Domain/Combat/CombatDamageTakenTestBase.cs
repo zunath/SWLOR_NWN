@@ -49,6 +49,7 @@ public abstract class CombatDamageTakenTestBase
     protected CombatGuardedHitEffectsService _guardedEffects = null!;
     protected TestGuardRetaliation _retaliation = null!;
     protected CombatDamageTakenEffectsService _effects = null!;
+    protected CombatMeleeDamageTakenEffectsService _meleeEffects = null!;
     protected readonly RecordingAbilityInterruption _interruption = new();
     protected CombatDamageReflectionService _reflection = null!;
     protected CombatDefenseMemoryService _defenseMemory = null!;
@@ -368,9 +369,12 @@ public abstract class CombatDamageTakenTestBase
 
         // Embattled reads and writes through the container's guard tracking part, as it reached the container's services before the move.
         var guardTracking = _facades.Get<ICombatGuardTrackingService>();
-        _effects = new CombatDamageTakenEffectsService(resources, timing, activity, triggeredDamage, stat, statusEffect, statusApplication, temporary, recorder, _defenseMemory, new[] { _interruption }, new IEmbattledPressureListener[] { guardTracking });
+        var temporaryHitPoints = _facades.Get<ITemporaryHitPointEffectsService>();
+        var abilityEffectScaling = _facades.Get<IAbilityEffectScalingService>();
+        _effects = new CombatDamageTakenEffectsService(resources, timing, activity, stat, statusEffect, statusApplication, temporary, recorder, _defenseMemory, temporaryHitPoints, new[] { _interruption }, new IEmbattledPressureListener[] { guardTracking });
+        _meleeEffects = new CombatMeleeDamageTakenEffectsService(resources, triggeredDamage, stat, temporary, recorder, abilityEffectScaling);
         _reflection = new CombatDamageReflectionService(queries, resources, triggeredDamage, stat, statusApplication, recorder, messaging, playerName, guardTracking);
-        var taken = new CombatDamageTakenService(queries, resources, stat, statusEffect, recorder, recordDamage, pvp, enmity);
+        var taken = new CombatDamageTakenService(queries, resources, stat, statusEffect, recorder, recordDamage, pvp, enmity, temporaryHitPoints, abilityEffectScaling);
         _guardedEffects = new CombatGuardedHitEffectsService(queries, timing, stat, temporary, _defenseMemory);
         _retaliation = new TestGuardRetaliation(_log, () => _calculated, queries, modifiers, triggeredDamage, stat, rating, recorder, enmity, taken);
         _guardedHit = new CombatGuardedHitService(feedback, rating, statusCombat, taken, _guardedEffects, _retaliation, stat, resources, enmity);

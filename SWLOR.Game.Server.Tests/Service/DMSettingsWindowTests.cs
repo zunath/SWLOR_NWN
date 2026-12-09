@@ -60,8 +60,8 @@ public class DMSettingsWindowTests
 
             public static class DMPresence
             {
-                {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "GetControlledCreature")}}
-                {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "GetDM")}}
+                {{InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "GetControlledCreature")}}
+                {{InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "GetDM")}}
                 public static readonly List<(uint Actor, string Message)> Sent = new();
                 public static void SendMessage(uint actor, string message) => Sent.Add((actor, message));
             }

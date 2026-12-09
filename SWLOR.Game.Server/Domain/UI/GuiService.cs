@@ -639,9 +639,8 @@ namespace SWLOR.Game.Server.Domain.UI
             }
             else if (panelType == GuiPanel.PlayerList)
             {
-                if (_dmPresence.IsControlledByDM(player))
-                    _dmPresence.ToggleWindow(player, GuiWindowType.PlayerList);
-                else
+                // A DM's list opens on the creature they control: the DM presence's own handler of this event opens it.
+                if (!_dmPresence.IsControlledByDM(player))
                     TogglePlayerWindow(player, GuiWindowType.PlayerList);
             }
         }

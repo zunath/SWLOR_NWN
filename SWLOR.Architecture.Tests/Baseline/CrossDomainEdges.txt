@@ -349,16 +349,14 @@ Domain/Items -> Domain/Character | 31
 Feature/ItemDefinition -> Domain/Character | 21
 Feature/ItemDefinition -> Feature/StatusEffectDefinition | 12
 
-# Items -> Combat (2 edges)
-Domain/Items -> Domain/Combat | 7
+# Items -> Combat (1 edge)
 Feature/ItemDefinition -> Domain/Combat | 2
 
 # Items -> Companions (2 edges)
 Feature/ItemDefinition -> Domain/Companions | 4
 Feature/LootTableDefinition -> Domain/Companions | 7
 
-# Items -> Crafting (2 edges)
-Domain/Items -> Domain/Crafting | 3
+# Items -> Crafting (1 edge)
 Feature/ItemDefinition -> Domain/Crafting | 5
 
 # Items -> Economy (1 edge)

@@ -14,8 +14,6 @@
 
 Abilities content <-> Character content | 3
 Character content <-> Gameplay content | 3
-Combat <-> Items | 2
-Crafting <-> Items | 2
 Foundation content <-> Gameplay content | 4
 Gameplay content <-> UI content | 10
 Space <-> World | 2

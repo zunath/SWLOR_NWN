@@ -141,14 +141,14 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Administration/DMPresenceService.cs",
-    "Line": 152,
+    "Line": 151,
     "Member": "JumpToFirstLanding",
     "Delivery": "Retained",
     "Call": "SendMessage(dm, \"There is nowhere to land there.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Administration/DMPresenceService.cs",
-    "Line": 299,
+    "Line": 267,
     "Member": "SendMessage",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(GetControlledCreature(actor), message)"
@@ -1260,65 +1260,65 @@
     "Call": "SendMessageToPC(player, error)"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Items/ItemService.cs",
-    "Line": 351,
-    "Member": "UseItem",
-    "Delivery": "Retained",
-    "Call": "SendMessageToPC(actionUser, \"You move and interrupt your action.\")"
-  },
-  {
-    "File": "SWLOR.Game.Server/Domain/Items/ItemService.cs",
-    "Line": 383,
+    "File": "SWLOR.Game.Server/Domain/Items/ItemUseService.cs",
+    "Line": 215,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"You do not meet the requirements to use this item.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Items/ItemService.cs",
-    "Line": 390,
+    "File": "SWLOR.Game.Server/Domain/Items/ItemUseService.cs",
+    "Line": 222,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"You are busy.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Items/ItemService.cs",
-    "Line": 400,
+    "File": "SWLOR.Game.Server/Domain/Items/ItemUseService.cs",
+    "Line": 232,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, $\"This item can be used in {timeToWait}.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Items/ItemService.cs",
-    "Line": 410,
+    "File": "SWLOR.Game.Server/Domain/Items/ItemUseService.cs",
+    "Line": 242,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, validationMessage)"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Items/ItemService.cs",
-    "Line": 420,
+    "File": "SWLOR.Game.Server/Domain/Items/ItemUseService.cs",
+    "Line": 252,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, initializationMessage)"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Items/ItemService.cs",
-    "Line": 432,
+    "File": "SWLOR.Game.Server/Domain/Items/ItemUseService.cs",
+    "Line": 264,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"Your target is too far away.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Items/ItemService.cs",
-    "Line": 440,
+    "File": "SWLOR.Game.Server/Domain/Items/ItemUseService.cs",
+    "Line": 272,
     "Member": "UseItem",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, \"That location is too far away.\")"
   },
   {
-    "File": "SWLOR.Game.Server/Domain/Items/ItemService.cs",
-    "Line": 492,
-    "Member": "UseItem",
+    "File": "SWLOR.Game.Server/Domain/Items/ItemUseService.cs",
+    "Line": 321,
+    "Member": "CheckPosition",
+    "Delivery": "Retained",
+    "Call": "SendMessageToPC(actionUser, \"You move and interrupt your action.\")"
+  },
+  {
+    "File": "SWLOR.Game.Server/Domain/Items/ItemUseService.cs",
+    "Line": 348,
+    "Member": "CompleteItemUse",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(user, validationMessage)"
   },
@@ -1450,56 +1450,56 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 162,
+    "Line": 165,
     "Member": "NotifyPendingDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green(DeliveriesWaitingMessage))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 536,
+    "Line": 539,
     "Member": "VoidActiveContractQuests",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Red($\"The contract '{contract.Title}' has been {reason}. It has been removed from your journal.\"))"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 593,
+    "Line": 596,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"You have no pending contract deliveries.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 633,
+    "Line": 636,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Your contract claim could not be saved. Its recovery checkpoint has been retained; please try again later.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 639,
+    "Line": 642,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, $\"You claimed {totalCredits} credits and {totalItems} item(s) from your quest contract deliveries.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 641,
+    "Line": 644,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Your inventory is full. Make room, then claim your remaining deliveries.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 643,
+    "Line": 646,
     "Member": "ClaimDeliveries",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, \"Some of your deliveries could not be claimed. Please try again.\")"
   },
   {
     "File": "SWLOR.Game.Server/Domain/Quests/QuestContractBoardService.cs",
-    "Line": 831,
+    "Line": 834,
     "Member": "NotifyDeliveryRecipientIfOnline",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(player, ColorToken.Green(DeliveriesWaitingMessage))"
@@ -2059,7 +2059,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/PlayerListService.cs",
-    "Line": 246,
+    "Line": 252,
     "Member": "SendTell",
     "Delivery": "Retained",
     "Call": "ChatPlugin.SendMessage(channel, message, speaker, _dmPresence.GetControlledCreature(target))"
@@ -2213,7 +2213,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/UI/GuiService.cs",
-    "Line": 939,
+    "Line": 938,
     "Member": "Draw",
     "Delivery": "Shared transport; policy at caller",
     "Call": "PostString(player, message, x, y, anchor, lifeTime, ColorWhite, ColorWhite, id, GuiFontName)"
@@ -2941,7 +2941,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/AbilityDefinition/WeaponAbility/WeaponAbilityFriendlyTargets.cs",
-    "Line": 102,
+    "Line": 104,
     "Member": "ApplyFriendlyTargetStatus",
     "Delivery": "Retained",
     "Call": "SendMessageToPC(activator, $\"Effect failed to apply: {canApply}\")"
@@ -4166,42 +4166,42 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/IncubatorWindow/IncubatorItemService.cs",
-    "Line": 192,
+    "Line": 194,
     "Member": "OnClickDNA",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ItemService.InventoryFullMessage, host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/IncubatorWindow/IncubatorItemService.cs",
-    "Line": 202,
+    "Line": 204,
     "Member": "OnClickDNA",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(\"Only DNA items may be selected.\", host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/IncubatorWindow/IncubatorItemService.cs",
-    "Line": 209,
+    "Line": 211,
     "Member": "OnClickDNA",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(error, host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/IncubatorWindow/IncubatorItemService.cs",
-    "Line": 333,
+    "Line": 335,
     "Member": "OnClickEnzyme",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(ItemService.InventoryFullMessage, host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/IncubatorWindow/IncubatorItemService.cs",
-    "Line": 350,
+    "Line": 352,
     "Member": "OnClickEnzyme",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature($\"Only {name} items may be selected.\", host.Player, false)"
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/IncubatorWindow/IncubatorItemService.cs",
-    "Line": 357,
+    "Line": 359,
     "Member": "OnClickEnzyme",
     "Delivery": "Retained",
     "Call": "FloatingTextStringOnCreature(error, host.Player, false)"

@@ -19,6 +19,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The perk, skill and stat use limits of an item, a part of the item service.</summary>
         public static IItemRequirementService ItemRequirement => FacadeAccessor.Resolve<IItemRequirementService>();
 
+        /// <summary>The registered item use actions and the item definition cache, a part of the item service.</summary>
+        public static IItemUseService ItemUse => FacadeAccessor.Resolve<IItemUseService>();
+
         /// <summary>The item trash audit (the facade <c>Service.ItemTrash</c> until it was removed).</summary>
         public static IItemTrashService ItemTrash => FacadeAccessor.Resolve<IItemTrashService>();
 

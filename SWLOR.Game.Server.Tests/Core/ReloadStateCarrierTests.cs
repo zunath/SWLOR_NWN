@@ -601,7 +601,7 @@ public class ReloadStateCarrierTests
     private sealed class LaunchPollRecorder : SpaceLaunchService
     {
         public LaunchPollRecorder()
-            : base(area: null!, db: null!, property: null!, space: null!)
+            : base(area: null!, db: null!, property: null!, space: null!, entry: null!, exit: null!)
         {
         }
 

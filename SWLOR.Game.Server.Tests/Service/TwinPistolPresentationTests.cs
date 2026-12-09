@@ -104,7 +104,7 @@ public class TwinPistolPresentationTests
     [TestCase(4833, 1.24277f)]
     public void CompanionKeepsItsPlaceInTheStretchedSwingClip(int swingMilliseconds, float expectedSeconds)
     {
-        CombatOffHandCycleService.CompanionDelaySeconds(swingMilliseconds).Should().BeApproximately(expectedSeconds, .0001f);
+        CombatPairedRangedCycleService.CompanionDelaySeconds(swingMilliseconds).Should().BeApproximately(expectedSeconds, .0001f);
     }
 
     [TestCase(true, 11u, true)]

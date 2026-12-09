@@ -18,18 +18,24 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectCombatEventService _statusEffectCombatEvent;
         private readonly ICombatAttackTimingService _attackTiming;
         private readonly ICombatOffHandCycleService _offHandCycle;
+        private readonly ICombatPairedRangedCycleService _pairedRangedCycle;
+        private readonly IWeaponAttackTimingService _weaponAttackTiming;
         private readonly ICombatSwingAnimationService _swingAnimation;
 
         public CombatAttackSwingService(
             IStatusEffectCombatEventService statusEffectCombatEvent,
             ICombatAttackTimingService attackTiming,
             ICombatOffHandCycleService offHandCycle,
-            ICombatSwingAnimationService swingAnimation)
+            ICombatSwingAnimationService swingAnimation,
+            ICombatPairedRangedCycleService pairedRangedCycle,
+            IWeaponAttackTimingService weaponAttackTiming)
         {
             _statusEffectCombatEvent = statusEffectCombatEvent;
             _attackTiming = attackTiming;
             _offHandCycle = offHandCycle;
             _swingAnimation = swingAnimation;
+            _pairedRangedCycle = pairedRangedCycle;
+            _weaponAttackTiming = weaponAttackTiming;
         }
 
         public AttackSwing CalculateAttackSwing(CNWSCreature pCreature, uint oidAttackTarget,
@@ -104,7 +110,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             // depending on how far the effective delay sits below the swing floor.
             var nAttacks = 1;
             // Capture the proc's matching hands before consuming its stat source.
-            var temporaryNoDelayBudget = WeaponAttackTiming.GetTemporaryNoDelayBudget(
+            var temporaryNoDelayBudget = _weaponAttackTiming.GetTemporaryNoDelayBudget(
                 pCreature.m_idSelf, attackSkillType, mainSkill, offSkill);
             if (useDefaultMinimumDelay)
             {
@@ -127,8 +133,8 @@ namespace SWLOR.Game.Server.Domain.Combat
                     limitedDelayReductionRemainingAttacks,
                     limitedNoDelayRemainingAttacks,
                     isDualWieldCycle || isTwinPistolCycle ? 2 : 1,
-                    WeaponAttackTiming.GetLimitedBudget(pCreature.m_idSelf, attackSkillType, mainSkill, offSkill, false),
-                    WeaponAttackTiming.GetLimitedBudget(pCreature.m_idSelf, attackSkillType, mainSkill, offSkill, true),
+                    _weaponAttackTiming.GetLimitedBudget(pCreature.m_idSelf, attackSkillType, mainSkill, offSkill, false),
+                    _weaponAttackTiming.GetLimitedBudget(pCreature.m_idSelf, attackSkillType, mainSkill, offSkill, true),
                     temporaryNoDelayBudget);
 
                 if (isDualWieldCycle)
@@ -151,7 +157,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             if (isTwinPistolCycle)
             {
-                _offHandCycle.Resolve(pCreature, oidTarget, nAttacks,
+                _pairedRangedCycle.Resolve(pCreature, oidTarget, nAttacks,
                     CombatRules.CalculateAttackSwingDelay(effectiveAttackDelay));
             }
             else if (isDualWieldCycle && nAttacks >= 2)

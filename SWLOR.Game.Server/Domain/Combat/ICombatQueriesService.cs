@@ -10,18 +10,11 @@ namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// The read-only questions every attack asks: positions and facing, the weapon and skill an attack or ability uses, status
-    /// and stat lookups, and the explicit weapon impact source of each actor.
+    /// and stat lookups.
     /// </summary>
     public interface ICombatQueriesService
     {
-        /// <summary>The explicit impact source of the actor's current weapon impact, or null when it has none.</summary>
-        WeaponImpactProfile GetWeaponImpactProfile(uint actor);
 
-        /// <summary>Makes <paramref name="profile"/> the actor's current impact source.</summary>
-        void SetWeaponImpactProfile(uint actor, WeaponImpactProfile profile);
-
-        /// <summary>Leaves the actor without an explicit impact source.</summary>
-        void RemoveWeaponImpactProfile(uint actor);
         /// <summary>The lowest hit chance the attacker's weapon attacks and abilities can have.</summary>
         int GetMinimumHitRate(uint attacker);
 

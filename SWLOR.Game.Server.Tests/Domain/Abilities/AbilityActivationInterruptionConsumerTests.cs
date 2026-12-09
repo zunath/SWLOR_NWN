@@ -24,8 +24,8 @@ public class AbilityActivationInterruptionConsumerTests
                 FacadeForwarder.For<IAbilityService>(), FacadeForwarder.For<IStatusEffectService>(),
                 FacadeForwarder.For<ICombatQueriesService>(), FacadeForwarder.For<ICombatResourcesService>(),
                 FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.For<IAbilityRepeatedImpactService>(),
-                FacadeForwarder.For<ICombatOffHandCycleService>(), FacadeForwarder.For<ICombatPairedRangedPresentationService>(),
-                interruptions)
+                FacadeForwarder.For<ICombatShotProfileService>(), FacadeForwarder.For<ICombatPairedRangedPresentationService>(),
+                interruptions, new IAttackCycleCancellation[] { FacadeForwarder.For<ICombatPairedRangedCycleService>(), FacadeForwarder.For<ICombatOffHandCycleService>() })
         {
         }
 

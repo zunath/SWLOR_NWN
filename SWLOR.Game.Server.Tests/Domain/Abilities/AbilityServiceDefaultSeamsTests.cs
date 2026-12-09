@@ -58,7 +58,7 @@ public class AbilityServiceDefaultSeamsTests
     private static AbilityActivationService ActivationPart() =>
         new(FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<ISpaceModeQuery>(), FacadeForwarder.For<IPerkGrantedFeatService>(),
             FacadeForwarder.For<IMimicryLoadoutService>(), FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<IStatService>(),
-            FacadeForwarder.For<ICombatQueriesService>(), FacadeForwarder.For<IAbilityTargetCheckService>());
+            FacadeForwarder.For<ICombatQueriesService>(), FacadeForwarder.For<IAbilityTargetCheckService>(), FacadeForwarder.For<ITwinPistolEquipmentErrorsService>());
 
     // The damage parts of the ability split with every service forwarded to the installed container.
     private static AbilityImpactMessageService ImpactMessagePart() =>
@@ -97,7 +97,7 @@ public class AbilityServiceDefaultSeamsTests
         new(FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.For<IMeleeTechniqueService>(),
             FacadeForwarder.For<IAbilityDamageDeliveryService>(), FacadeForwarder.For<IStatusEffectCombatEventService>(), FacadeForwarder.For<ICombatQueriesService>(),
             FacadeForwarder.For<ICombatAbilityBonusService>(), FacadeForwarder.For<ICombatQueuedAbilityBonusService>(), FacadeForwarder.For<ICombatResourcesService>(),
-            FacadeForwarder.For<ICombatCriticalHitEffectsService>());
+            FacadeForwarder.For<ICombatCriticalHitEffectsService>(), FacadeForwarder.For<IWeaponDamageService>());
 
     private static AbilityRepeatedImpactService RepeatedImpactPart() =>
         new(FacadeForwarder.For<IAbilityImpactLifecycleService>(), FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.For<ICombatRecorderService>(),

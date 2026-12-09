@@ -101,7 +101,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     // The weapon's element changes after registration, as a weapon swap during a telegraph would.
                     await ctx.ExecuteInCreatureContextAsync(caster, () => ConfigureWeapon(pistol, CombatDamageType.Ice));
                     await ctx.WaitFrameAsync();
-                    ctx.AssertEqual(CombatDamageType.Ice, WeaponDamage.GetDamageType(pistol), "Pistol damage type after registration");
+                    ctx.AssertEqual(CombatDamageType.Ice, WeaponDamageService.GetDamageType(pistol), "Pistol damage type after registration");
                     await ctx.ExecuteInCreatureContextAsync(caster,
                         () => ability.ImpactAction(caster, target, 1, GetLocation(target)));
                 }
@@ -205,7 +205,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var weapon = await ctx.EquipItemAsync(caster, weaponResref, InventorySlot.RightHand);
             await ctx.ExecuteInCreatureContextAsync(caster, () => ConfigureWeapon(weapon, weaponDamageType));
             await ctx.WaitFrameAsync();
-            ctx.AssertEqual(weaponDamageType, WeaponDamage.GetDamageType(weapon), $"{weaponResref} damage type");
+            ctx.AssertEqual(weaponDamageType, WeaponDamageService.GetDamageType(weapon), $"{weaponResref} damage type");
 
             foreach (var creature in new[] { caster, target })
             {

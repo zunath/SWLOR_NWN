@@ -351,7 +351,7 @@ public class CombatDamageTests
         int subtype,
         CombatDamageType expected)
     {
-        WeaponDamage.ResolveDamageType(current, subtype).Should().Be(expected);
+        WeaponDamageService.ResolveDamageType(current, subtype).Should().Be(expected);
     }
 
     [Test]

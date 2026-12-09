@@ -148,7 +148,7 @@ SWLOR.Game.Server.Service.Combat.ApplyDamageTakenEffects SWLOR.Game.Server.Domai
 SWLOR.Game.Server.Service.Combat.ApplyDefeatedEnemyEffects SWLOR.Game.Server.Domain.Combat.CombatService.ApplyDefeatedEnemyEffects
 SWLOR.Game.Server.Service.Combat.ClearCombatState SWLOR.Game.Server.Domain.Combat.CombatService.ClearCombatState
 SWLOR.Game.Server.Service.Combat.ClearStatTriggerState SWLOR.Game.Server.Domain.Combat.CombatService.ClearStatTriggerState
-SWLOR.Game.Server.Service.Combat.LoadDamageTypes SWLOR.Game.Server.Domain.Combat.CombatDamageCatalogService.LoadDamageTypes SWLOR.Game.Server.Domain.Combat.CombatRecordDamageService.RegisterSessionListener
+SWLOR.Game.Server.Service.Combat.LoadDamageTypes SWLOR.Game.Server.Domain.Combat.CombatDamageCatalogService.LoadDamageTypes SWLOR.Game.Server.Domain.Combat.CombatRecordDamageService.RegisterSessionListener SWLOR.Game.Server.Domain.Combat.PistolAnimationService.RegisterExplicitThrowAnimation
 SWLOR.Game.Server.Service.Combat.PurgeInvalidOffensiveActivity SWLOR.Game.Server.Domain.Combat.CombatActivityService.PurgeInvalidOffensiveActivity
 SWLOR.Game.Server.Service.Combat.RestoreIdleReadinessOnPlayerEnter SWLOR.Game.Server.Domain.Combat.CombatActivityService.RestoreIdleReadinessOnPlayerEnter
 SWLOR.Game.Server.Service.CombatPoint.ClearPendingWeaponAttackPoints SWLOR.Game.Server.Domain.Combat.CombatPointService.ClearPendingWeaponAttackPoints
@@ -437,11 +437,11 @@ SWLOR.Game.Server.Native.PairedRangedPresentation.OnCreatureDeath SWLOR.Game.Ser
 SWLOR.Game.Server.Native.PairedRangedPresentation.OnPlayerDeath SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.OnPlayerDeath
 SWLOR.Game.Server.Native.PairedRangedPresentation.RemoveAbandonedAnchors SWLOR.Game.Server.Domain.Combat.CombatPairedRangedPresentationService.RemoveAbandonedAnchors
 SWLOR.Game.Server.Native.WeaponAttackAnimation.ClearInactive SWLOR.Game.Server.Domain.Combat.CombatSwingAnimationService.ClearInactive
-SWLOR.Game.Server.Feature.PistolAnimationRemap.OnCreatureSpawn SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnCreatureSpawn
-SWLOR.Game.Server.Feature.PistolAnimationRemap.OnItemEquip SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnItemEquip
-SWLOR.Game.Server.Feature.PistolAnimationRemap.OnItemUnequip SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnItemUnequip
-SWLOR.Game.Server.Feature.PistolAnimationRemap.OnPlayerRespawn SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnPlayerRespawn
-SWLOR.Game.Server.Feature.PistolAnimationRemap.OnWeaponProjectileCreated SWLOR.Game.Server.Domain.Combat.PistolAnimationRemap.OnWeaponProjectileCreated
+SWLOR.Game.Server.Feature.PistolAnimationRemap.OnCreatureSpawn SWLOR.Game.Server.Domain.Combat.PistolAnimationService.OnCreatureSpawn
+SWLOR.Game.Server.Feature.PistolAnimationRemap.OnItemEquip SWLOR.Game.Server.Domain.Combat.PistolAnimationService.OnItemEquip
+SWLOR.Game.Server.Feature.PistolAnimationRemap.OnItemUnequip SWLOR.Game.Server.Domain.Combat.PistolAnimationService.OnItemUnequip
+SWLOR.Game.Server.Feature.PistolAnimationRemap.OnPlayerRespawn SWLOR.Game.Server.Domain.Combat.PistolAnimationService.OnPlayerRespawn
+SWLOR.Game.Server.Feature.PistolAnimationRemap.OnWeaponProjectileCreated SWLOR.Game.Server.Domain.Combat.PistolAnimationService.OnWeaponProjectileCreated
 SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariables SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariables
 SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnEquip SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariablesOnEquip
 SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnRest SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ClearTemporaryQueuedVariablesOnRest

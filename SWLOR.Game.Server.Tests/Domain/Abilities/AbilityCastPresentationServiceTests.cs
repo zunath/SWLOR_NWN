@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.Engine;
 using SWLOR.NWN.API.NWScript;
@@ -72,7 +73,10 @@ public class AbilityCastPresentationServiceTests
         var impactRun = ScriptedProxy.Create<IAbilityImpactRunService>(out var impactRunProxy);
         impactRunProxy.On("PlayAbilitySound", args => Log($"Sound:{args[1]}"));
 
-        _service = new AbilityCastPresentationService(animation, stealth, steps, impactRun);
+        // The pistol animation service as the static remap reached its services before it folded in: through the container.
+        var pistolAnimation = new PistolAnimationService(FacadeForwarder.For<IItemService>(), FacadeForwarder.For<INamedAnimationService>(),
+            FacadeForwarder.For<ITwinPistolEquipmentService>(), FacadeForwarder.For<ICombatPairedRangedPresentationService>());
+        _service = new AbilityCastPresentationService(animation, stealth, steps, impactRun, pistolAnimation);
     }
 
     [TearDown]

@@ -12,12 +12,12 @@ namespace SWLOR.Game.Server.Tests.Feature;
 public class DestroyedOwnerCleanupTests
 {
     // Each expected call is a pattern matched on its own, receiver included. Where the native hooks split renames a receiver, the
-    // pattern names the old and the new one: the off-hand cycle part takes the paired ranged cycle's calls and the presentation part
-    // the presentation's.
+    // pattern names the old and the new one: the paired ranged cycle part takes the paired ranged cycle's calls and the presentation
+    // part the presentation's.
     [TestCase("Feature/OrdinaryAttackCombatLifecycle.cs", @"OrdinaryAttackTraits\.ForgetDestroyed\(OBJECT_SELF\)")]
     [TestCase("Feature/UsePerkFeat.cs", @"RemoveQueuedWeaponTraits\(creature\);", @"RemoveQueuedWeaponAttack\(creature\);")]
     [TestCase("Feature/TwinPistolCombatLifecycle.cs", @"PairedRangedTraits\.ForgetDestroyed\(actor\);", @"TwinPistolAbility\.ForgetDestroyed\(actor\);",
-        @"(?:PairedRangedAttackCycle|CombatOffHandCycle)\.ForgetDestroyed\(actor\);",
+        @"(?:PairedRangedAttackCycle|CombatPairedRangedCycle)\.ForgetDestroyed\(actor\);",
         @"(?:PairedRangedPresentation|CombatPairedRangedPresentation)\.Release\(actor\);")]
     public void OwnerKeyedStateIsDroppedWhenTheOwnerIsDestroyed(string file, params string[] expected)
     {

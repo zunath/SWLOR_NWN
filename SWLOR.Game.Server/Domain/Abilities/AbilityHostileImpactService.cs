@@ -59,7 +59,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         public void ApplyHostileAbilityEnmity(uint activator, uint target, int bonus = 0)
         {
             // Damage is credited once by the actual damage event, including resistance and absorption.
-            var profile = WeaponImpactProfile.Get(activator);
+            var profile = _impactState.GetWeaponImpactProfile(activator);
             var amount = CalculateHostileAbilityEnmity(bonus, profile?.VolleyIndex ?? 0, profile?.VolleyCount ?? 1);
             _enmityChange.ModifyEnmity(activator, target, amount);
         }

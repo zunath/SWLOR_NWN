@@ -3,33 +3,57 @@ using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
-using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
-    /// <summary>Resolves an item's conditional weapon rating before damage formula and proc bonuses.</summary>
-    public static class WeaponDamage
+    /// <summary>
+    /// Resolves an item's conditional weapon rating before damage formula and proc bonuses. The logic that used to be static in
+    /// <c>WeaponDamage</c> is moved here unchanged; static callers reach the container's instance through
+    /// <c>GameServices.WeaponDamage</c>. The constants, the damage type reads, the rating formula and the description read no
+    /// service and stay static.
+    /// </summary>
+    public class WeaponDamageService : IWeaponDamageService
     {
         public const int NaturalSingleWeaponPercent = 20;
 
-        public static bool ReceivesNaturalSingleWeaponBonus(uint creature) =>
-            GetIsPC(creature) && !GetIsDM(creature) ||
-            CompanionQuery.IsDroid(creature) && GetIsPC(GetMaster(creature)) && !GetIsDM(GetMaster(creature));
+        private readonly ICompanionLookup _companions;
+        private readonly IItemService _item;
+        private readonly IPowerGloveEquipmentService _powerGloveEquipment;
+        private readonly IStatService _stat;
+        private readonly IEquipmentPredicatesService _equipmentPredicates;
 
-        public static int GetNaturalSingleWeaponPercent(uint creature) =>
+        public WeaponDamageService(
+            ICompanionLookup companions,
+            IItemService item,
+            IPowerGloveEquipmentService powerGloveEquipment,
+            IStatService stat,
+            IEquipmentPredicatesService equipmentPredicates)
+        {
+            _companions = companions;
+            _item = item;
+            _powerGloveEquipment = powerGloveEquipment;
+            _stat = stat;
+            _equipmentPredicates = equipmentPredicates;
+        }
+
+        public bool ReceivesNaturalSingleWeaponBonus(uint creature) =>
+            GetIsPC(creature) && !GetIsDM(creature) ||
+            _companions.IsDroid(creature) && GetIsPC(GetMaster(creature)) && !GetIsDM(GetMaster(creature));
+
+        public int GetNaturalSingleWeaponPercent(uint creature) =>
             ReceivesNaturalSingleWeaponBonus(creature) ? NaturalSingleWeaponPercent : 0;
 
-        public static int GetSingleWeaponPercent(uint creature) =>
-            GetNaturalSingleWeaponPercent(creature) + Stat.GetStatAdjustment(creature, StatType.SingleWeaponDamagePercentAdjustment);
+        public int GetSingleWeaponPercent(uint creature) =>
+            GetNaturalSingleWeaponPercent(creature) + _stat.GetStatAdjustment(creature, StatType.SingleWeaponDamagePercentAdjustment);
 
-        public static int GetEffectiveDMG(uint creature, uint weapon, int? itemDamage = null)
+        public int GetEffectiveDMG(uint creature, uint weapon, int? itemDamage = null)
         {
-            var damage = itemDamage ?? Item.GetDMG(weapon);
+            var damage = itemDamage ?? _item.GetDMG(weapon);
             // GetDMG supplies a synthetic minimum when a real rating is absent.
             // Abilities and previews must preserve that fallback just like native swings.
             if (!GetItemHasItemProperty(weapon, ItemPropertyType.DMG))
                 return damage;
-            var qualifies = EquipmentPredicates.HasSingleWeapon(creature) &&
+            var qualifies = _equipmentPredicates.HasSingleWeapon(creature) &&
                             GetItemInSlot(InventorySlot.RightHand, creature) == weapon;
             return CalculateEffectiveDMG(damage, qualifies ? GetSingleWeaponPercent(creature) : 0);
         }
@@ -39,7 +63,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// owned glove twice and two Katars count both Katars. Any other weapons add the main hand's DMG once.
         /// Auto-attacks still roll one weapon per hand.
         /// </summary>
-        public static int GetAbilityDMG(uint creature, uint weapon, SkillType abilitySkill)
+        public int GetAbilityDMG(uint creature, uint weapon, SkillType abilitySkill)
         {
             var damage = GetEffectiveDMG(creature, weapon);
             return abilitySkill == SkillType.Unarmed && GetItemInSlot(InventorySlot.RightHand, creature) == weapon &&
@@ -52,10 +76,10 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// The other fist: the owned glove again for a Power Glove pair, or the left Katar of two Katars. Pairs of
         /// other weapons, whose DMG is not tuned as half of a pair, never count, so no loadout beats the fists.
         /// </summary>
-        private static bool TryGetOtherStrikingHand(uint creature, uint mainHand, out uint weapon)
+        private bool TryGetOtherStrikingHand(uint creature, uint mainHand, out uint weapon)
         {
-            weapon = PowerGloveEquipment.IsActivePair(creature) ? mainHand
-                : EquipmentPredicates.HasDualWieldKatar(creature) ? GetItemInSlot(InventorySlot.LeftHand, creature)
+            weapon = _powerGloveEquipment.IsActivePair(creature) ? mainHand
+                : _equipmentPredicates.HasDualWieldKatar(creature) ? GetItemInSlot(InventorySlot.LeftHand, creature)
                 : OBJECT_INVALID;
             return GetIsObjectValid(weapon);
         }

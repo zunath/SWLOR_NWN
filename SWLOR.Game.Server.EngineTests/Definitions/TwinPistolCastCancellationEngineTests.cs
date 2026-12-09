@@ -381,7 +381,7 @@ public static class TwinPistolCastCancellationEngineTests
         TwinPistolAbility.Cancel(actor);
         AbilityInterruption.InterruptAbilityActivation(actor);
         CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-        CombatOffHandCycle.Cancel(actor);
+        CombatPairedRangedCycle.Cancel(actor);
         PairedRangedTraits.ClearActor(actor);
         OrdinaryAttackTraits.ClearActor(actor);
     }

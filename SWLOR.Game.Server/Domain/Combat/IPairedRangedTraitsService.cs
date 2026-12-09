@@ -5,8 +5,11 @@ using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
-    /// <summary>Engine adapter for stat-configured weapon traits and captured ability charges.</summary>
-    public interface IPairedRangedTraitsService
+    /// <summary>
+    /// Engine adapter for stat-configured weapon traits and captured ability charges. The target change and the reconcile are the
+    /// <see cref="IAttackTargetTraits"/> port's.
+    /// </summary>
+    public interface IPairedRangedTraitsService : IAttackTargetTraits
     {
         /// <summary>Reports a weapon ability's first landed hit; its chain or own grant adds Cadence once.</summary>
         void RecordWeaponAbilityHit(uint actor, WeaponAbilityTraitActivation activation);
@@ -33,8 +36,6 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         int GetOrdinaryAccuracy(uint actor);
 
-        void RecordTargetChange(uint actor, uint target);
-
         /// <summary>Lets callers skip mitigation work for defenders that have no direct-damage trait.</summary>
         bool HasDirectHostileDamageTrait(uint actor);
 
@@ -55,8 +56,6 @@ namespace SWLOR.Game.Server.Domain.Combat
         bool CommitAbility(uint actor, PairedRangedAbilityTraitsSnapshot snapshot);
 
         void CompleteAbility(uint actor, PairedRangedAbilityTraitsSnapshot snapshot, bool anyHit, int paidStamina, int restoreStaminaOnHit, int ordinaryBonusAttempts = 0, int ordinaryBonusDamagePercent = 0, int ordinaryBonusSeconds = 0);
-
-        void Reconcile(uint actor);
 
         void ExitExtendedCadence(uint actor);
 

@@ -8,6 +8,8 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Composition;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Items;
+using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -17,8 +19,8 @@ using static SWLOR.NWN.API.NWScript.NWScript;
 namespace SWLOR.Game.Server.Tests.Domain.Combat;
 
 /// <summary>
-/// The explicit throw port Foundation owns, which the pistol animation service answers by forwarding to the static
-/// <see cref="PistolAnimationRemap"/>, and the named animation service that takes it.
+/// The explicit throw port Foundation owns, which the pistol animation service answers (the pistol animation remap folded into
+/// it), and the named animation service the service registers with.
 /// </summary>
 [TestFixture]
 public class PistolAnimationServiceTests
@@ -43,6 +45,11 @@ public class PistolAnimationServiceTests
     [TearDown]
     public void TearDown() => _scope.Dispose();
 
+    // The service with its services forwarded to the installed container, as the static remap reached them.
+    private static PistolAnimationService Service() =>
+        new(FacadeForwarder.For<IItemService>(), FacadeForwarder.For<INamedAnimationService>(),
+            FacadeForwarder.For<ITwinPistolEquipmentService>(), FacadeForwarder.For<ICombatPairedRangedPresentationService>());
+
     [Test]
     public void The_service_is_registered_for_its_port_and_takes_no_services()
     {
@@ -53,20 +60,38 @@ public class PistolAnimationServiceTests
 
         registration.ImplementationType.Should().Be(typeof(PistolAnimationService));
         registration.Lifetime.Should().Be(ServiceLifetime.Singleton);
-        typeof(PistolAnimationService).GetConstructors().Should().ContainSingle().Which.GetParameters().Should().BeEmpty();
+        // The remap folded in, so the service takes the four services the remap read; the named animation service is one of
+        // them, and the service reaches it with itself at module cache instead of the named animation service taking the port.
+        typeof(PistolAnimationService).GetConstructors().Should().ContainSingle().Which.GetParameters()
+            .Select(parameter => parameter.ParameterType).Should().Equal(typeof(IItemService), typeof(INamedAnimationService),
+                typeof(ITwinPistolEquipmentService), typeof(ICombatPairedRangedPresentationService));
+    }
+
+    [Test]
+    public void The_service_registers_itself_as_the_explicit_throw_play_on_every_module_cache()
+    {
+        var method = typeof(PistolAnimationService).GetMethod(nameof(PistolAnimationService.RegisterExplicitThrowAnimation))!;
+        method.GetCustomAttributes<SWLOR.Game.Server.Core.NWNEventHandler>().Select(attribute => attribute.Script)
+            .Should().Equal(ScriptName.OnModuleCacheBefore);
+        method.GetCustomAttribute<SWLOR.Game.Server.Core.BootPhaseAttribute>()!.Reload.Should().Be(SWLOR.Game.Server.Core.BootReload.Rerun,
+            "a hot reload builds a new named animation service, which needs the port again");
+
+        var calls = new List<string>();
+        var named = ScriptedService.Create<INamedAnimationService>(calls);
+        var service = new PistolAnimationService(FacadeForwarder.For<IItemService>(), named,
+            FacadeForwarder.For<ITwinPistolEquipmentService>(), FacadeForwarder.For<ICombatPairedRangedPresentationService>());
+        service.RegisterExplicitThrowAnimation();
+
+        calls.Should().ContainSingle().Which.Should().StartWith(nameof(INamedAnimationService.RegisterExplicitThrowAnimation));
     }
 
     [Test]
     public void The_foundation_port_is_the_same_instance_as_the_service()
     {
+        // The service takes four services, so the whole container builds it.
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);
-        var wanted = new ServiceCollection();
-        foreach (var descriptor in services.Where(descriptor =>
-                     descriptor.ServiceType == typeof(IPistolAnimationService) ||
-                     descriptor.ServiceType == typeof(IExplicitThrowAnimation)))
-            ((ICollection<ServiceDescriptor>)wanted).Add(descriptor);
-        using var provider = wanted.BuildServiceProvider();
+        using var provider = ContainerHost.Create(services);
 
         provider.GetRequiredService<IExplicitThrowAnimation>().Should().BeOfType<PistolAnimationService>()
             .And.BeSameAs(provider.GetRequiredService<IPistolAnimationService>());
@@ -90,7 +115,12 @@ public class PistolAnimationServiceTests
         method.GetParameters().Select(parameter => parameter.Name).Should().Equal(
             "creature", "animation", "speed", "durationSeconds", "immediate", "releaseAuthoredPose");
         typeof(IPistolAnimationService).GetInterfaces().Should().Equal(typeof(IExplicitThrowAnimation));
-        typeof(IPistolAnimationService).GetMethods().Should().BeEmpty("the service adds nothing to the port");
+        // The remap folded in: the service adds the remap's members to the port; its play with the port's arguments is the
+        // port's own member.
+        typeof(IPistolAnimationService).GetMethods().Select(member => member.Name).Distinct().Should().BeEquivalentTo(
+            nameof(IPistolAnimationService.SynchronizeOnLogin), nameof(IPistolAnimationService.ShouldUseFormerPistolAttackAnimation),
+            nameof(IPistolAnimationService.ShouldPlayRemappedPistolShotSound), nameof(IPistolAnimationService.PlayAnimationPreservingExplicitThrow),
+            nameof(IPistolAnimationService.PlayAnimationWithTemporaryReplacementPreservingExplicitThrow));
     }
 
     [Test]
@@ -98,7 +128,7 @@ public class PistolAnimationServiceTests
     {
         _engine.ClearCalls();
 
-        _ = new PistolAnimationService();
+        _ = Service();
 
         _engine.Calls.Should().BeEmpty();
     }
@@ -108,7 +138,7 @@ public class PistolAnimationServiceTests
     {
         SetLocalBool(Creature, RemapActive, true);
 
-        new PistolAnimationService().PlayAnimationPreservingExplicitThrow(
+        Service().PlayAnimationPreservingExplicitThrow(
             Creature, Animation.ThrowGrenade, 1.5f, 2f, immediate: true, releaseAuthoredPose: false);
 
         _engine.CallsTo("ReplaceObjectAnimation").Should().ContainSingle(call =>
@@ -124,7 +154,7 @@ public class PistolAnimationServiceTests
     [Test]
     public void A_queued_play_goes_through_the_action_queue_and_leaves_an_idle_remap_alone()
     {
-        new PistolAnimationService().PlayAnimationPreservingExplicitThrow(
+        Service().PlayAnimationPreservingExplicitThrow(
             Creature, Animation.ThrowGrenade, 1f, 0.5f, immediate: false, releaseAuthoredPose: true);
 
         _engine.CallsTo("ActionPlayAnimation").Should().ContainSingle()
@@ -137,7 +167,10 @@ public class PistolAnimationServiceTests
     [Test]
     public void The_named_animation_service_takes_the_port_and_names_no_remap()
     {
-        typeof(NamedAnimationService).GetConstructors().Should().ContainSingle().Which.GetParameters()
+        // The port comes in through the registration the pistol animation service makes at module cache: the pistol service
+        // takes the named animation service, so the named animation service cannot take the pistol service by its constructor.
+        typeof(NamedAnimationService).GetConstructors().Should().ContainSingle().Which.GetParameters().Should().BeEmpty();
+        typeof(NamedAnimationService).GetMethod(nameof(NamedAnimationService.RegisterExplicitThrowAnimation))!.GetParameters()
             .Select(parameter => parameter.ParameterType).Should().Equal(typeof(IExplicitThrowAnimation));
 
         var source = File.ReadAllText(Path.Combine(
@@ -148,14 +181,19 @@ public class PistolAnimationServiceTests
     [Test]
     public void The_remap_lives_in_combat_with_its_five_handlers()
     {
-        typeof(PistolAnimationRemap).Namespace.Should().Be("SWLOR.Game.Server.Domain.Combat");
+        // The remap folded into the pistol animation service; its five handlers are instance members of the service, beside the
+        // module cache handler that registers the port.
+        typeof(PistolAnimationService).Namespace.Should().Be("SWLOR.Game.Server.Domain.Combat");
         var server = Path.Combine(FindRepositoryRoot(), "SWLOR.Game.Server");
-        var file = nameof(PistolAnimationRemap) + ".cs";
-        File.Exists(Path.Combine(server, "Domain", "Combat", file)).Should().BeTrue();
-        File.Exists(Path.Combine(server, "Feature", file)).Should().BeFalse();
-        typeof(PistolAnimationRemap).GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .Count(method => method.GetCustomAttributes<SWLOR.Game.Server.Core.NWNEventHandler>().Any())
-            .Should().Be(5);
+        File.Exists(Path.Combine(server, "Domain", "Combat", nameof(PistolAnimationService) + ".cs")).Should().BeTrue();
+        File.Exists(Path.Combine(server, "Domain", "Combat", "PistolAnimationRemap.cs")).Should().BeFalse();
+        File.Exists(Path.Combine(server, "Feature", "PistolAnimationRemap.cs")).Should().BeFalse();
+        typeof(PistolAnimationService).GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Where(method => method.GetCustomAttributes<SWLOR.Game.Server.Core.NWNEventHandler>().Any())
+            .Select(method => method.Name)
+            .Should().BeEquivalentTo(nameof(PistolAnimationService.OnCreatureSpawn), nameof(PistolAnimationService.OnPlayerRespawn),
+                nameof(PistolAnimationService.OnItemEquip), nameof(PistolAnimationService.OnItemUnequip),
+                nameof(PistolAnimationService.OnWeaponProjectileCreated), nameof(PistolAnimationService.RegisterExplicitThrowAnimation));
     }
 
     private static string FindRepositoryRoot()

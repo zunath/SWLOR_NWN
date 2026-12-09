@@ -30,6 +30,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ITwinPistolEquipmentService _twinPistolEquipment;
         private readonly IPlayerFeedbackService _playerFeedback;
         private readonly IPlayerNameService _playerName;
+        private readonly IEquipmentPredicatesService _equipmentPredicates;
 
         public CombatAttackTimingService(
             ICombatQueriesService queries,
@@ -39,7 +40,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ITemporaryStatModifierService temporaryStatModifier,
             ITwinPistolEquipmentService twinPistolEquipment,
             IPlayerFeedbackService playerFeedback,
-            IPlayerNameService playerName)
+            IPlayerNameService playerName,
+            IEquipmentPredicatesService equipmentPredicates)
         {
             _queries = queries;
             _stat = stat;
@@ -49,6 +51,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _twinPistolEquipment = twinPistolEquipment;
             _playerFeedback = playerFeedback;
             _playerName = playerName;
+            _equipmentPredicates = equipmentPredicates;
         }
 
         /// <summary>
@@ -580,7 +583,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var rightHand = GetItemInSlot(InventorySlot.RightHand, attacker);
             var leftHand = _twinPistolEquipment.IsActivePair(attacker)
                 ? _twinPistolEquipment.GetCompanionWeapon(attacker)
-                : EquipmentPredicates.GetOffhandAttackWeapon(attacker);
+                : _equipmentPredicates.GetOffhandAttackWeapon(attacker);
 
             var rightHandDelay = GetWeaponDelay(rightHand);
             var leftHandDelay = GetWeaponDelay(leftHand);
@@ -851,7 +854,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         }
 
         private int GetDualWieldAttackDelayReduction(uint attacker) =>
-            EquipmentPredicates.HasDualWield(attacker)
+            _equipmentPredicates.HasDualWield(attacker)
                 ? _stat.GetStatAdjustment(attacker, StatType.DualWieldAttackDelayReductionPercent)
                 : 0;
 

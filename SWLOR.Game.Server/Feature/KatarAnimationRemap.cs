@@ -95,7 +95,7 @@ namespace SWLOR.Game.Server.Feature
 
             // Keep remap on for dual-katar explicitly, otherwise only when main hand is katar and
             // offhand is not sword/dagger-family (those combos should keep regular 1h piercing behavior).
-            var hasPowerGloves = EquipmentPredicates.HasUnarmedGrip(rightHandBaseItem, leftHandBaseItem);
+            var hasPowerGloves = EquipmentPredicatesService.HasUnarmedGrip(rightHandBaseItem, leftHandBaseItem);
             var shouldUseKatarRemap =
                 hasPowerGloves ||
                 HasDualWieldKatars(creature, rightHandBaseItem, leftHandBaseItem) ||

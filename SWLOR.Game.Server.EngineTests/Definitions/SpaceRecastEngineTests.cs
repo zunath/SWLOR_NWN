@@ -157,7 +157,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(Visual(actor.Id, RecastGroup.ShipModule1) != null && Visual(actor.Id, RecastGroup.ShipModule11) != null, "both high and low slot visuals exist before destruction");
                 ctx.Assert(Visual(actor.Id, RecastGroup.Flash) != null, "a regular ability visual exists before destruction");
                 // Headless fixtures do not dispatch connected-client death events; call their shared cleanup path.
-                await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => Space.ApplyDeath(actor.Creature));
+                await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => SpaceDeath.ApplyDeath(actor.Creature));
                 await ctx.WaitUntilAsync(() => DB.Get<Player>(actor.Id).ActiveShipId == Guid.Empty.ToString(), 5, "ship death cleanup exits space mode");
                 var record = DB.Get<Player>(actor.Id);
                 ctx.Assert(!record.RecastTimes.ContainsKey(RecastGroup.ShipModule1) && !record.RecastTimes.ContainsKey(RecastGroup.ShipModule11), "destruction removes persisted ship-slot timers");

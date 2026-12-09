@@ -24,5 +24,11 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The NPC ships' combat AI that runs every second, a part of space.</summary>
         public static ISpaceNpcAIService SpaceNpcAI => FacadeAccessor.Resolve<ISpaceNpcAIService>();
+
+        /// <summary>The launch from the ship computer, the pending launch until arrival, the ship clone left at logout and the emergency exit, a part of space.</summary>
+        public static ISpaceLaunchService SpaceLaunch => FacadeAccessor.Resolve<ISpaceLaunchService>();
+
+        /// <summary>A ship's destruction: the lost modules, the tow back to the dock and the pilot and crew killed, a part of space.</summary>
+        public static ISpaceDeathService SpaceDeath => FacadeAccessor.Resolve<ISpaceDeathService>();
     }
 }

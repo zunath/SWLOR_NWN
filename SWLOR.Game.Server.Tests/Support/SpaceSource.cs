@@ -92,8 +92,8 @@ public static class SpaceSource
         [
             // The constants and the state.
             "MaxRegisteredShips", "_shipTypes", "_shipModules", "_spaceObjects", "_shipNPCs", "_spaceObjectInstances", "ShipModuleFeats",
-            "NpcShips", "_shipItemResrefs", "_shipModuleItemTags", "_shipAppearances", "_shipClones", "_pendingShipLaunches", "_dockPoints",
-            "_playersInSpace", "NPCShipKeepDistance", "ShipDamageMessageRange",
+            "NpcShips", "_shipItemResrefs", "_shipModuleItemTags", "_shipAppearances", "_shipClones", "ShipClones", "_pendingShipLaunches",
+            "_dockPoints", "_playersInSpace", "PlayersInSpace", "NPCShipKeepDistance", "ShipDamageMessageRange",
             // The service fields and the constructor.
             "_abilityAura", "_abilityCooldownVisual", "_leash", "_area", "_db", "_enmity", "_enmityChange", "_gui", "_messaging", "_perk",
             "_planet", "_playerName", "_property", "_race", "_recast", "_creatureStat", "_stat", "_statusEffect", "_tintMap", "SpaceService",
@@ -162,7 +162,13 @@ public static class SpaceSource
             ]),
             ("Domain/Space/SpaceNpcAIService.cs#ScheduleSpaceNpcAI", ["LoadSpaceSystem"]),
             ("Domain/Space/ShipModuleSlotFeats.cs#High", ["HighSlotFeat"]),
-            ("Domain/Space/ShipModuleSlotFeats.cs#Low", ["LowSlotFeat"])
+            ("Domain/Space/ShipModuleSlotFeats.cs#Low", ["LowSlotFeat"]),
+            ("Domain/Space/SpaceLaunchService.cs",
+            [
+                "_pendingShipLaunches", "_area", "_property", "ExitServer", "UpdateSpacePosition", "ClearTargetOnAreaExit", "UseShipComputer",
+                "OnCarriedStateAdopted", "ScheduleShipLaunchCheck", "TryCompleteShipLaunch", "CheckShipLaunch", "PerformEmergencyExit"
+            ]),
+            ("Domain/Space/SpaceDeathService.cs", ["_property", "ApplyDeath"])
         ];
         var homes = names.ToDictionary(name => name, _ => new List<string> { Home }, StringComparer.Ordinal);
         foreach (var (part, members) in moves)

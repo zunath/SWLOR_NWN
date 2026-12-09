@@ -22,8 +22,9 @@ namespace SWLOR.Game.Server.Tests.Domain.Space;
 /// the same things in the same order. Regenerate only for a deliberate change (<c>SWLOR_UPDATE_SNAPSHOTS=1</c>).
 /// </summary>
 /// <remarks>
-/// The fixture reads what it calls as a property of the container (<c>Space</c> is <c>ISpaceService</c>), so the pull request that
-/// moves a member these scenarios call points the call at its part and changes neither a scenario nor a line of the text.
+/// The fixture reads what it calls as a property of the container (<c>SpaceModuleActivation</c>, <c>SpaceLaunch</c> and
+/// <c>SpaceDeath</c>, each the part's interface), so the pull request that moves a member these scenarios call points the call at
+/// its part and changes neither a scenario nor a line of the text.
 /// </remarks>
 [TestFixture]
 [NonParallelizable]
@@ -42,7 +43,11 @@ public class SpaceTranscriptTests
     private SpaceTranscriptBench _bench = null!;
     private string _validation = string.Empty;
 
-    private ISpaceService Space => _bench.Get<ISpaceService>();
+    private ISpaceModuleActivationService SpaceModuleActivation => _bench.Get<ISpaceModuleActivationService>();
+
+    private ISpaceLaunchService SpaceLaunch => _bench.Get<ISpaceLaunchService>();
+
+    private ISpaceDeathService SpaceDeath => _bench.Get<ISpaceDeathService>();
 
     private ISpaceModuleActivationService SpaceModuleActivation => _bench.Get<ISpaceModuleActivationService>();
 
@@ -182,7 +187,7 @@ public class SpaceTranscriptTests
             });
             _bench.CreatureFake.SetReturn("DeserializeQuickbar", true);
             _bench.Engine.SetReturn("GetLastPlayerDied", Pilot);
-        }, () => Space.ApplyDeath(), AfterDeath);
+        }, () => SpaceDeath.ApplyDeath(), AfterDeath);
 
         Scenario("a pilot in space whose saved hot bar does not load and whose appearance was lost", () =>
         {
@@ -191,7 +196,7 @@ public class SpaceTranscriptTests
             player.OriginalAppearanceType = AppearanceType.Invalid;
             _bench.Leaf<IRaceService>().Script(nameof(IRaceService.GetDefaultAppearance), _ => new RacialAppearance());
             _bench.Engine.SetReturn("GetLastPlayerDied", Pilot);
-        }, () => Space.ApplyDeath(), AfterDeath);
+        }, () => SpaceDeath.ApplyDeath(), AfterDeath);
 
         Scenario("a pilot whose launch is pending", () =>
         {
@@ -213,12 +218,12 @@ public class SpaceTranscriptTests
         }, () =>
         {
             _bench.Note("the pilot uses the ship computer");
-            Space.UseShipComputer();
+            SpaceLaunch.UseShipComputer();
             _bench.Note("the pilot dies before the jump lands");
-            Space.ApplyDeath();
+            SpaceDeath.ApplyDeath();
             _bench.Note("the pilot arrives in the space area");
             _bench.AreaOf[Pilot] = SpaceArea;
-            Space.UpdateSpacePosition();
+            SpaceLaunch.UpdateSpacePosition();
         }, AfterDeath);
 
         Scenario("a player who is not in space", () =>
@@ -226,7 +231,7 @@ public class SpaceTranscriptTests
             Catalog();
             _bench.Db.With(new Player("uuid-Crewmate"));
             _bench.Engine.SetReturn("GetLastPlayerDied", Crewmate);
-        }, () => Space.ApplyDeath());
+        }, () => SpaceDeath.ApplyDeath());
 
         CombatTranscriptBench.AssertGolden(DeathPath, _text.ToString());
     }

@@ -24,7 +24,7 @@ using SWLOR.Game.Server.Domain.Companions;
 
 namespace SWLOR.Game.Server.Domain.Space
 {
-    public class SpaceService : ISpaceService, IReloadStateAdopter
+    public class SpaceService : ISpaceService
     {
         public const int MaxRegisteredShips = 10;
 
@@ -48,20 +48,22 @@ namespace SWLOR.Game.Server.Domain.Space
 
         [ReloadState(ReloadStateKind.Carried)]
         private readonly Dictionary<string, uint> _shipClones = new();
-        [ReloadState(ReloadStateKind.Carried)]
-        private readonly Dictionary<uint, PendingShipLaunch> _pendingShipLaunches = new();
+
+        /// <summary>The ships in space by ship id: an invalid object while a pilot flies it, the creature it is left as once the pilot leaves (the same instance).</summary>
+        public Dictionary<string, uint> ShipClones => _shipClones;
 
         [ReloadState(ReloadStateKind.Carried)]
         private readonly HashSet<uint> _playersInSpace = new();
 
+        /// <summary>The players in space mode: the registry entering and leaving space keep (the same instance).</summary>
+        public HashSet<uint> PlayersInSpace => _playersInSpace;
+
 
         private readonly IAbilityAuraService _abilityAura;
         private readonly IAbilityCooldownVisualService _abilityCooldownVisual;
-        private readonly IAreaService _area;
         private readonly IDBService _db;
         private readonly IEnmityChangeService _enmityChange;
         private readonly IGuiService _gui;
-        private readonly IPropertyService _property;
         private readonly IRaceService _race;
         private readonly IRecastService _recast;
         private readonly ICreatureStatService _creatureStat;
@@ -71,11 +73,9 @@ namespace SWLOR.Game.Server.Domain.Space
         public SpaceService(
             IAbilityAuraService abilityAura,
             IAbilityCooldownVisualService abilityCooldownVisual,
-            IAreaService area,
             IDBService db,
             IEnmityChangeService enmityChange,
             IGuiService gui,
-            IPropertyService property,
             IRaceService race,
             IRecastService recast,
             ICreatureStatService creatureStat,
@@ -84,11 +84,9 @@ namespace SWLOR.Game.Server.Domain.Space
         {
             _abilityAura = abilityAura;
             _abilityCooldownVisual = abilityCooldownVisual;
-            _area = area;
             _db = db;
             _enmityChange = enmityChange;
             _gui = gui;
-            _property = property;
             _race = race;
             _recast = recast;
             _creatureStat = creatureStat;
@@ -122,22 +120,6 @@ namespace SWLOR.Game.Server.Domain.Space
             var player = GetEnteringObject();
             ReloadPlayerTlkStrings();
             WarpPlayerInsideShip(player);
-        }
-
-        [PlayerSession(PlayerReload.LogoutOnly,
-            "Leaves the ship clone at logout; the players in space and the clones are carried.")]
-        [NWNEventHandler(ScriptName.OnModuleExit)]
-        public void ExitServer()
-        {
-            var player = GetExitingObject();
-            _pendingShipLaunches.Remove(player);
-            if (!IsPlayerInSpaceMode(player))
-                return;
-
-            CloneShip(player);
-
-            if (_playersInSpace.Contains(player))
-                _playersInSpace.Remove(player);
         }
 
         /// <summary>
@@ -377,238 +359,6 @@ namespace SWLOR.Game.Server.Domain.Space
                 SetCurrentTarget(player, target);
                 PlayerPlugin.PlaySound(player, ShipSound.TargetSelect, target);
             }
-        }
-
-        /// <summary>
-        /// When a player enters a space area, update the property's space position.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnAreaEnter)]
-        public void UpdateSpacePosition()
-        {
-            var player = GetEnteringObject();
-            TryCompleteShipLaunch(player);
-            UpdateSpacePosition(player);
-        }
-
-        /// <summary>Persists the actual ship position after launch completion or a later area change.</summary>
-        private void UpdateSpacePosition(uint player)
-        {
-            if (!GetIsPC(player) || GetIsDM(player)) return;
-            if (!IsPlayerInSpaceMode(player)) return;
-
-            var playerId = GetObjectUUID(player);
-            var dbPlayer = _db.Get<Player>(playerId);
-            var dbShip = _db.Get<PlayerShip>(dbPlayer.ActiveShipId);
-            var dbProperty = _db.Get<WorldProperty>(dbShip.PropertyId);
-            var position = GetPosition(player);
-            var areaResref = GetResRef(GetArea(player));
-            var orientation = GetFacing(player);
-
-            dbProperty.Positions[PropertyLocationType.CurrentPosition] = new PropertyLocation
-            {
-                X = position.X,
-                Y = position.Y,
-                Z = position.Z,
-                Orientation = orientation,
-                AreaResref = areaResref
-            };
-
-            _db.Set(dbProperty);
-        }
-
-        /// <summary>
-        /// When a creature leaves an area, their current target is cleared.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnAreaExit)]
-        public void ClearTargetOnAreaExit()
-        {
-            var player = GetExitingObject();
-            if (GetIsDM(player)) return;
-
-            if (_pendingShipLaunches.TryGetValue(player, out var launch) &&
-                OBJECT_SELF == GetAreaFromLocation(launch.PilotLocation))
-                launch.HasDeparted = true;
-
-            ClearCurrentTarget(player);
-        }
-
-        /// <summary>
-        /// When the ship computer is used, check the user's permissions.
-        /// If player has permission and the ship isn't currently being controlled by another player,
-        /// send the player into space mode.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnShipComputer)]
-        public void UseShipComputer()
-        {
-            var area = GetArea(OBJECT_SELF);
-            var player = GetLastUsedBy();
-            if (IsPlayerInSpaceMode(player))
-                return;
-
-            // A second click may replace a canceled jump while still inside. Once the
-            // area transition starts, keep the original request and return location.
-            if (_pendingShipLaunches.TryGetValue(player, out var previousLaunch))
-            {
-                if (previousLaunch.HasDeparted || GetArea(player) != GetAreaFromLocation(previousLaunch.PilotLocation))
-                    return;
-                _pendingShipLaunches.Remove(player);
-            }
-
-            var playerId = GetObjectUUID(player);
-            var propertyId = _property.GetPropertyId(area);
-            var permissionQuery = new DBQuery<WorldPropertyPermission>()
-                .AddFieldSearch(nameof(WorldPropertyPermission.PropertyId), propertyId, false)
-                .AddFieldSearch(nameof(WorldPropertyPermission.PlayerId), playerId, false);
-            var permission = _db.Search(permissionQuery).FirstOrDefault();
-
-            if (permission == null || !permission.Permissions[PropertyPermissionType.PilotShip])
-            {
-                SendMessageToPC(player, ColorToken.Red("You do not have permission to pilot this starship."));
-                return;
-            }
-
-            var shipQuery = new DBQuery<PlayerShip>()
-                .AddFieldSearch(nameof(PlayerShip.PropertyId), propertyId, false);
-            var dbShip = _db.Search(shipQuery).FirstOrDefault();
-
-            if (dbShip == null)
-            {
-                SendMessageToPC(player, ColorToken.Red("ERROR: Could not locate ship. Notify an admin."));
-                return;
-            }
-
-            if ((_shipClones.ContainsKey(dbShip.Id) && !GetIsObjectValid(_shipClones[dbShip.Id])) ||
-                _pendingShipLaunches.Values.Any(launch => launch.ShipId == dbShip.Id))
-            {
-                SendMessageToPC(player, ColorToken.Red("This ship's controls are in use."));
-                return;
-            }
-
-            if (!CanPlayerUseShip(player, dbShip.Status))
-            {
-                SendMessageToPC(player, ColorToken.Red("You do not have the ability to pilot this ship."));
-                return;
-            }
-
-            var dbProperty = _db.Get<WorldProperty>(propertyId);
-
-            // The existence of a current location means the ship is currently in space.
-            // Warp the player to the ship's location.
-            // Otherwise the player is docked. Warp the player to the space location of this dock.
-            if (dbProperty == null ||
-                (!dbProperty.Positions.TryGetValue(PropertyLocationType.CurrentPosition, out var propertyLocation) &&
-                 !dbProperty.Positions.TryGetValue(PropertyLocationType.SpacePosition, out propertyLocation)) ||
-                propertyLocation == null || string.IsNullOrWhiteSpace(propertyLocation.AreaResref))
-            {
-                SendMessageToPC(player, ColorToken.Red("Unable to locate this starship's space destination. Notify an admin."));
-                Log.WriteStructured(LogGroup.Space, "Ship launch destination missing: PlayerId={PlayerId} ShipId={ShipId} PropertyId={PropertyId}", playerId, dbShip.Id, propertyId);
-                return;
-            }
-
-            var spaceArea = _area.GetAreaByResref(propertyLocation.AreaResref);
-            if (!GetIsObjectValid(spaceArea) || spaceArea == area)
-            {
-                SendMessageToPC(player, ColorToken.Red("This starship's space destination is unavailable. Notify an admin."));
-                Log.WriteStructured(LogGroup.Space, "Ship launch area unavailable: PlayerId={PlayerId} ShipId={ShipId} AreaResref={AreaResref}", playerId, dbShip.Id, propertyLocation.AreaResref);
-                return;
-            }
-
-            var spacePosition = Vector3(propertyLocation.X, propertyLocation.Y, propertyLocation.Z);
-            var location = Location(spaceArea, spacePosition, propertyLocation.Orientation);
-
-            var launch = new PendingShipLaunch
-            {
-                PlayerId = playerId,
-                ShipId = dbShip.Id,
-                SpaceArea = spaceArea,
-                PilotLocation = GetLocation(player),
-                ExpiresAt = DateTime.UtcNow.AddSeconds(30)
-            };
-            _pendingShipLaunches[player] = launch;
-            Scheduler.Schedule(() => CheckShipLaunch(player, launch), TimeSpan.FromMilliseconds(100));
-
-            // Only movement belongs in the action queue. Area entry and the scheduler
-            // complete the launch independently of client input and area-load timing.
-            AssignCommand(player, () =>
-            {
-                ClearAllActions();
-                ActionJumpToLocation(location);
-            });
-        }
-
-        /// <summary>
-        /// After a hot reload has carried the pending ship launches (<see cref="IReloadStateAdopter"/>): each launch's poll, a closure
-        /// the reload dropped, starts again, so a pilot whose jump is under way still enters space mode on arrival (the area-enter
-        /// completion reads the same carried launch), and a jump that never starts still expires.
-        /// </summary>
-        public void OnCarriedStateAdopted()
-        {
-            foreach (var (player, launch) in _pendingShipLaunches.ToList())
-                ScheduleShipLaunchCheck(player, launch);
-        }
-
-        /// <summary>The next poll of a pending launch, 100 ms from now; on its own so a unit test can answer it.</summary>
-        protected virtual void ScheduleShipLaunchCheck(uint player, PendingShipLaunch launch)
-        {
-            Scheduler.Schedule(() => CheckShipLaunch(player, launch), TimeSpan.FromMilliseconds(100));
-        }
-
-        /// <summary>Commits ship state only after the player reaches the requested destination area.</summary>
-        private bool TryCompleteShipLaunch(uint player)
-        {
-            if (!_pendingShipLaunches.TryGetValue(player, out var launch) || GetArea(player) != launch.SpaceArea)
-                return false;
-
-            _pendingShipLaunches.Remove(player);
-            if (GetObjectUUID(player) != launch.PlayerId || IsPlayerInSpaceMode(player) || GetIsDead(player))
-                return false;
-
-            SetLocalLocation(player, "SPACE_INSTANCE_LOCATION", launch.PilotLocation);
-            SetLocalBool(player, "SPACE_INSTANCE_LOCATION_SET", true);
-            EnterSpaceMode(player, launch.ShipId, launch.PilotLocation);
-            return true;
-        }
-
-        /// <summary>Polls independently of creature actions, preserving loading requests and expiring unstarted jumps.</summary>
-        private void CheckShipLaunch(uint player, PendingShipLaunch launch)
-        {
-            // A canceled request may have been replaced by a later click on the controls.
-            if (!_pendingShipLaunches.TryGetValue(player, out var current) || current != launch)
-                return;
-
-            if (!GetIsObjectValid(player) || GetObjectUUID(player) != launch.PlayerId ||
-                GetIsDead(player) || !GetIsObjectValid(launch.SpaceArea))
-            {
-                _pendingShipLaunches.Remove(player);
-                return;
-            }
-
-            if (TryCompleteShipLaunch(player))
-            {
-                UpdateSpacePosition(player);
-                return;
-            }
-
-            var area = GetArea(player);
-            var interior = GetAreaFromLocation(launch.PilotLocation);
-            if (GetIsObjectValid(area) && area != interior && area != launch.SpaceArea)
-            {
-                _pendingShipLaunches.Remove(player);
-                return;
-            }
-
-            // Cancel an unstarted jump after a bounded wait. A player already loading
-            // the new area keeps their reservation until arrival, death, or disconnect.
-            if (!launch.HasDeparted && area == interior && DateTime.UtcNow >= launch.ExpiresAt)
-            {
-                _pendingShipLaunches.Remove(player);
-                SendMessageToPC(player, ColorToken.Red("Unable to reach this starship's space destination. Please try again or notify an admin."));
-                Log.WriteStructured(LogGroup.Space, "Ship launch did not arrive: PlayerId={PlayerId} ShipId={ShipId} AreaResref={AreaResref}",
-                    launch.PlayerId, launch.ShipId, GetResRef(launch.SpaceArea));
-                return;
-            }
-
-            Scheduler.Schedule(() => CheckShipLaunch(player, launch), TimeSpan.FromMilliseconds(100));
         }
 
         /// <summary>
@@ -927,7 +677,7 @@ namespace SWLOR.Game.Server.Domain.Space
         /// </summary>
         /// <param name="player">The player whose appearance will be restored.</param>
         /// <param name="dbPlayer">The player entity. Mutated if the stored appearance needs repair; the caller is responsible for persisting it.</param>
-        private void RestoreCharacterAppearance(uint player, Player dbPlayer)
+        public void RestoreCharacterAppearance(uint player, Player dbPlayer)
         {
             var appearance = dbPlayer.OriginalAppearanceType;
 
@@ -1007,7 +757,7 @@ namespace SWLOR.Game.Server.Domain.Space
             ExecuteScript("space_exit", player);
         }
 
-        private void CloneShip(uint player)
+        public void CloneShip(uint player)
         {
             var playerId = GetObjectUUID(player);
             var dbPlayer = _db.Get<Player>(playerId);
@@ -1050,7 +800,7 @@ namespace SWLOR.Game.Server.Domain.Space
             }
         }
 
-        private void DestroyPilotClone(uint player)
+        public void DestroyPilotClone(uint player)
         {
             var copy = GetLocalObject(player, "SPACE_PILOT_CLONE");
             if (GetIsObjectValid(copy))
@@ -1435,137 +1185,6 @@ namespace SWLOR.Game.Server.Domain.Space
         }
 
         /// <summary>
-        /// Applies death to a creature.
-        /// If this is a PC:
-        ///     - The ship modules will either drop or be destroyed.
-        ///     - The ship will require repairs
-        ///     - The pilot will be killed (inflicting default death system penalties)
-        ///     - Everyone inside the ship instance will be killed (inflicting default death system penalties)
-        ///     - The ship will relocate back to the last dock it was at
-        /// If this is an NPC, they will be killed and explode in spectacular fashion.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnModuleDeath)]
-        public void ApplyDeath()
-        {
-            ApplyDeath(GetLastPlayerDied());
-        }
-
-        /// <summary>Applies the existing ship destruction and pilot cleanup to the specified creature.</summary>
-        public void ApplyDeath(uint creature)
-        {
-            _pendingShipLaunches.Remove(creature);
-            if (!IsPlayerInSpaceMode(creature))
-                return;
-
-            ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Fnf_Fireball), creature);
-
-            // When a player dies, they have a chance to drop every module installed on their ship.
-            if (GetIsPC(creature))
-            {
-                const int ChanceToDropModule = 65;
-                var deathLocation = GetLocation(creature);
-                var playerId = GetObjectUUID(creature);
-                var dbPlayer = _db.Get<Player>(playerId);
-                var dbPlayerShip = _db.Get<PlayerShip>(dbPlayer.ActiveShipId);
-                var dbProperty = _db.Get<WorldProperty>(dbPlayerShip.PropertyId);
-
-                // Give a chance to drop each installed module.
-                foreach (var (_, shipModule) in dbPlayerShip.Status.HighPowerModules)
-                {
-                    if (Random.D100(1) <= ChanceToDropModule)
-                    {
-                        var deserialized = ObjectPlugin.Deserialize(shipModule.SerializedItem);
-                        CopyObject(deserialized, deathLocation);
-                        DestroyObject(deserialized);
-                    }
-
-                    var moduleDetails = GetShipModuleDetailByItemTag(shipModule.ItemTag);
-                    moduleDetails.ModuleUnequippedAction?.Invoke(dbPlayerShip.Status, shipModule.ModuleBonus);
-
-                }
-
-                foreach (var (_, shipModule) in dbPlayerShip.Status.LowPowerModules)
-                {
-                    if (Random.D100(1) <= ChanceToDropModule)
-                    {
-                        var deserialized = ObjectPlugin.Deserialize(shipModule.SerializedItem);
-                        CopyObject(deserialized, deathLocation);
-                        DestroyObject(deserialized);
-                    }
-
-                    var moduleDetails = GetShipModuleDetailByItemTag(shipModule.ItemTag);
-                    moduleDetails.ModuleUnequippedAction?.Invoke(dbPlayerShip.Status, shipModule.ModuleBonus);
-                }
-
-                // Player always loses all modules regardless if they actually dropped.
-                dbPlayerShip.Status.HighPowerModules.Clear();
-                dbPlayerShip.Status.LowPowerModules.Clear();
-                dbPlayerShip.PlayerHotBars.Clear();
-                dbPlayerShip.Status.Hull = 1;
-                dbPlayerShip.Status.Shield = 0;
-
-                // Exit space mode
-                ClearCurrentTarget(creature);
-                RestoreCharacterAppearance(creature, dbPlayer);
-                _creatureStat.ApplyCreatureMovementRate(creature);
-                _enmityChange.RemoveCreatureEnmity(creature);
-
-                // Remove all module feats from the player.
-                foreach (var (feat, _) in ShipModuleFeats)
-                {
-                    CreaturePlugin.RemoveFeat(creature, feat);
-                }
-
-                // Load the player's hot bar.
-                if (string.IsNullOrWhiteSpace(dbPlayer.SerializedHotBar) ||
-                    !CreaturePlugin.DeserializeQuickbar(creature, dbPlayer.SerializedHotBar))
-                {
-                    // Deserialization failed. Clear out the player's hot bar and start fresh.
-                    for (var slot = 0; slot <= 35; slot++)
-                    {
-                        PlayerPlugin.SetQuickBarSlot(creature, slot, PlayerQuickBarSlot.Empty(QuickBarSlotType.Empty));
-                    }
-
-                    dbPlayer.SerializedHotBar = CreaturePlugin.SerializeQuickbar(creature);
-                }
-
-                _shipClones.Remove(dbPlayer.ActiveShipId);
-                PilotReturnLocation.Clear(creature);
-                ClearShipModuleRecasts(creature, dbPlayer);
-                dbPlayer.ActiveShipId = Guid.Empty.ToString();
-
-                // Removing the current position of the ship will automatically send it back to the last dock it was at.
-                if (dbProperty.Positions.ContainsKey(PropertyLocationType.CurrentPosition))
-                {
-                    dbProperty.Positions.Remove(PropertyLocationType.CurrentPosition);
-                }
-
-                // Update the changes
-                _db.Set(dbProperty);
-                _db.Set(dbPlayerShip);
-                _db.Set(dbPlayer);
-
-                // The pilot is no longer in space mode; stop tracking them and refresh space-dependent UI.
-                _playersInSpace.Remove(creature);
-                ExecuteScript("space_exit", creature);
-
-                // Murder everyone inside the ship's instance.
-                if (_property.TryGetLoadedInstance(dbPlayerShip.PropertyId, out var instance))
-                {
-                    foreach (var player in instance.Players)
-                    {
-                        ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Fnf_Fireball), player);
-                        ApplyEffectToObject(DurationType.Instant, EffectDeath(), player);
-
-                        FloatingTextStringOnCreature(ColorToken.Red("The ship has exploded!"), player, false);
-                    }
-                }
-
-                DestroyPilotClone(creature);
-            }
-        }
-
-        /// <summary>
         /// Whether a ship can keep firing a delayed salvo. Dead and leashed ships stop.
         /// </summary>
         public bool CanShipFire(uint ship)
@@ -1632,57 +1251,6 @@ namespace SWLOR.Game.Server.Domain.Space
                 ClearCurrentTarget(creature);
                 SetCurrentTarget(creature, self);
             }
-        }
-
-        /// <summary>
-        /// Performs an emergency exit on a ship.
-        /// This will send the ship back to the last place it docked if there are no players in the property
-        /// and no one is currently piloting the ship.
-        /// </summary>
-        /// <param name="instance">The area instance</param>
-        public void PerformEmergencyExit(uint instance)
-        {
-            var propertyId = _property.GetPropertyId(instance);
-            var shipQuery = new DBQuery<PlayerShip>()
-                .AddFieldSearch(nameof(PlayerShip.PropertyId), propertyId, false);
-            var dbShip = _db.Search(shipQuery).FirstOrDefault();
-
-            if (dbShip == null)
-                return;
-
-            var playerCount = AreaPlugin.GetNumberOfPlayersInArea(instance);
-            var shipClone = _shipClones.ContainsKey(dbShip.Id)
-                ? _shipClones[dbShip.Id]
-                : OBJECT_INVALID;
-            var isPiloted = !GetIsObjectValid(shipClone) ||
-                            _pendingShipLaunches.Values.Any(launch => launch.ShipId == dbShip.Id);
-
-            // Other players are in the instance or someone is piloting the ship.
-            // No need to send the ship back to the dock.
-            if (playerCount > 1 || isPiloted)
-                return;
-
-            // No one's in the ship and it's lost in space. Let's send it back to the last dock
-            // and apply penalties.
-            var dbProperty = _db.Get<WorldProperty>(propertyId);
-
-            if (dbProperty.Positions.ContainsKey(PropertyLocationType.CurrentPosition))
-            {
-                dbProperty.Positions.Remove(PropertyLocationType.CurrentPosition);
-
-                dbShip.Status.Shield = 0;
-                dbShip.Status.Hull = 1;
-
-                _db.Set(dbProperty);
-                _db.Set(dbShip);
-            }
-
-            if (_shipClones.ContainsKey(dbShip.Id))
-            {
-                _shipClones.Remove(dbShip.Id);
-            }
-
-            DestroyObject(shipClone);
         }
 
         /// <summary>
@@ -1826,7 +1394,7 @@ namespace SWLOR.Game.Server.Domain.Space
         }
 
         /// <summary>Clears ship-slot timers and texture overrides while preserving regular ability recasts.</summary>
-        private void ClearShipModuleRecasts(uint player, Player dbPlayer = null)
+        public void ClearShipModuleRecasts(uint player, Player dbPlayer = null)
         {
             dbPlayer ??= _db.Get<Player>(GetObjectUUID(player));
             foreach (var feat in ShipModuleFeats.Values.Where(x => x.RecastGroup != RecastGroup.Invalid))

@@ -76,6 +76,40 @@ internal sealed class TypeDirectory
     }
 
     /// <summary>
+    /// True when the qualified name <paramref name="name"/>, written at <paramref name="site"/> in <paramref name="file"/>, binds the
+    /// path it spells both there and in <paramref name="otherNamespace"/> (a file with no usings of its own the tool writes): it is rooted
+    /// at <c>global::</c>, or its first name is no using alias of the file, no type nested anywhere in the server, no server type of a
+    /// namespace the file sees, and no namespace or type a namespace enclosing either place declares under that name.
+    /// </summary>
+    public bool BindsAsWritten(NameSyntax name, TreeFile file, SyntaxNode site, string otherNamespace)
+    {
+        var leftmost = name;
+        while (leftmost is QualifiedNameSyntax qualified)
+            leftmost = qualified.Left;
+        if (leftmost is AliasQualifiedNameSyntax alias)
+            return alias.Alias.Identifier.ValueText == "global";
+        if (leftmost is not IdentifierNameSyntax first)
+            return false;
+
+        var head = first.Identifier.ValueText;
+        if (HasAlias(file, head) || _nested.Contains(head) || _namespaces.TryGetValue(head, out var spaces) && spaces.Any(VisibleNamespaces(file).Contains))
+            return false;
+
+        _serverNamespaces ??= _namespaces.Values.SelectMany(declared => declared).ToHashSet(StringComparer.Ordinal);
+        foreach (var space in new[] { SyntaxHelpers.NamespaceOf(site), otherNamespace })
+        {
+            for (var outer = space; outer.Length > 0; outer = outer.Contains('.') ? outer[..outer.LastIndexOf('.')] : string.Empty)
+            {
+                var relative = outer + "." + head;
+                if (_kinds.ContainsKey(relative) || _serverNamespaces.Any(declared => declared == relative || declared.StartsWith(relative + ".", StringComparison.Ordinal)))
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Whether <paramref name="fullName"/> (with or without <c>global::</c>) is a value type: true for a struct or an enum, false for a
     /// class, interface, record class or delegate, null when no server or framework type has that full name.
     /// </summary>

@@ -387,7 +387,10 @@ member named `Content`, a `private IContentFactory` property of another name, a 
 `this.`, in any part of the type; a member named `Content` that is no factory is not read as one. Each value type is
 written as `typeof` takes it: an array keeps its element named in full and every rank (`int[,]`, `Point[][]`), a nullable
 value type keeps its `?` and a nullable reference type drops it; a nullable name the server and framework do not declare
-(so neither a value nor a reference type for certain), a generic name or a tuple is refused.
+(so neither a value nor a reference type for certain), a generic name or a tuple is refused. A path is copied only when
+it is the full name of a server or framework type and binds that type both where it is written and in
+`ContentRegistrations`: one through a using alias (`D.Point`), relative to the file's namespace (`Domain.Point`), or whose
+first name a namespace or type around either file also declares is refused.
 
 **Native sinks** are bound after `BuildServiceContainer` and before `LoadScripts` on both entries and resolved from the
 container (P5-12; `ServerBootstrapperOrderTests` pins it).

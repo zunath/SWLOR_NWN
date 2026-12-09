@@ -2107,6 +2107,8 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     [TestCase("Point[,]", "SWLOR.Game.Server.Domain.Point[,]")]
     [TestCase("Shelf?", "SWLOR.Game.Server.Domain.Shelf")]
     [TestCase("System.Guid?", "System.Guid?")]
+    [TestCase("SWLOR.Game.Server.Domain.Point[,]", "SWLOR.Game.Server.Domain.Point[,]")]
+    [TestCase("global::SWLOR.Game.Server.Domain.Point?", "global::SWLOR.Game.Server.Domain.Point?")]
     public void A_creation_with_a_composite_value_type_records_its_signature(string value, string recorded)
     {
         Write("SWLOR.Game.Server/Domain/Point.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public struct Point\n    {\n    }\n}\n");
@@ -2125,13 +2127,20 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     }
 
     // A nullable name no server or framework type has may be a value or a reference type, which the typeof differs on; the type
-    // arguments of a generic name may not be named in full.
-    [TestCase("Vendor.Thing?")]
-    [TestCase("System.Collections.Generic.List<int>")]
-    public void A_creation_with_a_value_type_the_signature_cannot_name_is_refused(string value)
+    // arguments of a generic name may not be named in full; a path through a using alias or a namespace relative to the file (or one
+    // a namespace around it declares under its first name) binds another type, or none, in ContentRegistrations.
+    [TestCase("", "Vendor.Thing?")]
+    [TestCase("", "System.Collections.Generic.List<int>")]
+    [TestCase("using D = SWLOR.Game.Server.Domain;\n", "D.Point")]
+    [TestCase("using D = SWLOR.Game.Server.Domain;\n", "D.Point[,]")]
+    [TestCase("", "Domain.Point")]
+    [TestCase("", "System.Guid")]
+    public void A_creation_with_a_value_type_the_signature_cannot_name_is_refused(string usings, string value)
     {
+        Write("SWLOR.Game.Server/Domain/Point.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public struct Point\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/System/Guid.cs", "namespace SWLOR.Game.Server.Feature.System\n{\n    public struct Guid\n    {\n    }\n}\n");
         Write(PayloadPath, Payload);
-        Write("SWLOR.Game.Server/Feature/Stall.cs", "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Stall\n    {\n" +
+        Write("SWLOR.Game.Server/Feature/Stall.cs", usings + "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Stall\n    {\n" +
                                                     "        public Stall(IContentFactory factory)\n        {\n            Factory = factory;\n        }\n\n" +
                                                     "        private IContentFactory Factory { get; }\n\n" +
                                                     "        public ExamineItemPayload Make(" + value + " held) => Factory.Create<ExamineItemPayload, " + value + ">(held);\n    }\n}\n");

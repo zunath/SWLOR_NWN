@@ -11,6 +11,8 @@ namespace SWLOR.ContentInjection;
 /// </summary>
 internal static class RegistrationsWriter
 {
+    private const string RegistrationsNamespace = "SWLOR.Game.Server.Composition";
+
     public static string Write(IEnumerable<string> singletons, IEnumerable<string> signatures, string eol)
     {
         var text = new StringBuilder();
@@ -18,7 +20,7 @@ internal static class RegistrationsWriter
         text.Append("using System.Collections.Generic;\n");
         text.Append("using Microsoft.Extensions.DependencyInjection;\n");
         text.Append('\n');
-        text.Append("namespace SWLOR.Game.Server.Composition\n");
+        text.Append("namespace " + RegistrationsNamespace + "\n");
         text.Append("{\n");
         text.Append("    /// <summary>\n");
         text.Append("    /// The content the container knows (MaintainabilityRefactorContentInjection.md): every content singleton (one instance per build,\n");
@@ -136,7 +138,7 @@ internal static class RegistrationsWriter
             var names = new List<string>();
             foreach (var argument in create.TypeArgumentList.Arguments)
             {
-                var full = TypeOfName(argument, file, analysis, types);
+                var full = TypeOfName(argument, invocation, file, analysis, types);
                 if (full == null)
                 {
                     refusals.Add(file.Refuse(invocation, $"The tool cannot name {argument} in full to record this Content.Create signature: write its line in ContentRegistrations by hand."));
@@ -153,13 +155,14 @@ internal static class RegistrationsWriter
     }
 
     /// <summary>
-    /// <paramref name="type"/>, a type argument written in <paramref name="file"/>, as <c>typeof</c> takes it in full: a predefined type
-    /// as is, made content by its full name, a name qualified by a namespace as written, any other name as the file sees it; an array
-    /// of any rank holds its element so named. A nullable value type keeps its <c>?</c>, and a nullable reference type drops it (the
-    /// type is the same, and <c>typeof</c> refuses the annotation). Null when a name is not known, holds a generic name (whose type
-    /// arguments may not be named in full), or is nullable and cannot be told a value or a reference type.
+    /// <paramref name="type"/>, a type argument written at <paramref name="site"/> in <paramref name="file"/>, as <c>typeof</c> takes it in
+    /// full: a predefined type as is, a simple name as made content or as the file sees it, a path as written when it is the full name
+    /// of a type the tool knows and binds it in both files (<see cref="TypeDirectory.BindsAsWritten"/>); an array of any rank holds
+    /// its element so named. A nullable value type keeps its <c>?</c>, and a nullable reference type drops it (the type is the same,
+    /// and <c>typeof</c> refuses the annotation). Null when a name is not known, is a path through an alias or a relative namespace,
+    /// holds a generic name (whose type arguments may not be named in full), or is nullable and cannot be told a value or a reference type.
     /// </summary>
-    private static string? TypeOfName(TypeSyntax type, TreeFile file, ContentAnalysis analysis, Func<TypeDirectory> types)
+    private static string? TypeOfName(TypeSyntax type, SyntaxNode site, TreeFile file, ContentAnalysis analysis, Func<TypeDirectory> types)
     {
         switch (type)
         {
@@ -168,18 +171,19 @@ internal static class RegistrationsWriter
             case IdentifierNameSyntax { Identifier.ValueText: "nint" or "nuint" } native:
                 return native.Identifier.ValueText;
             case ArrayTypeSyntax array:
-                return TypeOfName(array.ElementType, file, analysis, types) is { } element
+                return TypeOfName(array.ElementType, site, file, analysis, types) is { } element
                     ? element + string.Concat(array.RankSpecifiers.Select(rank => "[" + new string(',', rank.Rank - 1) + "]"))
                     : null;
             case NullableTypeSyntax nullable:
-                if (TypeOfName(nullable.ElementType, file, analysis, types) is not { } held)
+                if (TypeOfName(nullable.ElementType, site, file, analysis, types) is not { } held)
                     return null;
                 var isValue = nullable.ElementType switch
                 {
                     PredefinedTypeSyntax { Keyword.ValueText: "string" or "object" } => false,
                     PredefinedTypeSyntax or IdentifierNameSyntax { Identifier.ValueText: "nint" or "nuint" } => true,
                     ArrayTypeSyntax => false,
-                    _ when SyntaxHelpers.SimpleName(nullable.ElementType) is { } simple && analysis.ByName.ContainsKey(simple) => false,
+                    _ when analysis.ByName.TryGetValue(SyntaxHelpers.SimpleName(nullable.ElementType) ?? string.Empty, out var madeType) &&
+                           madeType.FullName == (held.StartsWith("global::", StringComparison.Ordinal) ? held["global::".Length..] : held) => false,
                     _ => types().IsValueType(held)
                 };
                 return isValue switch
@@ -188,12 +192,17 @@ internal static class RegistrationsWriter
                     false => held,
                     null => null
                 };
-            case NameSyntax name:
-                var simpleName = SyntaxHelpers.SimpleName(name);
-                return simpleName != null && analysis.ByName.TryGetValue(simpleName, out var made) ? made.FullName
-                    : name.DescendantNodesAndSelf().OfType<GenericNameSyntax>().Any() ? null
-                    : name is QualifiedNameSyntax or AliasQualifiedNameSyntax ? name.ToString()
-                    : simpleName != null ? types().FullName(simpleName, file) : null;
+            case IdentifierNameSyntax identifier:
+                var simpleName = identifier.Identifier.ValueText;
+                return analysis.ByName.TryGetValue(simpleName, out var made) ? made.FullName : types().FullName(simpleName, file);
+            case QualifiedNameSyntax or AliasQualifiedNameSyntax when !type.DescendantNodesAndSelf().OfType<GenericNameSyntax>().Any():
+                // A path is copied as written only when it is the full name of a type the tool knows and binds that type both where
+                // it is written and in ContentRegistrations: no using alias, imported type or relative namespace takes its first name.
+                var written = type.ToString();
+                var path = written.StartsWith("global::", StringComparison.Ordinal) ? written["global::".Length..] : written;
+                var known = analysis.ByName.TryGetValue(SyntaxHelpers.SimpleName(type) ?? string.Empty, out var named) && named.FullName == path ||
+                            types().IsValueType(path) != null;
+                return known && types().BindsAsWritten((NameSyntax)type, file, site, RegistrationsNamespace) ? written : null;
             default:
                 return null;
         }

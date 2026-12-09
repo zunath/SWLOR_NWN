@@ -20,11 +20,19 @@ internal static class TargetTyping
         set => _declaredNames = value;
     }
 
-    /// <summary>The generic collections whose indexer and element type is their last type argument; any other generic type may index something else.</summary>
-    private static readonly HashSet<string> KnownCollections = new(StringComparer.Ordinal)
+    private const string GenericCollections = "System.Collections.Generic";
+
+    /// <summary>
+    /// The generic collections whose indexer and element type is their last type argument, with the framework namespace that declares
+    /// each; any other generic type may index something else.
+    /// </summary>
+    private static readonly Dictionary<string, string> KnownCollections = new(StringComparer.Ordinal)
     {
-        "List", "IList", "IReadOnlyList", "Dictionary", "IDictionary", "IReadOnlyDictionary", "SortedDictionary", "ConcurrentDictionary", "HashSet", "ISet", "Queue", "Stack",
-        "ICollection", "IReadOnlyCollection", "IEnumerable", "Collection", "ObservableCollection"
+        ["List"] = GenericCollections, ["IList"] = GenericCollections, ["IReadOnlyList"] = GenericCollections, ["Dictionary"] = GenericCollections,
+        ["IDictionary"] = GenericCollections, ["IReadOnlyDictionary"] = GenericCollections, ["SortedDictionary"] = GenericCollections,
+        ["HashSet"] = GenericCollections, ["ISet"] = GenericCollections, ["Queue"] = GenericCollections, ["Stack"] = GenericCollections,
+        ["ICollection"] = GenericCollections, ["IReadOnlyCollection"] = GenericCollections, ["IEnumerable"] = GenericCollections,
+        ["ConcurrentDictionary"] = "System.Collections.Concurrent", ["Collection"] = "System.Collections.ObjectModel", ["ObservableCollection"] = "System.Collections.ObjectModel"
     };
 
     /// <summary>
@@ -72,7 +80,7 @@ internal static class TargetTyping
         {
             // { key, value } in a dictionary's collection initializer: the type argument at the element's position.
             var outer = Standard(initializer.Parent is InitializerExpressionSyntax collection ? CreatedType(collection) : null);
-            return outer is GenericNameSyntax pair && KnownCollections.Contains(pair.Identifier.ValueText) && pair.TypeArgumentList.Arguments.Count == initializer.Expressions.Count
+            return outer is GenericNameSyntax pair && KnownCollections.ContainsKey(pair.Identifier.ValueText) && pair.TypeArgumentList.Arguments.Count == initializer.Expressions.Count
                 ? pair.TypeArgumentList.Arguments[initializer.Expressions.IndexOf(element)]
                 : null;
         }
@@ -104,21 +112,31 @@ internal static class TargetTyping
         return collection switch
         {
             ArrayTypeSyntax { RankSpecifiers.Count: 1 } array when !dictionary && array.RankSpecifiers[0].Rank == 1 => array.ElementType,
-            GenericNameSyntax generic when KnownCollections.Contains(generic.Identifier.ValueText) && generic.TypeArgumentList.Arguments.Count == (dictionary ? 2 : 1) => generic.TypeArgumentList.Arguments[^1],
+            GenericNameSyntax generic when KnownCollections.ContainsKey(generic.Identifier.ValueText) && generic.TypeArgumentList.Arguments.Count == (dictionary ? 2 : 1) => generic.TypeArgumentList.Arguments[^1],
             _ => null
         };
     }
 
     /// <summary>
-    /// <paramref name="type"/> with a System namespace prefix removed; null for a type another namespace qualifies, or whose name the same file
-    /// declares itself, since either is not the standard collection the name suggests.
+    /// <paramref name="type"/> with its namespace removed when it is a known collection qualified by the framework namespace that declares
+    /// it (<c>System.Collections.Generic.List&lt;T&gt;</c>, also after <c>global::</c>); null for a type any other namespace qualifies
+    /// (<c>System.Custom.List&lt;T&gt;</c>, or <c>System</c> where a using alias of that name binds another), or whose name the tree
+    /// declares itself, since none is the standard collection the name suggests.
     /// </summary>
     private static TypeSyntax? Standard(TypeSyntax? type)
     {
         if (type is QualifiedNameSyntax qualified)
         {
-            if (!qualified.Left.ToString().StartsWith("System.", StringComparison.Ordinal))
+            var space = qualified.Left.ToString();
+            var rooted = space.StartsWith("global::", StringComparison.Ordinal);
+            if (rooted)
+                space = space["global::".Length..];
+            if (qualified.Right is not GenericNameSyntax named || !KnownCollections.TryGetValue(named.Identifier.ValueText, out var home) || space != home ||
+                !rooted && SyntaxHelpers.AliasDirective(qualified, "System") != null)
+            {
                 return null;
+            }
+
             type = qualified.Right;
         }
 
@@ -319,7 +337,7 @@ internal static class TargetTyping
                 type = Standard(type);
                 return type switch
                 {
-                    GenericNameSyntax generic when KnownCollections.Contains(generic.Identifier.ValueText) => generic.TypeArgumentList.Arguments[^1],
+                    GenericNameSyntax generic when KnownCollections.ContainsKey(generic.Identifier.ValueText) => generic.TypeArgumentList.Arguments[^1],
                     ArrayTypeSyntax array => array.ElementType,
                     _ => null
                 };

@@ -998,12 +998,17 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(user);
     }
 
-    [Test]
-    public void A_collection_another_namespace_qualifies_does_not_type_an_indexer_assignment_like_a_standard_one()
+    // A collection is the standard one only qualified by the framework namespace that declares it.
+    [TestCase("", "Custom.List")]
+    [TestCase("", "System.Custom.List")]
+    [TestCase("", "global::System.Custom.List")]
+    [TestCase("", "System.Collections.Concurrent.List")]
+    [TestCase("using System = Vendor;\n\n", "System.Collections.Generic.List")]
+    public void A_collection_another_namespace_qualifies_does_not_type_an_indexer_assignment_like_a_standard_one(string usings, string collection)
     {
         Write(PayloadPath, Payload);
-        const string holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        private Custom.List<ExamineItemPayload> _box;\n\n" +
-                              "        public void Go(uint target)\n        {\n            _box[0] ??= new(target);\n        }\n    }\n}\n";
+        var holder = usings + "namespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        private " + collection + "<ExamineItemPayload> _box;\n\n" +
+                     "        public void Go(uint target)\n        {\n            _box[0] ??= new(target);\n        }\n    }\n}\n";
         Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
         Converted(PayloadPath);
 
@@ -1012,6 +1017,22 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         log.ToString().Should().Contain("A target-typed new() whose type the tool cannot tell");
         Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [TestCase("System.Collections.Generic.List")]
+    [TestCase("global::System.Collections.Generic.List")]
+    public void A_collection_its_framework_namespace_qualifies_types_an_indexer_assignment(string collection)
+    {
+        Write(PayloadPath, Payload);
+        var holder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        private " + collection + "<ExamineItemPayload> _box;\n\n" +
+                     "        public void Go(uint target)\n        {\n            _box[0] ??= new(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Contain("_box[0] ??= Content.Create<ExamineItemPayload, uint>(target);");
     }
 
     [Test]
@@ -2438,11 +2459,13 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/PayloadMaker.cs").Should().Be(creator);
     }
 
-    [Test]
-    public void A_base_copy_whose_Activator_may_be_a_member_of_the_base_is_refused_for_the_made_content_deriving_from_it()
+    // The receiver read is the one of the copy's own call, not of another CreateInstance the method names (in an attribute).
+    [TestCase("", 7)]
+    [TestCase("[System.Obsolete(nameof(System.Activator.CreateInstance))]\n        ", 8)]
+    public void A_base_copy_whose_Activator_may_be_a_member_of_the_base_is_refused_for_the_made_content_deriving_from_it(string attribute, int line)
     {
-        const string effectBase = "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n        protected Cloner Activator { get; } = new Cloner();\n\n" +
-                                  "        public virtual EffectBase Clone() => (EffectBase)Activator.CreateInstance(GetType());\n    }\n}\n";
+        var effectBase = "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n        protected Cloner Activator { get; } = new Cloner();\n\n        " + attribute +
+                         "public virtual EffectBase Clone() => (EffectBase)Activator.CreateInstance(GetType());\n    }\n}\n";
         Write("SWLOR.Game.Server/Domain/EffectBase.cs", effectBase);
         const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : EffectBase\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
         Write("SWLOR.Game.Server/Feature/Leaf.cs", leaf);
@@ -2451,7 +2474,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
 
-        log.ToString().Should().Contain("EffectBase.cs:7: Activator.CreateInstance(GetType()) in EffectBase copies by type outside a copy method the tool overrides");
+        log.ToString().Should().Contain($"EffectBase.cs:{line}: Activator.CreateInstance(GetType()) in EffectBase copies by type outside a copy method the tool overrides");
         Text("SWLOR.Game.Server/Domain/EffectBase.cs").Should().Be(effectBase);
         Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Be(leaf, "no override replaces a copy that may call the member's CreateInstance");
     }

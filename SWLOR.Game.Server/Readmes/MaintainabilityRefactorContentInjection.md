@@ -735,7 +735,9 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   types take, a numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`; no type parameters, whose
   inference the syntax cannot tell), so that the call cannot bind elsewhere (an extension method through `this.`, a
   `using static` import), and through `this.` never from a local function; an explicit interface implementation is never
-  a candidate. A call that names any argument is left untyped. Expression-bodied constructors gain a block body; an internal
+  a candidate. A call that names any argument is left untyped. An element of a collection is typed only for the framework
+  collections (`List`, `Dictionary` and the like), written bare or qualified by the namespace that declares each
+  (`System.Collections.Generic`, also after `global::`); any other qualification (`System.Custom.List<T>`) leaves it untyped. Expression-bodied constructors gain a block body; an internal
   singleton a public class takes becomes public.
 - *Where a creation gets the factory:* a converted class through its injected property, under the name the conversion gives
   it (`ContentService` when the class already has a member named `Content`). A class that is not converted and has a member

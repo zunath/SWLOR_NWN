@@ -153,9 +153,9 @@ internal sealed class DeclarationIndex
     public bool ActivatorMayBeValue(ExpressionSyntax receiver) =>
         SyntaxHelpers.ActivatorLeadingName(receiver) is { } name && MayBindValue(receiver, name);
 
+    /// <summary>True when the receiver of the copy by type that <see cref="IsCopy"/> recognizes in <paramref name="method"/> may be a value.</summary>
     private bool CopyMayCallValue(MethodDeclarationSyntax method) =>
-        method.DescendantNodes().OfType<MemberAccessExpressionSyntax>().FirstOrDefault(access => access.Name.Identifier.ValueText == "CreateInstance") is { } call &&
-        ActivatorMayBeValue(call.Expression);
+        CopyReceiver(method) is { } receiver && ActivatorMayBeValue(receiver);
 
     /// <summary>
     /// The names through which code may reach a value of one of <paramref name="types"/> without spelling its type: the types themselves;
@@ -387,10 +387,13 @@ internal sealed class DeclarationIndex
     /// <c>virtual T M() =&gt; (T)Activator.CreateInstance(GetType());</c>, with an expression or a body of one return; the result may also
     /// be converted with <c>as T</c>, parenthesized or marked <c>!</c>, and the type may be written <c>this.GetType()</c> or <c>base.GetType()</c>.
     /// </summary>
-    internal static bool IsCopy(MethodDeclarationSyntax method)
+    internal static bool IsCopy(MethodDeclarationSyntax method) => CopyReceiver(method) != null;
+
+    /// <summary>The receiver of the copy by type <paramref name="method"/> returns when it is a copy method (<see cref="IsCopy"/>), else null.</summary>
+    private static ExpressionSyntax? CopyReceiver(MethodDeclarationSyntax method)
     {
         if (method.ParameterList.Parameters.Count != 0 || !method.Modifiers.Any(modifier => modifier.ValueText is "virtual" or "override"))
-            return false;
+            return null;
 
         var returned = method.ExpressionBody?.Expression ?? (method.Body?.Statements is [ReturnStatementSyntax { Expression: { } expression }] ? expression : null);
         while (true)
@@ -412,7 +415,7 @@ internal sealed class DeclarationIndex
         {
             Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "CreateInstance", Expression: { } receiver },
             ArgumentList.Arguments: [{ Expression: var type }]
-        } && SyntaxHelpers.IsOwnGetType(type) && SyntaxHelpers.IsActivatorType(receiver);
+        } && SyntaxHelpers.IsOwnGetType(type) && SyntaxHelpers.IsActivatorType(receiver) ? receiver : null;
     }
 
     /// <summary>The simple name a member or parameter type names, <c>T?</c> as <c>T</c>; null for generic, array, tuple and predefined types.</summary>

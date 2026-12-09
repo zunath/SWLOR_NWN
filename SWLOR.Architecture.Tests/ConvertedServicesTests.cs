@@ -71,9 +71,7 @@ public class ConvertedServicesTests
     /// </summary>
     private static readonly string[] SupportTypesOfUnconvertedServices =
     [
-        "SWLOR.Game.Server.Domain.Administration.DMSearchText",
         "SWLOR.Game.Server.Domain.Character.OOCDetectionModel",
-        "SWLOR.Game.Server.Domain.Character.OOCMessageScorer",
         "SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier",
         "SWLOR.Game.Server.Domain.Foundation.ActiveAbilityAnimationCatalog"
     ];
@@ -83,14 +81,11 @@ public class ConvertedServicesTests
     /// state or a boot handler on purpose: <c>Random</c>, <c>Log</c> and <c>FrameProfiler</c> stay static (the facade removal
     /// plan), and the rest keep a constant table or a flag. The rules never reached them while each was a unit of its own in
     /// <c>Service</c>; a line goes when its type no longer breaks a rule (the list is kept tight).
-    /// <c>ArmorAppearanceCatalog</c> and <c>ArmorPartAppearance</c> are static classes that left the content namespace whole with their constant
-    /// tables (the catalog of armor parts a body shows, and the model name parts); they stay here until their code is converted.
+    /// <c>ArmorAppearanceCatalog</c> is a static class that left the content namespace whole with its constant table (the catalog of
+    /// armor parts a body shows); it stays here until its code is converted.
     /// </summary>
     private static readonly string[] StaticHelpersMovedOutOfService =
     [
-        "SWLOR.Game.Server.Domain.Combat.RecastTimestamp",
-        "SWLOR.Game.Server.Domain.Companions.ArmorPartAppearance",
-        "SWLOR.Game.Server.Domain.Foundation.ColorToken",
         "SWLOR.Game.Server.Domain.Foundation.Random",
         "SWLOR.Game.Server.Domain.Items.ArmorAppearanceCatalog"
     ];

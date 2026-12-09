@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
@@ -25,10 +27,10 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.Preview
         public const int MaxWidth = 101;
 
         // Advance widths of the game's label font (fnt_maintext at 16 px): A-Z, then a-z.
-        private static readonly int[] UpperWidths =
-            { 11, 8, 11, 11, 8, 8, 12, 10, 4, 4, 9, 8, 14, 11, 12, 8, 12, 8, 8, 10, 11, 10, 14, 9, 8, 9 };
-        private static readonly int[] LowerWidths =
-            { 7, 8, 7, 9, 8, 6, 7, 8, 3, 3, 7, 3, 12, 8, 8, 8, 9, 5, 5, 7, 8, 7, 11, 7, 7, 7 };
+        private static readonly ImmutableArray<int> UpperWidths =
+            ImmutableArray.Create(11, 8, 11, 11, 8, 8, 12, 10, 4, 4, 9, 8, 14, 11, 12, 8, 12, 8, 8, 10, 11, 10, 14, 9, 8, 9);
+        private static readonly ImmutableArray<int> LowerWidths =
+            ImmutableArray.Create(7, 8, 7, 9, 8, 6, 7, 8, 3, 3, 7, 3, 12, 8, 8, 8, 9, 5, 5, 7, 8, 7, 11, 7, 7, 7);
 
         /// <summary>The drawn width of a name in the game's label font. Other characters count as the widest letter.</summary>
         public static int Width(string name)
@@ -62,10 +64,10 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.Preview
         }
 
         private static readonly Regex BodyPart = new("^p[fm][a-z]0_([a-z]+?)([lr]?)(\\d{3})$", RegexOptions.Compiled);
-        private static readonly HashSet<string> SidedStems = new(StringComparer.Ordinal)
+        private static readonly FrozenSet<string> SidedStems = new HashSet<string>(StringComparer.Ordinal)
         {
             "bicep", "fore", "hand", "leg", "shin", "foot", "sho"
-        };
+        }.ToFrozenSet(StringComparer.Ordinal);
 
         private static readonly Lazy<IReadOnlyDictionary<string, string>> Names = new(Load);
 

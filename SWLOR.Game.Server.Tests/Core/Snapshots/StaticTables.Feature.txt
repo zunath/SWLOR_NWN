@@ -1,0 +1,124 @@
+== SWLOR.Game.Server.Feature.BasicVibrobladeCompatibility.Profiles
+  sequence
+  BasicWeaponProfile(Longsword(1), 5, "Basic Longsword", 23, "Basic Vibroblade LS", "longsword_b", Vibroblade(36))
+  BasicWeaponProfile(Longsword(1), 5, null, 23, null, "b_longsword", Vibroblade(36))
+  BasicWeaponProfile(Dagger(22), 5, null, 22, null, "dagger_b", Vibroknife(37))
+  BasicWeaponProfile(Dagger(22), 5, null, 22, null, "b_knife", Vibroknife(37))
+  BasicWeaponProfile(DoubleAxe(33), 5, null, 23, null, "doubleaxe_b", TwinBlade(41))
+  BasicWeaponProfile(TwoBladedSword(12), 5, null, 23, null, "twinblade_b", TwinBlade(41))
+== SWLOR.Game.Server.Feature.EchaniTempleMonks.Tags
+  sequence
+  "es_monk_master"
+  "es_monk_ren"
+  "es_monk_sai"
+== SWLOR.Game.Server.Feature.Grip.CombatSuffixes
+  sequence
+  "slashl"
+  "slashr"
+  "slasho"
+  "stab"
+  "closeh"
+  "closel"
+  "reach"
+  "readyl"
+  "readyr"
+  "parryl"
+  "parryr"
+== SWLOR.Game.Server.Feature.Grip.OneHandedAnimationSources
+  sequence
+  "1h"
+  "2w"
+== SWLOR.Game.Server.Feature.KatarAnimationRemapPlan.Pairs
+  sequence
+  ("1hreadyr", "nwreadyr")
+  ("1hreadyl", "nwreadyl")
+  ("1hslashl", "nwslashl")
+  ("1hslashr", "nwslashr")
+  ("1hstab", "nwstab")
+  ("1hcloseh", "nwcloseh")
+  ("1hclosel", "nwclosel")
+  ("1hreach", "nwreach")
+  ("1hslasho", "nwslasho")
+  ("1hparryl", "dodges")
+  ("1hparryr", "dodgelr")
+== SWLOR.Game.Server.Feature.KatarAnimationRemapPlan.PowerGloveCarryPairs
+  sequence
+  ("walk_swordr", "sw_nohold")
+  ("run_swordr", "sw_nohold")
+  ("walk_swordl", "sw_nohold")
+  ("run_swordl", "sw_nohold")
+== SWLOR.Game.Server.Feature.PistolBaseItemCompatibility.LegacySmallArmsResrefs
+  set ignore-case
+  "blast_jawa_d"
+  "blast_se14_d"
+  "dualpistolmain"
+  "extjawa004_wp"
+  "jawa_wp"
+  "jawaaddit_wp"
+== SWLOR.Game.Server.Feature.PlayerStatusWindow._statusWindows
+  sequence
+  PlayerStatus(35)
+  PlayerStatusPortrait(64)
+  PlayerStatusPortraitSpace(65)
+== SWLOR.Game.Server.Feature.StandardItemConfigurations._validItemTypes
+  sequence
+  Armor(16)
+  Arrow(20)
+  BastardSword(3)
+  BattleAxe(2)
+  Belt(21)
+  Bolt(25)
+  Boots(26)
+  Bracer(78)
+  Bullet(27)
+  Cloak(80)
+  Club(28)
+  Dagger(22)
+  Dart(31)
+  DireMace(32)
+  DoubleAxe(33)
+  DwarvenWarAxe(108)
+  Gloves(36)
+  GreatAxe(18)
+  GreatSword(13)
+  Grenade(81)
+  Halberd(10)
+  HandAxe(38)
+  Cannon(6)
+  HeavyFlail(35)
+  Helmet(17)
+  Kama(40)
+  Katana(41)
+  Kukri(42)
+  LargeShield(56)
+  Rifle(7)
+  LightFlail(4)
+  LightHammer(37)
+  LightMace(9)
+  Longbow(8)
+  Longsword(1)
+  MorningStar(47)
+  QuarterStaff(50)
+  Rapier(51)
+  Scimitar(53)
+  Scythe(55)
+  Pistol(11)
+  LegacyPistol(514)
+  ShortSpear(58)
+  ShortSword(0)
+  Shuriken(59)
+  Sickle(60)
+  Sling(61)
+  SmallShield(14)
+  ThrowingAxe(63)
+  TowerShield(57)
+  Trident(95)
+  TwoBladedSword(12)
+  WarHammer(5)
+  Whip(111)
+  Katar(310)
+  PowerGlove(541)
+  Lightsaber(512)
+  Saberstaff(511)
+  Electroblade(525)
+  TwinElectroBlade(537)

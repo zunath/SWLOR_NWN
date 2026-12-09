@@ -81,7 +81,7 @@ internal static class MadeCreations
             if (invocation.ArgumentList.Arguments is [{ Expression: var copiedType }, ..] && SyntaxHelpers.IsOwnGetType(copiedType) &&
                 invocation.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } owner)
             {
-                if (!DeclarationIndex.InCopyMethod(invocation))
+                if (!declarations().InCopyMethod(invocation))
                     AddBuilding(owner.Identifier.ValueText);
                 continue;
             }

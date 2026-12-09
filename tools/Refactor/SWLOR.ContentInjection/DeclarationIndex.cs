@@ -25,10 +25,12 @@ internal sealed class DeclarationIndex
     private readonly HashSet<string> _otherKinds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _signatureNames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _typeLinks = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _typeMembers = new(StringComparer.Ordinal);
     private (IReadOnlyDictionary<string, ContentClass>? Types, IReadOnlySet<string> Names) _reaching = (null, new HashSet<string>());
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
     {
+        var copyCandidates = new List<(MethodDeclarationSyntax Method, CopyMethod Copy)>();
         foreach (var file in files)
         {
             // Every type by simple name, with where it is declared (namespace, enclosing types, arity): the parts of a partial type share one.
@@ -58,6 +60,16 @@ internal sealed class DeclarationIndex
             foreach (var node in file.Root.DescendantNodes())
             {
                 AddSignatures(node);
+                if (node is TypeDeclarationSyntax declaredType)
+                {
+                    // The names a simple name inside the type may bind as a value: its members and primary constructor parameters.
+                    foreach (var name in declaredType.Members.SelectMany(SyntaxHelpers.MemberNames)
+                                 .Concat(declaredType.ParameterList?.Parameters.Select(parameter => parameter.Identifier.ValueText) ?? Enumerable.Empty<string>()))
+                    {
+                        Add(_typeMembers, declaredType.Identifier.ValueText, name);
+                    }
+                }
+
                 switch (node)
                 {
                     case FieldDeclarationSyntax field:
@@ -76,9 +88,7 @@ internal sealed class DeclarationIndex
                         if (IsCopy(method) && method.Parent is TypeDeclarationSyntax owner)
                         {
                             var access = string.Join(" ", method.Modifiers.Where(modifier => modifier.ValueText is "public" or "protected" or "internal" || modifier.ValueText == "private" && method.Modifiers.Any(other => other.ValueText == "protected")).Select(modifier => modifier.ValueText));
-                            if (!_copies.TryGetValue(owner.Identifier.ValueText, out var copies))
-                                _copies[owner.Identifier.ValueText] = copies = new List<CopyMethod>();
-                            copies.Add(new CopyMethod(owner.Identifier.ValueText, SyntaxHelpers.NamespaceOf(owner), method.Identifier.ValueText, method.ReturnType.ToString(), access, Arity(method)));
+                            copyCandidates.Add((method, new CopyMethod(owner.Identifier.ValueText, SyntaxHelpers.NamespaceOf(owner), method.Identifier.ValueText, method.ReturnType.ToString(), access, Arity(method))));
                         }
                         else if (method.ParameterList.Parameters.Count == 0 && method.Modifiers.Any(modifier => modifier.ValueText == "override") &&
                                  method.Parent is TypeDeclarationSyntax overrider)
@@ -107,7 +117,45 @@ internal sealed class DeclarationIndex
                 }
             }
         }
+
+        // A copy whose Activator may be a value of that name is no copy by type the tool can override; with every member read, the
+        // index tells.
+        foreach (var (method, copy) in copyCandidates.Where(candidate => !CopyMayCallValue(candidate.Method)))
+        {
+            if (!_copies.TryGetValue(copy.Owner, out var copies))
+                _copies[copy.Owner] = copies = new List<CopyMethod>();
+            copies.Add(copy);
+        }
     }
+
+    /// <summary>
+    /// True when the simple name <paramref name="name"/> at <paramref name="site"/> may bind a value before any type, namespace or using
+    /// alias: a local, parameter or other variable of the enclosing member (anywhere in it, so more than are in scope), or a member or
+    /// primary constructor parameter of an enclosing type, in any part of it, or of a base type the tree declares (read by simple name,
+    /// so more than it must). A base outside the tree is not read.
+    /// </summary>
+    public bool MayBindValue(SyntaxNode site, string name)
+    {
+        if (site.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstOrDefault(member => member is not BaseTypeDeclarationSyntax) is { } member &&
+            SyntaxHelpers.DeclaredLocals(member).Contains(name))
+        {
+            return true;
+        }
+
+        return site.Ancestors().OfType<TypeDeclarationSyntax>().Select(type => type.Identifier.ValueText)
+            .Any(type => Ancestors(type).Prepend(type).Any(declared => _typeMembers.TryGetValue(declared, out var names) && names.Contains(name)));
+    }
+
+    /// <summary>
+    /// True when the receiver of an <c>Activator.CreateInstance</c> call may be a value rather than the Activator type: its first name
+    /// (<c>Activator</c>, <c>System</c> in <c>System.Activator</c>, or a using alias) may bind a value there (<see cref="MayBindValue"/>).
+    /// </summary>
+    public bool ActivatorMayBeValue(ExpressionSyntax receiver) =>
+        SyntaxHelpers.ActivatorLeadingName(receiver) is { } name && MayBindValue(receiver, name);
+
+    private bool CopyMayCallValue(MethodDeclarationSyntax method) =>
+        method.DescendantNodes().OfType<MemberAccessExpressionSyntax>().FirstOrDefault(access => access.Name.Identifier.ValueText == "CreateInstance") is { } call &&
+        ActivatorMayBeValue(call.Expression);
 
     /// <summary>
     /// The names through which code may reach a value of one of <paramref name="types"/> without spelling its type: the types themselves;
@@ -328,9 +376,12 @@ internal sealed class DeclarationIndex
         Ancestors(type).Any(ancestor => ancestor != copy.Owner && _otherOverrides.TryGetValue(ancestor, out var names) && names.Contains(copy.Key) &&
                                         Ancestors(ancestor).Contains(copy.Owner));
 
-    /// <summary>True when <paramref name="invocation"/> is the copy by type of a copy method (<see cref="IsCopy"/>), which made content deriving from its type overrides.</summary>
-    internal static bool InCopyMethod(SyntaxNode invocation) =>
-        invocation.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault() is { Parent: TypeDeclarationSyntax } method && IsCopy(method);
+    /// <summary>
+    /// True when <paramref name="invocation"/> is the copy by type of a copy method (<see cref="IsCopy"/>) whose Activator binds no value,
+    /// which made content deriving from its type overrides.
+    /// </summary>
+    internal bool InCopyMethod(SyntaxNode invocation) =>
+        invocation.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault() is { Parent: TypeDeclarationSyntax } method && IsCopy(method) && !CopyMayCallValue(method);
 
     /// <summary>
     /// <c>virtual T M() =&gt; (T)Activator.CreateInstance(GetType());</c>, with an expression or a body of one return; the result may also

@@ -270,6 +270,18 @@ internal static class SyntaxHelpers
          access.Expression is IdentifierNameSyntax name && (AliasDirective(name, name.Identifier.ValueText) is { } alias ? NamesSystem(alias) : name.Identifier.ValueText == "System"));
 
     /// <summary>
+    /// The first name of an Activator receiver, which a local, parameter or member of that name would bind as a value before the type:
+    /// <c>Activator</c> or a using alias for a bare name, <c>System</c> (or an alias of it) in <c>System.Activator</c>; null for a receiver
+    /// rooted at <c>global::</c>, which no value binds.
+    /// </summary>
+    public static string? ActivatorLeadingName(ExpressionSyntax receiver) => receiver switch
+    {
+        IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
+        MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax first } => first.Identifier.ValueText,
+        _ => null
+    };
+
+    /// <summary>
     /// True when the using alias <paramref name="directive"/> stands for the framework <c>System</c> namespace: <c>global::System</c>, or
     /// <c>System</c> where no alias of that name binds further out (the aliases of its own body do not reach it).
     /// </summary>

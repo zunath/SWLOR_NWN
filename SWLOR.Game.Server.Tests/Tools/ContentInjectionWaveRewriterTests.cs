@@ -2414,6 +2414,48 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
     }
 
+    // A local, parameter or member named Activator (or System, before .Activator) binds before the type, so the call may be the value's.
+    [TestCase("PayloadMaker", "private readonly Maker Activator = new Maker();\n\n        public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload));", "Activator")]
+    [TestCase("PayloadMaker", "public object Make()\n        {\n            var Activator = new Maker();\n            return Activator.CreateInstance(typeof(ExamineItemPayload));\n        }", "Activator")]
+    [TestCase("PayloadMaker", "public object Make(Maker Activator) => Activator.CreateInstance<ExamineItemPayload>();", "Activator")]
+    [TestCase("PayloadMaker(Maker Activator)", "public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload));", "Activator")]
+    [TestCase("PayloadMaker : MakerBase", "public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload));", "Activator")]
+    [TestCase("PayloadMaker", "private Holder System { get; } = new Holder();\n\n        public object Make() => System.Activator.CreateInstance(typeof(ExamineItemPayload));", "System")]
+    public void An_activation_whose_receiver_may_be_a_value_of_its_name_is_refused(string header, string body, string name)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/MakerBase.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public abstract class MakerBase\n    {\n" +
+                                                        "        protected Maker Activator { get; } = new Maker();\n    }\n}\n");
+        var creator = "namespace SWLOR.Game.Server.Feature\n{\n    public class " + header + "\n    {\n        " + body + "\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain($"PayloadMaker.cs:{creator.Split('\n').ToList().FindIndex(line => line.Contains("CreateInstance")) + 1}: Activator.CreateInstance of ExamineItemPayload: " +
+                                        $"{name} here may be a local, parameter or member of that name rather than the framework type");
+        Text("SWLOR.Game.Server/Feature/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_base_copy_whose_Activator_may_be_a_member_of_the_base_is_refused_for_the_made_content_deriving_from_it()
+    {
+        const string effectBase = "namespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n        protected Cloner Activator { get; } = new Cloner();\n\n" +
+                                  "        public virtual EffectBase Clone() => (EffectBase)Activator.CreateInstance(GetType());\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", effectBase);
+        const string leaf = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Leaf : EffectBase\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Leaf.cs", leaf);
+        Converted("SWLOR.Game.Server/Feature/Leaf.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("EffectBase.cs:7: Activator.CreateInstance(GetType()) in EffectBase copies by type outside a copy method the tool overrides");
+        Text("SWLOR.Game.Server/Domain/EffectBase.cs").Should().Be(effectBase);
+        Text("SWLOR.Game.Server/Feature/Leaf.cs").Should().Be(leaf, "no override replaces a copy that may call the member's CreateInstance");
+    }
+
     [Test]
     public void A_tree_that_declares_a_type_named_Activator_is_not_converted()
     {

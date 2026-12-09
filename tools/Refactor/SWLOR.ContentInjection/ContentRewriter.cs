@@ -644,6 +644,14 @@ internal static class ContentRewriter
                 continue;
             }
 
+            // A local, parameter or member named like the receiver's first name binds before the type, so the call may not be Activator's.
+            if (declarations().ActivatorMayBeValue(activator.Expression))
+            {
+                refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance of {createdName}: {SyntaxHelpers.ActivatorLeadingName(activator.Expression)} here may be a local, parameter or member " +
+                                                     "of that name rather than the framework type, so the tool cannot tell which CreateInstance it calls. Rename it, or build the content with the content factory by hand."));
+                continue;
+            }
+
             if (invocation.ArgumentList.Arguments.Count > (activator.Name is GenericNameSyntax ? 0 : 1))
             {
                 refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance of {createdName} with extra arguments: only the form without them is rewritten, and {createdName} takes services. " +
@@ -983,7 +991,7 @@ internal static class ContentRewriter
                     refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance(GetType()) in {owner.Identifier.ValueText}, which takes services, builds it without them (only a base class outside made content copies by type): " +
                                                          "build it with the content factory by hand."));
                 }
-                else if (owner != null && !DeclarationIndex.InCopyMethod(invocation) &&
+                else if (owner != null && !declarations().InCopyMethod(invocation) &&
                          made.Values.Where(type => declarations().Ancestors(type.Name).Contains(owner.Identifier.ValueText)).Select(type => type.Name)
                              .OrderBy(name => name, StringComparer.Ordinal).ToList() is { Count: > 0 } derived)
                 {

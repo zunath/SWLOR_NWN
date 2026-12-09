@@ -89,8 +89,8 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                                 }
                                 var effect = EffectVisualEffect(VisualEffect.Vfx_Imp_Dispel, false, 0.5f);
                                 ApplyEffectToObject(DurationType.Instant, effect, target);
-                                Space.ApplyShipDamage(activator, target, shieldDamage);
-                                Space.ApplyShipDamage(activator, target, armorDamage);
+                                SpaceDamage.ApplyShipDamage(activator, target, shieldDamage);
+                                SpaceDamage.ApplyShipDamage(activator, target, armorDamage);
                                 if (armorDamage > 0)
                                 {
                                     ApplyEffectToObject(DurationType.Temporary, EffectMovementSpeedDecrease(50), target, 6f);

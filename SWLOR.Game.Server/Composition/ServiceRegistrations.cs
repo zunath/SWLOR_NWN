@@ -79,7 +79,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAnimationPlayerService, AnimationPlayerService>();
             services.AddSingleton<IAuthorizationService, AuthorizationService>();
             services.AddSingleton<IBackgroundJobService, BackgroundJobService>();
-            services.AddSingleton<IItemCacheInfo, ItemCacheInfo>();
+            // The display part of Items, seen through the item reads the cache in Foundation makes.
+            services.AddSingleton<IItemCacheInfo>(provider => provider.GetRequiredService<IItemDisplayService>());
             services.AddSingleton<ICacheService, CacheService>();
             services.AddSingleton<IConversationMenuService, ConversationMenuService>();
             services.AddSingleton<IConversationService, ConversationService>();
@@ -117,6 +118,8 @@ namespace SWLOR.Game.Server.Composition
             // The same instance, seen through the interface Character owns for the domains below Abilities.
             services.AddSingleton<IAbilityCatalog>(provider => provider.GetRequiredService<IAbilityCatalogService>());
             services.AddSingleton<IAbilityCooldownVisualService, AbilityCooldownVisualService>();
+            // The same instance, seen through the recast delay display Combat owns.
+            services.AddSingleton<IRecastDelayDisplay>(provider => provider.GetRequiredService<IAbilityCooldownVisualService>());
             services.AddSingleton<IAbilityDamageDeliveryService, AbilityDamageDeliveryService>();
             services.AddSingleton<IAbilityDamageInputService, AbilityDamageInputService>();
             services.AddSingleton<IAbilityDamageStageService, AbilityDamageStageService>();
@@ -145,6 +148,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IFieldEngineerPulseEmittersService, FieldEngineerPulseEmittersService>();
             services.AddSingleton<IForceControlCooldownsService, ForceControlCooldownsService>();
             services.AddSingleton<IMimicryService, MimicryService>();
+            // The same instance, seen through the trait resistance read Combat owns.
+            services.AddSingleton<IMimicryResistanceQuery>(provider => provider.GetRequiredService<IMimicryService>());
             services.AddSingleton<IMimicryLoadoutService, MimicryLoadoutService>();
             services.AddSingleton<IMimicryWitnessService, MimicryWitnessService>();
             services.AddSingleton<IQuickCastService, QuickCastService>();
@@ -163,7 +168,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IDMPresenceService, DMPresenceService>();
             // The same instance, seen through the DM avatar read the disguise and the item trash own.
             services.AddSingleton<IDMActorResolver>(provider => provider.GetRequiredService<IDMPresenceService>());
-            services.AddSingleton<IDMWindowPresence>(provider => provider.GetRequiredService<IDMPresenceService>());
+            services.AddSingleton<IDMPresenceControlService, DMPresenceControlService>();
+            services.AddSingleton<IDMWindowPresence>(provider => provider.GetRequiredService<IDMPresenceControlService>());
 
             // Character
             services.AddSingleton<IAchievementService, AchievementService>();
@@ -504,6 +510,7 @@ namespace SWLOR.Game.Server.Composition
             // Items
             services.AddSingleton<IEquipmentUnequipService, EquipmentUnequipService>();
             services.AddSingleton<IItemService, ItemService>();
+            services.AddSingleton<IItemDisplayService, ItemDisplayService>();
             // The same instance, seen through the weapon type read the equipment totals in Character own.
             services.AddSingleton<IAttackWeaponTypes>(provider => provider.GetRequiredService<IItemService>());
             services.AddSingleton<IItemTrashService, ItemTrashService>();
@@ -539,6 +546,9 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ISpaceService, SpaceService>();
             services.AddSingleton<ISpaceCombatStatService, SpaceCombatStatService>();
             services.AddSingleton<ISpaceLandingPointService, SpaceLandingPointService>();
+            services.AddSingleton<ISpaceDamageService, SpaceDamageService>();
+            services.AddSingleton<ISpaceModuleActivationService, SpaceModuleActivationService>();
+            services.AddSingleton<ISpaceNpcAIService, SpaceNpcAIService>();
             // The space mode read Abilities owns for its activation checks.
             services.AddSingleton<ISpaceModeQuery, SpaceModeQuery>();
 

@@ -228,6 +228,8 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IEmbattledPressureListener" })
             // The conversation window port Foundation owns, which the conversation window content answers.
             .Concat(new[] { "IConversationWindow" })
+            // The recast delay display and the trait resistance read Combat owns, which the ability cooldown visual and Mimicry answer (those are the services).
+            .Concat(new[] { "IRecastDelayDisplay", "IMimicryResistanceQuery" })
             // The temporary hit point recording port Character owns, which the combat record damage service answers (the record damage service is the service).
             .Concat(new[] { "ITemporaryHitPointRecording" })
             .ToArray();

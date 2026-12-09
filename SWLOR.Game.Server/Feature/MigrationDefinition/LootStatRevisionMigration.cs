@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Core.Bioware;
@@ -216,13 +217,13 @@ public static class LootStatRevisionMigration
         RetiredDefenseStatRevisionCatalog.ConvertedResistanceChanges(GetResRef(item),
             subtype => ReadTotal(item, ItemPropertyType.Resistance, subtype).Total).ToArray();
 
-    private static bool ApplyRevision(uint item, IReadOnlyDictionary<string, LootStatChange[]> catalog,
+    private static bool ApplyRevision(uint item, IReadOnlyDictionary<string, ImmutableArray<LootStatChange>> catalog,
         string revisionVariable, int revision, Func<uint, IEnumerable<LootStatChange>> itemChanges = null)
     {
         if (!catalog.TryGetValue(GetResRef(item), out var catalogChanges) ||
             GetLocalInt(item, revisionVariable) >= revision)
             return false;
-        var changes = itemChanges == null ? catalogChanges : catalogChanges.Concat(itemChanges(item)).ToArray();
+        var changes = itemChanges == null ? catalogChanges : catalogChanges.Concat(itemChanges(item)).ToImmutableArray();
 
         // An equipped item's stats are already counted on its wearer (a player's record or a droid's
         // skin). Apply only each stat's difference there: removing every old stat first would clamp

@@ -1,0 +1,56 @@
+== SWLOR.Game.Server.Domain.Administration.DMSearchText.Separators
+  sequence
+  ' '
+  '\u0009'
+== SWLOR.Game.Server.Domain.Character.OOCMessageScorer.Markers
+  sha256 BB78B6A6CAF616A47B87B927BA6AD3C63BC9819618C5BEB5A5810A862CB3C404
+== SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier.OOCMarkers
+  sha256 DA12BD128A56DCA84902357CB61C4739AF73B628EE2D7EC72AEC26F052ACFC18
+== SWLOR.Game.Server.Domain.Character.RoleplayMessageClassifier.OOCLabels
+  sha256 0BA775E66AFAC157D687CFB74464540B7F514F95079D55CF6F81D55C28B09A0E
+== SWLOR.Game.Server.Domain.Combat.RecastTimestamp.Formats
+  sequence
+  "O"
+  "yyyy-MM-dd HH:mm:ss"
+== SWLOR.Game.Server.Domain.Companions.ArmorPartAppearance.ModelParts
+  map
+  RightFoot(0) => "footr"
+  LeftFoot(1) => "footl"
+  RightShin(2) => "shinr"
+  LeftShin(3) => "shinl"
+  LeftThigh(4) => "legl"
+  RightThigh(5) => "legr"
+  Pelvis(6) => "pelvis"
+  Torso(7) => "chest"
+  Belt(8) => "belt"
+  Neck(9) => "neck"
+  RightForearm(10) => "forer"
+  LeftForearm(11) => "forel"
+  RightBicep(12) => "bicepr"
+  LeftBicep(13) => "bicepl"
+  RightShoulder(14) => "shor"
+  LeftShoulder(15) => "shol"
+  RightHand(16) => "handr"
+  LeftHand(17) => "handl"
+== SWLOR.Game.Server.Domain.Foundation.ColorToken.KnownColors
+  sequence
+  (255, 0, 0)
+  (0, 255, 0)
+  (0, 0, 255)
+  (255, 255, 255)
+  (0, 0, 0)
+  (255, 255, 0)
+  (0, 255, 255)
+  (255, 127, 0)
+  (127, 127, 127)
+  (102, 178, 255)
+  (1, 254, 1)
+  (254, 1, 1)
+  (1, 1, 254)
+  (175, 48, 255)
+  (255, 0, 255)
+  (127, 0, 255)
+== SWLOR.Game.Server.Domain.Items.ArmorAppearanceCatalog.RetainedBareStyles
+  sequence
+  1
+  2

@@ -9,9 +9,9 @@ using SWLOR.NWN.API.NWScript.Enum.Item;
 namespace SWLOR.Game.Server.Domain.Items
 {
     /// <summary>
-    /// Items: the registered item use actions, equip and use limits, inventory checks, item property text, icons and the
-    /// base item type groups. <c>Service.Item</c> is the static facade and keeps the event handlers; every member of it
-    /// forwards to this interface.
+    /// Items: the registered item use actions, equip and use limits, inventory checks, item property text and the base item
+    /// type groups (icons and economy flags are on <see cref="IItemDisplayService"/>). <c>Service.Item</c> is the static
+    /// facade and keeps the event handlers; every member of it forwards to this interface.
     /// </summary>
     public interface IItemService : IAttackWeaponTypes
     {
@@ -225,57 +225,6 @@ namespace SWLOR.Game.Server.Domain.Items
         List<BaseItem> DroidBaseItemTypes { get; }
 
         /// <summary>
-        /// Retrieves the icon used on the UIs. Every returned resref is verified to exist as a
-        /// texture; unresolvable icons fall back to the base item's default icon and finally to
-        /// a generic icon so NUI never renders a red missing-texture X.
-        /// </summary>
-        /// <param name="item">The item to retrieve the icon for.</param>
-        /// <returns>A resref of the icon to use.</returns>
-        string GetIconResref(uint item);
-
-        /// <summary>
-        /// Retrieves the icon layers to draw on top of each other, bottom first. Three-part weapons such as
-        /// lightsabers have one icon per model part, and their base icon shows only the bottom part; every other
-        /// item has a single layer, the same as <see cref="GetIconResref"/>.
-        /// </summary>
-        /// <param name="item">The item to retrieve the icon layers for.</param>
-        /// <returns>The bottom, middle and top icons of a three-part weapon, otherwise the single icon.</returns>
-        string[] GetIconLayers(uint item);
-
-        /// <summary>
-        /// Determines whether an item has a real inventory icon, as opposed to falling back to the
-        /// generic placeholder icon. Items with no real icon are almost always internal, prop, or
-        /// creature items that should not appear on player-facing economy surfaces.
-        /// </summary>
-        /// <param name="item">The item to check.</param>
-        /// <returns>true if a real icon resource resolved, false if the generic fallback was used.</returns>
-        bool HasInventoryIcon(uint item);
-
-        /// <summary>
-        /// Determines whether an item should be hidden from player-facing economy surfaces (contract
-        /// objective search, and any future market-style blueprint pickers). Combines creature base
-        /// types, the reserved NPC name prefixes, an explicit blueprint opt-out flag, and the absence
-        /// of a real inventory icon. This is the single source of truth; callers must not re-derive it.
-        /// </summary>
-        /// <param name="item">The item to classify.</param>
-        /// <returns>true if the item is NPC/creature/internal and should not be shown to players.</returns>
-        bool IsEconomyRestricted(uint item);
-
-        /// <summary>
-        /// Data-only form of the shared economy classifier. Builder tools use this overload while
-        /// inspecting UTI data that has not been instantiated by the game engine.
-        /// </summary>
-        bool IsEconomyRestricted( BaseItem baseItem, string name, bool noEconomy, bool hasInventoryIcon);
-
-        /// <summary>
-        /// The name-based portion of <see cref="IsEconomyRestricted"/>, split out so it can be unit
-        /// tested without spawning an item. A blank name denotes an internal/unfinished blueprint.
-        /// </summary>
-        /// <param name="name">The item's display name.</param>
-        /// <returns>true if the name marks the item as NPC-only or internal.</returns>
-        bool IsEconomyRestrictedName(string name);
-
-        /// <summary>
         /// Builds a string containing all of the item properties on an item.
         /// </summary>
         /// <param name="item">The item to use.</param>
@@ -328,13 +277,6 @@ namespace SWLOR.Game.Server.Domain.Items
         /// Returns true if <see cref="PlayerProducedItemVariable"/> is set (e.g. crafting stamped the item).
         /// </summary>
         bool IsPlayerProducedItem(uint item);
-
-        /// <summary>
-        /// Determines if an item is a legacy item.
-        /// </summary>
-        /// <param name="item">The item to check.</param>
-        /// <returns>true if item is legacy, false otherwise</returns>
-        bool IsLegacyItem(uint item);
 
         /// <summary>
         /// Retrieves the item slot of a specific item.

@@ -100,7 +100,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                                     ApplyEffectToObject(DurationType.Instant, missile, nearbyTarget);
                                     if (isHit)
                                     {
-                                        Space.ApplyShipDamage(activator, nearbyTarget, damage);
+                                        SpaceDamage.ApplyShipDamage(activator, nearbyTarget, damage);
                                     }
 
                                     var attackId = isHit ? 1 : 4;

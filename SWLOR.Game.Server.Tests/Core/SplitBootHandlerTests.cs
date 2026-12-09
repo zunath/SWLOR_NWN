@@ -12,7 +12,7 @@ namespace SWLOR.Game.Server.Tests.Core;
 /// handler stood, so the boot runs them back to back in the old handler's place, and the parity run maps master's one
 /// handler onto them. There are two kinds: the boot handler splits, each into a part a hot reload reruns and a boot-only
 /// part, and the service splits, where a service split moves part of a handler into the new service and every part keeps
-/// one BootReload class, so a hot reload treats the handler as before.
+/// one BootReload class (or none, for a handler outside the boot scripts), so a hot reload treats the handler as before.
 /// </summary>
 [TestFixture]
 public class SplitBootHandlerTests
@@ -58,6 +58,11 @@ public class SplitBootHandlerTests
         // (Quest.CacheData is listed above.) The guild service registers the guild reward giver with the quest rewards out of Guild.LoadData.
         // Quest lifecycle (P5-12i2): the lifecycle registers with the quest registry and the encounters out of Quest.CacheData (listed above).
         "SWLOR.Game.Server.Service.Guild.LoadData",
+        // DM presence split: the DM half of the native player list panel moves out of Gui.ReplaceNWNGuis into the DM presence's own
+        // handler of the same GUI event (neither part is a boot handler).
+        "SWLOR.Game.Server.Service.Gui.ReplaceNWNGuis",
+        // Space split: the NPC ship AI part schedules its own tick out of Space.LoadSpaceSystem.
+        "SWLOR.Game.Server.Service.Space.LoadSpaceSystem",
     };
 
     private static IReadOnlyList<string[]> Splits()
@@ -121,7 +126,7 @@ public class SplitBootHandlerTests
 
         foreach (var names in Splits().Where(names => ServiceSplitMasterHandlers.Contains(names[0])))
         {
-            var classes = names.Skip(1).Select(name => handlers[name].GetCustomAttribute<BootPhaseAttribute>()!.Reload).Distinct().ToList();
+            var classes = names.Skip(1).Select(name => handlers[name].GetCustomAttribute<BootPhaseAttribute>()?.Reload).Distinct().ToList();
             classes.Should().ContainSingle($"the parts of {names[0]} must not change how a hot reload treats it");
         }
     }

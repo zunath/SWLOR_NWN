@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.UI.Component;
@@ -18,7 +19,8 @@ namespace SWLOR.Game.Server.Domain.Companions
     /// </summary>
     public static class ArmorPartAppearance
     {
-        private static readonly IReadOnlyDictionary<AppearanceArmor, string> ModelParts =
+        // Sorted by part number, which is the order the slots are listed in, so FindUnrenderableParts keeps its order.
+        private static readonly ImmutableSortedDictionary<AppearanceArmor, string> ModelParts =
             new Dictionary<AppearanceArmor, string>
             {
                 { AppearanceArmor.RightFoot, "footr" },
@@ -39,7 +41,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 { AppearanceArmor.LeftShoulder, "shol" },
                 { AppearanceArmor.RightHand, "handr" },
                 { AppearanceArmor.LeftHand, "handl" },
-            };
+            }.ToImmutableSortedDictionary();
 
         /// <summary>
         /// Follows the phenotype fallback chain the client uses for modular parts.

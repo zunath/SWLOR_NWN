@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Domain.Combat;
@@ -24,10 +25,10 @@ namespace SWLOR.Game.Server.Feature.ItemDefinition
         public const int ConcentratedCharges = 10;
         public const int ConcentratedDamageBonusPercent = 50;
 
-        private static readonly Dictionary<int, string> _tierLabels = new()
+        private static readonly FrozenDictionary<int, string> _tierLabels = new Dictionary<int, string>
         {
             [1] = "I", [2] = "II", [3] = "III", [4] = "IV", [5] = "V"
-        };
+        }.ToFrozenDictionary();
 
         private readonly ItemBuilder _builder = new();
 

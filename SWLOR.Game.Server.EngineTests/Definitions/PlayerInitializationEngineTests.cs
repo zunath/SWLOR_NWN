@@ -138,7 +138,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     .Invoke(null, new object[] { owner });
                 typeof(Feature.PlayerInitialization).GetMethod("GiveStartingItems", BindingFlags.Static | BindingFlags.NonPublic)
                     .Invoke(null, new object[] { owner });
-                ctx.Assert(!Item.IsEconomyRestricted(GetItemInSlot(InventorySlot.Chest, owner)), "The starting outfit is a player-facing economy item");
+                ctx.Assert(!ItemDisplay.IsEconomyRestricted(GetItemInSlot(InventorySlot.Chest, owner)), "The starting outfit is a player-facing economy item");
                 var saved = ObjectPlugin.Serialize(owner);
                 var restored = ObjectPlugin.Deserialize(saved);
                 ctx.Track(restored);

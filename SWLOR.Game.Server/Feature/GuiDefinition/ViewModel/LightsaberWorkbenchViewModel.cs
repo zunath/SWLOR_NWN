@@ -394,7 +394,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                         if (_isConstructing || !SelectEnhancement(slot, item))
                             return;
                         setTooltip(GetName(item));
-                        setResref(Item.GetIconResref(item));
+                        setResref(ItemDisplay.GetIconResref(item));
 
                     });
             }
@@ -470,7 +470,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                         _submissionItem = item;
                         _submissionId = GetObjectUUID(item);
                         SubmissionTooltip = GetName(item);
-                        SubmissionResref = Item.GetIconResref(item);
+                        SubmissionResref = ItemDisplay.GetIconResref(item);
 
                     });
             }

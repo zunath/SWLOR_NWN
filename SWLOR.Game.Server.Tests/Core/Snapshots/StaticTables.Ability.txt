@@ -1,0 +1,16 @@
+== SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile.CreaturePhysical
+  InnateAbilityProfile(BeastMastery(13), Invalid(0), BeastMastery(13), true)
+== SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile.Devices
+  InnateAbilityProfile(Devices(33), Invalid(0), Devices(33), false)
+== SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile.Force
+  InnateAbilityProfile(Force(5), Invalid(0), Force(5), false)
+== SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile.Mimicry
+  InnateAbilityProfile(Mimicry(48), CombatAnalyzer(767), Mimicry(48), false)
+== SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile.Rifle
+  InnateAbilityProfile(Rifle(46), Invalid(0), Rifle(46), false)
+== SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile.Staff
+  InnateAbilityProfile(Staff(44), Invalid(0), Staff(44), false)
+== SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile.Throwing
+  InnateAbilityProfile(Throwing(47), Invalid(0), Throwing(47), false)
+== SWLOR.Game.Server.Feature.AbilityDefinition.NPC.InnateAbilityProfile.Vibroblade
+  InnateAbilityProfile(Vibroblade(36), Invalid(0), Vibroblade(36), false)

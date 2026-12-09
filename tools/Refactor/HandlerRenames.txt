@@ -207,7 +207,7 @@ SWLOR.Game.Server.Service.Gui.HandleNuiEvents SWLOR.Game.Server.Domain.UI.GuiSer
 SWLOR.Game.Server.Service.Gui.HandleNuiWatchEvent SWLOR.Game.Server.Domain.UI.GuiService.HandleNuiWatchEvent
 SWLOR.Game.Server.Service.Gui.RefreshOnEquip SWLOR.Game.Server.Domain.UI.GuiService.RefreshOnEquip
 SWLOR.Game.Server.Service.Gui.RefreshOnUnequip SWLOR.Game.Server.Domain.UI.GuiService.RefreshOnUnequip
-SWLOR.Game.Server.Service.Gui.ReplaceNWNGuis SWLOR.Game.Server.Domain.UI.GuiService.ReplaceNWNGuis
+SWLOR.Game.Server.Service.Gui.ReplaceNWNGuis SWLOR.Game.Server.Domain.UI.GuiService.ReplaceNWNGuis SWLOR.Game.Server.Domain.Administration.DMPresenceService.TogglePlayerListForDM
 SWLOR.Game.Server.Service.Gui.SavePlayerWindowGeometry SWLOR.Game.Server.Domain.UI.GuiService.SavePlayerWindowGeometry
 SWLOR.Game.Server.Service.HoloCom.OnModuleChat SWLOR.Game.Server.Domain.World.HoloComService.OnModuleChat
 SWLOR.Game.Server.Service.HoloCom.OnModuleDeath SWLOR.Game.Server.Domain.World.HoloComService.OnModuleDeath
@@ -372,7 +372,7 @@ SWLOR.Game.Server.Service.PlayerIntroduction.ClearOnExit SWLOR.Game.Server.Domai
 SWLOR.Game.Server.Service.PlayerName.ReleaseKnownNamesOnExit SWLOR.Game.Server.Domain.Character.PlayerNameService.ReleaseKnownNamesOnExit
 SWLOR.Game.Server.Service.PlayerName.ClearAfkOnExit SWLOR.Game.Server.Domain.Character.PlayerNameOverrideService.ClearAfkOnExit
 SWLOR.Game.Server.Service.PlayerName.PreventAmbiguousTellTargets SWLOR.Game.Server.Domain.Character.PlayerNameOverrideService.PreventAmbiguousTellTargets
-SWLOR.Game.Server.Service.Space.LoadSpaceSystem SWLOR.Game.Server.Domain.Space.SpaceService.LoadSpaceSystem
+SWLOR.Game.Server.Service.Space.LoadSpaceSystem SWLOR.Game.Server.Domain.Space.SpaceService.LoadSpaceSystem SWLOR.Game.Server.Domain.Space.SpaceNpcAIService.ScheduleSpaceNpcAI
 SWLOR.Game.Server.Service.Space.EnterServer SWLOR.Game.Server.Domain.Space.SpaceService.EnterServer
 SWLOR.Game.Server.Service.Space.ExitServer SWLOR.Game.Server.Domain.Space.SpaceService.ExitServer
 SWLOR.Game.Server.Service.Space.LoadLandingPoints SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.AssignLandingPointIds SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.LoadLandingPoints
@@ -382,7 +382,7 @@ SWLOR.Game.Server.Service.Space.ClearTargetOnAreaExit SWLOR.Game.Server.Domain.S
 SWLOR.Game.Server.Service.Space.UseShipComputer SWLOR.Game.Server.Domain.Space.SpaceService.UseShipComputer
 SWLOR.Game.Server.Service.Space.ExamineShipModuleItem SWLOR.Game.Server.Domain.Space.SpaceService.ExamineShipModuleItem
 SWLOR.Game.Server.Service.Space.ExamineShipItem SWLOR.Game.Server.Domain.Space.SpaceService.ExamineShipItem
-SWLOR.Game.Server.Service.Space.HandleShipModuleFeats SWLOR.Game.Server.Domain.Space.SpaceService.HandleShipModuleFeats
+SWLOR.Game.Server.Service.Space.HandleShipModuleFeats SWLOR.Game.Server.Domain.Space.SpaceModuleActivationService.HandleShipModuleFeats
 SWLOR.Game.Server.Service.Space.CreatureSpawn SWLOR.Game.Server.Domain.Space.SpaceService.CreatureSpawn
 SWLOR.Game.Server.Service.Space.CreatureDeath SWLOR.Game.Server.Domain.Space.SpaceService.CreatureDeath
 SWLOR.Game.Server.Service.Space.ApplyDeath SWLOR.Game.Server.Domain.Space.SpaceService.ApplyDeath

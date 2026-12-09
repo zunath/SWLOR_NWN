@@ -205,7 +205,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            if (Item.IsLegacyItem(item))
+            if (ItemDisplay.IsLegacyItem(item))
             {
                 FloatingTextStringOnCreature($"Legacy items cannot be sold on the market.", Player, false);
                 return;
@@ -233,7 +233,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 Resref = GetResRef(item),
                 Data = ObjectPlugin.Serialize(item),
                 Quantity = GetItemStackSize(item),
-                IconResref = Item.GetIconResref(item),
+                IconResref = ItemDisplay.GetIconResref(item),
                 Category = PlayerMarket.GetItemMarketCategory(item)
             };
 

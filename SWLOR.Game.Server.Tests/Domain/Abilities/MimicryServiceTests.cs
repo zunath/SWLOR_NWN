@@ -238,6 +238,19 @@ public class MimicryServiceTests : MimicryTestBase
     }
 
     [Test]
+    public void GetResistanceBonus_ThroughTheReadCombatOwns_SumsTheSameTraits()
+    {
+        Trait(Trait1, resistances: new Dictionary<ResistanceType, int> { [ResistanceType.Fire] = 10 });
+        Trait(Trait2, resistances: new Dictionary<ResistanceType, int> { [ResistanceType.Fire] = 4, [ResistanceType.Ice] = 6 });
+        EquipForBonuses(Trait1, Trait2);
+        IMimicryResistanceQuery query = _mimicry.Techniques;
+
+        query.GetResistanceBonus(Player, ResistanceType.Fire).Should().Be(14);
+        query.GetResistanceBonus(Player, ResistanceType.Ice).Should().Be(6);
+        query.GetResistanceBonus(Npc, ResistanceType.Fire).Should().Be(0);
+    }
+
+    [Test]
     public void GetSetBonusPotency_CountsEachElementWithTwoOrMoreTechniquesUpToTheCap()
     {
         Technique(Fire1, element: CombatDamageType.Fire);

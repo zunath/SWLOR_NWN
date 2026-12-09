@@ -92,7 +92,7 @@ public static class SpaceSource
         [
             // The constants and the state.
             "MaxRegisteredShips", "_shipTypes", "_shipModules", "_spaceObjects", "_shipNPCs", "_spaceObjectInstances", "ShipModuleFeats",
-            "_shipItemResrefs", "_shipModuleItemTags", "_shipAppearances", "_shipClones", "_pendingShipLaunches", "_dockPoints",
+            "NpcShips", "_shipItemResrefs", "_shipModuleItemTags", "_shipAppearances", "_shipClones", "_pendingShipLaunches", "_dockPoints",
             "_playersInSpace", "NPCShipKeepDistance", "ShipDamageMessageRange",
             // The service fields and the constructor.
             "_abilityAura", "_abilityCooldownVisual", "_leash", "_area", "_db", "_enmity", "_enmityChange", "_gui", "_messaging", "_perk",
@@ -148,7 +148,21 @@ public static class SpaceSource
             ("Domain/Space/SpaceCombatStatService.cs",
             [
                 "_stat", "CalculateChanceToHit", "GetShipAccuracy", "GetShipEvasion", "GetShipAttack", "GetShipDefense", "GetAttackStat"
-            ])
+            ]),
+            ("Domain/Space/SpaceDamageService.cs",
+            [
+                "ShipDamageMessageRange", "_messaging", "_playerName", "ApplyShipDamage", "ApplyHullDamage", "NotifyShipDamage"
+            ]),
+            ("Domain/Space/SpaceModuleActivationService.cs", ["_perk", "HandleShipModuleFeats", "ActivateShipModule"]),
+            ("Domain/Space/SpaceModuleActivationService.cs#FireShipModule", ["ActivateShipModule"]),
+            ("Domain/Space/SpaceNpcAIService.cs",
+            [
+                "NPCShipKeepDistance", "_enmity", "_leash", "ProcessSpaceNPCAI", "HasEnemyShipWithin", "CanNPCFireShipModule",
+                "GetShipModuleMaxDistance"
+            ]),
+            ("Domain/Space/SpaceNpcAIService.cs#ScheduleSpaceNpcAI", ["LoadSpaceSystem"]),
+            ("Domain/Space/ShipModuleSlotFeats.cs#High", ["HighSlotFeat"]),
+            ("Domain/Space/ShipModuleSlotFeats.cs#Low", ["LowSlotFeat"])
         ];
         var homes = names.ToDictionary(name => name, _ => new List<string> { Home }, StringComparer.Ordinal);
         foreach (var (part, members) in moves)

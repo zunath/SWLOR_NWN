@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using System.Globalization;
+using System.Runtime.InteropServices;
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
@@ -7,7 +9,7 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// </summary>
     public static class RecastTimestamp
     {
-        private static readonly string[] Formats = { "O", "yyyy-MM-dd HH:mm:ss" };
+        private static readonly ImmutableArray<string> Formats = ImmutableArray.Create("O", "yyyy-MM-dd HH:mm:ss");
 
         public static string Format(DateTime endsAt)
         {
@@ -17,7 +19,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         public static bool TryParse(string value, out DateTime endsAt)
         {
             // Legacy locals were written from UtcNow without a timezone suffix.
-            return DateTime.TryParseExact(value, Formats, CultureInfo.InvariantCulture,
+            return DateTime.TryParseExact(value, ImmutableCollectionsMarshal.AsArray(Formats), CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out endsAt);
         }
     }

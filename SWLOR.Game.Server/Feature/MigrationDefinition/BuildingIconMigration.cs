@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
 
@@ -6,7 +7,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 /// <summary>Replaces the shared building inventory appearance while preserving custom models.</summary>
 public static class BuildingIconMigration
 {
-    public static IReadOnlyDictionary<string, int> Models { get; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+    public static FrozenDictionary<string, int> Models { get; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
     {
         ["structure_5000"] = 151,
         ["structure_5001"] = 152,
@@ -26,7 +27,7 @@ public static class BuildingIconMigration
         ["structure_5015"] = 158,
         ["structure_5016"] = 158,
         ["structure_5017"] = 159,
-    };
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     public static int GetUpdatedModel(string resref, int baseItem, int currentModel) =>
         baseItem == 29 && currentModel == 202 && resref != null && Models.TryGetValue(resref, out var model)

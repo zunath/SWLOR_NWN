@@ -23,12 +23,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
     {
         private IncubatorJobCalculator IncubatorJobCalculator { get; }
         private IItemService Item { get; }
+        private IItemDisplayService ItemDisplay { get; }
         private ITargetingService Targeting { get; }
 
-        public IncubatorItemService(IncubatorJobCalculator incubatorJobCalculator, IItemService item, ITargetingService targeting)
+        public IncubatorItemService(IncubatorJobCalculator incubatorJobCalculator, IItemService item, IItemDisplayService itemDisplay, ITargetingService targeting)
         {
             IncubatorJobCalculator = incubatorJobCalculator;
             Item = item;
+            ItemDisplay = itemDisplay;
             Targeting = targeting;
         }
 
@@ -130,14 +132,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             {
                 var item = ObjectPlugin.Deserialize(host.Session.DnaItem);
                 LoadDNAStats(host, item);
-                host.DNAItemResref = Item.GetIconResref(item);
+                host.DNAItemResref = ItemDisplay.GetIconResref(item);
                 DestroyObject(item);
             }
             if (!string.IsNullOrWhiteSpace(host.Session.HydrolaseItem))
             {
                 var item = ObjectPlugin.Deserialize(host.Session.HydrolaseItem);
                 host.Session.HydrolaseColor = AddItemStats(host, item);
-                host.HydrolaseItemResref = Item.GetIconResref(item);
+                host.HydrolaseItemResref = ItemDisplay.GetIconResref(item);
                 host.HydrolaseTitle = EnzymeTitle("Hydrolase", host.Session.HydrolaseColor);
                 host.HydrolaseDetail = DescribeEnzyme(item);
                 DestroyObject(item);
@@ -146,7 +148,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             {
                 var item = ObjectPlugin.Deserialize(host.Session.LyaseItem);
                 host.Session.LyaseColor = AddItemStats(host, item);
-                host.LyaseItemResref = Item.GetIconResref(item);
+                host.LyaseItemResref = ItemDisplay.GetIconResref(item);
                 host.LyaseTitle = EnzymeTitle("Lyase", host.Session.LyaseColor);
                 host.LyaseDetail = DescribeEnzyme(item);
                 DestroyObject(item);
@@ -155,7 +157,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             {
                 var item = ObjectPlugin.Deserialize(host.Session.IsomeraseItem);
                 host.Session.IsomeraseColor = AddItemStats(host, item);
-                host.IsomeraseItemResref = Item.GetIconResref(item);
+                host.IsomeraseItemResref = ItemDisplay.GetIconResref(item);
                 host.IsomeraseTitle = EnzymeTitle("Isomerase", host.Session.IsomeraseColor);
                 host.IsomeraseDetail = DescribeEnzyme(item);
                 DestroyObject(item);
@@ -212,7 +214,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
 
                     LoadDNAStats(host, item);
 
-                    host.DNAItemResref = Item.GetIconResref(item);
+                    host.DNAItemResref = ItemDisplay.GetIconResref(item);
                     host.Session.DnaItem = ObjectPlugin.Serialize(item);
                     DestroyObject(item);
 
@@ -358,7 +360,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
                         return;
                     }
 
-                    var icon = Item.GetIconResref(item);
+                    var icon = ItemDisplay.GetIconResref(item);
                     var detail = DescribeEnzyme(item);
                     var color = AddItemStats(host, item);
                     setSlot(ObjectPlugin.Serialize(item), color, icon, detail);

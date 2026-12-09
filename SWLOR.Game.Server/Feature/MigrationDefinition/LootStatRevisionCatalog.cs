@@ -1,5 +1,7 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
 namespace SWLOR.Game.Server.Feature.MigrationDefinition;
@@ -10,7 +12,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 /// </summary>
 public static class LootStatRevisionCatalog
 {
-    public static readonly IReadOnlyDictionary<string, LootStatChange[]> Changes =
+    public static readonly FrozenDictionary<string, ImmutableArray<LootStatChange>> Changes =
         new Dictionary<string, LootStatChange[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["absdef_l1"] = new LootStatChange[] { new(ItemPropertyType.DMG, 0, 23, 42), new(ItemPropertyType.Attack, 0, 12, 3) },
@@ -671,5 +673,5 @@ public static class LootStatRevisionCatalog
             ["worldbrk_w4"] = new LootStatChange[] { new(ItemPropertyType.HPBonus, 0, 0, 26), new(ItemPropertyType.Defense, 1, 0, 16), new(ItemPropertyType.Defense, 2, 0, 15), new(ItemPropertyType.Attack, 0, 20, 8) },
             ["worldbrk_w5"] = new LootStatChange[] { new(ItemPropertyType.HPBonus, 0, 14, 64), new(ItemPropertyType.Defense, 1, 0, 17), new(ItemPropertyType.Defense, 2, 0, 11), new(ItemPropertyType.Evasion, 0, 12, 8) },
             ["yard_plate"] = new LootStatChange[] { new(ItemPropertyType.HPBonus, 0, 34, 97), new(ItemPropertyType.Defense, 1, 20, 29), new(ItemPropertyType.Defense, 2, 11, 23) },
-        };
+        }.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.ToImmutableArray(), StringComparer.OrdinalIgnoreCase);
 }

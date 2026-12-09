@@ -203,7 +203,7 @@ public class ItemAppearanceCatalogTests
         var npcOnly = noEconomy && !obtainable.Contains(resref.ToLowerInvariant());
 
         // The editor refuses plot and cursed items, so they are never customized by players.
-        return Item.IsEconomyRestricted(baseItem, name, npcOnly, hasInventoryIcon: true) ||
+        return ItemDisplay.IsEconomyRestricted(baseItem, name, npcOnly, hasInventoryIcon: true) ||
                blueprint["Plot"]?["value"]?.Value<int>() == 1 ||
                blueprint["Cursed"]?["value"]?.Value<int>() == 1;
     }

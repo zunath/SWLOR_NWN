@@ -49,8 +49,6 @@ public class SpaceTranscriptTests
 
     private ISpaceDeathService SpaceDeath => _bench.Get<ISpaceDeathService>();
 
-    private ISpaceModuleActivationService SpaceModuleActivation => _bench.Get<ISpaceModuleActivationService>();
-
     [SetUp]
     public void SetUp()
     {

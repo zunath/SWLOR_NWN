@@ -1,6 +1,8 @@
 using System;
 using System.Buffers.Binary;
+using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -25,7 +27,7 @@ internal static partial class StoredObjectMigrations
     internal const string ConstructedDroidVariable = "CONSTRUCTED_DROID";
 
     /// <summary>itempropdef.2da CostTableResRef for every property type the stat revision catalogs and droid weapon skills add.</summary>
-    internal static IReadOnlyDictionary<ItemPropertyType, byte> RevisedPropertyCostTables { get; } = new Dictionary<ItemPropertyType, byte>
+    internal static FrozenDictionary<ItemPropertyType, byte> RevisedPropertyCostTables { get; } = new Dictionary<ItemPropertyType, byte>
     {
         [ItemPropertyType.HPBonus] = 37,
         [ItemPropertyType.Stamina] = 36,
@@ -39,7 +41,7 @@ internal static partial class StoredObjectMigrations
         [ItemPropertyType.RequiresSkill] = 48,
         [ItemPropertyType.Resistance] = 54,
         [ItemPropertyType.DroidStat] = 45,
-    };
+    }.ToFrozenDictionary();
 
     /// <summary>Saved-data counterpart of <see cref="LootStatRevisionMigration.MigrateStoredObjectData"/>.</summary>
     internal static bool MigrateStoredItemData(string original, out string migrated, bool repairHeadgear, Action<RootListing> rootChanged,
@@ -185,11 +187,9 @@ internal static partial class StoredObjectMigrations
     }
 
     // AppearanceArmor order.
-    private static readonly string[] ArmorPartLabels =
-    {
+    private static readonly ImmutableArray<string> ArmorPartLabels = ImmutableArray.Create(
         "RFoot", "LFoot", "RShin", "LShin", "LThigh", "RThigh", "Pelvis", "Torso", "Belt", "Neck",
-        "RFArm", "LFArm", "RBicep", "LBicep", "RShoul", "LShoul", "RHand", "LHand", "Robe",
-    };
+        "RFArm", "LFArm", "RBicep", "LBicep", "RShoul", "LShoul", "RHand", "LHand", "Robe");
 
     /// <summary>Mirrors <see cref="ItemAppearanceCatalogMigration.IsLegacyAppearance"/>.</summary>
     private static bool IsLegacyAppearance(Node item)
@@ -213,7 +213,7 @@ internal static partial class StoredObjectMigrations
         return true;
     }
 
-    private static bool TryGetAppearanceRevision(Node item, out (BaseItem BaseItem, int[] Previous, int[] Current) revision)
+    private static bool TryGetAppearanceRevision(Node item, out (BaseItem BaseItem, ImmutableArray<int> Previous, ImmutableArray<int> Current) revision)
     {
         revision = default;
         var resref = ReadResRef(item);
@@ -264,13 +264,13 @@ internal static partial class StoredObjectMigrations
         return changed;
     }
 
-    private static bool ApplyRevision(Node item, IReadOnlyDictionary<string, LootStatChange[]> catalog, string revisionVariable, int revision,
+    private static bool ApplyRevision(Node item, IReadOnlyDictionary<string, ImmutableArray<LootStatChange>> catalog, string revisionVariable, int revision,
         Func<Node, IEnumerable<LootStatChange>> itemChanges = null, Action<LootStatChange, int> difference = null)
     {
         if (!catalog.TryGetValue(ReadResRef(item), out var catalogChanges) || ReadLocalInteger(item, revisionVariable) >= revision)
             return false;
         // Item-specific changes read the item before any change applies.
-        var changes = itemChanges == null ? catalogChanges : catalogChanges.Concat(itemChanges(item)).ToArray();
+        var changes = itemChanges == null ? catalogChanges : catalogChanges.Concat(itemChanges(item)).ToImmutableArray();
         foreach (var change in changes)
         {
             var changedBy = ApplyChange(item, change);
@@ -388,12 +388,12 @@ internal static partial class StoredObjectMigrations
     }
 
     /// <summary>
-    /// <see cref="Item.GetIconResref"/> for every root type a conversion produces. Helmets, cloaks, armor and
+    /// <see cref="ItemDisplay.GetIconResref"/> for every root type a conversion produces. Helmets, cloaks, armor and
     /// composite weapons are not simple models, so their icon depends only on the base item; gloves and
     /// shuriken are simple models whose icon is named by model. Checked against the engine by
     /// <c>SavedDataItemSweepMatchesEngine</c>.
     /// </summary>
-    internal static IReadOnlyDictionary<BaseItem, string> RootIcons { get; } = new Dictionary<BaseItem, string>
+    internal static FrozenDictionary<BaseItem, string> RootIcons { get; } = new Dictionary<BaseItem, string>
     {
         [BaseItem.Helmet] = "ihelm",
         [BaseItem.Cloak] = "iit_cloak",
@@ -405,15 +405,15 @@ internal static partial class StoredObjectMigrations
         [BaseItem.QuarterStaff] = "iwdbqs",
         [BaseItem.Rifle] = "iwbwxl",
         [BaseItem.Sling] = "iwbwsh",
-    };
+    }.ToFrozenDictionary();
 
-    internal static IReadOnlyDictionary<(BaseItem BaseItem, int Model), string> SimpleModelRootIcons { get; } =
+    internal static FrozenDictionary<(BaseItem BaseItem, int Model), string> SimpleModelRootIcons { get; } =
         new Dictionary<(BaseItem, int), string>
         {
             [(BaseItem.Gloves, 126)] = "iit_glove_126",
             [(BaseItem.Gloves, 176)] = "iit_glove_176",
             [(BaseItem.Shuriken, 42)] = "iwthsh_042",
-        };
+        }.ToFrozenDictionary();
 
     private static RootListing GetRootListing(Node root)
     {

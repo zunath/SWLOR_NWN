@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Core.NWNX.Enum;
 using SWLOR.Game.Server.Entity;
@@ -19,8 +20,8 @@ public static class PelvisAppearanceMigration
 {
     public const int Previous = 35;
     public const int Current = 34;
-    internal static readonly string[] MaterialPrefixes = { "pfh0_pelvis", "pmh0_pelvis" };
-    internal static readonly TintMapLayerType[] MaterialLayers = { TintMapLayerType.Cloth1, TintMapLayerType.Cloth2, TintMapLayerType.Leather1 };
+    internal static readonly ImmutableArray<string> MaterialPrefixes = ImmutableArray.Create("pfh0_pelvis", "pmh0_pelvis");
+    internal static readonly ImmutableArray<TintMapLayerType> MaterialLayers = ImmutableArray.Create(TintMapLayerType.Cloth1, TintMapLayerType.Cloth2, TintMapLayerType.Leather1);
 
     public static bool MigrateSavedObject(string original, out string migrated) =>
         StoredObjectMigrations.MigratePelvisData(original, out migrated);

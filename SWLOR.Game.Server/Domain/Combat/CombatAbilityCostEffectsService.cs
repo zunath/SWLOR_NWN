@@ -25,6 +25,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ITemporaryStatModifierService _temporaryStatModifier;
         private readonly IRecastService _recast;
         private readonly ICombatRecorderService _combatRecorder;
+        private readonly ITemporaryHitPointEffectsService _temporaryHitPointEffects;
 
         public CombatAbilityCostEffectsService(
             ICombatQueriesService queries,
@@ -34,7 +35,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectApplicationService statusEffectApplication,
             ITemporaryStatModifierService temporaryStatModifier,
             IRecastService recast,
-            ICombatRecorderService combatRecorder)
+            ICombatRecorderService combatRecorder,
+            ITemporaryHitPointEffectsService temporaryHitPointEffects)
         {
             _queries = queries;
             _resources = resources;
@@ -44,6 +46,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _temporaryStatModifier = temporaryStatModifier;
             _recast = recast;
             _combatRecorder = combatRecorder;
+            _temporaryHitPointEffects = temporaryHitPointEffects;
         }
 
         /// <param name="hitPointsSpent">HP actually paid. Nothing triggers when no HP was paid.</param>
@@ -88,7 +91,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
             var temporaryHP = GameMath.PercentOf(hitPointsSpent, percent);
             using var recorderAttribution = _combatRecorder.BeginStatTriggerAttribution(activator, StatType.HitPointSpendTemporaryHPPercentOfSpentHP);
-            TemporaryHitPointEffects.ApplyFlat(activator, "HIT_POINT_SPEND", temporaryHP, duration);
+            _temporaryHitPointEffects.ApplyFlat(activator, "HIT_POINT_SPEND", temporaryHP, duration);
         }
 
         private void ApplyHitPointSpendStaminaRestore(uint activator, int hitPointsSpent, int hitPointCost)

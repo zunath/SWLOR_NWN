@@ -425,7 +425,7 @@ public class CombatDamageTakenEffectsServiceTests : CombatDamageTakenTestBase
         Stat(Defender, StatType.MeleeDamageTakenEvasionDurationSeconds, 4);
         var rolls = Rolls(3, 3);
 
-        _effects.ApplyMeleeDamageTakenEffects(Defender, Attacker);
+        _meleeEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker);
         _log.Should().Equal(
             $"Attribute {Defender} {StatType.MeleeDamageTakenPoisonDamage}",
             $"Triggered {Defender} {Attacker} 6 Poison Invalid False null False",
@@ -444,8 +444,8 @@ public class CombatDamageTakenEffectsServiceTests : CombatDamageTakenTestBase
         Stat(Defender, StatType.MeleeDamageTakenPoisonDamageScalingAbility, (int)AbilityType.Agility + 1);
         _triggered = _ => 0;
 
-        _effects.ApplyMeleeDamageTakenEffects(Defender, Attacker);
-        var expected = SWLOR.Game.Server.Domain.Combat.AbilityEffectScaling.ScaleDirectEffect(
+        _meleeEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker);
+        var expected = _facades.Get<IAbilityEffectScalingService>().ScaleDirectEffect(
             6, 10 + (int)AbilityType.Agility, source: Defender);
         Lines("Triggered").Should().Equal($"Triggered {Defender} {Attacker} {expected} Poison Invalid False null False");
         Visuals().Should().BeEmpty("nothing was dealt");
@@ -460,19 +460,19 @@ public class CombatDamageTakenEffectsServiceTests : CombatDamageTakenTestBase
         Stat(Defender, StatType.MeleeDamageTakenStaminaRestoreChance, rolls[1] - 1);
         Stat(Defender, StatType.MeleeDamageTakenStaminaRestore, 2);
 
-        _effects.ApplyMeleeDamageTakenEffects(Defender, Attacker);
+        _meleeEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker);
         _log.Should().BeEmpty();
         Random.D100(1).Should().Be(rolls[2]);
 
         Stat(Defender, StatType.MeleeDamageTakenStaminaRestoreChance, 100);
         Stat(Defender, StatType.MeleeDamageTakenStaminaRestore, 0);
         Stat(Defender, StatType.MeleeDamageTakenPoisonDamage, 0);
-        _effects.ApplyMeleeDamageTakenEffects(Defender, Attacker);
+        _meleeEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker);
         _log.Should().BeEmpty();
 
         _invalid.Add(Gone);
-        _effects.ApplyMeleeDamageTakenEffects(Gone, Attacker);
-        _effects.ApplyMeleeDamageTakenEffects(Defender, Gone);
+        _meleeEffects.ApplyMeleeDamageTakenEffects(Gone, Attacker);
+        _meleeEffects.ApplyMeleeDamageTakenEffects(Defender, Gone);
         _log.Should().BeEmpty();
     }
 

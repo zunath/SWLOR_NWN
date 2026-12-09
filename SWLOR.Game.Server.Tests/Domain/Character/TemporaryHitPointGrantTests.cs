@@ -16,6 +16,8 @@ public class TemporaryHitPointGrantTests
 {
     private TemporaryHitPointWorld _world = null!;
 
+    private ITemporaryHitPointEffectsService TemporaryHitPointEffects => _world.TemporaryHitPointEffects;
+
     [SetUp]
     public void SetUp() => _world = new TemporaryHitPointWorld();
 
@@ -29,9 +31,9 @@ public class TemporaryHitPointGrantTests
 
         granted.Should().Be(200);
         _world.Effects(Target).Should().ContainSingle().Which.Should().Be(("TEMPORARY_HP_Shield", 200, 60f));
-        TemporaryHitPointEffects.GetGrantedAmount(Target, "Shield").Should().Be(200);
-        TemporaryHitPointEffects.GetGrantGeneration(Target, "Shield").Should().Be(1);
-        TemporaryHitPointEffects.GetRemaining(Target).Should().Be(200);
+        TemporaryHitPointEffectsService.GetGrantedAmount(Target, "Shield").Should().Be(200);
+        TemporaryHitPointEffectsService.GetGrantGeneration(Target, "Shield").Should().Be(1);
+        TemporaryHitPointEffectsService.GetRemaining(Target).Should().Be(200);
     }
 
     [Test]
@@ -39,29 +41,29 @@ public class TemporaryHitPointGrantTests
     {
         TemporaryHitPointEffects.ApplyFlat(Target, "A", 200, 60f);
         TemporaryHitPointEffects.ApplyFlat(Target, "B", 150, 60f);
-        TemporaryHitPointEffects.GetRemaining(Target).Should().Be(350);
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(200);
-        TemporaryHitPointEffects.GetRemaining(Target, "B").Should().Be(150);
+        TemporaryHitPointEffectsService.GetRemaining(Target).Should().Be(350);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(200);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "B").Should().Be(150);
 
         TemporaryHitPointEffects.ApplyFlat(Target, "A", 100, 60f);
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(100, "a recast replaces the pool instead of adding to it");
-        TemporaryHitPointEffects.GetRemaining(Target).Should().Be(250);
-        TemporaryHitPointEffects.GetGrantGeneration(Target, "A").Should().Be(2);
-        TemporaryHitPointEffects.GetGrantGeneration(Target, "B").Should().Be(1);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(100, "a recast replaces the pool instead of adding to it");
+        TemporaryHitPointEffectsService.GetRemaining(Target).Should().Be(250);
+        TemporaryHitPointEffectsService.GetGrantGeneration(Target, "A").Should().Be(2);
+        TemporaryHitPointEffectsService.GetGrantGeneration(Target, "B").Should().Be(1);
     }
 
     [Test]
     public void TheTotalOfAllPoolsIsCappedAtHalfOfMaximumHitPoints()
     {
-        TemporaryHitPointEffects.GetMaximumTotal(Target).Should().Be(500);
+        TemporaryHitPointEffectsService.GetMaximumTotal(Target).Should().Be(500);
         TemporaryHitPointEffects.ApplyFlat(Target, "A", 400, 60f).Should().Be(400);
 
         TemporaryHitPointEffects.ApplyFlat(Target, "B", 300, 60f).Should().Be(100, "only 100 of room is left under the cap");
         TemporaryHitPointEffects.ApplyFlat(Target, "C", 50, 60f).Should().Be(0);
 
-        TemporaryHitPointEffects.GetRemaining(Target).Should().Be(500);
-        TemporaryHitPointEffects.GetGrantedAmount(Target, "C").Should().Be(0, "a refused grant leaves no granted amount behind");
+        TemporaryHitPointEffectsService.GetRemaining(Target).Should().Be(500);
+        TemporaryHitPointEffectsService.GetGrantedAmount(Target, "C").Should().Be(0, "a refused grant leaves no granted amount behind");
         _world.Effects(Target).Select(effect => effect.Tag).Should().NotContain("TEMPORARY_HP_C");
     }
 
@@ -72,7 +74,7 @@ public class TemporaryHitPointGrantTests
 
         TemporaryHitPointEffects.ApplyFlat(Target, "A", 450, 60f).Should().Be(450);
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(450);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(450);
     }
 
     [Test]
@@ -83,8 +85,8 @@ public class TemporaryHitPointGrantTests
         var granted = TemporaryHitPointEffects.ApplyFlat(Target, "Huge", 5000, 60f);
 
         granted.Should().Be(767, "32,767 less the 32,000 hit points");
-        TemporaryHitPointEffects.GetRemaining(Target).Should().Be(767);
-        TemporaryHitPointEffects.GetGrantedAmount(Target, "Huge").Should().Be(767);
+        TemporaryHitPointEffectsService.GetRemaining(Target).Should().Be(767);
+        TemporaryHitPointEffectsService.GetGrantedAmount(Target, "Huge").Should().Be(767);
     }
 
     [Test]
@@ -111,7 +113,7 @@ public class TemporaryHitPointGrantTests
         TemporaryHitPointEffects.ApplyFlat(Target, "A", 100, 60f);
         TemporaryHitPointEffects.Remove(Target, "A");
 
-        TemporaryHitPointEffects.GetRemaining(Target).Should().Be(0);
+        TemporaryHitPointEffectsService.GetRemaining(Target).Should().Be(0);
         TemporaryHitPointEffects.GetCapacity(Target).Should().Be(31667, "the engine still holds the removed 100 until the frame ends");
 
         _world.EndFrame();
@@ -150,7 +152,7 @@ public class TemporaryHitPointGrantTests
     {
         TemporaryHitPointEffects.ApplyFlatPlusPercent(Target, "Mixed", 50, 10, 60f).Should().Be(150);
 
-        TemporaryHitPointEffects.GetRemaining(Target, "Mixed").Should().Be(150);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Mixed").Should().Be(150);
     }
 
     [Test]
@@ -166,9 +168,9 @@ public class TemporaryHitPointGrantTests
         _world.AddEffect(Target, EffectTypeScript.TemporaryHitpoints, "TEMPORARY_HP_B", -5, 10f);
         _world.AddEffect(Target, EffectTypeScript.RunScript, "TEMPORARY_HP_A", 99, 10f);
 
-        TemporaryHitPointEffects.GetRemaining(Target).Should().Be(40);
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(40);
-        TemporaryHitPointEffects.GetRemaining(Target, "B").Should().Be(0);
+        TemporaryHitPointEffectsService.GetRemaining(Target).Should().Be(40);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(40);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "B").Should().Be(0);
     }
 
     [Test]
@@ -182,9 +184,9 @@ public class TemporaryHitPointGrantTests
 
         var remove = () => TemporaryHitPointEffects.Remove(Target, " ");
         remove.Should().Throw<ArgumentException>();
-        var remaining = () => TemporaryHitPointEffects.GetRemaining(Target, string.Empty);
+        var remaining = () => TemporaryHitPointEffectsService.GetRemaining(Target, string.Empty);
         remaining.Should().Throw<ArgumentException>();
-        var active = () => TemporaryHitPointEffects.IsActivePoolFromSource(Target, string.Empty, Source);
+        var active = () => TemporaryHitPointEffectsService.IsActivePoolFromSource(Target, string.Empty, Source);
         active.Should().Throw<ArgumentException>();
     }
 
@@ -193,13 +195,13 @@ public class TemporaryHitPointGrantTests
     {
         TemporaryHitPointEffects.ApplyFlatFromSource(Source, Target, "Barrier", 100, 60f).Should().Be(100);
 
-        TemporaryHitPointEffects.IsActivePoolFromSource(Target, "Barrier", Source).Should().BeTrue();
-        TemporaryHitPointEffects.IsActivePoolFromSource(Target, "Barrier", Bystander).Should().BeFalse();
-        TemporaryHitPointEffects.IsActivePoolFromSource(Target, "Barrier", SWLOR.NWN.API.NWScript.NWScript.OBJECT_INVALID).Should().BeFalse();
+        TemporaryHitPointEffectsService.IsActivePoolFromSource(Target, "Barrier", Source).Should().BeTrue();
+        TemporaryHitPointEffectsService.IsActivePoolFromSource(Target, "Barrier", Bystander).Should().BeFalse();
+        TemporaryHitPointEffectsService.IsActivePoolFromSource(Target, "Barrier", SWLOR.NWN.API.NWScript.NWScript.OBJECT_INVALID).Should().BeFalse();
 
         _world.StripEffects(Target, "TEMPORARY_HP_Barrier");
 
-        TemporaryHitPointEffects.IsActivePoolFromSource(Target, "Barrier", Source).Should().BeFalse("the pool was used up");
+        TemporaryHitPointEffectsService.IsActivePoolFromSource(Target, "Barrier", Source).Should().BeFalse("the pool was used up");
     }
 
     [Test]
@@ -209,7 +211,7 @@ public class TemporaryHitPointGrantTests
 
         TemporaryHitPointEffects.ApplyFlat(Target, "Barrier", 100, 60f);
 
-        TemporaryHitPointEffects.IsActivePoolFromSource(Target, "Barrier", Source).Should().BeFalse();
+        TemporaryHitPointEffectsService.IsActivePoolFromSource(Target, "Barrier", Source).Should().BeFalse();
     }
 
     [Test]
@@ -228,14 +230,14 @@ public class TemporaryHitPointGrantTests
         TemporaryHitPointEffects.ApplyFlatOwned(Target, "Aura", 100, 60f, "first").Should().Be(100);
 
         TemporaryHitPointEffects.RemoveIfCurrent(Target, "Aura", "second");
-        TemporaryHitPointEffects.GetRemaining(Target, "Aura").Should().Be(100);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Aura").Should().Be(100);
 
         TemporaryHitPointEffects.ApplyFlatOwned(Target, "Aura", 80, 60f, "second");
         TemporaryHitPointEffects.RemoveIfCurrent(Target, "Aura", "first");
-        TemporaryHitPointEffects.GetRemaining(Target, "Aura").Should().Be(80, "the older owner no longer owns the pool");
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Aura").Should().Be(80, "the older owner no longer owns the pool");
 
         TemporaryHitPointEffects.RemoveIfCurrent(Target, "Aura", "second");
-        TemporaryHitPointEffects.GetRemaining(Target, "Aura").Should().Be(0);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Aura").Should().Be(0);
     }
 
     [Test]
@@ -255,7 +257,7 @@ public class TemporaryHitPointGrantTests
 
         TemporaryHitPointEffects.ApplyFlatOwned(Target, "Aura", 100, 60f, "owner");
 
-        TemporaryHitPointEffects.IsActivePoolFromSource(Target, "Aura", Source).Should().BeFalse();
+        TemporaryHitPointEffectsService.IsActivePoolFromSource(Target, "Aura", Source).Should().BeFalse();
     }
 
     [Test]
@@ -279,7 +281,7 @@ public class TemporaryHitPointGrantTests
         _world.Effects(Target).Should().BeEmpty();
         _world.Locals.Has(Target, "TEMPORARY_HP_Shield_GRANTED").Should().BeFalse();
         _world.Locals.Has(Target, "TEMPORARY_HP_Shield_SOURCE").Should().BeFalse();
-        TemporaryHitPointEffects.GetGrantGeneration(Target, "Shield").Should().Be(3, "two grants and the removal");
+        TemporaryHitPointEffectsService.GetGrantGeneration(Target, "Shield").Should().Be(3, "two grants and the removal");
     }
 
     [Test]
@@ -317,7 +319,7 @@ public class TemporaryHitPointGrantTests
     [TestCase(null, null)]
     public void TheKeyIsReadBackFromAnEffectTag(string? tag, string? expected)
     {
-        TemporaryHitPointEffects.GetEffectKey(tag!).Should().Be(expected);
+        TemporaryHitPointEffectsService.GetEffectKey(tag!).Should().Be(expected);
     }
 
     [Test]

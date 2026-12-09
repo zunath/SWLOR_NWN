@@ -19,7 +19,7 @@ namespace SWLOR.Game.Server.Domain.Foundation
         /// Searches the cached item catalog for items whose name contains the given text. Matching is
         /// case-insensitive and runs against the in-memory name cache, so it is safe to call on demand.
         /// Results are limited to items eligible for player-facing economy surfaces: player-market
-        /// tradeable, and not an NPC/creature/internal item (see <see cref="Items.IItemService.IsEconomyRestricted(uint)"/>).
+        /// tradeable, and not an NPC/creature/internal item (see <see cref="IItemCacheInfo.IsEconomyRestricted(uint)"/>).
         /// </summary>
         /// <param name="search">The partial name to search for. Whitespace/empty returns no results.</param>
         /// <param name="maxResults">The maximum number of results to return.</param>
@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Domain.Foundation
 
         /// <summary>
         /// Retrieves the inventory icon resref of an item by its blueprint resref, using the same icon
-        /// rules as the player market (<see cref="Items.IItemService.GetIconResref"/>). If the resref isn't cached
+        /// rules as the player market (<see cref="IItemCacheInfo.GetIconResref"/>). If the resref isn't cached
         /// (i.e. it wasn't part of the module's item palette at boot), the item is spawned once to capture it.
         /// </summary>
         /// <param name="resref">The item blueprint resref to look up.</param>

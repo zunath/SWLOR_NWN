@@ -52,7 +52,7 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
 
         private void RemoveWhenGuardianWardPoolEnds(uint creature)
         {
-            if (TemporaryHitPointEffects.IsActivePoolFromSource(
+            if (TemporaryHitPointEffectsService.IsActivePoolFromSource(
                     creature,
                     TemporaryHitPointEffectKey.GuardianWard,
                     Source))

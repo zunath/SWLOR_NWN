@@ -1323,6 +1323,6 @@ public class CombatAttackDelayTests
         if (name == null && !noEconomy)
             return false;
 
-        return Item.IsEconomyRestricted((BaseItem)baseItem, name, noEconomy, hasInventoryIcon: true);
+        return ItemDisplay.IsEconomyRestricted((BaseItem)baseItem, name, noEconomy, hasInventoryIcon: true);
     }
 }

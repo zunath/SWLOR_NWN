@@ -38,7 +38,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition
                     var variables = node.Fields.SingleOrDefault(x => x.Name == "VarTable" && x.Type == 15);
                     var noEconomy = variables?.Children.Any(variable =>
                         ReadVariableName(variable) == ItemService.NoEconomyVariable && ReadVariableInteger(variable) == 1) == true;
-                    var restricted = Item.IsEconomyRestricted((BaseItem)ReadScalar(baseItem),
+                    var restricted = ItemDisplay.IsEconomyRestricted((BaseItem)ReadScalar(baseItem),
                         names.FirstOrDefault() ?? "Saved item", noEconomy, hasInventoryIcon: true);
                     if (!restricted)
                     {

@@ -42,6 +42,7 @@ namespace SWLOR.Game.Server.Domain.Administration
         private readonly IAreaLookup _area;
         private readonly ICacheService _cache;
         private readonly IItemService _item;
+        private readonly IItemDisplayService _itemDisplay;
         private readonly IStatService _stat;
 
         public DMObjectDetailsService(
@@ -50,6 +51,7 @@ namespace SWLOR.Game.Server.Domain.Administration
             IAreaLookup area,
             ICacheService cache,
             IItemService item,
+            IItemDisplayService itemDisplay,
             IStatService stat)
         {
             _catalog = catalog;
@@ -57,6 +59,7 @@ namespace SWLOR.Game.Server.Domain.Administration
             _area = area;
             _cache = cache;
             _item = item;
+            _itemDisplay = itemDisplay;
             _stat = stat;
         }
 
@@ -114,7 +117,7 @@ namespace SWLOR.Game.Server.Domain.Administration
                     var level = stats.Level > 0 ? stats.Level : GetHitDice(obj);
                     return (GetObjectPortrait(obj, ListPortraitSize), $"Lv {level} · HP {GetCurrentHitPoints(obj)}/{GetMaxHitPoints(obj)}");
                 case ObjectType.Item:
-                    return (_item.GetIconResref(obj), GetBaseItemName((int)GetBaseItemType(obj)));
+                    return (_itemDisplay.GetIconResref(obj), GetBaseItemName((int)GetBaseItemType(obj)));
                 case ObjectType.Placeable:
                     return (GetObjectPortrait(obj, ListPortraitSize), JoinFlags(
                         (GetHasInventory(obj), "Container"),
@@ -155,7 +158,7 @@ namespace SWLOR.Game.Server.Domain.Administration
                 lines.Add($"Area: {GetName(GetArea(obj))}");
 
             var icon = GetObjectType(obj) == ObjectType.Item
-                ? _item.GetIconResref(obj)
+                ? _itemDisplay.GetIconResref(obj)
                 : GetObjectPortrait(obj, DetailPortraitSize);
             return new DMDetails(WithFallbackIcon(icon, GetObjectType(obj)), GetName(obj), string.Join("\n", lines));
         }
@@ -294,7 +297,7 @@ namespace SWLOR.Game.Server.Domain.Administration
 
             lines.Add($"Weight {(GetWeight(item) / 10.0).ToString("0.0", CultureInfo.InvariantCulture)} lbs");
             lines.Add($"Value {GetGoldPieceValue(item)} credits");
-            if (_item.IsEconomyRestricted(item))
+            if (_itemDisplay.IsEconomyRestricted(item))
                 lines.Add("NPC-only: kept out of player markets and searches");
 
             var properties = _item.BuildItemPropertyString(item);

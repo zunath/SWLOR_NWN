@@ -45,7 +45,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.HeavyVibroblade
 
             var hitPointsSpent = CombatRules.CalculateHitPointsSpentThroughTemporaryHitPoints(
                 payment,
-                TemporaryHitPointEffects.GetRemaining(activator));
+                TemporaryHitPointEffectsService.GetRemaining(activator));
             if (CombatRecorder.IsRecording)
                 CombatRecorder.ExpectHitPointCost(activator, payment);
             ApplyEffectToObject(DurationType.Instant, EffectDamage(payment), activator);

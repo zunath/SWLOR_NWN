@@ -570,11 +570,11 @@ Each has a recommendation; the coordinator may settle them under the standing ru
   messages and costs on both sides; the requirement objects report `Domain.Abilities` at the base and `Domain.Character` at the head.
 ## Progress
 
-P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d3a: the DM
-control part and the DM list handler (2026-12-08, "P5-15d3a as built" below). P5-15d3b: the disguise identity part, the descriptor edit part
+P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d4a: the roleplay
+XP setting defaults move to `Core` (2026-12-08, "P5-15d4a" under "As built"). P5-15d3b: the disguise identity part, the descriptor edit part
 and `PlayerNameRules`, freeing the three Character lazies (2026-12-08, "P5-15d3b" under "As built"). P5-15d3e: the instance template push
-(2026-12-08, "As built" below). P5-15d4a: the roleplay XP setting defaults move to `Core` (2026-12-08, "P5-15d4a" under "As built"). Next:
-the rest of "Order".
+(2026-12-08, "As built" below). P5-15d2b: the two Combat ports, recast display and trait resistance read (2026-12-08, "P5-15d2b" below).
+P5-15d3a: the DM control part and the DM list handler (2026-12-08, "P5-15d3a as built" below). Next: P5-15d1c, P5-15d3c and P5-15d3d.
 
 ### P5-15d1a as built (2026-12-07)
 
@@ -905,3 +905,64 @@ baselines; this record. 47 files, 506 lines added and 129 removed before this re
   about a `ClockSeamSourceGuardTests.cs` text edit from the feature branch), and a narrower unit filter (35 `FullyQualifiedName~` terms over
   the d3a test files and guards, 34 of them matching tests) passes all 2,002 tests. The first run passed 1,847 and then its test host sat
   idle until the 10-minute hang timeout stopped it; the other 155 passed in a run of their 15 classes (205 of 205, 2 minutes).
+### P5-15d2b
+
+- **The ports.** `IRecastDelayDisplay` (`Domain/Combat`, 21 lines) holds `ApplyRecastDelay`, `RefreshRecastDelay` and `ClearRecastDelay`,
+  moved with their doc comments from `IAbilityCooldownVisualService` (39 -> 31 lines), which now extends it. `IMimicryResistanceQuery`
+  (`Domain/Combat`, 17 lines) holds `GetResistanceBonus`, moved from `IMimicryService` (81 -> 76 lines), which now extends it. The
+  implementations do not change. `RecastService` (257 lines, 2 services) and `ResistanceService` (327 lines, 4 services) change only the
+  field and constructor parameter types (`RecastService.cs` 26, 28; `ResistanceService.cs` 34, 38); the calls at 142, 196, 204, 209 and 241
+  keep their text. Both files keep their `Domain.Abilities` using, as in d2a; the scanners do not read usings. Other holders of the Abilities
+  interfaces (`SpaceService`, `StatusResistanceTests`, `TwinPistolPerkTests`, the engine tests) still compile through the base interfaces and
+  are unchanged.
+- **Registrations.** `ServiceRegistrations.cs` 121 and 151 (622 -> 626 lines after the merge, each alias with a one-line comment) resolve
+  `IRecastDelayDisplay` to the `IAbilityCooldownVisualService` singleton and `IMimicryResistanceQuery` to the `IMimicryService` singleton.
+  The ports get no `GameServices`, `ConvertedServices.json` or `DomainMap.json` entry. `ConvertedServiceContainerTests` adds both to
+  `notServices`, and `InvertedInterfaceRegistrationTests` gains the two pairs, so the container shows each alias resolves to the Abilities
+  instance. The constructor graph keeps its edges: each alias resolves the instance the service held before.
+- **Baselines.** `UpwardEdges.txt` loses `RecastService.cs: Combat -> Abilities | 4` and `ResistanceService.cs: Combat -> Abilities | 3`.
+  `DomainCycles.txt` loses `Abilities <-> Combat | 2`. `CrossDomainEdges.txt` loses `Domain/Combat -> Domain/Abilities | 12` and its
+  heading. `DebtReport.md` is regenerated; after the merge with P5-15d3b, d3e, d4a and d4b: domain cycles 8 -> 7 (28 -> 26 edges,
+  members both ways 980 -> 576), upward entries 27 -> 25 (46 -> 39 members). The regeneration's other `CrossDomainEdges.txt` and
+  `EdgesIntoCoreAndPlatform.txt` changes were member counts only and were put back. No debt line appears.
+- **Departures.** None in the code. The client scene uses Rampart: 60 s recast, self, no target, in the deployed haks.
+- **Checks.**
+  - *Unit tests* (`--no-build`, 2 workers): `Recast`, `Resistance`, `Mimicry`, `PerksWindow`, `CrossSkillPerkInteractionSafety`,
+    `DMPossessedCombatTarget`, `CombatDamage`, `AbilityCooldownVisual`, `LazyDependencyCycle`, `InvertedInterfaceRegistration`,
+    `ConvertedService`, `FacadeRemovalData`, `HandlerRename`, `BootHandler`, `ScriptHandler`, `Reload`, `StaticHelperSource`,
+    `PlayerMessageAudit`, `ClockSeam`, `TwinPistolPerk` and `SpaceTranscript`. Every filter matched tests. Results: 2,227 tests, 2,215
+    passed, 11 failed, 1 skipped. The base build gives the same 12 outcomes: 8 read the empty `SWLOR_Haks` submodule, and 3 walk up to the
+    repository root. One of those is `MimicryTraitBonuses_AreWiredIntoTheStatAndResistancePipelines`; its needles were checked by hand and
+    hold in the worktree. Every old test name is kept; the two new tests drive each Abilities service through its port.
+  - *Other test projects:* `SWLOR.Game.Server.CharacterizationTests` 148 of 148 with no expectation changed; `SWLOR.Architecture.Tests` 300
+    of 300 after the regeneration.
+  - *Mechanical checks:* the 7 scripts exit 0 in `-Check` mode.
+  - *Token comparison* (Roslyn, base against head; 2 services, 2 interfaces with their ports, the 2 implementations, `ServiceRegistrations`
+    and the 6 test files): 374 members identical, 10 different, 2 removed, 6 new. The 4 moved interface members are identical in their new
+    owners. Each difference is a named rewrite:
+    - the 2 fields and the 2 constructors' parameter types (counted as removed and new, since the key holds the parameter types);
+    - the 2 interface headers (the base interface);
+    - the 2 aliases in `RegisterAbilitiesToCharacter`;
+    - 3 test doubles built from the ports;
+    - the `Pairs` list and the `notServices` list.
+    The other new members are the 2 port types and the 2 tests.
+  - *CombatSim:* `team-fight`, `solo-boss`, `twin-pistol-barrage` and `twin-pistol-crossfire` (seed 1, 50 runs, Markdown and JSON), and the
+    `abilities` table, are byte-identical at base and head. Only the echoed output path in the console differs.
+  - *Engine tests:* `CooldownFeedback|SpaceRecast|DroidCooldown|MimicryTraitPotency|Composition|Characterization` (56 tests). Host entry
+    56 of 56 and native entry 56 of 56, at base and head. No per-test outcome differs, and no characterization snapshot output appears.
+    No reload check: d2b moves no handler or reload state.
+  - *Client* (live stack, native entry, one client, the test character in `ooc_area`; base and head Release builds of the same module; a
+    temporary driver outside the repository):
+    - The driver reports the fields' declared types: the Abilities interfaces at the base, the Combat ports at the head. At both, each field
+      holds the container's Abilities instance.
+    - (A) Rampart on F1, used with real key presses:
+      - The icon greys out (stage 0) and the recharge ring grows.
+      - A second press during recast shows "This ability can be used in N seconds."
+      - Reducing the recast by 15 s with 18 to 21 s left (`IRecastService.ReduceRecastDelay`) jumps the ring to stage 5.
+      - After it expires, the icon returns and F1 works again.
+      - Reducing by 999 s mid-recast clears the ring at once, and F1 works again.
+    - (B) Chitin Guard slotted at 50% trait potency: Fire and Poison read 15 (85% taken) and Ice 0, in the driver and on the Resistances tab
+      of the character sheet.
+    - The same icons, messages and values at both sides. Times, the countdown second and the ring stage at a press differ with the timing
+      of each press under load. At the head, one extra reduction landed with 10 s left and cleared the ring, and the next use repeated the
+      15 s reduction.

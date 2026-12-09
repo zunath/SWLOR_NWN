@@ -1,0 +1,237 @@
+== SWLOR.Game.Server.Feature.GuiDefinition.AppearanceEditorDefinition.SlotNames
+  sequence
+  "Head"
+  "Neck"
+  "Chest"
+  "Belt"
+  "Pelvis"
+  "Robe"
+  "Cloak"
+  "Right Shoulder"
+  "Left Shoulder"
+  "Right Bicep"
+  "Left Bicep"
+  "Right Forearm"
+  "Left Forearm"
+  "Right Hand"
+  "Left Hand"
+  "Right Thigh"
+  "Left Thigh"
+  "Right Shin"
+  "Left Shin"
+  "Right Foot"
+  "Left Foot"
+== SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemText.GlyphAdvances
+  sequence
+  451
+  210
+  245
+  522
+  409
+  669
+  720
+  124
+  307
+  307
+  392
+  424
+  185
+  334
+  185
+  320
+  480
+  296
+  457
+  430
+  530
+  415
+  495
+  440
+  500
+  495
+  185
+  185
+  424
+  424
+  424
+  400
+  659
+  659
+  504
+  713
+  708
+  498
+  490
+  744
+  660
+  243
+  250
+  559
+  485
+  850
+  696
+  780
+  474
+  780
+  531
+  486
+  586
+  677
+  622
+  861
+  591
+  518
+  573
+  290
+  320
+  290
+  424
+  500
+  199
+  416
+  492
+  452
+  511
+  449
+  343
+  409
+  468
+  194
+  195
+  423
+  188
+  706
+  476
+  498
+  519
+  512
+  308
+  332
+  407
+  482
+  436
+  703
+  435
+  418
+  448
+  293
+  168
+  293
+  424
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DebugNuiGalleryViewModel.ColorCycle
+  sequence
+  GuiColor(255, 255, 255, 255)
+  GuiColor(255, 0, 0, 255)
+  GuiColor(255, 0, 255, 0)
+  GuiColor(255, 255, 255, 0)
+  GuiColor(255, 169, 169, 169)
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.DebugNuiGalleryViewModel.ImageCycle
+  sequence
+  "arrow_up"
+  "arrow_right"
+  "arrow_down"
+  "arrow_left"
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ExtraHotbarViewModel._stacks
+  sequence
+  "Icon"
+  "PairMainIcon"
+  "PairOffIcon"
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.LineViewModel.ActionIds
+  sequence
+  "set_hook"
+  "reel"
+  "give_line"
+  "hold"
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.LineViewModel.ActionNames
+  sequence
+  "Set Hook"
+  "Reel"
+  "Give Line"
+  "Hold"
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.PerformanceCueViewModelBase.QualityNames
+  sequence
+  "Rough"
+  "Steady"
+  "Great"
+  "Dazzling"
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.PerformanceOptionsViewModel.AllRoutines
+  sequence
+  CantinaShuffle(0)
+  LightFeet(1)
+  PowerStep(2)
+  Quickstep(3)
+  VigorReel(4)
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.PerformanceOptionsViewModel.AllSets
+  sequence
+  CantinaStandards(0)
+  SteadyHands(1)
+  KeenEar(2)
+  AnglersLullaby(3)
+  StillWaters(4)
+  SilverTongue(5)
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.PerformanceSessionViewModel.Lanes
+  sequence
+  Low(4)
+  Mid(5)
+  High(6)
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.PlayerListViewModel.StatusDisplay
+  map
+  DM(5) => ("DM", GuiColor(255, 255, 180, 100))
+  Grouped(3) => ("Grouped", GuiColor(255, 150, 150, 150))
+  Hostile(4) => ("Hostile", GuiColor(255, 60, 60, 230))
+  Leader(1) => ("Leader", GuiColor(255, 93, 181, 221))
+  None(0) => ("", GuiColor(255, 255, 255, 255))
+  Party(2) => ("Party", GuiColor(255, 0, 200, 0))
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ProspectingViewModel.ActionIds
+  sequence
+  "survey"
+  "strike"
+  "heavy_strike"
+  "extract"
+  "leave"
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ProspectingViewModel.ActionNames
+  sequence
+  "Survey"
+  "Strike"
+  "Heavy Strike"
+  "Extract"
+  "Leave"
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ReactionViewModel.ActionIds
+  sequence
+  "measure"
+  "charge"
+  "refine"
+  "dampen"
+  "stabilize"
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.RefineryViewModel._ores
+  map case-sensitive
+  "ore_arda" => OreDetail("ref_arda", 5, 150)
+  "ore_barinium" => OreDetail("ref_barinium", 4, 100)
+  "ore_currian" => OreDetail("ref_currian", 2, 50)
+  "ore_gostian" => OreDetail("ref_gostian", 5, 125)
+  "ore_idailia" => OreDetail("ref_idailia", 3, 75)
+  "ore_tilarium" => OreDetail("ref_tilarium", 1, 25)
+  "raw_arkoxit" => OreDetail("ref_arkoxit", 5, 150)
+  "raw_bisteiss" => OreDetail("ref_bisteiss", 99, 250)
+  "raw_croknor" => OreDetail("ref_croknor", 99, 200)
+  "raw_hemorgite" => OreDetail("ref_hemorgite", 99, 225)
+  "raw_jasioclase" => OreDetail("ref_jasioclase", 5, 125)
+  "raw_keromber" => OreDetail("ref_keromber", 4, 100)
+  "raw_ochne" => OreDetail("ref_ochne", 99, 175)
+  "raw_plagionite" => OreDetail("ref_plagionite", 3, 75)
+  "raw_scordspar" => OreDetail("ref_scordspar", 2, 50)
+  "raw_veldite" => OreDetail("ref_veldite", 1, 25)
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ResearchExperimentViewModel.EvidenceColors
+  sequence
+  GuiColor(255, 255, 191, 0)
+  GuiColor(255, 0, 165, 255)
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.SearchViewModel.ActionIds
+  sequence
+  "search"
+  "dig"
+  "sift"
+== SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.SearchViewModel.ActionNames
+  sequence
+  "Search"
+  "Dig Deeper"
+  "Sift"

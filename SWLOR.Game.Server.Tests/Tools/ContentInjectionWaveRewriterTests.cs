@@ -1012,6 +1012,28 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         log.ToString().Should().Contain("Buy.Activate becomes an instance member");
     }
 
+    [TestCase("", "public class Shopper", "", "global::SWLOR.Game.Server.Feature.Buy.Activate();")]
+    [TestCase("using F = SWLOR.Game.Server.Feature;\n\n", "public class Shopper", "", "F.Buy.Activate();")]
+    [TestCase("", "public class Shopper", "        private readonly object Buy = new object();\n\n", "SWLOR.Game.Server.Feature.Buy.Activate();")]
+    [TestCase("", "public struct Shopper", "", "SWLOR.Game.Server.Feature.Buy.Activate();")]
+    [TestCase("using SWLOR.Game.Server.Feature;\n\n", "public struct Shopper", "", "Buy.Activate();")]
+    public void A_caller_that_names_a_singleton_rooted_through_an_alias_beside_a_member_of_its_name_or_outside_a_class_is_refused(
+        string usings, string declaration, string members, string call)
+    {
+        const string singleton = "namespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        public static void Activate() { Currency.TakeCurrency(1, 1); }\n    }\n}\n";
+        var caller = usings + "namespace SWLOR.Game.Server.Domain\n{\n    " + declaration + "\n    {\n" + members + "        public void Go() { " + call + " }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Buy.cs", singleton);
+        Write("SWLOR.Game.Server/Domain/Shopper.cs", caller);
+        Converted("SWLOR.Game.Server/Feature/Buy.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        var line = caller.Split('\n').ToList().FindIndex(text => text.Contains(call)) + 1;
+        Text("SWLOR.Game.Server/Domain/Shopper.cs").Should().Be(caller);
+        Text("SWLOR.Game.Server/Feature/Buy.cs").Should().Be(singleton);
+    }
+
     [Test]
     public void A_generic_made_class_that_inherits_an_activator_copy_is_refused()
     {

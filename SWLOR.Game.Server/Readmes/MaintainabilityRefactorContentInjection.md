@@ -666,7 +666,7 @@ test in `ContentInjectionWaveRewriterTests.cs`):
 
 - *A singleton waits for its callers.* A static class converts only when every caller can take it; otherwise it stays
   static with one refusal naming the callers (and, when a caller's own class is refused, why), and its converted callers keep
-  their static calls. A refused singleton is held the same way.
+  their static calls. A refused singleton is held the same way. A caller that names the class bare takes it as a member (a member or local of that name already holds it); one that names it by a path of names (`SWLOR.Game.Server.Feature.Buy`, with or without `global::`) binds the type whatever it declares and is refused, as is one outside a class (a struct, a record) or in a type nested in a fixture, and one whose path starts with a using or extern alias or holds a generic name, which the tool does not resolve.
 - *Partial classes* convert as one class: the properties and constructor go in the part that already has a constructor or an
   injected service, else the file named like the class. Two converted classes with one simple name are both refused.
 - *Method groups built once.* In a class implementing an `I...Definition` interface, a method group in a public

@@ -667,6 +667,7 @@ internal static class ContentRewriter
             {
                 IdentifierNameSyntax receiver => receiver.Identifier.ValueText,
                 MemberAccessExpressionSyntax { Name: IdentifierNameSyntax last } => last.Identifier.ValueText,
+                AliasQualifiedNameSyntax { Name: IdentifierNameSyntax rooted } => rooted.Identifier.ValueText,
                 _ => null
             };
             // A using alias stands for another type: a caller that reaches a singleton through one is not rewritten, so it is refused.
@@ -692,19 +693,47 @@ internal static class ContentRewriter
             if (access.Ancestors().OfType<InvocationExpressionSyntax>().Any(call => call.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" }))
                 continue;
 
-            // A namespace-qualified receiver (SWLOR.Game.Server.Feature.Scripts.Buy) is the singleton only when it spells its full name.
-            var qualifiedReceiver = access.Expression is MemberAccessExpressionSyntax;
-            if (qualifiedReceiver && !(singleton.FullName == access.Expression.ToString() || singleton.FullName.EndsWith("." + access.Expression, StringComparison.Ordinal)))
-                continue;
+            var qualifiedReceiver = access.Expression is not IdentifierNameSyntax;
+            if (qualifiedReceiver)
+            {
+                var (names, rooted, path) = ReceiverPath(access.Expression);
 
+                // A receiver that starts with an expression (this.Buy, holder.Buy) reads a member, not the type.
+                if (!names)
+                    continue;
+
+                if (path == null)
+                {
+                    var unresolved = file.Refuse(access, $"{singleton.Name}.{access.Name.Identifier.ValueText} becomes an instance member, and this caller names {access.Expression}, " +
+                                                         $"which the tool does not resolve to {singleton.FullName} or another type (it starts with an alias or holds a generic name): convert the caller in the same wave.");
+                    refusals.Add(unresolved);
+                    untaken.Add((singleton.FullName, unresolved));
+                    continue;
+                }
+
+                // A path of names is the singleton when it spells its full name: rooted at global::, the whole of it; else the whole or the
+                // end of it (Scripts.Buy inside SWLOR.Game.Server.Feature), which is all a path that starts with no alias can bind.
+                if (rooted ? path != singleton.FullName : !(singleton.FullName == path || singleton.FullName.EndsWith("." + path, StringComparison.Ordinal)))
+                    continue;
+            }
+
+            // A member of an enclosing type or a local of the singleton's name holds it where the caller names it bare. A path of names
+            // binds the type whatever the caller declares, and a caller outside a class (a struct, a record) takes nothing, so both are
+            // refused below.
             var owner = access.Ancestors().OfType<ClassDeclarationSyntax>().LastOrDefault();
-            if (owner == null || convertedHere.Contains(owner) && !qualifiedReceiver || owner.Members.SelectMany(SyntaxHelpers.MemberNames).Contains(singleton.Name))
+            if (!qualifiedReceiver && (owner != null && convertedHere.Contains(owner) ||
+                                       access.Ancestors().OfType<TypeDeclarationSyntax>().Any(type => type.Members.SelectMany(SyntaxHelpers.MemberNames).Contains(singleton.Name))))
+            {
                 continue;
-            if (access.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } member && SyntaxHelpers.DeclaredLocals(member).Contains(singleton.Name))
+            }
+
+            if (!qualifiedReceiver && access.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } member && SyntaxHelpers.DeclaredLocals(member).Contains(singleton.Name))
                 continue;
 
-            // The tool reads only this part of a partial fixture, which may not be the one that holds its container.
-            if (!qualifiedReceiver && file.Kind == ProjectKind.UnitTests && !owner.Modifiers.Any(SyntaxKind.PartialKeyword) && ContainerField(owner) is { } container && !InStaticContext(access, owner))
+            // The tool reads only this part of a partial fixture, which may not be the one that holds its container. A fixture property
+            // serves only code of the fixture class itself, not of a type nested in it.
+            if (!qualifiedReceiver && owner != null && file.Kind == ProjectKind.UnitTests && !owner.Modifiers.Any(SyntaxKind.PartialKeyword) &&
+                access.Ancestors().OfType<TypeDeclarationSyntax>().First() == owner && ContainerField(owner) is { } container && !InStaticContext(access, owner))
             {
                 var typeName = TypeDirectory.VisibleNamespaces(file).Contains(singleton.Namespace) ? singleton.Name : singleton.FullName;
                 AddFixtureLine(fixtureLines, owner, $"private {typeName} {singleton.Name} => {container}.Get<{typeName}>();");
@@ -715,6 +744,38 @@ internal static class ContentRewriter
             var refusal = file.Refuse(access, $"{singleton.Name}.{access.Name.Identifier.ValueText} becomes an instance member, and this caller cannot take {singleton.Name}: convert the caller in the same wave.");
             refusals.Add(refusal);
             untaken.Add((singleton.FullName, refusal));
+        }
+    }
+
+    /// <summary>
+    /// A qualified receiver as a path of names (<c>SWLOR.Game.Server.Feature.Buy</c>). Names is false when it starts with an expression
+    /// (<c>this.Buy</c>, <c>Make().Buy</c>) rather than a name; Rooted when it starts with <c>global::</c>, which the path drops. Path is
+    /// null when the tool does not resolve it: it starts with a using alias, an extern alias or a generic name, or holds a generic name.
+    /// </summary>
+    private static (bool Names, bool Rooted, string? Path) ReceiverPath(ExpressionSyntax receiver)
+    {
+        var names = new List<string>();
+        var generic = false;
+        var leftmost = receiver;
+        while (leftmost is MemberAccessExpressionSyntax part)
+        {
+            generic |= part.Name is not IdentifierNameSyntax;
+            names.Insert(0, part.Name.Identifier.ValueText);
+            leftmost = part.Expression;
+        }
+
+        switch (leftmost)
+        {
+            case AliasQualifiedNameSyntax { Alias.Identifier.ValueText: "global", Name: IdentifierNameSyntax root }:
+                names.Insert(0, root.Identifier.ValueText);
+                return (true, true, generic ? null : string.Join(".", names));
+            case AliasQualifiedNameSyntax or GenericNameSyntax:
+                return (true, false, null);
+            case IdentifierNameSyntax first:
+                names.Insert(0, first.Identifier.ValueText);
+                return (true, false, generic || SyntaxHelpers.AliasDirective(first, first.Identifier.ValueText) != null ? null : string.Join(".", names));
+            default:
+                return (false, false, null);
         }
     }
 

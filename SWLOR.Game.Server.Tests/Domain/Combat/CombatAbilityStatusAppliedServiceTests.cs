@@ -256,13 +256,14 @@ public class CombatAbilityStatusAppliedServiceTests : CombatAbilityImpactTestBas
     }
 
     [Test]
-    public void ItHoldsTheEightServicesItReadsAndNoLazy()
+    public void ItHoldsTheTenServicesItReadsAndNoLazy()
     {
         var constructor = typeof(CombatAbilityStatusAppliedService).GetConstructors().Should().ContainSingle().Subject;
 
         constructor.GetParameters().Select(parameter => parameter.ParameterType).Should().Equal(
             typeof(ICombatResourcesService), typeof(ICombatAttackTimingService), typeof(IStatService), typeof(IStatusEffectService),
-            typeof(IStatusEffectApplicationService), typeof(ITemporaryStatModifierService), typeof(IAbilityImpactState), typeof(ICombatRecorderService));
+            typeof(IStatusEffectApplicationService), typeof(ITemporaryStatModifierService), typeof(IAbilityImpactState), typeof(ICombatRecorderService),
+            typeof(IAbilityTargetingService), typeof(ILeadershipCommandScalingService));
         constructor.GetParameters().Should().NotContain(parameter => parameter.ParameterType.IsGenericType, "no Lazy<> is added");
     }
 

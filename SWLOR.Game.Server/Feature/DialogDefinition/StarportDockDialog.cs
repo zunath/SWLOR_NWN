@@ -16,15 +16,15 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
         private IDBService DB { get; }
         private IEnmityService Enmity { get; }
         private IPropertyService Property { get; }
-        private ISpaceService Space { get; }
+        private ISpaceExitService SpaceExit { get; }
         private ISpaceLandingPointService SpaceLandingPoint { get; }
 
-        public StarportDockDialog(IDBService db, IEnmityService enmity, IPropertyService property, ISpaceService space, ISpaceLandingPointService spaceLandingPoint)
+        public StarportDockDialog(IDBService db, IEnmityService enmity, IPropertyService property, ISpaceExitService spaceExit, ISpaceLandingPointService spaceLandingPoint)
         {
             DB = db;
             Enmity = enmity;
             Property = property;
-            Space = space;
+            SpaceExit = spaceExit;
             SpaceLandingPoint = spaceLandingPoint;
         }
 
@@ -211,7 +211,7 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
             DB.Set(dbProperty);
 
             Close();
-            Space.WarpPlayerInsideShip(player);
+            SpaceExit.WarpPlayerInsideShip(player);
         }
 
         private bool TryGetDockableStarport(uint player, string playerId, ShipDockPoint dockPoint, out WorldProperty dbStarport)

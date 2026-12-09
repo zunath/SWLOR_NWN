@@ -229,7 +229,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (duration <= 0)
                 return;
 
-            foreach (var nearby in AbilityTargeting.GetHostileTargetsNearLocation(
+            foreach (var nearby in AbilityTargetingService.GetHostileTargetsNearLocation(
                          creature,
                          GetLocation(defeated),
                          5f,
@@ -247,7 +247,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (radius <= 0 || duration <= 0)
                 return;
 
-            foreach (var nearby in AbilityTargeting.GetHostileTargetsNearLocation(activator, GetLocation(target), radius, 0, target))
+            foreach (var nearby in AbilityTargetingService.GetHostileTargetsNearLocation(activator, GetLocation(target), radius, 0, target))
             {
                 _statusEffectApplication.ApplyStatusEffect(activator, nearby, _statusEffectApplication.GetStatusEffectType(StatusEffectKey.Poison), duration, CombatDamageType.Poison);
             }

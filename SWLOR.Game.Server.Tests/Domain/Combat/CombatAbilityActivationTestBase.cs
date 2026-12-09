@@ -73,8 +73,8 @@ public abstract class CombatAbilityActivationTestBase
     protected int _temporaryTotal;
     protected object? _currentForceAttack;
 
-    // The nearby friend search asks the party roster (GameServices.PartyRoster) whether a creature in range is in the
-    // activator's party.
+    // The nearby friend search asks the party roster (the container's ability targeting service takes it) whether a creature in
+    // range is in the activator's party.
     [OneTimeSetUp]
     public void BuildFacades()
     {
@@ -274,12 +274,13 @@ public abstract class CombatAbilityActivationTestBase
 
         var temporaryHitPoints = _facades.Get<ITemporaryHitPointEffectsService>();
         _costEffects = new CombatAbilityCostEffectsService(queries, resources, timing, stat, statusApplication, temporary, recast, recorder, temporaryHitPoints);
-        _defenseEffects = new CombatAbilityDefenseEffectsService(queries, resources, damageTaken, stat, statusApplication, temporary, perk);
+        var abilityTargeting = _facades.Get<IAbilityTargetingService>();
+        _defenseEffects = new CombatAbilityDefenseEffectsService(queries, resources, damageTaken, stat, statusApplication, temporary, perk, abilityTargeting);
         _offenseEffects = new CombatAbilityOffenseEffectsService(queries, resources, damageTaken, stat, statusEffect, statusApplication, temporary);
         _heavyVibrobladeActivation = new CombatHeavyVibrobladeActivationService(queries, resources, stat, statusApplication, recorder, _offenseEffects,
             temporaryHitPoints);
         _weaponActivation = new CombatAbilityWeaponActivationService(queries, resources, timing, stat, statusApplication, temporary, enmity,
-            _heavyVibrobladeActivation);
+            _heavyVibrobladeActivation, abilityTargeting);
         return new CombatAbilityActivationService(queries, activity, ability, _costEffects, _defenseEffects, _offenseEffects, _weaponActivation);
     }
 

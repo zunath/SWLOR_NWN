@@ -91,17 +91,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
             ApplyOverclockRoutine(activator, target);
         }
 
-        public static void ApplyTacticalUplink(uint activator)
-        {
-            if (Stat.GetStatAdjustment(activator, StatType.AssaultGadgetTacticalUplink) <= 0)
-                return;
-
-            foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, activator, true))
-            {
-                StatusEffectApplication.ApplyStatusEffect(activator, friendly, new TacticalUplinkStatusEffect(), 30f);
-            }
-        }
-
         public static void ApplyElectricArcVisual(uint activator, uint target)
         {
             if (!GetIsObjectValid(activator) || !GetIsObjectValid(target))

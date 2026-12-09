@@ -57,6 +57,7 @@ SWLOR.Game.Server.Domain.Social.PartyService._creatureToParty
 SWLOR.Game.Server.Domain.Social.PartyService._parties
 SWLOR.Game.Server.Domain.Social.PartyService._partyLeaders
 SWLOR.Game.Server.Domain.Social.StandingOvationService._lastOvationByPlayer
+SWLOR.Game.Server.Domain.Space.SpaceLaunchService._pendingShipLaunches
 SWLOR.Game.Server.Domain.Space.SpaceService._pendingShipLaunches
 SWLOR.Game.Server.Domain.Space.SpaceService._playersInSpace
 SWLOR.Game.Server.Domain.Space.SpaceService._shipClones

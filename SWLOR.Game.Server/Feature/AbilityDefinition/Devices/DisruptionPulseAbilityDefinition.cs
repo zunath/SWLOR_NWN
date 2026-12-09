@@ -53,7 +53,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
 
         private static void ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var impactLocation = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var impactLocation = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             var radius = DeviceAbilityEffects.ApplyBlastRadiusBonus(activator, RadiusMeters);
             Ability.ApplyTelegraphedCombatImpact(
                 activator,
@@ -78,7 +78,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
 
         private static string ValidateTargetingRange(uint activator, uint target, int effectivePerkLevel, Location targetLocation)
         {
-            var location = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var location = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             if (GetDistanceBetweenLocations(GetLocation(activator), location) <= RangeMeters)
                 return string.Empty;
 

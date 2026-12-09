@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 .HasMaxRange(15f)
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(Renewal1ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -70,7 +70,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 .HasMaxRange(15f)
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(Renewal2ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -96,7 +96,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 .HasMaxRange(15f)
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(Renewal3ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -120,7 +120,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 
         private static void ApplyRenewal(uint activator, uint target, string name, HealAmount healPerTick)
         {
-            var friendly = AbilityTargeting.ResolveFriendlyTarget(activator, target);
+            var friendly = AbilityTargetingService.ResolveFriendlyTarget(activator, target);
             var targetWasBelowHalfHP = ForceControlHealingEffects.IsBelowHalfHP(friendly);
             var affinityMultiplier = CombatAbilityMagnitude.GetActiveForceAffinityRestorativeMagnitudeMultiplier(activator);
             var credited = new HashSet<uint>();

@@ -65,7 +65,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
             if (profile.RequiresGuardedTarget && !GetIsObjectValid(target))
                 return "You do not have an active Guarded target within range.";
 
-            var validation = AbilityTargeting.ValidateFriendlyTarget(activator, target, false);
+            var validation = AbilityTargetingService.ValidateFriendlyTarget(activator, target, false);
             if (!string.IsNullOrWhiteSpace(validation))
                 return validation;
 

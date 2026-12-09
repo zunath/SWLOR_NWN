@@ -266,7 +266,7 @@ public class DevicesGrenadierTests
         clusterGrenade.Should().Contain("Ability.ApplyTelegraphedCombatImpact(");
         clusterGrenade.Should().Contain("damageType: CombatDamageType.Fire");
 
-        disruptionPulse.Should().Contain("var impactLocation = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);");
+        disruptionPulse.Should().Contain("var impactLocation = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);");
         disruptionPulse.Should().Contain("DeviceAbilityEffects.ApplyBlastRadiusBonus");
         disruptionPulse.Should().Contain("var radius = DeviceAbilityEffects.ApplyBlastRadiusBonus(activator, RadiusMeters);");
         disruptionPulse.Should().Contain("areaVisualEffect: VisualEffect.Vfx_Fnf_Electric_Explosion");

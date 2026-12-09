@@ -191,7 +191,7 @@ area_enter
   action      SWLOR.Game.Server.Domain.World.MusicService.ApplyPlayerMusic
   action      SWLOR.Game.Server.Domain.World.PropertyService.EnterPropertyInstance
   action      SWLOR.Game.Server.Domain.World.PropertyService.ShowPropertyDescription
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.UpdateSpacePosition
+  action      SWLOR.Game.Server.Domain.Space.SpaceLaunchService.UpdateSpacePosition
   action      SWLOR.Game.Server.Domain.Creatures.SpawnService.SpawnArea
   action      SWLOR.Game.Server.Domain.Combat.TelegraphService.OnAreaEnter
   action      SWLOR.Game.Server.Domain.World.WeatherService.OnAreaEnter
@@ -219,7 +219,7 @@ area_exit
   action      SWLOR.Game.Server.Domain.Social.PerformanceService.EndOnAreaExit
   action      SWLOR.Game.Server.Domain.World.PropertyService.ExitPropertyInstance
   action      SWLOR.Game.Server.Domain.World.ShuttleService.HandleShuttleAreaExit
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.ClearTargetOnAreaExit
+  action      SWLOR.Game.Server.Domain.Space.SpaceLaunchService.ClearTargetOnAreaExit
   action      SWLOR.Game.Server.Domain.Creatures.SpawnService.QueueDespawnArea
   action      SWLOR.Game.Server.Domain.Crafting.SlicingSessionService.OnPlayerExit
   action      SWLOR.Game.Server.Domain.Creatures.CompanionControlService.OnOwnerAreaExit
@@ -744,7 +744,7 @@ mod_death
   action      SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.OnPlayerDeath
   action      SWLOR.Game.Server.Domain.Social.PerformanceService.EndOnDeath
   action      SWLOR.Game.Server.Domain.Combat.PvpCombatService.EndOnDeath
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.ApplyDeath
+  action      SWLOR.Game.Server.Domain.Space.SpaceDeathService.ApplyDeath
   action      SWLOR.Game.Server.Domain.Combat.StealthService.ClearGrantedStealthOnDeath
   action      SWLOR.Game.Server.Domain.Crafting.SlicingSessionService.OnPlayerDeath
   action      SWLOR.Game.Server.Domain.Crafting.ScavengeSessionsService.AbandonOnDeath
@@ -790,7 +790,7 @@ mod_enter
   action      SWLOR.Game.Server.Domain.World.ShuttleService.EnterServer
   action      SWLOR.Game.Server.Domain.Character.SkillService.AddMissingSkills
   action      SWLOR.Game.Server.Domain.Character.SkillXPService.ResetLimitWarningsOnEnter
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.EnterServer
+  action      SWLOR.Game.Server.Domain.Space.SpaceEntryService.EnterServer
   action      SWLOR.Game.Server.Domain.Character.CreatureStatService.ApplyPlayerStats
   action      SWLOR.Game.Server.Domain.Character.StatusEffectSessionService.OnPlayerEnter
   action      SWLOR.Game.Server.Domain.Combat.StealthService.ClearGrantedStealthOnEnter
@@ -863,7 +863,7 @@ mod_exit
   action      SWLOR.Game.Server.Domain.Combat.PvpCombatService.ForgetExitingPlayer
   action      SWLOR.Game.Server.Domain.World.ShuttleService.ExitServer
   action      SWLOR.Game.Server.Domain.Character.SkillXPService.ResetLimitWarningsOnExit
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.ExitServer
+  action      SWLOR.Game.Server.Domain.Space.SpaceLaunchService.ExitServer
   action      SWLOR.Game.Server.Domain.Character.CreatureStatService.ForgetOutOfCombatMovementState
   action      SWLOR.Game.Server.Domain.Character.StatusEffectSessionService.OnPlayerExit
   action      SWLOR.Game.Server.Domain.Combat.StealthService.ClearGrantedStealthOnExit
@@ -1135,7 +1135,7 @@ scav_opened
   action      SWLOR.Game.Server.Feature.ScavengePoint.OnOpened
 
 ship_computer
-  action      SWLOR.Game.Server.Domain.Space.SpaceService.UseShipComputer
+  action      SWLOR.Game.Server.Domain.Space.SpaceLaunchService.UseShipComputer
 
 sit
   action      SWLOR.Game.Server.Feature.PlaceableScripts.Sit

@@ -35,7 +35,7 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                         return;
                     }
 
-                    Space.WarpPlayerInsideShip(user);
+                    SpaceExit.WarpPlayerInsideShip(user);
                 });
         }
     }

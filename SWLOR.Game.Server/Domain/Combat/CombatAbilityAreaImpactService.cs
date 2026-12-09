@@ -176,7 +176,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var radius = sources[index][StatType.AreaAbilityPulseRadiusMeters];
                 if (damage <= 0 || radius <= 0)
                     continue;
-                foreach (var nearby in AbilityTargeting.GetHostileTargetsNearLocation(
+                foreach (var nearby in AbilityTargetingService.GetHostileTargetsNearLocation(
                              activator, location, radius, 0, target))
                     _triggeredDamage.ApplyTriggeredDamage(activator, nearby, damage, CombatDamageType.Physical);
             }
@@ -244,7 +244,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     return;
             }
 
-            foreach (var nearby in AbilityTargeting.GetHostileTargetsNearLocation(activator, GetLocation(target), 5f, maximumTargets, OBJECT_INVALID))
+            foreach (var nearby in AbilityTargetingService.GetHostileTargetsNearLocation(activator, GetLocation(target), 5f, maximumTargets, OBJECT_INVALID))
             {
                 if (nearby == target)
                     continue;
@@ -266,7 +266,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return;
 
             foreach (var nearby in SelectSecondaryDamageTargets(
-                         AbilityTargeting.GetHostileTargetsNearLocation(activator, GetLocation(target), 5f, 0, target),
+                         AbilityTargetingService.GetHostileTargetsNearLocation(activator, GetLocation(target), 5f, 0, target),
                          target, maximumTargets))
             {
                 _triggeredDamage.ApplyTriggeredDamage(activator, nearby, bonus, damageType);
@@ -288,7 +288,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                     continue;
 
                 foreach (var nearby in SelectSecondaryDamageTargets(
-                             AbilityTargeting.GetHostileTargetsNearLocation(activator, GetLocation(target),
+                             AbilityTargetingService.GetHostileTargetsNearLocation(activator, GetLocation(target),
                                  source[StatType.BleedingTargetAbilitySplashRadiusMeters], 0, target),
                              target, source[StatType.BleedingTargetAbilitySplashMaximumTargets]))
                     _triggeredDamage.ApplyTriggeredDamage(activator, nearby, source[StatType.BleedingTargetAbilitySplashDamage], damageType, skillType);
@@ -363,7 +363,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var maximumTargets = _stat.GetStatAdjustment(attacker, StatType.BleedingTargetAbilityBleedSpreadMaxTargets);
             maximumTargets = maximumTargets <= 0 ? 1 : maximumTargets;
 
-            foreach (var nearby in AbilityTargeting.GetHostileTargetsNearLocation(
+            foreach (var nearby in AbilityTargetingService.GetHostileTargetsNearLocation(
                          attacker,
                          GetLocation(defender),
                          5f,

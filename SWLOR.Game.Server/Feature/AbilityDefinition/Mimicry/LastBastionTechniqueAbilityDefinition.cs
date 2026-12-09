@@ -43,7 +43,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Mimicry
                     }
 
                     // Nearby enemies generate +25% enmity toward the caster for the duration.
-                    foreach (var enemy in AbilityTargeting.GetHostileTargetsNearLocation(activator, GetLocation(activator), 8.0f, 0))
+                    foreach (var enemy in AbilityTargetingService.GetHostileTargetsNearLocation(activator, GetLocation(activator), 8.0f, 0))
                     {
                         if (StatusEffectApplication.ApplyStatusEffect(activator, enemy, new LastBastionStatusEffect(), 30f))
                             Ability.PlaySuccessfulImpactVisualEffect(activator, enemy);

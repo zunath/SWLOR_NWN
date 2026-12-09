@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.FirstAid
                 .HasMaxRange(RangeMeters)
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(EmergencyTriage1ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -54,7 +54,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.FirstAid
 
         private static void EmergencyTriage1ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var friendly = AbilityTargeting.ResolveFriendlyTarget(activator, target);
+            var friendly = AbilityTargetingService.ResolveFriendlyTarget(activator, target);
             var multiplier = GetCurrentHitPoints(friendly) <= GetMaxHitPoints(friendly) * 0.35f ? 2f : 1f;
             FirstAidTreatmentAdjustments.ApplyActivatedMedicalScaledHeal(activator, friendly, new HealAmount(81, 4.5f), multiplier: multiplier);
             FirstAidTreatmentAdjustments.ApplyTraumaMedicRiders(activator, friendly);

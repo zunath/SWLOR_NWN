@@ -222,7 +222,7 @@ A further class is converted exactly like a service of its own:
 
 - The interface and the instance class sit in the domain namespace of the service (`Domain/Quests/IQuestEncounterService.cs`, `QuestEncounterService.cs`); the instance class keeps the class's handlers and state.
 - Add its property to `GameServices.<Domain>.cs` and list it in `tools/Refactor/RemovedFacades.json` like the old static class.
-- Two instances of one service may need each other. They cannot both take the other by constructor; inject in one direction (`QuestService` takes `IQuestEncounterService`) and take the other as `Lazy<IQuestService>`.
+- Two instances of one service may need each other. They cannot both take the other by constructor; inject in one direction (`QuestService` takes `IQuestEncounterService`) and let the caller pass what the other needs as a method argument (`QuestService` passes itself to `ProgressKillCredit`).
 - The list test fails with a message for a name that is not a plain type name, a duplicate or unsorted name, and a missing interface, instance class or property.
 
 The pitfalls and test patterns are the same as for a service: the tests that read the old file's source read the instance class (`Domain/Quests/QuestService.cs`), and the engine tests reach the private members of an instance through the container (`EngineTests/Framework/QuestInternals`).

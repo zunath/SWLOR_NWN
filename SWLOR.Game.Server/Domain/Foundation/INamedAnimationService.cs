@@ -38,6 +38,12 @@ namespace SWLOR.Game.Server.Domain.Foundation
         /// <summary>Previews a native one-shot with the same stop and supersession ownership as named clips.</summary>
         string PlayNativePreview(uint creature, Animation animation, float speed = 1f);
 
+        /// <summary>
+        /// Takes the explicit throw play native previews go through. Combat's pistol animation service registers itself at
+        /// module cache (it plays through this service, so it cannot be a constructor parameter here).
+        /// </summary>
+        void RegisterExplicitThrowAnimation(IExplicitThrowAnimation explicitThrow);
+
         /// <summary>Death must clear ownership immediately, without playing a recovery on resurrection.</summary>
         void ClearOnDeath(uint creature);
 

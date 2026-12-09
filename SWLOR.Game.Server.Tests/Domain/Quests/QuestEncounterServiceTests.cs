@@ -112,7 +112,7 @@ public class QuestEncounterServiceTests
         _world.Place(Activator, Cantina);
 
         _db = new InMemoryDBService();
-        _service = new QuestEncounterService(_db, new DMPresenceService(FacadeForwarder.For<IDMObjectSearchService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>(), new DMPresenceControlService()), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IEnmityChangeService>(), FacadeForwarder.LazyFor<IQuestService>());
+        _service = new QuestEncounterService(_db, new DMPresenceService(FacadeForwarder.For<IDMObjectSearchService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<ISpaceModeQuery>(), new DMPresenceControlService()), FacadeForwarder.For<IEnmityService>(), FacadeForwarder.For<IEnmityChangeService>());
         _facadeScope = _facades.Install();
     }
 
@@ -691,7 +691,7 @@ public class QuestEncounterServiceTests
         SeedPlayer(state: 1);
         _world.Place(Encounter, Cantina);
 
-        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId });
+        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId }, Registry);
 
         _db.Reads.Should().Contain("1");
         _world.Engine.CallsTo("GetNearestCreature").Should().ContainSingle();
@@ -709,7 +709,7 @@ public class QuestEncounterServiceTests
         _faction.AddRange(new[] { Ally, Companion, Barrel });
         _world.Engine.SetReturnHandler("GetMaster", arguments => (uint)arguments[0]! == Companion ? Hunter : Invalid);
 
-        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId });
+        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId }, Registry);
 
         _db.Reads.Should().Contain(new[] { "1", "5" });
         _db.Reads.Count(read => read == "1").Should().Be(1, "a player credited twice would be credited twice");
@@ -725,12 +725,12 @@ public class QuestEncounterServiceTests
         _faction.AddRange(new[] { Ally, DM });
 
         _dead.Add(Hunter);
-        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId });
+        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId }, Registry);
         _db.Reads.Should().BeEmpty("neither the dead player, the DM, nor the player in another area is credited");
 
         _dead.Clear();
         _distance = 60f;
-        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId });
+        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId }, Registry);
         _db.Reads.Should().BeEmpty("the player is out of range");
     }
 
@@ -741,7 +741,7 @@ public class QuestEncounterServiceTests
         _world.Place(Encounter, Cantina);
         _world.Engine.SetReturnHandler("GetCurrentHitPoints", _ => 0);
 
-        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId });
+        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId }, Registry);
 
         _db.Reads.Should().BeEmpty();
     }
@@ -753,7 +753,7 @@ public class QuestEncounterServiceTests
         _world.Place(Encounter, Cantina);
         _db.With(new Player("1") { Quests = { [QuestId] = new PlayerQuest { CurrentState = 9 } } });
 
-        var credit = () => _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { "never_started", QuestId });
+        var credit = () => _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { "never_started", QuestId }, Registry);
 
         credit.Should().NotThrow("a state the quest no longer has is skipped");
 
@@ -762,7 +762,27 @@ public class QuestEncounterServiceTests
         _db.Saved.Should().BeEmpty();
     }
 
+    [Test]
+    public void ProgressKillCredit_reads_each_quest_from_the_registry_it_is_given()
+    {
+        SeedPlayer(state: 1);
+        _world.Place(Encounter, Cantina);
+        var quest = new QuestDetail { QuestId = QuestId, Name = "Hunt Kess" };
+        quest.States[1] = new QuestStateDetail { JournalText = "Find Kess." };
+        quest.States[1].AddObjective(new CollectItemObjective("kess_trophy", 1));
+        var registry = ScriptedProxy.Create<IQuestService>(out var registryScript);
+        registryScript.On(nameof(IQuestService.GetQuestById), _ => quest);
+
+        _service.ProgressKillCredit(Encounter, NpcGroup.Invalid, new[] { QuestId }, registry);
+
+        registryScript.Calls.Should().ContainSingle().Which.Arguments.Should().Equal(QuestId);
+        _db.Saved.Should().BeEmpty();
+    }
+
     // ---- helpers
+
+    /// <summary>The installed container's quest registry, which the quests of these tests are registered with.</summary>
+    private IQuestService Registry => _facades.Get<IQuestService>();
 
     private void RegisterQuestWithoutKillObjective()
     {

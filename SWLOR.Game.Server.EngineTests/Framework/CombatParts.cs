@@ -32,7 +32,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
 
         /// <summary>
         /// The 26 services the native hooks split (<c>Readmes/MaintainabilityRefactorNativeHooks.md</c>, "Homes") moves the hook logic of
-        /// <c>Native/</c> and <c>NativeSinks/</c> into. They are named <c>Combat...Service</c> but hold hook code, not the code of the
+        /// <c>Native/</c> and <c>NativeSinks/</c> into, and the paired ranged cycle later split from the off-hand cycle. They are named <c>Combat...Service</c> but hold hook code, not the code of the
         /// combat services, so they are not parts of <c>Combat</c>: <see cref="IsPartTypeName"/> is false for each, and the combined
         /// <c>Combat</c> source and the members the tests reflect on stay what they were. The names are listed before the files exist,
         /// as the recorder layers are in <see cref="OtherServices"/>.
@@ -56,6 +56,8 @@ namespace SWLOR.Game.Server.EngineTests.Framework
             "CombatCreatureWeaponDamageService",
             "CombatForceConversionStanceService",
             "CombatOffHandCycleService",
+            // The paired ranged half of the off-hand cycle, split from it.
+            "CombatPairedRangedCycleService",
             "CombatPairedRangedPresentationService",
             "CombatPairedRangedShotService",
             // A part of CombatRecordDamage, which holds the recorder's damage hooks.

@@ -128,7 +128,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
                     activator,
                     target,
                     trackedImpact?.Ability?.Name);
-                if (WeaponImpactProfile.Get(activator)?.Activation.TryCriticalNotification() != false)
+                if (_impactState.GetWeaponImpactProfile(activator)?.Activation.TryCriticalNotification() != false)
                     ApplyTrackedCriticalHitEffects(
                     activator,
                     target,

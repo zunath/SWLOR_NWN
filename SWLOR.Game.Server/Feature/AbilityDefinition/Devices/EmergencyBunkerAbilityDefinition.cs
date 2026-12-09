@@ -54,7 +54,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
 
         private static void EmergencyBunker1ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var location = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var location = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             var duration = CapstoneAbility.ActiveDurationSeconds;
             var credited = new HashSet<uint>();
 

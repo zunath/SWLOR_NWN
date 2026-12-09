@@ -61,7 +61,8 @@ public class AbilityImpactAnimationAuditTests : SWLOR.Game.Server.Tests.Support.
             System.Text.RegularExpressions.RegexOptions.CultureInvariant);
         var playAnimationCalls = System.Text.RegularExpressions.Regex.Matches(
                 impactAnimationBody,
-                @"(?:ActionPlayAnimation|PistolAnimationRemap\.PlayAnimation\w*)\s*\(",
+                // The native plays sit in the impact visual part's PlayNativeImpactAnimation, which this body calls last.
+                @"(?:ActionPlayAnimation|PistolAnimationRemap\.PlayAnimation\w*|PlayNativeImpactAnimation)\s*\(",
                 System.Text.RegularExpressions.RegexOptions.CultureInvariant)
             .Cast<System.Text.RegularExpressions.Match>()
             .ToArray();
@@ -98,10 +99,10 @@ public class AbilityImpactAnimationAuditTests : SWLOR.Game.Server.Tests.Support.
     public void ImpactAnimationOverwrite_UsesExplicitThrowPreservingPlayback()
     {
         var source = AbilitySource.Read().Replace("\r\n", "\n");
-        var impactAnimationBody = source.Substring(
-            source.IndexOf("private void PlayCombatImpactAnimation", StringComparison.Ordinal),
-            source.IndexOf("public int ApplyHostileCombatImpact", StringComparison.Ordinal) -
-            source.IndexOf("private void PlayCombatImpactAnimation", StringComparison.Ordinal));
+        // The configured replacement is played by the impact visual part's PlayNativeImpactAnimation, the native tail of
+        // PlayCombatImpactAnimation; the body ends at the method's closing brace.
+        var start = source.IndexOf("public void PlayNativeImpactAnimation", StringComparison.Ordinal);
+        var impactAnimationBody = source.Substring(start, source.IndexOf("\n        }\n", start, StringComparison.Ordinal) - start);
 
         var helperCall = System.Text.RegularExpressions.Regex.Match(
             impactAnimationBody,

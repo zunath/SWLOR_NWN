@@ -13,6 +13,15 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// </summary>
     public interface IAbilityImpactState : IActiveAbilityImpact
     {
+        /// <summary>The explicit impact source of the actor's current weapon impact, or null when it has none.</summary>
+        WeaponImpactProfile GetWeaponImpactProfile(uint actor);
+
+        /// <summary>Makes <paramref name="profile"/> the actor's current impact source.</summary>
+        void SetWeaponImpactProfile(uint actor, WeaponImpactProfile profile);
+
+        /// <summary>Leaves the actor without an explicit impact source.</summary>
+        void RemoveWeaponImpactProfile(uint actor);
+
         /// <summary>Starts tracking an impact for the activator, replacing the one it tracks.</summary>
         void Track(uint activator, AbilityImpactTracker impact);
 

@@ -79,7 +79,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
         {
             DeviceAbilityEffects.ScheduleSingleHostilePulses(
                 activator,
-                AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation),
+                AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation),
                 SkillType.Devices,
                 10,
                 6,
@@ -98,7 +98,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
         {
             DeviceAbilityEffects.ScheduleSingleHostilePulses(
                 activator,
-                AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation),
+                AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation),
                 SkillType.Devices,
                 14,
                 6,

@@ -16,7 +16,8 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// <summary>
     /// The after-damage part of <c>Combat</c>: the damage taken handler and what it sets off (low HP effects, Reversal Cut,
     /// next skill ability bonuses, recent damage target riders), avoided attacks, and the effects of an attack deflection. The
-    /// melee damage taken effects and poison are <see cref="CombatMeleeDamageTakenEffectsService"/>.
+    /// melee damage taken effects and poison are <see cref="CombatMeleeDamageTakenEffectsService"/>; the deflection record and
+    /// its nearby ally guard are <see cref="CombatDeflectionAllyGuardService"/>.
     /// </summary>
     public class CombatDamageTakenEffectsService : ICombatDamageTakenEffectsService
     {
@@ -28,7 +29,6 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectApplicationService _statusEffectApplication;
         private readonly ITemporaryStatModifierService _temporaryStatModifier;
         private readonly ICombatRecorderService _combatRecorder;
-        private readonly ICombatDefenseMemoryService _defenseMemory;
         private readonly ITemporaryHitPointEffectsService _temporaryHitPointEffects;
         private readonly IAbilityActivationInterruption[] _activationInterruptions;
         private readonly IEmbattledPressureListener[] _embattledPressureListeners;
@@ -42,7 +42,6 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectApplicationService statusEffectApplication,
             ITemporaryStatModifierService temporaryStatModifier,
             ICombatRecorderService combatRecorder,
-            ICombatDefenseMemoryService defenseMemory,
             ITemporaryHitPointEffectsService temporaryHitPointEffects,
             IEnumerable<IAbilityActivationInterruption> activationInterruptions,
             IEnumerable<IEmbattledPressureListener> embattledPressureListeners)
@@ -55,7 +54,6 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication = statusEffectApplication;
             _temporaryStatModifier = temporaryStatModifier;
             _combatRecorder = combatRecorder;
-            _defenseMemory = defenseMemory;
             _temporaryHitPointEffects = temporaryHitPointEffects;
             _activationInterruptions = activationInterruptions.ToArray();
             _embattledPressureListeners = embattledPressureListeners.ToArray();
@@ -428,40 +426,6 @@ namespace SWLOR.Game.Server.Domain.Combat
                 _attackTiming.GrantNextAutoAttackNoDelay(creature, duration);
             else
                 _attackTiming.GrantNextAutoAttackNoDelay(creature, skillType, duration);
-        }
-
-        public void TrackDeflection(uint creature, DeflectionSource source)
-        {
-            if (!GetIsObjectValid(creature) || source == DeflectionSource.None)
-                return;
-
-            _defenseMemory.NoteDeflection(creature, source);
-            ApplyDeflectionNearbyAllyGuard(creature, source);
-        }
-
-        private void ApplyDeflectionNearbyAllyGuard(uint creature, DeflectionSource source)
-        {
-            if (_stat.GetStatTypeDeflectionSource(StatType.DeflectionNearbyAllyGuard) != source)
-                return;
-
-            var guard = _stat.GetStatAdjustment(creature, StatType.DeflectionNearbyAllyGuard);
-            var duration = _stat.GetStatAdjustment(creature, StatType.DeflectionNearbyAllyGuardDurationSeconds);
-            if (guard <= 0 || duration <= 0)
-                return;
-
-            var ally = AbilityTargeting.GetFriendlyTargetsNearLocation(creature, GetLocation(creature), 5f, false)
-                .Where(target => target != creature)
-                .OrderBy(target => GetDistanceBetween(creature, target))
-                .FirstOrDefault();
-            if (!GetIsObjectValid(ally))
-                return;
-
-            _temporaryStatModifier.Replace(
-                ally,
-                StatType.Guard,
-                guard,
-                duration,
-                StatType.DeflectionNearbyAllyGuard);
         }
 
         private void ApplyRecentDamageTargetHitEffects(uint defender, uint attacker)

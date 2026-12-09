@@ -81,7 +81,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                 targetVisualEffect: VisualEffect.Vfx_Com_Hit_Fire,
                 areaVisualEffect: VisualEffect.Fnf_Fireball,
                 damagePercentAdjustment: blastDamageAdjustment,
-                afterSuccessfulHit: _ => DeviceAbilityEffects.ApplyTacticalUplink(activator),
+                afterSuccessfulHit: _ => DeviceTacticalUplinkEffects.ApplyTacticalUplink(activator),
                 hitChancePercentAdjustment: hitChanceAdjustment,
                 criticalRatePercentAdjustment: criticalRateAdjustment,
                 playImpactAnimation: false);
@@ -100,7 +100,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                 targetVisualEffect: VisualEffect.Vfx_Com_Hit_Fire,
                 damagePercentAdjustment: damageAdjustment,
                 baseDamageAdjustment: baseDamageAdjustment,
-                afterSuccessfulHit: _ => DeviceAbilityEffects.ApplyTacticalUplink(activator),
+                afterSuccessfulHit: _ => DeviceTacticalUplinkEffects.ApplyTacticalUplink(activator),
                 hitChancePercentAdjustment: hitChanceAdjustment,
                 criticalRatePercentAdjustment: criticalRateAdjustment,
                 playImpactAnimation: false);
@@ -125,7 +125,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                 afterSuccessfulHit: hitTarget =>
                 {
                     InterruptActivation(hitTarget);
-                    DeviceAbilityEffects.ApplyTacticalUplink(activator);
+                    DeviceTacticalUplinkEffects.ApplyTacticalUplink(activator);
                 },
                 hitChancePercentAdjustment: hitChanceAdjustment,
                 criticalRatePercentAdjustment: criticalRateAdjustment,

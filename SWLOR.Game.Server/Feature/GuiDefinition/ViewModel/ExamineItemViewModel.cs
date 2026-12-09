@@ -85,11 +85,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (!_payload.IsIdentified)
                 return string.Empty;
             if (_payload.ItemType == BaseItem.PowerGlove)
-                return WeaponDamage.PowerGloveGripDescription;
+                return WeaponDamageService.PowerGloveGripDescription;
             if (!EquipmentPredicates.IsSingleWeaponType(_payload.ItemType))
                 return string.Empty;
 
-            var details = WeaponDamage.BuildSingleWeaponDescription(_payload.ItemDMG,
+            var details = WeaponDamageService.BuildSingleWeaponDescription(_payload.ItemDMG,
                 WeaponDamage.GetNaturalSingleWeaponPercent(Player),
                 Stat.GetStatAdjustment(Player, StatType.SingleWeaponDamagePercentAdjustment), _payload.HasItemDMG);
             if (_payload.HasItemDMG && hasLiveItem && GetItemInSlot(InventorySlot.RightHand, Player) == _payload.ItemObject)

@@ -192,7 +192,7 @@ public class PowerGloveEquipmentTests
     [TestCase(null, BaseItem.PowerGlove, false)]
     [TestCase(null, null, false)]
     public void UnarmedGripUsesOneRealGloveAndItsCosmeticHand(BaseItem? mainHand, BaseItem? offHand, bool expected) =>
-        EquipmentPredicates.HasUnarmedGrip(mainHand, offHand).Should().Be(expected);
+        EquipmentPredicatesService.HasUnarmedGrip(mainHand, offHand).Should().Be(expected);
 
     [Test, NonParallelizable]
     public void DestroyedOwnerStateCannotSurviveIntoAReusedObjectId()

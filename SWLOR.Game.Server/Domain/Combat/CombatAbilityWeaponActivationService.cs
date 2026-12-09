@@ -25,6 +25,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ITemporaryStatModifierService _temporaryStatModifier;
         private readonly IEnmityChangeService _enmityChange;
         private readonly ICombatHeavyVibrobladeActivationService _heavyVibrobladeActivation;
+        private readonly IAbilityTargetingService _abilityTargeting;
 
         public CombatAbilityWeaponActivationService(
             ICombatQueriesService queries,
@@ -34,7 +35,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectApplicationService statusEffectApplication,
             ITemporaryStatModifierService temporaryStatModifier,
             IEnmityChangeService enmityChange,
-            ICombatHeavyVibrobladeActivationService heavyVibrobladeActivation)
+            ICombatHeavyVibrobladeActivationService heavyVibrobladeActivation,
+            IAbilityTargetingService abilityTargeting)
         {
             _queries = queries;
             _resources = resources;
@@ -44,6 +46,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _temporaryStatModifier = temporaryStatModifier;
             _enmityChange = enmityChange;
             _heavyVibrobladeActivation = heavyVibrobladeActivation;
+            _abilityTargeting = abilityTargeting;
         }
 
         public void ApplyAbilityActivatedRiders(
@@ -223,7 +226,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (deflectionStatType == StatType.Invalid || attackDeflection <= 0)
                 return;
 
-            foreach (var friendly in AbilityTargeting.GetFriendlyTargetsNearLocation(activator, GetLocation(activator), 5f, false))
+            foreach (var friendly in _abilityTargeting.GetFriendlyTargetsNearLocation(activator, GetLocation(activator), 5f, false))
             {
                 _temporaryStatModifier.Replace(
                     friendly,

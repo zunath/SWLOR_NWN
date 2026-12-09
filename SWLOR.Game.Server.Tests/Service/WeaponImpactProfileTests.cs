@@ -17,25 +17,26 @@ namespace SWLOR.Game.Server.Tests.Service
         [Test]
         public void EachHandUsesItsOwnProfileAndNestedScopesRestoreTheOriginalSource()
         {
-            // The current source of each actor is state of the container's combat queries service.
+            // The current source of each actor is state of the container's ability impact state store.
             using var facades = new FacadeContainer();
             using var installed = facades.Install();
+            var store = facades.Get<IAbilityImpactState>();
             var main = Gun(11, 22, CombatDamageType.Physical);
             var companion = Gun(12, 14, CombatDamageType.Electrical);
             var activation = new WeaponImpactActivation();
-            using (var first = new WeaponImpactProfile(1, main, activation))
+            using (var first = new WeaponImpactProfile(store, 1, main, activation))
             {
-                Assert.That(WeaponImpactProfile.Get(1).Weapon, Is.SameAs(main));
-                using (var second = new WeaponImpactProfile(1, companion, activation, 5))
+                Assert.That(store.GetWeaponImpactProfile(1).Weapon, Is.SameAs(main));
+                using (var second = new WeaponImpactProfile(store, 1, companion, activation, 5))
                 {
-                    Assert.That(WeaponImpactProfile.Get(1).Weapon.Damage, Is.EqualTo(14));
-                    Assert.That(WeaponImpactProfile.Get(1).Weapon.DamageType, Is.EqualTo(CombatDamageType.Electrical));
-                    Assert.That(WeaponImpactProfile.Get(1).AccuracyAdjustment, Is.EqualTo(5));
-                    Assert.That(WeaponImpactProfile.Get(2), Is.Null);
+                    Assert.That(store.GetWeaponImpactProfile(1).Weapon.Damage, Is.EqualTo(14));
+                    Assert.That(store.GetWeaponImpactProfile(1).Weapon.DamageType, Is.EqualTo(CombatDamageType.Electrical));
+                    Assert.That(store.GetWeaponImpactProfile(1).AccuracyAdjustment, Is.EqualTo(5));
+                    Assert.That(store.GetWeaponImpactProfile(2), Is.Null);
                 }
-                Assert.That(WeaponImpactProfile.Get(1).Weapon, Is.SameAs(main));
+                Assert.That(store.GetWeaponImpactProfile(1).Weapon, Is.SameAs(main));
             }
-            Assert.That(WeaponImpactProfile.Get(1), Is.Null);
+            Assert.That(store.GetWeaponImpactProfile(1), Is.Null);
         }
 
         [Test]
@@ -45,10 +46,10 @@ namespace SWLOR.Game.Server.Tests.Service
             using var second = new FacadeContainer();
             var shot = Gun(11, 22, CombatDamageType.Physical);
             using var firstScope = first.Install();
-            using var profile = new WeaponImpactProfile(1, shot, new WeaponImpactActivation());
+            using var profile = new WeaponImpactProfile(first.Get<IAbilityImpactState>(), 1, shot, new WeaponImpactActivation());
 
-            Assert.That(first.Get<ICombatQueriesService>().GetWeaponImpactProfile(1), Is.SameAs(profile));
-            Assert.That(second.Get<ICombatQueriesService>().GetWeaponImpactProfile(1), Is.Null);
+            Assert.That(first.Get<IAbilityImpactState>().GetWeaponImpactProfile(1), Is.SameAs(profile));
+            Assert.That(second.Get<IAbilityImpactState>().GetWeaponImpactProfile(1), Is.Null);
         }
 
         [Test]

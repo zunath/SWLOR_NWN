@@ -1217,6 +1217,24 @@ public class QuestServiceTests
         _locals.Object(Giver, QuestEncounterService.ActiveCreatureVariable).Should().Be(ObjectInvalid, "the activator is free for the next call");
     }
 
+    [Test]
+    public void ProgressKillTargetObjectives_gives_the_encounter_kill_credit_this_registry()
+    {
+        var encounters = ScriptedProxy.Create<IQuestEncounterService>(out var encounterScript);
+        encounterScript.On(nameof(IQuestEncounterService.IsQuestEncounterCreature), _ => true);
+        encounterScript.On(nameof(IQuestEncounterService.ProgressKillCredit), _ => null);
+        encounterScript.On(nameof(IQuestEncounterService.ClearEncounterForCreature), _ => null);
+        _service = new TestQuestService(_db, encounters);
+        RegisterHunt();
+
+        _service.ProgressKillTargetObjectives();
+
+        var credit = encounterScript.Calls.Should().ContainSingle(call => call.Member == nameof(IQuestEncounterService.ProgressKillCredit)).Which;
+        credit.Arguments[0].Should().Be(Beast);
+        credit.Arguments[1].Should().Be(NPCGroupType.Korriban_AlchemizedFrog);
+        credit.Arguments[3].Should().BeSameAs(_service);
+    }
+
     private static QuestDetail HuntQuest(IQuestObjective objective)
     {
         var quest = new QuestDetail { QuestId = "story", Name = "story" };

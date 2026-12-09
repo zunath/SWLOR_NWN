@@ -22,7 +22,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             ("custom1lp", AuthoredAnimation.SnapRushTechnique.Name), // immediate ability clip
             ("run", "sw_whir_guar"), // weapon repositioning travel
             ("run_swordr", NamedAnimationPlayback.NoHoldName),
-            (PistolAnimationRemap.SlingAttackAnimation, PistolAnimationRemap.FormerPistolAttackAnimation),
+            (PistolAnimationService.SlingAttackAnimation, PistolAnimationService.FormerPistolAttackAnimation),
         };
 
         [EngineTest("Login clears animation mappings a saved character brought back", Category = Category, TimeoutSeconds = 60f)]
@@ -68,8 +68,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 SavedAnimationMappings.RestoreOnLogin(player);
                 var mappings = Read(player);
                 ctx.AssertEqual(1, mappings.Count, $"A pistol keeps only its attack remap ({string.Join(", ", mappings.Keys)})");
-                ctx.AssertEqual(PistolAnimationRemap.FormerPistolAttackAnimation,
-                    mappings.GetValueOrDefault(PistolAnimationRemap.SlingAttackAnimation), "The pistol attack remap is reapplied");
+                ctx.AssertEqual(PistolAnimationService.FormerPistolAttackAnimation,
+                    mappings.GetValueOrDefault(PistolAnimationService.SlingAttackAnimation), "The pistol attack remap is reapplied");
             });
         }
 

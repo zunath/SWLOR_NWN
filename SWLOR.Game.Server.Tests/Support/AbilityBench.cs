@@ -114,7 +114,7 @@ public sealed partial class AbilityBench : IDisposable
         // In the container's order: the capstone proof service registers before the music service.
         var observers = new IAbilityImpactObserver[] { CapstoneProof(), Music() };
         ImpactMessage = new TestAbilityImpactMessageService(Messaging(), CombatRecorder);
-        ImpactVisual = new AbilityImpactVisualService(Stealth(), NamedAnimation());
+        ImpactVisual = new AbilityImpactVisualService(Stealth(), NamedAnimation(), FacadeForwarder.For<IPistolAnimationService>());
         DarkForce = new TestAbilityDarkForceService(this, ImpactState, CombatRecorder);
         DamageDelivery = new TestAbilityDamageDeliveryService(this, StatusCombatEvents(), CombatRecorder, DarkForce);
         StatusApplication = new TestAbilityStatusApplicationService(this, statusEffects, statusApplications, resistance, ImpactState);

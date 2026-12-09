@@ -919,49 +919,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             if (_impactVisual.TryPlayPistolShotFallback(activator, trackedAbility))
                 return;
 
-            // Native impact carriers must not reuse a preceding named clip's replacements.
-            _namedAnimation.ReleaseForNativePlayback(activator);
-
-            if (trackedAbility?.ImmediateNativeImpactAnimationDuration > 0f)
-            {
-                AssignCommand(activator, () => PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
-                    activator, animation, 1f, trackedAbility.ImmediateNativeImpactAnimationDuration, immediate: true));
-                return;
-            }
-
-            var sourceAnimationName = string.Empty;
-            var replacementAnimationName = string.Empty;
-            var restoreDelaySeconds = 0f;
-
-            if (impactAnimation == Animation.Invalid && trackedAbility != null)
-            {
-                sourceAnimationName = trackedAbility.ImpactAnimationSourceAnimationName;
-                replacementAnimationName = trackedAbility.ImpactAnimationReplacementAnimationName;
-                restoreDelaySeconds = trackedAbility.ImpactAnimationRestoreDelaySeconds;
-            }
-
-            if (!string.IsNullOrWhiteSpace(sourceAnimationName) &&
-                !string.IsNullOrWhiteSpace(replacementAnimationName))
-            {
-                AssignCommand(activator, () =>
-                {
-                    PistolAnimationRemap.PlayAnimationWithTemporaryReplacementPreservingExplicitThrow(
-                        activator,
-                        animation,
-                        1.0f,
-                        restoreDelaySeconds,
-                        sourceAnimationName,
-                        replacementAnimationName,
-                        restoreDelaySeconds);
-                });
-                return;
-            }
-
-            AssignCommand(
-                activator,
-                () => PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
-                    activator,
-                    animation));
+            _impactVisual.PlayNativeImpactAnimation(activator, trackedAbility, impactAnimation, animation);
         }
 
         protected virtual void ApplyAbilityImpactEffects(uint activator, AbilityImpactSummary summary) => _hitRiders.ApplyAbilityImpactEffects(activator, summary);

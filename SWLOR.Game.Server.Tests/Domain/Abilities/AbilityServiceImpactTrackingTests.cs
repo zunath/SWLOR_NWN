@@ -438,7 +438,7 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
         Bench.Log.Clear();
 
         var shot = new WeaponShotProfile(900, SkillType.Pistol, 10, CombatDamageType.Fire, 0, 0, AbilityType.Perception, string.Empty);
-        using (new WeaponImpactProfile(Caster, shot, new WeaponImpactActivation(), volleyIndex: 1, volleyCount: 2))
+        using (new WeaponImpactProfile(ImpactState, Caster, shot, new WeaponImpactActivation(), volleyIndex: 1, volleyCount: 2))
             HostileImpact.ApplyHostileAbilityEnmity(Caster, Target);
 
         Bench.Log.Should().Contain($"ModifyEnmity:{Caster}:{Target}:67");
@@ -448,7 +448,7 @@ public class AbilityServiceImpactTrackingTests : AbilityServiceTestBase
     public void The_weapon_damage_type_prefers_the_explicit_profile_then_keeps_an_authored_element()
     {
         var shot = new WeaponShotProfile(900, SkillType.Pistol, 10, CombatDamageType.Fire, 0, 0, AbilityType.Perception, string.Empty);
-        using (new WeaponImpactProfile(Caster, shot, new WeaponImpactActivation()))
+        using (new WeaponImpactProfile(ImpactState, Caster, shot, new WeaponImpactActivation()))
             DamageInput.GetWeaponAbilityDamageType(Caster, SkillType.Pistol, CombatDamageType.Physical).Should().Be(CombatDamageType.Fire);
 
         Bench.IncludesWeaponDamage = true;

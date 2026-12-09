@@ -44,6 +44,8 @@ public class CombatQueriesServiceTests
     private FakeNWScript _engine = null!;
     private CombatQueriesService _service = null!;
 
+    private IWeaponDamageService WeaponDamage => _facades.Get<IWeaponDamageService>();
+
     private Dictionary<(uint Creature, StatType Stat), int> _stats = null!;
     private Dictionary<(uint Creature, StatType Stat), IReadOnlyList<StatAdjustmentSource>> _sources = null!;
     private Dictionary<uint, CreatureStatusEffect> _statuses = null!;
@@ -147,7 +149,7 @@ public class CombatQueriesServiceTests
         var twinPistol = ScriptedProxy.Create<ITwinPistolEquipmentService>(out var twinCalls);
         twinCalls.On(nameof(ITwinPistolEquipmentService.GetCompanionWeapon), _ => _companionWeapon);
 
-        _service = new CombatQueriesService(stat, statusEffect, party, skill, perk, perkStatBonus, item, twinPistol);
+        _service = new CombatQueriesService(stat, statusEffect, party, skill, perk, perkStatBonus, item, twinPistol, FacadeForwarder.For<IWeaponDamageService>());
     }
 
     [TearDown]
@@ -659,7 +661,7 @@ public class CombatQueriesServiceTests
         _service.GetCombatImpactWeaponDamage(Attacker, SkillType.BeastMastery, usesQueuedNaturalWeapon: true)
             .Should().Be(WeaponDamage.GetEffectiveDMG(Attacker, Claw));
         _service.GetCombatImpactWeaponDamage(Attacker, SkillType.Staff, requireMatchingSkill: true).Should().Be(0);
-        _service.GetCombatImpactWeaponDamageType(Attacker, SkillType.Rifle).Should().Be(WeaponDamage.GetDamageType(RightWeapon));
+        _service.GetCombatImpactWeaponDamageType(Attacker, SkillType.Rifle).Should().Be(WeaponDamageService.GetDamageType(RightWeapon));
     }
 
     [Test]
@@ -740,17 +742,19 @@ public class CombatQueriesServiceTests
     [Test]
     public void TheWeaponImpactProfileTableHoldsOneSourcePerActor()
     {
+        // The table moved from the combat queries to the ability impact state store, which the profile's readers hold.
+        var store = new AbilityImpactStore();
         var first = (WeaponImpactProfile)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WeaponImpactProfile));
         var second = (WeaponImpactProfile)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WeaponImpactProfile));
 
-        _service.GetWeaponImpactProfile(Attacker).Should().BeNull();
-        _service.SetWeaponImpactProfile(Attacker, first);
-        _service.SetWeaponImpactProfile(Defender, second);
-        _service.GetWeaponImpactProfile(Attacker).Should().BeSameAs(first);
-        _service.SetWeaponImpactProfile(Attacker, second);
-        _service.GetWeaponImpactProfile(Attacker).Should().BeSameAs(second);
-        _service.RemoveWeaponImpactProfile(Attacker);
-        _service.GetWeaponImpactProfile(Attacker).Should().BeNull();
-        _service.GetWeaponImpactProfile(Defender).Should().BeSameAs(second);
+        store.GetWeaponImpactProfile(Attacker).Should().BeNull();
+        store.SetWeaponImpactProfile(Attacker, first);
+        store.SetWeaponImpactProfile(Defender, second);
+        store.GetWeaponImpactProfile(Attacker).Should().BeSameAs(first);
+        store.SetWeaponImpactProfile(Attacker, second);
+        store.GetWeaponImpactProfile(Attacker).Should().BeSameAs(second);
+        store.RemoveWeaponImpactProfile(Attacker);
+        store.GetWeaponImpactProfile(Attacker).Should().BeNull();
+        store.GetWeaponImpactProfile(Defender).Should().BeSameAs(second);
     }
 }

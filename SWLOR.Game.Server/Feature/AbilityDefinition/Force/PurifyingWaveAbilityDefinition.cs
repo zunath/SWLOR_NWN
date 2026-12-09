@@ -53,7 +53,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
         {
             var impactLocation = GetLocation(activator);
 
-            foreach (var hostile in AbilityTargeting.GetHostileTargetsNearLocation(activator, impactLocation, 5f, 0))
+            foreach (var hostile in AbilityTargetingService.GetHostileTargetsNearLocation(activator, impactLocation, 5f, 0))
             {
                 Ability.ApplyCombatImpact(
                     activator,

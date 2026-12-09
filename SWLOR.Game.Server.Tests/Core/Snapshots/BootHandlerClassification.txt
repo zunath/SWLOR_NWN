@@ -166,5 +166,5 @@ app_shutdown (2)
 == TOTALS ==
 BootOnly    19
 NativeHook  16
-Rerun       106
+Rerun       107
 Retire      2

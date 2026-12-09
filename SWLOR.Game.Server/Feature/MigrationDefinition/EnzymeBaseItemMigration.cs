@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,7 +15,7 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 /// </summary>
 public static class EnzymeBaseItemMigration
 {
-    private static readonly Dictionary<string, (BaseItem Previous, int Model)> Enzymes = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenDictionary<string, (BaseItem Previous, int Model)> Enzymes = new Dictionary<string, (BaseItem Previous, int Model)>(StringComparer.OrdinalIgnoreCase)
     {
         ["hydrolase_blue"] = (BaseItem.Electronics5, 1),
         ["hydrolase_orange"] = (BaseItem.Electronics5, 2),
@@ -31,7 +32,7 @@ public static class EnzymeBaseItemMigration
         ["isomerase_orange"] = (BaseItem.Electronics4, 13),
         ["isomerase_red"] = (BaseItem.Electronics4, 14),
         ["isomerase_yellow"] = (BaseItem.Electronics4, 15),
-    };
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
 
     public static bool MigrateSavedObject(string original, out string migrated) =>

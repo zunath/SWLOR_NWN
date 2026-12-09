@@ -73,6 +73,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The weapon family riders of an ability activation (Heavy Vibroblade, Beast, Vibroknife, Pistol, Lightsaber), a part of combat.</summary>
         public static ICombatAbilityWeaponActivationService CombatAbilityWeaponActivation => FacadeAccessor.Resolve<ICombatAbilityWeaponActivationService>();
 
+        /// <summary>The Heavy Vibroblade riders of an ability activation, a part of combat.</summary>
+        public static ICombatHeavyVibrobladeActivationService CombatHeavyVibrobladeActivation => FacadeAccessor.Resolve<ICombatHeavyVibrobladeActivationService>();
+
         /// <summary>The combat activity records, a part of combat.</summary>
         public static ICombatActivityService CombatActivity => FacadeAccessor.Resolve<ICombatActivityService>();
 
@@ -114,8 +117,11 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The damage taken part of combat, a part of combat.</summary>
         public static ICombatDamageTakenService CombatDamageTaken => FacadeAccessor.Resolve<ICombatDamageTakenService>();
 
-        /// <summary>The damage taken handler, low HP, melee damage taken, avoided attack and deflection effects, a part of combat.</summary>
+        /// <summary>The damage taken handler, low HP, avoided attack and deflection effects, a part of combat.</summary>
         public static ICombatDamageTakenEffectsService CombatDamageTakenEffects => FacadeAccessor.Resolve<ICombatDamageTakenEffectsService>();
+
+        /// <summary>The melee damage taken effects and poison, a part of combat.</summary>
+        public static ICombatMeleeDamageTakenEffectsService CombatMeleeDamageTakenEffects => FacadeAccessor.Resolve<ICombatMeleeDamageTakenEffectsService>();
 
         /// <summary>Damage reflection, the physical-to-Force conversion and Deflecting Return, a part of combat.</summary>
         public static ICombatDamageReflectionService CombatDamageReflection => FacadeAccessor.Resolve<ICombatDamageReflectionService>();
@@ -314,6 +320,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The rules shared by Resuscitation and Revive Beast (the static class <c>ReviveRules</c> until it was converted).</summary>
         public static IReviveRulesService ReviveRules => FacadeAccessor.Resolve<IReviveRulesService>();
+
+        /// <summary>How heals, shields and direct ability effects scale (the static class <c>AbilityEffectScaling</c> until it was converted).</summary>
+        public static IAbilityEffectScalingService AbilityEffectScaling => FacadeAccessor.Resolve<IAbilityEffectScalingService>();
 
         /// <summary>Stealth entry, detection and granted stealth (the facade <c>Service.Stealth</c> until it was removed).</summary>
         public static IStealthService Stealth => FacadeAccessor.Resolve<IStealthService>();

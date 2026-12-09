@@ -203,7 +203,7 @@ public partial class SavedDataItemSweepTests
             .GetProperty("RootIcons", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
         var simpleIcons = (IReadOnlyDictionary<(BaseItem BaseItem, int Model), string>)Migrations
             .GetProperty("SimpleModelRootIcons", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-        // Item.GetIconResref: cloaks use iit_cloak, other types that are not simple models use DefaultIcon,
+        // ItemDisplay.GetIconResref: cloaks use iit_cloak, other types that are not simple models use DefaultIcon,
         // and simple models are named i<ItemClass>_<model>.
         foreach (var (baseItem, icon) in rootIcons)
         {

@@ -14,6 +14,8 @@ public class TemporaryHitPointLimitTests
 {
     private TemporaryHitPointWorld _world = null!;
 
+    private ITemporaryHitPointEffectsService TemporaryHitPointEffects => _world.TemporaryHitPointEffects;
+
     [SetUp]
     public void SetUp() => _world = new TemporaryHitPointWorld();
 
@@ -70,7 +72,7 @@ public class TemporaryHitPointLimitTests
 
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(100);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(100);
     }
 
     [Test]
@@ -89,8 +91,8 @@ public class TemporaryHitPointLimitTests
 
         TemporaryHitPointEffects.EnforceMaximumTotal(Target);
 
-        TemporaryHitPointEffects.GetRemaining(Target, "Short").Should().Be(0);
-        TemporaryHitPointEffects.GetRemaining(Target, "Long").Should().Be(250);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Short").Should().Be(0);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Long").Should().Be(250);
         shortTracker.Trims.Should().Equal((Target, 0));
         longTracker.Trims.Should().Equal((Target, 250));
         otherTracker.Trims.Should().BeEmpty();
@@ -109,8 +111,8 @@ public class TemporaryHitPointLimitTests
 
         TemporaryHitPointEffects.EnforceMaximumTotal(Target);
 
-        TemporaryHitPointEffects.GetRemaining(Target, "Short").Should().Be(0);
-        TemporaryHitPointEffects.GetRemaining(Target, "Long").Should().Be(300);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Short").Should().Be(0);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Long").Should().Be(300);
         tracker.Trims.Should().BeEmpty();
         _world.Engine.CountOf("EffectTemporaryHitpoints").Should().Be(grants, "the surviving pool was not granted again");
     }
@@ -124,7 +126,7 @@ public class TemporaryHitPointLimitTests
         TemporaryHitPointEffects.EnforceMaximumTotal(Target);
 
         _world.Engine.CountOf("RemoveEffectByTag").Should().Be(removals);
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(500);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(500);
     }
 
     [Test]
@@ -136,7 +138,7 @@ public class TemporaryHitPointLimitTests
 
         TemporaryHitPointEffects.EnforceMaximumTotal(Target);
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(500);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(500);
         _world.Effects(Target).Should().ContainSingle().Which.Remaining.Should().Be(30f);
     }
 
@@ -149,9 +151,9 @@ public class TemporaryHitPointLimitTests
 
         TemporaryHitPointEffects.EnforceMaximumTotal(Target);
 
-        TemporaryHitPointEffects.GetRemaining(Target, "Timed").Should().Be(0, "the excess comes out of the keyed timed pool");
-        TemporaryHitPointEffects.GetRemaining(Target, "Permanent").Should().Be(300);
-        TemporaryHitPointEffects.GetRemaining(Target).Should().Be(700);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Timed").Should().Be(0, "the excess comes out of the keyed timed pool");
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Permanent").Should().Be(300);
+        TemporaryHitPointEffectsService.GetRemaining(Target).Should().Be(700);
     }
 
     [Test]
@@ -165,14 +167,14 @@ public class TemporaryHitPointLimitTests
         TemporaryHitPointEffects.ScheduleLimitCheck(Target);
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "Old").Should().Be(200, "the newest pool alone brought the total back under the limit");
+        TemporaryHitPointEffectsService.GetRemaining(Target, "Old").Should().Be(200, "the newest pool alone brought the total back under the limit");
         _world.Records.Should().Contain($"Trimmed {Target} New 133 67");
         _world.Records.Should().NotContain(record => record.StartsWith($"Trimmed {Target} Old"));
 
         _world.EndFrame();
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "New").Should().Be(67);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "New").Should().Be(67);
     }
 
     [Test]
@@ -185,8 +187,8 @@ public class TemporaryHitPointLimitTests
         TemporaryHitPointEffects.ScheduleLimitCheck(Target);
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target).Should().Be(0);
-        TemporaryHitPointEffects.GetGrantedAmount(Target, "A").Should().Be(0);
+        TemporaryHitPointEffectsService.GetRemaining(Target).Should().Be(0);
+        TemporaryHitPointEffectsService.GetGrantedAmount(Target, "A").Should().Be(0);
         _world.Records.Should().Contain($"Trimmed {Target} A 400 0");
     }
 
@@ -200,7 +202,7 @@ public class TemporaryHitPointLimitTests
         TemporaryHitPointEffects.ScheduleLimitCheck(Target);
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(100);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(100);
         _world.Engine.CountOf("EffectTemporaryHitpoints").Should().Be(grants);
     }
 
@@ -213,6 +215,6 @@ public class TemporaryHitPointLimitTests
         TemporaryHitPointEffects.ScheduleLimitCheck(Target);
         _world.RunDelayed();
 
-        TemporaryHitPointEffects.GetRemaining(Target, "A").Should().Be(300);
+        TemporaryHitPointEffectsService.GetRemaining(Target, "A").Should().Be(300);
     }
 }

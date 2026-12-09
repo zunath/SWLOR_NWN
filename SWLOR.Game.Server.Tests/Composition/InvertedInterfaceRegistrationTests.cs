@@ -50,6 +50,7 @@ public class InvertedInterfaceRegistrationTests
         (typeof(IStatDrivenTrackerRefresh), typeof(ICombatService)),
         (typeof(IRecastDelayDisplay), typeof(IAbilityCooldownVisualService)),
         (typeof(IMimicryResistanceQuery), typeof(IMimicryService)),
+        (typeof(IItemCacheInfo), typeof(IItemDisplayService)),
     };
 
     private static ContainerHost Build()
@@ -81,7 +82,7 @@ public class InvertedInterfaceRegistrationTests
     {
         var host = Build();
 
-        host.Provider.GetRequiredService<IItemCacheInfo>().Should().BeOfType<ItemCacheInfo>();
+        host.Provider.GetRequiredService<IItemCacheInfo>().Should().BeOfType<ItemDisplayService>();
     }
 
     [Test]

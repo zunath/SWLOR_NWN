@@ -36,7 +36,7 @@ public class CombatWeaponDamagePartsTests
             typeof(ICombatDamageModifiersService), typeof(ICombatFeedbackService), typeof(ICombatQueuedAbilityBonusService),
             typeof(ICombatAutoAttackEffectsService), typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatWeaponDamageMitigationService), typeof(CombatWeaponDamageMitigationService), [
-            typeof(ICombatGuardedHitService), typeof(ICombatDamageTakenEffectsService), typeof(ICombatDamageTakenService),
+            typeof(ICombatGuardedHitService), typeof(ICombatMeleeDamageTakenEffectsService), typeof(ICombatDamageTakenService),
             typeof(ICombatAbilityBonusService), typeof(ICombatDamageReflectionService), typeof(IResistanceService),
             typeof(ICombatRatingService), typeof(ICombatDamageModifiersService), typeof(ICombatAttackWeaponService)]),
         (typeof(ICombatWeaponHitEffectsService), typeof(CombatWeaponHitEffectsService), [

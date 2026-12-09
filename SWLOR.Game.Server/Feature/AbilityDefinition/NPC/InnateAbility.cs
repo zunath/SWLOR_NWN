@@ -13,7 +13,7 @@ using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Feature.AbilityDefinition.NPC
 {
-    internal sealed class InnateAbilityProfile
+    internal sealed record InnateAbilityProfile
     {
         public static readonly InnateAbilityProfile CreaturePhysical = new(SkillType.BeastMastery, SkillType.BeastMastery, true);
         public static readonly InnateAbilityProfile Devices = new(SkillType.Devices, SkillType.Devices, false);

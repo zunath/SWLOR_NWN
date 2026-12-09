@@ -49,7 +49,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 pools.Add(new CombatRecordTemporaryHitPointPool
                 {
                     EffectId = effect.m_nID,
-                    EffectKey = TemporaryHitPointEffects.GetEffectKey(effect.m_sCustomTag.ToString()),
+                    EffectKey = TemporaryHitPointEffectsService.GetEffectKey(effect.m_sCustomTag.ToString()),
                     Amount = Math.Max(0, effect.GetInteger(0))
                 });
             }

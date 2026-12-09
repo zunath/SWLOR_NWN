@@ -15,24 +15,24 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.WaitFrameAsync();
             // Every pool here stays under the 50%-of-max-HP total cap.
             CreatureStat.SetNPCMaxHitPoints(target, 1000, true);
-            ctx.Assert(TemporaryHitPointEffects.GetRemaining(target) == 0, "no effects must display zero");
+            ctx.Assert(TemporaryHitPointEffectsService.GetRemaining(target) == 0, "no effects must display zero");
 
             TemporaryHitPointEffects.ApplyFlat(target, "DISPLAY_FIRST", 100, 60f);
             TemporaryHitPointEffects.ApplyFlat(target, "DISPLAY_SECOND", 50, 60f);
-            ctx.Assert(TemporaryHitPointEffects.GetRemaining(target) == 150, "distinct pools must be summed");
+            ctx.Assert(TemporaryHitPointEffectsService.GetRemaining(target) == 150, "distinct pools must be summed");
 
             AssignCommand(target, () => ApplyEffectToObject(DurationType.Instant, EffectDamage(20), target));
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(target) == 130,
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(target) == 130,
                 3f, "absorbed damage to reduce the displayed pool");
 
             TemporaryHitPointEffects.Remove(target, "DISPLAY_FIRST");
             TemporaryHitPointEffects.Remove(target, "DISPLAY_SECOND");
-            ctx.Assert(TemporaryHitPointEffects.GetRemaining(target) == 0, "removed pools must disappear");
+            ctx.Assert(TemporaryHitPointEffectsService.GetRemaining(target) == 0, "removed pools must disappear");
 
             TemporaryHitPointEffects.ApplyFlat(target, "DISPLAY_FIRST", 100, 60f);
             TemporaryHitPointEffects.ApplyFlat(target, "DISPLAY_FIRST", 25, 1f);
-            ctx.Assert(TemporaryHitPointEffects.GetRemaining(target) == 25, "replacement must not retain the old amount");
-            await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(target) == 0,
+            ctx.Assert(TemporaryHitPointEffectsService.GetRemaining(target) == 25, "replacement must not retain the old amount");
+            await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(target) == 0,
                 20f, "expiry to clear the displayed amount");
         }
     }

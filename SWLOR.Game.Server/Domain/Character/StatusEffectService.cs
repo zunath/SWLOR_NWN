@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Feature.AbilityDefinition;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Domain.Character
@@ -10,12 +9,11 @@ namespace SWLOR.Game.Server.Domain.Character
     /// <summary>
     /// Status effects, part 1 of the status effect split: the per-creature trackers, what a creature has (the reads), the removal
     /// of status effects and the worn-off messages. The logic that used to be static in the facade <c>StatusEffect</c> is moved
-    /// here unchanged; static callers reach it through <c>GameServices.StatusEffect</c>. The hit point limit check of the feature code
-    /// sits behind a one-line <c>protected virtual</c> method whose body is the original call. Applying, durations, the native
-    /// effect, the combat events and the session are the other parts (<see cref="IStatusEffectApplicationService"/>,
-    /// <see cref="IStatusEffectDurationService"/>, <see cref="IStatusEffectNativeService"/>,
-    /// <see cref="IStatusEffectCombatEventService"/>, <see cref="IStatusEffectSessionService"/>). The pure duration rules live in
-    /// <see cref="StatusEffectRules"/>, for code that has no container.
+    /// here unchanged; static callers reach it through <c>GameServices.StatusEffect</c>. The hit point limit check sits behind a
+    /// one-line <c>protected virtual</c> method that asks the registered <see cref="ITemporaryHitPointLimitCheck"/>. Applying,
+    /// durations, the native effect, the combat events and the session are the other parts (<see cref="IStatusEffectApplicationService"/>,
+    /// <see cref="IStatusEffectDurationService"/>, <see cref="IStatusEffectNativeService"/>, <see cref="IStatusEffectCombatEventService"/>,
+    /// <see cref="IStatusEffectSessionService"/>). The pure duration rules live in <see cref="StatusEffectRules"/>, for code that has no container.
     /// </summary>
     public class StatusEffectService : IStatusEffectService
     {
@@ -33,6 +31,8 @@ namespace SWLOR.Game.Server.Domain.Character
         private readonly List<IStatusEffectMeleeListener> _meleeListeners = new();
         [ReloadState(ReloadStateKind.Runtime)]
         private readonly List<IStatusEffectAppliedListener> _appliedListeners = new();
+        [ReloadState(ReloadStateKind.Runtime)]
+        private ITemporaryHitPointLimitCheck _temporaryHitPointLimitCheck;
         private readonly IStatusEffectCatalogService _statusCatalog;
         private readonly IMessagingService _messaging;
         private readonly IPlayerNameService _playerName;
@@ -933,7 +933,6 @@ namespace SWLOR.Game.Server.Domain.Character
                 throw new InvalidOperationException("No stat effect listener is registered with the status effects.");
         }
 
-
         private void NotifyStanceChanged(uint creature)
         {
             RequireMeleeListeners();
@@ -994,6 +993,8 @@ namespace SWLOR.Game.Server.Domain.Character
                 ScheduleTemporaryHitPointLimitCheck(creature);
         }
 
-        protected virtual void ScheduleTemporaryHitPointLimitCheck(uint target) => TemporaryHitPointEffects.ScheduleLimitCheck(target);
+        public void RegisterTemporaryHitPointLimitCheck(ITemporaryHitPointLimitCheck limitCheck) => _temporaryHitPointLimitCheck = limitCheck;
+        protected virtual void ScheduleTemporaryHitPointLimitCheck(uint target) =>
+            (_temporaryHitPointLimitCheck ?? throw new InvalidOperationException("No temporary hit point limit check is registered with the status effects.")).ScheduleLimitCheck(target);
     }
 }

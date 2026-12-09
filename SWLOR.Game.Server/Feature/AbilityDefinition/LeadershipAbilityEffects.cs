@@ -61,8 +61,8 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
 
             var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
             var shield = rank >= 2
-                ? AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(54, 3f), new HealAmount(68, 3.75f))
-                : AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(18, 2f), new HealAmount(23, 2.5f));
+                ? AbilityEffectScalingService.ScaleHealBySourceSocial(activator, new HealAmount(54, 3f), new HealAmount(68, 3.75f))
+                : AbilityEffectScalingService.ScaleHealBySourceSocial(activator, new HealAmount(18, 2f), new HealAmount(23, 2.5f));
 
             foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, activator, true, radius))
             {

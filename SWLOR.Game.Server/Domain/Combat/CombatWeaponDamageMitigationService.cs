@@ -18,7 +18,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private const int ElectricalDroidMultiplier = 2;
 
         private readonly ICombatGuardedHitService _guardedHit;
-        private readonly ICombatDamageTakenEffectsService _damageTakenEffects;
+        private readonly ICombatMeleeDamageTakenEffectsService _meleeDamageTakenEffects;
         private readonly ICombatDamageTakenService _damageTaken;
         private readonly ICombatAbilityBonusService _abilityBonus;
         private readonly ICombatDamageReflectionService _damageReflection;
@@ -29,7 +29,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         public CombatWeaponDamageMitigationService(
             ICombatGuardedHitService guardedHit,
-            ICombatDamageTakenEffectsService damageTakenEffects,
+            ICombatMeleeDamageTakenEffectsService meleeDamageTakenEffects,
             ICombatDamageTakenService damageTaken,
             ICombatAbilityBonusService abilityBonus,
             ICombatDamageReflectionService damageReflection,
@@ -39,7 +39,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatAttackWeaponService attackWeapon)
         {
             _guardedHit = guardedHit;
-            _damageTakenEffects = damageTakenEffects;
+            _meleeDamageTakenEffects = meleeDamageTakenEffects;
             _damageTaken = damageTaken;
             _abilityBonus = abilityBonus;
             _damageReflection = damageReflection;
@@ -92,7 +92,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 isLandedAttack);
             if (isLandedAttack && damage > 0 && attackType == (uint)AttackType.Melee)
             {
-                _damageTakenEffects.ApplyMeleeDamageTakenEffects(target.m_idSelf, attacker.m_idSelf);
+                _meleeDamageTakenEffects.ApplyMeleeDamageTakenEffects(target.m_idSelf, attacker.m_idSelf);
             }
 
             damage = _damageTaken.ApplyDamageTakenModifiers(

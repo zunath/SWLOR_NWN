@@ -1,5 +1,7 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -17,7 +19,7 @@ public static class ArkanianArmorStatRevisionCatalog
     public const int CurrentRevision = 1;
     public const int IceResistance = 30;
 
-    public static IReadOnlyDictionary<string, LootStatChange[]> Changes { get; } =
+    public static FrozenDictionary<string, ImmutableArray<LootStatChange>> Changes { get; } =
         new Dictionary<string, LootStatChange[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["ark_armor"] = new[]
@@ -28,5 +30,5 @@ public static class ArkanianArmorStatRevisionCatalog
                 new LootStatChange(ItemPropertyType.STMRegen, 0, 2, 3),
                 new LootStatChange(ItemPropertyType.RequiresSkill, (int)SkillType.Armor, 40, 50),
             },
-        };
+        }.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.ToImmutableArray(), StringComparer.OrdinalIgnoreCase);
 }

@@ -231,6 +231,28 @@ public class FacadeRemovalRewriterTests
         CallerRewriter.Apply(text, All, false).Text.Should().Be(text.Replace("Service.Combat.MaximumHitRate", "CombatRules.MaximumHitRate"));
     }
 
+    // A static overload that moved beside an instance member of the same name (TemporaryHitPointEffects.GetCapacity): only the call
+    // with the listed argument count reads the owner; the one-argument call reads the GameServices property.
+    private static readonly RemovedFacade[] Overloaded =
+    [
+        new("TemporaryHitPointEffects", false,
+            [new RemovedConstant("GetCapacity", "SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffectsService", Arguments: 2)])
+    ];
+
+    [Test]
+    public void A_constant_listed_with_an_argument_count_moves_only_the_call_with_that_many_arguments()
+    {
+        const string text = "using SWLOR.Game.Server.Service;\nclass C { int M(uint t) => TemporaryHitPointEffects.GetCapacity(t) + TemporaryHitPointEffects.GetCapacity(10, 2); }\n";
+
+        var result = CallerRewriter.Apply(text, Overloaded, false);
+
+        result.Text.Should().Be("using SWLOR.Game.Server.Service;\nusing SWLOR.Game.Server.Domain.Character;\nusing static SWLOR.Game.Server.Composition.GameServices;\n" +
+                                "class C { int M(uint t) => TemporaryHitPointEffects.GetCapacity(t) + TemporaryHitPointEffectsService.GetCapacity(10, 2); }\n");
+        result.Rewrites.Should().Be(1, "the one-argument call is the instance member and keeps its text");
+        result.NeedsAccessorImport.Should().BeTrue();
+        CallerRewriter.Reverse(result.Text, Overloaded).Text.Should().Be(text);
+    }
+
     private static readonly RemovedFacade[] Split =
     [
         new("Combat", true, [new RemovedConstant("MaximumHitRate", "SWLOR.Game.Server.Domain.Combat.CombatRules")],

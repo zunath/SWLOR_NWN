@@ -57,7 +57,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
             {
                 ApplyTemporaryHP(
                     friendly,
-                    AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(81, 4.5f), new HealAmount(99, 5.5f)),
+                    AbilityEffectScalingService.ScaleHealBySourceSocial(activator, new HealAmount(81, 4.5f), new HealAmount(99, 5.5f)),
                     CapstoneAbility.ActiveDurationSeconds);
                 if (StatusEffectApplication.ApplyStatusEffect(activator, friendly, typeof(HoldTheLine1StatusEffect), CapstoneAbility.ActiveDurationSeconds))
                     Ability.PlaySuccessfulImpactVisualEffect(activator, friendly);

@@ -7,7 +7,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,010 | 12,862 uses | none: GameServices and FacadeAccessor deleted |
+| 1. Static service lookup | `StaticLookups.txt` | 1,011 | 12,863 uses | none: GameServices and FacadeAccessor deleted |
 | 2. Large types | `LargeTypes.txt` | 2 | 3,097 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 2 | 946 lines | none over 150 lines (400 for layout) |
 | 4. Services per type | `ServicesPerType.txt` | 0 | 0 services | none over 10 services |
@@ -19,10 +19,10 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 ## 1. Static service lookup
 
-- 1,010 files, 12,862 uses: 730 using directives and 12,132 uses in code (7,477 in a static context).
+- 1,011 files, 12,863 uses: 731 using directives and 12,132 uses in code (7,477 in a static context).
 - SWLOR.Game.Server: 540 file(s), 4,721 use(s) (Feature/ 528, Domain/ 12).
 - SWLOR.Game.Server.EngineTests: 248 file(s), 5,917 use(s).
-- SWLOR.Game.Server.Tests: 193 file(s), 2,060 use(s).
+- SWLOR.Game.Server.Tests: 194 file(s), 2,061 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
 - SWLOR.Game.Server.IntegrationTests: 4 file(s), 26 use(s).
@@ -35,7 +35,7 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - Content (Feature/) uses in code: 4,126 (1,433 in a static context).
 - Content (Feature/) types that use it: 526. Static classes: 60. Instance classes that use it from a static member: 192 (149 only from static members).
 
-Largest 15 of 1,010 (all in `StaticLookups.txt`):
+Largest 15 of 1,011 (all in `StaticLookups.txt`):
 
 | Entry | Uses | Detail |
 |---|---:|---|

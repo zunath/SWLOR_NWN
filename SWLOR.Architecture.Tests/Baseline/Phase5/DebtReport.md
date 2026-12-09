@@ -8,9 +8,9 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
 | 1. Static service lookup | `StaticLookups.txt` | 1,009 | 12,859 uses | none: GameServices and FacadeAccessor deleted |
-| 2. Large types | `LargeTypes.txt` | 3 | 5,308 lines | none over 1,000 lines |
+| 2. Large types | `LargeTypes.txt` | 3 | 4,876 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 3 | 1,135 lines | none over 150 lines (400 for layout) |
-| 4. Services per type | `ServicesPerType.txt` | 1 | 12 services | none over 10 services |
+| 4. Services per type | `ServicesPerType.txt` | 0 | 0 services | none over 10 services |
 | 5. Deferred resolution | `DeferredResolution.txt` | 8 | 9 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 0 | 0 types | none |
 | 7. Domain cycles | `DomainCycles.txt` | 7 | 26 edges | none |
@@ -57,7 +57,7 @@ Largest 15 of 1,009 (all in `StaticLookups.txt`):
 
 ## 2. Large types
 
-- 3 types over 1,000 lines, 5,308 lines in all.
+- 3 types over 1,000 lines, 4,876 lines in all.
 - Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
@@ -66,7 +66,7 @@ Largest 3 of 3 (all in `LargeTypes.txt`):
 | Entry | Lines | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel` | 2,081 | ShipManagementViewModel.cs |
-| `SWLOR.Game.Server.Domain.Space.SpaceService` | 1,841 | SpaceService.cs |
+| `SWLOR.Game.Server.Domain.Space.SpaceService` | 1,409 | SpaceService.cs |
 | `SWLOR.Game.Server.Domain.Items.ItemService` | 1,386 | ItemService.cs |
 
 ## 3. Long methods
@@ -84,14 +84,8 @@ Largest 3 of 3 (all in `LongMethods.txt`):
 
 ## 4. Services per type
 
-- 1 types use more than 10 services: 1 through the constructor only, 0 through the lookup only, 0 through both.
+- 0 types use more than 10 services: 0 through the constructor only, 0 through the lookup only, 0 through both.
 - Exempt and over the limit: 0 (none).
-
-Largest 1 of 1 (all in `ServicesPerType.txt`):
-
-| Entry | Services | Detail |
-|---|---:|---|
-| `SWLOR.Game.Server.Domain.Space.SpaceService` | 12 | constructor 12, lookup 0 |
 
 ## 5. Deferred resolution
 
@@ -123,7 +117,7 @@ Largest 8 of 8 (all in `DeferredResolution.txt`):
 
 - 7 pairs of domains depend on each other: 3 between logic (0 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 0 domains, Platform with 0.
-- Members both ways: 593.
+- Members both ways: 595.
 
 Largest 7 of 7 (all in `DomainCycles.txt`):
 
@@ -135,7 +129,7 @@ Largest 7 of 7 (all in `DomainCycles.txt`):
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
 | `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 70 member(s); Items -> Combat: 1 edge(s), 6 member(s) |
 | `Crafting <-> Items` | 2 | Crafting -> Items: 1 edge(s), 35 member(s); Items -> Crafting: 1 edge(s), 3 member(s) |
-| `Space <-> World` | 2 | Space -> World: 1 edge(s), 15 member(s); World -> Space: 1 edge(s), 1 member(s) |
+| `Space <-> World` | 2 | Space -> World: 1 edge(s), 17 member(s); World -> Space: 1 edge(s), 1 member(s) |
 
 ## 8. Static entry points and static state
 

@@ -169,7 +169,7 @@
     { "name": "SkillXP", "domain": "Character" },
     { "name": "Slicing", "domain": "Crafting", "extras": [ { "class": "SlicingSession" } ] },
     { "name": "Snippet", "domain": "Foundation" },
-    { "name": "Space", "domain": "Space", "extras": [ { "part": "SpaceCombatStat" }, { "part": "SpaceDamage" }, { "part": "SpaceLandingPoint" }, { "part": "SpaceModuleActivation" }, { "part": "SpaceNpcAI" } ] },
+    { "name": "Space", "domain": "Space", "extras": [ { "part": "SpaceCombatStat" }, { "part": "SpaceDamage" }, { "part": "SpaceDeath" }, { "part": "SpaceLandingPoint" }, { "part": "SpaceLaunch" }, { "part": "SpaceModuleActivation" }, { "part": "SpaceNpcAI" } ] },
     { "name": "Spawn", "domain": "Creatures", "extras": [ { "part": "SpawnObject" }, { "part": "SpawnRegistry" } ] },
     { "name": "StandingOvation", "domain": "Social" },
     { "name": "Stat", "domain": "Character" },

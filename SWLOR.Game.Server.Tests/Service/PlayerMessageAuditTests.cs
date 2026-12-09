@@ -50,6 +50,7 @@ public class PlayerMessageAuditTests
     {
         var root = FindRepositoryRoot();
         var files = new[] { "Domain/Space/SpaceService.cs", "Domain/Space/SpaceDamageService.cs", "Domain/Space/SpaceModuleActivationService.cs",
+            "Domain/Space/SpaceLaunchService.cs", "Domain/Space/SpaceDeathService.cs",
             "Domain/Quests/FactionService.cs", "Domain/Economy/GuildService.cs", "Domain/Companions/BeastMasteryService.cs",
             "Domain/Quests/QuestObjectives.cs", "Feature/RoleplayXP.cs", "Domain/Abilities/MimicryService.cs",
             "Domain/World/FishingService.cs", "Domain/World/WeatherService.cs", "Feature/ScavengePoint.cs",

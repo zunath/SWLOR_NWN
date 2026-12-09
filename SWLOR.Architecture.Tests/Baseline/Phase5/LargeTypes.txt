@@ -11,5 +11,4 @@
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
 SWLOR.Game.Server.Domain.Items.ItemService | 1386
-SWLOR.Game.Server.Domain.Space.SpaceService | 1016
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel | 2081

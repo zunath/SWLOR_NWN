@@ -71,7 +71,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         {
             if (!GetIsObjectValid(activator) || !GetIsObjectValid(target) || ability == null)
                 return;
-            if (WeaponImpactProfile.Get(activator)?.Activation.TryHitRiders(target) == false)
+            if (!_hitRiders.TryWeaponImpactHitRiders(activator, target))
                 return;
 
             _pairedRangedTraits.RecordSuccessfulWeaponAbilityHit(activator, target, skillType);

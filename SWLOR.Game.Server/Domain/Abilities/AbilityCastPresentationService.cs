@@ -21,17 +21,20 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IStealthService _stealth;
         private readonly IAbilityActivationStepsService _activationSteps;
         private readonly IAbilityImpactRunService _impactRun;
+        private readonly IPistolAnimationService _pistolAnimation;
 
         public AbilityCastPresentationService(
             INamedAnimationService namedAnimation,
             IStealthService stealth,
             IAbilityActivationStepsService activationSteps,
-            IAbilityImpactRunService impactRun)
+            IAbilityImpactRunService impactRun,
+            IPistolAnimationService pistolAnimation)
         {
             _namedAnimation = namedAnimation;
             _stealth = stealth;
             _activationSteps = activationSteps;
             _impactRun = impactRun;
+            _pistolAnimation = pistolAnimation;
         }
 
         // Handles displaying animation and visual effects.
@@ -71,7 +74,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 if (AbilityAnimationBinding.UsesGestureFallback(ability))
                 {
                     var fallbackLength = Math.Max(animationLength, ability.AuthoredAnimation?.Duration ?? 0f);
-                    AssignCommand(activator, () => PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
+                    AssignCommand(activator, () => _pistolAnimation.PlayAnimationPreservingExplicitThrow(
                         activator,
                         AbilityAnimationBinding.ActivationType(ability, activator, animationLength),
                         1.0f,
@@ -89,7 +92,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 {
                     AssignCommand(activator, () =>
                     {
-                        PistolAnimationRemap.PlayAnimationWithTemporaryReplacementPreservingExplicitThrow(
+                        _pistolAnimation.PlayAnimationWithTemporaryReplacementPreservingExplicitThrow(
                             activator,
                             AbilityAnimationBinding.ActivationType(ability, activator, animationLength),
                             1.0f,
@@ -103,7 +106,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
 
                 AssignCommand(
                     activator,
-                    () => PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
+                    () => _pistolAnimation.PlayAnimationPreservingExplicitThrow(
                         activator,
                         AbilityAnimationBinding.ActivationType(ability, activator, animationLength),
                         1.0f,

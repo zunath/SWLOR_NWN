@@ -115,7 +115,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                 if (GetIsObjectValid(target))
                     ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Fnf_Fireball), target);
             });
-            DeviceAbilityEffects.ApplyTacticalUplink(activator);
+            DeviceTacticalUplinkEffects.ApplyTacticalUplink(activator);
         }
 
         private static void WristRocket1ImpactAction(uint activator, uint target, int level, Location targetLocation)

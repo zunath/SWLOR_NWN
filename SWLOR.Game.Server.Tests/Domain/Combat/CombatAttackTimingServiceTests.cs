@@ -108,7 +108,7 @@ public class CombatAttackTimingServiceTests
         var playerName = ScriptedProxy.Create<IPlayerNameService>(out var nameCalls);
         nameCalls.On(nameof(IPlayerNameService.GetDisplayName), args => $"name of {args[1]} for {args[0]}");
 
-        _service = new CombatAttackTimingService(queries, stat, statusEffect, statusCombat, temporary, twinPistols, feedback, playerName);
+        _service = new CombatAttackTimingService(queries, stat, statusEffect, statusCombat, temporary, twinPistols, feedback, playerName, FacadeForwarder.For<IEquipmentPredicatesService>());
     }
 
     [TearDown]

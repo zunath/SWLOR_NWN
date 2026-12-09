@@ -88,7 +88,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     "area pulses skip the hologram");
                 ctx.Assert(CombatAreaPulses.GetHostileCreatures(enemy, nearHologram, FieldRadius).Contains(sender.Creature),
                     "area pulses still find the calling player beside the hologram");
-                ctx.Assert(!AbilityTargeting.GetHostileTargetsNearLocation(enemy, nearHologram, FieldRadius, 0).Contains(holoReceiver),
+                ctx.Assert(!AbilityTargetingService.GetHostileTargetsNearLocation(enemy, nearHologram, FieldRadius, 0).Contains(holoReceiver),
                     "area ability targeting skips the hologram");
 
                 await ctx.ExecuteInCreatureContextAsync(enemy, () =>

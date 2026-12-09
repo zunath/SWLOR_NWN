@@ -87,7 +87,8 @@ public class ReworkedAbilityAnimationTests
         var activation = UsePerkFeatSource.Read();
         activation.Should().MatchRegex(@"if \(ability\.UsesImmediateAuthoredAnimation\)\s*\{[^}]*Play\(activator, authoredClip, duration,\s*equipmentRequirement: ability\.AnimationEquipmentRequirement,\s*fitToDuration: ability\.FitsAuthoredAnimationToCastWindow\);\s*\}\s*else\s*Queue");
         var impact = AbilitySource.Read();
-        var authoredBranch = impact[impact.IndexOf("if (authoredImpact != null)")..impact.IndexOf("if (trackedAbility?.ImmediateNativeImpactAnimationDuration")];
+        // The native branch is the impact visual part's PlayNativeImpactAnimation, which the impact body calls after the authored branch.
+        var authoredBranch = impact[impact.IndexOf("if (authoredImpact != null)")..impact.IndexOf("PlayNativeImpactAnimation(activator")];
         authoredBranch.Should().Contain("_namedAnimation.Play(activator, authoredImpact, equipmentRequirement: trackedAbility.AnimationEquipmentRequirement)");
         authoredBranch.Should().NotContain("ActionPlayAnimation");
         authoredBranch.Should().NotContain("PistolAnimationRemap");

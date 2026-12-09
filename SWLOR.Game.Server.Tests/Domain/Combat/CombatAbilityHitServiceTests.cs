@@ -125,7 +125,7 @@ public class CombatAbilityHitServiceTests : CombatAbilityHitTestBase
     public void AnExplicitImpactProfileGivesTheAccuracyOfItsCapturedWeapon()
     {
         var weapon = new WeaponShotProfile(Weapon, SkillType.Pistol, 10, CombatDamageType.Physical, 90, 90, AbilityType.Perception, "1");
-        using var profile = new WeaponImpactProfile(Attacker, weapon, new WeaponImpactActivation(), accuracyAdjustment: 6);
+        using var profile = new WeaponImpactProfile(AbilityImpactState, Attacker, weapon, new WeaponImpactActivation(), accuracyAdjustment: 6);
         _traitAccuracy = 4;
         _statusAccuracy = 2;
         _accuracy = 1;

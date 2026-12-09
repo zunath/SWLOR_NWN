@@ -4,6 +4,7 @@ using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Native;
 using SWLOR.NWN.API.NWScript.Enum;
 using NWNXLib = NWN.Native.API.NWNXLib;
+using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Feature
 {

@@ -132,7 +132,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                 afterSuccessfulHit: hitTarget =>
                 {
                     InterruptActivation(hitTarget);
-                    DeviceAbilityEffects.ApplyTacticalUplink(activator);
+                    DeviceTacticalUplinkEffects.ApplyTacticalUplink(activator);
                 },
                 hitChancePercentAdjustment: DeviceAbilityEffects.GetAssaultGadgetAccuracyAdjustment(activator),
                 criticalRatePercentAdjustment: DeviceAbilityEffects.GetAssaultGadgetCriticalRateAdjustment(activator));
@@ -162,7 +162,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                 afterSuccessfulHit: hitTarget =>
                 {
                     InterruptActivation(hitTarget);
-                    DeviceAbilityEffects.ApplyTacticalUplink(activator);
+                    DeviceTacticalUplinkEffects.ApplyTacticalUplink(activator);
                 },
                 hitChancePercentAdjustment: DeviceAbilityEffects.GetAssaultGadgetAccuracyAdjustment(activator),
                 criticalRatePercentAdjustment: DeviceAbilityEffects.GetAssaultGadgetCriticalRateAdjustment(activator));
@@ -192,7 +192,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
                 afterSuccessfulHit: hitTarget =>
                 {
                     InterruptActivation(hitTarget);
-                    DeviceAbilityEffects.ApplyTacticalUplink(activator);
+                    DeviceTacticalUplinkEffects.ApplyTacticalUplink(activator);
                 },
                 hitChancePercentAdjustment: DeviceAbilityEffects.GetAssaultGadgetAccuracyAdjustment(activator),
                 criticalRatePercentAdjustment: DeviceAbilityEffects.GetAssaultGadgetCriticalRateAdjustment(activator));

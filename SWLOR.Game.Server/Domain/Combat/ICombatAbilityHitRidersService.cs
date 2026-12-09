@@ -10,6 +10,12 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// </summary>
     public interface ICombatAbilityHitRidersService : ICombatCreatureStateOwner
     {
+        /// <summary>
+        /// Whether an ability hit on <paramref name="target"/> takes its riders: false only when the activator's explicit weapon impact
+        /// source has already spent the target's riders (<see cref="WeaponImpactActivation.TryHitRiders"/>); true without a source.
+        /// </summary>
+        bool TryWeaponImpactHitRiders(uint activator, uint target);
+
         void ApplyCostlyAbilityHitEffects(
             uint activator,
             uint target,

@@ -24,8 +24,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
         private IPairedRangedTraitsService PairedRangedTraits { get; }
         private ISkillService Skill { get; }
         private IStatService Stat { get; }
+        private IWeaponDamageService WeaponDamage { get; }
 
-        public CharacterSheetDamageEstimate(ICombatDamageModifiersService combatDamageModifiers, ICombatQueriesService combatQueries, ICombatRatingService combatRating, IDBService db, IItemService item, IPairedRangedTraitsService pairedRangedTraits, ISkillService skill, IStatService stat)
+        public CharacterSheetDamageEstimate(ICombatDamageModifiersService combatDamageModifiers, ICombatQueriesService combatQueries, ICombatRatingService combatRating, IDBService db, IItemService item, IPairedRangedTraitsService pairedRangedTraits, ISkillService skill, IStatService stat, IWeaponDamageService weaponDamage)
         {
             CombatDamageModifiers = combatDamageModifiers;
             CombatQueries = combatQueries;
@@ -35,6 +36,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
             PairedRangedTraits = pairedRangedTraits;
             Skill = skill;
             Stat = stat;
+            WeaponDamage = weaponDamage;
         }
 
         public AbilityType GetEquipmentDamageAbility(uint creature, uint item)

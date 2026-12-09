@@ -29,8 +29,9 @@ public sealed partial class TestHitEffects : CombatHitEffectsService
         IStatService stat,
         ICombatRecorderService combatRecorder,
         ICombatDealtEffectsService dealtEffects,
-        ICombatTriggeredDamageService triggeredDamage)
-        : base(queries, suppression, combatActivity, repeatedTarget, stat, combatRecorder, dealtEffects, triggeredDamage)
+        ICombatTriggeredDamageService triggeredDamage,
+        IAbilityImpactState impactState)
+        : base(queries, suppression, combatActivity, repeatedTarget, stat, combatRecorder, dealtEffects, triggeredDamage, impactState)
     {
     }
 }

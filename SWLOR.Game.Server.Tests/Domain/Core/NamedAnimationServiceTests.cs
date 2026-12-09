@@ -2,6 +2,7 @@ using FluentAssertions;
 using NUnit.Framework;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.Game.Server.Tests.Support;
 using SWLOR.NWN.API.NWScript;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -52,7 +53,17 @@ public class NamedAnimationServiceTests
         _engine.SetReturnHandler("GetItemInSlot", arguments =>
             _rifleInHand && (InventorySlot)arguments[0]! == InventorySlot.RightHand ? Rifle : Invalid);
         _engine.SetReturnHandler("GetBaseItemType", _ => _weaponType);
-        _service = new NamedAnimationService(new PistolAnimationService());
+        _service = WithPistolAnimation();
+    }
+
+    // The named animation service with the pistol animation service registered as its explicit throw play, as the module cache
+    // handler registers it; the pistol service's other services go to the installed container, as the static remap's did.
+    private static NamedAnimationService WithPistolAnimation()
+    {
+        var named = new NamedAnimationService();
+        named.RegisterExplicitThrowAnimation(new PistolAnimationService(FacadeForwarder.For<IItemService>(), named,
+            FacadeForwarder.For<ITwinPistolEquipmentService>(), FacadeForwarder.For<ICombatPairedRangedPresentationService>()));
+        return named;
     }
 
     [TearDown]
@@ -101,7 +112,7 @@ public class NamedAnimationServiceTests
     {
         _engine.ClearCalls();
 
-        _ = new NamedAnimationService(new PistolAnimationService());
+        _ = WithPistolAnimation();
 
         _engine.Calls.Should().BeEmpty();
     }

@@ -24,6 +24,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectApplicationService _statusEffectApplication;
         private readonly ITemporaryStatModifierService _temporaryStatModifier;
         private readonly IPerkService _perk;
+        private readonly IAbilityTargetingService _abilityTargeting;
 
         public CombatAbilityDefenseEffectsService(
             ICombatQueriesService queries,
@@ -32,7 +33,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatService stat,
             IStatusEffectApplicationService statusEffectApplication,
             ITemporaryStatModifierService temporaryStatModifier,
-            IPerkService perk)
+            IPerkService perk,
+            IAbilityTargetingService abilityTargeting)
         {
             _queries = queries;
             _resources = resources;
@@ -41,6 +43,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication = statusEffectApplication;
             _temporaryStatModifier = temporaryStatModifier;
             _perk = perk;
+            _abilityTargeting = abilityTargeting;
         }
 
         public void ApplyAreaAbilityUsedEvasion(
@@ -129,7 +132,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (duration <= 0 || defense == 0 && forceDefense == 0)
                 return;
 
-            foreach (var friendly in AbilityTargeting.GetFriendlyTargetsNearLocation(activator, GetLocation(activator), 5f, false))
+            foreach (var friendly in _abilityTargeting.GetFriendlyTargetsNearLocation(activator, GetLocation(activator), 5f, false))
             {
                 if (defense != 0)
                 {
@@ -224,7 +227,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (deflectionStatType == StatType.Invalid || attackDeflection <= 0 || duration <= 0)
                 return;
 
-            foreach (var friendly in AbilityTargeting.GetFriendlyTargetsNearLocation(activator, GetLocation(activator), 5f))
+            foreach (var friendly in _abilityTargeting.GetFriendlyTargetsNearLocation(activator, GetLocation(activator), 5f))
             {
                 _statusEffectApplication.ApplyStatusEffect(
                     activator,

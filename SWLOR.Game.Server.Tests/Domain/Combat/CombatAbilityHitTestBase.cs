@@ -28,6 +28,9 @@ public abstract class CombatAbilityHitTestBase
     protected readonly List<IDisposable> _scopes = new();
     protected readonly List<string> _log = new();
     protected FacadeContainer _facades = null!;
+
+    /// <summary>The impact store of the fixture's container, where a weapon impact profile registers itself.</summary>
+    protected IAbilityImpactState AbilityImpactState => _facades.Get<IAbilityImpactState>();
     protected FakeNWScript _engine = null!;
     protected CombatAbilityHitService _service = null!;
     protected CombatAbilityHitAdjustmentService _adjustment = null!;
@@ -165,6 +168,8 @@ public abstract class CombatAbilityHitTestBase
         });
         var ability = ScriptedProxy.Create<IAbilityImpactState>(out var abilityCalls);
         abilityCalls.On(nameof(IAbilityImpactState.GetWeaponTraitAccuracy), _ => _traitAccuracy);
+        // The weapon impact profile a test's scope registers in the container's store.
+        abilityCalls.On(nameof(IAbilityImpactState.GetWeaponImpactProfile), args => AbilityImpactState.GetWeaponImpactProfile((uint)args[0]!));
         var perk = ScriptedProxy.Create<IPerkForceAffinityService>(out var perkCalls);
         perkCalls.On(nameof(IPerkForceAffinityService.GetForceAffinityHitChanceAdjustment), args =>
         {

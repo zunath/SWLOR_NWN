@@ -85,7 +85,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             CombatDamageType damageType,
             AbilityImpactTracker trackedImpact)
         {
-            if (WeaponImpactProfile.Get(activator) is { } explicitProfile)
+            if (_impactState.GetWeaponImpactProfile(activator) is { } explicitProfile)
                 return explicitProfile.Weapon.DamageType;
             var usesQueuedNaturalWeapon = UsesQueuedNaturalWeapon(trackedImpact, skillType);
             if (damageType != CombatDamageType.Physical ||
@@ -110,7 +110,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private int TakeWeaponTraitDamageBonus(uint activator, SkillType skill, AbilityImpactTracker impact)
         {
             if (!IsWeaponSkillType(skill) || impact?.Sequence.WeaponTraits is not { IsCommitted: true } traits) return 0;
-            var profile = WeaponImpactProfile.Get(activator);
+            var profile = _impactState.GetWeaponImpactProfile(activator);
             return traits.TryTakeDamageBonus(profile?.Weapon.Weapon ?? traits.PrimaryWeapon,
                 profile?.VolleyIndex ?? 0, profile?.VolleyCount ?? 1);
         }
@@ -138,7 +138,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             var idleBonuses = GetIdleSkillAbilityBonuses(activator, skillType);
             var damage = baseDamage +
                 ScaleImpactWeaponDamage(
-                    WeaponImpactProfile.Get(activator)?.Weapon.Damage ??
+                    _impactState.GetWeaponImpactProfile(activator)?.Weapon.Damage ??
                     GetCombatImpactWeaponDamage(activator, skillType, usesQueuedNaturalWeapon, triggeringWeaponDamage: trackedImpact?.TriggeringWeaponDamage, abilityImpact: true),
                     trackedImpact) +
                 GetAbilityDamageBonus(activator, skillType) +

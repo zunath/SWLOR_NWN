@@ -20,7 +20,7 @@ public class AbilityIncomingDamageServiceTests : AbilityServiceTestBase
     // both, before the two became one method.
     private const string FormerLateStageBlock = """
         calculatedDamage = _magnitude.ApplyCombatReadinessToActivatedAbilityMagnitude(activator, calculatedDamage);
-        if (WeaponImpactProfile.Get(activator) is { VolleyCount: > 1 } partition)
+        if (_impactState.GetWeaponImpactProfile(activator) is { VolleyCount: > 1 } partition)
             calculatedDamage = WeaponImpactDamagePartition.Partition(calculatedDamage, partition.VolleyIndex, partition.VolleyCount);
         // Saber Ward / Aegis Eternal: re-type a share of an incoming physical hit into a real Force
         // instance (mitigated by Force resistance, shown as Force) before physical resistance.
@@ -80,7 +80,8 @@ public class AbilityIncomingDamageServiceTests : AbilityServiceTestBase
         var statements = method.Body!.Statements;
         statements.Last().ToString().Should().Be("return calculatedDamage;");
 
-        // The part's own fields keep the names the formulas used (_magnitude, _resistance), so the tokens match as written.
+        // The part's own fields keep the names the formulas used (_magnitude, _resistance), so the tokens match as written; the
+        // weapon impact profile is read from the impact store the part holds (_impactState), where its table moved.
         var moved = statements.Take(statements.Count - 1).SelectMany(statement => statement.DescendantTokens()).Select(token => token.Text);
         var former = SyntaxFactory.ParseStatement("{" + FormerLateStageBlock + "}").DescendantTokens()
             .Select(token => token.Text).Skip(1).SkipLast(1);

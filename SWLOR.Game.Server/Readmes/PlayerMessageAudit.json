@@ -2059,7 +2059,7 @@
   },
   {
     "File": "SWLOR.Game.Server/Domain/Social/PlayerListService.cs",
-    "Line": 246,
+    "Line": 252,
     "Member": "SendTell",
     "Delivery": "Retained",
     "Call": "ChatPlugin.SendMessage(channel, message, speaker, _dmPresence.GetControlledCreature(target))"

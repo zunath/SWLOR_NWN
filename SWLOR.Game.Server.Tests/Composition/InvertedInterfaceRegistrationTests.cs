@@ -33,7 +33,7 @@ public class InvertedInterfaceRegistrationTests
         (typeof(IQuestAdvancer), typeof(IQuestService)),
         (typeof(IConcealmentQuery), typeof(IStealthConcealmentService)),
         (typeof(ICurrencyBalance), typeof(ICurrencyService)),
-        (typeof(IPlayerListRefresh), typeof(IPlayerListService)),
+        (typeof(IPlayerListRefresh), typeof(IPlayerNameListRefreshService)),
         (typeof(IPropertyIdLookup), typeof(IPropertyService)),
         (typeof(IDMActorResolver), typeof(IDMPresenceService)),
         (typeof(IDMWindowPresence), typeof(IDMPresenceControlService)),

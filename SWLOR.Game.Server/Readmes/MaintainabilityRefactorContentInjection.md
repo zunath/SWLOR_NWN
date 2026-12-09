@@ -709,17 +709,23 @@ test in `ContentInjectionWaveRewriterTests.cs`):
 - *A refused file holds what it reaches.* It stays as written, so a class with a part in it, a base with services that a
   class in it derives from, and made content with services it creates in any form (`new X(...)`, a target-typed `new(...)`,
   `Activator.CreateInstance` of a literal type, of a type parameter (each made type its constraints allow) or cast) stay as
-  written too, each with a refusal naming the file. A creation through a using alias of made content is refused.
+  written too, each with a refusal naming the file. A creation through a using alias of made content is refused, and so is
+  one through a using alias named like made content (it binds where it is written unless a type of an enclosing namespace
+  hides it); an alias of another type builds that type.
 - *Names:* a generic base (`CraftMinigameViewModel<T, P>`) gets its services passed; a `GameServices` member typed as an
   interface `ConvertedServices.json` cannot name (`AbilityImpactState`) is injected like a service; a using alias with a
   service's name (`Slicing`) is no lookup, unless a `using static GameServices` of a namespace nearer the use binds the
-  name first. A receiver named `GameServices` is the framework one only bare (no alias of that name binding another type)
+  name first. A service or singleton name that a base class of the tree gives a converted class as a member (any access
+  but private) binds that member, which an injected property would hide, so that use is refused. A receiver named
+  `GameServices` is the framework one only bare (no alias of that name binding another type)
   or qualified by `SWLOR.Game.Server.Composition` or a trailing part of it; a using alias of that namespace or type
   (`Comp.GameServices`, `Comp::GameServices`, `Services.Item`) is resolved where it binds, after the namespaces on the
   path to it that enclose the use (`Composition` inside `SWLOR.Game.Server` is the framework namespace). The tool reads a
   file's usings as one set, so a file whose namespace bodies see different ones (sibling namespaces, or a type outside the
   innermost body) is refused when it would change, and a value type is not resolved through it. A constructor value type is
-  written as the creator can name it, inside arrays of any rank and nullables too; one qualified by a namespace other than
+  written as the creator can name it, inside arrays of any rank and nullables too (by its simple name only where the
+  creator binds that name to it: a type of another namespace it sees gets the full name, and a type parameter or nested type
+  of the name where the creation is refuses it); one qualified by a namespace other than
   `global::` (which may bind relative to its file), a tuple or a pointer is refused. When another type of the tree shares
   a made type's name, a creation (`new`, `Activator.CreateInstance`) is the made type only by its full name or a simple
   name in a file that sees only its namespace; the full name of the other type is left alone, and anything else (a name

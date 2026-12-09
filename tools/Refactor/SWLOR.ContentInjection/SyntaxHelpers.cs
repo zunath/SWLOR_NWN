@@ -270,6 +270,56 @@ internal static class SyntaxHelpers
          access.Expression is IdentifierNameSyntax name && (AliasDirective(name, name.Identifier.ValueText) is { } alias ? NamesSystem(alias) : name.Identifier.ValueText == "System"));
 
     /// <summary>
+    /// The names of <paramref name="type"/> that lookup binds where it is written: a simple or generic name, the first name of a qualified
+    /// one, and the same inside its type arguments and element types (<c>Domain.Cell[]</c> gives <c>Domain</c>, <c>List&lt;Cell&gt;</c>
+    /// gives <c>List</c> and <c>Cell</c>). A name after <c>global::</c> binds nothing but the global namespace.
+    /// </summary>
+    public static IEnumerable<string> LeadingNames(TypeSyntax type)
+    {
+        switch (type)
+        {
+            case IdentifierNameSyntax identifier:
+                yield return identifier.Identifier.ValueText;
+                break;
+            case GenericNameSyntax generic:
+                yield return generic.Identifier.ValueText;
+                foreach (var name in generic.TypeArgumentList.Arguments.SelectMany(LeadingNames))
+                    yield return name;
+                break;
+            case QualifiedNameSyntax qualified:
+                foreach (var name in LeadingNames(qualified.Left))
+                    yield return name;
+                if (qualified.Right is GenericNameSyntax right)
+                {
+                    foreach (var name in right.TypeArgumentList.Arguments.SelectMany(LeadingNames))
+                        yield return name;
+                }
+
+                break;
+            case AliasQualifiedNameSyntax { Name: GenericNameSyntax rooted }:
+                foreach (var name in rooted.TypeArgumentList.Arguments.SelectMany(LeadingNames))
+                    yield return name;
+                break;
+            case NullableTypeSyntax nullable:
+                foreach (var name in LeadingNames(nullable.ElementType))
+                    yield return name;
+                break;
+            case ArrayTypeSyntax array:
+                foreach (var name in LeadingNames(array.ElementType))
+                    yield return name;
+                break;
+            case PointerTypeSyntax pointer:
+                foreach (var name in LeadingNames(pointer.ElementType))
+                    yield return name;
+                break;
+            case TupleTypeSyntax tuple:
+                foreach (var name in tuple.Elements.SelectMany(element => LeadingNames(element.Type)))
+                    yield return name;
+                break;
+        }
+    }
+
+    /// <summary>
     /// The first name of an Activator receiver, which a local, parameter or member of that name would bind as a value before the type:
     /// <c>Activator</c> or a using alias for a bare name, <c>System</c> (or an alias of it) in <c>System.Activator</c>; null for a receiver
     /// rooted at <c>global::</c>, which no value binds.

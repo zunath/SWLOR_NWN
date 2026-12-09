@@ -163,8 +163,9 @@ internal sealed class TypeDirectory
             return !_namespaces.ContainsKey(simple) && SeesForeignNamespaces(declaringFile, creator) ? simple : null;
         }
 
+        // The simple name serves where the creator binds it to the same type: it sees the namespace, and no other it sees declares the name.
         var space = full[..Math.Max(0, full.LastIndexOf('.'))];
-        return space.Length == 0 || VisibleNamespaces(creator).Contains(space) ? simple : space + "." + simple;
+        return space.Length == 0 || VisibleNamespaces(creator).Contains(space) && FullName(simple, creator) == full ? simple : space + "." + simple;
     }
 
     public static bool HasAlias(TreeFile file, string name) => SyntaxHelpers.HasAnyAlias(file.Root, name);

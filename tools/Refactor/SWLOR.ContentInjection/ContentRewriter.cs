@@ -533,10 +533,15 @@ internal static class ContentRewriter
                 continue;
             var typeText = type.ToString();
 
-            // A using alias of made content builds it under another name, which the rewrite does not follow.
-            if (type is IdentifierNameSyntax && !made.ContainsKey(typeName) && SyntaxHelpers.AliasTarget(type, typeName) is { } aliasTarget && made.ContainsKey(aliasTarget))
+            // A using alias of the name binds where it is written, before a type the file imports: one of made content builds it under
+            // an alias, which the rewrite does not follow, and one named like made content may stand for another type or be hidden by
+            // a type of an enclosing namespace, which the tool does not resolve. Any other builds a type that is not made content.
+            if (type is IdentifierNameSyntax && SyntaxHelpers.AliasDirective(type, typeName) is { } alias)
             {
-                refusals.Add(file.Refuse(creation, $"{typeName} is a using alias of {aliasTarget}, which takes services, and the tool does not rewrite a creation through an alias: write Content.Create by hand."));
+                if (SyntaxHelpers.AliasTarget(type, typeName) is { } aliasTarget && made.ContainsKey(aliasTarget))
+                    refusals.Add(file.Refuse(creation, $"{typeName} is a using alias of {aliasTarget}, which takes services, and the tool does not rewrite a creation through an alias: write Content.Create by hand."));
+                else if (made.ContainsKey(typeName))
+                    refusals.Add(file.Refuse(creation, $"{typeName} is also a using alias of {alias.NamespaceOrType} here, and the tool cannot tell which one this call binds: write Content.Create by hand if it is the made one."));
                 continue;
             }
 
@@ -596,6 +601,14 @@ internal static class ContentRewriter
                 continue;
             }
 
+            // A value type written here names what the creation's place binds first: a type parameter or a nested type of that name.
+            if (values.SelectMany(value => SyntaxHelpers.LeadingNames(SyntaxFactory.ParseTypeName(value))).FirstOrDefault(name => declarations().MayBindType(creation, name)) is { } shadowed)
+            {
+                refusals.Add(file.Refuse(creation, $"new {typeName}(...): its value type {string.Join(", ", values.Where(value => SyntaxHelpers.LeadingNames(SyntaxFactory.ParseTypeName(value)).Contains(shadowed)))} " +
+                                                   $"would name the type parameter or nested type {shadowed} here: write Content.Create by hand."));
+                continue;
+            }
+
             var factory = ProvideContent(file, analysis, creation, convertedHere, fixtureLines, refusals, ref needsAccessorImport);
             if (factory == null)
                 continue;
@@ -623,11 +636,13 @@ internal static class ContentRewriter
                 continue;
             }
 
-            if (createdName != null && !made.ContainsKey(createdName) && createdType is IdentifierNameSyntax &&
-                SyntaxHelpers.AliasDirective(createdType, createdName) is { } aliasDirective &&
-                SyntaxHelpers.SimpleName(SyntaxFactory.ParseTypeName(aliasDirective.NamespaceOrType.ToString())) is { } aliasTarget && made.ContainsKey(aliasTarget))
+            // A using alias of the name binds as it does for new (above).
+            if (createdName != null && createdType is IdentifierNameSyntax && SyntaxHelpers.AliasDirective(createdType, createdName) is { } aliasDirective)
             {
-                refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance of {createdName}, a using alias of {aliasTarget}, which takes services: build it with the content factory by hand."));
+                if (SyntaxHelpers.SimpleName(SyntaxFactory.ParseTypeName(aliasDirective.NamespaceOrType.ToString())) is { } aliasTarget && made.ContainsKey(aliasTarget))
+                    refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance of {createdName}, a using alias of {aliasTarget}, which takes services: build it with the content factory by hand."));
+                else if (made.ContainsKey(createdName))
+                    refusals.Add(file.Refuse(invocation, $"Activator.CreateInstance of {createdName}, which is also a using alias of {aliasDirective.NamespaceOrType} here: the tool cannot tell which one it builds, so build it with the content factory by hand if it is the made one."));
                 continue;
             }
 

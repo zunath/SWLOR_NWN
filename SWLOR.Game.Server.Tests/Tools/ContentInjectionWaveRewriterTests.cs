@@ -2459,6 +2459,80 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/PayloadMaker.cs").Should().Be(creator);
     }
 
+    // A using alias named like made content binds where it is written (or a type of an enclosing namespace hides it), so the creation may build either.
+    [TestCase("public object Make() => new ExamineItemPayload(5u);", "ExamineItemPayload is also a using alias of Vendor.Payload here")]
+    [TestCase("public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload));", "Activator.CreateInstance of ExamineItemPayload, which is also a using alias of Vendor.Payload here")]
+    public void A_creation_through_a_using_alias_named_like_made_content_is_refused(string member, string message)
+    {
+        Write(PayloadPath, Payload);
+        var creator = "using SWLOR.Game.Server.Feature;\nusing ExamineItemPayload = Vendor.Payload;\n\nnamespace SWLOR.Game.Server.Market\n{\n    public class PayloadMaker\n    {\n        " + member + "\n    }\n}\n";
+        Write("SWLOR.Game.Server/Market/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("PayloadMaker.cs:8: " + message);
+        Text("SWLOR.Game.Server/Market/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    private const string CellHolder = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n        public Holder(Cell cell)\n        {\n        }\n\n" +
+                                      "        public string Name() => Item.GetName(1);\n    }\n}\n";
+
+    // A value type written by its simple name would bind a type parameter or a nested type of that name where the creation is.
+    [TestCase("Maker", "public Holder Make<Cell>() => new Holder(default);")]
+    [TestCase("Maker<Cell>", "public Holder Make() => new Holder(default);")]
+    [TestCase("Maker", "public class Cell\n        {\n        }\n\n        public Holder Make() => new Holder(default);")]
+    public void A_creation_whose_value_type_a_type_parameter_or_nested_type_of_its_name_would_hide_is_refused(string header, string body)
+    {
+        Write("SWLOR.Game.Server/Domain/Cell.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public struct Cell\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Holder.cs", CellHolder);
+        var creator = "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class " + header + "\n    {\n        " + body + "\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", creator);
+        Converted("SWLOR.Game.Server/Feature/Holder.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("new Holder(...): its value type Cell would name the type parameter or nested type Cell here");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_value_type_another_namespace_of_the_creator_also_declares_is_written_in_full()
+    {
+        // Market declares its own Cell, which binds before the imported Domain one where the creation is.
+        Write("SWLOR.Game.Server/Domain/Cell.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public struct Cell\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Market/Cell.cs", "namespace SWLOR.Game.Server.Market\n{\n    public struct Cell\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Holder.cs", CellHolder);
+        Write("SWLOR.Game.Server/Market/Maker.cs", "using SWLOR.Game.Server.Domain;\nusing SWLOR.Game.Server.Feature;\n\nnamespace SWLOR.Game.Server.Market\n{\n    public class Maker\n    {\n" +
+                                                   "        public Holder Make() => new Holder(default);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Holder.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Market/Maker.cs").Should().Contain("Content.Create<Holder, SWLOR.Game.Server.Domain.Cell>(default)");
+    }
+
+    // A name a base class gives the class binds that member before GameServices or a singleton, and an injected property would hide it.
+    [TestCase("Item", "public string Name() => Item.GetName(1);")]
+    [TestCase("Buy", "public void Go() => Buy.Activate();")]
+    public void A_service_or_singleton_name_a_base_class_declares_as_a_member_is_refused(string name, string member)
+    {
+        Write("SWLOR.Game.Server/Feature/Buy.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public static class Buy\n    {\n        public static void Activate() { Currency.TakeCurrency(1, 1); }\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/ShopBase.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public abstract class ShopBase\n    {\n        protected Bag " + name + " { get; } = new Bag();\n    }\n}\n");
+        var shop = "namespace SWLOR.Game.Server.Feature\n{\n    public class Shop : ShopBase\n    {\n        " + member + "\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Shop.cs", shop);
+        Converted("SWLOR.Game.Server/Feature/Buy.cs", "SWLOR.Game.Server/Feature/Shop.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain($"Shop.cs:5: {name} here may be the member {name} that a base class of Shop declares, and an injected {name} would hide it");
+        Text("SWLOR.Game.Server/Feature/Shop.cs").Should().Be(shop);
+    }
+
     // The receiver read is the one of the copy's own call, not of another CreateInstance the method names (in an attribute).
     [TestCase("", 7)]
     [TestCase("[System.Obsolete(nameof(System.Activator.CreateInstance))]\n        ", 8)]

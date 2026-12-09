@@ -96,7 +96,7 @@ internal static class ContentAnalyzer
             names.AddSingleton(type.FullName);
 
         foreach (var type in classes)
-            Collect(type, names);
+            Collect(type, names, index);
 
         Reach(classes, byName, names);
         foreach (var type in classes)
@@ -300,9 +300,18 @@ internal static class ContentAnalyzer
         property.ExpressionBody == null && property.AccessorList is { Accessors: [{ Body: null, ExpressionBody: null } accessor] } &&
         accessor.IsKind(SyntaxKind.GetAccessorDeclaration);
 
-    /// <summary>The names each member reaches, its own members it names and the singleton members it calls.</summary>
-    private static void Collect(ContentClass type, NameTable names)
+    /// <summary>
+    /// The names each member reaches, its own members it names and the singleton members it calls. A name a base class of the tree gives
+    /// the class (<see cref="DeclarationIndex.InheritedNames"/>) binds that member before a service or a singleton, and the injected
+    /// property of the name would hide it, so such a reach is refused.
+    /// </summary>
+    private static void Collect(ContentClass type, NameTable names, Func<DeclarationIndex>? index)
     {
+        var inherited = type.BaseName == null || index == null ? new HashSet<string>() : index().InheritedNames(type.Name);
+        void RefuseInherited(SyntaxNode site, string name) =>
+            type.Refusals.Add(type.Refuse(site, $"{name} here may be the member {name} that a base class of {type.Name} declares, and an injected {name} would hide it: " +
+                                                "rename the member first."));
+
         foreach (var member in type.Members)
         {
             var locals = SyntaxHelpers.DeclaredLocals(member.Node);
@@ -328,7 +337,12 @@ internal static class ContentAnalyzer
                         if (receiverName == type.Name)
                             member.OwnReferences.Add((access, name, SyntaxHelpers.IsInvoked(access), true));
                         else if (!type.DeclaredNames.Contains(receiverName) && names.TryGet(receiverName, out var singleton) && singleton.IsSingleton)
-                            member.SingletonCalls.Add((receiverName, name, access, SyntaxHelpers.IsInvoked(access)));
+                        {
+                            if (inherited.Contains(receiverName))
+                                RefuseInherited(receiver, receiverName);
+                            else
+                                member.SingletonCalls.Add((receiverName, name, access, SyntaxHelpers.IsInvoked(access)));
+                        }
                     }
 
                     continue;
@@ -349,7 +363,12 @@ internal static class ContentAnalyzer
                 }
 
                 if (SyntaxHelpers.IsReceiver(identifier) && name != type.Name && names.TryGet(name, out var service) && !service.IsSingleton && !SyntaxHelpers.IsAliased(identifier))
-                    member.Lookups.Add(name);
+                {
+                    if (inherited.Contains(name))
+                        RefuseInherited(identifier, name);
+                    else
+                        member.Lookups.Add(name);
+                }
             }
         }
 

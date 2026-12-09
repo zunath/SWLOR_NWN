@@ -26,6 +26,8 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, HashSet<string>> _signatureNames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _typeLinks = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _typeMembers = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _inheritable = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _nestedTypes = new(StringComparer.Ordinal);
     private (IReadOnlyDictionary<string, ContentClass>? Types, IReadOnlySet<string> Names) _reaching = (null, new HashSet<string>());
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
@@ -62,11 +64,21 @@ internal sealed class DeclarationIndex
                 AddSignatures(node);
                 if (node is TypeDeclarationSyntax declaredType)
                 {
-                    // The names a simple name inside the type may bind as a value: its members and primary constructor parameters.
-                    foreach (var name in declaredType.Members.SelectMany(SyntaxHelpers.MemberNames)
-                                 .Concat(declaredType.ParameterList?.Parameters.Select(parameter => parameter.Identifier.ValueText) ?? Enumerable.Empty<string>()))
+                    // The names a simple name inside the type may bind as a value: its members and primary constructor parameters; those a
+                    // derived class sees too (any access but private); and its nested types, which a name in a type position binds.
+                    var typeName = declaredType.Identifier.ValueText;
+                    foreach (var name in declaredType.ParameterList?.Parameters.Select(parameter => parameter.Identifier.ValueText) ?? Enumerable.Empty<string>())
+                        Add(_typeMembers, typeName, name);
+                    foreach (var member in declaredType.Members)
                     {
-                        Add(_typeMembers, declaredType.Identifier.ValueText, name);
+                        foreach (var name in SyntaxHelpers.MemberNames(member))
+                        {
+                            Add(_typeMembers, typeName, name);
+                            if (member.Modifiers.Any(modifier => modifier.ValueText is "public" or "protected" or "internal"))
+                                Add(_inheritable, typeName, name);
+                            if (member is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax)
+                                Add(_nestedTypes, typeName, name);
+                        }
                     }
                 }
 
@@ -152,6 +164,42 @@ internal sealed class DeclarationIndex
     /// </summary>
     public bool ActivatorMayBeValue(ExpressionSyntax receiver) =>
         SyntaxHelpers.ActivatorLeadingName(receiver) is { } name && MayBindValue(receiver, name);
+
+    /// <summary>
+    /// The members the base classes of <paramref name="type"/> that the tree declares give it (any access but private), by name: a simple
+    /// name in the class binds one of them before a static import or a type. Read by simple name, so it holds more than it must.
+    /// </summary>
+    public IReadOnlySet<string> InheritedNames(string type) =>
+        Ancestors(type).Where(ancestor => !IsInterfaceOnly(ancestor) && _inheritable.ContainsKey(ancestor)).SelectMany(ancestor => _inheritable[ancestor]).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// True when the simple name <paramref name="name"/>, written as a type at <paramref name="site"/>, may bind a type parameter of an
+    /// enclosing method, local function, type or delegate, or a type nested in an enclosing type or in a base of one the tree declares,
+    /// before the namespace type of that name.
+    /// </summary>
+    public bool MayBindType(SyntaxNode site, string name)
+    {
+        foreach (var node in site.Ancestors())
+        {
+            var parameters = node switch
+            {
+                MethodDeclarationSyntax method => method.TypeParameterList,
+                LocalFunctionStatementSyntax local => local.TypeParameterList,
+                TypeDeclarationSyntax type => type.TypeParameterList,
+                DelegateDeclarationSyntax declared => declared.TypeParameterList,
+                _ => null
+            };
+            if (parameters?.Parameters.Any(parameter => parameter.Identifier.ValueText == name) == true)
+                return true;
+            if (node is TypeDeclarationSyntax enclosing &&
+                Ancestors(enclosing.Identifier.ValueText).Prepend(enclosing.Identifier.ValueText).Any(declared => _nestedTypes.TryGetValue(declared, out var nested) && nested.Contains(name)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>True when the receiver of the copy by type that <see cref="IsCopy"/> recognizes in <paramref name="method"/> may be a value.</summary>
     private bool CopyMayCallValue(MethodDeclarationSyntax method) =>

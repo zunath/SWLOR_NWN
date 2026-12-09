@@ -234,16 +234,28 @@ internal static class SyntaxHelpers
     }
 
     /// <summary>
-    /// <c>Activator</c> (unless a using alias of that name binds another type), <c>System.Activator</c>, <c>global::System.Activator</c>,
-    /// or <c>Sys.Activator</c> where <c>Sys</c> is a using alias of <c>System</c>. The runner refuses a tree that declares a type named
-    /// Activator itself, so a bare name binds the framework type.
+    /// <c>Activator</c> (unless a using alias of that name binds another type), <c>System.Activator</c> (unless a using alias named
+    /// <c>System</c> binds another namespace), <c>global::System.Activator</c>, or <c>Sys.Activator</c> where <c>Sys</c> is a using alias
+    /// of <c>System</c>. The runner refuses a tree that declares a type named Activator itself, so a bare name binds the framework type.
     /// </summary>
     public static bool IsActivatorType(ExpressionSyntax expression) =>
         expression is IdentifierNameSyntax { Identifier.ValueText: "Activator" } identifier &&
         (AliasDirective(identifier, "Activator") == null || IsActivatorAlias(identifier, "Activator")) ||
         expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Activator" } access &&
-        (access.Expression.ToString() is "System" or "global::System" ||
-         access.Expression is IdentifierNameSyntax alias && AliasDirective(alias, alias.Identifier.ValueText)?.NamespaceOrType.ToString() is "System" or "global::System");
+        (access.Expression.ToString() == "global::System" ||
+         access.Expression is IdentifierNameSyntax name && (AliasDirective(name, name.Identifier.ValueText) is { } alias ? NamesSystem(alias) : name.Identifier.ValueText == "System"));
+
+    /// <summary>
+    /// True when the using alias <paramref name="directive"/> stands for the framework <c>System</c> namespace: <c>global::System</c>, or
+    /// <c>System</c> where no alias of that name binds further out (the aliases of its own body do not reach it).
+    /// </summary>
+    private static bool NamesSystem(UsingDirectiveSyntax directive) =>
+        directive.NamespaceOrType.ToString() == "global::System" ||
+        directive.NamespaceOrType.ToString() == "System" && SystemUnaliased(directive);
+
+    /// <summary>True when the name <c>System</c> in the target of <paramref name="directive"/> binds the framework namespace.</summary>
+    private static bool SystemUnaliased(UsingDirectiveSyntax directive) =>
+        directive.Parent == null || AliasDirective(directive.Parent, "System") is not { } outer || NamesSystem(outer);
 
     /// <summary>
     /// The using alias named <paramref name="name"/> that binds where <paramref name="site"/> is. Lookup goes outward one namespace body
@@ -272,10 +284,12 @@ internal static class SyntaxHelpers
 
     /// <summary>
     /// True when the using alias <paramref name="name"/> that binds at <paramref name="site"/> names the framework Activator type
-    /// (<c>using A = System.Activator;</c>, or with <c>global::</c>); an alias of another type named Activator (<c>Vendor.Activator</c>) is not it.
+    /// (<c>using A = System.Activator;</c> where no alias named <c>System</c> binds further out, or with <c>global::</c>); an alias of another
+    /// type named Activator (<c>Vendor.Activator</c>) is not it.
     /// </summary>
     public static bool IsActivatorAlias(SyntaxNode site, string name) =>
-        AliasDirective(site, name)?.NamespaceOrType.ToString() is "System.Activator" or "global::System.Activator";
+        AliasDirective(site, name) is { } directive &&
+        (directive.NamespaceOrType.ToString() == "global::System.Activator" || directive.NamespaceOrType.ToString() == "System.Activator" && SystemUnaliased(directive));
 
     /// <summary>The name of the type the using alias <paramref name="name"/> that binds at <paramref name="site"/> stands for (<c>using P = Feature.Payload;</c> gives <c>Payload</c>), or null when no alias of the name binds there.</summary>
     public static string? AliasTarget(SyntaxNode site, string name) =>

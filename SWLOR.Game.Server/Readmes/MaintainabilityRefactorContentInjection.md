@@ -680,10 +680,15 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   than once is refused, since bases and overrides are read by simple name. A bare `Activator` is the framework type unless
   a using alias of that name binds another where it is called, and a tree that declares a type named `Activator` is not
   converted at all. A call through a using alias of `System.Activator` (`A.CreateInstance`) is checked like one through the
-  name and refused only when it may build made content with services, which the tool then does not rewrite.
+  name and refused only when it may build made content with services, which the tool then does not rewrite. `System` in
+  `System.Activator` (or in an alias target) is the framework namespace unless a using alias named `System` binds another
+  there; the target of an alias sees no alias of its own body.
 - *Leading services.* The content factory injects every leading constructor parameter of a registered type, so made content
   whose constructor takes a registered type it does not use as a service before its values is refused, and so is a
-  constructor that takes one after a value or writes one nullable (`IBankService?`). A constructor that
+  constructor that takes one after a value or writes one nullable (`IBankService?`), and a class with two constructors that
+  take the same values after different services (with the services added, each takes them all). A creation is refused when
+  the constructor it needs takes a value by reference or as `params`, omits a value that carries an attribute (caller
+  information), or ties with another public constructor of as many parameters. A constructor that
   already takes a service its base gains passes it among the first arguments of `base(...)` (by the parameter that holds
   it), or it is refused: the tool adds base services only to constructors that gain them.
 - *Discovery by type is listed:* `Activator.CreateInstance(type)` cast to a base or interface of made content with services

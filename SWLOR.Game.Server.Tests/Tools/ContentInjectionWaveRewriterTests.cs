@@ -639,6 +639,95 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Builder.cs").Should().Be(user);
     }
 
+    // The content factory matches a value by its type, and a by-reference parameter's type is uint&; a params value is no one type.
+    [TestCase("in uint target", "_target", "in (in uint target)")]
+    [TestCase("ref uint target", "ref _target", "ref (ref uint target)")]
+    [TestCase("params uint[] targets", "_target", "params (params uint[] targets)")]
+    [TestCase("uint target, in int count = 0", "_target", "in (in int count = 0)")]
+    public void A_creation_whose_constructor_takes_a_value_by_reference_or_as_params_is_refused(string parameters, string arguments, string declared)
+    {
+        Write("SWLOR.Game.Server/Feature/Valued.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Valued\n    {\n        public Valued(" + parameters + ")\n        {\n        }\n\n" +
+                                                     "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        var user = "namespace SWLOR.Game.Server.Feature\n{\n    public class Builder\n    {\n        private uint _target;\n\n        public Valued Make() => new Valued(" + arguments + ");\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Builder.cs", user);
+        Converted("SWLOR.Game.Server/Feature/Valued.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Builder.cs:7: new Valued(...): a constructor value of Valued is declared " + declared);
+        Text("SWLOR.Game.Server/Feature/Builder.cs").Should().Be(user);
+    }
+
+    // The call site fills caller information in; the content factory would pass the declared default.
+    [TestCase("[CallerMemberName] string caller = \"\"")]
+    [TestCase("[System.Runtime.CompilerServices.CallerLineNumber] int line = 0")]
+    public void A_creation_that_omits_a_constructor_value_with_an_attribute_is_refused(string optional)
+    {
+        Write("SWLOR.Game.Server/Feature/Valued.cs", "using System.Runtime.CompilerServices;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Valued\n    {\n" +
+                                                     "        public Valued(uint target, " + optional + ")\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string user = "namespace SWLOR.Game.Server.Feature\n{\n    public class Builder\n    {\n        private uint _target;\n\n        public Valued Make() => new Valued(_target);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Builder.cs", user);
+        Converted("SWLOR.Game.Server/Feature/Valued.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Builder.cs:7: new Valued(...): an omitted constructor value of Valued carries an attribute (" + optional + ")");
+        Text("SWLOR.Game.Server/Feature/Builder.cs").Should().Be(user);
+    }
+
+    [Test]
+    public void A_creation_that_passes_a_constructor_value_with_an_attribute_is_rewritten()
+    {
+        Write("SWLOR.Game.Server/Feature/Valued.cs", "using System.Runtime.CompilerServices;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Valued\n    {\n" +
+                                                     "        public Valued(uint target, [CallerMemberName] string caller = \"\")\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Builder.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Builder\n    {\n        private uint _target;\n\n" +
+                                                      "        public Valued Make() => new Valued(_target, \"here\");\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Valued.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Builder.cs").Should().Contain("Content.Create<Valued, uint, string>(_target, \"here\")");
+    }
+
+    // With the services the conversion adds, both constructors take every service ahead of the same values.
+    [TestCase("IItemService item, uint target", "public Twin(uint target)\n        {\n        }", "(uint)")]
+    [TestCase("IItemService item, uint target", "internal Twin(uint target)\n            : this(null, target)\n        {\n        }", "(uint)")]
+    [TestCase("IItemService item", "public Twin()\n        {\n        }", "(none)")]
+    public void Constructors_that_take_the_same_values_after_different_services_are_refused(string services, string other, string values)
+    {
+        var twin = "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Twin\n    {\n        private IItemService Item { get; }\n\n" +
+                   "        public Twin(" + services + ")\n        {\n            Item = item;\n        }\n\n        " + other + "\n\n" +
+                   "        public string Name() => Item.GetName(1);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Twin.cs", twin);
+        Converted("SWLOR.Game.Server/Feature/Twin.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Twin.cs:9: Constructors of Twin take the same values " + values + " after different services");
+        Text("SWLOR.Game.Server/Feature/Twin.cs").Should().Be(twin);
+    }
+
+    [Test]
+    public void A_creation_two_public_constructors_take_with_as_many_parameters_is_refused()
+    {
+        Write("SWLOR.Game.Server/Feature/Twin.cs", "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Twin\n    {\n" +
+                                                   "        private IItemService Item { get; }\n\n        public Twin(IItemService item, uint target)\n        {\n            Item = item;\n        }\n\n" +
+                                                   "        public Twin(uint target)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        const string user = "namespace SWLOR.Game.Server.Feature\n{\n    public class Builder\n    {\n        private uint _target;\n\n        public Twin Make() => new Twin(_target);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Builder.cs", user);
+        Converted("SWLOR.Game.Server/Feature/Twin.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Builder.cs:7: new Twin(...): more than one public constructor of Twin takes these values after its services with as many parameters");
+        Text("SWLOR.Game.Server/Feature/Builder.cs").Should().Be(user);
+    }
+
     [Test]
     public void A_target_typed_creation_of_made_content_in_a_static_member_of_a_converted_class_is_refused()
     {
@@ -925,7 +1014,7 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     public void A_constructor_that_already_holds_the_services_passes_them_down_a_this_chain()
     {
         Write("SWLOR.Game.Server/Feature/Chained.cs", "using SWLOR.Game.Server.Domain.Items;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public partial class Chained\n    {\n" +
-                                                      "        private IItemService Item { get; }\n\n        public Chained(IItemService item, string text) : this(text)\n        {\n            Item = item;\n        }\n    }\n}\n");
+                                                      "        private IItemService Item { get; }\n\n        public Chained(IItemService item, string text, int count) : this(text)\n        {\n            Item = item;\n        }\n    }\n}\n");
         Write("SWLOR.Game.Server/Feature/Chained.More.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Chained\n    {\n        public Chained(string text)\n        {\n        }\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
         Converted("SWLOR.Game.Server/Feature/Chained.cs", "SWLOR.Game.Server/Feature/Chained.More.cs");
 
@@ -1889,6 +1978,42 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         Run(RunMode.Apply).Should().Be(ContentInjectionRunner.Ok);
 
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    // A using alias named System binds before the framework namespace, in its own body and in those inside it.
+    [TestCase("namespace SWLOR.Game.Server.Domain\n{\n    using System = Vendor;\n\n    public class PayloadMaker\n    {\n" +
+              "        public object Make() => System.Activator.CreateInstance(typeof(ExamineItemPayload));\n    }\n}\n")]
+    [TestCase("namespace SWLOR.Game.Server\n{\n    using System = Vendor;\n\n    namespace Domain\n    {\n        using A = System.Activator;\n\n        public class PayloadMaker\n        {\n" +
+              "            public object Make() => A.CreateInstance(typeof(ExamineItemPayload));\n        }\n    }\n}\n")]
+    [TestCase("namespace SWLOR.Game.Server\n{\n    using System = Vendor;\n\n    namespace Domain\n    {\n        using Sys = System;\n\n        public class PayloadMaker\n        {\n" +
+              "            public object Make() => Sys.Activator.CreateInstance(typeof(ExamineItemPayload));\n        }\n    }\n}\n")]
+    public void An_Activator_reached_through_a_using_alias_named_System_of_another_namespace_is_not_the_framework_one(string creator)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void An_alias_of_System_Activator_beside_an_alias_named_System_is_the_framework_one()
+    {
+        // The target of a using alias sees no alias of its own body, so System there is the framework namespace.
+        Write(PayloadPath, Payload);
+        const string creator = "namespace SWLOR.Game.Server.Domain\n{\n    using System = Vendor;\n    using A = System.Activator;\n\n    public class PayloadMaker\n    {\n" +
+                               "        public object Make() => A.CreateInstance(typeof(ExamineItemPayload));\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Activator.CreateInstance through the using alias A builds ExamineItemPayload");
         Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
     }
 

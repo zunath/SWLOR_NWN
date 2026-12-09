@@ -224,6 +224,20 @@ internal static class ContentRewriter
             return;
         }
 
+        // Once the conversion adds the services each constructor lacks, every one takes all of them ahead of its values, so two that take
+        // the same values after different services become one signature, or two the content factory cannot tell apart.
+        var serviceTypes = new HashSet<string>(desired.Select(service => service.Type), StringComparer.Ordinal) { ServiceName.ContentType };
+        string Values(ConstructorDeclarationSyntax constructor) => string.Join(", ", constructor.ParameterList.Parameters
+            .SkipWhile(parameter => parameter.Type != null && SyntaxHelpers.SimpleName(parameter.Type) is { } name && serviceTypes.Contains(name))
+            .Select(parameter => (parameter.Modifiers.ToString() + " " + parameter.Type).Trim()));
+        if (constructors.GroupBy(Values, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1) is { } clash)
+        {
+            var at = clash.FirstOrDefault(constructor => ContentClass.IsIn(constructor, file)) ?? (SyntaxNode)type.Parts.First(part => part.File == file).Syntax;
+            refusals.Add(file.Refuse(at, $"Constructors of {type.Name} take the same values ({(clash.Key.Length == 0 ? "none" : clash.Key)}) after different services, and with the services " +
+                                         "the conversion adds each would take them all: one signature, or two the content factory cannot tell apart. Merge them by hand."));
+            return;
+        }
+
         if (propertyLines.Count > 0)
             edits.Add(new TextEdit(PropertyInsertPoint(type, text), 0, string.Concat(propertyLines) + (type.Injected.Count == 0 ? eol : string.Empty)));
 
@@ -1086,6 +1100,31 @@ internal static class ContentRewriter
         // Each constructor's parameter types are spelled where that constructor is declared, so a part of a partial class that sees
         // another type of the same simple name resolves its own; the parts must agree on the type.
         var shapes = fitting.Where(shape => string.Join(",", shape.Take(count).Select(parameter => parameter.Type!.ToString())) == candidates[0].Key).ToList();
+
+        // The content factory matches each value by its type and fills the rest with their declared defaults: a value taken by reference
+        // (its type is int&) or as params matches nothing, and an omitted one with an attribute (caller information) gets another value
+        // than the call site would give it.
+        if (shapes.SelectMany(shape => shape).FirstOrDefault(parameter => parameter.Modifiers.Any(modifier =>
+                modifier.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword or SyntaxKind.InKeyword or SyntaxKind.ParamsKeyword)) is { } byReference)
+        {
+            problem = $"a constructor value of {target.Name} is declared {byReference.Modifiers} ({byReference}), which the content factory does not match: write Content.Create by hand.";
+            return null;
+        }
+
+        if (shapes.SelectMany(shape => shape.Skip(count)).FirstOrDefault(parameter => parameter.AttributeLists.Count > 0) is { } attributed)
+        {
+            problem = $"an omitted constructor value of {target.Name} carries an attribute ({attributed}), and the content factory passes its declared default: pass it or write Content.Create by hand.";
+            return null;
+        }
+
+        // The content factory takes the constructor with the fewest parameters among those that fit, and every one takes all the services.
+        var fewest = shapes.Min(shape => shape.Count);
+        if (shapes.Count(shape => shape.Count == fewest) > 1)
+        {
+            problem = $"more than one public constructor of {target.Name} takes these values after its services with as many parameters, so the content factory cannot tell them apart: write Content.Create by hand.";
+            return null;
+        }
+
         List<string>? qualified = null;
         foreach (var shape in shapes)
         {

@@ -191,7 +191,8 @@ internal static class TargetTyping
         var locals = throughThis || enclosingMember == null
             ? Enumerable.Empty<LocalFunctionStatementSyntax>()
             : enclosingMember.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Where(local => local.Identifier.ValueText == name && local.Parent != null && local.Parent.Span.Contains(argument.Span));
-        var candidates = owner.Members.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == name)
+        // An explicit interface implementation is never reached by a simple name or through this.
+        var candidates = owner.Members.OfType<MethodDeclarationSyntax>().Where(method => method.Identifier.ValueText == name && method.ExplicitInterfaceSpecifier == null)
             .Select(method => (Parameters: method.ParameterList, Generic: method.TypeParameterList != null))
             .Concat(locals.Select(local => (Parameters: local.ParameterList, Generic: local.TypeParameterList != null)))
             .Where(shape => shape.Parameters.Parameters.Count >= count && shape.Parameters.Parameters.Skip(count).All(parameter => parameter.Default != null) &&

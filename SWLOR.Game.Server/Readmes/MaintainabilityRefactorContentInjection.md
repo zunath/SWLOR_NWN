@@ -726,9 +726,14 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   of that name takes the other arguments for certain (matching `ref`/`out`/`in`, `default` and literals its parameter
   types take, a numeric literal only where C# converts it: `1.5` is no `int`, `300` no `byte`; no type parameters, whose
   inference the syntax cannot tell), so that the call cannot bind elsewhere (an extension method through `this.`, a
-  `using static` import), and through `this.` never from a local function. A call that names any argument is left
-  untyped. Expression-bodied constructors gain a block body; an internal singleton a
-  public class takes becomes public.
+  `using static` import), and through `this.` never from a local function; an explicit interface implementation is never
+  a candidate. A call that names any argument is left untyped. Expression-bodied constructors gain a block body; an internal
+  singleton a public class takes becomes public.
+- *Where a creation gets the factory:* a converted class through its injected property, under the name the conversion gives
+  it (`ContentService` when the class already has a member named `Content`). A class that is not converted and has a member
+  named `Content` uses it only when it is an `IContentFactory`, and a partial class that is not converted is refused (its
+  other parts may hold the container or a `Content` member); a partial test fixture does not take singletons from its
+  container either.
 - *Still missing for C9 and C10:* engine-test classes are classified like server content (static ones become content
   singletons registered in the server's `ContentRegistrations.cs`), not as made content the runner builds; singletons of any
   non-server project are registered there; and names are looked up across projects, so tool projects that share class names

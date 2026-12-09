@@ -703,7 +703,8 @@ internal static class ContentRewriter
             if (access.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } member && SyntaxHelpers.DeclaredLocals(member).Contains(singleton.Name))
                 continue;
 
-            if (!qualifiedReceiver && file.Kind == ProjectKind.UnitTests && ContainerField(owner) is { } container && !InStaticContext(access, owner))
+            // The tool reads only this part of a partial fixture, which may not be the one that holds its container.
+            if (!qualifiedReceiver && file.Kind == ProjectKind.UnitTests && !owner.Modifiers.Any(SyntaxKind.PartialKeyword) && ContainerField(owner) is { } container && !InStaticContext(access, owner))
             {
                 var typeName = TypeDirectory.VisibleNamespaces(file).Contains(singleton.Namespace) ? singleton.Name : singleton.FullName;
                 AddFixtureLine(fixtureLines, owner, $"private {typeName} {singleton.Name} => {container}.Get<{typeName}>();");
@@ -772,11 +773,31 @@ internal static class ContentRewriter
                 return null;
             }
 
-            return ServiceName.ContentName;
+            // The injected factory takes another name when the class already has a member named Content.
+            return analysis.Classes.FirstOrDefault(type => type.Parts.Any(part => part.Syntax == owner))?.PropertyName(ServiceName.Content) ?? ServiceName.ContentName;
         }
 
-        if (owner != null && owner.Members.SelectMany(SyntaxHelpers.MemberNames).Contains(ServiceName.ContentName) && !InStaticContext(site, owner))
-            return ServiceName.ContentName;
+        // The tool reads only this part of a partial class, so its container, or a member named Content, may be in another.
+        if (owner != null && owner.Modifiers.Any(SyntaxKind.PartialKeyword))
+        {
+            refusals.Add(file.Refuse(site, $"Made content is created in the partial class {owner.Identifier.ValueText}, whose other parts may hold its container or a member named Content: give it Content by hand."));
+            return null;
+        }
+
+        if (owner != null && owner.Members.FirstOrDefault(member => SyntaxHelpers.MemberNames(member).Contains(ServiceName.ContentName)) is { } named && !InStaticContext(site, owner))
+        {
+            var namedType = named switch
+            {
+                PropertyDeclarationSyntax property => property.Type,
+                FieldDeclarationSyntax field => field.Declaration.Type,
+                _ => null
+            };
+            if (namedType != null && SyntaxHelpers.SimpleName(namedType) == ServiceName.ContentType)
+                return ServiceName.ContentName;
+
+            refusals.Add(file.Refuse(site, $"{owner.Identifier.ValueText} has a member named Content that is no {ServiceName.ContentType}, so a creation cannot reach the content factory by that name: give it Content by hand."));
+            return null;
+        }
 
         switch (file.Kind)
         {

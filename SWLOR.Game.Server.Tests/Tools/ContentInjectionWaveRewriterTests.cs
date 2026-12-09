@@ -2459,6 +2459,75 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
 
+    [Test]
+    public void A_target_typed_new_passed_by_simple_name_is_not_typed_from_an_explicit_interface_implementation()
+    {
+        // A simple name never reaches IUser.Use, so the call binds to the method the using static imports.
+        Write(PayloadPath, Payload);
+        const string maker = "using static SWLOR.Game.Server.Feature.MakerHelpers;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public interface IUser\n    {\n        void Use(ExamineItemPayload payload);\n    }\n\n" +
+                             "    public class Maker : IUser\n    {\n        public void Go() => Use(new(5u));\n\n        void IUser.Use(ExamineItemPayload payload)\n        {\n        }\n    }\n\n" +
+                             "    public static class MakerHelpers\n    {\n        public static void Use(object value)\n        {\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Maker.cs:12: A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
+    }
+
+    [Test]
+    public void A_creation_in_a_partial_test_fixture_is_refused()
+    {
+        // The container is in the other part, which the tool does not read with this one.
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server.Tests/Feature/PayloadTests.Container.cs", "using SWLOR.Game.Server.Tests.Support;\n\nnamespace SWLOR.Game.Server.Tests.Feature\n{\n    public partial class PayloadTests\n    {\n" +
+                                                                         "        private FacadeContainer _container = null!;\n    }\n}\n");
+        const string fixture = "using SWLOR.Game.Server.Feature;\n\nnamespace SWLOR.Game.Server.Tests.Feature\n{\n    public partial class PayloadTests\n    {\n        public void Builds()\n        {\n" +
+                               "            var payload = new ExamineItemPayload(5u);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server.Tests/Feature/PayloadTests.cs", fixture);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("PayloadTests.cs:9: Made content is created in the partial class PayloadTests, whose other parts may hold its container");
+        Text("SWLOR.Game.Server.Tests/Feature/PayloadTests.cs").Should().Be(fixture);
+    }
+
+    [Test]
+    public void A_converted_class_with_a_member_named_Content_creates_through_the_factory_under_its_own_name()
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Shop.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Shop\n    {\n        public string Content => \"x\";\n\n" +
+                                                   "        public ExamineItemPayload Make() => new ExamineItemPayload(5u);\n\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted(PayloadPath, "SWLOR.Game.Server/Feature/Shop.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        var shop = Text("SWLOR.Game.Server/Feature/Shop.cs");
+        shop.Should().Contain("IContentFactory ContentService { get; }");
+        shop.Should().Contain("public ExamineItemPayload Make() => ContentService.Create<ExamineItemPayload, uint>(5u);");
+    }
+
+    [Test]
+    public void A_creation_in_a_class_with_a_member_named_Content_that_is_no_content_factory_is_refused()
+    {
+        Write(PayloadPath, Payload);
+        const string builder = "namespace SWLOR.Game.Server.Feature\n{\n    public class Builder\n    {\n        public string Content => \"x\";\n\n" +
+                               "        public ExamineItemPayload Make() => new ExamineItemPayload(5u);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Builder.cs", builder);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Builder.cs:7: Builder has a member named Content that is no IContentFactory");
+        Text("SWLOR.Game.Server/Feature/Builder.cs").Should().Be(builder);
+    }
+
     // T is in no parameter, so it does not infer, the in-class method is no candidate, and the call goes on to the extension.
     [TestCase("", "", "")]
     [TestCase(", 1", ", int count", ", int count")]

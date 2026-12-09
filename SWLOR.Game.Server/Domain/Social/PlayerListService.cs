@@ -32,27 +32,29 @@ namespace SWLOR.Game.Server.Domain.Social
         private readonly IDBService _db;
         private readonly IPartyService _party;
         private readonly IDMPresenceService _dmPresence;
-        private readonly Lazy<IDisguiseService> _disguise;
+        private readonly IDisguiseService _disguise;
         private readonly IGuiService _gui;
-        private readonly Lazy<IHoloComService> _holoCom;
+        private readonly IHoloComService _holoCom;
         private readonly IPlayerNameService _playerName;
-        private readonly Lazy<IPlayerNameOverrideService> _playerNameOverride;
+        private readonly IPlayerNameOverrideService _playerNameOverride;
         private readonly PlayerListFlagType[] _knownFlags = Enum.GetValues<PlayerListFlagType>();
         private readonly HashSet<uint> _exitingPlayers = new();
         private bool _isRefreshQueued;
 
         private readonly ISpaceModeQuery _spaceMode;
+        private readonly IPlayerNameListRefreshService _refreshRelay;
 
         public PlayerListService(
             IDBService db,
             IPartyService party,
             IDMPresenceService dmPresence,
-            Lazy<IDisguiseService> disguise,
+            IDisguiseService disguise,
             IGuiService gui,
-            Lazy<IHoloComService> holoCom,
+            IHoloComService holoCom,
             IPlayerNameService playerName,
-            Lazy<IPlayerNameOverrideService> playerNameOverride,
-            ISpaceModeQuery spaceMode)
+            IPlayerNameOverrideService playerNameOverride,
+            ISpaceModeQuery spaceMode,
+            IPlayerNameListRefreshService refreshRelay)
         {
             _db = db;
             _party = party;
@@ -63,6 +65,7 @@ namespace SWLOR.Game.Server.Domain.Social
             _playerName = playerName;
             _playerNameOverride = playerNameOverride;
             _spaceMode = spaceMode;
+            _refreshRelay = refreshRelay;
         }
 
         public IReadOnlyCollection<PlayerListFlagType> GetFlags(uint player)
@@ -71,7 +74,7 @@ namespace SWLOR.Game.Server.Domain.Social
                 return Array.Empty<PlayerListFlagType>();
 
             var dbPlayer = _db.Get<Player>(GetObjectUUID(player));
-            return GetFlags(dbPlayer, _disguise.Value.GetActiveDisguise(dbPlayer));
+            return GetFlags(dbPlayer, _disguise.GetActiveDisguise(dbPlayer));
         }
 
         public void SetFlag(uint player, PlayerListFlagType flag, bool isEnabled)
@@ -83,7 +86,7 @@ namespace SWLOR.Game.Server.Domain.Social
             if (dbPlayer == null)
                 return;
 
-            var disguise = _disguise.Value.GetActiveDisguise(dbPlayer);
+            var disguise = _disguise.GetActiveDisguise(dbPlayer);
             var flags = disguise != null
                 ? disguise.PlayerListFlags ??= new List<PlayerListFlagType>()
                 : dbPlayer.PlayerListFlags ??= new List<PlayerListFlagType>();
@@ -116,7 +119,7 @@ namespace SWLOR.Game.Server.Domain.Social
                 {
                     Player = player,
                     CanonicalName = GetName(player),
-                    IsAfk = _playerNameOverride.Value.IsAfk(player),
+                    IsAfk = _playerNameOverride.IsAfk(player),
                 };
 
                 if (_dmPresence.IsControlledByDM(player))
@@ -130,8 +133,8 @@ namespace SWLOR.Game.Server.Domain.Social
                 else
                 {
                     var dbPlayer = _db.Get<Player>(GetObjectUUID(player));
-                    var disguise = _disguise.Value.GetActiveDisguise(dbPlayer);
-                    subject.Descriptor = _disguise.Value.GetDisplayDescriptor(player);
+                    var disguise = _disguise.GetActiveDisguise(dbPlayer);
+                    subject.Descriptor = _disguise.GetDisplayDescriptor(player);
                     subject.IsDisguised = disguise != null;
                     subject.Flags = GetFlags(dbPlayer, disguise);
                     subject.PartyLeader = partyLeaders[player];
@@ -279,6 +282,17 @@ namespace SWLOR.Game.Server.Domain.Social
             var transferred = _party.TransferLeadership(leader, member);
             QueueRefresh();
             return transferred;
+        }
+
+        /// <summary>
+        /// Gives the player list name relay this service as a listener of refresh requests. The relay's list holds service
+        /// instances, so a hot reload reruns this handler and the new build's relay is filled before any request.
+        /// </summary>
+        [BootPhase(BootReload.Rerun)]
+        [NWNEventHandler(ScriptName.OnModuleCacheAfter)]
+        public void RegisterPlayerListRefresh()
+        {
+            _refreshRelay.RegisterPlayerListRefresh(this);
         }
 
         public void QueueRefresh()
@@ -466,7 +480,7 @@ namespace SWLOR.Game.Server.Domain.Social
                 ViewerIsInParty = viewerIsInParty,
                 ViewerIsPartyLeader = viewerIsInParty && viewerSubject.PartyLeader == viewer,
                 ViewerIsInSpace = _spaceMode.IsPlayerInSpaceMode(viewer),
-                ViewerCallState = viewerIsDM ? PlayerListCallState.None : _holoCom.Value.GetCallState(viewer),
+                ViewerCallState = viewerIsDM ? PlayerListCallState.None : _holoCom.GetCallState(viewer),
                 HasTarget = true,
                 TargetIsSelf = isSelf,
                 TargetIsDM = subject.IsDM,
@@ -475,7 +489,7 @@ namespace SWLOR.Game.Server.Domain.Social
                 TargetIsPartyLeader = !subject.IsDM && subject.PartyPlayerCount >= 2 && subject.PartyLeader == subject.Player,
                 ViewerDislikesTarget = !isSelf && !viewerIsDM && !subject.IsDM && IsHostileTo(viewer, subject.Player),
                 TargetIsInSpace = !subject.IsDM && _spaceMode.IsPlayerInSpaceMode(subject.Player),
-                TargetIsInCall = !subject.IsDM && _holoCom.Value.GetCallState(subject.Player) != PlayerListCallState.None,
+                TargetIsInCall = !subject.IsDM && _holoCom.GetCallState(subject.Player) != PlayerListCallState.None,
             };
         }
 

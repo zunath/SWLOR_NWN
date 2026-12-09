@@ -57,7 +57,7 @@
         "PlayerDescriptor", "PlayerName", "PlayerKnownName", "PlayerNameOverride", "PlayerTemporaryEffects", "PlayerIntroduction", "Disguise",
         "EspionageInfiltration", "Language", "RoleplayXPDetection", "AppearanceRenderState", "TintMapState",
         "TemporaryStatModifier", "MimicryTraitStats", "CreatureStat", "StatRecord", "StatRestoreListeners",
-        "DisguiseIdentity", "PlayerDescriptorEdit", "TemporaryHitPointEffects"
+        "DisguiseIdentity", "PlayerDescriptorEdit", "TemporaryHitPointEffects", "PlayerNameListRefresh"
       ],
       "featureFolders": [
         "PerkDefinition", "StatusEffectDefinition", "AppearanceDefinition"

@@ -136,6 +136,7 @@
     { "name": "PlayerList", "domain": "Social" },
     { "name": "PlayerMarket", "domain": "Economy" },
     { "name": "PlayerName", "domain": "Character" },
+    { "name": "PlayerNameListRefresh", "domain": "Character" },
     { "name": "PlayerNameOverride", "domain": "Character" },
     { "name": "PlayerShipAccess", "domain": "Space" },
     { "name": "PlayerTemporaryEffects", "domain": "Character" },

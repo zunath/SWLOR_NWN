@@ -39,6 +39,9 @@ namespace SWLOR.Game.Server.Domain.Space
 
         public Dictionary<FeatType, ShipModuleFeat> ShipModuleFeats { get; } = ShipModuleFeat.GetAll();
 
+        /// <summary>The status of each NPC ship, by creature: the registry the spawn, death and leash handlers keep (the same instance).</summary>
+        public Dictionary<uint, ShipStatus> NpcShips => _shipNPCs;
+
         private readonly HashSet<string> _shipItemResrefs = new();
         private readonly HashSet<string> _shipModuleItemTags = new();
         private readonly HashSet<AppearanceType> _shipAppearances = new();
@@ -51,21 +54,13 @@ namespace SWLOR.Game.Server.Domain.Space
         [ReloadState(ReloadStateKind.Carried)]
         private readonly HashSet<uint> _playersInSpace = new();
 
-        private const float NPCShipKeepDistance = 15f;
-        private const float ShipDamageMessageRange = 10f;
-
 
         private readonly IAbilityAuraService _abilityAura;
         private readonly IAbilityCooldownVisualService _abilityCooldownVisual;
-        private readonly ICombatLeash _leash;
         private readonly IAreaService _area;
         private readonly IDBService _db;
-        private readonly IEnmityService _enmity;
         private readonly IEnmityChangeService _enmityChange;
         private readonly IGuiService _gui;
-        private readonly IMessagingService _messaging;
-        private readonly IPerkService _perk;
-        private readonly IPlayerNameService _playerName;
         private readonly IPropertyService _property;
         private readonly IRaceService _race;
         private readonly IRecastService _recast;
@@ -76,15 +71,10 @@ namespace SWLOR.Game.Server.Domain.Space
         public SpaceService(
             IAbilityAuraService abilityAura,
             IAbilityCooldownVisualService abilityCooldownVisual,
-            ICombatLeash leash,
             IAreaService area,
             IDBService db,
-            IEnmityService enmity,
             IEnmityChangeService enmityChange,
             IGuiService gui,
-            IMessagingService messaging,
-            IPerkService perk,
-            IPlayerNameService playerName,
             IPropertyService property,
             IRaceService race,
             IRecastService recast,
@@ -94,15 +84,10 @@ namespace SWLOR.Game.Server.Domain.Space
         {
             _abilityAura = abilityAura;
             _abilityCooldownVisual = abilityCooldownVisual;
-            _leash = leash;
             _area = area;
             _db = db;
-            _enmity = enmity;
             _enmityChange = enmityChange;
             _gui = gui;
-            _messaging = messaging;
-            _perk = perk;
-            _playerName = playerName;
             _property = property;
             _race = race;
             _recast = recast;
@@ -126,7 +111,6 @@ namespace SWLOR.Game.Server.Domain.Space
             Console.WriteLine($"Loaded {_shipModules.Count} ship modules.");
             Console.WriteLine($"Loaded {_spaceObjects.Count} space objects.");
 
-            Scheduler.ScheduleRepeating(ProcessSpaceNPCAI, TimeSpan.FromSeconds(1));
             Scheduler.ScheduleRepeating(PlayerShipRecovery, TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(100d));
         }
 
@@ -316,7 +300,7 @@ namespace SWLOR.Game.Server.Domain.Space
         /// </summary>
         /// <param name="creature">The creature whose target will be set.</param>
         /// <param name="target">The target to set.</param>
-        private void SetCurrentTarget(uint creature, uint target)
+        public void SetCurrentTarget(uint creature, uint target)
         {
             // Set the VFX to the new target if creature is a player.
             if (GetIsObjectValid(target) &&
@@ -345,7 +329,7 @@ namespace SWLOR.Game.Server.Domain.Space
         /// Clears a creature's current target.
         /// </summary>
         /// <param name="creature">The creature whose target will be cleared.</param>
-        private void ClearCurrentTarget(uint creature)
+        public void ClearCurrentTarget(uint creature)
         {
             // Remove the VFX from the current target if it exists.
             var (target, _) = GetCurrentTarget(creature);
@@ -646,14 +630,7 @@ namespace SWLOR.Game.Server.Domain.Space
         /// <returns>The feat associated with the high slot number</returns>
         public FeatType HighSlotToFeat(int slot)
         {
-            return HighSlotFeat(slot);
-        }
-
-        /// <summary>The body of <see cref="HighSlotToFeat"/>, static so the per-tick NPC lambda that calls it captures nothing and stays cached.</summary>
-        private static FeatType HighSlotFeat(int slot)
-        {
-            var featId = (int)(FeatType.ShipModule1) - 1 + slot;
-            return (FeatType)featId;
+            return ShipModuleSlotFeats.High(slot);
         }
 
         /// <summary>
@@ -664,15 +641,7 @@ namespace SWLOR.Game.Server.Domain.Space
         /// <returns>The feat associated with the low slot number.</returns>
         public FeatType LowSlotToFeat(int slot)
         {
-            return LowSlotFeat(slot);
-        }
-
-        /// <summary>The body of <see cref="LowSlotToFeat"/>, static so the per-tick NPC lambda that calls it captures nothing and stays cached.</summary>
-        private static FeatType LowSlotFeat(int slot)
-        {
-            slot += 10; // Offset by 10 for low modules.
-            var featId = (int)(FeatType.ShipModule1) - 1 + slot;
-            return (FeatType)featId;
+            return ShipModuleSlotFeats.Low(slot);
         }
 
         /// <summary>
@@ -1234,174 +1203,7 @@ namespace SWLOR.Game.Server.Domain.Space
             }
         }
 
-        /// <summary>
-        /// When a ship module's feat is used, execute the currently equipped module's custom code.
-        /// </summary>
-        [NWNEventHandler(ScriptName.OnFeatUseBefore)]
-        public void HandleShipModuleFeats()
-        {
-            var feat = (FeatType)Convert.ToInt32(EventsPlugin.GetEventData("FEAT_ID"));
-            ActivateShipModule(OBJECT_SELF, feat);
-        }
-
-        /// <summary>Validates and activates the fitted module, then publishes its paid hardware deadline through the regular recast display.</summary>
-        public void ActivateShipModule(uint activator, FeatType feat)
-        {
-            if (!ShipModuleFeats.ContainsKey(feat)) return;
-            var activatorShipStatus = GetShipStatus(activator);
-            if (activatorShipStatus == null) return;
-            var slotNumber = GetFeatSlotNumber(feat);
-            ShipStatus.ShipStatusModule shipModule;
-
-            // Slot numbers between 1-10 are high powered slots
-            if (slotNumber <= 10)
-            {
-                shipModule = activatorShipStatus.HighPowerModules[slotNumber];
-            }
-            // Slot Numbers between 10-20 are low powered slots.
-            else if (slotNumber <= 20)
-            {
-                shipModule = activatorShipStatus.LowPowerModules[slotNumber-10];
-            }
-            else
-            {
-                Log.Write(LogGroup.Error, $"Failed to locate matching ship module by its feat for player {GetName(activator)}");
-                SendMessageToPC(activator, "Unable to use that module.");
-                return;
-            }
-
-            // Found the ship module. Run validation checks.
-            var shipModuleDetails = _shipModules[shipModule.ItemTag];
-
-            // Check capacitor requirements
-            var requiredCapacitor = shipModuleDetails.CalculateCapacitorAction?.Invoke(activator, activatorShipStatus, shipModule.ModuleBonus) ?? 0;
-
-            // Perk bonuses
-            var capacitorReduction = 1.0f - _perk.GetPerkLevel(activator, PerkType.EnergyManagement) * 0.2f;
-            requiredCapacitor = (int)(requiredCapacitor * capacitorReduction);
-
-            if (activatorShipStatus.Capacitor < requiredCapacitor)
-            {
-                SendMessageToPC(activator, $"Your ship does not have enough capacitor to use that module. (Required: {requiredCapacitor})");
-                return;
-            }
-
-            // Check recast requirements
-            var now = DateTime.UtcNow;
-            if (shipModule.RecastTime > now)
-            {
-                SendMessageToPC(activator, "That module is not ready.");
-                return;
-            }
-
-            // Check global recast requirements
-            if (GetShipStatus(activator).GlobalRecast > now)
-            {
-                return;
-            }
-
-            var (target, targetShipStatus) = GetCurrentTarget(activator);
-            // Modules that act on their user's own ship treat a target they cannot act on as no target.
-            if (shipModuleDetails.FallsBackToOwnShip &&
-                GetIsObjectValid(target) &&
-                (targetShipStatus == null ||
-                 shipModuleDetails.ValidTargetTypes.Count > 0 && !shipModuleDetails.ValidTargetTypes.Contains(GetObjectType(target))))
-            {
-                target = OBJECT_INVALID;
-                targetShipStatus = null;
-            }
-
-            // Check for valid object type if the ship module requires it.
-            if (shipModuleDetails.ValidTargetTypes.Count > 0 &&
-                !shipModuleDetails.ValidTargetTypes.Contains(GetObjectType(target)) &&
-                !(shipModuleDetails.CanTargetSelf && !GetIsObjectValid(target)))
-            {
-                SendMessageToPC(activator, "This module cannot be used on that target type.");
-                return;
-            }
-
-            // Check for a selected target that doesn't have a ship status.
-            if (GetObjectType(target) != ObjectType.Placeable && targetShipStatus == null && !shipModuleDetails.CanTargetSelf)
-            {
-                SendMessageToPC(activator, "Invalid target.");
-                return;
-            }
-
-            // Check to ensure activator is within maximum distance.
-            var maxDistance = shipModuleDetails.ModuleMaxDistanceAction == null ? 10f : shipModuleDetails.ModuleMaxDistanceAction(activator, activatorShipStatus, target, targetShipStatus, shipModule.ModuleBonus);
-            var targetIsEnemy = GetIsObjectValid(target) && GetIsEnemy(target, activator);
-            if (GetIsPC(activator) &&
-                shipModuleDetails.RequiresTargetInRange(targetIsEnemy) &&
-                GetDistanceBetween(activator, target) > maxDistance)
-            {
-                SendMessageToPC(activator, $"Target is too far away. Maximum distance: {maxDistance} meters.");
-                return;
-            }
-
-            if (!GetIsPC(activator) &&
-                IsOffensiveShipModule(shipModuleDetails.Type) &&
-                !shipModuleDetails.CanTargetSelf &&
-                GetDistanceBetween(activator, target) > maxDistance)
-            {
-                return;
-            }
-
-            // Run any custom validation specific to the ship module.
-            if (shipModuleDetails.ModuleValidationAction != null)
-            {
-                var result = shipModuleDetails.ModuleValidationAction(activator, activatorShipStatus, target, targetShipStatus, shipModule.ModuleBonus);
-                if (!string.IsNullOrWhiteSpace(result))
-                {
-                    SendMessageToPC(activator, result);
-                    return;
-                }
-            }
-
-            // Validation succeeded, run the module-specific code now.
-            shipModuleDetails.ModuleActivatedAction?.Invoke(activator, activatorShipStatus, target, targetShipStatus, shipModule.ModuleBonus);
-
-            // Update the recast and global recast timer.
-            if (shipModuleDetails.CalculateRecastAction != null)
-            {
-                var recastSeconds = shipModuleDetails.CalculateRecastAction(activator, activatorShipStatus, shipModule.ModuleBonus);
-                var recastTimer = now.AddSeconds(recastSeconds);
-                shipModule.RecastStartedAt = now;
-                shipModule.RecastTime = recastTimer;
-                activatorShipStatus.GlobalRecast = now.AddSeconds(2f);
-            }
-
-            // Reduce capacitor
-            if (requiredCapacitor > 0)
-            {
-                activatorShipStatus.Capacitor -= requiredCapacitor;
-            }
-
-            // Update changes for players. No need to update NPCs as they are already stored in memory cache.
-            if (GetIsPC(activator))
-            {
-                var playerId = GetObjectUUID(activator);
-                var dbPlayer = _db.Get<Player>(playerId);
-                var dbShip = _db.Get<PlayerShip>(dbPlayer.ActiveShipId);
-                dbShip.Status = activatorShipStatus;
-
-                _db.Set(dbShip);
-                ApplyShipModuleRecast(activator, ShipModuleFeats[feat], shipModule, activatorShipStatus);
-                ExecuteScript("pc_target_upd", activator);
-            }
-
-            if (GetIsPC(target))
-            {
-                var playerId = GetObjectUUID(target);
-                var dbPlayer = _db.Get<Player>(playerId);
-                var dbShip = _db.Get<PlayerShip>(dbPlayer.ActiveShipId);
-                dbShip.Status = targetShipStatus;
-
-                _db.Set(dbShip);
-                ExecuteScript("pc_target_upd", target);
-            }
-        }
-
-        private void ApplyAutoShipRecovery(uint player, ShipStatus shipStatus)
+        public void ApplyAutoShipRecovery(uint player, ShipStatus shipStatus)
         {
             // Shield recovery
             shipStatus.ShieldCycle++;
@@ -1633,180 +1435,6 @@ namespace SWLOR.Game.Server.Domain.Space
         }
 
         /// <summary>
-        /// Applies damage to a ship target. Damage will first be taken to the shields.
-        /// When shields reaches zero, damage will be taken on the hull.
-        /// When hull reaches zero, the ship will explode.
-        /// </summary>
-        /// <param name="attacker">The attacking ship</param>
-        /// <param name="target">The defending, targeted ship</param>
-        /// <param name="amount">The amount of damage to apply to the target.</param>
-        public void ApplyShipDamage(uint attacker, uint target, int amount)
-        {
-            if (amount < 0) return;
-
-            var targetShipStatus = GetShipStatus(target);
-
-            // Leashed ships neither take nor deal damage while they return home, like plot-flagged ground enemies.
-            if (targetShipStatus == null || CreatureAIRules.IsLeashEvading(target) || CreatureAIRules.IsLeashEvading(attacker))
-                return;
-
-            var remainingDamage = amount;
-            // First deal damage to target's shields.
-            if (remainingDamage <= targetShipStatus.Shield)
-            {
-                // Shields have enough to cover the attack.
-                targetShipStatus.Shield -= remainingDamage;
-                remainingDamage = 0;
-                ApplyEffectToObject(DurationType.Temporary, EffectVisualEffect(VisualEffect.Vfx_Dur_Aura_Pulse_Cyan_Blue), target, 1.0f);
-                ShipSound.Play(target, ShipSound.Deflect);
-            }
-            else
-            {
-                remainingDamage -= targetShipStatus.Shield;
-                targetShipStatus.Shield = 0;
-            }
-
-
-            // If damage is remaining, deal it to the hull.
-            if (remainingDamage > 0)
-            {
-                targetShipStatus.Hull -= remainingDamage;
-                ShipSound.Play(target, ShipSound.Explosion);
-            }
-
-            // Safety clamping
-            if (targetShipStatus.Shield < 0)
-                targetShipStatus.Shield = 0;
-            if (targetShipStatus.Hull < 0)
-                targetShipStatus.Hull = 0;
-
-            // Apply death if shield and hull have reached zero.
-            if (targetShipStatus.Shield <= 0 && targetShipStatus.Hull <= 0)
-            {
-                // Lexicon Note regarding GetFirstObjectInShape/GetNextObjectInShape
-                // Do not apply EffectDamage without a DelayCommand (do DelayCommand(0.0, Apply...) at minimum).
-                // If you do fire it the OnDamaged or OnDeath OnPlayerDeath script may fire, causing this loop to reset
-                // and start from scratch when you call GetNextObjectInShape
-                // (since those scripts may call their own GetFirstObjectInShape).
-                // To work around this, put the death effect on a 0f delay.
-                DelayCommand(0f, () =>
-                {
-                    AssignCommand(attacker, () => ApplyEffectToObject(DurationType.Instant, EffectDeath(), target));
-                });
-                ClearCurrentTarget(attacker);
-            }
-            else
-            {
-                if (GetIsPC(target))
-                {
-                    var targetPlayerId = GetObjectUUID(target);
-                    var dbTargetPlayer = _db.Get<Player>(targetPlayerId);
-                    var dbPlayerShip = _db.Get<PlayerShip>(dbTargetPlayer.ActiveShipId);
-
-                    if (_property.TryGetLoadedInstance(dbPlayerShip.PropertyId, out var instance))
-                    {
-                        ShipSound.PlayForCrew(instance.Players, ShipSound.InteriorImpact);
-                    }
-
-                    dbPlayerShip.Status.Shield = targetShipStatus.Shield;
-                    dbPlayerShip.Status.Hull = targetShipStatus.Hull;
-
-                    _db.Set(dbPlayerShip);
-                    ExecuteScript("pc_shld_adjusted", target);
-                    ExecuteScript("pc_hull_adjusted", target);
-                }
-                else
-                {
-                    // Update NPC cache.
-                    _shipNPCs[target] = targetShipStatus;
-                }
-            }
-
-            // Notify nearby players of damage taken by target.
-            NotifyShipDamage(
-                attacker,
-                target,
-                receiver => $"{_playerName.GetDisplayName(receiver, attacker)} deals {amount} damage to {_playerName.GetDisplayName(receiver, target)}.");
-
-            if(GetIsPC(attacker))
-                ExecuteScript("pc_target_upd", attacker);
-
-        }
-
-        /// <summary>
-        /// Applies damage to a ship target's armor only. This bypasses shields.
-        /// When hull reaches zero, the ship will explode.
-        /// </summary>
-        /// <param name="attacker">The attacking ship</param>
-        /// <param name="target">The defending, targeted ship</param>
-        /// <param name="amount">The amount of damage to apply to the target.</param>
-        public void ApplyHullDamage(uint attacker, uint target, int amount)
-        {
-            if (amount < 0) return;
-
-            var targetShipStatus = GetShipStatus(target);
-
-            // Leashed ships neither take nor deal damage while they return home, like plot-flagged ground enemies.
-            if (targetShipStatus == null || CreatureAIRules.IsLeashEvading(target) || CreatureAIRules.IsLeashEvading(attacker))
-                return;
-
-            if (targetShipStatus.Hull > 0)
-            {
-                targetShipStatus.Hull -= amount;
-                ShipSound.Play(target, ShipSound.Explosion);
-            }
-
-            // Safety clamping
-            if (targetShipStatus.Hull < 0)
-            targetShipStatus.Hull = 0;
-
-            // Apply death if hull has reached zero. Shields are reduced to 0 in this instance as well.
-            if (targetShipStatus.Hull <= 0)
-            {
-                targetShipStatus.Shield = 0;
-                AssignCommand(attacker, () => ApplyEffectToObject(DurationType.Instant, EffectDeath(), target));
-                ClearCurrentTarget(attacker);
-            }
-            else
-            {
-                if (GetIsPC(target))
-                {
-                    var targetPlayerId = GetObjectUUID(target);
-                    var dbTargetPlayer = _db.Get<Player>(targetPlayerId);
-                    var dbPlayerShip = _db.Get<PlayerShip>(dbTargetPlayer.ActiveShipId);
-
-                    if (_property.TryGetLoadedInstance(dbPlayerShip.PropertyId, out var instance))
-                    {
-                        ShipSound.PlayForCrew(instance.Players, ShipSound.InteriorImpact);
-                    }
-
-                    dbPlayerShip.Status.Shield = targetShipStatus.Shield;
-                    dbPlayerShip.Status.Hull = targetShipStatus.Hull;
-
-                    _db.Set(dbPlayerShip);
-                    ExecuteScript("pc_shld_adjusted", target);
-                    ExecuteScript("pc_hull_adjusted", target);
-                }
-                else
-                {
-                    // Update NPC cache.
-                    _shipNPCs[target] = targetShipStatus;
-                }
-            }
-
-            // Notify nearby players of damage taken by target.
-            NotifyShipDamage(
-                attacker,
-                target,
-                receiver => $"{_playerName.GetDisplayName(receiver, attacker)} deals {amount} damage directly to hull of {_playerName.GetDisplayName(receiver, target)}.");
-
-            if (GetIsPC(attacker))
-                ExecuteScript("pc_target_upd", attacker);
-
-        }
-
-
-        /// <summary>
         /// Applies death to a creature.
         /// If this is a PC:
         ///     - The ship modules will either drop or be destroyed.
@@ -1938,133 +1566,6 @@ namespace SWLOR.Game.Server.Domain.Space
         }
 
         /// <summary>
-        /// Every second, run through all known spaceship NPCs and process their AI.
-        /// </summary>
-        private void ProcessSpaceNPCAI()
-        {
-            var now = DateTime.UtcNow;
-
-            // Ships destroyed or killed without their death event firing must stop acting.
-            var defunctShips = _shipNPCs.Keys
-                .Where(creature => !GetIsObjectValid(creature) || GetIsDead(creature))
-                .ToList();
-            foreach (var creature in defunctShips)
-            {
-                _shipNPCs.Remove(creature);
-            }
-
-            foreach (var (creature, shipStatus) in _shipNPCs)
-            {
-                if (CreatureAIRules.IsLeashEvading(creature))
-                    continue;
-
-                ApplyAutoShipRecovery(creature, shipStatus);
-
-                // Determine target
-                var target = _enmity.GetHighestEnmityTarget(creature);
-                if (!GetIsObjectValid(target)) continue;
-
-                // Ships follow the same combat leash as ground enemies.
-                if (_leash.TryStartCombatLeashEvade(creature, target))
-                    continue;
-
-                // Determine which modules are available.
-                var highModules = shipStatus.HighPowerModules.Where(x =>
-                {
-                    var shipModuleDetail = _shipModules[x.Value.ItemTag];
-                    var requiredCapacitor = shipModuleDetail.CalculateCapacitorAction?.Invoke(creature, shipStatus, 0) ?? 0;
-
-                    return x.Value.RecastTime <= now &&
-                           shipStatus.Capacitor >= requiredCapacitor &&
-                           shipStatus.GlobalRecast <= now;
-                })
-                    .Select(s => new Tuple<FeatType, ShipStatus.ShipStatusModule>(HighSlotFeat(s.Key), s.Value));
-
-                var lowModules = shipStatus.LowPowerModules.Where(x =>
-                {
-                    var shipModuleDetail = _shipModules[x.Value.ItemTag];
-                    var requiredCapacitor = shipModuleDetail.CalculateCapacitorAction?.Invoke(creature, shipStatus, 0) ?? 0;
-
-                    return x.Value.RecastTime <= now &&
-                           shipStatus.Capacitor >= requiredCapacitor &&
-                           shipStatus.GlobalRecast <= now;
-                })
-                    .Select(s => new Tuple<FeatType, ShipStatus.ShipStatusModule>(LowSlotFeat(s.Key), s.Value));
-
-                var availableModules = highModules.Concat(lowModules).ToList();
-                var targetShipStatus = GetShipStatus(target);
-                var distance = GetDistanceBetween(creature, target);
-
-                // Engage at the range of the shortest weapon that can hit this target so every such weapon gets used.
-                var engagementDistance = shipStatus.HighPowerModules.Values
-                    .Concat(shipStatus.LowPowerModules.Values)
-                    .Where(x => CanNPCFireShipModule(creature, shipStatus, target, targetShipStatus, x))
-                    .Select(x => GetShipModuleMaxDistance(creature, shipStatus, target, targetShipStatus, x))
-                    .DefaultIfEmpty(0f)
-                    .Min();
-                var holdDistance = engagementDistance > 0f
-                    ? Math.Min(NPCShipKeepDistance, engagementDistance * 0.75f)
-                    : NPCShipKeepDistance;
-
-                // Determine which module(s) to activate
-                SetCurrentTarget(creature, target);
-                var featsToUse = new List<FeatType>();
-                foreach (var (feat, shipModule) in availableModules)
-                {
-                    var shipModuleDetail = _shipModules[shipModule.ItemTag];
-                    var useModule = false;
-                    if (shipModuleDetail.Type == ShipModuleType.ShieldRepairer ||
-                             shipModuleDetail.Type == ShipModuleType.BulwarkShieldGenerator)
-                    {
-                        var shieldPointsLost = shipStatus.MaxShield - shipStatus.Shield;
-                        if (shieldPointsLost >= shipStatus.MaxShield * 0.75)
-                        {
-                            useModule = true;
-                        }
-                    }
-                    else if(shipModuleDetail.Type == ShipModuleType.HullRepairer ||
-                             shipModuleDetail.Type == ShipModuleType.RepairFieldGenerator)
-                    {
-                        var hullPointsLost = shipStatus.MaxHull - shipStatus.Hull;
-                        if (hullPointsLost >= shipStatus.MaxHull * 0.75)
-                        {
-                            useModule = true;
-                        }
-                    }
-                    else if (IsOffensiveShipModule(shipModuleDetail.Type))
-                    {
-                        var maxDistance = GetShipModuleMaxDistance(creature, shipStatus, target, targetShipStatus, shipModule);
-                        // Self-centered weapons hit enemies around the firing ship rather than the selected target.
-                        useModule = CanNPCFireShipModule(creature, shipStatus, target, targetShipStatus, shipModule) &&
-                                    (shipModuleDetail.CanTargetSelf
-                                        ? HasEnemyShipWithin(creature, maxDistance)
-                                        : distance <= maxDistance);
-                    }
-
-                    if (useModule)
-                    {
-                        featsToUse.Add(feat);
-                    }
-                }
-
-                // Fire from the current position first, then close in when beyond weapon range or keep distance.
-                AssignCommand(creature, () =>
-                {
-                    ClearAllActions();
-                    foreach (var feat in featsToUse)
-                    {
-                        ActionUseFeat(feat, target);
-                    }
-
-                    if (engagementDistance > 0f && distance > engagementDistance)
-                        ActionMoveToObject(target, true, holdDistance);
-                    else
-                        ActionMoveAwayFromObject(target, true, holdDistance);
-                });
-            }
-        }
-
-        /// <summary>
         /// Whether a ship can keep firing a delayed salvo. Dead and leashed ships stop.
         /// </summary>
         public bool CanShipFire(uint ship)
@@ -2086,48 +1587,7 @@ namespace SWLOR.Game.Server.Domain.Space
             shipStatus.Hull = shipStatus.MaxHull;
         }
 
-        private bool HasEnemyShipWithin(uint creature, float distance)
-        {
-            return ObjectSnapshot.InShape(Shape.Sphere, distance, GetLocation(creature), true, ObjectType.Creature)
-                .Any(nearby => nearby != creature &&
-                               GetIsObjectValid(nearby) &&
-                               GetIsEnemy(nearby, creature) &&
-                               GetShipStatus(nearby) != null);
-        }
-
-        /// <summary>
-        /// Whether an NPC ship's offensive module passes its target validation against the given target.
-        /// </summary>
-        private bool CanNPCFireShipModule(
-            uint creature,
-            ShipStatus shipStatus,
-            uint target,
-            ShipStatus targetShipStatus,
-            ShipStatus.ShipStatusModule shipModule)
-        {
-            var shipModuleDetail = _shipModules[shipModule.ItemTag];
-            if (!IsOffensiveShipModule(shipModuleDetail.Type) || targetShipStatus == null)
-                return false;
-
-            return string.IsNullOrWhiteSpace(shipModuleDetail.ModuleValidationAction?.Invoke(creature, shipStatus, target, targetShipStatus, shipModule.ModuleBonus));
-        }
-
-        /// <summary>
-        /// Notifies players near the attacker, plus a targeted pilot who is outside that radius, of ship damage.
-        /// </summary>
-        private void NotifyShipDamage(uint attacker, uint target, BuildMessageDelegate buildMessage)
-        {
-            _messaging.SendMessageNearbyToPlayers(attacker, buildMessage, ShipDamageMessageRange);
-
-            if (GetIsPC(target) &&
-                target != attacker &&
-                GetDistanceBetween(attacker, target) > ShipDamageMessageRange)
-            {
-                SendMessageToPC(target, buildMessage(target));
-            }
-        }
-
-        private bool IsOffensiveShipModule(ShipModuleType type)
+        public bool IsOffensiveShipModule(ShipModuleType type)
         {
             return type == ShipModuleType.LaserBattery ||
                    type == ShipModuleType.AssaultConcussionMissile ||
@@ -2138,19 +1598,6 @@ namespace SWLOR.Game.Server.Domain.Space
                    type == ShipModuleType.IonCannon ||
                    type == ShipModuleType.BeamLaser ||
                    type == ShipModuleType.CombatLaser;
-        }
-
-        private float GetShipModuleMaxDistance(
-            uint activator,
-            ShipStatus activatorShipStatus,
-            uint target,
-            ShipStatus targetShipStatus,
-            ShipStatus.ShipStatusModule shipModule)
-        {
-            var shipModuleDetail = _shipModules[shipModule.ItemTag];
-            return shipModuleDetail.ModuleMaxDistanceAction == null
-                ? 10f
-                : shipModuleDetail.ModuleMaxDistanceAction(activator, activatorShipStatus, target, targetShipStatus, shipModule.ModuleBonus);
         }
 
         /// <summary>
@@ -2349,7 +1796,7 @@ namespace SWLOR.Game.Server.Domain.Space
         }
 
         /// <summary>Publishes a timed active module; older records retain their deadline and infer their original start.</summary>
-        private void ApplyShipModuleRecast(uint player, ShipModuleFeat feat, ShipStatus.ShipStatusModule module, ShipStatus status)
+        public void ApplyShipModuleRecast(uint player, ShipModuleFeat feat, ShipStatus.ShipStatusModule module, ShipStatus status)
         {
             if (!GetIsObjectValid(player) || !GetIsPC(player) || GetIsDM(player) || GetIsDMPossessed(player) ||
                 module.RecastTime <= DateTime.UtcNow || !_shipModules.TryGetValue(module.ItemTag, out var detail) ||

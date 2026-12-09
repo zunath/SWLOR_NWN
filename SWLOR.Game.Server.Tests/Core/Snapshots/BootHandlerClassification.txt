@@ -62,6 +62,7 @@ mod_cache_bef (64)
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.RegisterPerkRequirementCheck
   Rerun       SWLOR.Game.Server.Domain.Foundation.SnippetService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Space.SpaceService.LoadSpaceSystem
+  Rerun       SWLOR.Game.Server.Domain.Space.SpaceNpcAIService.ScheduleSpaceNpcAI
   Rerun       SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService.LoadSpawnTables
   BootOnly    SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService.StoreSpawns
   Rerun       SWLOR.Game.Server.Domain.Character.StatService.CacheData

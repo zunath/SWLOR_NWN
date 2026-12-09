@@ -15,5 +15,14 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The landing points by planet: the dock waypoints and the player starports' docks, a part of space.</summary>
         public static ISpaceLandingPointService SpaceLandingPoint => FacadeAccessor.Resolve<ISpaceLandingPointService>();
+
+        /// <summary>The damage a ship takes from a weapon module, to the shields and hull or the hull alone, a part of space.</summary>
+        public static ISpaceDamageService SpaceDamage => FacadeAccessor.Resolve<ISpaceDamageService>();
+
+        /// <summary>The activation of a fitted ship module from its feat: the checks, the fire step, the recast and the capacitor, a part of space.</summary>
+        public static ISpaceModuleActivationService SpaceModuleActivation => FacadeAccessor.Resolve<ISpaceModuleActivationService>();
+
+        /// <summary>The NPC ships' combat AI that runs every second, a part of space.</summary>
+        public static ISpaceNpcAIService SpaceNpcAI => FacadeAccessor.Resolve<ISpaceNpcAIService>();
     }
 }

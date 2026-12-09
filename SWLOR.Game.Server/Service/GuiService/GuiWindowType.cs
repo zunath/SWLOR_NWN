@@ -97,6 +97,8 @@ namespace SWLOR.Game.Server.Service.GuiService
         Line = 92,
         Prospecting = 93,
         Search = 94,
+        DMAreaEditor = 95,
+        DMAreaEditorMap = 96,
         TradeExchange = 105,
         HoloNetBoard = 106,
         CustomsScan = 107,

@@ -37,6 +37,7 @@ One line per guide. Rule guides are required reading before working in their are
 - [AbilityDefinitions.md](AbilityDefinitions.md): ability definitions in practice.
 - [DualWieldCombat.md](DualWieldCombat.md): dual-wield and double-weapon attack timing.
 - [Weather.md](Weather.md): the weather service.
+- [AreaEditor.md](AreaEditor.md): the in-game Area Editor for DMs: custom areas, storage, links, export.
 - [Deployment.md](Deployment.md): Docker, environments, monitoring.
 
 ## Content pipelines

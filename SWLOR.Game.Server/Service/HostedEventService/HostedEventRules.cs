@@ -26,6 +26,7 @@ namespace SWLOR.Game.Server.Service.HostedEventService
         public const string NotStarted = "This event has not started yet.";
         public const string JoinClosed = "The host has not opened this event for joining.";
         public const string NoArrivalPoint = "The host has not set an arrival point for this event.";
+        public const string AreaNotOpen = "The event's area is not open yet. Let the host know.";
         public const string AlreadyAtEvent = "You are already at this event.";
         public const string AtAnotherEvent = "You are at another event. Leave it first with /leaveevent.";
         public const string DeadCannotJoin = "You cannot travel to an event while dead.";

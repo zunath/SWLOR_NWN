@@ -175,7 +175,7 @@ internal static class ContentInjectionRunner
             .Concat(names.RegisteredSingletons.Where(name => analysis.Classes.Any(type => type.FullName == name && type.Refusals.Count > 0)))
             .ToList();
         // The server's files as the run writes them; the members of their types tell which receivers hold the content factory.
-        // A re-parsed file keeps the project's global using aliases its first parse was given.
+        // A re-parsed file keeps the project's global using aliases and namespaces its first parse was given.
         var serverFiles = files.Where(file => file.Kind == ProjectKind.Server)
             .Select(file =>
             {
@@ -184,6 +184,8 @@ internal static class ContentInjectionRunner
                 var written = new TreeFile(file.RelativePath, file.Kind, file.ImportsGameServicesGlobally, new SourceFile(file.Source.Bom, text));
                 if (SyntaxHelpers.ProjectAliases.TryGetValue(file.Root.SyntaxTree, out var aliases))
                     SyntaxHelpers.ProjectAliases.AddOrUpdate(written.Root.SyntaxTree, aliases);
+                if (ProjectNamespaces.Of(file.Root.SyntaxTree) is { } namespaces)
+                    ProjectNamespaces.Register(written.Root.SyntaxTree, namespaces);
                 return written;
             })
             .ToList();

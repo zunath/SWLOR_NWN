@@ -29,12 +29,16 @@ internal static class SourceTree
         var globals = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         var byProject = new Dictionary<string, List<TreeFile>>(StringComparer.OrdinalIgnoreCase);
         var files = new List<TreeFile>();
+        var unrelated = new List<string>();
         foreach (var path in Files(root))
         {
             var project = ProjectFileOf(Path.GetDirectoryName(path)!, root, projects);
             var kind = project == null ? ProjectKind.Unrelated : KindOf(project, references);
             if (kind == ProjectKind.Unrelated)
+            {
+                unrelated.Add(path);
                 continue;
+            }
 
             if (!globals.TryGetValue(project!, out var imports))
             {
@@ -49,8 +53,11 @@ internal static class SourceTree
             (byProject.TryGetValue(project!, out var members) ? members : byProject[project!] = new List<TreeFile>()).Add(file);
         }
 
-        // A global using alias or using static, in any file of a project or as a Using item of its build files, binds in every file of
-        // the project.
+        // The top-level types of every C# file of the tree, those of the projects the run leaves alone too: a project may reference one.
+        var sources = new Lazy<Dictionary<string, HashSet<string>>>(() =>
+            ProjectNamespaces.Declared(files.Select(file => file.Root).Concat(unrelated.Select(path => TreeFile.Parse(SourceFile.Read(path).Text)))));
+
+        // A global using, in any file of a project or as a Using item of its build files, binds in every file of the project.
         foreach (var (project, members) in byProject)
         {
             var globalUsings = members.SelectMany(member => ((CompilationUnitSyntax)member.Root).Usings.Where(directive => directive.GlobalKeyword.ValueText.Length > 0))
@@ -58,10 +65,15 @@ internal static class SourceTree
                 .ToList();
             var aliases = globalUsings.Where(directive => directive.Alias != null).ToList();
             var statics = globalUsings.Where(directive => directive.StaticKeyword.ValueText.Length > 0).ToList();
+            var namespaces = new ProjectNamespaces(project, BuildFiles(project, root),
+                globalUsings.Where(directive => directive.Alias == null && directive.StaticKeyword.ValueText.Length == 0 && directive.Name != null)
+                    .Select(directive => directive.Name!.ToString()).ToList(),
+                sources);
             foreach (var member in members)
             {
                 SyntaxHelpers.ProjectAliases.AddOrUpdate(member.Root.SyntaxTree, aliases);
                 SyntaxHelpers.ProjectStaticUsings.AddOrUpdate(member.Root.SyntaxTree, statics);
+                ProjectNamespaces.Register(member.Root.SyntaxTree, namespaces);
             }
         }
 
@@ -71,16 +83,93 @@ internal static class SourceTree
     private static readonly Regex ProjectNameTerm = new(@"^\s*'\$\(MSBuildProjectName\)'\s*==\s*'([^']*)'\s*$", RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// The <c>&lt;Using Include="..." Alias="..." /&gt;</c> and <c>&lt;Using Include="..." Static="true" /&gt;</c> items that apply to
-    /// <paramref name="project"/>: in the project file and in the <c>Directory.Build.props</c> and <c>Directory.Build.targets</c> MSBuild
-    /// imports for it (the nearest of each name above it). An item applies when the conditions above it (its own, its group's and a
-    /// <c>Choose</c> branch's, which also needs every earlier <c>When</c> of its <c>Choose</c> to fail) are absent or name the project as
-    /// <c>'$(MSBuildProjectName)' == '...'</c> terms joined by <c>Or</c>; any other condition the tool cannot evaluate, so it stops, and so
-    /// does an item in a target or a <c>Using</c> item that removes or updates others.
+    /// The <c>&lt;Using Include="..." /&gt;</c> items that apply to <paramref name="project"/> (with <c>Alias</c>, <c>Static="true"</c> or
+    /// neither): in the project file and in the <c>Directory.Build.props</c> and <c>Directory.Build.targets</c> MSBuild imports for it
+    /// (<see cref="BuildFiles"/>). An item applies when the conditions above it (its own, its group's and a <c>Choose</c> branch's, which
+    /// also needs every earlier <c>When</c> of its <c>Choose</c> to fail) are absent or name the project as
+    /// <c>'$(MSBuildProjectName)' == '...'</c> terms joined by <c>Or</c>. For an alias or a using static any other condition the tool
+    /// cannot evaluate, so it stops, and so does an item in a target; a namespace using there is taken to apply, which only leaves more
+    /// names the tool cannot tell. A <c>Using</c> item that removes or updates others stops it too.
     /// </summary>
     private static IEnumerable<UsingDirectiveSyntax> BuildUsings(string project, string root)
     {
         var name = Path.GetFileNameWithoutExtension(project);
+        foreach (var buildFile in BuildFiles(project, root))
+        {
+            var document = XDocument.Load(buildFile);
+            foreach (var item in document.Descendants().Where(element => element.Name.LocalName == "Using"))
+            {
+                // An item that removes or updates others changes which usings apply in a way the tool does not follow.
+                if (item.Attribute("Remove") != null || item.Attribute("Update") != null)
+                {
+                    throw new ContentInjectionException($"{Relative(root, buildFile)} removes or updates the global using {item.Attribute("Remove")?.Value ?? item.Attribute("Update")?.Value}, " +
+                                                        "and the tool cannot tell which usings apply: write the usings it keeps as Include items, or move them into the files that use them.");
+                }
+
+                var alias = item.Attribute("Alias")?.Value;
+                var plain = alias == null && !string.Equals(item.Attribute("Static")?.Value?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+                var include = item.Attribute("Include")?.Value;
+                if (plain && include is { Length: > 0 } && !include.Trim().Split('.').All(SyntaxFacts.IsValidIdentifier))
+                {
+                    throw new ContentInjectionException($"{Relative(root, buildFile)} adds the global using {include}, which the tool cannot read as a namespace, " +
+                                                        "so it cannot tell which types it brings in: write the namespace by name, or move the using into the files that use it.");
+                }
+
+                var directive = include is { Length: > 0 }
+                    ? SyntaxFactory.ParseCompilationUnit(alias != null ? $"global using {alias} = {include};" : plain ? $"global using {include};" : $"global using static {include};").Usings[0]
+                    : null;
+                var what = alias != null ? $"the global using alias {alias}" : $"the global using static {include}";
+                if (item.Ancestors().Any(ancestor => ancestor.Name.LocalName == "Target"))
+                {
+                    if (plain)
+                    {
+                        if (directive != null)
+                            yield return directive;
+                        continue;
+                    }
+
+                    throw new ContentInjectionException($"{Relative(root, buildFile)} adds {what} in a target, which adds it only when the target runs, " +
+                                                        "and the tool cannot tell whether it applies: move the using into an item group, or into the files that use it.");
+                }
+
+                // True or false; null for a namespace using under a condition the tool does not evaluate.
+                bool? Holds(string? condition)
+                {
+                    if (string.IsNullOrWhiteSpace(condition))
+                        return true;
+
+                    var terms = Regex.Split(condition, @"\s+Or\s+", RegexOptions.IgnoreCase).Select(term => ProjectNameTerm.Match(term)).ToList();
+                    if (terms.Any(term => !term.Success))
+                    {
+                        if (plain)
+                            return null;
+
+                        throw new ContentInjectionException($"{Relative(root, buildFile)} adds {what} under the condition {condition}, " +
+                                                            "and the tool cannot tell whether it applies: write the condition on MSBuildProjectName only, or move the using into the files that use it.");
+                    }
+
+                    return terms.Any(term => term.Groups[1].Value == name);
+                }
+
+                // Every condition above the item holds (its own, its group's, a Choose branch's), and a Choose takes its first When whose
+                // condition holds, or its Otherwise when none does. A condition the tool does not evaluate may go either way.
+                var applies = true;
+                foreach (var element in item.AncestorsAndSelf())
+                {
+                    applies &= Holds(element.Attribute("Condition")?.Value) != false;
+                    if (element.Name.LocalName is "When" or "Otherwise")
+                        applies &= element.ElementsBeforeSelf().Where(sibling => sibling.Name.LocalName == "When").All(sibling => Holds(sibling.Attribute("Condition")?.Value) != true);
+                }
+
+                if (applies && directive != null)
+                    yield return directive;
+            }
+        }
+    }
+
+    /// <summary>The project file and the <c>Directory.Build.props</c> and <c>Directory.Build.targets</c> MSBuild imports for it: the nearest of each name above it, up to the root.</summary>
+    private static IReadOnlyList<string> BuildFiles(string project, string root)
+    {
         var buildFiles = new List<string> { project };
         foreach (var import in new[] { "Directory.Build.props", "Directory.Build.targets" })
         {
@@ -98,58 +187,7 @@ internal static class SourceTree
             }
         }
 
-        foreach (var buildFile in buildFiles)
-        {
-            var document = XDocument.Load(buildFile);
-            foreach (var item in document.Descendants().Where(element => element.Name.LocalName == "Using"))
-            {
-                // An item that removes or updates others changes which usings apply in a way the tool does not follow.
-                if (item.Attribute("Remove") != null || item.Attribute("Update") != null)
-                {
-                    throw new ContentInjectionException($"{Relative(root, buildFile)} removes or updates the global using {item.Attribute("Remove")?.Value ?? item.Attribute("Update")?.Value}, " +
-                                                        "and the tool cannot tell which usings apply: write the usings it keeps as Include items, or move them into the files that use them.");
-                }
-
-                var alias = item.Attribute("Alias")?.Value;
-                if (alias == null && !string.Equals(item.Attribute("Static")?.Value?.Trim(), "true", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                var what = alias != null ? $"the global using alias {alias}" : $"the global using static {item.Attribute("Include")?.Value}";
-                if (item.Ancestors().Any(ancestor => ancestor.Name.LocalName == "Target"))
-                {
-                    throw new ContentInjectionException($"{Relative(root, buildFile)} adds {what} in a target, which adds it only when the target runs, " +
-                                                        "and the tool cannot tell whether it applies: move the using into an item group, or into the files that use it.");
-                }
-
-                bool Holds(string? condition)
-                {
-                    if (string.IsNullOrWhiteSpace(condition))
-                        return true;
-
-                    var terms = Regex.Split(condition, @"\s+Or\s+", RegexOptions.IgnoreCase).Select(term => ProjectNameTerm.Match(term)).ToList();
-                    if (terms.Any(term => !term.Success))
-                    {
-                        throw new ContentInjectionException($"{Relative(root, buildFile)} adds {what} under the condition {condition}, " +
-                                                            "and the tool cannot tell whether it applies: write the condition on MSBuildProjectName only, or move the using into the files that use it.");
-                    }
-
-                    return terms.Any(term => term.Groups[1].Value == name);
-                }
-
-                // Every condition above the item holds (its own, its group's, a Choose branch's), and a Choose takes its first When whose
-                // condition holds, or its Otherwise when none does.
-                var applies = true;
-                foreach (var element in item.AncestorsAndSelf())
-                {
-                    applies &= Holds(element.Attribute("Condition")?.Value);
-                    if (element.Name.LocalName is "When" or "Otherwise")
-                        applies &= element.ElementsBeforeSelf().Where(sibling => sibling.Name.LocalName == "When").All(sibling => !Holds(sibling.Attribute("Condition")?.Value));
-                }
-
-                if (applies && item.Attribute("Include")?.Value is { Length: > 0 } include)
-                    yield return SyntaxFactory.ParseCompilationUnit(alias != null ? $"global using {alias} = {include};" : $"global using static {include};").Usings[0];
-            }
-        }
+        return buildFiles;
     }
 
     /// <summary>Every <c>.cs</c> file under <paramref name="root"/>, in ordinal order, outside build output and data folders.</summary>

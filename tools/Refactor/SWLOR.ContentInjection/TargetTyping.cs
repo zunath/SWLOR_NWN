@@ -11,9 +11,6 @@ internal static class TargetTyping
     [ThreadStatic]
     private static IReadOnlySet<string>? _declaredNames;
 
-    /// <summary>The namespaces of libraries the tree uses that declare no collection of a standard name.</summary>
-    private static readonly string[] KnownLibraries = { "System", "Microsoft", "SWLOR", "NUnit", "FluentAssertions", "Newtonsoft", "StackExchange" };
-
     public static IReadOnlySet<string> DeclaredNames
     {
         get => _declaredNames ?? new HashSet<string>();
@@ -120,8 +117,9 @@ internal static class TargetTyping
     /// <summary>
     /// <paramref name="type"/> with its namespace removed when it is a known collection qualified by the framework namespace that declares
     /// it (<c>System.Collections.Generic.List&lt;T&gt;</c>, also after <c>global::</c>); null for a type any other namespace qualifies
-    /// (<c>System.Custom.List&lt;T&gt;</c>, or <c>System</c> where a using alias of that name binds another), or whose name the tree
-    /// declares itself, since none is the standard collection the name suggests.
+    /// (<c>System.Custom.List&lt;T&gt;</c>, or <c>System</c> where a using alias of that name binds another), whose name the tree
+    /// declares itself, or written bare where a namespace the file sees may bring in another type of its name (<c>using System.Custom;</c>),
+    /// since none is the standard collection the name suggests.
     /// </summary>
     private static TypeSyntax? Standard(TypeSyntax? type)
     {
@@ -144,17 +142,33 @@ internal static class TargetTyping
         {
             var name = generic.Identifier.ValueText;
 
-            // A type of the tree with this name (any file, any namespace) or a using of a namespace the tool knows nothing about may
-            // be the type the name means: its indexer returns whatever it declares.
-            if (DeclaredNames.Contains(name) || type.SyntaxTree.GetRoot().DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any(declaration => declaration.Identifier.ValueText == name))
+            // A type of the tree with this name (any file, any namespace) or a type a namespace the file sees brings in may be the type
+            // the name means: its indexer returns whatever it declares. A namespace the file imports (its usings, its project's global
+            // and implicit usings) brings in none when it is the one that declares the collection, or one the tool knows
+            // (ProjectNamespaces: the framework's, a package's it reads, the tree's) without a type of the name and arity; any other
+            // (System.Custom, a library's it cannot read) may hold one. The namespaces that enclose the file's code, and the global
+            // one, bring in their types without a using.
+            var root = type.SyntaxTree.GetRoot();
+            if (DeclaredNames.Contains(name) || root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any(declaration => declaration.Identifier.ValueText == name))
                 return null;
-            if (type.SyntaxTree.GetRoot().DescendantNodes().OfType<UsingDirectiveSyntax>()
+
+            var metadataName = name + "`" + generic.TypeArgumentList.Arguments.Count;
+            var home = KnownCollections.GetValueOrDefault(name);
+            var project = ProjectNamespaces.Of(type.SyntaxTree);
+            var imported = root.DescendantNodes().OfType<UsingDirectiveSyntax>()
                 .Where(directive => directive.Alias == null && directive.StaticKeyword.ValueText.Length == 0 && directive.Name != null)
                 .Select(directive => directive.Name!.ToString())
-                .Any(space => !KnownLibraries.Any(library => space == library || space.StartsWith(library + ".", StringComparison.Ordinal))))
-            {
+                .Concat(project?.GlobalUsings ?? Array.Empty<string>())
+                .Select(space => space.StartsWith("global::", StringComparison.Ordinal) ? space["global::".Length..] : space);
+            if (imported.Any(space => space != home && ProjectNamespaces.Holds(project, space, metadataName) != false))
                 return null;
-            }
+
+            var enclosing = root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>()
+                .Select(declaration => string.Join(".", declaration.AncestorsAndSelf().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(space => space.Name.ToString())))
+                .SelectMany(space => space.Split('.').Select((_, index) => string.Join(".", space.Split('.').Take(index + 1))))
+                .Append(string.Empty);
+            if (enclosing.Any(space => space != home && ProjectNamespaces.Holds(project, space, metadataName) == true))
+                return null;
         }
 
         return type;

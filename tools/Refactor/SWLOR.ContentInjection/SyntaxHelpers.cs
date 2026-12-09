@@ -88,6 +88,19 @@ internal static class SyntaxHelpers
         _ => false
     };
 
+    /// <summary>
+    /// The leftmost simple name of a dotted receiver (<c>Services</c>, <c>Comp</c> in <c>Comp.GameServices</c>, <c>SWLOR</c> in
+    /// <c>SWLOR.Game.Server.Composition.GameServices</c>): a value of that name in scope binds it before any type, namespace or alias. Null
+    /// when the receiver starts with <c>X::</c>, whose left is only ever an alias.
+    /// </summary>
+    public static IdentifierNameSyntax? LeadingName(ExpressionSyntax receiver) => receiver switch
+    {
+        IdentifierNameSyntax identifier => identifier,
+        MemberAccessExpressionSyntax access => LeadingName(access.Expression),
+        QualifiedNameSyntax qualified => LeadingName(qualified.Left),
+        _ => null
+    };
+
     private const string AccessorNamespace = "SWLOR.Game.Server.Composition";
     private const string AccessorFullName = AccessorNamespace + "." + AccessorClass;
 

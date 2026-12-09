@@ -191,9 +191,16 @@ internal sealed class DeclarationIndex
             return true;
         }
 
-        return site.Ancestors().OfType<TypeDeclarationSyntax>().Select(type => type.Identifier.ValueText)
-            .Any(type => Ancestors(type).Prepend(type).Any(declared => _typeMembers.TryGetValue(declared, out var names) && names.Contains(name)));
+        return MayBindMember(site, name);
     }
+
+    /// <summary>
+    /// True when the simple name <paramref name="name"/> at <paramref name="site"/> may bind a member or primary constructor parameter of
+    /// an enclosing type, in any part of it, or of a base type the tree declares (read by simple name, so more than it must).
+    /// </summary>
+    public bool MayBindMember(SyntaxNode site, string name) =>
+        site.Ancestors().OfType<TypeDeclarationSyntax>().Select(type => type.Identifier.ValueText)
+            .Any(type => Ancestors(type).Prepend(type).Any(declared => _typeMembers.TryGetValue(declared, out var names) && names.Contains(name)));
 
     /// <summary>
     /// True when the receiver of an <c>Activator.CreateInstance</c> call may be a value rather than the Activator type: its first name

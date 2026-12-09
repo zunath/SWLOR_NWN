@@ -1035,6 +1035,111 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Contain("_box[0] ??= Content.Create<ExamineItemPayload, uint>(target);");
     }
 
+    // A bare collection name is the standard one only when no using of the file may bring in another type of that name.
+    [TestCase("using System.Custom;\n")]
+    [TestCase("using global::System.Custom;\n")]
+    [TestCase("using Microsoft.Custom;\n")]
+    [TestCase("using NUnit.Framework;\n")]
+    public void A_bare_collection_a_using_may_bring_in_from_elsewhere_does_not_type_an_indexer_assignment(string usings)
+    {
+        Write(PayloadPath, Payload);
+        var holder = "using System.Collections.Generic;\n" + usings + "\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n" +
+                     "        private List<ExamineItemPayload> _box;\n\n        public void Go(uint target)\n        {\n            _box[0] ??= new(target);\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [TestCase("using System;\nusing System.Collections.Generic;\nusing System.Linq;\n")]
+    [TestCase("using System.Collections.Concurrent;\nusing System.Collections.Generic;\nusing System.Threading.Tasks;\n")]
+    [TestCase("using global::System.Collections.Generic;\nusing SWLOR.Game.Server.Domain;\n")]
+    public void A_bare_collection_beside_framework_and_tree_usings_types_an_indexer_assignment(string usings)
+    {
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Domain/Thing.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public class Thing\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Holder.cs", BareListHolder(usings));
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Contain("_box[0] ??= Content.Create<ExamineItemPayload, uint>(target);");
+    }
+
+    // The namespaces every file of the project imports count too: a global using in another file or a build file, and implicit usings.
+    [TestCase("SWLOR.Game.Server/GlobalUsings.cs", "global using System.Custom;\n")]
+    [TestCase("Directory.Build.props", "<Project>\n  <ItemGroup>\n    <Using Include=\"System.Custom\" />\n  </ItemGroup>\n</Project>\n")]
+    [TestCase("Directory.Build.props", "<Project>\n  <ItemGroup Condition=\"'$(Configuration)' == 'Debug'\">\n    <Using Include=\"System.Custom\" />\n  </ItemGroup>\n</Project>\n")]
+    [TestCase("SWLOR.Game.Server/SWLOR.Game.Server.csproj", "<Project Sdk=\"Microsoft.NET.Sdk.Web\">\n  <PropertyGroup>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n</Project>\n")]
+    public void A_bare_collection_where_the_project_imports_a_namespace_the_tool_does_not_know_does_not_type_an_indexer_assignment(string path, string text)
+    {
+        Write(PayloadPath, Payload);
+        Write(path, text);
+        var holder = BareListHolder("using System.Collections.Generic;\n");
+        Write("SWLOR.Game.Server/Feature/Holder.cs", holder);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Be(holder);
+    }
+
+    [TestCase("Directory.Build.props", "<Project>\n  <ItemGroup Condition=\"'$(MSBuildProjectName)' == 'Other'\">\n    <Using Include=\"System.Custom\" />\n  </ItemGroup>\n</Project>\n")]
+    [TestCase("SWLOR.Game.Server/SWLOR.Game.Server.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n</Project>\n")]
+    public void A_bare_collection_where_the_project_imports_only_namespaces_the_tool_knows_types_an_indexer_assignment(string path, string text)
+    {
+        Write(PayloadPath, Payload);
+        Write(path, text);
+        Write("SWLOR.Game.Server/Feature/Holder.cs", BareListHolder("using System.Collections.Generic;\n"));
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Should().Contain("_box[0] ??= Content.Create<ExamineItemPayload, uint>(target);");
+    }
+
+    // A library namespace is known from the compile assemblies the project's restore lists, when the tool can read them all.
+    [TestCase(true, ContentInjectionRunner.Ok)]
+    [TestCase(false, ContentInjectionRunner.Refused)]
+    public void A_bare_collection_beside_a_library_using_types_an_indexer_assignment_only_when_the_tool_reads_the_library(bool readable, int expected)
+    {
+        var assembly = typeof(TestAttribute).Assembly.Location;
+        var compile = readable ? Path.GetFileName(assembly) : "missing.dll";
+        var assets = new Dictionary<string, object>
+        {
+            ["targets"] = new Dictionary<string, object>
+            {
+                ["net10.0"] = new Dictionary<string, object>
+                {
+                    ["NUnit/4.6.1"] = new Dictionary<string, object> { ["type"] = "package", ["compile"] = new Dictionary<string, object> { [compile] = new Dictionary<string, object>() } }
+                }
+            },
+            ["libraries"] = new Dictionary<string, object> { ["NUnit/4.6.1"] = new Dictionary<string, object> { ["type"] = "package", ["path"] = "." } },
+            ["packageFolders"] = new Dictionary<string, object> { [Path.GetDirectoryName(assembly)!] = new Dictionary<string, object>() }
+        };
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/obj/project.assets.json", System.Text.Json.JsonSerializer.Serialize(assets));
+        Write("SWLOR.Game.Server/Feature/Holder.cs", BareListHolder("using System.Collections.Generic;\nusing NUnit.Framework;\n"));
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(expected, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Contains("_box[0] ??= Content.Create<ExamineItemPayload, uint>(target);").Should().Be(readable);
+    }
+
+    private static string BareListHolder(string usings) =>
+        usings + "\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n" +
+        "        private List<ExamineItemPayload> _box;\n\n        public void Go(uint target)\n        {\n            _box[0] ??= new(target);\n        }\n    }\n}\n";
+
     [Test]
     public void An_intermediate_base_that_hides_the_copy_with_new_virtual_is_refused()
     {
@@ -3302,6 +3407,55 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         var converted = Text("SWLOR.Game.Server/Feature/Custom.cs");
         converted.Should().Contain("private IItemService Item { get; }").And.Contain("public string Name() => Item.GetName(1);").And.NotContain("GameServices.Item");
+    }
+
+    // A local, parameter or member named like the leftmost name of the accessor binds before any type, namespace or alias.
+    [TestCase("using Services = SWLOR.Game.Server.Composition.GameServices;\n", "public string Name(Vendor.Fake Services) => Services.Item.GetName(1);")]
+    [TestCase("", "public string Name(Vendor.Fake GameServices) => GameServices.Item.GetName(1);")]
+    [TestCase("using Comp = SWLOR.Game.Server.Composition;\n", "public string Name(Vendor.Fake Comp) => Comp.GameServices.Item.GetName(1);")]
+    [TestCase("using Services = SWLOR.Game.Server.Composition.GameServices;\n", "public string Name() => Read(Services => Services.Item.GetName(1));")]
+    [TestCase("using Services = SWLOR.Game.Server.Composition.GameServices;\n", "private Vendor.Fake Services;\n\n        public string Name() => Services.Item.GetName(1);")]
+    public void A_GameServices_receiver_whose_leading_name_a_value_takes_is_no_lookup(string usings, string members)
+    {
+        var custom = usings + "\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Custom\n    {\n        " + members + "\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Custom.cs", custom);
+        Converted("SWLOR.Game.Server/Feature/Custom.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Custom.cs").Should().Be(custom);
+    }
+
+    [TestCase("public class Custom\n    {\n        public string Name(object value) => value is Vendor.Fake Services ? Services.Item.GetName(1) : string.Empty;")]
+    [TestCase("public class Custom(Vendor.Fake Services)\n    {\n        public string Name() => Services.Item.GetName(1);")]
+    [TestCase("public class Custom : CustomBase\n    {\n        public string Name() => Services.Item.GetName(1);")]
+    public void A_GameServices_receiver_whose_leading_name_may_be_a_value_is_refused(string head)
+    {
+        Write("SWLOR.Game.Server/Feature/CustomBase.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class CustomBase\n    {\n        protected Vendor.Fake Services;\n    }\n}\n");
+        var custom = "using Services = SWLOR.Game.Server.Composition.GameServices;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    " + head + "\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Custom.cs", custom);
+        Converted("SWLOR.Game.Server/Feature/Custom.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("Services here may be a value of that name or lead to the services accessor Services");
+        Text("SWLOR.Game.Server/Feature/Custom.cs").Should().Be(custom);
+    }
+
+    [Test]
+    public void A_GameServices_alias_read_outside_the_scope_of_a_local_of_its_name_is_a_lookup()
+    {
+        Write("SWLOR.Game.Server/Feature/Custom.cs", "using Services = SWLOR.Game.Server.Composition.GameServices;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Custom\n    {\n" +
+                                                     "        public string Name(bool flag)\n        {\n            if (flag)\n            {\n                var Services = 1;\n            }\n\n" +
+                                                     "            return Services.Item.GetName(1);\n        }\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Custom.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Custom.cs").Should().Contain("private IItemService Item { get; }").And.Contain("return Item.GetName(1);");
     }
 
     [Test]

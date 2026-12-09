@@ -760,7 +760,10 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   it is in scope (its block, a switch's sections, its method, lambda, local function or statement); a service read outside
   that scope is injected. A pattern, `out`, deconstruction or query variable is in scope in a part of its block the tool
   does not narrow down, so there a bare name or singleton receiver is read as the service (which only adds the property)
-  and a receiver named like the class itself, which the conversion rewrites, is refused.
+  and a receiver named like the class itself, which the conversion rewrites, is refused. The leftmost name of a
+  `GameServices` receiver (`GameServices`, an alias of it, or the first part of its namespace) is a value where a local
+  in scope or a member of the class takes that name, and is then no lookup; where a local's scope is not narrowed down,
+  or a member of an enclosing type, a primary constructor or a base class of the tree may take it, the use is refused.
 - *Target typing* also follows `??=`, collection and dictionary initializers and collection expressions; an untyped `new(...)`
   that no made constructor fits is no refusal. An untyped one is checked in a file that names a made type, and elsewhere when a name where its type comes from reaches one without spelling it: the method and receiver it is passed to, the member it is assigned to, the type of the creation or array it is an element of, the declared type it initializes or returns, walking out through parentheses, conditionals, switch arms, `??`, tuples, untyped collection initializers and lambdas and taking the other operands too (`Use` in `Use(new())` for a `Use` reached through `using static`). A name reaches made content when it is a made type, a member, method, delegate or constructor whose declaration names one, or a type that derives from one or takes or gives one in a member C# calls unnamed (an indexer, an operator, a conversion, `Add`, `Deconstruct`, `GetEnumerator`, `Current`, `GetAwaiter`), all read by simple name; where the walk cannot tell, any name the file uses counts. A method of the class that a `new(...)` is passed to types it only when one
   of that name takes the other arguments for certain (matching `ref`/`out`/`in`, `default` and literals its parameter
@@ -772,7 +775,15 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   argument), since that overload may win in a way the syntax cannot rank. A number given to a `char` parameter leaves that
   overload a candidate (undecided), so such a call is left untyped too. An element of a collection is typed only for the framework
   collections (`List`, `Dictionary` and the like), written bare or qualified by the namespace that declares each
-  (`System.Collections.Generic`, also after `global::`); any other qualification (`System.Custom.List<T>`) leaves it untyped. Expression-bodied constructors gain a block body; an internal
+  (`System.Collections.Generic`, also after `global::`); any other qualification (`System.Custom.List<T>`) leaves it untyped.
+  A bare one is typed only when every namespace the file imports (its usings, and its project's global usings in any file
+  or build file and implicit usings) is the namespace that declares it or one the tool knows holds no type of that name
+  and arity: the framework's, the tree's, or a package's whose compile assemblies the project's restore
+  (`obj/project.assets.json`) lists and the tool reads, all of them. A namespace it does not know (`System.Custom`, a
+  library it cannot read, any namespace under another SDK's implicit usings) may bring in another type of the name and
+  leaves it untyped, and so does a type of that name in a namespace that encloses the file. A build file's namespace
+  using under a condition the tool does not evaluate is taken to apply, and one it cannot read as a namespace stops the
+  run. Expression-bodied constructors gain a block body; an internal
   singleton a public class takes becomes public.
 - *Where a creation gets the factory:* a converted class through its injected property, under the name the conversion gives
   it (`ContentService` when the class already has a member named `Content`). A class that is not converted and has a member

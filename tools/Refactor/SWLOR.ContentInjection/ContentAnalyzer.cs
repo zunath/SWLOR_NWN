@@ -332,6 +332,25 @@ internal static class ContentAnalyzer
                 locals.Contains(site.Identifier.ValueText) ? SyntaxHelpers.LocalInScope(member.Node, site, site.Identifier.ValueText) : false;
             bool IsLocal(IdentifierNameSyntax site) => LocalAt(site) == true;
 
+            // The leftmost name of a GameServices receiver (GameServices, an alias of it, or the first part of its namespace) binds a
+            // local, parameter or member of that name before any type, namespace or alias: true when the receiver is the accessor, false
+            // when a local in scope or a member of the class takes the name, null when the tool cannot tell (a local whose scope it
+            // cannot read, or a member an enclosing type, a primary constructor or a base class of the tree may give).
+            bool? AccessorAt(ExpressionSyntax receiver)
+            {
+                if (SyntaxHelpers.LeadingName(receiver) is not { } leading)
+                    return true;
+
+                var leadingName = leading.Identifier.ValueText;
+                var local = LocalAt(leading);
+                if (local != false)
+                    return local == true ? false : null;
+                if (type.DeclaredNames.Contains(leadingName))
+                    return false;
+
+                return inherited.Contains(leadingName) || index?.Invoke().MayBindMember(leading, leadingName) == true ? null : true;
+            }
+
             foreach (var identifier in member.Node.DescendantNodes().OfType<IdentifierNameSyntax>())
             {
                 if (SyntaxHelpers.InsideNameof(identifier))
@@ -340,7 +359,13 @@ internal static class ContentAnalyzer
                 var name = identifier.Identifier.ValueText;
                 if (identifier.Parent is MemberAccessExpressionSyntax access && access.Name == identifier)
                 {
-                    if (SyntaxHelpers.IsAccessor(access.Expression))
+                    var accessor = SyntaxHelpers.IsAccessor(access.Expression) ? AccessorAt(access.Expression) : false;
+                    if (accessor == null)
+                    {
+                        type.Refusals.Add(type.Refuse(access.Expression, $"{SyntaxHelpers.LeadingName(access.Expression)!.Identifier.ValueText} here may be a value of that name " +
+                                                                         $"or lead to the services accessor {access.Expression}, which the tool does not tell apart: rename the value first."));
+                    }
+                    else if (accessor == true)
                     {
                         if (names.TryGet(name, out var explicitService) && !explicitService.IsSingleton)
                         {

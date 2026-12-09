@@ -38,7 +38,10 @@ namespace SWLOR.Game.Server.Domain.Social
         private readonly IPlayerNameService _playerName;
         private readonly IPlayerNameOverrideService _playerNameOverride;
         private readonly PlayerListFlagType[] _knownFlags = Enum.GetValues<PlayerListFlagType>();
+        // Transient event state: a refresh queued or a player leaving before the boot digest is not cache, and a reload starts both empty.
+        [ReloadState(ReloadStateKind.Runtime)]
         private readonly HashSet<uint> _exitingPlayers = new();
+        [ReloadState(ReloadStateKind.Runtime)]
         private bool _isRefreshQueued;
 
         private readonly ISpaceModeQuery _spaceMode;

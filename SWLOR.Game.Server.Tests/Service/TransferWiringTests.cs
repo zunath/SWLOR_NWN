@@ -236,8 +236,7 @@ public class TransferWiringTests
         var allowed = new Dictionary<string, int>
         {
             ["CityProjectDonations.cs"] = 1,
-            ["PendingCredits.cs"] = 2,
-            ["CityStores.cs"] = 1
+            ["PendingCredits.cs"] = 2
         };
 
         foreach (var (name, source) in ReadServerSources("Service"))
@@ -523,6 +522,8 @@ public class TransferWiringTests
         ShouldComeBefore(after, "CharacterCheckpoint.Save(buyer)", "CreditTax(cityId, tax, buyer)");
         ShouldComeBefore(after, "CharacterCheckpoint.Save(buyer)", "CityStockAllowances.RecordTravelerSale(");
         ShouldComeBefore(after, "CharacterCheckpoint.Save(buyer)", "CityStockAllowances.RecordSale(");
+        after.Should().Contain("if ((creditsTax || countsAllowance) && !CharacterCheckpoint.Save(buyer))",
+            "a failed save records neither the tax nor the allowance");
     }
 
     #endregion

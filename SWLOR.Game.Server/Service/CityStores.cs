@@ -410,10 +410,10 @@ namespace SWLOR.Game.Server.Service
 
             // The sale is in the buyer's character file, which saves about once a minute, and the tax and the allowance are saved in the
             // database at once. The file is saved first, so a restart cannot give the buyer back their credits and still credit the
-            // treasury, or count an item against the week that the buyer no longer holds. A restart in the instant after the save loses
-            // a tax or an allowance count, which is harmless; a save that fails leaves the tax credited as it always was.
-            if (creditsTax || countsAllowance)
-                CharacterCheckpoint.Save(buyer);
+            // treasury, or count an item against the week that the buyer no longer holds. A save that fails records neither: a restart
+            // before the next save would undo the sale while they stayed. Missing a tax or an allowance count is harmless.
+            if ((creditsTax || countsAllowance) && !CharacterCheckpoint.Save(buyer))
+                return;
 
             if (creditsTax)
                 CreditTax(cityId, tax, buyer);

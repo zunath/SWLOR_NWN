@@ -147,7 +147,8 @@ internal static class TargetTyping
             // and implicit usings) brings in none when it is the one that declares the collection, or one the tool knows
             // (ProjectNamespaces: the framework's, a package's it reads, the tree's) without a type of the name and arity; any other
             // (System.Custom, a library's it cannot read) may hold one. The namespaces that enclose the file's code, and the global
-            // one, bring in their types without a using.
+            // one, bring in their types without a using, so each must be known to hold none too (in a project that may get types the
+            // tool does not read, none is).
             var root = type.SyntaxTree.GetRoot();
             if (DeclaredNames.Contains(name) || root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Any(declaration => declaration.Identifier.ValueText == name))
                 return null;
@@ -167,7 +168,7 @@ internal static class TargetTyping
                 .Select(declaration => string.Join(".", declaration.AncestorsAndSelf().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(space => space.Name.ToString())))
                 .SelectMany(space => space.Split('.').Select((_, index) => string.Join(".", space.Split('.').Take(index + 1))))
                 .Append(string.Empty);
-            if (enclosing.Any(space => space != home && ProjectNamespaces.Holds(project, space, metadataName) == true))
+            if (enclosing.Any(space => space != home && ProjectNamespaces.Holds(project, space, metadataName) != false))
                 return null;
         }
 

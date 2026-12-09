@@ -786,7 +786,8 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   and arity: the framework's, the tree's, or a package's whose compile assemblies the project's restore
   (`obj/project.assets.json`) lists and the tool reads, all of them. A namespace it does not know (`System.Custom`, a
   library it cannot read, any namespace under another SDK's implicit usings) may bring in another type of the name and
-  leaves it untyped, and so does a type of that name in a namespace that encloses the file. Every namespace is unknown in a
+  leaves it untyped, and so does a namespace that encloses the file (or the global one) unless it is known to hold no type
+  of that name. Every namespace is unknown in a
   project that may get types the tool does not read, since they may land in any namespace: a direct, COM or framework
   reference (beyond `Microsoft.NETCore.App`), an SDK other than `Microsoft.NET.Sdk`, a project or C# file outside the
   tree, or packages without a restore it can read, in the project or one it references. Types a source generator writes

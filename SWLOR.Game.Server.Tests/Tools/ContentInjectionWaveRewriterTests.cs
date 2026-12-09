@@ -1157,6 +1157,24 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Holder.cs").Contains("_box[0] ??= Content.Create<ExamineItemPayload, uint>(target);").Should().Be(expected == ContentInjectionRunner.Ok);
     }
 
+    // The namespaces that enclose the file bring in their types without a using: where a reference the tool does not read may add one
+    // to them, a bare collection is untyped even beside its own namespace's using alone.
+    [TestCase(false, ContentInjectionRunner.Ok)]
+    [TestCase(true, ContentInjectionRunner.Refused)]
+    public void A_bare_collection_with_only_its_own_using_types_an_indexer_assignment_only_when_the_enclosing_namespaces_are_known(bool reference, int expected)
+    {
+        Write(PayloadPath, Payload);
+        if (reference)
+            Write("SWLOR.Game.Server/SWLOR.Game.Server.csproj", "<Project>\n  <ItemGroup>\n    <Reference Include=\"Vendor.Collections\" />\n  </ItemGroup>\n</Project>\n");
+        Write("SWLOR.Game.Server/Feature/Holder.cs", BareListHolder("using System.Collections.Generic;\n"));
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(expected, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Holder.cs").Contains("_box[0] ??= Content.Create<ExamineItemPayload, uint>(target);").Should().Be(!reference);
+    }
+
     private static string BareListHolder(string usings) =>
         usings + "\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Holder\n    {\n" +
         "        private List<ExamineItemPayload> _box;\n\n        public void Go(uint target)\n        {\n            _box[0] ??= new(target);\n        }\n    }\n}\n";

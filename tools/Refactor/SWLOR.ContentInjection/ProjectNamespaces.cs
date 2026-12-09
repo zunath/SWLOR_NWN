@@ -110,11 +110,12 @@ internal sealed class ProjectNamespaces
     /// the project (<paramref name="project"/> null: a file no run registered, which sees the framework alone); false when the tool
     /// knows the namespace there and no type of it has the name; null when it does not know the namespace (one of a library it cannot
     /// read, or none at all), and for every namespace of a project that may get types from what the tool does not read (see
-    /// <see cref="ReadsEveryReference"/>, and packages it cannot read), since any of them may add a type to any namespace.
+    /// <see cref="ReadsEveryReference"/>, and packages it cannot read), since any of them may add a type to any namespace. The global
+    /// namespace (<paramref name="space"/> empty) is known wherever every catalog is.
     /// </summary>
     public static bool? Holds(ProjectNamespaces? project, string space, string metadataName)
     {
-        var known = false;
+        var known = space.Length == 0;
         foreach (var catalog in new[] { Framework.Value, project?._packages.Value, project?._sources.Value })
         {
             if (catalog == null || !catalog.TryGetValue(space, out var names))

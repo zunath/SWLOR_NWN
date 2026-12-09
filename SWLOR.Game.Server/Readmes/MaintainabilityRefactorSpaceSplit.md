@@ -718,7 +718,9 @@ methods arrive over 150 lines (`ActivateShipModuleCore` 287, `RollWeaponShot` 20
 P5-6a: this guide (2026-12-06). P5-6b: the test groundwork, `SpaceSource`, the two body readers repointed receiver-free and the activation
 and death transcripts (2026-12-06, "P5-6b as built" below). P5-6c1: the landing part and the combat stat part (2026-12-07, "P5-6c1 as
 built" below, with its engine, hot reload and client runs from 2026-12-08). P5-6c2: the damage part, the module activation part and the
-NPC AI part (2026-12-08, "P5-6c2 as built" below, with its engine, hot reload and two-client runs).
+NPC AI part (2026-12-08, "P5-6c2 as built" below, with its engine, hot reload and two-client runs). P5-6d1: the launch part with the
+carried launches and the reload adopter, and the death part (2026-12-08, "P5-6d1 as built" below, with its engine, same-build and
+cross-build hot reload and client runs from 2026-12-09).
 
 ### P5-6b as built (2026-12-06)
 
@@ -1047,3 +1049,130 @@ Base `8cd6c291c0` (the int1208 merges, P5-6c1 among them); commits `3af4c27520` 
   - Destroyed: with its shield at 0 and hull at 3, one F1 kills it: Piloting XP, "Agan Tarn [Notable Humanoid] killed Septra Khanate
     Interceptor", the target clears and the driver reads `dead=True`. On the head a shot the interceptor fired in the same second lands
     after the kill message (its damage applies after the bolt's delay); the base kill fell between its salvos.
+
+### P5-6d1 as built (2026-12-08)
+
+Base `309303fa23` (P5-6c2 with the feature merge of P5-15d3b, P5-15d4a and P5-16v5); commits `745f23bbb1` (the split), `99fcf1b7d4` (the
+tests), `da94434f64` (the baselines) and this record. Moved bodies are token-identical but for the named rewrites (below).
+
+- **Launch part** (`Domain/Space/SpaceLaunchService.cs`, 340 lines, map about 360; `ISpaceLaunchService.cs`, 29 lines, `ExitServer`,
+  `UpdateSpacePosition()`, `ClearTargetOnAreaExit`, `UseShipComputer`, `PerformEmergencyExit`, `ForgetPendingLaunch`): `_pendingShipLaunches`
+  (**Carried**, `[ReloadCarriedFrom("SWLOR.Game.Server.Domain.Space.SpaceService")]`), `_area`, `_db`, `_property`, `_space` and the
+  constructor (4 services: Area, DB, Property, Space), `ExitServer` (handler `mod_exit`, `LogoutOnly`), both `UpdateSpacePosition` (handler
+  `area_enter`), `ClearTargetOnAreaExit` (handler `area_exit`), `UseShipComputer` (handler `ship_computer`), `OnCarriedStateAdopted` (the class
+  is now the `IReloadStateAdopter`; `SpaceService` no longer is), `ScheduleShipLaunchCheck` (protected virtual), `TryCompleteShipLaunch`,
+  `CheckShipLaunch`, `PerformEmergencyExit` and the new `ForgetPendingLaunch` (one line, for the death part). Each handler keeps its place in
+  the manifest.
+- **Death part** (`SpaceDeathService.cs`, 178 lines, map about 190; `ISpaceDeathService.cs`, 14 lines, both `ApplyDeath`): `_creatureStat`,
+  `_db`, `_enmityChange`, `_property`, `_space`, `_launch` and the constructor (6 services: CreatureStat, DB, EnmityChange, Property, Space,
+  SpaceLaunch), `ApplyDeath()` (handler `mod_death`) and `ApplyDeath(uint)`.
+- **`SpaceService`:** 1,841 -> 1,409 lines and 12 -> 10 services (Area and Property leave), so it leaves `ServicesPerType.txt`;
+  `ISpaceService.cs` 283 -> 286 lines: 7 declarations leave (`ExitServer`, `UpdateSpacePosition`, `ClearTargetOnAreaExit`,
+  `UseShipComputer`, both `ApplyDeath`, `PerformEmergencyExit`) and 6 come (`ShipClones` and `PlayersInSpace`, new one-line properties over
+  `_shipClones` and `_playersInSpace`; `CloneShip`, `RestoreCharacterAppearance` and `DestroyPilotClone`, made public until d2;
+  `ClearShipModuleRecasts`, made public until e). No `Lazy<>`, `Func<>`, late lookup, new edge, cycle or static state; no type passes 10
+  services, and no new type passes 1,000 lines (`SpaceService` stays in `LargeTypes.txt` at 1,409 until d2 and e).
+- **Wiring:** `ServiceRegistrations.cs` (two `AddSingleton` lines under `// Space`), `GameServices.Space.cs` (`SpaceLaunch`, `SpaceDeath`),
+  `ConvertedServices.json` (the `Space` entry's `extras`), `RemovedFacades.json` (the `Space` facade's `members`: `ExitServer`,
+  `UpdateSpacePosition`, `ClearTargetOnAreaExit`, `UseShipComputer` and `PerformEmergencyExit` to `SpaceLaunch`, `ApplyDeath` to
+  `SpaceDeath`), `ScriptHandlerOrder.txt` (the five handlers' class, at their old places), `HandlerRenames.txt` (the five lines' target
+  class), `PlayerSessionClassification.txt` (the `LogoutOnly` line), `ReloadAdoption.txt` (the carried field's class),
+  `ReloadCarryHistory.txt` (keeps the `SpaceService` key and gains `SWLOR.Game.Server.Domain.Space.SpaceLaunchService._pendingShipLaunches`).
+- **Callers:** `PropertyExitDialog` takes `ISpaceLaunchService` for `PerformEmergencyExit`; the engine tests `ShipLaunchEngineTests` (the
+  launch members through `SpaceLaunch`, `ApplyDeath` through `SpaceDeath`, `PendingLaunches` reads `typeof(SpaceLaunchService)` from
+  `SpaceLaunch`) and `SpaceRecastEngineTests` (`ApplyDeath` through `SpaceDeath`).
+- **Master porting:** from this PR, master's edits to the launch members above port by hand into `SpaceLaunchService.cs` and to both
+  `ApplyDeath` into `SpaceDeathService.cs`, each with a Port log row (an edit to master's `_pendingShipLaunches.Remove(creature)` line in
+  `ApplyDeath(uint)` lands as `_launch.ForgetPendingLaunch(creature)`). Master's callers of the moved public members are rewritten by
+  `Apply-FacadeRemoval.ps1` from the `members` above. `ForgetPendingLaunch`, `ShipClones` and `PlayersInSpace` are branch-only.
+- **Tests:** new `SpaceLaunchServiceTests` (30, from 21 methods: the computer reserves the ship and jumps the pilot; each of the six refusals
+  with its message; a ship another player is launching; a pilot in space or a jump under way; a jump canceled inside replaced; arrival completes
+  the launch and saves the position, a pilot outside the destination stays on foot; `CheckShipLaunch` expires a jump that never starts with its
+  message, waits for one under way or not yet due, drops a launch whose pilot left, died or went elsewhere, enters space mode for a pilot already
+  there and ignores a replaced launch; area exit marks the jump departed and clears the target, a DM or another area's jump left alone;
+  `ExitServer` with a pilot in space and on foot; the emergency exit's tow, refusal and non-ship area; `ForgetPendingLaunch`; and
+  `A_reload_restarts_the_poll_of_every_carried_launch_whose_closure_it_dropped`, moved with its `LaunchRecordingSpace` double from
+  `SpaceServiceTests` under its old name) and `SpaceDeathServiceTests` (7: a player on foot only forgets the launch, the death event's player,
+  a ship that is no player's only explodes, the pilot's ship stripped and towed home, space mode ended, a hot bar that does not load cleared,
+  everyone aboard killed). `SpaceServiceTests` gains `ShipClones_AndPlayersInSpace_AreTheCarriedRegistriesTheInstanceKeeps`; its fixture and
+  `SpaceModeQueryTests` lose Area and Property. `ReloadStateCarrierTests` gains
+  `AReloadFromTheParentBuildReadsThePendingLaunchesAndThePilotRegistriesFromTheOneTextTheSpaceServiceWrote` (the `CarriedFrom` form: one text
+  written by the base's `SpaceService`, read by the head's `SpaceService` and `SpaceLaunchService`) and its adoption checks name
+  `SpaceLaunchService`. `SpaceTranscriptTests` calls the launch and death members through the two parts (its unused `Space` property goes);
+  both goldens are byte-identical. `SpaceSource.Homes` adds the two part files and the keys `ShipClones` and `PlayersInSpace`;
+  `PlayerMessageAuditTests` reads the two part files. Every needle passes unchanged and every old test name is kept.
+- **Departures from the map.** (1) `ReloadCarryHistory.txt` keeps the old key, which was line 59, not the map's 57 (lines were added above it
+  since the map was written); the new key sorts in above it at 59. (2) `DomainMap.json` and `BootHandlerClassification.txt` are unchanged:
+  the parts sit in the `extras` of the `Space` entry, as in c1 and c2, and no boot handler moves. (3) `SpaceTranscriptTests` loses its
+  `Space` property, which nothing reads once the launch and death calls go through the parts. (4) `SpaceService.cs` keeps its
+  `using SWLOR.Game.Server.Domain.World;`, which nothing in the file uses once Area and Property leave; it was left so the file's diff is only
+  the moved members and the constructor, and any later part can drop it. (5) `DebtReport.md`'s `Space <-> World` pair counts 17 Space-side
+  members, was 15: the launch and death parts both take `IPropertyService`. (6) `PlayerMessageAudit.json` is regenerated for the moved files
+  and line numbers (8 rows re-keyed: launch 7, death 1; no message is added or removed). (7) `CrossDomainEdges.txt` and
+  `EdgesIntoCoreAndPlatform.txt` are left at the base: regenerating them changed only counts.
+- **Verification.** One build (`-p:RunPostBuildEvent=Never -v q -clp:ErrorsOnly -m:2`), then `dotnet test --no-build` with two workers.
+  `SWLOR.Game.Server.Tests` with the 30 filters `SpaceLaunch` 36, `SpaceDeath` 12, `SpaceService` 30, `SpaceSource` 71, `SpaceTranscript` 2,
+  `PropertyOnDemandLoading` 12, `PropertyExit` 0 (no test is named for it; `PropertyOnDemandLoadingTests` covers `PerformEmergencyExit`),
+  `ShipManagement` 1, `SplitBootHandler` 4, `ReloadDigest` 10, `ReloadCarry` 10, `ReloadStateCarrier` 52, `Reload` 150, `BootHandler` 18,
+  `ScriptHandler` 41, `PlayerSession` 4, `ConvertedService` 1114, `FacadeRemovalData` 7, `PlayerMessageAudit` 54,
+  `PlayerFacingNameBroadcast` 4, `SpaceModeQuery` 7, `LazyDependencyCycle` 4, `ScriptHandlerOrder` 7, `BootHandlerClassification` 3,
+  `PlayerSessionClassification` 4, `HandlerRename` 379, `ReloadHooks` 5, `ReloadAdoption` 4, `ReloadCarryHistory` 3 and
+  `GameServicesAllocation` 8: 1,562 tests, 1,562 passed after the baseline commit (before it, 1,560: the two snapshot tests the baseline
+  commit updates). `SWLOR.Game.Server.CharacterizationTests` 148 passed with no expectation changed. `SWLOR.Architecture.Tests` 300 passed
+  after the baseline commit. `Domain/Space` coverage 62.4% from a `Space|ShipModule` run (floor 20). The seven mechanical scripts pass
+  `-Check`. Token comparison (Roslyn, base against head, modifiers and namespace ignored): over the three classes, with receivers ignored and
+  the named renames applied, every moved member is identical but `_pendingShipLaunches`, which differs only by its `[ReloadCarriedFrom]`
+  attribute (99 of 109 keys identical; the other 9 are `SpaceService`'s old and new constructor, the two parts' constructors and the new
+  `_launch`, `_space`, `ForgetPendingLaunch`, `ShipClones` and `PlayersInSpace`). Compared strictly, 92 are identical and 8 differ only by
+  the `_space.` receiver, `_shipClones` -> `_space.ShipClones`, `_playersInSpace` -> `_space.PlayersInSpace`, `_pendingShipLaunches.Remove`
+  -> `_launch.ForgetPendingLaunch` and the attribute. The interfaces: 56 of 63 declarations identical, the 7 others new
+  (`ForgetPendingLaunch` and the six promotions). Callers: `PropertyExitDialog`, `ShipLaunchEngineTests` and `SpaceRecastEngineTests` differ
+  only by `Space` -> `SpaceLaunch` or `SpaceDeath` and the constructor's interface, and `PendingLaunches` by the type it reads.
+- **Engine and hot reload** (Docker slot stack-2, 2026-12-08 and 2026-12-09 UTC): base `309303fa23` against head `da94434f64`, filter
+  `ShipLaunch|SpaceRecast|ShipManagement|StarshipDockReturn|Characterization` (`Characterization` 41, `ShipLaunch` 8, `ShipManagement` 8,
+  `SpaceRecast` 4, `StarshipDockReturn` 2). Host entry 63 of 63 passed on both sides, native entry 63 of 63 on both, and every test has the
+  same outcome base and head. `run-hot-reload-check.sh --reloads 2` on the head passed: generations 2 and 3 match the boot on 252 cache
+  digests and the previous generation on 87 adopted and world digests. With `--engine-filter "HotReloadPlayers|HotReloadPendingLaunch"
+  --reloads 2` and a temporary evidence test (not committed) holding three pilots: a launch under way across reload 1 enters space mode on
+  arrival in generation 2, and the other, unstarted across reload 1, expires on the poll the reload restarted once the test moves its
+  expiry into the past (the pilot stays aboard), then starts again, crosses reload 2 and enters space mode on arrival in generation 3; the
+  third pilot stays in space through both reloads, still in `PlayersInSpace` with its `ShipClones` entry and pilot clone; after reload 2
+  `ApplyDeath` ends its space mode and removes its clone entry, registry entry and pilot clone, and `ExitServer` (`mod_exit`, the exiting
+  object set natively) for the other pilot in space leaves its ship clone in space and drops it from the registry. The carried
+  `SpaceLaunchService._pendingShipLaunches` digest is equal across each reload (2 entries over reload 1, 1 over reload 2), and 254 cache and
+  87 adopted digests match. `HotReloadStatusEffectKeysEngineTests` fails in every generation (71 keys expected, 74 found), as on the base
+  since c2; every other test passed. Cross-build reload: the base booted with the base build of the evidence test, which prepared the three
+  pilots (`_pendingShipLaunches` still on `SpaceService`), and `SWLOR.CLI --reload` loaded the head build once, staged outside the
+  repository with the head's evidence test. In generation 2 the head's `SpaceLaunchService` holds both launches the base had pending (read
+  through `[ReloadCarriedFrom]`); the one under way entered space mode on arrival, the unstarted one expired on the restarted poll, the pilot
+  in space kept its clone and registry entry, and `ApplyDeath` and `ExitServer` behaved as above. The cache digests match the boot (254), and
+  86 of the 87 adopted and world digests match generation 1 at quiescence; the 87th is the moved field, `SpaceService._pendingShipLaunches`
+  -> `SpaceLaunchService._pendingShipLaunches`, 2 entries on both sides, whose line hashes (`b321f328b12ef00e`, `4fb4d9cfece2caef`) differ
+  only because the digest mixes the declaring class's name in before the value: the value hash is `4677c3c8c13fc975` in both builds (the
+  evidence test hashed it with `ReloadDigestHasher.Hash` after the base prepare and again at the head's first run), and that value under
+  each name gives exactly the line the server dumped for that build. The base build fails `HotReloadStatusEffectKeysEngineTests` in
+  generation 1 the same way. No test failed under load in these runs, so there was no load failure to rerun alone.
+- **Client** (live tool, base `309303fa23` and head `da94434f64` builds, each with a temporary evidence driver that is not committed; one
+  client; 2026-12-09 UTC). Every scene was played with real clicks (the ship's computer, the target, the starlane, the exit hatch and its
+  dialog, the death panel, the options menu), base then head, and every message and state change matches.
+  - Refusals, one click on the computer each, the driver setting up each case: "You do not have permission to pilot this starship.",
+    "ERROR: Could not locate ship. Notify an admin.", "This ship's controls are in use.", "You do not have the ability to pilot this
+    ship.", "Unable to locate this starship's space destination. Notify an admin." and "This starship's space destination is
+    unavailable. Notify an admin."
+  - Abandoned launch: with the space position moved off the orbit's walkable floor, the click reserves the launch (pending, not departed),
+    the jump never starts, and 30 s later "Unable to reach this starship's space destination. Please try again or notify an admin." with
+    the pilot still aboard and the launch gone.
+  - Launch: the click jumps the pilot to Viscara orbit and enters space mode (ship appearance, shield and hull bars), saves the current
+    position, marks the clone entry piloted, adds the pilot to `PlayersInSpace` and seats the pilot's copy in the interior.
+  - Targeting and leaving the area: a click on a Septra Khanate Fighter opens its target window; a click on the starlane carries the ship
+    to `space_midrim1`, where the target and its window are cleared and the current position is saved there.
+  - Emergency exit: `/exit` puts the pilot back aboard with the ship cloned in space; a click on the hatch opens "Starship Exit", and
+    "Emergency Exit" moves the pilot to the Veles dock and tows the ship (hull 1/50, shield 0, current position removed, clone gone).
+  - Death in space: launched again with hull 1, the ship is killed ("Septra Khanate Fighter killed Agan Tarn"; on the base by a driver
+    call of `SpaceDamage.ApplyHullDamage` from the fighter after its shot missed, on the head by the fighter's own shot). The death panel
+    shows, space mode ends, the pilot's copy, clone entry and registry entry are gone, the current position is removed, and Respawn takes
+    the pilot to the CZ-220 hangar.
+  - Logging out in space: Escape, Exit to Main Menu, Yes. The ship's clone stays in space beside the pilot's last position, the pilot
+    leaves `PlayersInSpace`, and the pilot's copy stays in the interior (on the base too).
+  - Not played: logging back in. The client container stops when the game quits, and starting it again needs a new copy of the key file,
+    which this run was not cleared to make. The login path (`EnterServer`, `WarpPlayerInsideShip`) does not move in this PR.

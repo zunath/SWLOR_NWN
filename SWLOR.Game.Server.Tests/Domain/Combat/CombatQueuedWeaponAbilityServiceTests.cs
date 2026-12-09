@@ -103,7 +103,7 @@ public class CombatQueuedWeaponAbilityServiceTests
         var resources = ScriptedProxy.Create<ICombatResourcesService>(out var resourcesProxy);
         resourcesProxy.On("CompleteAbilityStaminaCostContext", args => Log($"CompleteStamina:{args[0]}"));
 
-        _service = new CombatQueuedWeaponAbilityService(_store, catalog, perk, granted, pistol, animation, bonus, resources);
+        _service = new CombatQueuedWeaponAbilityService(_store, catalog, perk, granted, pistol, animation, bonus, resources, FacadeForwarder.For<IWeaponDamageService>());
     }
 
     [TearDown]

@@ -86,7 +86,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         private static CombatDamageType ResolveWeaponDamageType(CombatDamageType current, int damageTypeId)
         {
-            return WeaponDamage.ResolveDamageType(current, damageTypeId);
+            return WeaponDamageService.ResolveDamageType(current, damageTypeId);
         }
 
         public AbilityType GetWeaponDamageAbilityType(uint attacker, CNWSItem weapon)

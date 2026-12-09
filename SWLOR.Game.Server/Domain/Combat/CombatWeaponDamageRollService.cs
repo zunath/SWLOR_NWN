@@ -33,6 +33,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatWeaponDamageStatsService _weaponDamageStats;
         private readonly ICombatWeaponHitEffectsService _weaponHitEffects;
         private readonly ICombatAttackWeaponService _attackWeapon;
+        private readonly IWeaponDamageService _weaponDamage;
 
         public CombatWeaponDamageRollService(
             IWeaponAttackEligibilityService weaponAttackEligibility,
@@ -43,7 +44,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatWeaponDamageTargetService damageTarget,
             ICombatWeaponDamageStatsService weaponDamageStats,
             ICombatWeaponHitEffectsService weaponHitEffects,
-            ICombatAttackWeaponService attackWeapon)
+            ICombatAttackWeaponService attackWeapon,
+            IWeaponDamageService weaponDamage)
         {
             _weaponAttackEligibility = weaponAttackEligibility;
             _skill = skill;
@@ -54,6 +56,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _weaponDamageStats = weaponDamageStats;
             _weaponHitEffects = weaponHitEffects;
             _attackWeapon = attackWeapon;
+            _weaponDamage = weaponDamage;
         }
 
         public int ResolveWeaponDamage(void* thisPtr, void* pTarget, int bOffHand,
@@ -143,7 +146,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 // Apply combat mode bonuses
                 if (weapon != null && damageProfile.HasItemDamage)
                     damageProfile = new WeaponDamageProfile(damageProfile.DamageType,
-                        WeaponDamage.GetEffectiveDMG(attacker.m_idSelf, weapon.m_idSelf, damageProfile.Damage));
+                        _weaponDamage.GetEffectiveDMG(attacker.m_idSelf, weapon.m_idSelf, damageProfile.Damage));
                 damageProfile = _weaponDamageStats.ApplyCombatModeBonus(attacker, damageProfile);
                 damageProfile = _weaponDamageStats.ApplyMightModifierDamageBonus(attacker, weapon, damageProfile);
 

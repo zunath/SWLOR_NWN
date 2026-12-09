@@ -36,6 +36,9 @@ public abstract class CombatHitEffectsTestBase
     protected readonly List<IDisposable> _scopes = new();
     protected readonly List<string> _log = new();
     protected FacadeContainer _facades = null!;
+
+    /// <summary>The impact store of the fixture's container, where a weapon impact profile registers itself.</summary>
+    protected IAbilityImpactState AbilityImpactState => _facades.Get<IAbilityImpactState>();
     protected FakeNWScript _engine = null!;
     protected TestHitEffects _service = null!;
     protected CombatDealtEffectsService _dealt = null!;
@@ -314,7 +317,8 @@ public abstract class CombatHitEffectsTestBase
         _triggered = new TestTriggeredDamage(_log, () => _taken, modifiers, _dealt, stat, statusCombat, ability, recorder, resistance);
         _critical = new CombatCriticalHitEffectsService(queries, resources, timing, abilityHit, stat, statusEffect, statusApplication,
             statusDuration, temporary, ability);
-        var service = new TestHitEffects(queries, suppression, activity, repeatedTarget, stat, recorder, _dealt, _triggered);
+        // The weapon impact profile store the damage effect gate reads: the container's, where a test's profile scope registers.
+        var service = new TestHitEffects(queries, suppression, activity, repeatedTarget, stat, recorder, _dealt, _triggered, FacadeForwarder.For<IAbilityImpactState>());
         _autoAttack = new CombatAutoAttackEffectsService(queries, resources, activity, stat, statusEffect, statusApplication, statusDuration,
             temporary, service);
         _defeated = new CombatDefeatedEnemyEffectsService(queries, resources, activity, stat, statusEffect, statusApplication, temporary,

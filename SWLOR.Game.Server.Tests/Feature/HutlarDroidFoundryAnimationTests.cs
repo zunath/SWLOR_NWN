@@ -14,6 +14,8 @@ public class HutlarDroidFoundryAnimationTests
 {
     // The Gui facade resolves the GUI service from a container.
     private FacadeContainer _guiFacades = null!;
+
+    private IPistolAnimationService PistolAnimationRemap => _guiFacades.Get<IPistolAnimationService>();
     private IDisposable _guiFacadeScope = null!;
 
     [OneTimeSetUp]

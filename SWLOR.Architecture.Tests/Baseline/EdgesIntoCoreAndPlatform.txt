@@ -164,7 +164,7 @@ Feature.UsePerkFeat -> Domain/Foundation | 3
 Feature/EquipmentStatActions -> Domain/Foundation | 20
 Feature/EquipmentStatActions -> Platform/Entity | 20
 
-# Gameplay -> Platform (118 edges)
+# Gameplay -> Platform (119 edges)
 Domain/Gameplay -> Platform/Core | 2
 Domain/Gameplay -> Platform/Root | 4
 Feature.AchievementProgression -> Platform/Composition | 7
@@ -253,6 +253,7 @@ Feature.RoleplayXP -> Platform/Composition | 5
 Feature.RoleplayXP -> Platform/Core | 6
 Feature.RoleplayXP -> Platform/Root | 4
 Feature.SaveCharacters -> Platform/Core | 3
+Feature.SavedAnimationMappings -> Platform/Composition | 2
 Feature.SavedAnimationMappings -> Platform/Core | 2
 Feature.SavedAnimationMappings -> Platform/Native | 2
 Feature.ScavengePoint -> Platform/Composition | 4
@@ -292,8 +293,7 @@ Feature/ItemDefinition -> Platform/Entity | 5
 Feature/ItemDefinition -> Platform/Enumeration | 1
 Feature/LootTableDefinition -> Domain/Foundation | 2
 
-# Items -> Platform (6 edges)
-Domain/Items -> Platform/Composition | 19
+# Items -> Platform (5 edges)
 Domain/Items -> Platform/Core | 25
 Domain/Items -> Platform/Extension | 2
 Feature/ItemDefinition -> Platform/Composition | 34

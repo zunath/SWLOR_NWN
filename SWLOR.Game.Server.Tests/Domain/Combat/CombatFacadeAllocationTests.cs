@@ -230,7 +230,7 @@ public class CombatFacadeAllocationTests
                 ("GetWeaponAccuracyAbilityType", () => sink += (int)queries.GetWeaponAccuracyAbilityType(Attacker, BaseItem.Longsword), () => sink += (int)GameServices.CombatQueries.GetWeaponAccuracyAbilityType(Attacker, BaseItem.Longsword)),
                 ("GetMiscDMGBonus", () => sink += queries.GetMiscDMGBonus(Attacker, BaseItem.Longsword), () => sink += GameServices.CombatQueries.GetMiscDMGBonus(Attacker, BaseItem.Longsword)),
                 ("GetPerkAdjustedAbilityScore", () => sink += queries.GetPerkAdjustedAbilityScore(Attacker), () => sink += GameServices.CombatQueries.GetPerkAdjustedAbilityScore(Attacker)),
-                ("GetWeaponImpactProfile", () => sink += queries.GetWeaponImpactProfile(Attacker) == null ? 1 : 0, () => sink += WeaponImpactProfile.Get(Attacker) == null ? 1 : 0),
+
                 ("GetAbilityStaminaPaid", () => sink += resources.GetAbilityStaminaPaid(Attacker, hostile), () => sink += GameServices.CombatResources.GetAbilityStaminaPaid(Attacker, hostile)),
                 ("GetPaidAbilityStaminaCost", () => sink += resources.GetPaidAbilityStaminaCost(Attacker, hostile), () => sink += GameServices.CombatResources.GetPaidAbilityStaminaCost(Attacker, hostile)),
                 ("GetNextAbilityFPCostAdjustment", () => sink += resources.GetNextAbilityFPCostAdjustment(Attacker, SkillType.Invalid), () => sink += GameServices.CombatResources.GetNextAbilityFPCostAdjustment(Attacker, SkillType.Invalid)),

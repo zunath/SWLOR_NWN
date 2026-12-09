@@ -42,11 +42,11 @@ public static class AbilityInternals
             FacadeForwarder.For<ICombatDamageModifiersService>(), FacadeForwarder.For<ICombatFeedbackService>(),
             FacadeForwarder.For<ICombatCriticalHitEffectsService>(), incomingDamage);
         var impactMessage = new AbilityImpactMessageService(null!, null!, FacadeForwarder.For<ICombatFeedbackService>());
-        var impactVisual = new AbilityImpactVisualService(null!, null!);
+        var impactVisual = new AbilityImpactVisualService(null!, null!, null!);
         var observers = Array.Empty<IAbilityImpactObserver>();
         var lifecycle = new AbilityImpactLifecycleService(impactState, null!, damageDelivery, null!, FacadeForwarder.For<ICombatQueriesService>(),
             FacadeForwarder.For<ICombatAbilityBonusService>(), FacadeForwarder.For<ICombatQueuedAbilityBonusService>(), FacadeForwarder.For<ICombatResourcesService>(),
-            FacadeForwarder.For<ICombatCriticalHitEffectsService>());
+            FacadeForwarder.For<ICombatCriticalHitEffectsService>(), FacadeForwarder.For<IWeaponDamageService>());
         var hostileImpact = new AbilityHostileImpactService(impactState, observers, null!, null!, FacadeForwarder.For<ICombatResourcesService>(),
             FacadeForwarder.For<ICombatAbilityImpactService>(), damageDelivery, statusApplication, darkForce, impactVisual);
         var hitRoll = new AbilityHitRollService(observers, null!, damageInput, statusApplication, impactMessage, null!, null!,

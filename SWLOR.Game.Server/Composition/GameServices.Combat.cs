@@ -10,6 +10,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The explicit throw play that keeps the pistol animation remap suspended, for callers that cannot name <c>PistolAnimationRemap</c>.</summary>
         public static IPistolAnimationService PistolAnimation => FacadeAccessor.Resolve<IPistolAnimationService>();
 
+        /// <summary>The former static <c>PistolAnimationRemap</c>, folded into <see cref="IPistolAnimationService"/> (a temporary alias: content calls it statically; it goes when content takes the service through its constructors).</summary>
+        public static IPistolAnimationService PistolAnimationRemap => FacadeAccessor.Resolve<IPistolAnimationService>();
+
         /// <summary>The ability impacts in progress and the last completed summary of each activator (<c>IAbilityImpactState</c>).</summary>
         public static IAbilityImpactState AbilityImpactState => FacadeAccessor.Resolve<IAbilityImpactState>();
 
@@ -216,6 +219,12 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The dual-wield and paired ranged swing cycles of the attack action, a part of combat. Content and engine tests call it statically; it goes when they take it through their constructors.</summary>
         public static ICombatOffHandCycleService CombatOffHandCycle => FacadeAccessor.Resolve<ICombatOffHandCycleService>();
 
+        /// <summary>The paired ranged swing cycle of the attack action, a part of combat. Content and engine tests call it statically; it goes when they take it through their constructors.</summary>
+        public static ICombatPairedRangedCycleService CombatPairedRangedCycle => FacadeAccessor.Resolve<ICombatPairedRangedCycleService>();
+
+        /// <summary>The weapon shot values captured when a weapon action starts, a part of combat.</summary>
+        public static ICombatShotProfileService CombatShotProfile => FacadeAccessor.Resolve<ICombatShotProfileService>();
+
         /// <summary>The companion pistol's shot of a paired ranged swing, a part of combat. The engine tests call it by reflection; it goes with the other hook part properties when they take it through their constructors.</summary>
         public static ICombatPairedRangedShotService CombatPairedRangedShot => FacadeAccessor.Resolve<ICombatPairedRangedShotService>();
 
@@ -350,5 +359,17 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The attack delay each weapon category carries (the facade <c>Service.WeaponDelay</c> until it was removed).</summary>
         public static IWeaponDelayService WeaponDelay => FacadeAccessor.Resolve<IWeaponDelayService>();
+
+        /// <summary>Which weapons a creature wields (the static <c>EquipmentPredicates</c> until it was converted).</summary>
+        public static IEquipmentPredicatesService EquipmentPredicates => FacadeAccessor.Resolve<IEquipmentPredicatesService>();
+
+        /// <summary>A weapon's effective and ability DMG and damage type (the static <c>WeaponDamage</c> until it was converted).</summary>
+        public static IWeaponDamageService WeaponDamage => FacadeAccessor.Resolve<IWeaponDamageService>();
+
+        /// <summary>The skill whose timing drives a swing and its limited timing budgets (the static <c>WeaponAttackTiming</c> until it was converted).</summary>
+        public static IWeaponAttackTimingService WeaponAttackTiming => FacadeAccessor.Resolve<IWeaponAttackTimingService>();
+
+        /// <summary>The refusal a creature's current hands earn (the static <c>TwinPistolEquipmentErrors</c> until it was converted).</summary>
+        public static ITwinPistolEquipmentErrorsService TwinPistolEquipmentErrors => FacadeAccessor.Resolve<ITwinPistolEquipmentErrorsService>();
     }
 }

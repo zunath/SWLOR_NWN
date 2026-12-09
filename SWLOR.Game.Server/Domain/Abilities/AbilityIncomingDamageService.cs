@@ -93,7 +93,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             int targetStatusDamageAdjustment)
         {
             calculatedDamage = _magnitude.ApplyCombatReadinessToActivatedAbilityMagnitude(activator, calculatedDamage);
-            if (WeaponImpactProfile.Get(activator) is { VolleyCount: > 1 } partition)
+            if (_impactState.GetWeaponImpactProfile(activator) is { VolleyCount: > 1 } partition)
                 calculatedDamage = WeaponImpactDamagePartition.Partition(calculatedDamage, partition.VolleyIndex, partition.VolleyCount);
             // Saber Ward / Aegis Eternal: re-type a share of an incoming physical hit into a real Force
             // instance (mitigated by Force resistance, shown as Force) before physical resistance.

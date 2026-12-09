@@ -45,7 +45,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.FirstAid
                 .IsHealingAbility()
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(MedKit1ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -71,7 +71,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.FirstAid
                 .IsHealingAbility()
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(MedKit2ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -97,7 +97,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.FirstAid
                 .IsHealingAbility()
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(MedKit3ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -123,7 +123,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.FirstAid
                 .IsHealingAbility()
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(MedKit4ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()

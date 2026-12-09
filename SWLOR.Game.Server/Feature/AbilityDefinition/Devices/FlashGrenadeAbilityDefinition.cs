@@ -53,7 +53,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
 
         private static void FlashGrenade1ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var impactLocation = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var impactLocation = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             ApplyEffectAtLocation(
                 DurationType.Instant,
                 EffectVisualEffect(VisualEffect.Vfx_Fnf_Sound_Burst),

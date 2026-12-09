@@ -154,7 +154,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             Location targetLocation,
             int maxTargets)
         {
-            return AbilityTargeting.GetHostileTargetsNearLocation(
+            return AbilityTargetingService.GetHostileTargetsNearLocation(
                 activator,
                 GetLocation(activator),
                 RangeMeters,

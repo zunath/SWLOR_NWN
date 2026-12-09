@@ -100,7 +100,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
             const float Duration = 30f;
             var affected = new List<uint>();
 
-            foreach (var hostile in AbilityTargeting.GetHostileTargetsNearLocation(activator, location, radius, 0))
+            foreach (var hostile in AbilityTargetingService.GetHostileTargetsNearLocation(activator, location, radius, 0))
             {
                 var applied = StatusEffectApplication.ApplyStatusEffect(
                     activator,

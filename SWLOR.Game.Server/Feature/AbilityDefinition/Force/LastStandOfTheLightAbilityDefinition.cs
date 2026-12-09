@@ -42,7 +42,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 .HasMaxRange(15f)
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(LastStandOfTheLight1ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -51,7 +51,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 
         private static void LastStandOfTheLight1ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var friendly = AbilityTargeting.ResolveFriendlyTarget(activator, target);
+            var friendly = AbilityTargetingService.ResolveFriendlyTarget(activator, target);
             if (StatusEffectApplication.ApplyStatusEffect(activator, friendly, typeof(LastStandOfTheLight1StatusEffect), CapstoneAbility.ActiveDurationSeconds))
                 Ability.PlaySuccessfulImpactVisualEffect(activator, friendly);
             ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Ac_Bonus), friendly);

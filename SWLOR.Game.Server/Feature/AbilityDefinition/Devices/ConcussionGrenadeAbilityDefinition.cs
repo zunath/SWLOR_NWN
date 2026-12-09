@@ -110,7 +110,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
             int duration,
             Type statusEffect)
         {
-            var impactLocation = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var impactLocation = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             ApplyEffectAtLocation(
                 DurationType.Instant,
                 EffectVisualEffect(VisualEffect.Vfx_Fnf_Electric_Explosion),

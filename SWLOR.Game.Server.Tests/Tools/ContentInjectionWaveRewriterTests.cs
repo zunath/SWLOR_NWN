@@ -2173,6 +2173,11 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
     [TestCase("SWLOR.Game.Server/SWLOR.Game.Server.csproj", "<Project>\n  <ItemGroup>\n    <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n  </ItemGroup>\n</Project>\n")]
     [TestCase("Directory.Build.props", "<Project>\n  <ItemGroup Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Toolset' Or '$(MSBuildProjectName)' == 'SWLOR.Game.Server'\">\n" +
                                        "    <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n  </ItemGroup>\n</Project>\n")]
+    [TestCase("Directory.Build.props", "<Project>\n  <Choose>\n    <When Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Toolset'\" />\n" +
+                                       "    <When Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Game.Server'\">\n      <ItemGroup>\n" +
+                                       "        <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n      </ItemGroup>\n    </When>\n  </Choose>\n</Project>\n")]
+    [TestCase("Directory.Build.props", "<Project>\n  <Choose>\n    <When Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Toolset'\" />\n    <Otherwise>\n      <ItemGroup>\n" +
+                                       "        <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n      </ItemGroup>\n    </Otherwise>\n  </Choose>\n</Project>\n")]
     public void A_bare_Activator_that_a_global_alias_of_the_project_binds_to_another_type_is_not_the_framework_one(string path, string text)
     {
         Write(PayloadPath, Payload);
@@ -2229,11 +2234,19 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Feature/Burning.cs").Should().Be(burning, "the copy would build Burning without its services");
     }
 
-    [Test]
-    public void A_global_alias_of_another_project_does_not_bind_in_the_server()
+    // A Choose takes its first When whose condition holds, or its Otherwise when none does.
+    [TestCase("<Project>\n  <ItemGroup Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Toolset'\">\n    <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n  </ItemGroup>\n</Project>\n")]
+    [TestCase("<Project>\n  <Choose>\n    <When Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Toolset'\">\n      <ItemGroup>\n" +
+              "        <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n      </ItemGroup>\n    </When>\n  </Choose>\n</Project>\n")]
+    [TestCase("<Project>\n  <Choose>\n    <When Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Game.Server'\" />\n" +
+              "    <When Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Game.Server'\">\n      <ItemGroup>\n" +
+              "        <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n      </ItemGroup>\n    </When>\n  </Choose>\n</Project>\n")]
+    [TestCase("<Project>\n  <Choose>\n    <When Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Game.Server'\" />\n    <Otherwise>\n      <ItemGroup>\n" +
+              "        <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n      </ItemGroup>\n    </Otherwise>\n  </Choose>\n</Project>\n")]
+    public void A_global_alias_of_another_project_does_not_bind_in_the_server(string props)
     {
         Write(PayloadPath, Payload);
-        Write("Directory.Build.props", "<Project>\n  <ItemGroup Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Toolset'\">\n    <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n  </ItemGroup>\n</Project>\n");
+        Write("Directory.Build.props", props);
         Write("SWLOR.Game.Server.Tests/GlobalAliases.cs", "global using Activator = Vendor.Activator;\n");
         const string creator = "namespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n        public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload), true);\n    }\n}\n";
         Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
@@ -2245,17 +2258,29 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         log.ToString().Should().Contain("PayloadMaker.cs:5: Activator.CreateInstance of ExamineItemPayload with extra arguments");
     }
 
-    [Test]
-    public void A_global_alias_under_a_condition_the_tool_cannot_evaluate_stops_the_run()
+    [TestCase("<Project>\n  <ItemGroup Condition=\"'$(Configuration)' == 'Debug'\">\n    <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n  </ItemGroup>\n</Project>\n",
+              "Directory.Build.props adds the global using alias Activator under the condition '$(Configuration)' == 'Debug'")]
+    [TestCase("<Project>\n  <Choose>\n    <When Condition=\"'$(Configuration)' == 'Debug'\">\n      <ItemGroup>\n" +
+              "        <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n      </ItemGroup>\n    </When>\n  </Choose>\n</Project>\n",
+              "Directory.Build.props adds the global using alias Activator under the condition '$(Configuration)' == 'Debug'")]
+    [TestCase("<Project>\n  <Choose>\n    <When Condition=\"'$(Configuration)' == 'Debug'\" />\n    <Otherwise>\n      <ItemGroup>\n" +
+              "        <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n      </ItemGroup>\n    </Otherwise>\n  </Choose>\n</Project>\n",
+              "Directory.Build.props adds the global using alias Activator under the condition '$(Configuration)' == 'Debug'")]
+    [TestCase("<Project>\n  <Target Name=\"AddAlias\" BeforeTargets=\"CoreCompile\">\n    <ItemGroup>\n      <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n" +
+              "    </ItemGroup>\n  </Target>\n</Project>\n",
+              "Directory.Build.props adds the global using alias Activator in a target")]
+    [TestCase("<Project>\n  <ItemGroup>\n    <Using Remove=\"Vendor.Activator\" />\n  </ItemGroup>\n</Project>\n",
+              "Directory.Build.props removes or updates the global using Vendor.Activator")]
+    public void A_global_alias_the_tool_cannot_tell_applies_stops_the_run(string props, string message)
     {
         Write(PayloadPath, Payload);
-        Write("Directory.Build.props", "<Project>\n  <ItemGroup Condition=\"'$(Configuration)' == 'Debug'\">\n    <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n  </ItemGroup>\n</Project>\n");
+        Write("Directory.Build.props", props);
         Converted(PayloadPath);
 
         var log = new StringWriter();
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Failed);
 
-        log.ToString().Should().Contain("Directory.Build.props adds the global using alias Activator under the condition '$(Configuration)' == 'Debug'");
+        log.ToString().Should().Contain(message);
         Text(PayloadPath).Should().Be(Payload);
     }
 
@@ -2667,6 +2692,35 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         var shop = Text("SWLOR.Game.Server/Feature/Shop.cs");
         shop.Should().Contain("IContentFactory ContentService { get; }");
         shop.Should().Contain("public ExamineItemPayload Make() => ContentService.Create<ExamineItemPayload, uint>(5u);");
+        Text(NameTable.RegistrationsPath).Should().Contain("yield return new ContentSignature(typeof(SWLOR.Game.Server.Feature.ExamineItemPayload), typeof(uint));",
+            "reload validation checks the creation the class makes through its ContentService");
+    }
+
+    [Test]
+    public void A_creation_is_recorded_under_the_name_its_class_holds_the_factory_by_and_not_through_another_member_named_Content()
+    {
+        // Converted in an earlier wave, so not in this run's list: one holds the factory as ContentService beside a member named Content,
+        // one under a name of its own read through this., and one has a member named Content that is no factory.
+        Write(PayloadPath, Payload);
+        Write("SWLOR.Game.Server/Feature/Shop.cs", "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public partial class Shop\n    {\n" +
+                                                   "        public Shop(IContentFactory contentService)\n        {\n            ContentService = contentService;\n        }\n\n" +
+                                                   "        private IContentFactory ContentService { get; }\n\n        public string Content => \"x\";\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Shop.Make.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public partial class Shop\n    {\n" +
+                                                        "        public ExamineItemPayload Make() => ContentService.Create<ExamineItemPayload, uint>(5u);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Stall.cs", "using SWLOR.Game.Server.Core;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class Stall\n    {\n" +
+                                                    "        public Stall(IContentFactory factory)\n        {\n            Factory = factory;\n        }\n\n" +
+                                                    "        private IContentFactory Factory { get; }\n\n" +
+                                                    "        public ExamineItemPayload Make() => this.Factory.Create<ExamineItemPayload, int>(5);\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Crate.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Crate\n    {\n        public Bag Content { get; } = new Bag();\n\n" +
+                                                    "        public object Make() => Content.Create<ExamineItemPayload, long>(5L);\n    }\n}\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text(NameTable.RegistrationsPath).Should().Contain("yield return new ContentSignature(typeof(SWLOR.Game.Server.Feature.ExamineItemPayload), typeof(uint));")
+            .And.Contain("yield return new ContentSignature(typeof(SWLOR.Game.Server.Feature.ExamineItemPayload), typeof(int));")
+            .And.NotContain("typeof(long)", "Crate's Content is a bag, not the content factory");
     }
 
     [Test]

@@ -381,7 +381,10 @@ as they were.
 
 **Reload validation** builds the candidate's container off the engine thread, now with the content singletons, and runs a
 content check: each made type's constructors take registered types before their values, and each `Create` signature the
-tool recorded resolves to exactly one constructor. It builds no made content.
+tool recorded resolves to exactly one constructor. It builds no made content. The tool records every `Create` call on the
+factory in the server's code under the name its type holds the factory by (`Content`, `ContentService` beside another
+member named `Content`, a `private IContentFactory` property of another name, a service's `_content`), with or without
+`this.`, in any part of the type; a member named `Content` that is no factory is not read as one.
 
 **Native sinks** are bound after `BuildServiceContainer` and before `LoadScripts` on both entries and resolved from the
 container (P5-12; `ServerBootstrapperOrderTests` pins it).
@@ -684,8 +687,10 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   `System.Activator` (or in an alias target) is the framework namespace unless a using alias named `System` binds another
   there; the target of an alias sees no alias of its own body. Wherever the tool reads a using alias, the file's level
   holds the global aliases of its project too: a `global using X = ...;` in any of its files, and a `<Using Alias="X">`
-  item of its project file or of the `Directory.Build.props`/`.targets` MSBuild imports for it. An item whose condition is
-  anything but `'$(MSBuildProjectName)' == '...'` terms joined by `Or` stops the run.
+  item of its project file or of the `Directory.Build.props`/`.targets` MSBuild imports for it. Every condition above the
+  item counts (its own, its group's and a `Choose` branch's, which applies only when every earlier `When` of its `Choose`
+  fails), and one that is anything but `'$(MSBuildProjectName)' == '...'` terms joined by `Or` stops the run, as does an
+  item in a target or a `Using` item that removes or updates others.
 - *Leading services.* The content factory injects every leading constructor parameter of a registered type, so made content
   whose constructor takes a registered type it does not use as a service before its values is refused, and so is a
   constructor that takes one after a value or writes one nullable (`IBankService?`), and a class with two constructors that

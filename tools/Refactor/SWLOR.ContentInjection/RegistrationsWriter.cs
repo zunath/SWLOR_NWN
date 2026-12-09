@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace SWLOR.ContentInjection;
@@ -46,25 +47,91 @@ internal static class RegistrationsWriter
     }
 
     /// <summary>
-    /// The arguments of each <c>ContentSignature</c> line for the <c>Content.Create</c> calls of <paramref name="file"/> (a server file):
-    /// <c>typeof(Full.Made), typeof(int)</c>. A type the tool cannot name in full is refused.
+    /// The members each type of <paramref name="files"/> declares, over all its parts, by <see cref="TypeKey"/>: true for a field or
+    /// property typed <c>IContentFactory</c> (the content factory, under any name: <c>Content</c>, or <c>ContentService</c> when the
+    /// class already had a member named <c>Content</c>), false for any other member.
     /// </summary>
-    public static IEnumerable<string> Signatures(TreeFile file, string text, ContentAnalysis analysis, Func<TypeDirectory> types, List<Refusal> refusals)
+    public static Dictionary<string, Dictionary<string, bool>> DeclaredMembers(IEnumerable<TreeFile> files)
     {
-        if (!text.Contains(".Create<", StringComparison.Ordinal))
+        var result = new Dictionary<string, Dictionary<string, bool>>(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            foreach (var type in file.Root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax)
+                         .OfType<TypeDeclarationSyntax>())
+            {
+                var key = TypeKey(type);
+                if (!result.TryGetValue(key, out var declared))
+                    result[key] = declared = new Dictionary<string, bool>(StringComparer.Ordinal);
+                foreach (var member in type.Members)
+                {
+                    var typed = member switch
+                    {
+                        PropertyDeclarationSyntax property => property.Type,
+                        FieldDeclarationSyntax field => field.Declaration.Type,
+                        _ => null
+                    };
+                    var factory = typed != null && SyntaxHelpers.SimpleName(typed) == ServiceName.ContentType;
+                    foreach (var name in SyntaxHelpers.MemberNames(member))
+                        declared[name] = factory || declared.GetValueOrDefault(name);
+                }
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>A type by its namespace, the types it is nested in, its name and its arity: <c>A.B.Outer.Inner`1</c>.</summary>
+    private static string TypeKey(TypeDeclarationSyntax type)
+    {
+        var names = type.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().Select(declared => declared.Identifier.ValueText + "`" + (declared.TypeParameterList?.Parameters.Count ?? 0)).Reverse();
+        return string.Join(".", names.Prepend(SyntaxHelpers.NamespaceOf(type)));
+    }
+
+    /// <summary>
+    /// True when <paramref name="name"/>, read at <paramref name="site"/>, is the content factory: the nearest enclosing type (only the
+    /// innermost one through <c>this.</c>) that declares a member of the name decides; with none, <c>Content</c> (the temporary
+    /// <c>GameServices.Content</c>, or a base's) and a service's <c>_content</c> are.
+    /// </summary>
+    private static bool IsFactory(SyntaxNode site, string name, bool throughThis, IReadOnlyDictionary<string, Dictionary<string, bool>> members)
+    {
+        foreach (var type in site.Ancestors().OfType<TypeDeclarationSyntax>())
+        {
+            if (members.TryGetValue(TypeKey(type), out var declared) && declared.TryGetValue(name, out var factory))
+                return factory;
+            if (throughThis)
+                break;
+        }
+
+        return name is ServiceName.ContentName or "_content";
+    }
+
+    /// <summary>
+    /// The arguments of each <c>ContentSignature</c> line for the <c>Create</c> calls on the content factory in <paramref name="file"/>
+    /// (a server file, as the run writes it): <c>typeof(Full.Made), typeof(int)</c>. The factory is read under the name its class holds
+    /// it by (<see cref="DeclaredMembers"/>), with or without <c>this.</c>. A type the tool cannot name in full is refused.
+    /// </summary>
+    public static IEnumerable<string> Signatures(TreeFile file, ContentAnalysis analysis, IReadOnlyDictionary<string, Dictionary<string, bool>> members,
+        Func<TypeDirectory> types, List<Refusal> refusals)
+    {
+        if (!file.Text.Contains(".Create<", StringComparison.Ordinal))
             yield break;
 
-        var parsed = new TreeFile(file.RelativePath, file.Kind, file.ImportsGameServicesGlobally, new SourceFile(file.Source.Bom, text));
-        foreach (var invocation in parsed.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
+        foreach (var invocation in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            if (invocation.Expression is not MemberAccessExpressionSyntax
-                {
-                    Expression: IdentifierNameSyntax { Identifier.ValueText: ServiceName.ContentName or "_content" },
-                    Name: GenericNameSyntax { Identifier.ValueText: "Create" } create
-                } || invocation.ArgumentList.Arguments.Count != create.TypeArgumentList.Arguments.Count - 1)
+            if (invocation.Expression is not MemberAccessExpressionSyntax { Name: GenericNameSyntax { Identifier.ValueText: "Create" } create } access ||
+                invocation.ArgumentList.Arguments.Count != create.TypeArgumentList.Arguments.Count - 1)
             {
                 continue;
             }
+
+            var (receiver, throughThis) = access.Expression switch
+            {
+                IdentifierNameSyntax identifier => (identifier.Identifier.ValueText, false),
+                MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: IdentifierNameSyntax identifier } => (identifier.Identifier.ValueText, true),
+                _ => ((string?)null, false)
+            };
+            if (receiver == null || !IsFactory(invocation, receiver, throughThis, members))
+                continue;
 
             var names = new List<string>();
             foreach (var argument in create.TypeArgumentList.Arguments)
@@ -74,10 +141,10 @@ internal static class RegistrationsWriter
                 var full = SyntaxHelpers.IsPredefined(written) ? written
                     : simple != null && analysis.ByName.TryGetValue(simple, out var made) ? made.FullName
                     : written.Contains('.') ? written
-                    : simple != null ? types().FullName(simple, parsed) : null;
+                    : simple != null ? types().FullName(simple, file) : null;
                 if (full == null)
                 {
-                    refusals.Add(parsed.Refuse(invocation, $"The tool cannot name {written} in full to record this Content.Create signature: write its line in ContentRegistrations by hand."));
+                    refusals.Add(file.Refuse(invocation, $"The tool cannot name {written} in full to record this Content.Create signature: write its line in ContentRegistrations by hand."));
                     names.Clear();
                     break;
                 }

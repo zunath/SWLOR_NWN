@@ -174,9 +174,12 @@ internal static class ContentInjectionRunner
         var singletons = analysis.Singletons.Where(type => type.Refusals.Count == 0).Select(type => type.FullName)
             .Concat(names.RegisteredSingletons.Where(name => analysis.Classes.Any(type => type.FullName == name && type.Refusals.Count > 0)))
             .ToList();
-        var signatures = files.Where(file => file.Kind == ProjectKind.Server)
-            .SelectMany(file => RegistrationsWriter.Signatures(file, texts.TryGetValue(file, out var text) ? text : file.Text, analysis, Types, refusals))
+        // The server's files as the run writes them; the members of their types tell which receivers hold the content factory.
+        var serverFiles = files.Where(file => file.Kind == ProjectKind.Server)
+            .Select(file => texts.TryGetValue(file, out var text) ? new TreeFile(file.RelativePath, file.Kind, file.ImportsGameServicesGlobally, new SourceFile(file.Source.Bom, text)) : file)
             .ToList();
+        var members = RegistrationsWriter.DeclaredMembers(serverFiles);
+        var signatures = serverFiles.SelectMany(file => RegistrationsWriter.Signatures(file, analysis, members, Types, refusals)).ToList();
         var registrationsPath = Path.Combine(root, NameTable.RegistrationsPath);
         var registrations = File.Exists(registrationsPath) ? SourceFile.Read(registrationsPath) : new SourceFile(string.Empty, string.Empty);
         var written = RegistrationsWriter.Write(singletons, signatures, registrations.Text.Length == 0 ? "\n" : registrations.LineEnding);

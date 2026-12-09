@@ -95,13 +95,13 @@ public static class TwinPistolEquipmentValidation
             companionError = TwinPistolEquipment.GetPairCompatibilityError(
                 GetIsObjectValid(main) ? GetBaseItemType(main) : null, BaseItem.CompanionPistol);
         if (companion && string.IsNullOrEmpty(companionError))
-            companionError = Item.GetCreatureItemUseError(creature, off);
+            companionError = ItemRequirement.GetCreatureItemUseError(creature, off);
 
         var skill = companion && string.IsNullOrEmpty(companionError) && GetIsObjectValid(main) &&
                     TwinPistolEquipment.IsPair(GetBaseItemType(main), GetBaseItemType(off))
             ? SkillType.TwinPistol : SkillType.Invalid;
         mainError = GetIsObjectValid(main) && Item.PistolBaseItemTypes.Contains(GetBaseItemType(main))
-            ? Item.GetCreatureItemUseError(creature, main, skill) : string.Empty;
+            ? ItemRequirement.GetCreatureItemUseError(creature, main, skill) : string.Empty;
         return true;
     }
 

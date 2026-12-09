@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Domain.Combat;
 /// <summary>
 /// Validates the simulated companion without treating its native carrier as a melee weapon. The logic that used to be
 /// static in <c>Service.TwinPistolEquipment</c> is moved here unchanged; the cached pairs and the re-entrancy guards are
-/// this instance's own. The item service is injected; calls into the unconverted <c>Droid</c>, <c>Skill</c> and
+/// this instance's own. The item requirement part is injected; calls into the unconverted <c>Droid</c>, <c>Skill</c> and
 /// equipment storage code sit behind one-line <c>protected virtual</c> methods whose bodies are the original calls.
 /// </summary>
 public class TwinPistolEquipmentService : ITwinPistolEquipmentService
@@ -33,17 +33,17 @@ public class TwinPistolEquipmentService : ITwinPistolEquipmentService
     private readonly HashSet<uint> _revalidating = new();
     private readonly Dictionary<uint, (uint Item, InventorySlot Slot)> _failedReturns = new();
 
-    private readonly IItemService _item;
-    private readonly Lazy<ISkillService> _skill;
+    private readonly IItemRequirementService _itemRequirement;
+    private readonly ISkillService _skill;
 
     private readonly ICompanionLookup _companions;
     private readonly IEquippedItemAppearance _equippedItemAppearance;
 
-    public TwinPistolEquipmentService(IItemService item, Lazy<ISkillService> skill, ICompanionLookup companions, IEquippedItemAppearance equippedItemAppearance)
+    public TwinPistolEquipmentService(IItemRequirementService itemRequirement, ISkillService skill, ICompanionLookup companions, IEquippedItemAppearance equippedItemAppearance)
     {
         _companions = companions;
         _equippedItemAppearance = equippedItemAppearance;
-        _item = item;
+        _itemRequirement = itemRequirement;
         _skill = skill;
     }
 
@@ -111,7 +111,7 @@ public class TwinPistolEquipmentService : ITwinPistolEquipmentService
             _pairs[creature] = (main, off);
             return;
         }
-        if (GetIsObjectValid(off) || !string.IsNullOrEmpty(_item.GetCreatureItemUseError(creature, main)))
+        if (GetIsObjectValid(off) || !string.IsNullOrEmpty(_itemRequirement.GetCreatureItemUseError(creature, main)))
         {
             RemovePair(creature, main);
             return;
@@ -336,20 +336,14 @@ public class TwinPistolEquipmentService : ITwinPistolEquipmentService
             return false;
 
         if (!string.IsNullOrEmpty(GetCompanionPropertyError(off))) return false;
-        return string.IsNullOrEmpty(_item.GetCreatureItemUseError(creature, main, SkillType.TwinPistol)) &&
-               string.IsNullOrEmpty(_item.GetCreatureItemUseError(creature, off));
+        return string.IsNullOrEmpty(_itemRequirement.GetCreatureItemUseError(creature, main, SkillType.TwinPistol)) &&
+               string.IsNullOrEmpty(_itemRequirement.GetCreatureItemUseError(creature, off));
     }
 
     /// <summary>The simulated hand, available only when both equipped items satisfy the pair's requirements.</summary>
     public uint GetCompanionWeapon(uint creature) => IsActivePair(creature)
         ? GetItemInSlot(InventorySlot.LeftHand, creature)
         : OBJECT_INVALID;
-
-    /// <summary>Only a paired main-hand pistol's stored Pistol requirement is reinterpreted.</summary>
-    public SkillType ResolveRequirementSkill(BaseItem itemType, SkillType requirement, bool paired) =>
-        paired && requirement == SkillType.Pistol && IsPair(itemType, BaseItem.CompanionPistol)
-            ? SkillType.TwinPistol
-            : requirement;
 
     /// <summary>Pure classification for an already validated arrangement; explicit ability identities win.</summary>
     public SkillType ResolveSkill(BaseItem weaponType, BaseItem? mainHandType, BaseItem? offHandType,
@@ -389,5 +383,5 @@ public class TwinPistolEquipmentService : ITwinPistolEquipmentService
         _equippedItemAppearance.Refresh(creature, item);
 
     /// <summary>The unconverted <c>Skill</c> service.</summary>
-    protected virtual SkillType GetSkillTypeByBaseItem(BaseItem baseItem) => _skill.Value.GetSkillTypeByBaseItem(baseItem);
+    protected virtual SkillType GetSkillTypeByBaseItem(BaseItem baseItem) => _skill.GetSkillTypeByBaseItem(baseItem);
 }

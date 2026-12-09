@@ -28,7 +28,7 @@ public class CombatWeaponDamageRollServiceTests
     private static readonly (Type Interface, Type Part, Type[] Services)[] Parts =
     [
         (typeof(ICombatWeaponDamageRollService), typeof(CombatWeaponDamageRollService), [
-            typeof(IWeaponAttackEligibilityService), typeof(ISkillService), typeof(ICombatForceConversionStanceService),
+            typeof(IWeaponAttackEligibilityService), typeof(ISkillWeaponService), typeof(ICombatForceConversionStanceService),
             typeof(ICombatRatingService), typeof(ICombatPointService), typeof(ICombatWeaponDamageTargetService),
             typeof(ICombatWeaponDamageStatsService), typeof(ICombatWeaponHitEffectsService), typeof(ICombatAttackWeaponService),
             typeof(IWeaponDamageService)]),
@@ -178,7 +178,7 @@ public class CombatWeaponDamageRollServiceTests
             "_weaponAttackEligibility.IsAllowed",
             "LogAttackInfo",
             "_weaponDamageStats.ExtractWeaponDamageProfile",
-            "_skill.GetWeaponSkill",
+            "_skillWeapon.GetWeaponSkill",
             "_forceConversion.ApplyForceConversionStance",
             "_rating.GetStatValueNative",
             "LogDamageCalculation",

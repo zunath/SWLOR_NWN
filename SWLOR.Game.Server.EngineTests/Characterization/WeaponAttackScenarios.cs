@@ -107,7 +107,7 @@ public static class WeaponAttackScenarios
         var target = await ScenarioActors.SpawnQuietAsync(scenario, ScenarioActors.Humanoid, -0.5f + distance, 0f);
         await ScenarioActors.MakeDummyAsync(scenario, target);
         var weapon = await scenario.EquipItemAsync(attacker, weaponClass.Resref, InventorySlot.RightHand);
-        scenario.AssertEqual(weaponClass.Skill, Skill.GetWeaponSkill(attacker, weapon),
+        scenario.AssertEqual(weaponClass.Skill, SkillWeapon.GetWeaponSkill(attacker, weapon),
             $"{weaponClass.Resref} belongs to the {weaponClass.Name} skill");
         // The owned Twin Pistol item creates its linked off-hand gun once equipped; both swing together.
         if (weaponClass.Skill == SkillType.TwinPistol)

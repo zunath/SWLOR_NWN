@@ -1,8 +1,6 @@
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
-using SWLOR.Game.Server.Domain.Companions;
 using SWLOR.Game.Server.Domain.Foundation;
-using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Items;
 
 namespace SWLOR.Game.Server.Tests.Support;
@@ -15,8 +13,8 @@ namespace SWLOR.Game.Server.Tests.Support;
 /// </summary>
 public sealed class MappingOnlyItemService : ItemService
 {
-    public MappingOnlyItemService(ICompanionLookup beastMastery, IDBService db)
-        : base(beastMastery, db, FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<ICraftMinigameRoutingService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<IRecastService>(), FacadeForwarder.LazyFor<ISkillService>(), FacadeForwarder.LazyFor<ITwinPistolEquipmentService>())
+    public MappingOnlyItemService()
+        : base(FacadeForwarder.For<IActivityService>(), FacadeForwarder.For<ICombatRecorderService>(), FacadeForwarder.For<IRecastDelays>(), FacadeForwarder.For<ITwinPistolPairQuery>(), FacadeForwarder.For<IItemRequirementService>())
     {
     }
 

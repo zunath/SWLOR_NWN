@@ -1,12 +1,13 @@
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Foundation;
+using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
 namespace SWLOR.Game.Server.Domain.Combat;
 
 /// <summary>Validates the simulated companion without treating its native carrier as a melee weapon.</summary>
-public interface ITwinPistolEquipmentService : ITwinPistolPairQuery
+public interface ITwinPistolEquipmentService : ITwinPistolPairQuery, ITwinPistolPairRules
 {
     bool IsChanging(uint creature);
 
@@ -25,15 +26,11 @@ public interface ITwinPistolEquipmentService : ITwinPistolPairQuery
 
     void ClearFailedReturn(uint creature);
 
-    bool IsPairItem(uint item);
-
     bool IsPairItem(BaseItem type, bool marked);
 
     bool IsGeneratedCompanion(uint item);
 
     bool IsDestroyingCompanion(uint item);
-
-    bool IsLinkedPair(uint creature, uint main, uint off);
 
     /// <summary>Includes the required rank used by native weapon attribute-delta caps.</summary>
     bool IsMirroredProperty(ItemPropertyType type);
@@ -61,23 +58,12 @@ public interface ITwinPistolEquipmentService : ITwinPistolPairQuery
 
     void DestroySpare(uint spare);
 
-    bool IsPair(BaseItem? mainHandType, BaseItem? offHandType);
-
-    string GetPairCompatibilityError(BaseItem? mainHandType, BaseItem? offHandType);
-
-    (uint MainHand, uint OffHand) GetProspectiveHands(uint creature, uint item, InventorySlot slot);
-
     /// <summary>The simulated hand, available only when both equipped items satisfy the pair's requirements.</summary>
     uint GetCompanionWeapon(uint creature);
-
-    /// <summary>Only a paired main-hand pistol's stored Pistol requirement is reinterpreted.</summary>
-    SkillType ResolveRequirementSkill(BaseItem itemType, SkillType requirement, bool paired);
 
     /// <summary>Pure classification for an already validated arrangement; explicit ability identities win.</summary>
     SkillType ResolveSkill(BaseItem weaponType, BaseItem? mainHandType, BaseItem? offHandType, SkillType? explicitOverride = null);
 
     /// <summary>Companion properties are profile data only; no native or creature-wide equipped bonuses.</summary>
     bool IsSupportedCompanionProperty(ItemPropertyType type);
-
-    string GetCompanionPropertyError(uint item);
 }

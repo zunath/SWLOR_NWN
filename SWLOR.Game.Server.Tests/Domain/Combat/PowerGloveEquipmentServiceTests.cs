@@ -36,7 +36,7 @@ public class PowerGloveEquipmentServiceTests
     private FakeCreaturePlugin _creaturePlugin = null!;
     private ItemWorld _world = null!;
     private LocalVariables _locals = null!;
-    private ScriptedProxy _items = null!;
+    private ScriptedProxy _itemRequirement = null!;
     private TestGlove _glove = null!;
     private string _useError = string.Empty;
     private bool _storageExists;
@@ -96,9 +96,9 @@ public class PowerGloveEquipmentServiceTests
         });
         _scopes.Add(CreaturePluginRuntime.Override(_creaturePlugin));
 
-        var item = ScriptedProxy.Create<IItemService>(out _items);
-        _items.On("GetCreatureItemUseError", _ => _useError);
-        _glove = new TestGlove(item, _world);
+        var itemRequirement = ScriptedProxy.Create<IItemRequirementService>(out _itemRequirement);
+        _itemRequirement.On("GetCreatureItemUseError", _ => _useError);
+        _glove = new TestGlove(itemRequirement, _world);
     }
 
     [TearDown]
@@ -487,8 +487,8 @@ public class PowerGloveEquipmentServiceTests
         public bool IsChangingDuringUnequip;
         public uint DroidMaster;
 
-        public TestGlove(IItemService item, ItemWorld world)
-            : base(item, ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService(), new AppearanceFits())
+        public TestGlove(IItemRequirementService itemRequirement, ItemWorld world)
+            : base(itemRequirement, ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService(), new AppearanceFits())
         {
             _itemWorld = world;
         }

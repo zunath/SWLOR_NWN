@@ -155,7 +155,7 @@ public class StatServiceDefaultSeamsTests
     [Test]
     public void GetWeaponSkill_ReachesTheSkillService()
     {
-        _ratingSeams.WeaponSkill(Creature, 700).Should().Be(Skill.GetWeaponSkill(Creature, 700));
+        _ratingSeams.WeaponSkill(Creature, 700).Should().Be(SkillWeapon.GetWeaponSkill(Creature, 700));
     }
 
     [Test]
@@ -275,7 +275,7 @@ public class StatServiceDefaultSeamsTests
     private sealed class DefaultRatingSeams : CombatRatingService
     {
         public DefaultRatingSeams(IDBService db, IItemService item, ITwinPistolEquipmentService twinPistolEquipment, IStatService stat)
-            : base(db, FacadeForwarder.For<ISkillService>(), item, twinPistolEquipment, FacadeForwarder.For<ICombatQueriesService>(),
+            : base(db, FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillWeaponService>(), item, twinPistolEquipment, FacadeForwarder.For<ICombatQueriesService>(),
                 FacadeForwarder.For<ICombatDamageModifiersService>(), stat)
         {
         }

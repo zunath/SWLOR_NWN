@@ -40,7 +40,7 @@ namespace SWLOR.Game.Server.Feature
                 (GetIsPC(creature) || Droid.IsDroid(creature)) &&
                 !GetIsDM(creature) &&
                 !GetIsDMPossessed(creature);
-            var canUseItem = Item.CanEquip(creature, item, slot);
+            var canUseItem = ItemEquip.CanEquip(creature, item, slot);
             // Equipping a worn item into another slot adds its stats again while the engine leaves it where it is,
             // so a worn item must be unequipped first, as rings always had to be. Normalized ammunition still
             // moves between ammunition slots.

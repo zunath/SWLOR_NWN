@@ -30,17 +30,23 @@ namespace SWLOR.Game.Server.Domain.Social
         private const int LeftHandSlotBit = 0x20;
 
         private readonly IItemService _item;
+        private readonly IItemEquipService _itemEquip;
+        private readonly IItemRequirementService _itemRequirement;
         private readonly ITwinPistolEquipmentService _twinPistolEquipment;
         private readonly ICraftMinigameRoutingService _craftMinigameRouting;
         private readonly IExtraHotbarsStatusService _status;
 
         public ExtraHotbarsEquipService(
             IItemService item,
+            IItemEquipService itemEquip,
+            IItemRequirementService itemRequirement,
             ITwinPistolEquipmentService twinPistolEquipment,
             ICraftMinigameRoutingService craftMinigameRouting,
             IExtraHotbarsStatusService status)
         {
             _item = item;
+            _itemEquip = itemEquip;
+            _itemRequirement = itemRequirement;
             _twinPistolEquipment = twinPistolEquipment;
             _craftMinigameRouting = craftMinigameRouting;
             _status = status;
@@ -164,12 +170,12 @@ namespace SWLOR.Game.Server.Domain.Social
         private string GetEquipError(uint player, uint item)
         {
             if (_item.ForceSensitiveWeaponBaseItemTypes.Contains(GetBaseItemType(item)) &&
-                !_item.CanEquipForceSensitiveWeapon(player))
+                !_itemEquip.CanEquipForceSensitiveWeapon(player))
                 return "Only Force Sensitive characters may equip that item.";
 
-            var itemUseError = _item.GetCreatureItemUseError(player, item,
+            var itemUseError = _itemRequirement.GetCreatureItemUseError(player, item,
                 _twinPistolEquipment.IsPairItem(item) ? SkillType.TwinPistol : SkillType.Invalid);
-            return string.IsNullOrEmpty(itemUseError) ? _item.GetRacialEquipError(player, item) : itemUseError;
+            return string.IsNullOrEmpty(itemUseError) ? _itemEquip.GetRacialEquipError(player, item) : itemUseError;
         }
 
         /// <summary>

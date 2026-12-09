@@ -33,7 +33,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectCombatEventService _statusEffectCombatEvent;
         private readonly IPowerGloveEquipmentService _powerGloveEquipment;
         private readonly ICombatPointService _combatPoint;
-        private readonly ISkillService _skill;
+        private readonly ISkillWeaponService _skillWeapon;
         private readonly ILeadershipWeaponHitRecording _abilityAura;
         private readonly ILootService _loot;
         private readonly ICombatSwingAnimationService _swingAnimation;
@@ -44,7 +44,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectCombatEventService statusEffectCombatEvent,
             IPowerGloveEquipmentService powerGloveEquipment,
             ICombatPointService combatPoint,
-            ISkillService skill,
+            ISkillWeaponService skillWeapon,
             ILeadershipWeaponHitRecording abilityAura,
             ILootService loot,
             ICombatSwingAnimationService swingAnimation,
@@ -54,7 +54,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectCombatEvent = statusEffectCombatEvent;
             _powerGloveEquipment = powerGloveEquipment;
             _combatPoint = combatPoint;
-            _skill = skill;
+            _skillWeapon = skillWeapon;
             _abilityAura = abilityAura;
             _loot = loot;
             _swingAnimation = swingAnimation;
@@ -152,7 +152,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             for (var index = pending.AttackIndex; index < round.m_nCurrentAttack; index++)
             {
                 if (!ResolveAttackRoll.IsSuccessfulAttackResult(round.GetAttack(index).m_nAttackResult)) continue;
-                _combatPoint.RecordWeaponAttackPoint(attacker, pending.Target, glove, _skill.GetWeaponSkill(attacker, glove));
+                _combatPoint.RecordWeaponAttackPoint(attacker, pending.Target, glove, _skillWeapon.GetWeaponSkill(attacker, glove));
                 _abilityAura.RecordLeadershipWeaponHit(attacker, pending.Target);
                 _loot.RecordWeaponHitFindBonuses(attacker, pending.Target);
                 foreach (var listener in _queuedHitListeners)

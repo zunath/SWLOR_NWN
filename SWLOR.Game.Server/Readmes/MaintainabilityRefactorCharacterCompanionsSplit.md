@@ -73,7 +73,8 @@ Reviewed by the coordinator; change only on a finding in review. The questions t
   `SkillService` takes Combat-owned `ITwinPistolEquipmentService` today. A Character-owned `ITwinPistolPairQuery` port (one member,
   `IsActivePair`) replaces it. `TwinPistolEquipmentService` and `ItemService` keep their `Lazy<ISkillService>` (the path
   `SkillService -> TwinPistolEquipmentService` stays). P5-15 records the other option (a separate weapon-skill part, about 70 lines,
-  19 call-site edits) when it breaks those two `Lazy<>`.
+  19 call-site edits) when it breaks those two `Lazy<>`. The item split took that option in P5-9d2: `GetWeaponSkill` is on
+  `SkillWeaponService` (`MaintainabilityRefactorItemSplit.md`, D3).
 - **D11. Order: top layer first.** A chain that pulled a middle layer out first would close a constructor cycle (the stay-part still calls
   the part that left, and the part takes the stay-part). Each chain therefore moves its top layer first, as the Combat map did, and the stay-part
   keeps the middle layer's members as public until their own PR: Skill SK-3 then SK-2, PlayerName PN-2 then PN-3, Droid DR-4 and DR-5, then

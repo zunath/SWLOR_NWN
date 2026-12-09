@@ -25,20 +25,20 @@ public static class BareHandedAttackSkillEngineTests
         ctx.Assert(!GetIsObjectValid(GetItemInSlot(InventorySlot.RightHand, actor)) &&
                    !GetIsObjectValid(GetItemInSlot(InventorySlot.LeftHand, actor)), "Both hands are empty");
         ctx.AssertEqual(gloves, GetItemInSlot(InventorySlot.Arms, actor), "The gloves are in the arms slot");
-        ctx.AssertEqual(SkillType.Unarmed, Skill.GetWeaponSkill(actor, gloves), "Bare-handed attacks with gloves train Unarmed");
+        ctx.AssertEqual(SkillType.Unarmed, SkillWeapon.GetWeaponSkill(actor, gloves), "Bare-handed attacks with gloves train Unarmed");
 
         var bracer = await ctx.EquipItemAsync(actor, "bm_bracer", InventorySlot.Arms);
         ctx.AssertEqual(bracer, GetItemInSlot(InventorySlot.Arms, actor), "The bracer is in the arms slot");
-        ctx.AssertEqual(SkillType.Unarmed, Skill.GetWeaponSkill(actor, bracer), "Bare-handed attacks with a bracer train Unarmed");
+        ctx.AssertEqual(SkillType.Unarmed, SkillWeapon.GetWeaponSkill(actor, bracer), "Bare-handed attacks with a bracer train Unarmed");
 
         var katar = await ctx.EquipItemAsync(actor, "t_katar", InventorySlot.RightHand);
-        ctx.AssertEqual(SkillType.Katar, Skill.GetWeaponSkill(actor, katar), "A katar keeps training Katar");
+        ctx.AssertEqual(SkillType.Katar, SkillWeapon.GetWeaponSkill(actor, katar), "A katar keeps training Katar");
 
         await ctx.ExecuteInCreatureContextAsync(actor, () => ActionUnequipItem(katar));
         await ctx.WaitUntilAsync(() => !GetIsObjectValid(GetItemInSlot(InventorySlot.RightHand, actor)), 5f,
             "the katar to leave the main hand");
         var powerGlove = await ctx.EquipItemAsync(actor, "t_pglove", InventorySlot.RightHand);
-        ctx.AssertEqual(SkillType.Unarmed, Skill.GetWeaponSkill(actor, powerGlove), "A power glove keeps training Unarmed");
+        ctx.AssertEqual(SkillType.Unarmed, SkillWeapon.GetWeaponSkill(actor, powerGlove), "A power glove keeps training Unarmed");
     }
 
     /// <summary>

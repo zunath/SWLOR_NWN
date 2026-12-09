@@ -16,20 +16,20 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatService _stat;
         private readonly ICombatDamageModifiersService _damageModifiers;
         private readonly ICombatAbilityHitAdjustmentService _abilityHitAdjustment;
-        private readonly ISkillService _skill;
+        private readonly ISkillWeaponService _skillWeapon;
         private readonly IDBService _db;
 
         public CombatAttackCriticalRateService(
             IStatService stat,
             ICombatDamageModifiersService damageModifiers,
             ICombatAbilityHitAdjustmentService abilityHitAdjustment,
-            ISkillService skill,
+            ISkillWeaponService skillWeapon,
             IDBService db)
         {
             _stat = stat;
             _damageModifiers = damageModifiers;
             _abilityHitAdjustment = abilityHitAdjustment;
-            _skill = skill;
+            _skillWeapon = skillWeapon;
             _db = db;
         }
 
@@ -48,7 +48,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         {
             var skillType = weapon == null
                 ? SkillType.Invalid
-                : _skill.GetWeaponSkill(attacker.m_idSelf, weapon.m_idSelf);
+                : _skillWeapon.GetWeaponSkill(attacker.m_idSelf, weapon.m_idSelf);
 
             if (attacker.m_bPlayerCharacter == 1 && !GetIsDMPossessed(attacker.m_idSelf))
             {

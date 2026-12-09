@@ -199,8 +199,21 @@ and rendered rusted (bug report 2026-12). The lookup leaves it out
 `TintMapPaletteColors.GetClosestColorId` skips `TexturedColorId`, which keeps
 the Toolset previews and the robes' nearest-preset projection in step. A
 color at its midtone takes the next nearest smooth swatch. The swatch stays a
-preset with its texture. `TestPaletteSwatchLookup` and `TintRgbShadingTests`
-fail if another palette row turns textured; exclude it in both places.
+preset with its texture.
+
+Custom metal never takes the metal palette's effect rows 48-55 either. They
+are not ramps of their midtone: 50-53 rise through copper to a grey midtone,
+51 and 53-55 jump between bands, and 48 and 49 cycle through a rainbow under a
+dark blue midtone. Dark picker colors from the bottom-left of the colour
+square chose them: 56,43,43 took row 52 and rendered bright peach, 46,56,54
+took row 53 and rendered gold, and navy took 48 or 49 and rendered teal and
+white bands (bug report 2026-12-09). The metal lookup group leaves them out
+(`PALETTE_METAL_EFFECT_COLORS`), and `TintMapPaletteColors.IsTexturedColor`
+skips them on Metal1 and Metal2 only; the same IDs are smooth rows on the
+other palettes. `TestPaletteSwatchLookup` and `TintRgbShadingTests` fail if
+another palette row ripples, jumps more than 30 levels between neighbouring
+shades, or carries a hue its near-neutral midtone lacks; exclude it in both
+places.
 
 Atlas rows 1536-2047 hold the swatch lookup the shaders read: four groups
 (skin; hair; metal, shared by Metal1/Metal2; cloth, shared by leather and
@@ -209,7 +222,7 @@ candidate color IDs in red, green and blue. A candidate is every swatch whose
 midtone falls in the cell plus the swatches nearest the cell centre; the
 shader keeps the nearest candidate, the earlier on a tie. Equal midtones keep
 the lowest color ID, like `GetClosestColorId`, so the fully reflective black
-row 61 is never chosen; neither is the rust row 175. About 0.2% of other colors get a swatch a few levels
+row 61 is never chosen; neither is the rust row 175 nor a metal effect row. About 0.2% of other colors get a swatch a few levels
 farther than the true nearest. `GenerateTintMapAssets.py
 --refresh-palette-lookup` rewrites these rows; the asset audit rejects stale
 rows, nonempty rows 1232-1535, and shared palette blocks that diverge. Rows

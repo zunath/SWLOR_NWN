@@ -15,13 +15,13 @@ namespace SWLOR.Game.Server.Domain.Quests
     public class QuestContractFactory
     {
         private readonly IDBService _db;
-        private readonly IItemService _item;
+        private readonly IItemDisplayService _itemDisplay;
         private readonly IQuestContractBoardService _questContractBoard;
 
-        public QuestContractFactory(IDBService db, IItemService item, IQuestContractBoardService questContractBoard)
+        public QuestContractFactory(IDBService db, IItemDisplayService itemDisplay, IQuestContractBoardService questContractBoard)
         {
             _db = db;
-            _item = item;
+            _itemDisplay = itemDisplay;
             _questContractBoard = questContractBoard;
         }
 
@@ -106,7 +106,7 @@ namespace SWLOR.Game.Server.Domain.Quests
                 Name = GetName(item),
                 Resref = GetResRef(item),
                 StackSize = GetItemStackSize(item),
-                IconResref = _item.GetIconResref(item)
+                IconResref = _itemDisplay.GetIconResref(item)
             };
 
             if (contract == null || contract.Status != QuestContractStatus.Published || contract.CompletionsRemaining <= 0)

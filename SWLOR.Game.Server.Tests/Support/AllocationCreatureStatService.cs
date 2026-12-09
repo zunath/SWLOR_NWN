@@ -14,8 +14,9 @@ internal sealed class AllocationCreatureStatService : CreatureStatService
         ICharacterRecording combatRecorder,
         ICompanionLookup companions,
         IStatusEffectService statusEffect,
-        IStatService stat)
-        : base(db, combatRecorder, companions, statusEffect, stat)
+        IStatService stat,
+        ITemporaryHitPointEffectsService temporaryHitPointEffects)
+        : base(db, combatRecorder, companions, statusEffect, stat, temporaryHitPointEffects)
     {
     }
 

@@ -23,9 +23,9 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly HashSet<RecastGroup> _visibleRecastGroups = new HashSet<RecastGroup>();
 
         private readonly IDBService _db;
-        private readonly IAbilityCooldownVisualService _cooldownVisual;
+        private readonly IRecastDelayDisplay _cooldownVisual;
 
-        public RecastService(IDBService db, IAbilityCooldownVisualService cooldownVisual)
+        public RecastService(IDBService db, IRecastDelayDisplay cooldownVisual)
         {
             _db = db;
             _cooldownVisual = cooldownVisual;

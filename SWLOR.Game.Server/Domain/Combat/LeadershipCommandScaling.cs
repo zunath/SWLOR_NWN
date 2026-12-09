@@ -29,7 +29,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 return durationSeconds;
 
             var bonusSeconds = maximumBonus > baseBonus
-                ? AbilityEffectScaling.ScaleValueBySourceSocial(activator, baseBonus, maximumBonus)
+                ? AbilityEffectScalingService.ScaleValueBySourceSocial(activator, baseBonus, maximumBonus)
                 : baseBonus;
 
             return durationSeconds + bonusSeconds;

@@ -9,9 +9,12 @@ namespace SWLOR.FacadeRemoval;
 /// { "facades": [
 ///     { "facade": "Taxi" },
 ///     { "facade": "Combat", "explicit": true, "constants": [ { "name": "MaximumHitRate", "owner": "SWLOR.Game.Server.Domain.Combat.CombatRules" } ],
-///       "members": [ { "owner": "CombatQueries", "names": [ "GetMinimumHitRate" ] }, { "owner": "SWLOR.Game.Server.Domain.Combat.CombatRules", "names": [ "CalculateHitRate" ] } ] }
+///       "members": [ { "owner": "CombatQueries", "names": [ "GetMinimumHitRate" ] }, { "owner": "SWLOR.Game.Server.Domain.Combat.CombatRules", "names": [ "CalculateHitRate" ] } ] },
+///     { "facade": "TemporaryHitPointEffects", "constants": [ { "name": "GetCapacity", "owner": "SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffectsService", "arguments": 2 } ] }
 /// ] }
 /// </code>
+/// A constant's optional <c>"arguments"</c> names the static overload that moved when the service keeps an instance member of
+/// the same name: only a call with that many arguments is rewritten to the owner.
 /// </summary>
 internal static class RemovedFacadeList
 {
@@ -78,10 +81,22 @@ internal static class RemovedFacadeList
                                 continue;
                             }
 
+                            int? arguments = null;
+                            if (entry.TryGetProperty("arguments", out var argumentsElement))
+                            {
+                                if (argumentsElement.ValueKind != JsonValueKind.Number || !argumentsElement.TryGetInt32(out var count) || count < 0)
+                                {
+                                    problems.Add($"{facade}: the \"arguments\" of {constantName} must be a whole number, the argument count of the static overload that moved.");
+                                    continue;
+                                }
+
+                                arguments = count;
+                            }
+
                             if (constants.Any(known => known.Name == constantName))
                                 problems.Add($"{facade}: the constant {constantName} is listed twice.");
                             else
-                                constants.Add(new RemovedConstant(constantName, owner));
+                                constants.Add(new RemovedConstant(constantName, owner, arguments));
                         }
                     }
                 }

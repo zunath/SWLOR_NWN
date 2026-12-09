@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Entity;
@@ -439,6 +440,22 @@ public class AbilityCooldownVisualServiceTests
         _visual.GetCooldownStage(Player, RecastGroup.Earthshatter).Should().Be(0);
 
         _visual.RefreshRecastDelay(Player, RecastGroup.Earthshatter, T0.AddSeconds(-1));
+        _visual.GetCooldownStage(Player, RecastGroup.Earthshatter).Should().Be(-1);
+    }
+
+    [Test]
+    public void TheRecastDelayDisplayCombatOwns_ShowsMovesAndClearsTheSameRecharge()
+    {
+        IRecastDelayDisplay display = _visual;
+
+        display.ApplyRecastDelay(Player, RecastGroup.Earthshatter, T0, T0.AddSeconds(60), "ife_anchor", "ife_art");
+        _visual.GetCooldownStage(Player, RecastGroup.Earthshatter).Should().Be(0);
+
+        _now = T0.AddSeconds(30);
+        display.RefreshRecastDelay(Player, RecastGroup.Earthshatter, T0.AddSeconds(120));
+        _visual.GetCooldownStage(Player, RecastGroup.Earthshatter).Should().Be(1, "30 of 120 seconds have passed");
+
+        display.ClearRecastDelay(Player, RecastGroup.Earthshatter);
         _visual.GetCooldownStage(Player, RecastGroup.Earthshatter).Should().Be(-1);
     }
 

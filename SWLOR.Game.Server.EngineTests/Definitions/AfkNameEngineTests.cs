@@ -30,8 +30,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var targetRecord = DB.Get<Player>(target.Id);
                 targetRecord.Settings.ShowOwnDescriptor = false;
                 DB.Set(targetRecord);
-                PlayerDescriptor.SetUnknownDisplayName(target.Creature, "A quiet traveler");
-                PlayerDescriptor.SetUnknownDisplayName(bystander.Creature, "A quiet traveler");
+                PlayerDescriptorEdit.SetUnknownDisplayName(target.Creature, "A quiet traveler");
+                PlayerDescriptorEdit.SetUnknownDisplayName(bystander.Creature, "A quiet traveler");
                 var canonicalName = GetName(target.Creature);
                 var identityKey = Disguise.GetIdentityKey(target.Creature);
                 ctx.AssertEqual(string.Empty, command.ValidateArguments(target.Creature), "command validation");
@@ -64,7 +64,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 PlayerNameOverride.RefreshNameOverridesForObserver(observer.Creature);
                 ctx.Assert(!string.IsNullOrEmpty(GameServices.PlayerKnownName.ValidateKnownNameAssignment(observer.Creature, bystander.Creature, "Vessa Tal")),
                     "AFK cannot bypass private-label uniqueness");
-                PlayerDescriptor.SetUnknownDisplayName(target.Creature, "A seasoned traveler");
+                PlayerDescriptorEdit.SetUnknownDisplayName(target.Creature, "A seasoned traveler");
                 AssertOverride("renamed", PlayerName.GetDisplayName(observer.Creature, target.Creature) + suffix);
                 PlayerNameOverride.SendChatMessageWithChatNameOverride(observer.Creature, target.Creature, () =>
                     ctx.AssertEqual("Vessa Tal" + suffix, RenamePlugin.GetPCNameOverride(target.Creature, observer.Creature), "temporary chat override"));
@@ -141,7 +141,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             PlayerDisguise disguise = null;
             try
             {
-                PlayerDescriptor.SetUnknownDisplayName(target.Creature, "A quiet traveler");
+                PlayerDescriptorEdit.SetUnknownDisplayName(target.Creature, "A quiet traveler");
                 GameServices.PlayerKnownName.SetKnownName(observer.Creature, target.Creature, "Vessa Tal");
                 await ToggleAsync(target.Creature);
                 await ToggleAsync(stationary.Creature);

@@ -720,7 +720,7 @@ and death transcripts (2026-12-06, "P5-6b as built" below). P5-6c1: the landing 
 built" below, with its engine, hot reload and client runs from 2026-12-08). P5-6c2: the damage part, the module activation part and the
 NPC AI part (2026-12-08, "P5-6c2 as built" below, with its engine, hot reload and two-client runs). P5-6d1: the launch part with the
 carried launches and the reload adopter, and the death part (2026-12-08, "P5-6d1 as built" below, with its engine, same-build and
-cross-build hot reload and client runs from 2026-12-09).
+cross-build hot reload and client runs from 2026-12-09). P5-6d2: the entry, exit and pilot appearance parts and the player list's space mode query (2026-12-09, "P5-6d2 as built" below, with its engine, hot reload and client runs).
 
 ### P5-6b as built (2026-12-06)
 
@@ -1181,3 +1181,63 @@ tests), `da94434f64` (the baselines) and this record. Moved bodies are token-ide
     position kept), and the pilot's copy the logout left in the interior is gone. Chat: the welcome line, "[Server] You are now in a
     Full PVP Area.", a loading tip and the same line again; no space message. The login path (`EnterServer`, `WarpPlayerInsideShip`)
     does not move in this PR.
+
+### P5-6d2 as built (2026-12-09)
+
+Base `da94434f64` (P5-6d1's head), then the feature branch merged in through `origin/claude/mr-p5-6d1` (`2c54457e5d`, P5-6c2 among it);
+commits `d8aaeb9a1b` (the split), `0c4c703728` (the tests), `56c038c9a3` (the baselines and the message audit), `0a5e58b0a0` (the merge's
+test fix and the regenerated baselines) and this record. Moved bodies are token-identical but for the named rewrites (below).
+
+- **Pilot appearance part** (`Domain/Space/SpacePilotAppearanceService.cs`, 106 lines; `ISpacePilotAppearanceService.cs`, 27 lines,
+  `ClonePlayerAndSit`, `RestoreCharacterAppearance`, `DestroyPilotClone`): `_race`, `_space`, `_tintMap` and the constructor (3 services:
+  Race, Space, TintMap). It stays at 3 services because P5-12k edits it next.
+- **Exit part** (`SpaceExitService.cs`, 165 lines; `ISpaceExitService.cs`, 25 lines, `WarpPlayerInsideShip`, `ExitSpaceMode`, `CloneShip`):
+  6 services (AbilityAura, CreatureStat, DB, EnmityChange, Space, SpacePilotAppearance).
+- **Entry part** (`SpaceEntryService.cs`, 226 lines; `ISpaceEntryService.cs`, 21 lines, `EnterServer`, `EnterSpaceMode`):
+  `EnterServer` (handler `mod_enter`, still `LoginOnly`, at its old place in the manifest), `EnterSpaceMode`, and `ReloadPlayerTlkStrings` and
+  `ApplyShipModuleFeat` (private); 6 services (CreatureStat, DB, StatusEffect, Space, SpacePilotAppearance, SpaceExit).
+- **`SpaceService`:** 1,409 -> 1,016 lines (map about 1,033) and 8 -> 4 services (AbilityCooldownVisual, DB, Gui, Recast); `IsShipAppearance`
+  is public; `ISpaceService.cs` loses `EnterServer`, `EnterSpaceMode`, `WarpPlayerInsideShip`, `RestoreCharacterAppearance`,
+  `ExitSpaceMode`, `CloneShip` and `DestroyPilotClone` and gains `IsShipAppearance` (255 lines). It stays in `LargeTypes.txt` (1,016).
+  Launch now takes 6 services (Area, DB, Property, Space, SpaceEntry, SpaceExit) and death 7 (the pilot appearance part added). The map's
+  counts of 7 and 8 for entry and exit include `SpaceModuleRecast` and `SpaceTarget`, which do not exist yet. No `Lazy<>`, `Func<>`, late
+  lookup, new edge, cycle or static state; no type passes 10 services or 1,000 lines but `SpaceService` and the two others already listed.
+- **Player list (D8):** `PlayerListService` takes `ISpaceModeQuery` in place of `Lazy<ISpaceService>` and asks it twice in `BuildRelation`;
+  `DeferredResolution.txt` loses line 30.
+- **Wiring:** `ServiceRegistrations.cs` (three `AddSingleton` lines), `GameServices.Space.cs` (`SpaceEntry`, `SpaceExit`,
+  `SpacePilotAppearance`), `ConvertedServices.json` extras, `RemovedFacades.json` members, `ScriptHandlerOrder.txt`, `HandlerRenames.txt`
+  and the `PlayerSessionClassification.txt` snapshot (`SpaceEntryService.EnterServer`).
+- **Callers:** `StarportDockDialog` takes `ISpaceExitService` in place of `ISpaceService`; `SpaceChatCommand` (command name `exit`, not
+  `space` as the map says) calls `SpaceExit.WarpPlayerInsideShip`; `ShipLaunchEngineTests` `Space.` -> `SpaceExit.` on three calls;
+  one comment in `HitPointLimitEngineTests`.
+- **Tests:** new `SpaceEntryServiceTests`, `SpaceExitServiceTests` and `SpacePilotAppearanceServiceTests`; `PlayerListServiceTests` gains
+  two (the relation reads the space mode through the query, and never asks for a DM); the launch, death, `SpaceService` and
+  `SpaceModeQuery` fixtures take the new constructors; the source readers (`SpaceSource` homes, `PlayerFacingNameBroadcastTests`,
+  `CraftingStyleStatusEffectTests`, `CreditChargeContextTests`) follow the moved bodies.
+- **Runs:** unit filters (`SpaceEntry`, `SpaceExit`, `SpacePilotAppearance`, `SpaceLaunch`, `SpaceDeath`, `SpaceService`, `SpaceSource`,
+  `SpaceTranscript`, `SpaceModeQuery`, `PlayerList`, `PlayerFacingNameBroadcast`, `CraftingStyleStatusEffect`, `CreditChargeContext`,
+  `LazyDependencyCycle`, `StarportDock`, `SpaceChatCommand`, `ShipManagement`, `SplitBootHandler`, `ReloadDigest`, `ReloadCarry`,
+  `ReloadStateCarrier`, `Reload`, `BootHandler`, `ScriptHandler`, `PlayerSession`, `ConvertedService`, `FacadeRemovalData`,
+  `HandlerRename`, `PlayerMessageAudit`) on the merged head: 1,721 tests, 1,720 passed; the one failure is
+  `PlayerListRulesTests.Flags_ShipTheirIconsInTheUIHak`, which reads `SWLOR_Haks` (this worktree has no checkout of it). Every filter
+  matched tests. `SWLOR.Game.Server.CharacterizationTests`: 148 of 148, no expectation changed. `SWLOR.Architecture.Tests` with
+  `SWLOR_UPDATE_SNAPSHOTS=1`: 300 of 300; the baselines changed in `LargeTypes.txt` (`SpaceService` 1,409 -> 1,016) and
+  `DeferredResolution.txt` (the `PlayerListService` line goes), with `DebtReport.md` following; the edge files changed only in member counts and
+  are reverted. The seven mechanical scripts exit 0 with `-Check`; `PlayerMessageAudit.json` is regenerated (line numbers).
+- **Token comparison** (Roslyn, base against head, `tok` tool kept outside the repository): the 11 moved or edited members, 3 identical and 8
+  identical after the named rewrites, none differing; the 7 interface declarations identical; of 53 other `SpaceService` methods 52 identical
+  (the other is the constructor); the callers differ only by the receiver and constructor rewrites.
+- **Engine** (`ShipLaunch`, `HitPointLimit`, `StarshipDockReturn`, `Characterization`, 66 tests): base and head, host entry and native entry,
+  all 66 passed with identical per-test outcomes in all four runs (on `da94434f64` and the head before the merge); after the merge of the feature branch (P5-6c2 in it) the head passed 66 of 66 on both entries again with the same outcomes (the base was not rerun on the merged tree). The hot reload check was rerun on the merged head with the same result, and the head client scenes were repeated on the merged build.
+- **Hot reload** (`--engine-filter HotReloadPlayers --reloads 2`, head before the merge and again after it): 254 cache digests match the boot after each reload
+  and 87 adopted and world digests match the previous generation; 16 of 17 tests pass in every generation, the failure being
+  `HotReloadStatusEffectKeysEngineTests` (71 keys expected, 74 found), as on the base. The cross-build reload does not apply (the map's
+  table names only c1 and d1).
+- **Client** (live tool, base `da94434f64` and head builds, each with a temporary evidence driver that is not committed; one client; real
+  clicks on the ship's computer, the dock and its conversation, the options menu and the chat line). Base then head match on every step:
+  launch (appearance `SWLORShipNeutralGunship`, shield and hull bars, clone entry piloted, the pilot's copy seated in the interior);
+  `/exit` (back aboard on foot, ship cloned in space); a click on the Viscara docking point and "[NPC] Veles Colony" (human appearance,
+  clone entry and copy gone, the ship docked at the Veles dock); logging out in space (the clone stays in space, the pilot's copy stays in
+  the interior). Not played: logging back in, because the client container stops on quit and a new copy of the key file is not something
+  this run was cleared to make; and the player list's in-space marker, which needs a second client (none was started; its logic is covered
+  by the two new unit tests). The ship has no modules, so the hotbar shows no module feats.

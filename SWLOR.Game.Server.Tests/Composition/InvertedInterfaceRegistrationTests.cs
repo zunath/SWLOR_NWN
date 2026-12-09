@@ -49,9 +49,9 @@ public class InvertedInterfaceRegistrationTests
         (typeof(IPortraitTellGuard), typeof(IChatPortraitTellsService)),
         (typeof(IFeatHotBar), typeof(IQuickCastService)),
         (typeof(IStatDrivenTrackerRefresh), typeof(ICombatService)),
-        (typeof(IItemCacheInfo), typeof(IItemDisplayService)),
         (typeof(IRecastDelayDisplay), typeof(IAbilityCooldownVisualService)),
         (typeof(IMimicryResistanceQuery), typeof(IMimicryService)),
+        (typeof(IItemCacheInfo), typeof(IItemDisplayService)),
         (typeof(ITwinPistolPairRules), typeof(ITwinPistolEquipmentService)),
         (typeof(ICraftWindowQuery), typeof(ICraftMinigameRoutingService)),
     };

@@ -16,7 +16,8 @@ namespace SWLOR.Game.Server.Tests.Domain.Space;
 /// <summary>
 /// Unit tests of the space instance: the tables it owns and the slot-to-feat conversions, whose state used to be static and
 /// now belongs to the instance. The engine is a fake, and every neighbour is unused by what these tests reach. The landing
-/// point registry is a part of its own (<see cref="SpaceLandingPointServiceTests"/>).
+/// point registry is a part of its own (<see cref="SpaceLandingPointServiceTests"/>), and so are the pending launches and their
+/// reload adoption (<see cref="SpaceLaunchServiceTests"/>).
 /// </summary>
 [TestFixture]
 public class SpaceServiceTests
@@ -39,9 +40,7 @@ public class SpaceServiceTests
     private static SpaceService NewSpace()
     {
         return new SpaceService(
-            abilityAura: null!, abilityCooldownVisual: null!, area: null!, db: null!, enmityChange: null!, gui: null!,
-            property: null!, race: null!, recast: null!,
-            creatureStat: null!, statusEffect: null!, tintMap: null!);
+            abilityCooldownVisual: null!, db: null!, gui: null!, recast: null!);
     }
 
     // ---- slot and feat conversions
@@ -117,6 +116,24 @@ public class SpaceServiceTests
         NewSpace().NpcShips.Should().NotBeSameAs(_space.NpcShips);
     }
 
+    [Test]
+    public void ShipClones_AndPlayersInSpace_AreTheCarriedRegistriesTheInstanceKeeps()
+    {
+        var clones = typeof(SpaceService)
+            .GetField("_shipClones", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(_space)!;
+        var players = typeof(SpaceService)
+            .GetField("_playersInSpace", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(_space)!;
+
+        ((object)_space.ShipClones).Should().BeSameAs(clones, "the launch, death, entry and exit members write the one a reload carries");
+        ((object)_space.PlayersInSpace).Should().BeSameAs(players, "the recovery tick reads the one the launch and death members write");
+        _space.ShipClones["ship-1"] = 4001;
+        _space.PlayersInSpace.Add(11);
+        NewSpace().ShipClones.Should().BeEmpty();
+        NewSpace().PlayersInSpace.Should().BeEmpty();
+    }
+
     // ---- module types and recovery
 
     [TestCase(ShipModuleType.CombatLaser, true)]
@@ -147,39 +164,5 @@ public class SpaceServiceTests
         _space.ApplyAutoShipRecovery(111, status);
         (status.Shield, status.ShieldCycle, status.Capacitor).Should().Be((6, 0, 8), "the capacitor stops at its maximum");
         _engine.CountOf("ExecuteScript").Should().Be(3, "two capacitor updates and one shield update; an NPC ship has no target window");
-    }
-
-    // ---- hot reload
-
-    [Test]
-    public void A_reload_restarts_the_poll_of_every_carried_launch_whose_closure_it_dropped()
-    {
-        var space = new LaunchRecordingSpace();
-        var first = new PendingShipLaunch { PlayerId = "first", ShipId = "ship-1", SpaceArea = 4001 };
-        var second = new PendingShipLaunch { PlayerId = "second", ShipId = "ship-2", SpaceArea = 4002, HasDeparted = true };
-        var launches = (Dictionary<uint, PendingShipLaunch>)typeof(SpaceService)
-            .GetField("_pendingShipLaunches", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .GetValue(space)!;
-        launches[11] = first;
-        launches[12] = second;
-
-        space.OnCarriedStateAdopted();
-
-        space.Checks.Should().BeEquivalentTo(new[] { (11u, first), (12u, second) },
-            "a pilot already loading the space area still enters space mode when they arrive");
-    }
-
-    private sealed class LaunchRecordingSpace : SpaceService
-    {
-        public LaunchRecordingSpace()
-            : base(abilityAura: null!, abilityCooldownVisual: null!, area: null!, db: null!, enmityChange: null!, gui: null!,
-                property: null!, race: null!, recast: null!,
-                creatureStat: null!, statusEffect: null!, tintMap: null!)
-        {
-        }
-
-        public List<(uint Player, PendingShipLaunch Launch)> Checks { get; } = new();
-
-        protected override void ScheduleShipLaunchCheck(uint player, PendingShipLaunch launch) => Checks.Add((player, launch));
     }
 }

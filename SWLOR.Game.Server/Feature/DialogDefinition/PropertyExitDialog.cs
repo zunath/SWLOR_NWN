@@ -11,15 +11,15 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
         private IDBService DB { get; }
         private IPropertyService Property { get; }
         private IPropertyAccessService PropertyAccess { get; }
-        private ISpaceService Space { get; }
+        private ISpaceLaunchService SpaceLaunch { get; }
 
-        public PropertyExitDialog(IAreaService area, IDBService db, IPropertyService property, IPropertyAccessService propertyAccess, ISpaceService space)
+        public PropertyExitDialog(IAreaService area, IDBService db, IPropertyService property, IPropertyAccessService propertyAccess, ISpaceLaunchService spaceLaunch)
         {
             Area = area;
             DB = db;
             Property = property;
             PropertyAccess = propertyAccess;
-            Space = space;
+            SpaceLaunch = spaceLaunch;
         }
 
         private const string MainPageId = "MAIN_PAGE";
@@ -84,7 +84,7 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
                     var propertyLocation = property.Positions[PropertyLocationType.DockPosition];
                     if (ReturnToLastDockedPosition(player, propertyLocation))
                     {
-                        Space.PerformEmergencyExit(area);
+                        SpaceLaunch.PerformEmergencyExit(area);
                     }
                 });
             }

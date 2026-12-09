@@ -108,7 +108,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Devices
             int slowDuration,
             int maxTargets)
         {
-            var impactLocation = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var impactLocation = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             ApplyEffectAtLocation(
                 DurationType.Instant,
                 EffectVisualEffect(VisualEffect.Vfx_Fnf_Gas_Explosion_Grease),

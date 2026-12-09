@@ -6,7 +6,8 @@ namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// The after-damage part of combat: the damage taken handler and its effects, low HP effects, avoided attacks and the
-    /// effects of an attack deflection (the melee damage taken effects are <see cref="ICombatMeleeDamageTakenEffectsService"/>).
+    /// effects of an attack deflection (the melee damage taken effects are <see cref="ICombatMeleeDamageTakenEffectsService"/>,
+    /// the deflection record and its nearby ally guard <see cref="ICombatDeflectionAllyGuardService"/>).
     /// </summary>
     public interface ICombatDamageTakenEffectsService
     {
@@ -19,8 +20,6 @@ namespace SWLOR.Game.Server.Domain.Combat
         void ApplyLowHPGuardEffectFromProtectedTarget(uint guardRecipient, uint protectedTarget, int damage);
 
         void TrackAvoidedAttack(uint creature, uint attacker);
-
-        void TrackDeflection(uint creature, DeflectionSource source);
 
         void ApplyAbilityUsedAttackDeflection(
             uint activator,

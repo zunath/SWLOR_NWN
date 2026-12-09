@@ -71,9 +71,7 @@ public class SpaceModeQueryTests
     public void The_query_answers_as_the_space_service_does()
     {
         var space = new SpaceService(
-            abilityAura: null!, abilityCooldownVisual: null!, area: null!, db: _db, enmityChange: null!, gui: null!,
-            property: null!, race: null!, recast: null!,
-            creatureStat: null!, statusEffect: null!, tintMap: null!);
+            abilityCooldownVisual: null!, db: _db, gui: null!, recast: null!);
         var query = new SpaceModeQuery(_db);
 
         foreach (var creature in new[] { Pilot, Walker, Unrecorded, Npc, Dm })

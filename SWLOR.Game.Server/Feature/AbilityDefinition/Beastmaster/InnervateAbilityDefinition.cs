@@ -41,7 +41,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Beastmaster
                 .IsHealingAbility()
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(Innervate1ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -63,7 +63,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Beastmaster
                 .IsHealingAbility()
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(Innervate2ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -85,7 +85,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Beastmaster
                 .IsHealingAbility()
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target))
                 .HasImpactAction(Innervate3ImpactAction)
                 .IsCastedAbility()
                 .BreaksStealth()
@@ -110,7 +110,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Beastmaster
         private static void ApplyInnervate(uint activator, uint target, HealAmount heal)
         {
             var healed = new List<uint>();
-            foreach (var friendly in SWLOR.Game.Server.Domain.Combat.AbilityTargeting.GetFriendlyTargets(activator, target, false))
+            foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, target, false))
             {
                 Heal(activator, friendly, heal);
                 healed.Add(friendly);

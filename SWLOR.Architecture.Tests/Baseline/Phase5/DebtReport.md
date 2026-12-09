@@ -7,22 +7,22 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 
 | Measure | Baseline | Entries | Total | Target |
 |---|---|---:|---:|---|
-| 1. Static service lookup | `StaticLookups.txt` | 1,009 | 12,786 uses | none: GameServices and FacadeAccessor deleted |
-| 2. Large types | `LargeTypes.txt` | 3 | 5,101 lines | none over 1,000 lines |
+| 1. Static service lookup | `StaticLookups.txt` | 1,009 | 12,859 uses | none: GameServices and FacadeAccessor deleted |
+| 2. Large types | `LargeTypes.txt` | 3 | 4,483 lines | none over 1,000 lines |
 | 3. Long methods | `LongMethods.txt` | 3 | 1,135 lines | none over 150 lines (400 for layout) |
-| 4. Services per type | `ServicesPerType.txt` | 1 | 12 services | none over 10 services |
-| 5. Deferred resolution | `DeferredResolution.txt` | 5 | 6 parameters | none |
+| 4. Services per type | `ServicesPerType.txt` | 0 | 0 services | none over 10 services |
+| 5. Deferred resolution | `DeferredResolution.txt` | 7 | 8 parameters | none |
 | 6. Logic referencing content | `LogicToContent.txt` | 0 | 0 types | none |
-| 7. Domain cycles | `DomainCycles.txt` | 5 | 22 edges | none |
+| 7. Domain cycles | `DomainCycles.txt` | 7 | 26 edges | none |
 | 8. Static entry points and static state | `StaticState.txt` | 49 | 92 members | each kept with an approved reason, or removed |
-| 9. References up the domain order | `UpwardEdges.txt` | 22 | 29 members | none: every reference follows the domain order |
+| 9. References up the domain order | `UpwardEdges.txt` | 24 | 38 members | none: every reference follows the domain order |
 
 ## 1. Static service lookup
 
-- 1,009 files, 12,786 uses: 730 using directives and 12,056 uses in code (7,412 in a static context).
-- SWLOR.Game.Server: 541 file(s), 4,652 use(s) (Feature/ 527, Domain/ 14).
-- SWLOR.Game.Server.EngineTests: 248 file(s), 5,916 use(s).
-- SWLOR.Game.Server.Tests: 191 file(s), 2,054 use(s).
+- 1,009 files, 12,859 uses: 729 using directives and 12,130 uses in code (7,477 in a static context).
+- SWLOR.Game.Server: 540 file(s), 4,721 use(s) (Feature/ 528, Domain/ 12).
+- SWLOR.Game.Server.EngineTests: 248 file(s), 5,917 use(s).
+- SWLOR.Game.Server.Tests: 192 file(s), 2,057 use(s).
 - SWLOR.Game.Server.CharacterizationTests: 10 file(s), 107 use(s).
 - SWLOR.CraftSim.Tests: 5 file(s), 15 use(s).
 - SWLOR.Game.Server.IntegrationTests: 4 file(s), 26 use(s).
@@ -32,8 +32,8 @@ server, together with the baselines beside it. Do not edit it by hand. Regenerat
 - SWLOR.CLI: 1 file(s), 5 use(s).
 - SWLOR.CombatSim: 1 file(s), 2 use(s).
 - SWLOR.Toolset.Tests: 1 file(s), 2 use(s).
-- Content (Feature/) uses in code: 4,051 (1,364 in a static context).
-- Content (Feature/) types that use it: 525. Static classes: 59. Instance classes that use it from a static member: 192 (149 only from static members).
+- Content (Feature/) uses in code: 4,126 (1,433 in a static context).
+- Content (Feature/) types that use it: 526. Static classes: 60. Instance classes that use it from a static member: 192 (149 only from static members).
 
 Largest 15 of 1,009 (all in `StaticLookups.txt`):
 
@@ -41,7 +41,7 @@ Largest 15 of 1,009 (all in `StaticLookups.txt`):
 |---|---:|---|
 | `SWLOR.Game.Server.EngineTests/Definitions/MeleeTechniqueEngineTests.cs` | 347 | 347 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.Tests/Domain/Combat/CombatFacadeAllocationTests.cs` | 308 | 0 in a static context, 1 import(s) |
-| `SWLOR.Game.Server.EngineTests/Definitions/PerkTrackerRegressionEngineTests.cs` | 247 | 247 in a static context, 0 import(s) |
+| `SWLOR.Game.Server.EngineTests/Definitions/PerkTrackerRegressionEngineTests.cs` | 248 | 248 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatPerkRegressionEngineTests.cs` | 206 | 206 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatHealingBudgetEngineTests.cs` | 144 | 144 in a static context, 0 import(s) |
 | `SWLOR.Game.Server.EngineTests/Definitions/CombatRecorderEngineTests.cs` | 137 | 137 in a static context, 0 import(s) |
@@ -57,7 +57,7 @@ Largest 15 of 1,009 (all in `StaticLookups.txt`):
 
 ## 2. Large types
 
-- 3 types over 1,000 lines, 5,101 lines in all.
+- 3 types over 1,000 lines, 4,483 lines in all.
 - Exempt and over the limit: 194 (generated code 177, content data 8, attribute-row enum 4, migration 2, owner exception 2, fluent builder 1).
 - GUI window definitions over 1,000 lines (layout, measured per method only): 2 (AppearanceEditorDefinition, DebugNuiGalleryDefinition).
 
@@ -66,8 +66,8 @@ Largest 3 of 3 (all in `LargeTypes.txt`):
 | Entry | Lines | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ShipManagementViewModel` | 2,081 | ShipManagementViewModel.cs |
-| `SWLOR.Game.Server.Domain.Space.SpaceService` | 1,841 | SpaceService.cs |
-| `SWLOR.Game.Server.Domain.Items.ItemService` | 1,179 | ItemService.cs |
+| `SWLOR.Game.Server.Domain.Items.ItemService` | 1,386 | ItemService.cs |
+| `SWLOR.Game.Server.Domain.Space.SpaceService` | 1,016 | SpaceService.cs |
 
 ## 3. Long methods
 
@@ -84,30 +84,26 @@ Largest 3 of 3 (all in `LongMethods.txt`):
 
 ## 4. Services per type
 
-- 1 types use more than 10 services: 1 through the constructor only, 0 through the lookup only, 0 through both.
+- 0 types use more than 10 services: 0 through the constructor only, 0 through the lookup only, 0 through both.
 - Exempt and over the limit: 0 (none).
-
-Largest 1 of 1 (all in `ServicesPerType.txt`):
-
-| Entry | Services | Detail |
-|---|---:|---|
-| `SWLOR.Game.Server.Domain.Space.SpaceService` | 12 | constructor 12, lookup 0 |
 
 ## 5. Deferred resolution
 
-- 6 deferred constructor parameters in 2 files (Lazy 6, Func 0), taken by 2 types, deferring 6 distinct services.
-- By direction in the domain order: up 0, down 5, inside one domain 1.
-- Up: none.
+- 8 deferred constructor parameters in 4 files (Lazy 8, Func 0), taken by 4 types, deferring 7 distinct services.
+- By direction in the domain order: up 1, down 6, inside one domain 1.
+- Up: Items -> Combat 1.
 - IServiceProvider outside Composition/: 0 uses.
 
-Largest 5 of 5 (all in `DeferredResolution.txt`):
+Largest 7 of 7 (all in `DeferredResolution.txt`):
 
 | Entry | Parameters | Detail |
 |---|---:|---|
 | `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> Character (down)` | 2 | Social -> Character: Lazy 2 (IDisguiseService, IPlayerNameOverrideService) |
 | `SWLOR.Game.Server/Domain/Combat/CombatRecorderService.cs -> Character (down)` | 1 | Combat -> Character: Lazy 1 (IStatService) |
 | `SWLOR.Game.Server/Domain/Combat/CombatRecorderService.cs -> Combat (inside)` | 1 | Combat -> Combat: Lazy 1 (ICombatQueriesService) |
-| `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> Space (down)` | 1 | Social -> Space: Lazy 1 (ISpaceService) |
+| `SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Character (down)` | 1 | Combat -> Character: Lazy 1 (ISkillService) |
+| `SWLOR.Game.Server/Domain/Items/ItemService.cs -> Character (down)` | 1 | Items -> Character: Lazy 1 (ISkillService) |
+| `SWLOR.Game.Server/Domain/Items/ItemService.cs -> Combat (up)` | 1 | Items -> Combat: Lazy 1 (ITwinPistolEquipmentService) |
 | `SWLOR.Game.Server/Domain/Social/PlayerListService.cs -> World (down)` | 1 | Social -> World: Lazy 1 (IHoloComService) |
 
 ## 6. Logic referencing content
@@ -118,11 +114,11 @@ Largest 5 of 5 (all in `DeferredResolution.txt`):
 
 ## 7. Domain cycles
 
-- 5 pairs of domains depend on each other: 1 between logic (0 of them with Foundation or Platform), 4 between content.
+- 7 pairs of domains depend on each other: 3 between logic (0 of them with Foundation or Platform), 4 between content.
 - Foundation's logic is in a pair with 0 domains, Platform with 0.
-- Members both ways: 479.
+- Members both ways: 595.
 
-Largest 5 of 5 (all in `DomainCycles.txt`):
+Largest 7 of 7 (all in `DomainCycles.txt`):
 
 | Entry | Edges | Detail |
 |---|---:|---|
@@ -130,7 +126,9 @@ Largest 5 of 5 (all in `DomainCycles.txt`):
 | `Foundation content <-> Gameplay content` | 4 | Foundation content -> Gameplay content: 2 edge(s), 4 member(s); Gameplay content -> Foundation content: 2 edge(s), 2 member(s) |
 | `Abilities content <-> Character content` | 3 | Abilities content -> Character content: 1 edge(s), 438 member(s); Character content -> Abilities content: 2 edge(s), 4 member(s) |
 | `Character content <-> Gameplay content` | 3 | Character content -> Gameplay content: 1 edge(s), 1 member(s); Gameplay content -> Character content: 2 edge(s), 2 member(s) |
-| `Space <-> World` | 2 | Space -> World: 1 edge(s), 15 member(s); World -> Space: 1 edge(s), 1 member(s) |
+| `Combat <-> Items` | 2 | Combat -> Items: 1 edge(s), 70 member(s); Items -> Combat: 1 edge(s), 6 member(s) |
+| `Crafting <-> Items` | 2 | Crafting -> Items: 1 edge(s), 35 member(s); Items -> Crafting: 1 edge(s), 3 member(s) |
+| `Space <-> World` | 2 | Space -> World: 1 edge(s), 17 member(s); World -> Space: 1 edge(s), 1 member(s) |
 
 ## 8. Static entry points and static state
 
@@ -161,15 +159,17 @@ Largest 15 of 49 (all in `StaticState.txt`):
 
 ## 9. References up the domain order
 
-- 29 members in 21 files reference a domain above their own: 9 directions, 21 unit edges.
-- Logic: 1 members in 1 directions; content: 28 members in 8 directions.
+- 38 members in 22 files reference a domain above their own: 11 directions, 23 unit edges.
+- Logic: 10 members in 3 directions; content: 28 members in 8 directions.
 - From the hook logic in Platform/Native (P5-16b): 0 members in 0 lines.
-- By direction: UI content -> Gameplay content 10, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, UI content -> Abilities content 1, World -> Space 1.
+- By direction: UI content -> Gameplay content 10, Items -> Combat 6, Foundation content -> UI content 5, Character content -> Abilities content 4, Foundation content -> Gameplay content 4, Items -> Crafting 3, Gameplay content -> Quests content 2, Character content -> Gameplay content 1, Foundation content -> Character content 1, UI content -> Abilities content 1, World -> Space 1.
 
-Largest 15 of 22 (all in `UpwardEdges.txt`):
+Largest 15 of 24 (all in `UpwardEdges.txt`):
 
 | Entry | Members | Detail |
 |---|---:|---|
+| `SWLOR.Game.Server/Domain/Items/ItemService.cs: Items -> Combat` | 6 | IRecastService, ITwinPistolEquipmentService |
+| `SWLOR.Game.Server/Domain/Items/ItemService.cs: Items -> Crafting` | 3 | ICraftMinigameRoutingService |
 | `SWLOR.Game.Server/Feature/AppearanceEditing/AppearanceSettingsService.cs: UI content -> Gameplay content` | 3 | ArmorDisplay |
 | `SWLOR.Game.Server/Feature/SnippetDefinition/ConversationStateSnippetDefinition.cs: Foundation content -> Gameplay content` | 3 | PlaceableScripts |
 | `SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/CharacterFullRebuildViewModel.cs: UI content -> Gameplay content` | 2 | Grip, PlayerInitialization |
@@ -183,8 +183,6 @@ Largest 15 of 22 (all in `UpwardEdges.txt`):
 | `SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ExamineItemViewModel.cs: UI content -> Gameplay content` | 1 | EquipmentRestrictions, PowerGlovePairLifecycle |
 | `SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/SettingsViewModel.cs: UI content -> Gameplay content` | 1 | PlayerStatusWindow |
 | `SWLOR.Game.Server/Feature/MigrationDefinition/FurnitureRenameMigration.cs: Foundation content -> UI content` | 1 | RenameTargetViewModel |
-| `SWLOR.Game.Server/Feature/MigrationDefinition/LootStatRevisionMigration.cs: Foundation content -> Gameplay content` | 1 | EquipmentStats |
-| `SWLOR.Game.Server/Feature/MigrationDefinition/RetiredAppearanceMigration.cs: Foundation content -> Character content` | 1 | IRacialAppearanceDefinition, RacialAppearanceRegistry |
 
 ## Exemptions
 

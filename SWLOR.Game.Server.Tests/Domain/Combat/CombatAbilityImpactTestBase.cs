@@ -100,8 +100,8 @@ public abstract class CombatAbilityImpactTestBase
     [OneTimeSetUp]
     public void BuildFacades()
     {
-        // The friendly target search of the party buff asks the party roster (GameServices.PartyRoster), and so does the
-        // instance; the container's party service answers the same for the parts that still read it.
+        // The friendly target search of the party buff asks the party roster (the container's ability targeting service takes it),
+        // and so does the instance; the container's party service answers the same for the parts that still read it.
         _partyProxy = ScriptedProxy.Create<IPartyService>(out var partyCalls);
         partyCalls.On(nameof(IPartyService.IsInParty), args =>
         {
@@ -385,7 +385,8 @@ public abstract class CombatAbilityImpactTestBase
         _hitRiders = new CombatAbilityHitRidersService(resources, timing, damageTakenEffects, stat, statusApplication, temporary, FacadeForwarder.For<IAbilityImpactState>());
         _areaImpactPart = new CombatAbilityAreaImpactService(queries, resources, triggeredDamage, stat, statusEffect, statusApplication, statusDuration, temporary, ability);
         _weaponRiders = new CombatAbilityWeaponRidersService(queries, resources, defeatedEnemyEffects, stat, statusEffect, statusApplication, temporary, enmity);
-        _statusApplied = new CombatAbilityStatusAppliedService(resources, timing, stat, statusEffect, statusApplication, temporary, ability, recorder);
+        _statusApplied = new CombatAbilityStatusAppliedService(resources, timing, stat, statusEffect, statusApplication, temporary, ability, recorder,
+            _facades.Get<IAbilityTargetingService>(), _facades.Get<ILeadershipCommandScalingService>());
         return new CombatAbilityImpactService(activity, _hitRiders, _areaImpactPart, autoAttackEffects, stat, enmityAttack, _rosterProxy, pairedRangedTraits, _weaponRiders, _statusApplied);
     }
 

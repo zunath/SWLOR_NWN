@@ -20,7 +20,7 @@ public class CreditChargeContextTests
         // Clears the gold a new character brings from character creation.
         ["Feature/PlayerInitialization.cs:ClearInventory"] = "new-character setup",
         // Strips the gold from the plot-flagged pilot clone left sitting in the ship.
-        ["Domain/Space/SpaceService.cs:ClonePlayerAndSit"] = "pilot clone",
+        ["Domain/Space/SpacePilotAppearanceService.cs:ClonePlayerAndSit"] = "pilot clone",
         // Moves a dying NPC's gold to its corpse container.
         ["Domain/Items/LootService.cs:ProcessCorpse"] = "NPC corpse",
         // The flights terminal ticket purchase is guarded by ShuttleTicketChargeTests.

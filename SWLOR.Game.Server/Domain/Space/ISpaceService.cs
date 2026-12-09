@@ -29,11 +29,13 @@ namespace SWLOR.Game.Server.Domain.Space
         /// <summary>The status of each NPC ship, by creature: the registry the spawn, death and leash handlers keep (the same instance).</summary>
         Dictionary<uint, ShipStatus> NpcShips { get; }
 
+        /// <summary>The ships in space by ship id: an invalid object while a pilot flies it, the creature it is left as once the pilot leaves (the same instance).</summary>
+        Dictionary<string, uint> ShipClones { get; }
+
+        /// <summary>The players in space mode: the registry entering and leaving space keep (the same instance).</summary>
+        HashSet<uint> PlayersInSpace { get; }
+
         void LoadSpaceSystem();
-
-        void EnterServer();
-
-        void ExitServer();
 
         /// <summary>
         /// Retrieves a ship's detail by type.
@@ -104,12 +106,6 @@ namespace SWLOR.Game.Server.Domain.Space
 
         void SelectTarget();
 
-        void UpdateSpacePosition();
-
-        void ClearTargetOnAreaExit();
-
-        void UseShipComputer();
-
         /// <summary>
         /// Retrieves the slot number (1-30) of the ship module feat.
         /// </summary>
@@ -155,25 +151,11 @@ namespace SWLOR.Game.Server.Domain.Space
         bool IsPlayerInSpaceMode(uint player);
 
         /// <summary>
-        /// Makes the player enter space mode which changes the player's appearance, loads the ship's hot bar, etc.
+        /// Determines whether an appearance type belongs to a registered ship.
         /// </summary>
-        /// <param name="player">The player entering space mode.</param>
-        /// <param name="shipId">The Id of the ship to enter space with.</param>
-        /// <param name="pilotLocation">The interior location where the Pilot clone should remain.</param>
-        void EnterSpaceMode(uint player, string shipId, Location pilotLocation);
-
-        /// <summary>
-        /// When a player enters the module, if they were piloting a ship, send them to the instance.
-        /// Note that if the server rebooted since they logged off, the normal persistent locations script
-        /// will take over and send them to the last dock they were at.
-        /// </summary>
-        void WarpPlayerInsideShip(uint player);
-
-        /// <summary>
-        /// Makes the player exit space mode which reverts the player's appearance, loads the character's hot bar, etc.
-        /// </summary>
-        /// <param name="player">The player exiting space mode.</param>
-        void ExitSpaceMode(uint player);
+        /// <param name="appearance">The appearance type to check.</param>
+        /// <returns>true if the appearance is used by a ship, false otherwise</returns>
+        bool IsShipAppearance(AppearanceType appearance);
 
         /// <summary>
         /// Determines if player can use the specified ship.
@@ -233,11 +215,6 @@ namespace SWLOR.Game.Server.Domain.Space
         /// <returns>A ship status containing current statistics about a creature's ship.</returns>
         ShipStatus GetShipStatus(uint creature);
 
-        void ApplyDeath();
-
-        /// <summary>Applies the existing ship destruction and pilot cleanup to the specified creature.</summary>
-        void ApplyDeath(uint creature);
-
         /// <summary>
         /// Whether a ship can keep firing a delayed salvo. Dead and leashed ships stop.
         /// </summary>
@@ -248,14 +225,6 @@ namespace SWLOR.Game.Server.Domain.Space
         bool IsOffensiveShipModule(ShipModuleType type);
 
         void TargetSpaceObject();
-
-        /// <summary>
-        /// Performs an emergency exit on a ship.
-        /// This will send the ship back to the last place it docked if there are no players in the property
-        /// and no one is currently piloting the ship.
-        /// </summary>
-        /// <param name="instance">The area instance</param>
-        void PerformEmergencyExit(uint instance);
 
         /// <summary>
         /// Retrieves the module bonus item property off a given item.
@@ -279,5 +248,8 @@ namespace SWLOR.Game.Server.Domain.Space
 
         /// <summary>Replaces stale slot displays with fitted artwork and resumes unexpired hardware cooldowns.</summary>
         void RestoreShipModuleRecasts(uint player);
+
+        /// <summary>Clears ship-slot timers and texture overrides while preserving regular ability recasts.</summary>
+        void ClearShipModuleRecasts(uint player, Player dbPlayer = null);
     }
 }

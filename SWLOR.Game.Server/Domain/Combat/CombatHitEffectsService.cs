@@ -217,7 +217,7 @@ namespace SWLOR.Game.Server.Domain.Combat
                 var origin = GetLocation(defender);
                 var damage = source[StatType.AutoAttackSplashDamage];
                 var targets = SelectAutoAttackSplashSecondaryTargets(
-                    AbilityTargeting.GetHostileTargetsNearLocation(attacker, origin,
+                    AbilityTargetingService.GetHostileTargetsNearLocation(attacker, origin,
                         source[StatType.AutoAttackSplashRadiusMeters], maxTargets: 0),
                     defender, source[StatType.AutoAttackSplashMaximumTargets]);
                 // Auto-attack riders run inside GetDamageRoll. Dispatching another damage event

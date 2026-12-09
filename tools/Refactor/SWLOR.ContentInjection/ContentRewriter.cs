@@ -911,7 +911,7 @@ internal static class ContentRewriter
                 continue;
             }
 
-            if (invocation.ArgumentList.Arguments is [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }])
+            if (invocation.ArgumentList.Arguments is [{ Expression: var copiedType }] && SyntaxHelpers.IsOwnGetType(copiedType))
             {
                 // The inherited copy method is the one place a base class copies whatever it is; the same call inside made content
                 // itself, or anywhere else a made type reaches, builds the type without its services.
@@ -935,7 +935,7 @@ internal static class ContentRewriter
                 continue;
             }
 
-            if (invocation.ArgumentList.Arguments is [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }, _, ..])
+            if (invocation.ArgumentList.Arguments is [{ Expression: var copiedWithArguments }, _, ..] && SyntaxHelpers.IsOwnGetType(copiedWithArguments))
             {
                 refusals.Add(file.Refuse(invocation, "Activator.CreateInstance(GetType(), ...) with extra arguments copies an object by type, and made content with services has no matching constructor: " +
                                                      "build it with the content factory by hand."));
@@ -999,8 +999,10 @@ internal static class ContentRewriter
                                                  $": the reverse run turns it into new {typeArguments[0]}(...), which could bind another constructor. Write new {typeArguments[0]}(...) and let the tool convert it."));
         }
 
-        // A type as the comparison reads it: its simple name, or its text for a predefined, nullable, array or generic type.
-        static string Spelled(string type) => SyntaxHelpers.SimpleName(SyntaxFactory.ParseTypeName(type)) ?? type;
+        // A type as the comparison reads it: its whole text, whitespace aside. The value types come back spelled as the forward run writes
+        // them in this file (a simple name it sees, else qualified), so a call that spells one another way (Other.Cell for Cell) may name
+        // another type of the same simple name, which the content factory matches against the constructor's exactly.
+        static string Spelled(string type) => SyntaxFactory.ParseTypeName(type).NormalizeWhitespace().ToString();
     }
 
     /// <summary>

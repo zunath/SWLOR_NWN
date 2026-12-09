@@ -414,6 +414,24 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
             """), "the base's copy by type would fail once the type takes services");
     }
 
+    [TestCase("this.GetType()")]
+    [TestCase("base.GetType()")]
+    public void A_base_copy_by_the_type_of_this_object_written_qualified_is_overridden_in_made_content(string getType)
+    {
+        Write("SWLOR.Game.Server/Domain/EffectBase.cs", "using System;\n\nnamespace SWLOR.Game.Server.Domain\n{\n    public abstract class EffectBase\n    {\n" +
+                                                        "        public virtual object Copy() => Activator.CreateInstance(" + getType + ")!;\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Burning.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public sealed class Burning : EffectBase\n    {\n" +
+                                                      "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Burning.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Feature/Burning.cs").Should().Contain("        public override object Copy()\n        {\n            return new Burning(Item);\n        }\n",
+            "the base copy builds whatever the object is, which has no constructor without parameters once it takes services");
+        RunTwiceChangesNothing();
+    }
+
     [Test]
     public void A_value_type_of_a_referenced_library_is_refused_where_the_creator_does_not_import_its_namespace_and_the_type_stays_as_written()
     {
@@ -2268,6 +2286,30 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
 
         log.ToString().Should().Contain("SWLOR.Game.Server/Feature/Activator.cs declares a type named Activator");
         Text(PayloadPath).Should().Be(Payload);
+    }
+
+    [Test]
+    public void A_factory_call_of_the_characterization_project_that_names_another_type_of_the_value_types_name_is_refused()
+    {
+        Write("SWLOR.Game.Server/Domain/Cell.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public class Cell\n    {\n    }\n}\n");
+        Write("SWLOR.Game.Server/Feature/Other/Cell.cs", "namespace SWLOR.Game.Server.Feature.Other\n{\n    public class Cell\n    {\n    }\n}\n");
+        Write(PayloadPath, "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class ExamineItemPayload\n    {\n" +
+                           "        private readonly Cell _cell;\n\n        public ExamineItemPayload(Cell cell)\n        {\n            _cell = cell;\n        }\n\n" +
+                           "        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server.CharacterizationTests/SWLOR.Game.Server.CharacterizationTests.csproj",
+            "<Project>\n  <ItemGroup>\n    <ProjectReference Include=\"..\\SWLOR.Game.Server\\SWLOR.Game.Server.csproj\" />\n  </ItemGroup>\n</Project>\n");
+        var test = "using SWLOR.Game.Server.Domain;\nusing SWLOR.Game.Server.Feature;\n\nnamespace SWLOR.Game.Server.CharacterizationTests\n{\n    public class PayloadTests\n    {\n" +
+                   "        private object Make() => Content.Create<ExamineItemPayload, Feature.Other.Cell>(null);\n\n" +
+                   "        private object Made() => Content.Create<ExamineItemPayload, Cell>(null);\n    }\n}\n";
+        Write("SWLOR.Game.Server.CharacterizationTests/PayloadTests.cs", test);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused, log.ToString());
+
+        log.ToString().Should().Contain("PayloadTests.cs:8: Content.Create<ExamineItemPayload, Feature.Other.Cell> is not the form the tool writes for ExamineItemPayload (value types Cell)")
+            .And.NotContain("PayloadTests.cs:10", "the call that spells the value type as the tool writes it reverses to the same constructor");
+        Text("SWLOR.Game.Server.CharacterizationTests/PayloadTests.cs").Should().Be(test);
     }
 
     [TestCase("object", true)]

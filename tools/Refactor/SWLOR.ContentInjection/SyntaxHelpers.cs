@@ -30,6 +30,14 @@ internal static class SyntaxHelpers
         root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name) ||
         ProjectAliases.TryGetValue(root.SyntaxTree, out var aliases) && aliases.Any(directive => directive.Alias?.Name.Identifier.ValueText == name);
 
+    /// <summary>True for <c>GetType()</c>, <c>this.GetType()</c> or <c>base.GetType()</c>: the runtime type of the object the code runs on.</summary>
+    public static bool IsOwnGetType(ExpressionSyntax? expression) => expression is InvocationExpressionSyntax
+    {
+        ArgumentList.Arguments.Count: 0,
+        Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" } or
+        MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax or BaseExpressionSyntax, Name: IdentifierNameSyntax { Identifier.ValueText: "GetType" } }
+    };
+
     /// <summary>A class declared directly in a namespace or the file, not nested in another type.</summary>
     public static bool IsTopLevel(ClassDeclarationSyntax syntax) => syntax.Parent is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax;
 

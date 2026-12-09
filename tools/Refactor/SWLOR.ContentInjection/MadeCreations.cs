@@ -84,7 +84,7 @@ internal static class MadeCreations
 
             // A copy by type builds whatever derives from the class it is in. Made content overrides a copy method of the shape the
             // analysis knows in its own file, so only another copy by type (extra arguments, another shape) builds it here.
-            if (invocation.ArgumentList.Arguments is [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }, ..] &&
+            if (invocation.ArgumentList.Arguments is [{ Expression: var copiedType }, ..] && SyntaxHelpers.IsOwnGetType(copiedType) &&
                 invocation.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } owner)
             {
                 if (!DeclarationIndex.InCopyMethod(invocation))

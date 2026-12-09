@@ -217,7 +217,7 @@ internal sealed class DeclarationIndex
 
     /// <summary>
     /// <c>virtual T M() =&gt; (T)Activator.CreateInstance(GetType());</c>, with an expression or a body of one return; the result may also
-    /// be converted with <c>as T</c>, parenthesized or marked <c>!</c>.
+    /// be converted with <c>as T</c>, parenthesized or marked <c>!</c>, and the type may be written <c>this.GetType()</c> or <c>base.GetType()</c>.
     /// </summary>
     internal static bool IsCopy(MethodDeclarationSyntax method)
     {
@@ -243,8 +243,8 @@ internal sealed class DeclarationIndex
         return returned is InvocationExpressionSyntax
         {
             Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "CreateInstance", Expression: { } receiver },
-            ArgumentList.Arguments: [{ Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "GetType" }, ArgumentList.Arguments.Count: 0 } }]
-        } && SyntaxHelpers.IsActivatorType(receiver);
+            ArgumentList.Arguments: [{ Expression: var type }]
+        } && SyntaxHelpers.IsOwnGetType(type) && SyntaxHelpers.IsActivatorType(receiver);
     }
 
     /// <summary>The simple name a member or parameter type names, <c>T?</c> as <c>T</c>; null for generic, array, tuple and predefined types.</summary>

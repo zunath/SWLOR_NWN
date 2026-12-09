@@ -528,7 +528,7 @@ and rewrites `new X(args)` to `Content.Create<X, A...>(args)` with the arguments
 properties and turns `Content.Create<X, A...>(args)` back into `new X(args)`. Forms the tool refuses (named arguments,
 initializers) are never rewritten, so they never need reversing. `new X(args)` binds by its arguments, so the forward run
 refuses a factory call of the characterization project whose value types are not the ones it writes for `X` (a hand-written
-`object` where the constructor takes a `string` could bind another constructor once reversed). A rewriter test asserts the round trip on fixtures with
+`object` where the constructor takes a `string` could bind another constructor once reversed). It compares each value type as written, not by simple name, since the factory matches types exactly (`Other.Cell` is not the `Cell` the constructor takes). A rewriter test asserts the round trip on fixtures with
 each creation form, and the sync gate runs `Forward` then `Reverse` over master's whole characterization project and
 requires identical text.
 
@@ -675,7 +675,7 @@ test in `ContentInjectionWaveRewriterTests.cs`):
 - *Copies by type.* A made type whose base copies it with `Activator.CreateInstance(GetType())` (`StatusEffectBase.Clone`)
   gets an override passing its services when it has a services-only constructor; otherwise (values, or a base with services)
   it is refused. The copy method is a virtual parameterless method returning that call (cast, `as`, `!` and parentheses
-  allowed); any other copy by type in a base of made content with services is refused. Overrides match the copy by name and
+  allowed), and the type it copies is `GetType()`, `this.GetType()` or `base.GetType()`; any other copy by type in a base of made content with services is refused. Overrides match the copy by name and
   arity (`Clone()` does not override `Clone<T>()`), and a made type whose chain of bases names a type the tree declares more
   than once is refused, since bases and overrides are read by simple name. A bare `Activator` is the framework type unless
   a using alias of that name binds another where it is called, and a tree that declares a type named `Activator` is not

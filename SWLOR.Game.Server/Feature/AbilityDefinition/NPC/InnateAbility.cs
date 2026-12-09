@@ -13,7 +13,7 @@ using SWLOR.Game.Server.Composition;
 
 namespace SWLOR.Game.Server.Feature.AbilityDefinition.NPC
 {
-    internal sealed class InnateAbilityProfile
+    internal sealed record InnateAbilityProfile
     {
         public static readonly InnateAbilityProfile CreaturePhysical = new(SkillType.BeastMastery, SkillType.BeastMastery, true);
         public static readonly InnateAbilityProfile Devices = new(SkillType.Devices, SkillType.Devices, false);
@@ -222,7 +222,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.NPC
                 if (sequence != null && !sequence.HasRemainingChainArcs(maxArcs))
                     return;
 
-                foreach (var arc in AbilityTargeting.GetHostileTargetsNearLocation(activator, GetLocation(target), radius,
+                foreach (var arc in AbilityTargetingService.GetHostileTargetsNearLocation(activator, GetLocation(target), radius,
                              sequence == null ? maxArcs : 0, predicate: c => c != target))
                 {
                     if (sequence != null && !sequence.TryConsumeChainArc(arc, maxArcs))

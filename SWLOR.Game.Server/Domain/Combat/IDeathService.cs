@@ -1,14 +1,9 @@
 
 namespace SWLOR.Game.Server.Domain.Combat
 {
-    /// <summary>Player dying, death and respawn; the respawn point, location and penalties are in <see cref="IDeathRespawnService"/>.</summary>
+    /// <summary>Player death and respawn; the moment a player starts dying is in <see cref="IDeathDyingService"/>, and the respawn point, location and penalties are in <see cref="IDeathRespawnService"/>.</summary>
     public interface IDeathService
     {
-        /// <summary>
-        /// When a player starts dying, instantly kill them.
-        /// </summary>
-        void OnPlayerDying();
-
         /// <summary>
         /// Handles resetting a player's standard faction reputations and displaying the respawn pop-up menu.
         /// </summary>

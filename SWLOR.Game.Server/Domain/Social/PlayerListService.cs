@@ -41,7 +41,7 @@ namespace SWLOR.Game.Server.Domain.Social
         private readonly HashSet<uint> _exitingPlayers = new();
         private bool _isRefreshQueued;
 
-        private readonly Lazy<ISpaceService> _space;
+        private readonly ISpaceModeQuery _spaceMode;
 
         public PlayerListService(
             IDBService db,
@@ -52,7 +52,7 @@ namespace SWLOR.Game.Server.Domain.Social
             Lazy<IHoloComService> holoCom,
             IPlayerNameService playerName,
             Lazy<IPlayerNameOverrideService> playerNameOverride,
-            Lazy<ISpaceService> space)
+            ISpaceModeQuery spaceMode)
         {
             _db = db;
             _party = party;
@@ -62,7 +62,7 @@ namespace SWLOR.Game.Server.Domain.Social
             _holoCom = holoCom;
             _playerName = playerName;
             _playerNameOverride = playerNameOverride;
-            _space = space;
+            _spaceMode = spaceMode;
         }
 
         public IReadOnlyCollection<PlayerListFlagType> GetFlags(uint player)
@@ -465,7 +465,7 @@ namespace SWLOR.Game.Server.Domain.Social
                 ViewerIsDM = viewerIsDM,
                 ViewerIsInParty = viewerIsInParty,
                 ViewerIsPartyLeader = viewerIsInParty && viewerSubject.PartyLeader == viewer,
-                ViewerIsInSpace = _space.Value.IsPlayerInSpaceMode(viewer),
+                ViewerIsInSpace = _spaceMode.IsPlayerInSpaceMode(viewer),
                 ViewerCallState = viewerIsDM ? PlayerListCallState.None : _holoCom.Value.GetCallState(viewer),
                 HasTarget = true,
                 TargetIsSelf = isSelf,
@@ -474,7 +474,7 @@ namespace SWLOR.Game.Server.Domain.Social
                 TargetIsInOtherParty = !isSelf && !isInViewerParty && !subject.IsDM && subject.PartyPlayerCount >= 2,
                 TargetIsPartyLeader = !subject.IsDM && subject.PartyPlayerCount >= 2 && subject.PartyLeader == subject.Player,
                 ViewerDislikesTarget = !isSelf && !viewerIsDM && !subject.IsDM && IsHostileTo(viewer, subject.Player),
-                TargetIsInSpace = !subject.IsDM && _space.Value.IsPlayerInSpaceMode(subject.Player),
+                TargetIsInSpace = !subject.IsDM && _spaceMode.IsPlayerInSpaceMode(subject.Player),
                 TargetIsInCall = !subject.IsDM && _holoCom.Value.GetCallState(subject.Player) != PlayerListCallState.None,
             };
         }

@@ -44,12 +44,12 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                 .ActivatedAction((activator, activatorShipStatus, target, targetShipStatus, moduleBonus) =>
                 {
                     var attackBonus = activatorShipStatus.EMDamage;
-                    var attackerStat = Space.GetAttackStat(activator);
-                    var attack = Space.GetShipAttack(activator, attackBonus);
+                    var attackerStat = SpaceCombatStat.GetAttackStat(activator);
+                    var attack = SpaceCombatStat.GetShipAttack(activator, attackBonus);
 
                     var moduleDamage = dmg + moduleBonus;
                     var defenseBonus = targetShipStatus.EMDefense * 2;
-                    var defense = Space.GetShipDefense(target, defenseBonus);
+                    var defense = SpaceCombatStat.GetShipDefense(target, defenseBonus);
                     var defenderStat = GetAbilityScore(target, AbilityType.Vitality);
                     var damage = GameServices.CombatDamageRoll.CalculateDamage(
                         attack,
@@ -67,7 +67,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                         var delay = i * 0.33f;
                         DelayCommand(delay, () =>
                         {
-                            var chanceToHit = Space.CalculateChanceToHit(activator, target);
+                            var chanceToHit = SpaceCombatStat.CalculateChanceToHit(activator, target);
                             var roll = Random.D100(1);
                             var isHit = roll <= chanceToHit;
 
@@ -94,8 +94,8 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                                             }
                                             var effect = EffectVisualEffect(VisualEffect.Vfx_Imp_Dispel, false);
                                             ApplyEffectToObject(DurationType.Instant, effect, target);
-                                            Space.ApplyShipDamage(activator, target, shieldDamage);
-                                            Space.ApplyShipDamage(activator, target, armorDamage);
+                                            SpaceDamage.ApplyShipDamage(activator, target, shieldDamage);
+                                            SpaceDamage.ApplyShipDamage(activator, target, armorDamage);
                                             if (armorDamage > 0)
                                             {
                                                 ApplyEffectToObject(DurationType.Temporary, EffectMovementSpeedDecrease(75), target, 6f);

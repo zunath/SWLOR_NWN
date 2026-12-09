@@ -49,11 +49,11 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                 .ActivatedAction((activator, activatorShipStatus, target, targetShipStatus, moduleBonus) =>
                 {
                     var attackBonus = activatorShipStatus.ThermalDamage;
-                    var attackerStat = Space.GetAttackStat(activator);
-                    var attack = Space.GetShipAttack(activator, attackBonus);
+                    var attackerStat = SpaceCombatStat.GetAttackStat(activator);
+                    var attack = SpaceCombatStat.GetShipAttack(activator, attackBonus);
                     var moduleDamage = dmg + moduleBonus / 3;
                     var defenseBonus = targetShipStatus.ThermalDefense * 2;
-                    var defense = Space.GetShipDefense(target, defenseBonus);
+                    var defense = SpaceCombatStat.GetShipDefense(target, defenseBonus);
                     var defenderStat = GetAbilityScore(target, AbilityType.Vitality);
 
                     var beam = EffectBeam(VisualEffect.Vfx_Beam_Holy, activator, BodyNode.Chest);
@@ -63,7 +63,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                         var delay = i * 0.33f;
                         DelayCommand(delay, () =>
                         {
-                            var chanceToHit = Space.CalculateChanceToHit(activator, target);
+                            var chanceToHit = SpaceCombatStat.CalculateChanceToHit(activator, target);
                             var roll = Random.D100(1);
                             var isHit = roll <= chanceToHit;
                             var damage = GameServices.CombatDamageRoll.CalculateDamage(
@@ -80,7 +80,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                                     AssignCommand(activator, () =>
                                     {
                                         ApplyEffectToObject(DurationType.Temporary, beam, target, 0.2f);
-                                        Space.ApplyShipDamage(activator, target, damage);
+                                        SpaceDamage.ApplyShipDamage(activator, target, damage);
                                     });
                                 }
                                 else

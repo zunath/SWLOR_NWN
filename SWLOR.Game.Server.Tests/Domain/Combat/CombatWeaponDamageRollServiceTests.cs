@@ -28,9 +28,10 @@ public class CombatWeaponDamageRollServiceTests
     private static readonly (Type Interface, Type Part, Type[] Services)[] Parts =
     [
         (typeof(ICombatWeaponDamageRollService), typeof(CombatWeaponDamageRollService), [
-            typeof(IWeaponAttackEligibilityService), typeof(ISkillService), typeof(ICombatForceConversionStanceService),
+            typeof(IWeaponAttackEligibilityService), typeof(ISkillWeaponService), typeof(ICombatForceConversionStanceService),
             typeof(ICombatRatingService), typeof(ICombatPointService), typeof(ICombatWeaponDamageTargetService),
-            typeof(ICombatWeaponDamageStatsService), typeof(ICombatWeaponHitEffectsService), typeof(ICombatAttackWeaponService)]),
+            typeof(ICombatWeaponDamageStatsService), typeof(ICombatWeaponHitEffectsService), typeof(ICombatAttackWeaponService),
+            typeof(IWeaponDamageService)]),
         (typeof(ICombatWeaponDamageTargetService), typeof(CombatWeaponDamageTargetService), [
             typeof(ICombatAutoAttackEffectsService), typeof(IStatService), typeof(IStatusEffectCombatEventService),
             typeof(ICombatDamageReflectionService), typeof(ICombatDamageRollService), typeof(ICombatCreatureWeaponDamageService),
@@ -158,7 +159,9 @@ public class CombatWeaponDamageRollServiceTests
     public void The_hook_file_keeps_only_its_install()
     {
         typeof(GetDamageRoll).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-            .Select(method => method.Name).Should().BeEquivalentTo("RegisterHook");
+            .Should().BeEmpty();
+        typeof(GetDamageRoll).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+            .Select(method => method.Name).Should().BeEquivalentTo(new[] { "RegisterHook" }, "the install is the singleton's (D16)");
         typeof(GetDamageRoll).GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
             .Should().BeEmpty("the attribute and local variable constants moved with their code");
     }
@@ -175,7 +178,7 @@ public class CombatWeaponDamageRollServiceTests
             "_weaponAttackEligibility.IsAllowed",
             "LogAttackInfo",
             "_weaponDamageStats.ExtractWeaponDamageProfile",
-            "_skill.GetWeaponSkill",
+            "_skillWeapon.GetWeaponSkill",
             "_forceConversion.ApplyForceConversionStance",
             "_rating.GetStatValueNative",
             "LogDamageCalculation",

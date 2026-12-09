@@ -117,6 +117,29 @@ public class ReloadSignalHandlerTests
     }
 
     [Test]
+    public async Task A_candidate_that_activated_with_failed_reload_steps_is_answered_applied_with_errors_naming_them()
+    {
+        var id = Publish();
+        await Signal(id);
+        var handler = Handler(_ => new ReloadAttempt(Report(ReloadOutcome.Applied, "activated", 2), TimeSpan.FromMilliseconds(712), 4242)
+        {
+            FailedSteps = ["Game.Cache.Rerun", "Game.Players.Restore"]
+        });
+
+        await handler.HandleAsync(CancellationToken.None);
+
+        var receipt = ReloadReceiptFiles.Read(_layout.ReceiptPath(id))!;
+        receipt.Status.Should().Be(ReloadReceiptStatus.AppliedWithErrors);
+        receipt.IsFinal.Should().BeTrue();
+        receipt.ActiveGeneration.Should().Be(2, "the candidate runs");
+        receipt.PauseMilliseconds.Should().Be(712);
+        receipt.PausedFrame.Should().Be(4242);
+        receipt.Detail.Should().StartWith("Generation 2 is running the candidate, but 2 of its reload steps failed: Game.Cache.Rerun, Game.Players.Restore.")
+            .And.Contain("restart the server, or reload a fixed build").And.Contain("drain 3 ms").And.Contain("activation 700 ms");
+        _log.Should().Contain(line => line.StartsWith("reload-receipt ", StringComparison.Ordinal) && line.Contains("status=AppliedWithErrors"));
+    }
+
+    [Test]
     public async Task A_failure_after_quiescence_says_the_server_needs_a_restart()
     {
         var id = Publish();

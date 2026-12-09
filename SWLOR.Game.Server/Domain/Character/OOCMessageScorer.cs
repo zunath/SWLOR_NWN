@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text.RegularExpressions;
 using SWLOR.Game.Server.Enumeration;
@@ -11,7 +12,7 @@ namespace SWLOR.Game.Server.Domain.Character
     /// </summary>
     public static class OOCMessageScorer
     {
-        private static readonly string[] Markers = { "//", @"\\", "((", "))", "[[", "]]", "{{", "}}" };
+        private static readonly ImmutableArray<string> Markers = ImmutableArray.Create("//", @"\\", "((", "))", "[[", "]]", "{{", "}}");
         private const RegexOptions Options = RegexOptions.CultureInvariant | RegexOptions.Compiled;
 
         private static readonly Regex OOCLabel = new(@"^\s*(\[ooc\]|\(ooc\)|ooc:)\s*", Options | RegexOptions.IgnoreCase);

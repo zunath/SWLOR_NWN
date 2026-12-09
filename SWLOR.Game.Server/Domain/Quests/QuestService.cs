@@ -30,6 +30,12 @@ namespace SWLOR.Game.Server.Domain.Quests
         private readonly Dictionary<NPCGroupType, List<string>> _npcsWithKillQuests = new();
         private readonly Dictionary<GuildType, Dictionary<int, List<QuestDetail>>> _questsByGuildType = new();
 
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IQuestRules> _rules = new();
+
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IQuestLifecycleSteps> _lifecycles = new();
+
         private readonly IDBService _db;
         private readonly IQuestEncounterService _encounters;
         private readonly IActivityService _activity;
@@ -250,6 +256,34 @@ namespace SWLOR.Game.Server.Domain.Quests
             _perk.RegisterRequirementCheck(this);
         }
 
+        public void RegisterQuestRules(IQuestRules rules)
+        {
+            if (!_rules.Contains(rules))
+                _rules.Add(rules);
+        }
+
+        private IQuestRules RequireQuestRules()
+        {
+            if (_rules.Count == 0)
+                throw new InvalidOperationException("No quest rule checker is registered; its boot handler has not run.");
+
+            return _rules[0];
+        }
+
+        public void RegisterQuestLifecycle(IQuestLifecycleSteps lifecycle)
+        {
+            if (!_lifecycles.Contains(lifecycle))
+                _lifecycles.Add(lifecycle);
+        }
+
+        private IQuestLifecycleSteps RequireQuestLifecycle()
+        {
+            if (_lifecycles.Count == 0)
+                throw new InvalidOperationException("No quest lifecycle is registered; its boot handler has not run.");
+
+            return _lifecycles[0];
+        }
+
         PerkRequirementCategory IPerkRequirementCheck.Category => PerkRequirementCategory.Quest;
 
         string IPerkRequirementCheck.CheckRequirements(IPerkRequirement perkRequirement, Player dbPlayer, Entity.Beast activeBeast)
@@ -332,17 +366,17 @@ namespace SWLOR.Game.Server.Domain.Quests
 
                 var objective = state.GetObjectives().OfType<CombatObjective>()
                     .FirstOrDefault(candidate => candidate.Key == key);
-                if (objective == null || objective.IsComplete(player, questId))
+                if (objective == null || RequireQuestRules().IsComplete(objective, player, questId))
                     continue;
 
-                objective.Advance(player, questId);
-                quest.Advance(player, source);
+                RequireQuestRules().Advance(objective, player, questId);
+                RequireQuestLifecycle().Advance(quest, player, source);
             }
         }
 
         public void AbandonQuest(uint player, string questId)
         {
-            _quests[questId].Abandon(player);
+            RequireQuestLifecycle().Abandon(_quests[questId], player);
         }
 
         /// <summary>
@@ -354,7 +388,7 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// <param name="questId">The Id of the quest to mark complete.</param>
         public void ForceCompleteQuest(uint player, string questId)
         {
-            _quests[questId].ForceComplete(player);
+            RequireQuestLifecycle().ForceComplete(_quests[questId], player);
         }
 
         /// <summary>
@@ -374,7 +408,7 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// </summary>
         public bool AcceptQuest(uint player, uint questSource, string questId)
         {
-            return _quests[questId].Accept(player, questSource);
+            return RequireQuestLifecycle().Accept(_quests[questId], player, questSource);
         }
 
         /// <summary>
@@ -390,7 +424,7 @@ namespace SWLOR.Game.Server.Domain.Quests
 
         public bool CanAcceptQuest(uint player, string questId)
         {
-            return _quests[questId].CanAccept(player, false);
+            return RequireQuestLifecycle().CanAccept(_quests[questId], player, false);
         }
 
         /// <summary>
@@ -402,7 +436,7 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// <param name="questId">The Id of the quest to advance.</param>
         public bool AdvanceQuest(uint player, uint questSource, string questId)
         {
-            return _quests[questId].Advance(player, questSource);
+            return RequireQuestLifecycle().Advance(_quests[questId], player, questSource);
         }
 
         /// <summary>
@@ -524,7 +558,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             if (_encounters.IsQuestEncounterCreature(creature))
             {
                 foreach (var group in groups)
-                    _encounters.ProgressKillCredit(creature, group, GetQuestsAssociatedWithNPCGroup(group));
+                    _encounters.ProgressKillCredit(creature, group, GetQuestsAssociatedWithNPCGroup(group), this);
                 _encounters.ClearEncounterForCreature(creature);
                 return;
             }
@@ -578,17 +612,17 @@ namespace SWLOR.Game.Server.Domain.Quests
                             {
                                 if (killTargetObjective.Group != npcGroupType ||
                                     distance > killTargetObjective.MaximumCreditDistance) continue;
-                                if (!killTargetObjective.CountsKill(member, creature)) continue;
+                                if (!RequireQuestRules().CountsKill(killTargetObjective, member, creature)) continue;
 
                                 killRequiredForQuestAndState = true;
-                                killTargetObjective.Advance(member, questId);
+                                RequireQuestRules().Advance(killTargetObjective, member, questId);
                             }
                         }
 
                         // Attempt to advance the quest detail. It's possible this will fail because objectives aren't all done. This is OK.
                         if (killRequiredForQuestAndState)
                         {
-                            questDetail.Advance(member, creature);
+                            RequireQuestLifecycle().Advance(questDetail, member, creature);
                         }
                     }
                 }
@@ -722,7 +756,7 @@ namespace SWLOR.Game.Server.Domain.Quests
 
             if (collectItemObjective != null)
             {
-                var rejection = collectItemObjective.GetCollectTurnInRejectionMessage(player, item);
+                var rejection = RequireQuestRules().GetCollectTurnInRejectionMessage(collectItemObjective, player, item);
                 if (rejection != string.Empty)
                 {
                     _item.ReturnItem(player, item);
@@ -875,7 +909,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             }
 
             var quest = GetQuestById(questId);
-            quest.Advance(player, triggerOrPlaceable);
+            RequireQuestLifecycle().Advance(quest, player, triggerOrPlaceable);
         }
 
         public int CalculateQuestGoldReward(uint player, bool isGuildQuest, int baseAmount)

@@ -91,7 +91,7 @@ public static class TwinPistolHostileDelayEngineTests
             if (writer != null && CombatRecorder.IsRecording) CombatRecorder.Stop("Twin stance hostile delay regression", out _);
             AbilityInterruption.InterruptAbilityActivation(actor);
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             HostileAbilityDelay.EndForTesting(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
             GameServices.CombatAbilityHit.SetAbilityHitResolutionOverride(null);
@@ -212,7 +212,7 @@ public static class TwinPistolHostileDelayEngineTests
                     return landed;
                 }, "the winning replay to complete one actual impact", 8f);
             AssignCommand(actor, () => ClearAllActions());
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             if (winner == FeatType.Headshot1)
                 ctx.AssertEqual(replayWeaponDamage,
                     AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor).TriggeringWeaponDamage ?? -1,
@@ -238,7 +238,7 @@ public static class TwinPistolHostileDelayEngineTests
             TwinPistolAbility.Cancel(actor);
             AbilityInterruption.InterruptAbilityActivation(actor);
             CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             PairedRangedTraits.ClearActor(actor);
             HostileAbilityDelay.EndForTesting(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
@@ -317,7 +317,7 @@ public static class TwinPistolHostileDelayEngineTests
     }
 
     private static void Press(EngineTestContext ctx, uint actor, uint target, FeatType feat) =>
-        ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, feat, GetLocation(target)),
+        ctx.Assert(AbilityUse.TryUseAbility(actor, target, feat, GetLocation(target)),
             $"{feat} is accepted by the real ability pipeline: {AbilityActivation.GetLastActivationDenialReason()}");
 
     private static int CadenceCharges(uint actor) => StatusEffect.GetStatusEffect<CadenceStatusEffect>(actor)?.Charges ?? 0;

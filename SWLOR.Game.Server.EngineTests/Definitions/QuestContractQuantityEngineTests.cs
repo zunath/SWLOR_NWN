@@ -40,7 +40,7 @@ public static class QuestContractQuantityEngineTests
         var contract = Contract(author.Id);
         var questId = QuestContractFactory.BuildQuestId(contract.Id);
         DB.Set(contract);
-        var runtime = QuestContractFactory.BuildQuest(contract);
+        var runtime = new QuestContractFactory(DB, ItemDisplay, QuestContractBoard).BuildQuest(contract);
         if (interruptSettlement) runtime.Rewards.Clear();
         Quest.RegisterRuntimeQuest(runtime);
         try
@@ -107,7 +107,7 @@ public static class QuestContractQuantityEngineTests
         var contract = Contract(author.Id);
         var questId = QuestContractFactory.BuildQuestId(contract.Id);
         DB.Set(contract);
-        var runtime = QuestContractFactory.BuildQuest(contract);
+        var runtime = new QuestContractFactory(DB, ItemDisplay, QuestContractBoard).BuildQuest(contract);
         Quest.RegisterRuntimeQuest(runtime);
         try
         {

@@ -12,8 +12,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
     /// services between them, so each was split where its inputs end (the defense ignore) and its stages begin (the critical
     /// rating): the inputs are here and hand their values over in an <see cref="AbilityDamageInputs"/>, and
     /// <see cref="IAbilityDamageStageService"/> runs each formula, asking for its inputs first and then running its stages, in
-    /// the original order. The unscaled formula, the NPC scaling helpers, the weapon trait damage bonus and the weapon ability
-    /// damage type (which the hit roll resolves before the damage) are here unchanged.
+    /// the original order. The NPC scaling helpers, the weapon trait damage bonus and the weapon ability damage type (which the
+    /// hit roll resolves before the damage) are here unchanged; the unscaled formula is <see cref="IAbilityIncomingDamageService"/>'s.
     /// Calls into other services sit behind <c>protected virtual</c> methods whose bodies are the original calls, so a unit
     /// test can answer them.
     /// </summary>
@@ -32,9 +32,6 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly ICombatDamageModifiersService _damageModifiers;
         private readonly ICombatRepeatedTargetService _repeatedTarget;
         private readonly ICombatDamageTakenService _damageTaken;
-        private readonly ICombatDamageReflectionService _damageReflection;
-        private readonly ICombatAbilityMagnitudeService _magnitude;
-        private readonly IResistanceService _resistance;
 
         public AbilityDamageInputService(
             IAbilityImpactState impactState,
@@ -46,10 +43,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             ICombatAbilityDamageBonusService damageBonus,
             ICombatDamageModifiersService damageModifiers,
             ICombatRepeatedTargetService repeatedTarget,
-            ICombatDamageTakenService damageTaken,
-            ICombatDamageReflectionService damageReflection,
-            ICombatAbilityMagnitudeService magnitude,
-            IResistanceService resistance)
+            ICombatDamageTakenService damageTaken)
         {
             _impactState = impactState;
             _stat = stat;
@@ -61,9 +55,6 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _damageModifiers = damageModifiers;
             _repeatedTarget = repeatedTarget;
             _damageTaken = damageTaken;
-            _damageReflection = damageReflection;
-            _magnitude = magnitude;
-            _resistance = resistance;
         }
 
         public bool ShouldUseNPCStatScaling(uint activator, bool useNPCStatScaling)
@@ -94,7 +85,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             CombatDamageType damageType,
             AbilityImpactTracker trackedImpact)
         {
-            if (WeaponImpactProfile.Get(activator) is { } explicitProfile)
+            if (_impactState.GetWeaponImpactProfile(activator) is { } explicitProfile)
                 return explicitProfile.Weapon.DamageType;
             var usesQueuedNaturalWeapon = UsesQueuedNaturalWeapon(trackedImpact, skillType);
             if (damageType != CombatDamageType.Physical ||
@@ -119,51 +110,9 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private int TakeWeaponTraitDamageBonus(uint activator, SkillType skill, AbilityImpactTracker impact)
         {
             if (!IsWeaponSkillType(skill) || impact?.Sequence.WeaponTraits is not { IsCommitted: true } traits) return 0;
-            var profile = WeaponImpactProfile.Get(activator);
+            var profile = _impactState.GetWeaponImpactProfile(activator);
             return traits.TryTakeDamageBonus(profile?.Weapon.Weapon ?? traits.PrimaryWeapon,
                 profile?.VolleyIndex ?? 0, profile?.VolleyCount ?? 1);
-        }
-
-        public int CalculateUnscaledCombatImpactDamage(
-            uint activator,
-            uint target,
-            SkillType skillType,
-            int baseDamage,
-            CombatDamageType damageType,
-            int abilityDamagePercentAdjustment = 0,
-            int lowHPAbilityDamagePercentAdjustment = 0)
-        {
-            var trackedImpact = _impactState.GetTrackedAbilityImpact(activator);
-            if (!HasCombatImpactDamage(baseDamage, trackedImpact?.NextAbilityDamageBonus ?? 0, false))
-                return 0;
-
-            var damage = baseDamage + (trackedImpact?.NextAbilityDamageBonus ?? 0);
-            damage = ApplyDamageDealtModifiers(
-                activator,
-                target,
-                damage,
-                skillType,
-                damageType,
-                isAbilityDamage: true,
-                canApplyRandomFlatBonuses: true,
-                isLandedAttack: true,
-                ability: trackedImpact?.Ability,
-                targetStatusDamagePercentAdjustment: out var targetStatusDamageAdjustment,
-                abilityDamagePercentAdjustment,
-                lowHPAbilityDamagePercentAdjustment);
-            damage = _magnitude.ApplyCombatReadinessToActivatedAbilityMagnitude(activator, damage);
-            ApplyIncomingPhysicalToForceConversion(activator, target, damageType, ref damage, targetStatusDamageAdjustment);
-            damage = ApplyTypedLeadershipDamageTakenModifier(target, damage, damageType);
-            damage = _resistance.ApplyResistanceToDamage(target, damageType, damage);
-            damage = ApplyDamageTakenModifiers(
-                target,
-                damage,
-                activator,
-                damageType,
-                targetStatusDamagePercentAdjustment: targetStatusDamageAdjustment,
-                typedLeadershipReductionAlreadyApplied: true);
-
-            return damage;
         }
 
         public bool TryGetCombatImpactDamageInputs(
@@ -189,7 +138,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             var idleBonuses = GetIdleSkillAbilityBonuses(activator, skillType);
             var damage = baseDamage +
                 ScaleImpactWeaponDamage(
-                    WeaponImpactProfile.Get(activator)?.Weapon.Damage ??
+                    _impactState.GetWeaponImpactProfile(activator)?.Weapon.Damage ??
                     GetCombatImpactWeaponDamage(activator, skillType, usesQueuedNaturalWeapon, triggeringWeaponDamage: trackedImpact?.TriggeringWeaponDamage, abilityImpact: true),
                     trackedImpact) +
                 GetAbilityDamageBonus(activator, skillType) +
@@ -471,17 +420,6 @@ namespace SWLOR.Game.Server.Domain.Abilities
         protected virtual bool IncludesCombatImpactWeaponDamage(SkillType skillType, bool usesQueuedNaturalWeapon) => _queries.IncludesCombatImpactWeaponDamage(skillType, usesQueuedNaturalWeapon);
 
         protected virtual bool IsWeaponSkillType(SkillType skillType) => CombatRules.IsWeaponSkillType(skillType);
-
-        protected virtual int ApplyDamageDealtModifiers(uint attacker, uint defender, int damage, SkillType skillType, CombatDamageType damageType, bool isAbilityDamage, bool canApplyRandomFlatBonuses, bool isLandedAttack, AbilityDetail ability, out int targetStatusDamagePercentAdjustment, int abilityDamagePercentAdjustment, int lowHPAbilityDamagePercentAdjustment) =>
-            _damageModifiers.ApplyDamageDealtModifiers(attacker, defender, damage, skillType, damageType, isAbilityDamage, canApplyRandomFlatBonuses, isLandedAttack, ability, out targetStatusDamagePercentAdjustment, abilityDamagePercentAdjustment, lowHPAbilityDamagePercentAdjustment);
-
-        protected virtual int ApplyIncomingPhysicalToForceConversion(uint attacker, uint defender, CombatDamageType damageType, ref int physicalDamage, int targetStatusDamagePercentAdjustment) =>
-            _damageReflection.ApplyIncomingPhysicalToForceConversion(attacker, defender, damageType, ref physicalDamage, targetStatusDamagePercentAdjustment);
-
-        protected virtual int ApplyTypedLeadershipDamageTakenModifier(uint defender, int damage, CombatDamageType damageType) => _damageTaken.ApplyTypedLeadershipDamageTakenModifier(defender, damage, damageType);
-
-        protected virtual int ApplyDamageTakenModifiers(uint defender, int damage, uint attacker, CombatDamageType damageType, int targetStatusDamagePercentAdjustment, bool typedLeadershipReductionAlreadyApplied) =>
-            _damageTaken.ApplyDamageTakenModifiers(defender, damage, attacker, damageType, targetStatusDamagePercentAdjustment: targetStatusDamagePercentAdjustment, typedLeadershipReductionAlreadyApplied: typedLeadershipReductionAlreadyApplied);
 
         protected virtual (int DamageBonus, int HitChancePercentAdjustment, int CriticalDamagePercentAdjustment) GetIdleSkillAbilityBonuses(uint activator, SkillType skillType) =>
             _combatActivity.GetIdleSkillAbilityBonuses(activator, skillType);

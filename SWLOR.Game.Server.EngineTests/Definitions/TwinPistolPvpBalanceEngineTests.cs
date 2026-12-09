@@ -138,7 +138,7 @@ public static class TwinPistolPvpBalanceEngineTests
                 ctx.SeedRandom(1);
                 stamina = Stat.GetCurrentStamina(actor);
                 health = GetCurrentHitPoints(target);
-                ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
                     $"The real Cadence finisher begins in the same batch as its earned charges: {AbilityActivation.GetLastActivationDenialReason()}");
             });
             await WaitFrames(ctx, () => AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor) is { AttributedDamage: > 0 } summary &&
@@ -288,7 +288,7 @@ public static class TwinPistolPvpBalanceEngineTests
                 ctx.AssertEqual(94, CombatRating.GetDefense(target, CombatDamageType.Physical, AbilityType.Vitality), "Actual rotation defense");
                 ctx.AssertEqual(134, CombatRating.GetEvasion(target, SkillType.Invalid), "Actual rotation evasion");
                 ctx.AssertEqual(30000, GetMaxHitPoints(target), "Actual native rotation HP budget");
-                ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(target), "The fresh rotation target has no reactive shield");
+                ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(target), "The fresh rotation target has no reactive shield");
                 ResetShot(ctx, actor, target);
                 PvpCombat.EndForTesting(actor);
                 health = GetCurrentHitPoints(target);
@@ -359,7 +359,7 @@ public static class TwinPistolPvpBalanceEngineTests
                 ctx.SeedRandom(1);
                 LaunchCompanion(ctx, actor, target, companion);
                 ctx.AssertEqual(initialHP, GetCurrentHitPoints(target), "Pending damage does not change target HP");
-                ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(target), "Pending damage grants no fatal/low-HP shield or spends its cooldown");
+                ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(target), "Pending damage grants no fatal/low-HP shield or spends its cooldown");
                 ctx.AssertEqual(0, _protectorDamage, "Pending damage does not damage the redirect protector");
                 if (channel == "redirect") ctx.Assert(StatusEffect.GetStatusEffect<ForceIntercept1StatusEffect>(target) != null,
                     "The pending projectile does not consume its one-use redirect");
@@ -369,7 +369,7 @@ public static class TwinPistolPvpBalanceEngineTests
             });
             await ctx.DelaySecondsAsync(.6f);
             ctx.AssertEqual(initialHP, GetCurrentHitPoints(target), "Discarded damage leaves target HP untouched");
-            ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(target), "Discarded damage consumes no protection trigger");
+            ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(target), "Discarded damage consumes no protection trigger");
             ctx.AssertEqual(0, _protectorDamage, "Discarded damage leaves the protector untouched");
             if (GetCurrentHitPoints(protector) != protectorHP)
                 ctx.Log($"The protector lost {protectorHP - GetCurrentHitPoints(protector)} HP to something other than the attacker: " +
@@ -386,13 +386,13 @@ public static class TwinPistolPvpBalanceEngineTests
                 ctx.SeedRandom(1);
                 LaunchCompanion(ctx, actor, target, companion);
                 arriving = GameServices.CombatAttackWeapon.GetRoll(actor, target, 0);
-                ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(target), "Even the valid retry leaves protection untouched until arrival");
+                ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(target), "Even the valid retry leaves protection untouched until arrival");
             });
             await ctx.DelaySecondsAsync(.6f);
             ctx.Assert(!GetIsDead(target), "The same target survives the valid arrival");
             if (channel is "fatal" or "lowHP")
             {
-                ctx.Assert(TemporaryHitPointEffects.GetRemaining(target) > 0,
+                ctx.Assert(TemporaryHitPointEffectsService.GetRemaining(target) > 0,
                     "The valid arrival can still trigger the protection cooldown that the discarded shot did not consume");
                 if (channel == "fatal") ctx.AssertEqual(0, arriving.Damage, "A successful fatal save finalizes this incoming damage to zero");
             }
@@ -441,7 +441,7 @@ public static class TwinPistolPvpBalanceEngineTests
             health = GetCurrentHitPoints(target);
             stamina = Stat.GetCurrentStamina(actor);
             ctx.SeedRandom(1);
-            ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, feat, GetLocation(target)),
+            ctx.Assert(AbilityUse.TryUseAbility(actor, target, feat, GetLocation(target)),
                 $"The actual ability is accepted: {AbilityActivation.GetLastActivationDenialReason()}");
             if (feat != FeatType.Headshot1) return;
             ctx.AssertEqual(stamina - Cost(feat), Stat.GetCurrentStamina(actor), "Headshot pays exactly once at real queue time");
@@ -551,7 +551,7 @@ public static class TwinPistolPvpBalanceEngineTests
     private static void ResetShot(EngineTestContext ctx, uint actor, uint target)
     {
         ClearAllActions();
-        CombatOffHandCycle.Cancel(actor);
+        CombatPairedRangedCycle.Cancel(actor);
         GameServices.CombatAttackWeapon.Clear(actor);
         PairedRangedTraits.ClearActor(actor);
         GameServices.CombatAttackTiming.ClearAttackSwingDebt(actor);
@@ -574,7 +574,7 @@ public static class TwinPistolPvpBalanceEngineTests
         ctx.Assert(distance >= 9f && distance < native.MaxAttackRange(target), "The actual companion launch is within native ranged reach");
         native.m_pcCombatRound.StartCombatRound(target);
         native.m_pcCombatRound.m_nCurrentAttack = 0;
-        ResolveCompanion.Invoke(GameServices.CombatPairedRangedShot, new object[] { native, defender, WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol) });
+        ResolveCompanion.Invoke(GameServices.CombatPairedRangedShot, new object[] { native, defender, CombatShotProfile.Capture(actor, companion, SkillType.TwinPistol) });
     }
 
     private static int Cost(FeatType feat) => AbilityCatalog.GetAbilityDetail(feat).Requirements
@@ -599,7 +599,7 @@ public static class TwinPistolPvpBalanceEngineTests
             TwinPistolAbility.Cancel(actor);
             AbilityInterruption.InterruptAbilityActivation(actor);
             CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             GameServices.CombatAttackWeapon.Clear(actor);
             PairedRangedTraits.ClearActor(actor);
             TemporaryStatModifier.Clear(actor);

@@ -38,7 +38,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// death-debt waiver was claimed.
         /// </summary>
         /// <param name="player">The player who we're applying penalties to</param>
-        /// <returns>The player's total XP debt after the penalty.</returns>
+        /// <returns>The XP debt this death added: none when a waiver spared it, and less than the penalty when the debt reached its cap.</returns>
         int ApplyPenalties(uint player);
 
         /// <summary>
@@ -51,7 +51,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// Writes the audit entry of a respawn to the Death audit group.
         /// </summary>
         /// <param name="player">The player who respawned</param>
-        /// <param name="xpDebt">The player's total XP debt after the death's penalty, which a waived death leaves unchanged</param>
-        void WriteAudit(uint player, int xpDebt);
+        /// <param name="xpLost">The XP debt the death added (<see cref="ApplyPenalties"/>), not the player's total debt</param>
+        void WriteAudit(uint player, int xpLost);
     }
 }

@@ -31,7 +31,7 @@ public class CombatAttackRollServiceTests
     private static readonly (Type Interface, Type Part, Type[] Services)[] Parts =
     [
         (typeof(ICombatAttackRollService), typeof(CombatAttackRollService), [
-            typeof(IWeaponAttackEligibilityService), typeof(ISkillService), typeof(ICombatQueriesService),
+            typeof(IWeaponAttackEligibilityService), typeof(ISkillWeaponService), typeof(ICombatQueriesService),
             typeof(IMeleeTechniqueService), typeof(IPairedRangedTraitsService), typeof(IStatusEffectCombatEventService),
             typeof(ICombatCreatureAttackRollService), typeof(ICombatForceConversionStanceService),
             typeof(ICombatAttackWeaponService), typeof(ICombatQueuedWeaponAbilityService)]),
@@ -52,12 +52,12 @@ public class CombatAttackRollServiceTests
             typeof(IPlayerNameService), typeof(ICombatAttackCriticalRateService), typeof(ICombatQueuedWeaponAbilityService)]),
         (typeof(ICombatAttackCriticalRateService), typeof(CombatAttackCriticalRateService), [
             typeof(IStatService), typeof(ICombatDamageModifiersService), typeof(ICombatAbilityHitAdjustmentService),
-            typeof(ISkillService), typeof(IDBService)]),
+            typeof(ISkillWeaponService), typeof(IDBService)]),
         (typeof(ICombatAttackSettlementService), typeof(CombatAttackSettlementService), [
             typeof(ICombatDamageTakenEffectsService), typeof(ICombatRecorderService), typeof(ICombatQueuedAbilityBonusService),
             typeof(IPairedRangedTraitsService), typeof(IStatusEffectCombatEventService), typeof(ICombatAttackCriticalService),
             typeof(ICombatActivityService), typeof(ICombatForceConversionStanceService), typeof(ICombatAttackWeaponService),
-            typeof(ICombatQueuedWeaponAbilityService)]),
+            typeof(ICombatQueuedWeaponAbilityService), typeof(IEnumerable<IEmbattledPressureListener>)]),
         (typeof(ICombatAttackFeedbackService), typeof(CombatAttackFeedbackService), [
             typeof(ICombatFeedbackService), typeof(IPlayerNameService), typeof(ICombatQueuedWeaponAbilityService)])
     ];
@@ -77,7 +77,8 @@ public class CombatAttackRollServiceTests
         first.GetRequiredService(contract).Should().NotBeSameAs(second.GetRequiredService(contract), "each build has parts of its own");
         part.GetConstructors().Should().ContainSingle().Which.GetParameters().Select(parameter => parameter.ParameterType)
             .Should().Equal(services);
-        services.Length.Should().BeLessThanOrEqualTo(10, "no part takes more than ten services");
+        services.Count(service => !service.IsGenericType || service.GetGenericTypeDefinition() != typeof(IEnumerable<>))
+            .Should().BeLessThanOrEqualTo(10, "no part takes more than ten services (a listener set is not a service)");
         part.IsPublic.Should().BeTrue();
     }
 
@@ -140,7 +141,9 @@ public class CombatAttackRollServiceTests
             File.Exists(Path.Combine(folder, gone + ".cs")).Should().BeFalse(gone + ".cs moved into the Combat parts");
 
         typeof(ResolveAttackRoll).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-            .Select(method => method.Name).Should().BeEquivalentTo("RegisterHook", "IsSuccessfulAttackResult");
+            .Select(method => method.Name).Should().BeEquivalentTo("IsSuccessfulAttackResult");
+        typeof(ResolveAttackRoll).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+            .Select(method => method.Name).Should().BeEquivalentTo(new[] { "RegisterHook" }, "the install is the singleton's (D16)");
         foreach (var constant in new[] { "AttackResultAutomaticHit", "AttackResultRegularHit", "AttackResultDeflect", "AttackResultCriticalHit",
                      "AttackResultMiss", "DefaultMissedBy", "DefaultToHitMod", "DefaultToHitRoll" })
             typeof(ResolveAttackRoll).GetField(constant, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!

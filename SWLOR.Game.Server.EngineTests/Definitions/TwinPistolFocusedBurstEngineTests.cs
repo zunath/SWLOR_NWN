@@ -88,7 +88,7 @@ public static class TwinPistolFocusedBurstEngineTests
             }
             await WaitFrames(ctx, () => !Activity.IsBusy(actor), "the channel's original commitment to finish");
             await InActorFrame(ctx, actor, () => ClearAllActions());
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             EndObservation();
             ctx.AssertEqual(3, Impacts.Count, "Presentation adds no weapon impacts or ordinary attacks");
             ctx.AssertEqual(0, _ordinaryHitsDuringChannel, "Native gestures do not bypass ordinary-attack suppression");
@@ -276,7 +276,7 @@ public static class TwinPistolFocusedBurstEngineTests
             await WaitFrames(ctx, () => !Activity.IsBusy(actor), "the fixed channel to finish");
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(false);
             await InActorFrame(ctx, actor, () => ClearAllActions());
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             EndObservation();
 
             ctx.AssertEqual(hands * 3, Impacts.Count, "Three waves deal one portion per captured eligible weapon");
@@ -415,7 +415,7 @@ public static class TwinPistolFocusedBurstEngineTests
     }
 
     private static void Press(EngineTestContext ctx, uint actor, uint target) =>
-        ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.FocusedBurst3, GetLocation(target)),
+        ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.FocusedBurst3, GetLocation(target)),
             $"Focused Burst enters the real ability pipeline: {AbilityActivation.GetLastActivationDenialReason()}");
 
     private static int Cost() => AbilityCatalog.GetAbilityDetail(FeatType.FocusedBurst3).Requirements
@@ -471,7 +471,7 @@ public static class TwinPistolFocusedBurstEngineTests
         TwinPistolAbility.Cancel(actor);
         AbilityInterruption.InterruptAbilityActivation(actor);
         CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-        CombatOffHandCycle.Cancel(actor);
+        CombatPairedRangedCycle.Cancel(actor);
         PairedRangedTraits.ClearActor(actor);
         OrdinaryAttackTraits.ClearActor(actor);
         TemporaryStatModifier.Clear(actor);

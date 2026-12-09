@@ -13,7 +13,7 @@ using SWLOR.NWN.API.Testing;
 namespace SWLOR.Game.Server.Tests.Domain.Character;
 
 /// <summary>
-/// An engine with the effect list, hit points and delayed commands that <see cref="TemporaryHitPointEffects"/> reads and writes.
+/// An engine with the effect list, hit points and delayed commands that <see cref="TemporaryHitPointEffectsService"/> reads and writes.
 /// Applied effects join a creature's list, removed ones leave it at once but stay in the engine's temporary hit point total until
 /// <see cref="EndFrame"/>, as in the game, and the commands handed to AssignCommand and DelayCommand run when <see cref="RunDelayed"/> says.
 /// </summary>
@@ -72,6 +72,7 @@ internal sealed class TemporaryHitPointWorld : IDisposable
     }
 
     public FakeNWScript Engine { get; }
+    public ITemporaryHitPointEffectsService TemporaryHitPointEffects => _facades.Get<ITemporaryHitPointEffectsService>();
     public LocalVariables Locals { get; }
     public bool Recording { get; set; }
     public List<string> Records { get; } = new();

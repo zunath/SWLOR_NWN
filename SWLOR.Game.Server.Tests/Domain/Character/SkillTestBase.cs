@@ -39,8 +39,6 @@ public abstract class SkillTestBase
     protected IDisposable _eventsScope = null!;
     protected IReadOnlyList<string> _log => Trace();
     protected InMemoryDBService _store = null!;
-    protected ScriptedProxy _twinProxy = null!;
-    protected bool _twinPair;
     protected TestSkillService _service = null!;
     protected Player _record = null!;
 
@@ -58,9 +56,7 @@ public abstract class SkillTestBase
             Mark("warning:" + args[1]);
             return null;
         });
-        var twin = ScriptedProxy.Create<ITwinPistolEquipmentService>(out _twinProxy);
-        _twinProxy.On("IsActivePair", _ => _twinPair);
-        return new TestSkillService(new LoggingDB(_store, Mark), gui, feedback, twin);
+        return new TestSkillService(new LoggingDB(_store, Mark), gui, feedback);
     }
 
     [SetUp]
@@ -86,7 +82,6 @@ public abstract class SkillTestBase
         _store = new InMemoryDBService();
         _record = new Player { Id = PlayerEngine.PlayerId };
         _store.With(_record);
-        _twinPair = false;
 
         _service = NewService();
         _service.Catalog.CacheData();

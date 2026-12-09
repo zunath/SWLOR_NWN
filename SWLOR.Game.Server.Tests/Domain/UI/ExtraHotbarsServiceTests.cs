@@ -44,6 +44,8 @@ public class ExtraHotbarsServiceTests
     private ScriptedProxy _guiProxy = null!;
     private ScriptedProxy _chatProxy = null!;
     private ScriptedProxy _itemProxy = null!;
+    private ScriptedProxy _itemEquipProxy = null!;
+    private ScriptedProxy _itemRequirementProxy = null!;
     private TestHotbars _service = null!;
     private readonly HashSet<GuiWindowType> _openWindows = new();
     private readonly List<(string Name, object?[] Arguments)> _guiCalls = new();
@@ -66,12 +68,13 @@ public class ExtraHotbarsServiceTests
     /// </summary>
     private sealed class TestHotbars
     {
-        public TestHotbars(IDBService db, IGuiService gui, IChatCommandService chat, IItemService item)
+        public TestHotbars(IDBService db, IGuiService gui, IChatCommandService chat, IItemService item, IItemEquipService itemEquip,
+            IItemRequirementService itemRequirement)
         {
             Window = new ExtraHotbarsWindowService(db, gui);
             Edit = new ExtraHotbarsEditService(db, gui, Window, FacadeForwarder.For<IQuickCastService>());
             Status = new ExtraHotbarsStatusService(gui);
-            Equip = new TestEquip(this, item, FacadeForwarder.For<ITwinPistolEquipmentService>(), Status);
+            Equip = new TestEquip(this, item, itemEquip, itemRequirement, FacadeForwarder.For<ITwinPistolEquipmentService>(), Status);
             Main = new TestMain(this, chat, Status, Equip);
         }
 
@@ -143,7 +146,7 @@ public class ExtraHotbarsServiceTests
             private readonly TestHotbars _owner;
 
             public TestMain(TestHotbars owner, IChatCommandService chat, IExtraHotbarsStatusService status, IExtraHotbarsEquipService equip)
-                : base(chat, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IQuickCastService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<ITargetingService>(), status, equip) => _owner = owner;
+                : base(chat, FacadeForwarder.For<IAbilityCatalog>(), FacadeForwarder.For<IQuickCastService>(), FacadeForwarder.For<IPerkService>(), FacadeForwarder.For<ITargetingService>(), status, equip, FacadeForwarder.For<IAbilityUseService>()) => _owner = owner;
 
             protected override int GetStealthPerkLevel(uint player) => _owner.StealthLevel;
             protected override IReadOnlyDictionary<FeatType, AbilityDetail> GetAllAbilityDetails() => _owner.Abilities;
@@ -173,8 +176,9 @@ public class ExtraHotbarsServiceTests
         {
             private readonly TestHotbars _owner;
 
-            public TestEquip(TestHotbars owner, IItemService item, ITwinPistolEquipmentService twinPistol, IExtraHotbarsStatusService status)
-                : base(item, twinPistol, FacadeForwarder.For<ICraftMinigameRoutingService>(), status) => _owner = owner;
+            public TestEquip(TestHotbars owner, IItemService item, IItemEquipService itemEquip, IItemRequirementService itemRequirement,
+                ITwinPistolEquipmentService twinPistol, IExtraHotbarsStatusService status)
+                : base(item, itemEquip, itemRequirement, twinPistol, FacadeForwarder.For<ICraftMinigameRoutingService>(), status) => _owner = owner;
 
             protected override bool IsAnyCraftWindowOpen(uint player) => _owner.CraftOpen;
 
@@ -232,11 +236,14 @@ public class ExtraHotbarsServiceTests
         _itemProxy
             .On("get_ForceSensitiveWeaponBaseItemTypes", _ => new List<BaseItem> { BaseItem.Lightsaber })
             .On("get_PistolBaseItemTypes", _ => new List<BaseItem> { BaseItem.Pistol })
-            .On("get_ShieldBaseItemTypes", _ => new List<BaseItem> { BaseItem.SmallShield })
+            .On("get_ShieldBaseItemTypes", _ => new List<BaseItem> { BaseItem.SmallShield });
+        var itemEquip = ScriptedProxy.Create<IItemEquipService>(out _itemEquipProxy);
+        _itemEquipProxy
             .On("CanEquipForceSensitiveWeapon", _ => true)
-            .On("GetCreatureItemUseError", _ => string.Empty)
             .On("GetRacialEquipError", _ => string.Empty);
-        _service = new TestHotbars(_db, gui, chat, item);
+        var itemRequirement = ScriptedProxy.Create<IItemRequirementService>(out _itemRequirementProxy);
+        _itemRequirementProxy.On("GetCreatureItemUseError", _ => string.Empty);
+        _service = new TestHotbars(_db, gui, chat, item, itemEquip, itemRequirement);
 
         _engine.Engine.SetReturn("GetEnteringObject", Player);
         _engine.Engine.SetReturn("GetExitingObject", Player);
@@ -988,7 +995,7 @@ public class ExtraHotbarsServiceTests
     public void An_equip_error_stops_the_change()
     {
         SetUpHands();
-        _itemProxy.On("GetRacialEquipError", _ => "Your species cannot wield that.");
+        _itemEquipProxy.On("GetRacialEquipError", _ => "Your species cannot wield that.");
 
         UseEquipmentSlot(Equip("u-sword", "sword", "Vibroblade"), null);
 
@@ -1009,7 +1016,7 @@ public class ExtraHotbarsServiceTests
         _engine.Engine.ClearCalls();
         Add(2030, "saber", "Lightsaber", "u-saber", BaseItem.Lightsaber);
         SetEquipableSlots(BaseItem.Lightsaber, "0x30");
-        _itemProxy.On("CanEquipForceSensitiveWeapon", _ => false);
+        _itemEquipProxy.On("CanEquipForceSensitiveWeapon", _ => false);
 
         UseEquipmentSlot(Equip("u-saber", "saber", "Lightsaber"), null);
         _engine.Messages().Should().ContainSingle().Which.Should().Contain("Only Force Sensitive characters may equip that item.");

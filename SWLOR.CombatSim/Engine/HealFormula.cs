@@ -19,11 +19,11 @@ namespace SWLOR.CombatSim.Engine
         /// <summary>Before the tuning: every heal a percent of max HP, and Willpower adding up to 25%.</summary>
         public static HealFormula PercentHeals { get; } = new(false, 1f, 1.25f);
 
-        /// <summary>The game as built, read from AbilityEffectScaling.</summary>
+        /// <summary>The game as built, read from AbilityEffectScalingService.</summary>
         public static HealFormula Game { get; } = new(
             true,
-            AbilityEffectScaling.RestorativeMultiplierAtBaseline,
-            AbilityEffectScaling.RestorativeMultiplierAtCap);
+            AbilityEffectScalingService.RestorativeMultiplierAtBaseline,
+            AbilityEffectScalingService.RestorativeMultiplierAtCap);
 
         public static HealFormula From(RuleSet rules) => new(
             rules.FlatHeals,

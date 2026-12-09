@@ -51,13 +51,13 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 activator, AbilityImpactState.GetActiveAbilityImpactSummary(activator)?.Ability) ?? (impact => impact());
             if (emitter.IsAreaPulse && !emitter.HasShotVisual)
             {
-                var applyAreaPulse = AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(activator,
+                var applyAreaPulse = AbilityRepeatedImpact.CaptureRepeatedAbilityImpact(activator,
                     () => ApplyAreaHostilePulse(emitter), baseDamage: baseDamage);
                 emitter.ApplyPulse = () => inCostContext(applyAreaPulse);
             }
             else if (emitter.IsAreaPulse)
             {
-                var createBatch = AbilityImpactLifecycle.CaptureRepeatedAbilityImpactBatch<uint>(activator,
+                var createBatch = AbilityRepeatedImpact.CaptureRepeatedAbilityImpactBatch<uint>(activator,
                     target => ApplySingleHostilePulseImpact(emitter, target), baseDamage: baseDamage);
                 emitter.CreateAreaImpactBatch = count =>
                 {
@@ -68,7 +68,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
             }
             else
             {
-                var applyTargetPulse = AbilityImpactLifecycle.CaptureRepeatedAbilityImpact<uint>(activator,
+                var applyTargetPulse = AbilityRepeatedImpact.CaptureRepeatedAbilityImpact<uint>(activator,
                     target => ApplySingleHostilePulseImpact(emitter, target), baseDamage: baseDamage);
                 emitter.ApplyTargetImpact = target => inCostContext(() => applyTargetPulse(target));
                 emitter.ApplyPulse = () => ApplySingleHostilePulse(emitter);
@@ -89,17 +89,6 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
             ApplyRayshieldScreenRider(activator, target);
             ApplyDampeningFieldRider(activator, target);
             ApplyOverclockRoutine(activator, target);
-        }
-
-        public static void ApplyTacticalUplink(uint activator)
-        {
-            if (Stat.GetStatAdjustment(activator, StatType.AssaultGadgetTacticalUplink) <= 0)
-                return;
-
-            foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, activator, true))
-            {
-                StatusEffectApplication.ApplyStatusEffect(activator, friendly, new TacticalUplinkStatusEffect(), 30f);
-            }
         }
 
         public static void ApplyElectricArcVisual(uint activator, uint target)

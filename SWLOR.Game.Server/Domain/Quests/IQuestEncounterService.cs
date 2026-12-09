@@ -31,8 +31,8 @@ namespace SWLOR.Game.Server.Domain.Quests
         /// <summary>True when the creature was spawned by an encounter activator.</summary>
         bool IsQuestEncounterCreature(uint encounterCreature);
 
-        /// <summary>Credits the kill to every player who took part in the encounter.</summary>
-        void ProgressKillCredit(uint encounterCreature, NPCGroupType npcGroupType, IReadOnlyCollection<string> possibleQuests);
+        /// <summary>Credits the kill to every player who took part in the encounter, reading each quest from <paramref name="quests"/>.</summary>
+        void ProgressKillCredit(uint encounterCreature, NPCGroupType npcGroupType, IReadOnlyCollection<string> possibleQuests, IQuestService quests);
 
         /// <summary>True when the player is on exactly this quest state and has not completed the quest.</summary>
         bool IsPlayerOnQuestState(Player dbPlayer, string questId, int questState);
@@ -51,5 +51,17 @@ namespace SWLOR.Game.Server.Domain.Quests
 
         /// <summary>Refreshes the activator visibility of every player in the area.</summary>
         void RefreshVisibilityForArea(uint area);
+
+        /// <summary>
+        /// Gives the encounters the rule checker they ask when a kill credits a quest (<see cref="IQuestRules"/>); it registers itself from
+        /// a boot handler.
+        /// </summary>
+        void RegisterQuestRules(IQuestRules rules);
+
+        /// <summary>
+        /// Gives the encounters the lifecycle that advances a quest when a kill credits it (<see cref="IQuestLifecycleSteps"/>); it registers
+        /// itself from a boot handler.
+        /// </summary>
+        void RegisterQuestLifecycle(IQuestLifecycleSteps lifecycle);
     }
 }

@@ -164,7 +164,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 
         private static string ValidateTargetingRange(uint activator, uint target, int effectivePerkLevel, Location targetLocation)
         {
-            var location = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var location = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             if (GetDistanceBetweenLocations(GetLocation(activator), location) <= FieldRange)
                 return string.Empty;
 
@@ -180,7 +180,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
             float radius,
             AreaOfEffect areaOfEffect)
         {
-            var location = AbilityTargeting.ResolveImpactLocation(activator, target, targetLocation);
+            var location = AbilityTargetingService.ResolveImpactLocation(activator, target, targetLocation);
             var scaledPulseDamage = AbilityEffectScaling.ScaleDirectEffect(
                 baseDamage,
                 GetAbilityScore(activator, AbilityType.Willpower),
@@ -193,7 +193,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 true);
             ApplyEffectAtLocation(DurationType.Temporary, EffectAreaOfEffect(areaOfEffect), location, durationSeconds);
 
-            var applyPulse = AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(activator,
+            var applyPulse = AbilityRepeatedImpact.CaptureRepeatedAbilityImpact(activator,
                 () => ApplyCreepingTerrorPulse(activator, location, scaledPulseDamage, radius),
                 baseDamage: scaledPulseDamage);
 

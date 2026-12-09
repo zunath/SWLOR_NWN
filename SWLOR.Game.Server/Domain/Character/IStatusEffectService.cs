@@ -38,6 +38,13 @@ namespace SWLOR.Game.Server.Domain.Character
         /// </summary>
         void RegisterLoggedOutSource(ILoggedOutStatusEffectSource source);
 
+        /// <summary>
+        /// Registers the temporary hit point limit check the status effects ask for when an effect changes a creature's Vitality
+        /// (<see cref="ITemporaryHitPointLimitCheck"/>). A later registration replaces the earlier one; the field holds a service instance,
+        /// so a reload sets it again through the boot handler that registers the check.
+        /// </summary>
+        void RegisterTemporaryHitPointLimitCheck(ITemporaryHitPointLimitCheck limitCheck);
+
         /// <summary>The creatures that have a status effect tracker.</summary>
         IReadOnlyCollection<uint> GetTrackedCreatures();
 

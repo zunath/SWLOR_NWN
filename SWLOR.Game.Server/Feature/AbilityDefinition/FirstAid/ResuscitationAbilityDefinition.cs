@@ -77,7 +77,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.FirstAid
 
         private static string ValidateRevive(uint activator, uint target, int level, Location targetLocation)
         {
-            var targetDenial = AbilityTargeting.ValidateFriendlyTarget(activator, target, requireDead: true);
+            var targetDenial = AbilityTargetingService.ValidateFriendlyTarget(activator, target, requireDead: true);
             return string.IsNullOrEmpty(targetDenial)
                 ? ReviveRules.ValidateResuscitation(activator, target)
                 : targetDenial;

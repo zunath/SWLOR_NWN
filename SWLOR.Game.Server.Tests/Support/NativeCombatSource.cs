@@ -145,7 +145,7 @@ public static class NativeCombatSource
             ],
             ["PairedRangedAttackCycle.cs"] =
             [
-                Part("CombatOffHandCycleService"), Part("CombatPairedRangedShotService")
+                Part("CombatPairedRangedCycleService"), Part("CombatPairedRangedShotService")
             ],
             ["WeaponAttackCycle.cs"] = [Part("CombatOffHandCycleService"), Part("CombatAttackWeaponService")],
             ["PairedRangedPresentation.cs"] = [Hook("PairedRangedPresentation"), Part("CombatPairedRangedPresentationService")],

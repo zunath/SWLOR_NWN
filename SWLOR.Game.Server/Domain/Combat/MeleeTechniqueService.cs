@@ -36,6 +36,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ICombatResourcesService _resources;
         private readonly IAbilityImpactState _impactState;
         private readonly IRecastService _recast;
+        private readonly IWeaponDamageService _weaponDamage;
 
         public MeleeTechniqueService(
             IStatService stat,
@@ -46,7 +47,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatActivityService combatActivity,
             ICombatResourcesService resources,
             IAbilityImpactState impactState,
-            IRecastService recast)
+            IRecastService recast,
+            IWeaponDamageService weaponDamage)
         {
             _stat = stat;
             _geometry = geometry;
@@ -57,6 +59,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _resources = resources;
             _impactState = impactState;
             _recast = recast;
+            _weaponDamage = weaponDamage;
         }
 
         /// <summary>One notification per completed, landed technique which paid stamina.</summary>
@@ -846,10 +849,10 @@ namespace SWLOR.Game.Server.Domain.Combat
             _impactState.GetActiveAbilityActivationId(activator);
 
         protected virtual int GetAbilityDMG(uint creature, uint weapon, SkillType abilitySkill) =>
-            WeaponDamage.GetAbilityDMG(creature, weapon, abilitySkill);
+            _weaponDamage.GetAbilityDMG(creature, weapon, abilitySkill);
 
         protected virtual CombatDamageType GetWeaponDamageType(uint weapon) =>
-            WeaponDamage.GetDamageType(weapon);
+            WeaponDamageService.GetDamageType(weapon);
 
         protected virtual int GetPaidAbilityStaminaCost(uint creature, AbilityDetail ability) =>
             _resources.GetPaidAbilityStaminaCost(creature, ability);
@@ -879,7 +882,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffect.HasStatusEffect(creature, statusEffectClass, source);
 
         protected virtual int GetTemporaryHitPoints(uint target) =>
-            TemporaryHitPointEffects.GetRemaining(target);
+            TemporaryHitPointEffectsService.GetRemaining(target);
 
         private sealed class OwnerState
         {

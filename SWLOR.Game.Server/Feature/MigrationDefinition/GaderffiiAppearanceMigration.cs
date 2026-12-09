@@ -1,5 +1,7 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
@@ -14,11 +16,14 @@ namespace SWLOR.Game.Server.Feature.MigrationDefinition;
 /// </summary>
 public static class GaderffiiAppearanceMigration
 {
-    public static IReadOnlyDictionary<string, (BaseItem BaseItem, int[] Previous, int[] Current)> Revisions { get; } =
+    public static FrozenDictionary<string, (BaseItem BaseItem, ImmutableArray<int> Previous, ImmutableArray<int> Current)> Revisions { get; } =
         new Dictionary<string, (BaseItem, int[], int[])>(StringComparer.OrdinalIgnoreCase)
         {
             ["sandstorm_gaffi"] = (BaseItem.QuarterStaff, new[] { 53, 11, 11 }, new[] { 62, 62, 62 }),
-        };
+        }.ToFrozenDictionary(
+            pair => pair.Key,
+            pair => (pair.Value.Item1, pair.Value.Item2.ToImmutableArray(), pair.Value.Item3.ToImmutableArray()),
+            StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The parts to save when <paramref name="parts"/> still hold the plain staff look, otherwise null.</summary>
     internal static int[] GetUpdatedParts(string resref, BaseItem baseItem, IReadOnlyList<int> parts)
@@ -28,7 +33,7 @@ public static class GaderffiiAppearanceMigration
             return null;
         return Enumerable.Range(0, parts.Count)
             .All(index => revision.Current[index] == revision.Previous[index] || parts[index] == revision.Previous[index])
-            ? revision.Current
+            ? revision.Current.ToArray()
             : null;
     }
 }

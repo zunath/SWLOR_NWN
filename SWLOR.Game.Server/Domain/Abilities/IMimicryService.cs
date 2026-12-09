@@ -14,7 +14,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
     /// technique permanently. Learned techniques can then be equipped (within a slot budget) as
     /// ordinary active ability feats, scaled off the player's stats and the Technique Potency perk.
     /// </summary>
-    public interface IMimicryService
+    public interface IMimicryService : IMimicryResistanceQuery
     {
         /// <summary>
         /// Caches technique lookups. Runs on OnModuleCacheAfter so Ability's cache (built on
@@ -22,11 +22,6 @@ namespace SWLOR.Game.Server.Domain.Abilities
         /// Mimicry-specific fields set by AbilityBuilder.MimicryTechnique.
         /// </summary>
         void CacheData();
-
-        /// <summary>
-        /// Sums the resistance adjustments contributed by a creature's equipped Mimicry traits.
-        /// </summary>
-        int GetResistanceBonus(uint creature, ResistanceType resistance);
 
         /// <summary>
         /// Returns the cached feat.2da ICON resref for a technique, resolved once at cache time.

@@ -39,7 +39,12 @@ public class StatServiceDefaultSeamsTests
     private DefaultResourcesSeams _resourcesSeams = null!;
 
     [OneTimeSetUp]
-    public void BuildFacades() => _facades = new FacadeContainer();
+    public void BuildFacades()
+    {
+        _facades = new FacadeContainer();
+        // The boot handler that fills the relay the pools reach the restore riders through.
+        ((ResourceRestoredEffectsService)_facades.Get<IResourceRestoredEffectsService>()).RegisterResourceRestoredListener();
+    }
 
     [OneTimeTearDown]
     public void DisposeFacades() => _facades.Dispose();
@@ -56,7 +61,7 @@ public class StatServiceDefaultSeamsTests
             _facades.Get<IResourceRestoredListener>());
         _creatureSeams = new DefaultCreatureSeams(
             _facades.Get<IDBService>(), _facades.Get<ICombatRecorderService>(), _facades.Get<ICompanionLookup>(),
-            _facades.Get<IStatusEffectService>(), _facades.Get<IStatService>());
+            _facades.Get<IStatusEffectService>(), _facades.Get<IStatService>(), _facades.Get<ITemporaryHitPointEffectsService>());
         _recordSeams = new DefaultRecordSeams(_facades.Get<IDBService>(), _facades.Get<IStatService>(), _facades.Get<IAttackWeaponTypes>(), _facades.Get<IResistanceTypes>());
         _ratingSeams = new DefaultRatingSeams(
             _facades.Get<IDBService>(), _facades.Get<IItemService>(), _facades.Get<ITwinPistolEquipmentService>(), _facades.Get<IStatService>());
@@ -150,7 +155,7 @@ public class StatServiceDefaultSeamsTests
     [Test]
     public void GetWeaponSkill_ReachesTheSkillService()
     {
-        _ratingSeams.WeaponSkill(Creature, 700).Should().Be(Skill.GetWeaponSkill(Creature, 700));
+        _ratingSeams.WeaponSkill(Creature, 700).Should().Be(SkillWeapon.GetWeaponSkill(Creature, 700));
     }
 
     [Test]
@@ -205,8 +210,9 @@ public class StatServiceDefaultSeamsTests
             ICharacterRecording combatRecorder,
             ICompanionLookup companions,
             IStatusEffectService statusEffect,
-            IStatService stat)
-            : base(db, combatRecorder, companions, statusEffect, stat)
+            IStatService stat,
+            ITemporaryHitPointEffectsService temporaryHitPointEffects)
+            : base(db, combatRecorder, companions, statusEffect, stat, temporaryHitPointEffects)
         {
         }
 
@@ -230,7 +236,7 @@ public class StatServiceDefaultSeamsTests
     private sealed class DefaultDeflectionSeams : CombatDeflectionReactionService
     {
         public DefaultDeflectionSeams(ICombatRecorderService combatRecorder, IRecastService recast, IStatService stat)
-            : base(combatRecorder, recast, FacadeForwarder.For<ICombatDamageTakenEffectsService>(), FacadeForwarder.For<ICombatAttackTimingService>(),
+            : base(combatRecorder, recast, FacadeForwarder.For<ICombatDeflectionAllyGuardService>(), FacadeForwarder.For<ICombatAttackTimingService>(),
                 FacadeForwarder.For<ICombatResourcesService>(), FacadeForwarder.For<ITemporaryStatModifierService>(), stat)
         {
         }
@@ -269,7 +275,7 @@ public class StatServiceDefaultSeamsTests
     private sealed class DefaultRatingSeams : CombatRatingService
     {
         public DefaultRatingSeams(IDBService db, IItemService item, ITwinPistolEquipmentService twinPistolEquipment, IStatService stat)
-            : base(db, FacadeForwarder.For<ISkillService>(), item, twinPistolEquipment, FacadeForwarder.For<ICombatQueriesService>(),
+            : base(db, FacadeForwarder.For<ISkillService>(), FacadeForwarder.For<ISkillWeaponService>(), item, twinPistolEquipment, FacadeForwarder.For<ICombatQueriesService>(),
                 FacadeForwarder.For<ICombatDamageModifiersService>(), stat)
         {
         }

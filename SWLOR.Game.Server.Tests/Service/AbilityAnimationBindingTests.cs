@@ -98,7 +98,7 @@ public class AbilityAnimationBindingTests : SWLOR.Game.Server.Tests.Support.Skil
                 AbilityAnimationBinding.ActivationClip(ability, isPlayer).Should().BeNull();
                 var selected = AbilityAnimationBinding.ActivationType(ability, isPlayer);
                 selected.Should().Be(Animation.ThrowGrenade);
-                PistolAnimationRemap.ShouldSuspendForExplicitThrow(selected, true).Should().BeTrue();
+                PistolAnimationService.ShouldSuspendForExplicitThrow(selected, true).Should().BeTrue();
             }
         }
     }

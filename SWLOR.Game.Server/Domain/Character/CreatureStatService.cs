@@ -52,6 +52,7 @@ namespace SWLOR.Game.Server.Domain.Character
         private readonly ICompanionLookup _companions;
         private readonly IStatusEffectService _statusEffect;
         private readonly IStatService _stat;
+        private readonly ITemporaryHitPointEffectsService _temporaryHitPointEffects;
         private readonly NPCHitPointBlueprints _blueprints = new();
 
         public CreatureStatService(
@@ -59,13 +60,15 @@ namespace SWLOR.Game.Server.Domain.Character
             ICharacterRecording combatRecorder,
             ICompanionLookup companions,
             IStatusEffectService statusEffect,
-            IStatService stat)
+            IStatService stat,
+            ITemporaryHitPointEffectsService temporaryHitPointEffects)
         {
             _db = db;
             _combatRecorder = combatRecorder;
             _companions = companions;
             _statusEffect = statusEffect;
             _stat = stat;
+            _temporaryHitPointEffects = temporaryHitPointEffects;
         }
 
         /// <summary>
@@ -789,7 +792,7 @@ namespace SWLOR.Game.Server.Domain.Character
         // The calls that are not injected, one line each, so a test can answer them. The bodies are the original calls.
 
         protected virtual void ScheduleTemporaryHitPointLimitCheck(uint creature) =>
-            TemporaryHitPointEffects.ScheduleLimitCheck(creature);
+            _temporaryHitPointEffects.ScheduleLimitCheck(creature);
 
         protected virtual bool IsDroid(uint creature) => _companions.IsDroid(creature);
     }

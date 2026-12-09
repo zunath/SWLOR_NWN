@@ -1,4 +1,6 @@
+using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
@@ -17,8 +19,7 @@ public static class FurnitureRenameMigration
 {
     private sealed record Rename(StructureType Structure, string StructureResref, string BlueprintResref, string OldName, string NewName);
 
-    private static readonly Rename[] Renames =
-    {
+    private static readonly ImmutableArray<Rename> Renames = ImmutableArray.Create<Rename>(
         new(StructureType.AshmarkAltar, "structure_0339", "bpstructure0339", "Ashmark Display Plinth", "Ashmark Altar"),
         new(StructureType.GuttermarkEasel, "structure_0349", "bpstructure0349", "Guttermark Display Plinth", "Guttermark Easel"),
         new(StructureType.TrailmarkWaystone, "structure_0359", "bpstructure0359", "Trailmark Display Plinth", "Trailmark Waystone"),
@@ -28,15 +29,14 @@ public static class FurnitureRenameMigration
         new(StructureType.SurgewakeHoloProjector, "structure_0399", "bpstructure0399", "Surgewake Display Plinth", "Surgewake Holo Projector"),
         new(StructureType.ResonantCrystal, "structure_0409", "bpstructure0409", "Resonant Display Plinth", "Resonant Crystal"),
         new(StructureType.FieldlineDisplayCase, "structure_0419", "bpstructure0419", "Fieldline Display Plinth", "Fieldline Display Case"),
-        new(StructureType.CommandlineBust, "structure_0429", "bpstructure0429", "Commandline Display Plinth", "Commandline Bust"),
-    };
+        new(StructureType.CommandlineBust, "structure_0429", "bpstructure0429", "Commandline Display Plinth", "Commandline Bust"));
 
-    private static readonly IReadOnlyDictionary<StructureType, Rename> ByStructure =
-        Renames.ToDictionary(x => x.Structure);
+    private static readonly FrozenDictionary<StructureType, Rename> ByStructure =
+        Renames.ToFrozenDictionary(x => x.Structure);
 
-    private static readonly IReadOnlyDictionary<string, Rename> ByItemResref =
+    private static readonly FrozenDictionary<string, Rename> ByItemResref =
         Renames.SelectMany(x => new[] { (x.StructureResref, x), (x.BlueprintResref, x) })
-            .ToDictionary(x => x.Item1, x => x.x);
+            .ToFrozenDictionary(x => x.Item1, x => x.x);
 
     /// <summary>The default texts the former blueprints gave a structure or blueprint item, and their renamed texts.</summary>
     private static IEnumerable<(string Old, string New)> DefaultTexts(Rename rename)

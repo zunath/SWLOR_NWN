@@ -20,6 +20,8 @@
     { "type": "AbilityActivationDelayAction", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Character", "file": "AbilityDetail.cs" },
     { "type": "AbilityImpactAction", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Character", "file": "AbilityDetail.cs" },
     { "type": "IAbilityActivationRequirement", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Character" },
+    { "type": "AbilityRequirementFP", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Character" },
+    { "type": "AbilityRequirementStamina", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Character" },
     { "type": "BeastRoleType", "from": "SWLOR.Game.Server.Domain.Companions", "to": "SWLOR.Game.Server.Domain.Character" },
     { "type": "AbilityCustomValidationAction", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Character", "file": "AbilityDetail.cs" },
     { "type": "AbilityTargetingSizeResolver", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Character", "file": "AbilityTargetingDetail.cs" },
@@ -241,6 +243,7 @@
     { "type": "ArmorPartAppearance", "from": "SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance", "to": "SWLOR.Game.Server.Domain.Companions" },
     { "type": "AbilityActiveActivation", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Combat" },
     { "type": "AbilityQueuedWeaponAttack", "from": "SWLOR.Game.Server.Domain.Abilities", "to": "SWLOR.Game.Server.Domain.Combat" },
+    { "type": "EshanDailySupplyPrerequisite", "from": "SWLOR.Game.Server.Feature.QuestDefinition", "to": "SWLOR.Game.Server.Domain.Quests" },
   ],
   "textExcludes": [
     "SWLOR.Game.Server/Readmes/Maintainability*",

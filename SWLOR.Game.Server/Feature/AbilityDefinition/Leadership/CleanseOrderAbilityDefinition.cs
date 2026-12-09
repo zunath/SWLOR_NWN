@@ -80,14 +80,14 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
             var duration = LeadershipAbilityEffects.ApplyFieldStewardCommandDurationBonus(activator, 30f);
             var affected = new List<uint>();
 
-            foreach (var friendly in SWLOR.Game.Server.Domain.Combat.AbilityTargeting.GetFriendlyTargets(activator, target, true, radius))
+            foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, target, true, radius))
             {
                 StatusEffect.RemoveFirstCleanseableStatusEffect(friendly, StatusEffectCleanseType.TreatmentKit2, false);
                 ApplyCommandAndTemporaryHP(
                     activator,
                     friendly,
                     new CleanseOrder1StatusEffect(),
-                    AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(19, 1.5f), new HealAmount(25, 2f)),
+                    AbilityEffectScalingService.ScaleHealBySourceSocial(activator, new HealAmount(19, 1.5f), new HealAmount(25, 2f)),
                     duration);
                 LeadershipAbilityEffects.ApplyTriageProtocol(activator, friendly, duration);
                 ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Remove_Condition), friendly);
@@ -112,7 +112,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
                     activator,
                     friendly,
                     new CleanseOrder2StatusEffect(),
-                    AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(54, 3f), new HealAmount(68, 3.75f)),
+                    AbilityEffectScalingService.ScaleHealBySourceSocial(activator, new HealAmount(54, 3f), new HealAmount(68, 3.75f)),
                     duration);
                 LeadershipAbilityEffects.ApplyTriageProtocol(activator, friendly, duration);
                 ApplyEffectToObject(DurationType.Instant, EffectVisualEffect(VisualEffect.Vfx_Imp_Remove_Condition), friendly);

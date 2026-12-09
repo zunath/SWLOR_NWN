@@ -33,6 +33,9 @@ namespace SWLOR.Game.Server.Composition
             RegisterProcessAndCore(services);
             RegisterAbilitiesToCharacter(services);
             RegisterCombat(services);
+            RegisterCombatDeath(services);
+            RegisterCombatWeapons(services);
+            RegisterCombatTracking(services);
             RegisterCompanionsToItems(services);
             RegisterQuestsToWorld(services);
         }
@@ -63,6 +66,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.ISavedEquipmentStatEffects, SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration.SavedEquipmentStatEffects>();
             services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.ISavedCharacterCacheWarmup, SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration.SavedCharacterGameRules>();
             services.AddSingleton<SWLOR.Game.Server.Domain.UI.IExamineItemWindowOpener, SWLOR.Game.Server.Feature.GuiDefinition.ExamineItemWindowOpener>();
+            // The conversation window the conversation service opens and closes.
+            services.AddSingleton<SWLOR.Game.Server.Domain.Foundation.IConversationWindow, SWLOR.Game.Server.Feature.GuiDefinition.ConversationWindowOpener>();
             // The power glove, horn and weapon hand fits the Character services seat after an equip, a colour refresh or a performance.
             services.AddSingleton<SWLOR.Game.Server.Domain.Character.IAppearanceFits, SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance.AppearanceFits>();
             // The species head scale range the helmet renderer reads.
@@ -75,7 +80,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAnimationPlayerService, AnimationPlayerService>();
             services.AddSingleton<IAuthorizationService, AuthorizationService>();
             services.AddSingleton<IBackgroundJobService, BackgroundJobService>();
-            services.AddSingleton<IItemCacheInfo, ItemCacheInfo>();
+            // The display part of Items, seen through the item reads the cache in Foundation makes.
+            services.AddSingleton<IItemCacheInfo>(provider => provider.GetRequiredService<IItemDisplayService>());
             services.AddSingleton<ICacheService, CacheService>();
             services.AddSingleton<IConversationMenuService, ConversationMenuService>();
             services.AddSingleton<IConversationService, ConversationService>();
@@ -113,6 +119,8 @@ namespace SWLOR.Game.Server.Composition
             // The same instance, seen through the interface Character owns for the domains below Abilities.
             services.AddSingleton<IAbilityCatalog>(provider => provider.GetRequiredService<IAbilityCatalogService>());
             services.AddSingleton<IAbilityCooldownVisualService, AbilityCooldownVisualService>();
+            // The same instance, seen through the recast delay display Combat owns.
+            services.AddSingleton<IRecastDelayDisplay>(provider => provider.GetRequiredService<IAbilityCooldownVisualService>());
             services.AddSingleton<IAbilityDamageDeliveryService, AbilityDamageDeliveryService>();
             services.AddSingleton<IAbilityDamageInputService, AbilityDamageInputService>();
             services.AddSingleton<IAbilityDamageStageService, AbilityDamageStageService>();
@@ -124,20 +132,25 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAbilityImpactMessageService, AbilityImpactMessageService>();
             services.AddSingleton<IAbilityImpactRunService, AbilityImpactRunService>();
             services.AddSingleton<IAbilityImpactVisualService, AbilityImpactVisualService>();
+            services.AddSingleton<IAbilityIncomingDamageService, AbilityIncomingDamageService>();
             services.AddSingleton<IAbilityQueuedWeaponHitService, AbilityQueuedWeaponHitService>();
             // The same instance, seen through the port Combat owns for resolving a queued weapon ability's hit.
             services.AddSingleton<IQueuedWeaponAbilityHitListener>(provider => provider.GetRequiredService<IAbilityQueuedWeaponHitService>());
+            services.AddSingleton<IAbilityRepeatedImpactService, AbilityRepeatedImpactService>();
             services.AddSingleton<IAbilityRequirementCheckService, AbilityRequirementCheckService>();
             services.AddSingleton<IAbilityStatusApplicationService, AbilityStatusApplicationService>();
             services.AddSingleton<IAbilityTargetCheckService, AbilityTargetCheckService>();
             services.AddSingleton<IAbilityTargetImpactService, AbilityTargetImpactService>();
             services.AddSingleton<IAbilityTargetingCacheService, AbilityTargetingCacheService>();
+            services.AddSingleton<IAbilityUseService, AbilityUseService>();
             services.AddSingleton<IAbilityWeaponQueueService, AbilityWeaponQueueService>();
             services.AddSingleton<IAbilityWeaponUseService, AbilityWeaponUseService>();
             services.AddSingleton<IAnimationPreviewCatalogService, AnimationPreviewCatalogService>();
             services.AddSingleton<IFieldEngineerPulseEmittersService, FieldEngineerPulseEmittersService>();
             services.AddSingleton<IForceControlCooldownsService, ForceControlCooldownsService>();
             services.AddSingleton<IMimicryService, MimicryService>();
+            // The same instance, seen through the trait resistance read Combat owns.
+            services.AddSingleton<IMimicryResistanceQuery>(provider => provider.GetRequiredService<IMimicryService>());
             services.AddSingleton<IMimicryLoadoutService, MimicryLoadoutService>();
             services.AddSingleton<IMimicryWitnessService, MimicryWitnessService>();
             services.AddSingleton<IQuickCastService, QuickCastService>();
@@ -156,13 +169,15 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IDMPresenceService, DMPresenceService>();
             // The same instance, seen through the DM avatar read the disguise and the item trash own.
             services.AddSingleton<IDMActorResolver>(provider => provider.GetRequiredService<IDMPresenceService>());
-            services.AddSingleton<IDMWindowPresence>(provider => provider.GetRequiredService<IDMPresenceService>());
+            services.AddSingleton<IDMPresenceControlService, DMPresenceControlService>();
+            services.AddSingleton<IDMWindowPresence>(provider => provider.GetRequiredService<IDMPresenceControlService>());
 
             // Character
             services.AddSingleton<IAchievementService, AchievementService>();
             services.AddSingleton<IActivityService, ActivityService>();
             services.AddSingleton<IAppearanceRenderStateService, AppearanceRenderStateService>();
             services.AddSingleton<IDisguiseService, DisguiseService>();
+            services.AddSingleton<IDisguiseIdentityService, DisguiseIdentityService>();
             services.AddSingleton<IEspionageInfiltrationService, EspionageInfiltrationService>();
             services.AddSingleton<ILanguageService, LanguageService>();
             services.AddSingleton<IMimicryTraitStatsService, MimicryTraitStatsService>();
@@ -172,19 +187,23 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPerkGrantedFeatService, PerkGrantedFeatService>();
             services.AddSingleton<IPerkRefundService, PerkRefundService>();
             services.AddSingleton<IPlayerDescriptorService, PlayerDescriptorService>();
+            services.AddSingleton<IPlayerDescriptorEditService, PlayerDescriptorEditService>();
             services.AddSingleton<IPlayerIntroductionService, PlayerIntroductionService>();
             services.AddSingleton<IPlayerNameService, PlayerNameService>();
             services.AddSingleton<IDisplayNameLookup>(provider => provider.GetRequiredService<IPlayerNameService>());
             services.AddSingleton<IPlayerKnownNameService, PlayerKnownNameService>();
             services.AddSingleton<IPlayerNameOverrideService, PlayerNameOverrideService>();
+            services.AddSingleton<IPlayerTemporaryEffectsService, PlayerTemporaryEffectsService>();
             services.AddSingleton<IRaceService, RaceService>();
             services.AddSingleton<IRoleplayXPDetectionService, RoleplayXPDetectionService>();
             services.AddSingleton<ISkillService, SkillService>();
             services.AddSingleton<ISkillRankService, SkillRankService>();
+            services.AddSingleton<ISkillWeaponService, SkillWeaponService>();
             services.AddSingleton<ISkillXPService, SkillXPService>();
             services.AddSingleton<ICreatureStatService, CreatureStatService>();
             services.AddSingleton<IStatService, StatService>();
             services.AddSingleton<IStatRecordService, StatRecordService>();
+            services.AddSingleton<IStatRestoreListenersService, StatRestoreListenersService>();
             // The content ports of the status effect keys and the typed creators: no constructor parameters, so no construction cycle.
             services.AddSingleton<IStatusEffectKeyTable, SWLOR.Game.Server.Feature.StatusEffectDefinition.StatusEffectKeyTable>();
             services.AddSingleton<IStatusEffectFactory, SWLOR.Game.Server.Feature.StatusEffectDefinition.StatusEffectFactory>();
@@ -201,6 +220,10 @@ namespace SWLOR.Game.Server.Composition
             // Part 5 of the status effect split: the native effect, the three effect scripts and the ticks.
             services.AddSingleton<IStatusEffectNativeService, StatusEffectNativeService>();
             services.AddSingleton<ITemporaryStatModifierService, TemporaryStatModifierService>();
+            // It registers itself with the status effects as their temporary hit point limit check.
+            services.AddSingleton<ITemporaryHitPointEffectsService, TemporaryHitPointEffectsService>();
+            // The combat record damage service, seen through the notices the temporary hit point rules send.
+            services.AddSingleton<ITemporaryHitPointRecording>(provider => provider.GetRequiredService<ICombatRecordDamageService>());
             services.AddSingleton<ITintMapStateService, TintMapStateService>();
         }
 
@@ -337,14 +360,14 @@ namespace SWLOR.Game.Server.Composition
             // The same instance, seen through the resistance type reads the equipment totals in Character own.
             services.AddSingleton<IResistanceTypes>(provider => provider.GetRequiredService<IResistanceService>());
             services.AddSingleton<IResourceRestoredEffectsService, ResourceRestoredEffectsService>();
-            // The same instance, seen through the listener the pools in Character own.
-            services.AddSingleton<IResourceRestoredListener>(provider => provider.GetRequiredService<IResourceRestoredEffectsService>());
+            // The listener the pools in Character own is Character's relay; this service registers with it at boot.
+            services.AddSingleton<IResourceRestoredListener>(provider => provider.GetRequiredService<IStatRestoreListenersService>());
             services.AddSingleton<IReviveHistoryService, ReviveHistoryService>();
             services.AddSingleton<IStealthService, StealthService>();
-            // The same instance, seen through the stealth reads Espionage owns.
-            services.AddSingleton<IEspionageStealthQuery>(provider => provider.GetRequiredService<IStealthService>());
-            // The same instance, seen through the concealment read the messaging owns.
-            services.AddSingleton<IConcealmentQuery>(provider => provider.GetRequiredService<IStealthService>());
+            services.AddSingleton<IStealthEspionageQueryService, StealthEspionageQueryService>();
+            services.AddSingleton<IEspionageStealthQuery>(provider => provider.GetRequiredService<IStealthEspionageQueryService>());
+            services.AddSingleton<IStealthConcealmentService, StealthConcealmentService>();
+            services.AddSingleton<IConcealmentQuery>(provider => provider.GetRequiredService<IStealthConcealmentService>());
             services.AddSingleton<ILightsaberAudioService, LightsaberAudioService>();
             services.AddSingleton<ITargetingService, TargetingService>();
             services.AddSingleton<ITelegraphService, TelegraphService>();
@@ -353,6 +376,53 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ITwinPistolMasteryService, TwinPistolMasteryService>();
             services.AddSingleton<IWeaponAttackEligibilityService, WeaponAttackEligibilityService>();
             services.AddSingleton<IWeaponDelayService, WeaponDelayService>();
+        }
+
+        // The death service's own part and the revive rules it raises on a death; a method of their own because RegisterCombat is at the method length limit.
+        private static void RegisterCombatDeath(IServiceCollection services)
+        {
+            services.AddSingleton<IDeathDyingService, DeathDyingService>();
+            services.AddSingleton<IReviveRulesService, ReviveRulesService>();
+            // The same instance, seen through the listener the death service raises when a player dies.
+            services.AddSingleton<IPlayerDeathListener>(provider => provider.GetRequiredService<IReviveRulesService>());
+        }
+
+        // The weapon helpers that became services (the equipment predicates, weapon damage and attack timing, the Twin Pistol
+        // equipment refusal and the pair rules Items reads), the shot capture and paired ranged cycle parts of combat, and the two
+        // ports whose every registration a caller takes; a method of its own because RegisterCombat is at the method length limit.
+        private static void RegisterCombatWeapons(IServiceCollection services)
+        {
+            services.AddSingleton<IEquipmentPredicatesService, EquipmentPredicatesService>();
+            services.AddSingleton<IWeaponDamageService, WeaponDamageService>();
+            services.AddSingleton<IWeaponAttackTimingService, WeaponAttackTimingService>();
+            services.AddSingleton<ITwinPistolEquipmentErrorsService, TwinPistolEquipmentErrorsService>();
+            // The same instance, seen through the Twin Pistol pair rules the Items equip part reads.
+            services.AddSingleton<ITwinPistolPairRules>(provider => provider.GetRequiredService<ITwinPistolEquipmentService>());
+            services.AddSingleton<ICombatShotProfileService, CombatShotProfileService>();
+            services.AddSingleton<ICombatPairedRangedCycleService, CombatPairedRangedCycleService>();
+            // The two attack cycles a channel ends, in the order it ends them: the paired ranged cycle, then the off-hand cycle.
+            services.AddSingleton<IAttackCycleCancellation>(provider => provider.GetRequiredService<ICombatPairedRangedCycleService>());
+            services.AddSingleton<IAttackCycleCancellation>(provider => provider.GetRequiredService<ICombatOffHandCycleService>());
+            // The two trait trackers the attack action tells of the target, in the order it tells them: paired ranged, then ordinary.
+            services.AddSingleton<IAttackTargetTraits>(provider => provider.GetRequiredService<IPairedRangedTraitsService>());
+            services.AddSingleton<IAttackTargetTraits>(provider => provider.GetRequiredService<IOrdinaryAttackTraitsService>());
+        }
+
+        // Combat, continued: RegisterCombat holds 150 lines, the long-method limit.
+        private static void RegisterCombatTracking(IServiceCollection services)
+        {
+            services.AddSingleton<ICombatGuardTrackingService, CombatGuardTrackingService>();
+            // The same instance, seen through the notice the attack settlement and the damage taken parts send when a hostile creature pressures a defender.
+            services.AddSingleton<IEmbattledPressureListener>(provider => provider.GetRequiredService<ICombatGuardTrackingService>());
+            services.AddSingleton<IAbilityEffectScalingService, AbilityEffectScalingService>();
+            // The melee damage taken effects, cut from the damage taken effects part, and the Heavy Vibroblade riders, cut from the
+            // weapon activation part, so neither takes more than 10 services.
+            services.AddSingleton<ICombatMeleeDamageTakenEffectsService, CombatMeleeDamageTakenEffectsService>();
+            services.AddSingleton<ICombatHeavyVibrobladeActivationService, CombatHeavyVibrobladeActivationService>();
+            services.AddSingleton<IAbilityTargetingService, AbilityTargetingService>();
+            services.AddSingleton<ILeadershipCommandScalingService, LeadershipCommandScalingService>();
+            // The deflection record and its nearby ally guard, cut from the damage taken effects part so it takes no more than 10 services.
+            services.AddSingleton<ICombatDeflectionAllyGuardService, CombatDeflectionAllyGuardService>();
         }
 
         private static void RegisterCompanionsToItems(IServiceCollection services)
@@ -371,6 +441,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IBeastSpawnService, BeastSpawnService>();
             services.AddSingleton<IBeastEventService, BeastEventService>();
             services.AddSingleton<IBeastIncubationService, BeastIncubationService>();
+            services.AddSingleton<IBeastEggHelpService, BeastEggHelpService>();
             // The same instance, seen through the corpse reads the loot owns.
             services.AddSingleton<IBeastCorpseInfo>(provider => provider.GetRequiredService<IBeastMasteryService>());
             services.AddSingleton<IDroidInstructionsService, DroidInstructionsService>();
@@ -407,10 +478,13 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICraftEnhancementPropertyService, CraftEnhancementPropertyService>();
             services.AddSingleton<ICraftDeviceService, CraftDeviceService>();
             services.AddSingleton<ICraftMinigameRoutingService, CraftMinigameRoutingService>();
+            services.AddSingleton<ICraftWindowQuery>(provider => provider.GetRequiredService<ICraftMinigameRoutingService>());
             services.AddSingleton<ICraftQuickCraftService, CraftQuickCraftService>();
             services.AddSingleton<ICraftResearchExperimentService, CraftResearchExperimentService>();
             services.AddSingleton<ICraftSessionsService, CraftSessionsService>();
             services.AddSingleton<ICraftStyleEffectsService, CraftStyleEffectsService>();
+            // The same instance, seen through the style restore the ghost restore after a revive in Character owns.
+            services.AddSingleton<ICraftStyleRestore>(provider => provider.GetRequiredService<ICraftStyleEffectsService>());
             services.AddSingleton<IProspectingService, ProspectingService>();
             services.AddSingleton<IProspectingSessionsService, ProspectingSessionsService>();
             services.AddSingleton<IScavengeService, ScavengeService>();
@@ -442,6 +516,7 @@ namespace SWLOR.Game.Server.Composition
 
             // Economy
             services.AddSingleton<IBankService, BankService>();
+            services.AddSingleton<IBankWaypointService, BankWaypointService>();
             services.AddSingleton<ICasinoSlotService, CasinoSlotService>();
             services.AddSingleton<ICurrencyService, CurrencyService>();
             // The same instance, seen through the balance read the lightsaber workbench owns.
@@ -449,6 +524,8 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IGuildService, GuildService>();
             services.AddSingleton<IGuildTaskXpService, GuildTaskXpService>();
             services.AddSingleton<IPlayerMarketService, PlayerMarketService>();
+            services.AddSingleton<IMarketCategoryService, MarketCategoryService>();
+            services.AddSingleton<IStoreStockService, StoreStockService>();
 
             // Gameplay
             services.AddSingleton<IServerRestartService, ServerRestartService>();
@@ -457,6 +534,9 @@ namespace SWLOR.Game.Server.Composition
             // Items
             services.AddSingleton<IEquipmentUnequipService, EquipmentUnequipService>();
             services.AddSingleton<IItemService, ItemService>();
+            services.AddSingleton<IItemDisplayService, ItemDisplayService>();
+            services.AddSingleton<IItemEquipService, ItemEquipService>();
+            services.AddSingleton<IItemRequirementService, ItemRequirementService>();
             // The same instance, seen through the weapon type read the equipment totals in Character own.
             services.AddSingleton<IAttackWeaponTypes>(provider => provider.GetRequiredService<IItemService>());
             services.AddSingleton<IItemTrashService, ItemTrashService>();
@@ -482,10 +562,24 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IQuestAdvancer>(provider => provider.GetRequiredService<IQuestService>());
             services.AddSingleton<IQuestContractBoardService, QuestContractBoardService>();
             services.AddSingleton<IQuestEncounterService, QuestEncounterService>();
+            services.AddSingleton<IQuestLifecycleService, QuestLifecycleService>();
+            services.AddSingleton<IQuestObjectiveService, QuestObjectiveService>();
+            services.AddSingleton<IQuestPrerequisiteService, QuestPrerequisiteService>();
+            services.AddSingleton<IQuestRewardService, QuestRewardService>();
 
             // Space
             services.AddSingleton<IPlayerShipAccessService, PlayerShipAccessService>();
             services.AddSingleton<ISpaceService, SpaceService>();
+            services.AddSingleton<ISpaceCombatStatService, SpaceCombatStatService>();
+            services.AddSingleton<ISpaceLandingPointService, SpaceLandingPointService>();
+            services.AddSingleton<ISpaceDamageService, SpaceDamageService>();
+            services.AddSingleton<ISpaceModuleActivationService, SpaceModuleActivationService>();
+            services.AddSingleton<ISpaceNpcAIService, SpaceNpcAIService>();
+            services.AddSingleton<ISpaceLaunchService, SpaceLaunchService>();
+            services.AddSingleton<ISpaceDeathService, SpaceDeathService>();
+            services.AddSingleton<ISpaceEntryService, SpaceEntryService>();
+            services.AddSingleton<ISpaceExitService, SpaceExitService>();
+            services.AddSingleton<ISpacePilotAppearanceService, SpacePilotAppearanceService>();
             // The space mode read Abilities owns for its activation checks.
             services.AddSingleton<ISpaceModeQuery, SpaceModeQuery>();
 
@@ -521,6 +615,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPerformanceWatchingService, PerformanceWatchingService>();
             services.AddSingleton<IPerformanceFlourishService, PerformanceFlourishService>();
             services.AddSingleton<IPerformanceWatchingWindowService, PerformanceWatchingWindowService>();
+            services.AddSingleton<IStandingOvationService, StandingOvationService>();
             services.AddSingleton<IPlayerListService, PlayerListService>();
             // The same instance, seen through the refresh request the holocom owns.
             services.AddSingleton<IPlayerListRefresh>(provider => provider.GetRequiredService<IPlayerListService>());

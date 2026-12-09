@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using SWLOR.Game.Server.Core.Beamdog;
@@ -18,15 +19,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
         // Stock NUI fnt_maintext ASCII advances, in the font's units. nui_skin.tml uses a
         // 17px font height, 806/-274 ascent/descent, and 0.5px horizontal spacing.
-        private static readonly int[] GlyphAdvances =
-        {
+        private static readonly ImmutableArray<int> GlyphAdvances = ImmutableArray.Create(
             451, 210, 245, 522, 409, 669, 720, 124, 307, 307, 392, 424, 185, 334, 185, 320,
             480, 296, 457, 430, 530, 415, 495, 440, 500, 495, 185, 185, 424, 424, 424, 400,
             659, 659, 504, 713, 708, 498, 490, 744, 660, 243, 250, 559, 485, 850, 696, 780,
             474, 780, 531, 486, 586, 677, 622, 861, 591, 518, 573, 290, 320, 290, 424, 500,
             199, 416, 492, 452, 511, 449, 343, 409, 468, 194, 195, 423, 188, 706, 476, 498,
-            519, 512, 308, 332, 407, 482, 436, 703, 435, 418, 448, 293, 168, 293, 424
-        };
+            519, 512, 308, 332, 407, 482, 436, 703, 435, 418, 448, 293, 168, 293, 424);
 
         public static List<ExamineItemTextRun> Parse(string text)
         {

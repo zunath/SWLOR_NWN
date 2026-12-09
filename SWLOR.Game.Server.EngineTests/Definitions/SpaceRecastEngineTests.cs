@@ -31,10 +31,10 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             SetLocalObject(actor.Creature,"SPACE_TARGET",actor.Creature);
             try
             {
-                await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>Space.ActivateShipModule(actor.Creature,FeatType.ShipModule1));
+                await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>SpaceModuleActivation.ActivateShipModule(actor.Creature,FeatType.ShipModule1));
                 ctx.Assert(!DB.Get<Player>(actor.Id).RecastTimes.ContainsKey(RecastGroup.ShipModule1),"insufficient capacitor starts no UI recast");
                 status.Capacitor=100;DB.Set(new PlayerShip { Id=shipId,OwnerPlayerId=actor.Id,Status=status });
-                await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>Space.ActivateShipModule(actor.Creature,FeatType.ShipModule1));
+                await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>SpaceModuleActivation.ActivateShipModule(actor.Creature,FeatType.ShipModule1));
                 var paid=DB.Get<PlayerShip>(shipId).Status.HighPowerModules[1];
                 var deadline=paid.RecastTime;var start=paid.RecastStartedAt;
                 ctx.Assert(deadline>DateTime.UtcNow,"existing hull repair activates");
@@ -45,11 +45,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.AssertEqual("ife_sm1",Value<IReadOnlyList<string>>(visual,"SourceTextures").Single(),"recharge overrides the first slot anchor");
                 ctx.AssertEqual(0,Value<int>(visual,"Stage"),"recharge begins empty");
                 var capacitor=DB.Get<PlayerShip>(shipId).Status.Capacitor;
-                await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>Space.ActivateShipModule(actor.Creature,FeatType.ShipModule1));
+                await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>SpaceModuleActivation.ActivateShipModule(actor.Creature,FeatType.ShipModule1));
                 ctx.AssertEqual(capacitor,DB.Get<PlayerShip>(shipId).Status.Capacitor,"denied reuse spends nothing");
                 ctx.AssertEqual(deadline,DB.Get<Player>(actor.Id).RecastTimes[RecastGroup.ShipModule1],"denied reuse cannot extend cooldown");
                 await ctx.DelaySecondsAsync(2.1f);
-                await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>Space.ActivateShipModule(actor.Creature,FeatType.ShipModule2));
+                await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>SpaceModuleActivation.ActivateShipModule(actor.Creature,FeatType.ShipModule2));
                 ctx.Assert(DB.Get<Player>(actor.Id).RecastTimes[RecastGroup.ShipModule2]>deadline,"identical second slot has independent timing");
                 AbilityCooldownVisual.ClearAllRecastDelays(actor.Creature);
                 Space.RestoreShipModuleRecasts(actor.Creature);
@@ -87,7 +87,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             SetLocalObject(actor.Creature,"SPACE_TARGET",asteroid);
             try
             {
-                await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>Space.ActivateShipModule(actor.Creature,FeatType.ShipModule1));
+                await ctx.ExecuteInCreatureContextAsync(actor.Creature,()=>SpaceModuleActivation.ActivateShipModule(actor.Creature,FeatType.ShipModule1));
                 var paid=DB.Get<PlayerShip>(shipId).Status;
                 ctx.AssertEqual(95,paid.Capacitor,"existing mining capacitor cost is unchanged");
                 ctx.AssertEqual(paid.HighPowerModules[1].RecastTime,DB.Get<Player>(actor.Id).RecastTimes[RecastGroup.ShipModule1],"mining and regular UI share the exact paid deadline");
@@ -157,7 +157,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.Assert(Visual(actor.Id, RecastGroup.ShipModule1) != null && Visual(actor.Id, RecastGroup.ShipModule11) != null, "both high and low slot visuals exist before destruction");
                 ctx.Assert(Visual(actor.Id, RecastGroup.Flash) != null, "a regular ability visual exists before destruction");
                 // Headless fixtures do not dispatch connected-client death events; call their shared cleanup path.
-                await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => Space.ApplyDeath(actor.Creature));
+                await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => SpaceDeath.ApplyDeath(actor.Creature));
                 await ctx.WaitUntilAsync(() => DB.Get<Player>(actor.Id).ActiveShipId == Guid.Empty.ToString(), 5, "ship death cleanup exits space mode");
                 var record = DB.Get<Player>(actor.Id);
                 ctx.Assert(!record.RecastTimes.ContainsKey(RecastGroup.ShipModule1) && !record.RecastTimes.ContainsKey(RecastGroup.ShipModule11), "destruction removes persisted ship-slot timers");

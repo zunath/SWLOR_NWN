@@ -36,6 +36,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IQueuedAttackAnimationService _queuedAttackAnimation;
         private readonly ICombatQueuedAbilityBonusService _combatQueuedAbilityBonus;
         private readonly ICombatResourcesService _combatResources;
+        private readonly IWeaponDamageService _weaponDamage;
 
         public CombatQueuedWeaponAbilityService(
             IAbilityImpactState impactState,
@@ -45,7 +46,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ITwinPistolEquipmentService twinPistolEquipment,
             IQueuedAttackAnimationService queuedAttackAnimation,
             ICombatQueuedAbilityBonusService combatQueuedAbilityBonus,
-            ICombatResourcesService combatResources)
+            ICombatResourcesService combatResources,
+            IWeaponDamageService weaponDamage)
         {
             _impactState = impactState;
             _abilityCatalog = abilityCatalog;
@@ -55,6 +57,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             _queuedAttackAnimation = queuedAttackAnimation;
             _combatQueuedAbilityBonus = combatQueuedAbilityBonus;
             _combatResources = combatResources;
+            _weaponDamage = weaponDamage;
         }
 
         /// <summary>
@@ -107,8 +110,8 @@ namespace SWLOR.Game.Server.Domain.Combat
                 AttackIndex = attackIndex,
                 Weapon = weapon,
                 Projectile = GetAttackProjectile(activator, weapon),
-                TriggeringWeaponDamage = paired ? WeaponDamage.GetEffectiveDMG(activator, damageWeapon) : null,
-                TriggeringWeaponDamageType = paired ? WeaponDamage.GetDamageType(damageWeapon) : null,
+                TriggeringWeaponDamage = paired ? _weaponDamage.GetEffectiveDMG(activator, damageWeapon) : null,
+                TriggeringWeaponDamageType = paired ? WeaponDamageService.GetDamageType(damageWeapon) : null,
             });
         }
 

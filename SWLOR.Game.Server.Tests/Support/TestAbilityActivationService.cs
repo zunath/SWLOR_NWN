@@ -17,7 +17,7 @@ public sealed class TestAbilityActivationService : AbilityActivationService
 
     public TestAbilityActivationService(AbilityBench bench, IAbilityCatalog catalog, IMimicryLoadoutService mimicryLoadout, IActivityService activity, IAbilityTargetCheckService targetCheck)
         : base(catalog, FacadeForwarder.For<ISpaceModeQuery>(), FacadeForwarder.For<IPerkGrantedFeatService>(), mimicryLoadout, activity, FacadeForwarder.For<IStatService>(),
-            FacadeForwarder.For<ICombatQueriesService>(), targetCheck)
+            FacadeForwarder.For<ICombatQueriesService>(), targetCheck, FacadeForwarder.For<ITwinPistolEquipmentErrorsService>())
     {
         _bench = bench;
     }

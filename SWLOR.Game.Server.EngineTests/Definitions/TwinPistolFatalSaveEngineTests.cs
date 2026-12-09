@@ -70,7 +70,7 @@ public static class TwinPistolFatalSaveEngineTests
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
                 ClearAllActions();
-                CombatOffHandCycle.Cancel(actor);
+                CombatPairedRangedCycle.Cancel(actor);
                 // Isolate lifecycle cleanup from ordinary attempts consuming the six-shot grant.
                 // Trait generation uses the same existing event adapters as cancellation coverage.
                 SeedEarnedTraits(actor, target);
@@ -82,7 +82,7 @@ public static class TwinPistolFatalSaveEngineTests
                 HostileAbilityDelay.EndForTesting(actor);
                 if (duringCast)
                 {
-                    ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
+                    ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
                         $"Final Salvo begins its normal unpaid cast: {AbilityActivation.GetLastActivationDenialReason()}");
                     ctx.Assert(TwinPistolAbility.HasActiveActivation(actor) && Activity.IsBusy(actor),
                         "A real captured Twin activation exists before the native dying event");
@@ -97,14 +97,14 @@ public static class TwinPistolFatalSaveEngineTests
                 TemporaryStatModifier.Add(actor, StatType.FatalDamageTemporaryHPDurationSeconds, 30, 30f);
                 ObjectPlugin.SetCurrentHitPoints(actor, 1);
                 ctx.AssertEqual(1, GetCurrentHitPoints(actor), "Fatal damage begins at one actual native HP");
-                ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(actor), "No shield predates the dying event");
+                ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(actor), "No shield predates the dying event");
                 _actor = actor;
                 _dyingEvents = _deathEvents = 0;
                 _dyingSettled = false;
                 ApplyEffectToObject(DurationType.Instant, EffectDamage(2), actor);
             });
             await WaitFrames(ctx, () => _dyingSettled && _dyingEvents == 1 && !GetIsDead(actor) && GetCurrentHitPoints(actor) > 0 &&
-                TemporaryHitPointEffects.GetRemaining(actor) > 0 && !Activity.IsBusy(actor) &&
+                TemporaryHitPointEffectsService.GetRemaining(actor) > 0 && !Activity.IsBusy(actor) &&
                 !TwinPistolAbility.HasActiveActivation(actor), "the native dying save and deferred cast cancellation to settle", 1f);
             ctx.AssertEqual(1, _dyingEvents, "The real module dying hook fired exactly once");
             ctx.AssertEqual(0, _deathEvents, "The fatal-save survivor never entered committed death");
@@ -157,7 +157,7 @@ public static class TwinPistolFatalSaveEngineTests
                 TwinPistolAbility.Cancel(actor);
                 AbilityInterruption.InterruptAbilityActivation(actor);
                 CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-                CombatOffHandCycle.Cancel(actor);
+                CombatPairedRangedCycle.Cancel(actor);
                 PairedRangedTraits.ClearActor(actor);
                 TemporaryStatModifier.Clear(actor);
                 HostileAbilityDelay.EndForTesting(actor);

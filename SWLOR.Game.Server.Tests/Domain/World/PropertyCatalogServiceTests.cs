@@ -189,6 +189,42 @@ public class PropertyCatalogServiceTests
     }
 
     [Test]
+    public void The_module_cache_handler_records_the_instance_area_resrefs_on_the_area_cache_once()
+    {
+        using var world = new PropertyWorld(cacheDefinitions: false);
+        world.Areas.RecordedTemplateResrefs.Should().BeEmpty("nothing is recorded before the module cache handler runs");
+
+        world.Catalog.CacheData();
+
+        world.Areas.RecordedTemplateResrefs.Should().ContainSingle()
+            .Which.Should().Equal(world.Catalog.GetAllInstanceAreaResrefs()).And.Contain(ApartmentResref);
+    }
+
+    [Test]
+    public void The_area_cache_drops_the_instance_templates_the_catalog_records_and_keeps_the_other_areas()
+    {
+        using var world = new PropertyWorld(cacheDefinitions: false);
+        var moduleAreas = new[]
+        {
+            world.AddArea(ApartmentTemplate, ApartmentResref),
+            world.AddArea(5001, "not_a_template"),
+        };
+        var next = 0;
+        world.Engine.SetReturnHandler("GetFirstArea", _ => moduleAreas[next = 0]);
+        world.Engine.SetReturnHandler("GetNextArea", _ => ++next < moduleAreas.Length ? moduleAreas[next] : PropertyWorld.Invalid);
+        var areas = new AreaService(world.Db);
+        var catalog = new PropertyCatalogService(areas);
+
+        areas.CacheData();
+        catalog.CacheData();
+        areas.RemoveInstancesFromCache();
+
+        areas.GetAreas().Keys.Should().Equal("not_a_template");
+        catalog.GetInstanceTemplate(PropertyLayoutType.ApartmentSmallStyle1).Should().Be(ApartmentTemplate,
+            "the catalog keeps its own template areas");
+    }
+
+    [Test]
     public void A_structure_changed_event_without_an_action_does_nothing()
     {
         _world.ClearCalls();

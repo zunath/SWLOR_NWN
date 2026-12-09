@@ -22,11 +22,11 @@ namespace SWLOR.Game.Server.Domain.Character
         [ReloadState(ReloadStateKind.Runtime)]
         private readonly Dictionary<uint, List<Action>> _deferredNativeAttackStatusEffects = new();
         private readonly IStatusEffectService _statusEffect;
-        private readonly Lazy<IStatService> _stat;
+        private readonly IStatService _stat;
 
         public StatusEffectCombatEventService(
             IStatusEffectService statusEffect,
-            Lazy<IStatService> stat)
+            IStatService stat)
         {
             _statusEffect = statusEffect;
             _stat = stat;
@@ -272,7 +272,7 @@ namespace SWLOR.Game.Server.Domain.Character
             }
         }
 
-        protected virtual int GetCreatureStatAdjustment(uint creature, StatType stat) => _stat.Value.GetStatAdjustment(creature, stat);
+        protected virtual int GetCreatureStatAdjustment(uint creature, StatType stat) => _stat.GetStatAdjustment(creature, stat);
 
         protected virtual bool IsAttackDelayReductionSuppressed(uint creature) => GetCreatureStatAdjustment(creature, StatType.AttackDelayReductionSuppressed) > 0;
     }

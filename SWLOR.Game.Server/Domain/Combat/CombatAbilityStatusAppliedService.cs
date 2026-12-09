@@ -30,6 +30,8 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly ITemporaryStatModifierService _temporaryStatModifier;
         private readonly IAbilityImpactState _impactState;
         private readonly ICombatRecorderService _combatRecorder;
+        private readonly IAbilityTargetingService _abilityTargeting;
+        private readonly ILeadershipCommandScalingService _leadershipCommandScaling;
 
         public CombatAbilityStatusAppliedService(
             ICombatResourcesService resources,
@@ -39,7 +41,9 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectApplicationService statusEffectApplication,
             ITemporaryStatModifierService temporaryStatModifier,
             IAbilityImpactState impactState,
-            ICombatRecorderService combatRecorder)
+            ICombatRecorderService combatRecorder,
+            IAbilityTargetingService abilityTargeting,
+            ILeadershipCommandScalingService leadershipCommandScaling)
         {
             _resources = resources;
             _attackTiming = attackTiming;
@@ -49,6 +53,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             _temporaryStatModifier = temporaryStatModifier;
             _impactState = impactState;
             _combatRecorder = combatRecorder;
+            _abilityTargeting = abilityTargeting;
+            _leadershipCommandScaling = leadershipCommandScaling;
         }
 
         /// <summary>
@@ -96,14 +102,14 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (!_resources.TryUseStatTrigger(activator, StatType.HostileAbilityPartyBuffDamagePercent, cooldown))
                 return;
 
-            var damagePercent = AbilityEffectScaling.ScaleValueBySourceSocial(activator, baseDamage,
+            var damagePercent = AbilityEffectScalingService.ScaleValueBySourceSocial(activator, baseDamage,
                 _stat.GetStatAdjustment(activator, StatType.HostileAbilityPartyBuffMaximumDamagePercent));
-            var accuracyPercent = AbilityEffectScaling.ScaleValueBySourceSocial(activator, baseAccuracy,
+            var accuracyPercent = AbilityEffectScalingService.ScaleValueBySourceSocial(activator, baseAccuracy,
                 _stat.GetStatAdjustment(activator, StatType.HostileAbilityPartyBuffMaximumAccuracyPercent));
-            var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
-            var duration = LeadershipCommandScaling.ApplyLeadershipCommandDurationBonus(activator, baseDuration);
+            var radius = _leadershipCommandScaling.GetLeadershipCommandRadius(activator);
+            var duration = _leadershipCommandScaling.ApplyLeadershipCommandDurationBonus(activator, baseDuration);
 
-            foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, activator, true, radius))
+            foreach (var friendly in _abilityTargeting.GetFriendlyTargets(activator, activator, true, radius))
             {
                 _statusEffectApplication.ApplyStatusEffect(activator, friendly,
                     _statusEffectApplication.CreateHostileAbilityPartyBuff(damagePercent, accuracyPercent, nameStrRef, icon), duration);

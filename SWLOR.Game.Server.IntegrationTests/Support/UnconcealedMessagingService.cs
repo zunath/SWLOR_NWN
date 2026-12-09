@@ -1,4 +1,3 @@
-using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
 
 namespace SWLOR.Game.Server.IntegrationTests.Support;
@@ -9,7 +8,7 @@ namespace SWLOR.Game.Server.IntegrationTests.Support;
 /// </summary>
 internal sealed class UnconcealedMessagingService : MessagingService
 {
-    public UnconcealedMessagingService(IStealthService stealth)
+    public UnconcealedMessagingService(IConcealmentQuery stealth)
         : base(stealth)
     {
     }

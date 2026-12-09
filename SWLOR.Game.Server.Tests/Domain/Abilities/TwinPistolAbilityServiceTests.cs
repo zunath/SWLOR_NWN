@@ -377,8 +377,10 @@ public class TwinPistolAbilityServiceTests
         public int AnimationsPlayed;
         public int DeferredStart;
         public int DeferredComplete;
-        public bool PairedCycleCancelled;
-        public bool PendingHandCancelled;
+        private readonly CycleRecorder _pairedCycle;
+        private readonly CycleRecorder _pendingHand;
+        public bool PairedCycleCancelled => _pairedCycle.Cancelled;
+        public bool PendingHandCancelled => _pendingHand.Cancelled;
         public bool HitOnImpact;
         public bool Incapacitated;
         public bool AnimationCompatible;
@@ -387,8 +389,16 @@ public class TwinPistolAbilityServiceTests
         private readonly AbilityDetail _detail = new() { EffectiveLevelPerkType = PerkType.TempoShot };
 
         public TestAbility(IPairedRangedTraitsService traits, ITwinPistolMasteryService mastery)
-            : base(traits, mastery, FacadeForwarder.For<IAbilityService>(), FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<ICombatQueriesService>(), FacadeForwarder.For<ICombatResourcesService>(), FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.For<IAbilityImpactLifecycleService>(), FacadeForwarder.For<ICombatOffHandCycleService>(), FacadeForwarder.For<ICombatPairedRangedPresentationService>(), Array.Empty<IAbilityActivationInterruption>())
+            : this(traits, mastery, new CycleRecorder(), new CycleRecorder())
         {
+        }
+
+        // The two attack cycles a channel ends, in registration order: the paired ranged cycle, then the off-hand cycle.
+        private TestAbility(IPairedRangedTraitsService traits, ITwinPistolMasteryService mastery, CycleRecorder pairedCycle, CycleRecorder pendingHand)
+            : base(traits, mastery, FacadeForwarder.For<IAbilityService>(), FacadeForwarder.For<IStatusEffectService>(), FacadeForwarder.For<ICombatQueriesService>(), FacadeForwarder.For<ICombatResourcesService>(), FacadeForwarder.For<IAbilityImpactState>(), FacadeForwarder.For<IAbilityRepeatedImpactService>(), FacadeForwarder.For<ICombatShotProfileService>(), FacadeForwarder.For<ICombatPairedRangedPresentationService>(), Array.Empty<IAbilityActivationInterruption>(), new IAttackCycleCancellation[] { pairedCycle, pendingHand })
+        {
+            _pairedCycle = pairedCycle;
+            _pendingHand = pendingHand;
         }
 
         protected override string GetActiveAbilityActivationId(uint actor) => ActiveId;
@@ -428,9 +438,6 @@ public class TwinPistolAbilityServiceTests
 
         protected override bool HasStatusEffectCategory(uint actor, StatusEffectCategory category) => Incapacitated;
 
-        protected override void CancelPairedRangedAttackCycle(uint actor) => PairedCycleCancelled = true;
-
-        protected override void CancelPendingHand(uint actor) => PendingHandCancelled = true;
 
         protected override void OnAbilityWeaponLaunch(uint actor, uint target, uint weapon, bool hit) => Launches.Add((weapon, hit));
 
@@ -439,5 +446,12 @@ public class TwinPistolAbilityServiceTests
         protected override WeaponShotProfile CaptureShotProfile(uint actor, uint weapon, AbilityType damageAbilityOverride) =>
             new(weapon, SkillType.TwinPistol, 10, CombatDamageType.Physical, 0, 0, damageAbilityOverride,
                 ((int)(weapon == Right ? BaseItem.Pistol : BaseItem.CompanionPistol)).ToString());
+    }
+
+    private sealed class CycleRecorder : IAttackCycleCancellation
+    {
+        public bool Cancelled;
+
+        public void CancelAttackCycle(uint actor) => Cancelled = true;
     }
 }

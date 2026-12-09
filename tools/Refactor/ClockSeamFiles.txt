@@ -47,8 +47,8 @@ Domain/Combat/TwinPistolTrialProgress.cs
 Domain/Combat/WeaponAbilityTraitActivation.cs
 Domain/Combat/WeaponAbilityTraitPolicy.cs
 Domain/Combat/WeaponAttackPointLedger.cs
-Domain/Combat/WeaponAttackTiming.cs
-Domain/Combat/WeaponDamage.cs
+Domain/Combat/WeaponAttackTimingService.cs
+Domain/Combat/WeaponDamageService.cs
 Domain/Combat/WeaponImpactActivation.cs
 Domain/Combat/WeaponImpactDamagePartition.cs
 Domain/Combat/WeaponImpactProfile.cs
@@ -107,9 +107,9 @@ Domain/Abilities/AbilityImpactBatch.cs
 Domain/Combat/AbilityImpactSequence.cs
 Domain/Character/AbilityImpactSummary.cs
 Domain/Combat/AbilityImpactVisualEffects.cs
-Domain/Abilities/AbilityRequirementFP.cs
+Domain/Character/AbilityRequirementFP.cs
 Domain/Abilities/AbilityRequirementItem.cs
-Domain/Abilities/AbilityRequirementStamina.cs
+Domain/Character/AbilityRequirementStamina.cs
 Domain/Character/AbilityTargetingDetail.cs
 Domain/Character/AbilityTargetingFlags.cs
 Domain/Character/AbilityTargetingShapeType.cs
@@ -175,4 +175,5 @@ Domain/Crafting/Minigame/PlayerFileCheckpointHook.cs
 Entity/EntityBase.cs
 Feature/GuiDefinition/ViewModel/IncubatorViewModel.cs
 Feature/GuiDefinition/ViewModel/PerksViewModel.cs
-Domain/Character/TemporaryHitPointEffects.cs
+Domain/Character/TemporaryHitPointEffectsService.cs
+Domain/Combat/CombatGuardTrackingService.cs

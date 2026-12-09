@@ -1,5 +1,7 @@
+using System.Collections.Frozen;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -27,7 +29,7 @@ public static class RetiredDefenseStatRevisionCatalog
         Changes[resref].Single(x => x.Type == ItemPropertyType.Defense && x.Current == 0 &&
                                     ((CombatDamageType)x.Subtype).IsElementalDamageType());
 
-    public static IReadOnlyDictionary<string, LootStatChange[]> Changes { get; } =
+    public static FrozenDictionary<string, ImmutableArray<LootStatChange>> Changes { get; } =
         new Dictionary<string, LootStatChange[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["cara_bracer"] = Retired(CombatDamageType.Poison, 30),
@@ -54,7 +56,7 @@ public static class RetiredDefenseStatRevisionCatalog
             ["dan_hyper_gloves"] = Retired(CombatDamageType.Ice, 5,
                 new LootStatChange(ItemPropertyType.Defense, (int)CombatDamageType.Force, 10, 21),
                 new LootStatChange(ItemPropertyType.HPBonus, 0, 0, 21)),
-        };
+        }.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.ToImmutableArray(), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// The combat migration converted older copies' retired elemental Defense into Resistance of that element. No

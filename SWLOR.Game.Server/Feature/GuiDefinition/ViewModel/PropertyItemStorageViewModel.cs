@@ -521,7 +521,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                     Name = GetName(item),
                     Tag = GetTag(item),
                     Resref = GetResRef(item),
-                    IconResref = Item.GetIconResref(item),
+                    IconResref = ItemDisplay.GetIconResref(item),
                     Quantity = GetItemStackSize(item),
 
                     Data = ObjectPlugin.Serialize(item)

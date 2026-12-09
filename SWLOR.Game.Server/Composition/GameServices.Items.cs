@@ -7,8 +7,17 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The equipment removal guards (the facade <c>Service.EquipmentUnequip</c> until it was removed).</summary>
         public static IEquipmentUnequipService EquipmentUnequip => FacadeAccessor.Resolve<IEquipmentUnequipService>();
 
-        /// <summary>Items: use actions, equip and use limits, inventory checks and item text (the facade <c>Service.Item</c> until it was removed).</summary>
+        /// <summary>Items: use actions, inventory checks and item text (the facade <c>Service.Item</c> until it was removed).</summary>
         public static IItemService Item => FacadeAccessor.Resolve<IItemService>();
+
+        /// <summary>The item icons, economy flags and legacy flag, a part of the item service.</summary>
+        public static IItemDisplayService ItemDisplay => FacadeAccessor.Resolve<IItemDisplayService>();
+
+        /// <summary>Whether a creature may equip an item, a part of the item service.</summary>
+        public static IItemEquipService ItemEquip => FacadeAccessor.Resolve<IItemEquipService>();
+
+        /// <summary>The perk, skill and stat use limits of an item, a part of the item service.</summary>
+        public static IItemRequirementService ItemRequirement => FacadeAccessor.Resolve<IItemRequirementService>();
 
         /// <summary>The item trash audit (the facade <c>Service.ItemTrash</c> until it was removed).</summary>
         public static IItemTrashService ItemTrash => FacadeAccessor.Resolve<IItemTrashService>();

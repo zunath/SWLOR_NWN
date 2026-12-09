@@ -17,7 +17,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
     /// <c>Service.TwinPistolAbility</c> is moved here unchanged; the per-actor activations and channels are this
     /// instance's own. It applies ability impacts, so it is an Abilities service (moved from Combat,
     /// Readmes/MaintainabilityRefactorAbilitySplit.md). The paired ranged traits and mastery services are injected; calls into the unconverted
-    /// <c>Combat</c>, <c>Ability</c>, <c>StatusEffect</c> and <c>UsePerkFeat</c> code and the native attack cycles sit
+    /// <c>Combat</c>, <c>Ability</c> and <c>StatusEffect</c> code, the ability impact state, the activation interruptions and the native attack cycles sit
     /// behind one-line <c>protected virtual</c> methods whose bodies are the original calls.
     /// </summary>
     public class TwinPistolAbilityService : ITwinPistolAbilityService
@@ -28,14 +28,15 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IPairedRangedTraitsService _traits;
         private readonly ITwinPistolMasteryService _mastery;
         private readonly IAbilityService _ability;
-        private readonly IAbilityImpactLifecycleService _lifecycle;
+        private readonly IAbilityRepeatedImpactService _repeatedImpact;
         private readonly IAbilityImpactState _impactState;
         private readonly IStatusEffectService _statusEffect;
         private readonly ICombatQueriesService _queries;
         private readonly ICombatResourcesService _resources;
-        private readonly ICombatOffHandCycleService _offHandCycle;
+        private readonly ICombatShotProfileService _shotProfile;
         private readonly ICombatPairedRangedPresentationService _pairedRangedPresentation;
         private readonly IAbilityActivationInterruption[] _activationInterruptions;
+        private readonly IAttackCycleCancellation[] _attackCycles;
 
         public TwinPistolAbilityService(
             IPairedRangedTraitsService traits,
@@ -45,10 +46,11 @@ namespace SWLOR.Game.Server.Domain.Abilities
             ICombatQueriesService queries,
             ICombatResourcesService resources,
             IAbilityImpactState impactState,
-            IAbilityImpactLifecycleService lifecycle,
-            ICombatOffHandCycleService offHandCycle,
+            IAbilityRepeatedImpactService repeatedImpact,
+            ICombatShotProfileService shotProfile,
             ICombatPairedRangedPresentationService pairedRangedPresentation,
-            IEnumerable<IAbilityActivationInterruption> activationInterruptions)
+            IEnumerable<IAbilityActivationInterruption> activationInterruptions,
+            IEnumerable<IAttackCycleCancellation> attackCycles)
         {
             _traits = traits;
             _mastery = mastery;
@@ -57,10 +59,11 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _queries = queries;
             _resources = resources;
             _impactState = impactState;
-            _lifecycle = lifecycle;
-            _offHandCycle = offHandCycle;
+            _repeatedImpact = repeatedImpact;
+            _shotProfile = shotProfile;
             _pairedRangedPresentation = pairedRangedPresentation;
             _activationInterruptions = activationInterruptions.ToArray();
+            _attackCycles = attackCycles.ToArray();
         }
 
         public bool HasActiveActivation(uint actor) =>
@@ -148,8 +151,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             var channel = new TwinPistolChannel(activation, ability, paidStamina);
             _channels[actor] = channel;
             DeferAbilityStaminaCostContext(actor, ability);
-            CancelPairedRangedAttackCycle(actor);
-            CancelPendingHand(actor);
+            CancelAttackCycles(actor);
             var resolve = CaptureRepeatedAbilityImpact(actor, index =>
             {
                 channel.AnyHit |= ResolveVolley(actor, activation, channel.Limits, index);
@@ -244,7 +246,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 if (!IsCurrent(actor, activation)) return anyHit;
                 if (!GetIsObjectValid(target) || GetIsDead(target)) break;
                 var scaledWeapon = weapon with { Damage = weapon.Damage * spec.WeaponPowerPercent / 100 };
-                using var source = new WeaponImpactProfile(actor, scaledWeapon, limits,
+                using var source = new WeaponImpactProfile(_impactState, actor, scaledWeapon, limits,
                     volleyIndex: volleyIndex, volleyCount: spec.VolleyCount);
                 var handHit = false;
                 fired = true;
@@ -273,13 +275,13 @@ namespace SWLOR.Game.Server.Domain.Abilities
             GetArea(actor) == GetArea(target) && GetIsReactionTypeHostile(target, actor) &&
             GetDistanceBetween(actor, target) <= range && LineOfSightObject(actor, target);
 
-        /// <summary>The unconverted <c>UsePerkFeat</c> activation registry.</summary>
+        /// <summary>The activation registry of the ability impact state.</summary>
         protected virtual string GetActiveAbilityActivationId(uint actor) => _impactState.GetActiveAbilityActivationId(actor);
 
-        /// <summary>The unconverted <c>UsePerkFeat</c> activation registry.</summary>
+        /// <summary>The activation registry of the ability impact state.</summary>
         protected virtual WeaponAbilityTraitActivation GetActiveWeaponTraits(uint actor) => _impactState.GetActiveWeaponTraits(actor);
 
-        /// <summary>The unconverted <c>UsePerkFeat</c> activation registry.</summary>
+        /// <summary>The activation interruptions (every <see cref="IAbilityActivationInterruption"/>).</summary>
         protected virtual bool InterruptAbilityActivation(uint actor, string activationId, CombatRecordInterruptCause cause)
         {
             var interrupted = false;
@@ -310,7 +312,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
 
         /// <summary>The unconverted <c>Ability</c> service.</summary>
         protected virtual Action<int> CaptureRepeatedAbilityImpact(uint actor, Action<int> impactAction, int baseDamage) =>
-            _lifecycle.CaptureRepeatedAbilityImpact<int>(actor, impactAction, baseDamage, retainCapturedBonuses: true);
+            _repeatedImpact.CaptureRepeatedAbilityImpact<int>(actor, impactAction, baseDamage, retainCapturedBonuses: true);
 
         /// <summary>The unconverted <c>Ability</c> service.</summary>
         protected virtual void PlayAbilityImpactAnimation(uint actor) => _ability.PlayAbilityImpactAnimation(actor);
@@ -327,11 +329,12 @@ namespace SWLOR.Game.Server.Domain.Abilities
         protected virtual bool HasStatusEffectCategory(uint actor, StatusEffectCategory category) =>
             _statusEffect.HasStatusEffectCategory(actor, category);
 
-        /// <summary>The native paired ranged attack cycle.</summary>
-        protected virtual void CancelPairedRangedAttackCycle(uint actor) => _offHandCycle.Cancel(actor);
-
-        /// <summary>The native weapon attack cycle.</summary>
-        protected virtual void CancelPendingHand(uint actor) => _offHandCycle.CancelPendingHand(actor);
+        /// <summary>The native paired ranged attack cycle, then the native weapon attack cycle.</summary>
+        protected virtual void CancelAttackCycles(uint actor)
+        {
+            foreach (var cycle in _attackCycles)
+                cycle.CancelAttackCycle(actor);
+        }
 
         /// <summary>The native paired ranged presentation.</summary>
         protected virtual void OnAbilityWeaponLaunch(uint actor, uint target, uint weapon, bool hit) =>
@@ -341,8 +344,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
         protected virtual bool IsAnimationEquipmentCompatible(AnimationEquipmentRequirement requirement, uint actor) =>
             AbilityAnimationEquipment.IsCompatible(requirement, actor);
 
-        /// <summary>The unconverted weapon shot profile capture.</summary>
+        /// <summary>The weapon shot profile capture.</summary>
         protected virtual WeaponShotProfile CaptureShotProfile(uint actor, uint weapon, AbilityType damageAbilityOverride) =>
-            WeaponShotProfile.Capture(actor, weapon, SkillType.TwinPistol, damageAbilityOverride);
+            _shotProfile.Capture(actor, weapon, SkillType.TwinPistol, damageAbilityOverride);
     }
 }

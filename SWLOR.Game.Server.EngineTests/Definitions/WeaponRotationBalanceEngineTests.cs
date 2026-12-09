@@ -291,7 +291,7 @@ public static class WeaponRotationBalanceEngineTests
         }
         var stance = pistol ? FeatType.GamblerStance1 : crossfire ? FeatType.CrossfireStance : FeatType.AkimboStance;
         await ctx.ExecuteInCreatureContextAsync(actor, () =>
-            ctx.Assert(UsePerkFeat.TryUseAbility(actor, actor, stance, GetLocation(actor)), "The purchased stance activates through its real feat"));
+            ctx.Assert(AbilityUse.TryUseAbility(actor, actor, stance, GetLocation(actor)), "The purchased stance activates through its real feat"));
         await ctx.WaitUntilAsync(() => pistol ? StatusEffect.HasStatusEffect<GamblerStanceStatusEffect>(actor) :
             crossfire ? StatusEffect.HasStatusEffect<CrossfireStanceStatusEffect>(actor) :
             StatusEffect.HasStatusEffect<AkimboStanceStatusEffect>(actor), 6f, "the stance's normal activation");
@@ -416,7 +416,7 @@ public static class WeaponRotationBalanceEngineTests
                     if (Recast.IsOnRecastDelay(actor, ability.RecastGroup).Item1) continue;
                     await ctx.ExecuteInCreatureContextAsync(actor, () =>
                     {
-                        var accepted = UsePerkFeat.TryUseAbility(actor, target, feat, GetLocation(target));
+                        var accepted = AbilityUse.TryUseAbility(actor, target, feat, GetLocation(target));
                         SampleCompletedAbilityDamage(actor);
                         if (accepted)
                         {
@@ -495,7 +495,7 @@ public static class WeaponRotationBalanceEngineTests
             ObservedImpacts.Clear();
             ActivatedDamageByAbility.Clear();
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             TwinPistolAbility.Cancel(actor);
             CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
             SetLocalInt(actor, CreatureStatService.SuppressNaturalRegenVariable, 1);

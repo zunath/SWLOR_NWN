@@ -15,7 +15,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
     /// <summary>
     /// Abilities: the combat impacts content applies (part 9 of the ability split, Readmes/MaintainabilityRefactorAbilitySplit.md)
     /// and the success visual and impact gesture of an ability. The catalog, the impact state, the impact lifecycle, the
-    /// activation and target checks, the auras, the temporary immunities, the activation state <c>UsePerkFeat</c> runs on, the
+    /// activation and target checks, the auras, the temporary immunities, the activation steps every cast shares, the
     /// per-target hit roll, resolution and hostile impact, the impact messages and visuals, Dark Force, the damage delivery, the
     /// status application and the damage inputs and stages are parts of their own. The logic that used to be static in
     /// <c>Service.Ability</c> is moved here unchanged; static callers reach it through <c>GameServices.Ability</c>. Calls into
@@ -919,49 +919,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             if (_impactVisual.TryPlayPistolShotFallback(activator, trackedAbility))
                 return;
 
-            // Native impact carriers must not reuse a preceding named clip's replacements.
-            _namedAnimation.ReleaseForNativePlayback(activator);
-
-            if (trackedAbility?.ImmediateNativeImpactAnimationDuration > 0f)
-            {
-                AssignCommand(activator, () => PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
-                    activator, animation, 1f, trackedAbility.ImmediateNativeImpactAnimationDuration, immediate: true));
-                return;
-            }
-
-            var sourceAnimationName = string.Empty;
-            var replacementAnimationName = string.Empty;
-            var restoreDelaySeconds = 0f;
-
-            if (impactAnimation == Animation.Invalid && trackedAbility != null)
-            {
-                sourceAnimationName = trackedAbility.ImpactAnimationSourceAnimationName;
-                replacementAnimationName = trackedAbility.ImpactAnimationReplacementAnimationName;
-                restoreDelaySeconds = trackedAbility.ImpactAnimationRestoreDelaySeconds;
-            }
-
-            if (!string.IsNullOrWhiteSpace(sourceAnimationName) &&
-                !string.IsNullOrWhiteSpace(replacementAnimationName))
-            {
-                AssignCommand(activator, () =>
-                {
-                    PistolAnimationRemap.PlayAnimationWithTemporaryReplacementPreservingExplicitThrow(
-                        activator,
-                        animation,
-                        1.0f,
-                        restoreDelaySeconds,
-                        sourceAnimationName,
-                        replacementAnimationName,
-                        restoreDelaySeconds);
-                });
-                return;
-            }
-
-            AssignCommand(
-                activator,
-                () => PistolAnimationRemap.PlayAnimationPreservingExplicitThrow(
-                    activator,
-                    animation));
+            _impactVisual.PlayNativeImpactAnimation(activator, trackedAbility, impactAnimation, animation);
         }
 
         protected virtual void ApplyAbilityImpactEffects(uint activator, AbilityImpactSummary summary) => _hitRiders.ApplyAbilityImpactEffects(activator, summary);

@@ -230,7 +230,7 @@ public class CombatFacadeAllocationTests
                 ("GetWeaponAccuracyAbilityType", () => sink += (int)queries.GetWeaponAccuracyAbilityType(Attacker, BaseItem.Longsword), () => sink += (int)GameServices.CombatQueries.GetWeaponAccuracyAbilityType(Attacker, BaseItem.Longsword)),
                 ("GetMiscDMGBonus", () => sink += queries.GetMiscDMGBonus(Attacker, BaseItem.Longsword), () => sink += GameServices.CombatQueries.GetMiscDMGBonus(Attacker, BaseItem.Longsword)),
                 ("GetPerkAdjustedAbilityScore", () => sink += queries.GetPerkAdjustedAbilityScore(Attacker), () => sink += GameServices.CombatQueries.GetPerkAdjustedAbilityScore(Attacker)),
-                ("GetWeaponImpactProfile", () => sink += queries.GetWeaponImpactProfile(Attacker) == null ? 1 : 0, () => sink += WeaponImpactProfile.Get(Attacker) == null ? 1 : 0),
+
                 ("GetAbilityStaminaPaid", () => sink += resources.GetAbilityStaminaPaid(Attacker, hostile), () => sink += GameServices.CombatResources.GetAbilityStaminaPaid(Attacker, hostile)),
                 ("GetPaidAbilityStaminaCost", () => sink += resources.GetPaidAbilityStaminaCost(Attacker, hostile), () => sink += GameServices.CombatResources.GetPaidAbilityStaminaCost(Attacker, hostile)),
                 ("GetNextAbilityFPCostAdjustment", () => sink += resources.GetNextAbilityFPCostAdjustment(Attacker, SkillType.Invalid), () => sink += GameServices.CombatResources.GetNextAbilityFPCostAdjustment(Attacker, SkillType.Invalid)),
@@ -906,11 +906,11 @@ public class CombatFacadeAllocationTests
         try
         {
             var taken = InstallDamageTakenPart(scopes);
-            var effects = FacadeContainer.Current.Get<ICombatDamageTakenEffectsService>();
             var reflection = FacadeContainer.Current.Get<ICombatDamageReflectionService>();
             var guardedHit = FacadeContainer.Current.Get<ICombatGuardedHitService>();
             var guardedEffects = FacadeContainer.Current.Get<ICombatGuardedHitEffectsService>();
             var memory = FacadeContainer.Current.Get<ICombatDefenseMemoryService>();
+            var deflectionAllyGuard = FacadeContainer.Current.Get<ICombatDeflectionAllyGuardService>();
             var sink = 0;
             var reads = new (string Name, long Bytes, Action Part, Action Forwarder)[]
             {
@@ -919,7 +919,7 @@ public class CombatFacadeAllocationTests
                 ("ApplyDamageTakenModifiers(force)", 56, () => sink += taken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Force), () => sink += GameServices.CombatDamageTaken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Force)),
                 ("ApplyDamageTakenModifiers(typed)", 56, () => sink += taken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Physical, CombatDamageDeliveryType.Direct, -10, true, true), () => sink += GameServices.CombatDamageTaken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Physical, CombatDamageDeliveryType.Direct, -10, true, true)),
                 ("ApplyDamageTakenModifiers(transferred)", 32, () => sink += taken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Physical, CombatDamageDeliveryType.Transferred), () => sink += GameServices.CombatDamageTaken.ApplyDamageTakenModifiers(Defender, 10, Attacker, CombatDamageType.Physical, CombatDamageDeliveryType.Transferred)),
-                ("TrackDeflection", 24, () => effects.TrackDeflection(Defender, DeflectionSource.Melee), () => GameServices.CombatDamageTakenEffects.TrackDeflection(Defender, DeflectionSource.Melee)),
+                ("TrackDeflection", 24, () => deflectionAllyGuard.TrackDeflection(Defender, DeflectionSource.Melee), () => GameServices.CombatDeflectionAllyGuard.TrackDeflection(Defender, DeflectionSource.Melee)),
                 ("ConsumeGuardedHitNextSkillAbilityExposedDamageBonus", 56, () => sink += guardedEffects.ConsumeGuardedHitNextSkillAbilityExposedDamageBonus(Defender, SkillType.Rifle), () => sink += GameServices.CombatGuardedHitEffects.ConsumeGuardedHitNextSkillAbilityExposedDamageBonus(Defender, SkillType.Rifle)),
                 ("ApplyIncomingPhysicalToForceConversion", 72, () => { var damage = 10; sink += reflection.ApplyIncomingPhysicalToForceConversion(Attacker, Defender, CombatDamageType.Physical, ref damage); }, () => { var damage = 10; sink += GameServices.CombatDamageReflection.ApplyIncomingPhysicalToForceConversion(Attacker, Defender, CombatDamageType.Physical, ref damage); }),
                 ("ForgetDefenseMemory", 184, () => memory.ForgetDefenseMemory(Defender), () => GameServices.CombatDefenseMemory.ForgetDefenseMemory(Defender)),
@@ -986,6 +986,7 @@ public class CombatFacadeAllocationTests
         {
             var taken = InstallDamageTakenPart(scopes);
             var effects = FacadeContainer.Current.Get<ICombatDamageTakenEffectsService>();
+            var meleeEffects = FacadeContainer.Current.Get<ICombatMeleeDamageTakenEffectsService>();
             var reflection = FacadeContainer.Current.Get<ICombatDamageReflectionService>();
             var guardedHit = FacadeContainer.Current.Get<ICombatGuardedHitService>();
             var guardedEffects = FacadeContainer.Current.Get<ICombatGuardedHitEffectsService>();
@@ -1010,7 +1011,7 @@ public class CombatFacadeAllocationTests
                 ("ApplyLowHPGuardEffectFromProtectedTarget", () => effects.ApplyLowHPGuardEffectFromProtectedTarget(Attacker, Defender, 10), () => GameServices.CombatDamageTakenEffects.ApplyLowHPGuardEffectFromProtectedTarget(Attacker, Defender, 10)),
                 ("TrackGuardedHit", () => guardedEffects.TrackGuardedHit(Defender), () => GameServices.CombatGuardedHitEffects.TrackGuardedHit(Defender)),
                 ("TrackAvoidedAttack", () => effects.TrackAvoidedAttack(Defender, Attacker), () => GameServices.CombatDamageTakenEffects.TrackAvoidedAttack(Defender, Attacker)),
-                ("ApplyMeleeDamageTakenEffects", () => effects.ApplyMeleeDamageTakenEffects(Defender, Attacker), () => GameServices.CombatDamageTakenEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker)),
+                ("ApplyMeleeDamageTakenEffects", () => meleeEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker), () => GameServices.CombatMeleeDamageTakenEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker)),
                 ("ApplyGuardedHitModifiers", () => sink += guardedHit.ApplyGuardedHitModifiers(Defender, Attacker, 10, CombatDamageType.Physical, true), () => sink += GameServices.CombatGuardedHit.ApplyGuardedHitModifiers(Defender, Attacker, 10, CombatDamageType.Physical, true)),
                 ("IsHostileAttackSource", () => sink += taken.IsHostileAttackSource(Defender, Attacker) ? 1 : 0, () => sink += GameServices.CombatDamageTaken.IsHostileAttackSource(Defender, Attacker) ? 1 : 0),
                 ("GetGuardDamageReductionPercent", () => sink += taken.GetGuardDamageReductionPercent(Defender), () => sink += GameServices.CombatDamageTaken.GetGuardDamageReductionPercent(Defender)),

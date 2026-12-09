@@ -18,7 +18,7 @@ db_loaded (1)
 mod_content_chg (1)
   BootOnly    SWLOR.Game.Server.Domain.Foundation.WalkmeshService.LoadWalkmeshes
 
-mod_cache_bef (59)
+mod_cache_bef (66)
   Rerun       SWLOR.Game.Server.Domain.Abilities.AbilityCatalogService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Creatures.AIAttackResumeService.RegisterAttackResume
   Rerun       SWLOR.Game.Server.Domain.Abilities.AbilityQueuedWeaponHitService.RegisterQueuedWeaponAbilityHits
@@ -31,6 +31,7 @@ mod_cache_bef (59)
   Rerun       SWLOR.Game.Server.Domain.Social.ChatCommandService.OnModuleLoad
   Rerun       SWLOR.Game.Server.Domain.Combat.CombatDamageCatalogService.LoadDamageTypes
   Rerun       SWLOR.Game.Server.Domain.Combat.CombatRecordDamageService.RegisterSessionListener
+  Rerun       SWLOR.Game.Server.Domain.Combat.PistolAnimationService.RegisterExplicitThrowAnimation
   Rerun       SWLOR.Game.Server.Domain.Foundation.ConversationMenuService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Economy.CurrencyService.CacheCurrencies
   Rerun       SWLOR.Game.Server.Domain.Companions.DroidService.CacheData
@@ -38,6 +39,7 @@ mod_cache_bef (59)
   Rerun       SWLOR.Game.Server.Domain.Quests.FactionService.LoadFactions
   Rerun       SWLOR.Game.Server.Domain.World.FishingService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Economy.GuildService.LoadData
+  Rerun       SWLOR.Game.Server.Domain.Economy.GuildService.RegisterQuestRewardGiver
   Rerun       SWLOR.Game.Server.Domain.Items.ItemService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Items.KeyItemService.LoadData
   Rerun       SWLOR.Game.Server.Domain.Items.LootService.RegisterLootTables
@@ -52,6 +54,8 @@ mod_cache_bef (59)
   Rerun       SWLOR.Game.Server.Domain.World.PropertyService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Quests.QuestService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Quests.QuestService.RegisterPerkRequirementCheck
+  Rerun       SWLOR.Game.Server.Domain.Quests.QuestObjectiveService.RegisterQuestRules
+  Rerun       SWLOR.Game.Server.Domain.Quests.QuestLifecycleService.RegisterQuestLifecycle
   Rerun       SWLOR.Game.Server.Domain.Combat.RecastService.CacheRecastGroups
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.LoadMappings
@@ -59,15 +63,18 @@ mod_cache_bef (59)
   Rerun       SWLOR.Game.Server.Domain.Character.SkillService.RegisterPerkRequirementCheck
   Rerun       SWLOR.Game.Server.Domain.Foundation.SnippetService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Space.SpaceService.LoadSpaceSystem
+  Rerun       SWLOR.Game.Server.Domain.Space.SpaceNpcAIService.ScheduleSpaceNpcAI
   Rerun       SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService.LoadSpawnTables
   BootOnly    SWLOR.Game.Server.Domain.Creatures.SpawnRegistryService.StoreSpawns
   Rerun       SWLOR.Game.Server.Domain.Character.StatService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Character.CreatureStatService.RegisterStatEffectListener
+  Rerun       SWLOR.Game.Server.Domain.Combat.ResourceRestoredEffectsService.RegisterResourceRestoredListener
   Rerun       SWLOR.Game.Server.Domain.Character.StatusEffectCatalogService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Combat.MeleeTechniqueService.RegisterStatusEffectListener
   Rerun       SWLOR.Game.Server.Domain.Combat.CombatAbilityStatusAppliedService.RegisterStatusEffectListener
   Rerun       SWLOR.Game.Server.Domain.Quests.CapstoneProofService.RegisterStatusEffectListener
   Rerun       SWLOR.Game.Server.Domain.Character.StatusEffectSessionService.RegisterLoggedOutSource
+  Rerun       SWLOR.Game.Server.Domain.Character.TemporaryHitPointEffectsService.RegisterLimitCheck
   Rerun       SWLOR.Game.Server.Domain.World.TaxiService.LoadTaxiDestinations
   Rerun       SWLOR.Game.Server.Domain.World.WeatherService.LoadData
   Rerun       SWLOR.Game.Server.Feature.KatarAnimationRemap.RegisterEquipmentAnimationRestoration
@@ -98,7 +105,7 @@ mod_cache_aft (19)
   Rerun       SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.RegisterAttackRules
   Rerun       SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.RegisterUnequipGuard
   Rerun       SWLOR.Game.Server.Feature.UnarmedTechniqueProfile.Register
-  Rerun       SWLOR.Game.Server.Feature.ChatCommandDefinition.DMSpawnChatCommand.CacheSpawnBeastEggHelp
+  Rerun       SWLOR.Game.Server.Domain.Companions.BeastEggHelpService.CacheSpawnBeastEggHelp
 
 mod_load (49)
   Rerun       SWLOR.Game.Server.Domain.Character.AchievementService.ReserveGuiIds
@@ -112,8 +119,8 @@ mod_load (49)
   Rerun       SWLOR.Game.Server.Domain.Combat.ResistanceService.LoadResistanceTypes
   Rerun       SWLOR.Game.Server.Domain.World.ShuttleService.LoadShuttleFlights
   BootOnly    SWLOR.Game.Server.Domain.World.ShuttleService.DeliverOfflinePassengers
-  BootOnly    SWLOR.Game.Server.Domain.Space.SpaceService.AssignLandingPointIds
-  Rerun       SWLOR.Game.Server.Domain.Space.SpaceService.LoadLandingPoints
+  BootOnly    SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.AssignLandingPointIds
+  Rerun       SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.LoadLandingPoints
   Rerun       SWLOR.Game.Server.Domain.Foundation.WalkmeshService.RetrieveWalkmeshes
   BootOnly    SWLOR.Game.Server.Domain.World.WeatherService.InitializeWeather
   Rerun       SWLOR.Game.Server.Domain.Social.PerformanceAudienceService.StartAudienceTick
@@ -143,11 +150,11 @@ mod_load (49)
   Rerun       SWLOR.Game.Server.Feature.RoleplayXP.LoadOOCDetection
   BootOnly    SWLOR.Game.Server.Feature.ServerTasks.ProcessBootUp
   Rerun       SWLOR.Game.Server.Feature.ServerTasks.StartRestartReminders
-  Rerun       SWLOR.Game.Server.Feature.StoreManagement.LoadStores
-  BootOnly    SWLOR.Game.Server.Feature.StoreManagement.ProcessStores
+  Rerun       SWLOR.Game.Server.Domain.Economy.StoreStockService.LoadStores
+  BootOnly    SWLOR.Game.Server.Domain.Economy.StoreStockService.ProcessStores
   BootOnly    SWLOR.Game.Server.Feature.TlkOverrides.OverrideTlks
   Rerun       SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.AppearanceEditorViewModel.LoadAppearances
-  Rerun       SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.MarketBuyViewModel.LoadCategories
+  Rerun       SWLOR.Game.Server.Domain.Economy.MarketCategoryService.LoadCategories
   Rerun       SWLOR.Game.Server.Domain.World.CoxxionBaseDoorsService.LoadDoors
   Rerun       SWLOR.Game.Server.Domain.Companions.ProgFxCoatService.LoadCoatingVisualEffects
 
@@ -158,5 +165,5 @@ app_shutdown (2)
 == TOTALS ==
 BootOnly    19
 NativeHook  16
-Rerun       99
+Rerun       106
 Retire      2

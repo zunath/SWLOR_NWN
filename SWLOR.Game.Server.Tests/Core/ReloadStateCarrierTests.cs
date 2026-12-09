@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Social;
+using SWLOR.Game.Server.Domain.Space;
 using SWLOR.Game.Server.Domain.World;
 using SWLOR.Game.Server.Feature.StatusEffectDefinition;
 using SWLOR.Game.Server.Tests.Core.CarriedFrom;
@@ -535,6 +536,81 @@ public class ReloadStateCarrierTests
     }
 
     [Test]
+    public void AReloadFromTheParentBuildReadsThePendingLaunchesAndThePilotRegistriesFromTheOneTextTheSpaceServiceWrote()
+    {
+        // The parent build carried the ship clones, the players in space and the pending launches in SpaceService, one text under its
+        // name. The stay part (same name) reads the registries from it and skips the launches; the launch part finds nothing under its
+        // own name and reads the launches from the same text, taken once, then restarts the poll of each launch.
+        const string former = ReloadStateCarrier.KeyPrefix + "SWLOR.Game.Server.Domain.Space.SpaceService";
+        var engine = new SWLOR.NWN.API.Testing.FakeNWScript();
+        engine.SetReturn("GetAreaFromLocation", 4001u);
+        engine.SetReturn("GetPositionFromLocation", new System.Numerics.Vector3(1.5f, 2.5f, 3.5f));
+        engine.SetReturn("GetFacingFromLocation", 90f);
+        using var scope = SWLOR.NWN.API.NWScript.NWScriptRuntime.Override(engine);
+        var pendingField = FieldOf(typeof(SpaceLaunchService), "_pendingShipLaunches");
+        var spaceFields = FieldsOf(typeof(SpaceService));
+        spaceFields.Select(field => field.Name).Should().BeEquivalentTo(new[] { "_shipClones", "_playersInSpace" });
+        var launchFields = FieldsOf(typeof(SpaceLaunchService));
+        launchFields.Should().Equal(pendingField);
+        var space = ReloadCarrySamples.Owner(typeof(SpaceService), spaceFields);
+        SetField(space, "_shipClones", new Dictionary<string, uint> { ["ship-1"] = 0x7F000000u, ["ship-2"] = 31u });
+        SetField(space, "_playersInSpace", new HashSet<uint> { 11u });
+        var launch = new LaunchPollRecorder();
+        var expires = new DateTime(2026, 12, 8, 0, 0, 30, DateTimeKind.Utc);
+        ((Dictionary<uint, PendingShipLaunch>)pendingField.GetValue(launch)!)[12u] = new PendingShipLaunch
+        {
+            PlayerId = "uuid-12",
+            ShipId = "ship-3",
+            SpaceArea = 4002u,
+            PilotLocation = SWLOR.NWN.API.Testing.EngineStructures.Create<SWLOR.NWN.API.Engine.Location>(0x55),
+            ExpiresAt = expires,
+            HasDeparted = true,
+        };
+        var parentText = Newtonsoft.Json.Linq.JObject.Parse(Carrier().Write(spaceFields, space));
+        parentText.Merge(Newtonsoft.Json.Linq.JObject.Parse(Carrier().Write(launchFields, launch)));
+        var store = new Dictionary<string, string> { [former] = parentText.ToString(Formatting.None) };
+
+        var freshSpace = ReloadCarrySamples.Owner(typeof(SpaceService), spaceFields);
+        SetField(freshSpace, "_shipClones", new Dictionary<string, uint>());
+        SetField(freshSpace, "_playersInSpace", new HashSet<uint>());
+        var freshLaunch = new LaunchPollRecorder();
+        var taken = new List<string>();
+
+        Carrier().Invoking(carrier => carrier.AdoptAll(
+            type => type == typeof(SpaceService) ? freshSpace : type == typeof(SpaceLaunchService) ? freshLaunch : null,
+            key =>
+            {
+                taken.Add(key);
+                return store.TryGetValue(key, out var text) ? text : null;
+            })).Should().NotThrow();
+
+        ((Dictionary<string, uint>)FieldOf(typeof(SpaceService), "_shipClones").GetValue(freshSpace)!)
+            .Should().Equal(new Dictionary<string, uint> { ["ship-1"] = 0x7F000000u, ["ship-2"] = 31u });
+        ((HashSet<uint>)FieldOf(typeof(SpaceService), "_playersInSpace").GetValue(freshSpace)!).Should().Equal(11u);
+        var carried = ((Dictionary<uint, PendingShipLaunch>)pendingField.GetValue(freshLaunch)!).Should().ContainSingle().Subject;
+        carried.Key.Should().Be(12u);
+        (carried.Value.PlayerId, carried.Value.ShipId, carried.Value.SpaceArea, carried.Value.ExpiresAt, carried.Value.HasDeparted)
+            .Should().Be(("uuid-12", "ship-3", 4002u, expires, true));
+        engine.CallsTo("Location").Should().ContainSingle("the pilot's location comes back as a new one in the same area")
+            .Which.Arguments[0].Should().Be(4001u);
+        freshLaunch.Checks.Should().Equal(new[] { (12u, carried.Value) }, "the poll the reload dropped starts again");
+        taken.Count(key => key == former).Should().Be(1, "each key is taken once");
+    }
+
+    /// <summary>The launch part, recording the polls its reload adoption restarts instead of scheduling them.</summary>
+    private sealed class LaunchPollRecorder : SpaceLaunchService
+    {
+        public LaunchPollRecorder()
+            : base(area: null!, db: null!, property: null!, space: null!, entry: null!, exit: null!)
+        {
+        }
+
+        public List<(uint Player, PendingShipLaunch Launch)> Checks { get; } = new();
+
+        protected override void ScheduleShipLaunchCheck(uint player, PendingShipLaunch launch) => Checks.Add((player, launch));
+    }
+
+    [Test]
     public void TheRangedRollIdsGoOnFromTheOldBuildSoTheCarriedHasteHistoryAcceptsNewHits()
     {
         var type = typeof(CombatAttackWeaponService);
@@ -587,7 +663,7 @@ public class ReloadStateCarrierTests
     {
         // A pending ship launch keeps where the pilot stood; the old build's location handle does not survive.
         ReloadStateCarrier.CarriedClasses(Game).Should().Contain(entry =>
-            entry.Type.Name == "SpaceService" && entry.Fields.Any(field => field.Name == "_pendingShipLaunches"));
+            entry.Type.Name == "SpaceLaunchService" && entry.Fields.Any(field => field.Name == "_pendingShipLaunches"));
         var engine = new SWLOR.NWN.API.Testing.FakeNWScript();
         engine.SetReturn("GetAreaFromLocation", 4001u);
         engine.SetReturn("GetPositionFromLocation", new System.Numerics.Vector3(1.5f, 2.5f, 3.5f));

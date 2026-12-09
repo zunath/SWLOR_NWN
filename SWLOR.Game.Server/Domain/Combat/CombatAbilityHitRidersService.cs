@@ -26,6 +26,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatService _stat;
         private readonly IStatusEffectApplicationService _statusEffectApplication;
         private readonly ITemporaryStatModifierService _temporaryStatModifier;
+        private readonly IAbilityImpactState _impactState;
 
         public CombatAbilityHitRidersService(
             ICombatResourcesService resources,
@@ -33,7 +34,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             ICombatDamageTakenEffectsService damageTakenEffects,
             IStatService stat,
             IStatusEffectApplicationService statusEffectApplication,
-            ITemporaryStatModifierService temporaryStatModifier)
+            ITemporaryStatModifierService temporaryStatModifier,
+            IAbilityImpactState impactState)
         {
             _resources = resources;
             _attackTiming = attackTiming;
@@ -41,7 +43,11 @@ namespace SWLOR.Game.Server.Domain.Combat
             _stat = stat;
             _statusEffectApplication = statusEffectApplication;
             _temporaryStatModifier = temporaryStatModifier;
+            _impactState = impactState;
         }
+
+        public bool TryWeaponImpactHitRiders(uint activator, uint target) =>
+            _impactState.GetWeaponImpactProfile(activator)?.Activation.TryHitRiders(target) != false;
 
         public void ApplyCostlyAbilityHitEffects(
             uint activator,

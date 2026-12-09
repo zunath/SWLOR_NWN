@@ -74,24 +74,31 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>
         /// The install classes of <c>Native/</c> (D16 of the static helpers map), each registered as itself and built once per
         /// container with the container's <see cref="IHookControl"/>. Their <c>[NWNEventHandler]</c> install runs on that
-        /// singleton, so each generation enables its hooks through its own control. Like a sink, a constructor only keeps
-        /// what it was given.
+        /// singleton, so each generation enables its hooks through its own control. Two installs are called instead of
+        /// handled: <see cref="CombatRecorderEffectHooks"/> by the combat recorder, which takes it through its constructor, and
+        /// <see cref="LegacyItemProperties"/> by the module preload through <c>GameServices.LegacyItemProperties</c>. Like a
+        /// sink, a constructor only keeps what it was given.
         /// </summary>
         private static void RegisterInstallClasses(IServiceCollection services)
         {
             services.AddSingleton<ChatPortraitSpeakers>();
             services.AddSingleton<ClientJsonUtf8Guard>();
             services.AddSingleton<CombatRecorderEffectHooks>();
+            services.AddSingleton<GetDamageRoll>();
+            services.AddSingleton<LegacyItemProperties>();
             services.AddSingleton<NeckAppearanceSerialization>();
+            services.AddSingleton<OnAIActionAttackObject>();
             services.AddSingleton<PlayerCreation>();
             services.AddSingleton<PlayerFileCheckpoint>();
             services.AddSingleton<PlayerListNamePrivacy>();
             services.AddSingleton<PlayerSlotAssignment>();
             services.AddSingleton<ProgFxCoatEffectHooks>();
             services.AddSingleton<QuickbarFeatLoading>();
+            services.AddSingleton<ResolveAttackRoll>();
             services.AddSingleton<SavedPlayerInventory>();
             services.AddSingleton<StaleDriveAfterJump>();
             services.AddSingleton<VitalityHitPoints>();
+            services.AddSingleton<WeaponAttackAnimation>();
         }
 
         /// <summary>

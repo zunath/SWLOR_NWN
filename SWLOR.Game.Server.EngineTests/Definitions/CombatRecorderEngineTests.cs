@@ -74,11 +74,11 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 writer = CombatRecorder.LastWriter;
 
                 TemporaryHitPointEffects.ApplyFlatFromSource(healer, target, TemporaryHitPointKey, TemporaryHitPoints, 120f);
-                targetHitPointsBeforeDamage = GetCurrentHitPoints(target) - TemporaryHitPointEffects.GetRemaining(target);
+                targetHitPointsBeforeDamage = GetCurrentHitPoints(target) - TemporaryHitPointEffectsService.GetRemaining(target);
 
                 await UseAbilityAsync(ctx, attacker, target, FeatType.ForceLightning1);
                 await ctx.WaitUntilAsync(
-                    () => GetCurrentHitPoints(target) - TemporaryHitPointEffects.GetRemaining(target) < targetHitPointsBeforeDamage,
+                    () => GetCurrentHitPoints(target) - TemporaryHitPointEffectsService.GetRemaining(target) < targetHitPointsBeforeDamage,
                     10f,
                     "Force Lightning I to damage the target");
 
@@ -97,7 +97,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 // A second Force Lightning during its recast is refused.
                 var refused = false;
                 await ctx.ExecuteInCreatureContextAsync(attacker, () =>
-                    refused = !UsePerkFeat.TryUseAbility(attacker, target, FeatType.ForceLightning1, GetLocation(target)));
+                    refused = !AbilityUse.TryUseAbility(attacker, target, FeatType.ForceLightning1, GetLocation(target)));
                 ctx.Assert(refused, "Force Lightning I is refused during its recast");
 
                 // The healer's ability interrupts the attacker's Benevolence cast.
@@ -237,7 +237,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 writer = CombatRecorder.LastWriter;
 
                 ctx.Assert(StatusEffectApplication.ApplyStatusEffect(guarded, guarded, new GuardiansResolveStatusEffect(1000,
-                        TemporaryHitPointEffects.GetGrantGeneration(guarded, TemporaryHitPointEffectKey.GuardiansResolve)), 60f),
+                        TemporaryHitPointEffectsService.GetGrantGeneration(guarded, TemporaryHitPointEffectKey.GuardiansResolve)), 60f),
                     "Guardian's Resolve applies to the guarded creature");
                 ctx.Assert(StatusEffectApplication.ApplyStatusEffect(attacker, burned, new BurnStatusEffect(1), 30f),
                     "Burn applies to the burned creature");
@@ -400,7 +400,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await ctx.DelaySecondsAsync(13f);
 
                 AbilityImpactLifecycle.BeginAbilityImpact(brawler, AbilityCatalog.GetAbilityDetail(FeatType.ForceLightning1));
-                var pulse = AbilityImpactLifecycle.CaptureRepeatedAbilityImpact(brawler, () => Ability.ApplyCombatImpact(
+                var pulse = AbilityRepeatedImpact.CaptureRepeatedAbilityImpact(brawler, () => Ability.ApplyCombatImpact(
                     brawler, dummy, GetLocation(dummy), SkillType.Force, 10, 0, null, false,
                     resolvesHit: false, canCritical: false, useUnscaledDamage: true), baseDamage: 10);
                 AbilityImpactLifecycle.EndAbilityImpact(brawler);
@@ -570,7 +570,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var attackerHitPoints = GetCurrentHitPoints(attacker);
                 await UseAbilityAsync(ctx, attacker, defender, FeatType.ForceLightning1);
                 await ctx.WaitUntilAsync(
-                    () => TemporaryHitPointEffects.GetRemaining(defender) > 0 && GetCurrentHitPoints(attacker) < attackerHitPoints,
+                    () => TemporaryHitPointEffectsService.GetRemaining(defender) > 0 && GetCurrentHitPoints(attacker) < attackerHitPoints,
                     10f,
                     "the defender's low-HP shield and the attacker's stance recoil");
 
@@ -582,7 +582,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 // Activating the active stance turns it off.
                 CreaturePlugin.AddFeat(attacker, FeatType.SoulDevourerStance1);
                 await ctx.ExecuteInCreatureContextAsync(attacker, () =>
-                    UsePerkFeat.TryUseAbility(attacker, attacker, FeatType.SoulDevourerStance1, GetLocation(attacker)));
+                    AbilityUse.TryUseAbility(attacker, attacker, FeatType.SoulDevourerStance1, GetLocation(attacker)));
                 await ctx.WaitUntilAsync(
                     () => !StatusEffect.HasStatusEffect<SoulDevourerStanceStatusEffect>(attacker),
                     10f,
@@ -591,7 +591,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 // A hit that only partly drains the shield but crosses 60% again replaces the
                 // shield during the hit; only what the hit took counts as absorbed.
                 ObjectPlugin.SetCurrentHitPoints(defender, 590);
-                var shieldLeft = TemporaryHitPointEffects.GetRemaining(defender);
+                var shieldLeft = TemporaryHitPointEffectsService.GetRemaining(defender);
                 partialHit = GetCurrentHitPoints(defender) - 599;
                 ctx.Assert(partialHit > 0 && partialHit < shieldLeft,
                     $"setup: a {partialHit} HP hit must cross 60% while only partly draining the {shieldLeft} HP shield");
@@ -742,13 +742,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     "a full cap grants nothing");
                 // The cap drops to 300, so the pool ending soonest loses 200.
                 CreatureStat.SetNPCMaxHitPoints(shielded, 600);
-                await ctx.WaitUntilAsync(() => TemporaryHitPointEffects.GetRemaining(shielded) == 300, 2f, "pools to shrink to the new cap");
+                await ctx.WaitUntilAsync(() => TemporaryHitPointEffectsService.GetRemaining(shielded) == 300, 2f, "pools to shrink to the new cap");
 
                 var started = false;
                 var denial = string.Empty;
                 await ctx.ExecuteInCreatureContextAsync(medic, () =>
                 {
-                    started = UsePerkFeat.TryUseAbility(medic, body, FeatType.Resuscitation1, GetLocation(body));
+                    started = AbilityUse.TryUseAbility(medic, body, FeatType.Resuscitation1, GetLocation(body));
                     denial = AbilityActivation.GetLastActivationDenialReason();
                 });
                 ctx.Assert(started, $"the revive cast starts: {denial}");
@@ -954,7 +954,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var denial = string.Empty;
                 await ctx.ExecuteInCreatureContextAsync(player, () =>
                 {
-                    activated = UsePerkFeat.TryUseAbility(player, player, FeatType.ReviveBeast1, GetLocation(player));
+                    activated = AbilityUse.TryUseAbility(player, player, FeatType.ReviveBeast1, GetLocation(player));
                     denial = AbilityActivation.GetLastActivationDenialReason();
                 });
                 ctx.Assert(activated, $"Revive Beast activates: {denial}");
@@ -1204,7 +1204,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var denial = string.Empty;
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
             {
-                used = UsePerkFeat.TryUseAbility(caster, target, feat, GetLocation(target));
+                used = AbilityUse.TryUseAbility(caster, target, feat, GetLocation(target));
                 if (!used)
                     denial = AbilityActivation.GetLastActivationDenialReason();
             });

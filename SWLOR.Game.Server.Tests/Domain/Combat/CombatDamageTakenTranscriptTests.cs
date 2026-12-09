@@ -25,10 +25,12 @@ public class CombatDamageTakenTranscriptTests
         using var bench = new CombatTranscriptBench();
         var taken = bench.Get<ICombatDamageTakenService>();
         var effects = bench.Get<ICombatDamageTakenEffectsService>();
+        var meleeEffects = bench.Get<ICombatMeleeDamageTakenEffectsService>();
         var reflection = bench.Get<ICombatDamageReflectionService>();
         var guarded = bench.Get<ICombatGuardedHitService>();
         var guardedEffects = bench.Get<ICombatGuardedHitEffectsService>();
         var memory = bench.Get<ICombatDefenseMemoryService>();
+        var deflectionAllyGuard = bench.Get<ICombatDeflectionAllyGuardService>();
 
         foreach (var stat in new[] { 0, 5 })
         {
@@ -53,7 +55,7 @@ public class CombatDamageTakenTranscriptTests
             bench.Step("guarded hit that did not land" + tag, () =>
                 guarded.ApplyGuardedHitModifiers(Defender, Attacker, 60, CombatDamageType.Force, false));
             bench.Step("track a guarded hit" + tag, () => guardedEffects.TrackGuardedHit(Defender));
-            bench.Step("track a deflection" + tag, () => effects.TrackDeflection(Defender, DeflectionSource.Melee));
+            bench.Step("track a deflection" + tag, () => deflectionAllyGuard.TrackDeflection(Defender, DeflectionSource.Melee));
             bench.Step("track an avoided attack" + tag, () => effects.TrackAvoidedAttack(Defender, Attacker));
             bench.Step("the after-damage handler" + tag, () =>
             {
@@ -75,7 +77,7 @@ public class CombatDamageTakenTranscriptTests
                 }
             });
             bench.Step("after-damage effects of a hit that dealt nothing" + tag, () => effects.ApplyDamageTakenEffects(Defender, Attacker, 0));
-            bench.Step("melee damage taken" + tag, () => effects.ApplyMeleeDamageTakenEffects(Defender, Attacker));
+            bench.Step("melee damage taken" + tag, () => meleeEffects.ApplyMeleeDamageTakenEffects(Defender, Attacker));
             bench.Step("damage reflection" + tag, () => reflection.ApplyDamageReflectionEffects(Attacker, Defender, 40, CombatDamageType.Physical));
             bench.Step("ranged deflection reflection" + tag, () => reflection.ApplyRangedDeflectionReflection(Defender, Attacker, SkillType.Rifle));
             bench.Step("incoming physical converted to force" + tag, () =>

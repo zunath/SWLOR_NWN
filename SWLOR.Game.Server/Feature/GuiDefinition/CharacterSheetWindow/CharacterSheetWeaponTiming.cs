@@ -19,13 +19,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
         private IItemService Item { get; }
         private IStatusEffectCombatEventService StatusEffectCombatEvent { get; }
         private ITwinPistolEquipmentService TwinPistolEquipment { get; }
+        private IEquipmentPredicatesService EquipmentPredicates { get; }
+        private IWeaponAttackTimingService WeaponAttackTiming { get; }
 
-        public CharacterSheetWeaponTiming(ICombatAttackTimingService combatAttackTiming, IItemService item, IStatusEffectCombatEventService statusEffectCombatEvent, ITwinPistolEquipmentService twinPistolEquipment)
+        public CharacterSheetWeaponTiming(ICombatAttackTimingService combatAttackTiming, IItemService item, IStatusEffectCombatEventService statusEffectCombatEvent, ITwinPistolEquipmentService twinPistolEquipment, IEquipmentPredicatesService equipmentPredicates, IWeaponAttackTimingService weaponAttackTiming)
         {
             CombatAttackTiming = combatAttackTiming;
             Item = item;
             StatusEffectCombatEvent = statusEffectCombatEvent;
             TwinPistolEquipment = twinPistolEquipment;
+            EquipmentPredicates = equipmentPredicates;
+            WeaponAttackTiming = weaponAttackTiming;
         }
 
         /// <summary>

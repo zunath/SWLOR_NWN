@@ -20,8 +20,6 @@ namespace SWLOR.Game.Server.Feature.PropertyLayoutDefinition
             return _builder.Build();
         }
 
-        private static readonly Dictionary<uint, List<uint>> _bankWaypointsByArea = new();
-
         /// <summary>
         /// When a bank contained inside a property is used,
         /// ensure the user is a citizen of the city the bank is associated with.
@@ -45,13 +43,7 @@ namespace SWLOR.Game.Server.Feature.PropertyLayoutDefinition
 
         private void ProcessBank(uint area, uint waypoint, string cityId)
         {
-            if (!_bankWaypointsByArea.ContainsKey(area))
-                _bankWaypointsByArea[area] = new List<uint>();
-
-            if (!_bankWaypointsByArea[area].Contains(waypoint))
-            {
-                _bankWaypointsByArea[area].Add(waypoint);
-            }
+            BankWaypoint.AddBankWaypoint(area, waypoint);
 
             var placeable = GetLocalObject(waypoint, "BANK_TERMINAL_PLACEABLE");
 

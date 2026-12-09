@@ -16,14 +16,16 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
         private IDBService DB { get; }
         private IEnmityService Enmity { get; }
         private IPropertyService Property { get; }
-        private ISpaceService Space { get; }
+        private ISpaceExitService SpaceExit { get; }
+        private ISpaceLandingPointService SpaceLandingPoint { get; }
 
-        public StarportDockDialog(IDBService db, IEnmityService enmity, IPropertyService property, ISpaceService space)
+        public StarportDockDialog(IDBService db, IEnmityService enmity, IPropertyService property, ISpaceExitService spaceExit, ISpaceLandingPointService spaceLandingPoint)
         {
             DB = db;
             Enmity = enmity;
             Property = property;
-            Space = space;
+            SpaceExit = spaceExit;
+            SpaceLandingPoint = spaceLandingPoint;
         }
 
         private class Model
@@ -111,7 +113,7 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
             var playerId = GetObjectUUID(player);
             var model = Data<Model>();
             var dockPoints = model.LandingPoint == null
-                ? Space.GetDockPointsByPlanet(model.Planet)
+                ? SpaceLandingPoint.GetDockPointsByPlanet(model.Planet)
                 : new Dictionary<string, ShipDockPoint> { ["station"] = model.LandingPoint };
 
             page.Header = "Please select a location.";
@@ -122,180 +124,195 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
                     ? $"[NPC] {dockPoint.Name}"
                     : $"[PC] {DB.Get<WorldProperty>(dockPoint.PropertyId)?.CustomName ?? "Unknown Starport"}";
 
-                page.AddResponse(dockName, () =>
+                page.AddResponse(dockName, () => DockAt(player, playerId, model, dockPoint));
+            }
+        }
+
+        private void DockAt(uint player, string playerId, Model model, ShipDockPoint dockPoint)
+        {
+            if (Enmity.HasEnmity(player))
+            {
+                SendMessageToPC(player, ColorToken.Red("You cannot dock while being targeted."));
+                return;
+            }
+
+            if (!TryGetDockableStarport(player, playerId, dockPoint, out var dbStarport))
+                return;
+
+            var spaceArea = GetAreaFromLocation(model.SpaceLocation);
+            var spaceAreaResref = GetResRef(spaceArea);
+            var spacePosition = GetPositionFromLocation(model.SpaceLocation);
+            var spaceOrientation = GetFacingFromLocation(model.SpaceLocation);
+
+            var landingArea = GetAreaFromLocation(dockPoint.Location);
+            var landingAreaResref = GetResRef(landingArea);
+            var landingPosition = GetPositionFromLocation(dockPoint.Location);
+            var landingOrientation = GetFacingFromLocation(dockPoint.Location);
+
+            // Clear the ship property's space position and update its last docked position with the new destination.
+            var dbPlayer = DB.Get<Player>(playerId);
+            var dbShip = string.IsNullOrEmpty(dbPlayer?.ActiveShipId) ? null : DB.Get<PlayerShip>(dbPlayer.ActiveShipId);
+            var dbProperty = string.IsNullOrEmpty(dbShip?.PropertyId) ? null : DB.Get<WorldProperty>(dbShip.PropertyId);
+            if (dbProperty == null)
+            {
+                SendMessageToPC(player, ColorToken.Red("Your active ship is no longer available for docking."));
+                Close();
+                return;
+            }
+
+            dbProperty.Positions.Remove(PropertyLocationType.CurrentPosition);
+
+            // Docking at an NPC starport will update the safety location to that dock.
+            // In the event that the ship is docked at a player starport and it gets destroyed or
+            // otherwise goes away, the player's ship will return back to the last NPC dock it visited.
+            // Ship-only locations never become the safety location, so ships left there return on restart.
+            if (dockPoint.IsNPC && !StarshipDockReturn.IsShipOnlyArea(landingArea))
+            {
+                dbProperty.Positions[PropertyLocationType.LastNPCDockPosition] = new PropertyLocation
                 {
-                    if (Enmity.HasEnmity(player))
-                    {
-                        SendMessageToPC(player, ColorToken.Red("You cannot dock while being targeted."));
-                        return;
-                    }
+                    AreaResref = landingAreaResref,
+                    X = landingPosition.X,
+                    Y = landingPosition.Y,
+                    Z = landingPosition.Z,
+                    Orientation = landingOrientation
+                };
 
-                    // There's a chance the starport has been picked up since the menu was loaded.
-                    // If we can't locate the starport anymore, give an error message to the player.
-                    var dbStarport = DB.Get<WorldProperty>(dockPoint.PropertyId);
-                    if (!dockPoint.IsNPC)
-                    {
-                        if (dbStarport == null)
-                        {
-                            SendMessageToPC(player, ColorToken.Red("This starport is no longer available for docking."));
-                            return;
-                        }
+                dbProperty.Positions[PropertyLocationType.LastNPCSpacePosition] = new PropertyLocation
+                {
+                    AreaResref = spaceAreaResref,
+                    X = spacePosition.X,
+                    Y = spacePosition.Y,
+                    Z = spacePosition.Z,
+                    Orientation = spaceOrientation
+                };
+            }
 
-                        var starportLoadState = Property.GetPropertyLoadState(dockPoint.PropertyId);
-                        if (starportLoadState != PropertyLoadState.Loaded)
-                        {
-                            Log.WriteStructured(
-                                LogGroup.Property,
-                                "Player starport docking denied: Reason={Reason} PlayerId={PlayerId} PropertyId={PropertyId} LoadState={LoadState}",
-                                "load-state",
-                                playerId,
-                                dockPoint.PropertyId,
-                                starportLoadState);
+            MoveShipRegistration(dockPoint, dbProperty, dbStarport);
 
-                            var message = starportLoadState == PropertyLoadState.Failed
-                                ? "This starport could not be loaded. Please notify staff."
-                                : "This starport is still loading. Please try again shortly.";
-                            SendMessageToPC(player, ColorToken.Red(message));
-                            return;
-                        }
+            dbProperty.Positions[PropertyLocationType.DockPosition] = new PropertyLocation
+            {
+                AreaResref = dockPoint.IsNPC ? landingAreaResref : string.Empty,
+                InstancePropertyId = dockPoint.IsNPC ? string.Empty : Property.GetPropertyId(landingArea),
+                X = landingPosition.X,
+                Y = landingPosition.Y,
+                Z = landingPosition.Z,
+                Orientation = landingOrientation
+            };
 
-                        if (!Property.TryGetLoadedInstance(dockPoint.PropertyId, out var starportInstance))
-                        {
-                            Log.WriteStructured(
-                                LogGroup.Property,
-                                "Player starport docking denied: Reason={Reason} PlayerId={PlayerId} PropertyId={PropertyId}",
-                                "instance-unavailable",
-                                playerId,
-                                dockPoint.PropertyId);
+            dbProperty.Positions[PropertyLocationType.SpacePosition] = new PropertyLocation
+            {
+                AreaResref = spaceAreaResref,
+                X = spacePosition.X,
+                Y = spacePosition.Y,
+                Z = spacePosition.Z,
+                Orientation = spaceOrientation
+            };
 
-                            SendMessageToPC(player, ColorToken.Red("This starport is still loading. Please try again shortly."));
-                            return;
-                        }
+            DB.Set(dbProperty);
 
-                        if (!GetLocalBool(starportInstance.Area, "BUILDING_EXIT_SET"))
-                        {
-                            Log.WriteStructured(
-                                LogGroup.Property,
-                                "Player starport docking denied: Reason={Reason} PlayerId={PlayerId} PropertyId={PropertyId}",
-                                "building-exit-not-ready",
-                                playerId,
-                                dockPoint.PropertyId);
+            Close();
+            SpaceExit.WarpPlayerInsideShip(player);
+        }
 
-                            SendMessageToPC(player, ColorToken.Red("This starport is still loading. Please try again shortly."));
-                            return;
-                        }
-                    }
+        private bool TryGetDockableStarport(uint player, string playerId, ShipDockPoint dockPoint, out WorldProperty dbStarport)
+        {
+            // There's a chance the starport has been picked up since the menu was loaded.
+            // If we can't locate the starport anymore, give an error message to the player.
+            dbStarport = DB.Get<WorldProperty>(dockPoint.PropertyId);
+            if (!dockPoint.IsNPC)
+            {
+                if (dbStarport == null)
+                {
+                    SendMessageToPC(player, ColorToken.Red("This starport is no longer available for docking."));
+                    return false;
+                }
 
-                    var spaceArea = GetAreaFromLocation(model.SpaceLocation);
-                    var spaceAreaResref = GetResRef(spaceArea);
-                    var spacePosition = GetPositionFromLocation(model.SpaceLocation);
-                    var spaceOrientation = GetFacingFromLocation(model.SpaceLocation);
+                var starportLoadState = Property.GetPropertyLoadState(dockPoint.PropertyId);
+                if (starportLoadState != PropertyLoadState.Loaded)
+                {
+                    Log.WriteStructured(
+                        LogGroup.Property,
+                        "Player starport docking denied: Reason={Reason} PlayerId={PlayerId} PropertyId={PropertyId} LoadState={LoadState}",
+                        "load-state",
+                        playerId,
+                        dockPoint.PropertyId,
+                        starportLoadState);
 
-                    var landingArea = GetAreaFromLocation(dockPoint.Location);
-                    var landingAreaResref = GetResRef(landingArea);
-                    var landingPosition = GetPositionFromLocation(dockPoint.Location);
-                    var landingOrientation = GetFacingFromLocation(dockPoint.Location);
+                    var message = starportLoadState == PropertyLoadState.Failed
+                        ? "This starport could not be loaded. Please notify staff."
+                        : "This starport is still loading. Please try again shortly.";
+                    SendMessageToPC(player, ColorToken.Red(message));
+                    return false;
+                }
 
-                    // Clear the ship property's space position and update its last docked position with the new destination.
-                    var dbPlayer = DB.Get<Player>(playerId);
-                    var dbShip = string.IsNullOrEmpty(dbPlayer?.ActiveShipId) ? null : DB.Get<PlayerShip>(dbPlayer.ActiveShipId);
-                    var dbProperty = string.IsNullOrEmpty(dbShip?.PropertyId) ? null : DB.Get<WorldProperty>(dbShip.PropertyId);
-                    if (dbProperty == null)
-                    {
-                        SendMessageToPC(player, ColorToken.Red("Your active ship is no longer available for docking."));
-                        Close();
-                        return;
-                    }
+                if (!Property.TryGetLoadedInstance(dockPoint.PropertyId, out var starportInstance))
+                {
+                    Log.WriteStructured(
+                        LogGroup.Property,
+                        "Player starport docking denied: Reason={Reason} PlayerId={PlayerId} PropertyId={PropertyId}",
+                        "instance-unavailable",
+                        playerId,
+                        dockPoint.PropertyId);
 
-                    dbProperty.Positions.Remove(PropertyLocationType.CurrentPosition);
+                    SendMessageToPC(player, ColorToken.Red("This starport is still loading. Please try again shortly."));
+                    return false;
+                }
 
-                    // Docking at an NPC starport will update the safety location to that dock.
-                    // In the event that the ship is docked at a player starport and it gets destroyed or
-                    // otherwise goes away, the player's ship will return back to the last NPC dock it visited.
-                    // Ship-only locations never become the safety location, so ships left there return on restart.
-                    if (dockPoint.IsNPC && !StarshipDockReturn.IsShipOnlyArea(landingArea))
-                    {
-                        dbProperty.Positions[PropertyLocationType.LastNPCDockPosition] = new PropertyLocation
-                        {
-                            AreaResref = landingAreaResref,
-                            X = landingPosition.X,
-                            Y = landingPosition.Y,
-                            Z = landingPosition.Z,
-                            Orientation = landingOrientation
-                        };
+                if (!GetLocalBool(starportInstance.Area, "BUILDING_EXIT_SET"))
+                {
+                    Log.WriteStructured(
+                        LogGroup.Property,
+                        "Player starport docking denied: Reason={Reason} PlayerId={PlayerId} PropertyId={PropertyId}",
+                        "building-exit-not-ready",
+                        playerId,
+                        dockPoint.PropertyId);
 
-                        dbProperty.Positions[PropertyLocationType.LastNPCSpacePosition] = new PropertyLocation
-                        {
-                            AreaResref = spaceAreaResref,
-                            X = spacePosition.X,
-                            Y = spacePosition.Y,
-                            Z = spacePosition.Z,
-                            Orientation = spaceOrientation
-                        };
-                    }
+                    SendMessageToPC(player, ColorToken.Red("This starport is still loading. Please try again shortly."));
+                    return false;
+                }
+            }
 
-                    // Unregister from previous player starport, if necessary
-                    if (!dbProperty.ChildPropertyIds.ContainsKey(PropertyChildType.RegisteredStarport))
-                        dbProperty.ChildPropertyIds[PropertyChildType.RegisteredStarport] = new List<string>();
+            return true;
+        }
 
-                    var oldRegistration = dbProperty.ChildPropertyIds[PropertyChildType.RegisteredStarport].FirstOrDefault();
-                    if (oldRegistration != null)
-                    {
-                        var dbOldStarport = DB.Get<WorldProperty>(oldRegistration);
-                        if (dbOldStarport != null)
-                        {
-                            dbOldStarport.ChildPropertyIds[PropertyChildType.Starship].Remove(dbProperty.Id);
-                            DB.Set(dbOldStarport);
+        private void MoveShipRegistration(ShipDockPoint dockPoint, WorldProperty dbProperty, WorldProperty dbStarport)
+        {
+            // Unregister from previous player starport, if necessary
+            if (!dbProperty.ChildPropertyIds.ContainsKey(PropertyChildType.RegisteredStarport))
+                dbProperty.ChildPropertyIds[PropertyChildType.RegisteredStarport] = new List<string>();
 
-                            Log.Write(LogGroup.Property, $"Unregistered player ship '{dbProperty.CustomName}' ({dbProperty.Id}) from old starport '{dbOldStarport.CustomName}' ({dbOldStarport.Id}).");
+            var oldRegistration = dbProperty.ChildPropertyIds[PropertyChildType.RegisteredStarport].FirstOrDefault();
+            if (oldRegistration != null)
+            {
+                var dbOldStarport = DB.Get<WorldProperty>(oldRegistration);
+                if (dbOldStarport != null)
+                {
+                    dbOldStarport.ChildPropertyIds[PropertyChildType.Starship].Remove(dbProperty.Id);
+                    DB.Set(dbOldStarport);
 
-                            // Refresh the starport object we're working with in the event the "old" starport
-                            // is actually the current one. This ensures we don't get a duplicate starship property Id in the list.
-                            if(dbStarport != null && dbOldStarport.Id == dbStarport.Id)
-                                dbStarport = DB.Get<WorldProperty>(dockPoint.PropertyId);
-                        }
+                    Log.Write(LogGroup.Property, $"Unregistered player ship '{dbProperty.CustomName}' ({dbProperty.Id}) from old starport '{dbOldStarport.CustomName}' ({dbOldStarport.Id}).");
 
-                        dbProperty.ChildPropertyIds[PropertyChildType.RegisteredStarport].Clear();
-                    }
+                    // Refresh the starport object we're working with in the event the "old" starport
+                    // is actually the current one. This ensures we don't get a duplicate starship property Id in the list.
+                    if(dbStarport != null && dbOldStarport.Id == dbStarport.Id)
+                        dbStarport = DB.Get<WorldProperty>(dockPoint.PropertyId);
+                }
 
-                    if (!dockPoint.IsNPC)
-                    {
-                        // Register this starport to the player ship.
-                        dbProperty.ChildPropertyIds[PropertyChildType.RegisteredStarport].Add(dbStarport.Id);
+                dbProperty.ChildPropertyIds[PropertyChildType.RegisteredStarport].Clear();
+            }
 
-                        // Register this player ship to the starport.
-                        if (!dbStarport.ChildPropertyIds.ContainsKey(PropertyChildType.Starship))
-                            dbStarport.ChildPropertyIds[PropertyChildType.Starship] = new List<string>();
+            if (!dockPoint.IsNPC)
+            {
+                // Register this starport to the player ship.
+                dbProperty.ChildPropertyIds[PropertyChildType.RegisteredStarport].Add(dbStarport.Id);
 
-                        if(!dbStarport.ChildPropertyIds[PropertyChildType.Starship].Contains(dbProperty.Id))
-                            dbStarport.ChildPropertyIds[PropertyChildType.Starship].Add(dbProperty.Id);
-                        DB.Set(dbStarport);
-                    }
+                // Register this player ship to the starport.
+                if (!dbStarport.ChildPropertyIds.ContainsKey(PropertyChildType.Starship))
+                    dbStarport.ChildPropertyIds[PropertyChildType.Starship] = new List<string>();
 
-                    dbProperty.Positions[PropertyLocationType.DockPosition] = new PropertyLocation
-                    {
-                        AreaResref = dockPoint.IsNPC ? landingAreaResref : string.Empty,
-                        InstancePropertyId = dockPoint.IsNPC ? string.Empty : Property.GetPropertyId(landingArea),
-                        X = landingPosition.X,
-                        Y = landingPosition.Y,
-                        Z = landingPosition.Z,
-                        Orientation = landingOrientation
-                    };
-
-                    dbProperty.Positions[PropertyLocationType.SpacePosition] = new PropertyLocation
-                    {
-                        AreaResref = spaceAreaResref,
-                        X = spacePosition.X,
-                        Y = spacePosition.Y,
-                        Z = spacePosition.Z,
-                        Orientation = spaceOrientation
-                    };
-
-                    DB.Set(dbProperty);
-
-                    Close();
-                    Space.WarpPlayerInsideShip(player);
-                });
+                if(!dbStarport.ChildPropertyIds[PropertyChildType.Starship].Contains(dbProperty.Id))
+                    dbStarport.ChildPropertyIds[PropertyChildType.Starship].Add(dbProperty.Id);
+                DB.Set(dbStarport);
             }
         }
     }

@@ -15,53 +15,50 @@ namespace SWLOR.Game.Server.Domain.Combat
 {
     /// <summary>
     /// The read-only questions of <c>Combat</c> that every attack asks: positions and facing, the weapon and skill an attack
-    /// or ability uses, status and stat lookups. Its one piece of state is the explicit weapon impact source of each actor
-    /// (<see cref="WeaponImpactProfile"/>).
+    /// or ability uses, status and stat lookups.
     /// </summary>
     public class CombatQueriesService : ICombatQueriesService
     {
         /// <summary>A boss's floor, so stacking Evasion can't make a boss harmless.</summary>
         public const int BossMinimumHitRate = 35;
 
-        private readonly Dictionary<uint, WeaponImpactProfile> _weaponImpactProfiles = new();
 
         private readonly IStatService _stat;
         private readonly IStatusEffectService _statusEffect;
         private readonly IPartyRoster _party;
         private readonly ISkillService _skill;
+        private readonly ISkillWeaponService _skillWeapon;
         private readonly IPerkService _perk;
         private readonly IPerkStatBonusService _perkStatBonus;
         private readonly IItemService _item;
         private readonly ITwinPistolEquipmentService _twinPistolEquipment;
+        private readonly IWeaponDamageService _weaponDamage;
 
         public CombatQueriesService(
             IStatService stat,
             IStatusEffectService statusEffect,
             IPartyRoster party,
             ISkillService skill,
+            ISkillWeaponService skillWeapon,
             IPerkService perk,
             IPerkStatBonusService perkStatBonus,
             IItemService item,
-            ITwinPistolEquipmentService twinPistolEquipment)
+            ITwinPistolEquipmentService twinPistolEquipment,
+            IWeaponDamageService weaponDamage)
         {
             _stat = stat;
             _statusEffect = statusEffect;
             _party = party;
             _skill = skill;
+            _skillWeapon = skillWeapon;
             _perk = perk;
             _perkStatBonus = perkStatBonus;
             _item = item;
             _twinPistolEquipment = twinPistolEquipment;
+            _weaponDamage = weaponDamage;
         }
 
-        /// <summary>The explicit impact source of the actor's current weapon impact, or null when it has none.</summary>
-        public WeaponImpactProfile GetWeaponImpactProfile(uint actor) => _weaponImpactProfiles.GetValueOrDefault(actor);
 
-        /// <summary>Makes <paramref name="profile"/> the actor's current impact source.</summary>
-        public void SetWeaponImpactProfile(uint actor, WeaponImpactProfile profile) => _weaponImpactProfiles[actor] = profile;
-
-        /// <summary>Leaves the actor without an explicit impact source.</summary>
-        public void RemoveWeaponImpactProfile(uint actor) => _weaponImpactProfiles.Remove(actor);
         /// <summary>The lowest hit chance the attacker's weapon attacks and abilities can have.</summary>
         public int GetMinimumHitRate(uint attacker)
         {
@@ -446,7 +443,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             var rightHand = GetItemInSlot(InventorySlot.RightHand, creature);
             if (GetIsObjectValid(rightHand))
             {
-                var rightSkillType = _skill.GetWeaponSkill(creature, rightHand);
+                var rightSkillType = _skillWeapon.GetWeaponSkill(creature, rightHand);
                 if (rightSkillType != SkillType.Invalid)
                     return rightSkillType;
             }
@@ -455,7 +452,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (!GetIsObjectValid(leftHand))
                 return SkillType.Invalid;
 
-            return _skill.GetWeaponSkill(creature, leftHand);
+            return _skillWeapon.GetWeaponSkill(creature, leftHand);
         }
 
         public bool AbilityMatchesHeavyVibrobladeDefenseAbilityTrigger(
@@ -578,8 +575,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (!GetIsObjectValid(weapon))
                 return 0;
             return abilityImpact
-                ? WeaponDamage.GetAbilityDMG(activator, weapon, skillType)
-                : WeaponDamage.GetEffectiveDMG(activator, weapon);
+                ? _weaponDamage.GetAbilityDMG(activator, weapon, skillType)
+                : _weaponDamage.GetEffectiveDMG(activator, weapon);
         }
 
         /// <summary>
@@ -597,7 +594,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             bool usesQueuedNaturalWeapon = false)
         {
             return IncludesCombatImpactWeaponDamage(skillType, usesQueuedNaturalWeapon)
-                ? WeaponDamage.GetDamageType(GetCombatImpactWeapon(activator, skillType, usesQueuedNaturalWeapon))
+                ? WeaponDamageService.GetDamageType(GetCombatImpactWeapon(activator, skillType, usesQueuedNaturalWeapon))
                 : CombatDamageType.Physical;
         }
 

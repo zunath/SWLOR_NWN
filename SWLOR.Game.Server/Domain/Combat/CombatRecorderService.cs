@@ -888,7 +888,7 @@ namespace SWLOR.Game.Server.Domain.Combat
 
         protected virtual int GetMaxStamina(uint creature, Player dbPlayer = null) => _stat.Value.GetMaxStamina(creature, dbPlayer);
 
-        protected virtual int GetTemporaryHitPoints(uint creature) => TemporaryHitPointEffects.GetRemaining(creature);
+        protected virtual int GetTemporaryHitPoints(uint creature) => TemporaryHitPointEffectsService.GetRemaining(creature);
 
         protected virtual string GetLogDirectory() => ApplicationSettings.Get().LogDirectory;
 

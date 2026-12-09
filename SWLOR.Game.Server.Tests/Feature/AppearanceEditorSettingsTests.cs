@@ -44,7 +44,7 @@ public class AppearanceEditorSettingsTests
             "SWLOR.Game.Server", "Feature", "ArmorDisplay.cs"));
         var getDMArmorDisplay = CSharpSyntaxTree.ParseText(armorDisplaySource).GetRoot().DescendantNodes()
             .OfType<MethodDeclarationSyntax>().Single(node => node.Identifier.Text == "GetDMArmorDisplay").ToFullString();
-        var dmPresence = DMPossessionHarness.InstanceMethod("Domain/Administration/DMPresenceService.cs", "GetControlledCreature") +
+        var dmPresence = DMPossessionHarness.InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "GetControlledCreature") +
                          DMPossessionHarness.InstanceMethod("Domain/Administration/DMPresenceService.cs", "SendMessage");
         var harness = $$"""
             using System;

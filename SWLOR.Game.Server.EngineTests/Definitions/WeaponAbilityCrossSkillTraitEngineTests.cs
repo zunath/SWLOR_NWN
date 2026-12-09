@@ -52,7 +52,7 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
                 GameServices.CombatAbilityHit.SetAbilityHitResolutionOverride(true);
                 GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(true);
             });
-            await InFrame(ctx, actor, () => ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.LeadShot1, GetLocation(target)),
+            await InFrame(ctx, actor, () => ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.LeadShot1, GetLocation(target)),
                 $"Lead Shot enters the pipeline: {AbilityActivation.GetLastActivationDenialReason()}"));
             await Until(ctx, () => State(actor)?.Cadence == 1, "Lead Shot's landed hit to grant one Cadence");
             await Until(ctx, () => !Activity.IsBusy(actor) && !TwinPistolAbility.HasActiveActivation(actor), "Lead Shot resolution");
@@ -68,7 +68,7 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
             await InFrame(ctx, actor, () =>
             {
                 ClearAllActions();
-                ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
                     $"Foreign Rifle Headshot queues: {AbilityActivation.GetLastActivationDenialReason()}");
                 ctx.Assert(AbilityImpactState.TryGetQueuedWeaponTraits(actor, out traits), "the queued Headshot captures its traits");
                 ctx.AssertEqual(5, AbilityImpactState.GetQueuedWeaponTraitAccuracy(actor), "Captured Changing Angles reaches the carrier attack roll");
@@ -154,7 +154,7 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
             await Until(ctx, () => PairedRangedTraits.GetAbilityStaminaCostAdjustment(actor) == -2, "actual direct hostile native damage to arm Cool Under Fire");
             ctx.Assert(GetCurrentHitPoints(actor) < hp, "The discount source deals actual hostile damage");
             var stamina = Stat.GetCurrentStamina(actor);
-            await InFrame(ctx, actor, () => ctx.Assert(UsePerkFeat.TryUseAbility(actor, actor, FeatType.Shielding1, GetLocation(actor)),
+            await InFrame(ctx, actor, () => ctx.Assert(AbilityUse.TryUseAbility(actor, actor, FeatType.Shielding1, GetLocation(actor)),
                 $"Real First Aid support cast enters the pipeline: {AbilityActivation.GetLastActivationDenialReason()}"));
             await Until(ctx, () => !Activity.IsBusy(actor), "First Aid support cast completion");
             ctx.AssertEqual(stamina, Stat.GetCurrentStamina(actor), "The first support cast pays zero STM");
@@ -193,14 +193,14 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
                 player.Update(record => record.Stamina = Stat.GetMaxStamina(actor) - 100);
             });
             var stamina = Stat.GetCurrentStamina(actor);
-            await InFrame(ctx, actor, () => ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.ControlledBurst1, GetLocation(target)),
+            await InFrame(ctx, actor, () => ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.ControlledBurst1, GetLocation(target)),
                 $"Controlled Burst enters the pipeline: {AbilityActivation.GetLastActivationDenialReason()}"));
             await Until(ctx, () => !Activity.IsBusy(actor) && !TwinPistolAbility.HasActiveActivation(actor), "Controlled Burst resolution");
             ctx.AssertEqual(stamina - 6 + 2, Stat.GetCurrentStamina(actor), "Neutral Cadence context preserves Controlled Burst's intrinsic recovery");
             await InFrame(ctx, actor, () =>
             {
                 ClearAllActions();
-                ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.TwinSuns, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.TwinSuns, GetLocation(target)),
                     $"Twin Suns enters the pipeline: {AbilityActivation.GetLastActivationDenialReason()}");
             });
             await Until(ctx, () => State(actor)?.BonusAttempts == 6, "Twin Suns intrinsic six-attempt buff");
@@ -256,6 +256,6 @@ public static class WeaponAbilityCrossSkillTraitEngineTests
         if (!GetIsObjectValid(actor)) return;
         AssignCommand(actor, () => ClearAllActions());
         TwinPistolAbility.Cancel(actor); AbilityInterruption.InterruptAbilityActivation(actor); CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-        CombatOffHandCycle.Cancel(actor); PairedRangedTraits.ClearActor(actor); TemporaryStatModifier.Clear(actor);
+        CombatPairedRangedCycle.Cancel(actor); PairedRangedTraits.ClearActor(actor); TemporaryStatModifier.Clear(actor);
     }
 }

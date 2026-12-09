@@ -12,14 +12,8 @@
 # SWLOR.Game.Server/Readmes/MaintainabilityRefactorPhase5.md. Regenerate (this also rewrites DebtReport.md), then review the diff:
 # SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build
 
-Abilities <-> Combat | 2
 Abilities content <-> Character content | 3
-Character <-> Platform | 5
 Character content <-> Gameplay content | 3
-Combat <-> Items | 2
-Crafting <-> Items | 2
-Economy <-> Quests | 2
-Foundation <-> UI | 4
 Foundation content <-> Gameplay content | 4
 Gameplay content <-> UI content | 10
 Space <-> World | 2

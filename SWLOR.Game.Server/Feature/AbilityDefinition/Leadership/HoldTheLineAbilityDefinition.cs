@@ -53,11 +53,11 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Leadership
             var radius = LeadershipCommandScaling.GetLeadershipCommandRadius(activator);
             var affected = new List<uint>();
 
-            foreach (var friendly in SWLOR.Game.Server.Domain.Combat.AbilityTargeting.GetFriendlyTargets(activator, target, true, radius))
+            foreach (var friendly in AbilityTargeting.GetFriendlyTargets(activator, target, true, radius))
             {
                 ApplyTemporaryHP(
                     friendly,
-                    AbilityEffectScaling.ScaleHealBySourceSocial(activator, new HealAmount(81, 4.5f), new HealAmount(99, 5.5f)),
+                    AbilityEffectScalingService.ScaleHealBySourceSocial(activator, new HealAmount(81, 4.5f), new HealAmount(99, 5.5f)),
                     CapstoneAbility.ActiveDurationSeconds);
                 if (StatusEffectApplication.ApplyStatusEffect(activator, friendly, typeof(HoldTheLine1StatusEffect), CapstoneAbility.ActiveDurationSeconds))
                     Ability.PlaySuccessfulImpactVisualEffect(activator, friendly);

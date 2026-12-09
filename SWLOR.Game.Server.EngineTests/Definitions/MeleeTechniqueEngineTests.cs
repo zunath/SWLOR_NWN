@@ -407,28 +407,28 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             });
             ctx.AssertEqual(0, MeleeTechnique.GetStaminaDiscount(caster, ability, 3, false), "self damage cannot charge Payback");
             var baselineHP = GetCurrentHitPoints(caster);
-            ctx.Log($"NATIVE_TEMP_HP Payback baseline HP={baselineHP}, temporary={TemporaryHitPointEffects.GetRemaining(caster)}");
+            ctx.Log($"NATIVE_TEMP_HP Payback baseline HP={baselineHP}, temporary={TemporaryHitPointEffectsService.GetRemaining(caster)}");
             TemporaryHitPointEffects.ApplyFlat(caster, "ENGINE_TECHNIQUE_SHIELD", 20, 20f);
-            ctx.Log($"NATIVE_TEMP_HP Payback after grant20 HP={GetCurrentHitPoints(caster)}, temporary={TemporaryHitPointEffects.GetRemaining(caster)}");
+            ctx.Log($"NATIVE_TEMP_HP Payback after grant20 HP={GetCurrentHitPoints(caster)}, temporary={TemporaryHitPointEffectsService.GetRemaining(caster)}");
             ctx.AssertEqual(baselineHP + 20, GetCurrentHitPoints(caster), "native GetCurrentHitPoints includes the granted temporary pool");
-            ctx.AssertEqual(20, TemporaryHitPointEffects.GetRemaining(caster), "native temporary pool starts at twenty");
+            ctx.AssertEqual(20, TemporaryHitPointEffectsService.GetRemaining(caster), "native temporary pool starts at twenty");
             await ctx.ExecuteInCreatureContextAsync(attacker, () =>
             {
                 StatusEffectCombatEvent.NotifyPreDamageStatusEffects(attacker, caster, 5, CombatDamageType.Physical);
                 ApplyEffectToObject(DurationType.Instant, EffectDamage(5), caster);
             });
-            ctx.Log($"NATIVE_TEMP_HP Payback after absorbed5 HP={GetCurrentHitPoints(caster)}, temporary={TemporaryHitPointEffects.GetRemaining(caster)}");
+            ctx.Log($"NATIVE_TEMP_HP Payback after absorbed5 HP={GetCurrentHitPoints(caster)}, temporary={TemporaryHitPointEffectsService.GetRemaining(caster)}");
             ctx.AssertEqual(baselineHP + 15, GetCurrentHitPoints(caster), "absorbed damage reduces total native HP");
-            ctx.AssertEqual(15, TemporaryHitPointEffects.GetRemaining(caster), "absorbed damage reduces the native temporary pool");
+            ctx.AssertEqual(15, TemporaryHitPointEffectsService.GetRemaining(caster), "absorbed damage reduces the native temporary pool");
             ctx.AssertEqual(0, MeleeTechnique.GetStaminaDiscount(caster, ability, 3, false), "temporary HP absorption is not HP damage");
             await ctx.ExecuteInCreatureContextAsync(attacker, () =>
             {
                 StatusEffectCombatEvent.NotifyPreDamageStatusEffects(attacker, caster, 25, CombatDamageType.Physical);
                 ApplyEffectToObject(DurationType.Instant, EffectDamage(25), caster);
             });
-            ctx.Log($"NATIVE_TEMP_HP Payback after spillover25 HP={GetCurrentHitPoints(caster)}, temporary={TemporaryHitPointEffects.GetRemaining(caster)}");
+            ctx.Log($"NATIVE_TEMP_HP Payback after spillover25 HP={GetCurrentHitPoints(caster)}, temporary={TemporaryHitPointEffectsService.GetRemaining(caster)}");
             ctx.AssertEqual(baselineHP - 10, GetCurrentHitPoints(caster), "twenty-five damage consumes the remaining fifteen temporary HP and ten real HP");
-            ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(caster), "spillover consumes the temporary pool");
+            ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(caster), "spillover consumes the temporary pool");
             await ctx.WaitUntilAsync(() => MeleeTechnique.GetStaminaDiscount(caster, ability, 3, false) == 2, 3f, "real direct hostile HP damage to charge Payback");
             await ctx.EquipItemAsync(caster, "b_pistol", InventorySlot.RightHand);
             ctx.AssertEqual(2, MeleeTechnique.GetStaminaDiscount(caster, ability, 3, false), "a melee-to-ranged swap preserves the independent Payback charge");
@@ -699,7 +699,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.MakeHostile(deliveryTarget);
                     ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), deliveryTarget, 30f);
                     await ctx.ExecuteInCreatureContextAsync(caster, () =>
-                        ctx.Assert(UsePerkFeat.TryUseAbility(caster, caster, FeatType.SoulStrike1, GetLocation(caster)), "Soul Strike queues while idle"));
+                        ctx.Assert(AbilityUse.TryUseAbility(caster, caster, FeatType.SoulStrike1, GetLocation(caster)), "Soul Strike queues while idle"));
                     ctx.Assert(CombatQueuedWeaponAbility.IsWeaponAbilityQueued(caster, FeatType.SoulStrike1), "queued delivery is pending before the opener");
                     await Cast(ctx, caster, target, FeatType.Jab4);
                     AssignCommand(caster, () => ClearAllActions());
@@ -1126,7 +1126,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var stamina = Stat.GetCurrentStamina(caster);
             AbilityImpactState.ClearLastCompletedAbilityImpactSummary(caster);
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
-                ctx.Assert(UsePerkFeat.TryUseAbility(caster, target, FeatType.PerfectForm1, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(caster, target, FeatType.PerfectForm1, GetLocation(target)),
                     $"Perfect Form starts with Finish: {AbilityActivation.GetLastActivationDenialReason()}"));
             return stamina;
         }
@@ -1136,7 +1136,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var stamina = Stat.GetCurrentStamina(caster);
             var started = true;
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
-                started = UsePerkFeat.TryUseAbility(caster, target, FeatType.PerfectForm1, GetLocation(target)));
+                started = AbilityUse.TryUseAbility(caster, target, FeatType.PerfectForm1, GetLocation(target)));
             ctx.Assert(!started, $"Perfect Form cannot start {setup}");
             ctx.AssertEqual("Perfect Form requires your Finish against this enemy.", AbilityActivation.GetLastActivationDenialReason(),
                 $"the refusal {setup} names the missing Finish");
@@ -1169,7 +1169,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             var ability = AbilityCatalog.GetAbilityDetail(feat);
             AbilityImpactState.ClearLastCompletedAbilityImpactSummary(caster);
             await ctx.ExecuteInCreatureContextAsync(caster, () =>
-                ctx.Assert(UsePerkFeat.TryUseAbility(caster, target, feat, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(caster, target, feat, GetLocation(target)),
                     $"{ability.Name} starts: {AbilityActivation.GetLastActivationDenialReason()}"));
             await ctx.WaitUntilAsync(() => AbilityImpactState.GetLastCompletedAbilityImpactSummary(caster)?.Ability == ability,
                 6f, $"{ability.Name} to complete its actual activation");

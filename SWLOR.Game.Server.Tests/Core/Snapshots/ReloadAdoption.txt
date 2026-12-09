@@ -30,7 +30,7 @@ mod_load SWLOR.Game.Server.Domain.World.PropertyService.OnModuleLoad
   adopt AdoptProperties carry CarryProperties
 mod_load SWLOR.Game.Server.Domain.World.ShuttleService.DeliverOfflinePassengers
   adopt AdoptFlights
-mod_load SWLOR.Game.Server.Domain.Space.SpaceService.AssignLandingPointIds
+mod_load SWLOR.Game.Server.Domain.Space.SpaceLandingPointService.AssignLandingPointIds
   nothing: The dock waypoints keep the ids it gave them: the rerun LoadLandingPoints registers them, and the property adoption registers the starport docks under theirs.
 mod_load SWLOR.Game.Server.Domain.World.WeatherService.InitializeWeather
   adopt AdoptWeather carry CarryWeather
@@ -44,7 +44,7 @@ mod_load SWLOR.Game.Server.Feature.FeedbackMessageConfiguration.ConfigureFeedbac
   nothing: The feedback message settings stay in the engine.
 mod_load SWLOR.Game.Server.Feature.ServerTasks.ProcessBootUp
   nothing: The play options and bans stay set in the engine, and a reload sends no boot notification.
-mod_load SWLOR.Game.Server.Feature.StoreManagement.ProcessStores
+mod_load SWLOR.Game.Server.Domain.Economy.StoreStockService.ProcessStores
   nothing: The marks and prices stay on the store items in the engine, and the store list is carried.
 mod_load SWLOR.Game.Server.Feature.TlkOverrides.OverrideTlks
   nothing: The TLK overrides stay in the engine.
@@ -68,7 +68,7 @@ SWLOR.Game.Server.Domain.Economy.GuildService.<DateTasksLoaded>k__BackingField
 SWLOR.Game.Server.Domain.Economy.GuildService._activeGuildTasks
 SWLOR.Game.Server.Domain.Economy.GuildService._activeGuildTasksByRank
 SWLOR.Game.Server.Domain.Economy.GuildService._guildTaskRotationByRank
-SWLOR.Game.Server.Domain.Space.SpaceService._dockPoints
+SWLOR.Game.Server.Domain.Space.SpaceLandingPointService._dockPoints
 SWLOR.Game.Server.Domain.World.PropertyLoadRegistryService._completedInstanceSpawnActions
 SWLOR.Game.Server.Domain.World.PropertyLoadRegistryService._propertyInstances
 SWLOR.Game.Server.Domain.World.PropertyLoadRegistryService._propertyLoadFailures
@@ -98,7 +98,7 @@ SWLOR.Game.Server.Domain.Abilities.ForceControlCooldownsService._forceMendCooldo
 SWLOR.Game.Server.Domain.Abilities.ForceControlCooldownsService._harmonicRestorationCooldowns
 SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._analysisObservers
 SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._witnesses
-SWLOR.Game.Server.Domain.Administration.DMPresenceService._windowTargets
+SWLOR.Game.Server.Domain.Administration.DMPresenceControlService._windowTargets
 SWLOR.Game.Server.Domain.Character.PlayerIntroductionService._inbox
 SWLOR.Game.Server.Domain.Character.PlayerNameOverrideService.AfkPlayers
 SWLOR.Game.Server.Domain.Character.StatusEffectService._creatureEffects
@@ -127,12 +127,14 @@ SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._deathAt
 SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._lastMidFightReviveAt
 SWLOR.Game.Server.Domain.Combat.StealthService._lastTimedExitGeneration
 SWLOR.Game.Server.Domain.Combat.TwinPistolEquipmentService._pairs
+SWLOR.Game.Server.Domain.Economy.StoreStockService._stores
 SWLOR.Game.Server.Domain.Quests.QuestEncounterService._activeCreaturesByEncounterId
 SWLOR.Game.Server.Domain.Quests.QuestEncounterService._lastActivityByCreature
 SWLOR.Game.Server.Domain.Social.PartyRosterService._creatureToParty
 SWLOR.Game.Server.Domain.Social.PartyRosterService._parties
 SWLOR.Game.Server.Domain.Social.PartyRosterService._partyLeaders
-SWLOR.Game.Server.Domain.Space.SpaceService._pendingShipLaunches
+SWLOR.Game.Server.Domain.Social.StandingOvationService._lastOvationByPlayer
+SWLOR.Game.Server.Domain.Space.SpaceLaunchService._pendingShipLaunches
 SWLOR.Game.Server.Domain.Space.SpaceService._playersInSpace
 SWLOR.Game.Server.Domain.Space.SpaceService._shipClones
 SWLOR.Game.Server.Domain.World.AreaService.<AreasByResref>k__BackingField
@@ -144,5 +146,3 @@ SWLOR.Game.Server.Domain.World.ShuttleStateService._boardingNotBeforeUtc
 SWLOR.Game.Server.Domain.World.ShuttleStateService._boardings
 SWLOR.Game.Server.Domain.World.ShuttleStateService._missedBoardings
 SWLOR.Game.Server.Domain.World.WeatherService._exposures
-SWLOR.Game.Server.Feature.StatusEffectDefinition.InspiredStatusEffect._lastOvationByPlayer
-SWLOR.Game.Server.Feature.StoreManagement._stores

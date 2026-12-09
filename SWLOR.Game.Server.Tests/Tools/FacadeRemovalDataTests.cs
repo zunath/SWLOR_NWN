@@ -97,11 +97,15 @@ public class FacadeRemovalDataTests
     [TestCase("Combat")]
     [TestCase("Ability")]
     [TestCase("Stat")]
+    [TestCase("Item")]
+    [TestCase("Skill")]
+    [TestCase("TwinPistolEquipment")]
     public void Every_member_of_a_split_facade_is_a_member_of_its_owner(string facadeName)
     {
         // Combat's members went to its parts, its service and its rules; Ability's go to its parts as the ability split
         // moves them, the rest stay on Ability; Stat's go to its parts as the stat split moves them, the rest stay
-        // on Stat.
+        // on Stat; Item's go to its parts as the item split moves them, the rest stay on Item; Skill's go to its rank, weapon
+        // and XP parts; the Twin Pistol requirement skill went to the item requirement part, the rest stay on TwinPistolEquipment.
         var facade = Data.Single(candidate => candidate.Facade == facadeName);
         facade.IsSplit.Should().BeTrue($"{facadeName}'s members went to more than one class");
         AssertOwnersHoldTheMembers(facade);

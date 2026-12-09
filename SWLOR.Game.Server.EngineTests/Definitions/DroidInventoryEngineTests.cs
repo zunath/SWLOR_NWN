@@ -186,7 +186,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await Transfer(ctx, owner, ring, droid);
             await ctx.ExecuteInCreatureContextAsync(droid, () =>
             {
-                ctx.Assert(!string.IsNullOrWhiteSpace(Item.CanEquip(droid, ring)), "The ring deliberately lacks its droid racial limitation");
+                ctx.Assert(!string.IsNullOrWhiteSpace(ItemEquip.CanEquip(droid, ring)), "The ring deliberately lacks its droid racial limitation");
                 ClearAllActions();
                 ActionEquipItem(ring, InventorySlot.RightRing);
             });
@@ -638,7 +638,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             await ctx.ExecuteInCreatureContextAsync(droid, () =>
             {
-                ctx.AssertEqual(string.Empty, Item.CanEquip(droid, item), "The equipment is usable by the droid");
+                ctx.AssertEqual(string.Empty, ItemEquip.CanEquip(droid, item), "The equipment is usable by the droid");
                 ClearAllActions();
                 ActionEquipItem(item, slot);
             });

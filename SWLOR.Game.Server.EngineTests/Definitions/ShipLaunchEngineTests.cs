@@ -61,7 +61,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
 
                 async Task UseAndAssertUnchanged()
                 {
-                    await ctx.ExecuteInCreatureContextAsync(computer, Space.UseShipComputer);
+                    await ctx.ExecuteInCreatureContextAsync(computer, SpaceLaunch.UseShipComputer);
                     var after = DB.Get<Player>(actor.Id);
                     ctx.AssertEqual(Guid.Empty.ToString(), after.ActiveShipId, "failed launch does not activate the ship");
                     ctx.AssertEqual(appearance, GetAppearanceType(actor.Creature), "failed launch preserves the character model");
@@ -93,7 +93,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 DB.Set(property);
                 await ctx.ExecuteInCreatureContextAsync(computer, () =>
                 {
-                    Space.UseShipComputer();
+                    SpaceLaunch.UseShipComputer();
                     AssignCommand(actor.Creature, () => ClearAllActions());
                 });
                 await ctx.DelaySecondsAsync(0.5f);
@@ -140,8 +140,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     DB.Set(property);
                     await ctx.ExecuteInCreatureContextAsync(computer, () =>
                     {
-                        Space.UseShipComputer();
-                        Space.UseShipComputer();
+                        SpaceLaunch.UseShipComputer();
+                        SpaceLaunch.UseShipComputer();
                         // A fake client cannot acknowledge the native area's load request.
                         AssignCommand(actor.Creature, () => ClearAllActions());
                     });
@@ -171,7 +171,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     DB.Set(property);
                     await ctx.ExecuteInCreatureContextAsync(actor.Creature, () =>
                     {
-                        Space.WarpPlayerInsideShip(actor.Creature);
+                        SpaceExit.WarpPlayerInsideShip(actor.Creature);
                         AssignCommand(actor.Creature, () => ClearAllActions());
                     });
                     await CompleteAreaLoad(ctx, actor, ctx.Arena, origin, false);
@@ -201,7 +201,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await CompleteAreaLoad(ctx, actor, spaceArea, destination, true);
                 ctx.Assert(GetLocalBool(actor.Creature, "SPACE_INSTANCE_LOCATION_SET"), "launch records the pilot seat");
 
-                await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => Space.ApplyDeath(actor.Creature));
+                await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => SpaceDeath.ApplyDeath(actor.Creature));
                 ctx.Assert(!Space.IsPlayerInSpaceMode(actor.Creature), "ship destruction ends space mode");
                 ctx.Assert(!GetLocalBool(actor.Creature, "SPACE_INSTANCE_LOCATION_SET"), "ship destruction forgets the pilot seat");
 
@@ -228,7 +228,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
             await ctx.ExecuteInCreatureContextAsync(actor.Creature, () =>
             {
                 ClearAllActions();
-                Space.WarpPlayerInsideShip(actor.Creature);
+                SpaceExit.WarpPlayerInsideShip(actor.Creature);
             });
             await ctx.DelaySecondsAsync(0.5f);
             ctx.AssertEqual(ActionType.Invalid, GetCurrentAction(actor.Creature), "login queues no jump into a ship interior");
@@ -288,7 +288,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 ctx.AssertEqual(ActionType.Wait, GetCurrentAction(actor.Creature), "expiration preserves the unrelated activity");
                 await UseWithoutClientTransfer(ctx, actor, computer);
                 ctx.Assert(PendingLaunches().Contains(actor.Creature), "a later launch obtains a fresh reservation");
-                Space.ApplyDeath(actor.Creature);
+                SpaceDeath.ApplyDeath(actor.Creature);
                 ctx.Assert(!PendingLaunches().Contains(actor.Creature), "death cleanup removes an uncompleted launch");
             });
         }
@@ -315,13 +315,13 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 await UseWithoutClientTransfer(ctx, actor, computer);
                 MarkDeparture(actor, ctx.Arena);
 
-                Space.PerformEmergencyExit(ctx.Arena);
+                SpaceLaunch.PerformEmergencyExit(ctx.Arena);
                 ctx.Assert(DB.Get<WorldProperty>(property.Id).Positions.ContainsKey(PropertyLocationType.CurrentPosition), "a pending pilot prevents emergency towing");
                 ctx.AssertEqual(50, DB.Get<PlayerShip>(shipId).Status.Hull, "a pending pilot prevents tow damage");
                 ctx.Assert(GetIsObjectValid(clone), "the in-space clone remains during pilot loading");
 
-                Space.ApplyDeath(actor.Creature);
-                Space.PerformEmergencyExit(ctx.Arena);
+                SpaceDeath.ApplyDeath(actor.Creature);
+                SpaceLaunch.PerformEmergencyExit(ctx.Arena);
                 ctx.Assert(!DB.Get<WorldProperty>(property.Id).Positions.ContainsKey(PropertyLocationType.CurrentPosition), "normal emergency towing resumes when the reservation is released");
                 ctx.AssertEqual(1, DB.Get<PlayerShip>(shipId).Status.Hull, "unpiloted emergency towing applies its normal hull penalty");
                 await ctx.WaitUntilAsync(() => !GetIsObjectValid(clone), 3f, "normal emergency towing removes the NPC ship clone");
@@ -333,7 +333,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         {
             return ctx.ExecuteInCreatureContextAsync(computer, () =>
             {
-                Space.UseShipComputer();
+                SpaceLaunch.UseShipComputer();
                 AssignCommand(actor.Creature, () => ClearAllActions());
             });
         }
@@ -342,7 +342,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static void MarkDeparture(PlayerAbilityFixture actor, uint origin)
         {
             NWNXLib.g_pAppManager.m_pServerExoApp.GetGameObject(origin).AsNWSArea().m_oidLastLeft = actor.Creature;
-            ScriptExecutionProvider.Current.ExecuteInScriptContext(Space.ClearTargetOnAreaExit, origin);
+            ScriptExecutionProvider.Current.ExecuteInScriptContext(SpaceLaunch.ClearTargetOnAreaExit, origin);
         }
 
         /// <summary>
@@ -378,15 +378,15 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 if (notifyArrival)
                 {
                     server.GetGameObject(area).AsNWSArea().m_oidLastEntered = actor.Creature;
-                    ScriptExecutionProvider.Current.ExecuteInScriptContext(Space.UpdateSpacePosition, area);
+                    ScriptExecutionProvider.Current.ExecuteInScriptContext(SpaceLaunch.UpdateSpacePosition, area);
                     ctx.Assert(Space.IsPlayerInSpaceMode(actor.Creature), "area-entry handling completes launch synchronously without an action callback");
                 }
             });
         }
 
         /// <summary>Reads live reservations so tests can assert cleanup without exposing production test seams.</summary>
-        private static IDictionary PendingLaunches() => (IDictionary)typeof(SWLOR.Game.Server.Domain.Space.SpaceService)
-            .GetField("_pendingShipLaunches", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Space);
+        private static IDictionary PendingLaunches() => (IDictionary)typeof(SWLOR.Game.Server.Domain.Space.SpaceLaunchService)
+            .GetField("_pendingShipLaunches", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(SpaceLaunch);
 
         /// <summary>Reads the live ship clone registry to exercise emergency towing with a real NPC ship.</summary>
         private static IDictionary ShipClones() => (IDictionary)typeof(SWLOR.Game.Server.Domain.Space.SpaceService)
@@ -442,7 +442,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 property.Positions.Remove(PropertyLocationType.CurrentPosition);
                 DB.Set(property);
                 if (Space.IsPlayerInSpaceMode(actor.Creature))
-                    await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => Space.ExitSpaceMode(actor.Creature));
+                    await ctx.ExecuteInCreatureContextAsync(actor.Creature, () => SpaceExit.ExitSpaceMode(actor.Creature));
                 ShipClones().Remove(ship.Id);
                 foreach (var type in statusWindows)
                     if (Gui.IsWindowOpen(actor.Creature, type))

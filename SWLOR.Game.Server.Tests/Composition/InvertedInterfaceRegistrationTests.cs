@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Domain.Administration;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Companions;
+using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Creatures;
 using SWLOR.Game.Server.Domain.Economy;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -30,14 +31,14 @@ public class InvertedInterfaceRegistrationTests
         (typeof(IAreaLookup), typeof(IAreaService)),
         (typeof(ICityUpgradeLookup), typeof(IPropertyCityGovernanceService)),
         (typeof(IQuestAdvancer), typeof(IQuestService)),
-        (typeof(IConcealmentQuery), typeof(IStealthService)),
+        (typeof(IConcealmentQuery), typeof(IStealthConcealmentService)),
         (typeof(ICurrencyBalance), typeof(ICurrencyService)),
         (typeof(IPlayerListRefresh), typeof(IPlayerListService)),
         (typeof(IPropertyIdLookup), typeof(IPropertyService)),
         (typeof(IDMActorResolver), typeof(IDMPresenceService)),
-        (typeof(IDMWindowPresence), typeof(IDMPresenceService)),
+        (typeof(IDMWindowPresence), typeof(IDMPresenceControlService)),
         (typeof(IEspionageEnmityQuery), typeof(IEnmityService)),
-        (typeof(IEspionageStealthQuery), typeof(IStealthService)),
+        (typeof(IEspionageStealthQuery), typeof(IStealthEspionageQueryService)),
         (typeof(IRecastDelays), typeof(IRecastService)),
         (typeof(IBeastCorpseInfo), typeof(IBeastMasteryService)),
         (typeof(IAIProfileDescription), typeof(IAIService)),
@@ -48,6 +49,11 @@ public class InvertedInterfaceRegistrationTests
         (typeof(IPortraitTellGuard), typeof(IChatPortraitTellsService)),
         (typeof(IFeatHotBar), typeof(IQuickCastService)),
         (typeof(IStatDrivenTrackerRefresh), typeof(ICombatService)),
+        (typeof(IRecastDelayDisplay), typeof(IAbilityCooldownVisualService)),
+        (typeof(IMimicryResistanceQuery), typeof(IMimicryService)),
+        (typeof(IItemCacheInfo), typeof(IItemDisplayService)),
+        (typeof(ITwinPistolPairRules), typeof(ITwinPistolEquipmentService)),
+        (typeof(ICraftWindowQuery), typeof(ICraftMinigameRoutingService)),
     };
 
     private static ContainerHost Build()
@@ -79,7 +85,7 @@ public class InvertedInterfaceRegistrationTests
     {
         var host = Build();
 
-        host.Provider.GetRequiredService<IItemCacheInfo>().Should().BeOfType<ItemCacheInfo>();
+        host.Provider.GetRequiredService<IItemCacheInfo>().Should().BeOfType<ItemDisplayService>();
     }
 
     [Test]

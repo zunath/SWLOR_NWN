@@ -13,6 +13,15 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// </summary>
     public interface IAbilityImpactState : IActiveAbilityImpact
     {
+        /// <summary>The explicit impact source of the actor's current weapon impact, or null when it has none.</summary>
+        WeaponImpactProfile GetWeaponImpactProfile(uint actor);
+
+        /// <summary>Makes <paramref name="profile"/> the actor's current impact source.</summary>
+        void SetWeaponImpactProfile(uint actor, WeaponImpactProfile profile);
+
+        /// <summary>Leaves the actor without an explicit impact source.</summary>
+        void RemoveWeaponImpactProfile(uint actor);
+
         /// <summary>Starts tracking an impact for the activator, replacing the one it tracks.</summary>
         void Track(uint activator, AbilityImpactTracker impact);
 
@@ -87,7 +96,7 @@ namespace SWLOR.Game.Server.Domain.Combat
         /// <summary>Whether the activator's impact is a single-target impact.</summary>
         bool IsTrackedAbilitySingleTarget(uint activator);
 
-        /// <summary>The creature's current cast or channel, if one is active (the state <c>UsePerkFeat</c> runs on).</summary>
+        /// <summary>The creature's current cast or channel, if one is active (the state the cast parts run on).</summary>
         bool TryGetActiveAbilityActivation(uint activator, out AbilityActiveActivation activation);
 
         /// <summary>Records the creature's current cast or channel, replacing any earlier one.</summary>

@@ -94,7 +94,7 @@ public class AppearanceFitsTests
     private sealed class MirrorGlove : PowerGloveEquipmentService
     {
         public MirrorGlove(IAppearanceFits fits)
-            : base(ScriptedProxy.Create<IItemService>(out _),
+            : base(ScriptedProxy.Create<IItemRequirementService>(out _),
                 ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService(), fits)
         {
         }

@@ -12,7 +12,8 @@ namespace SWLOR.Game.Server.Domain.Combat
     /// <summary>
     /// The weapon family riders of an ability activation: the Heavy Vibroblade, Beast Mastery, Vibroknife, Pistol and Lightsaber
     /// riders that run for the skill the ability uses. <see cref="CombatAbilityActivationService"/> calls
-    /// <see cref="ApplyAbilityActivatedRiders"/> in its fixed order; the part holds no state.
+    /// <see cref="ApplyAbilityActivatedRiders"/> in its fixed order; the part holds no state. The Heavy Vibroblade riders are
+    /// <see cref="CombatHeavyVibrobladeActivationService"/>.
     /// </summary>
     public class CombatAbilityWeaponActivationService : ICombatAbilityWeaponActivationService
     {
@@ -23,8 +24,8 @@ namespace SWLOR.Game.Server.Domain.Combat
         private readonly IStatusEffectApplicationService _statusEffectApplication;
         private readonly ITemporaryStatModifierService _temporaryStatModifier;
         private readonly IEnmityChangeService _enmityChange;
-        private readonly ICombatRecorderService _combatRecorder;
-        private readonly ICombatAbilityOffenseEffectsService _offenseEffects;
+        private readonly ICombatHeavyVibrobladeActivationService _heavyVibrobladeActivation;
+        private readonly IAbilityTargetingService _abilityTargeting;
 
         public CombatAbilityWeaponActivationService(
             ICombatQueriesService queries,
@@ -34,8 +35,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             IStatusEffectApplicationService statusEffectApplication,
             ITemporaryStatModifierService temporaryStatModifier,
             IEnmityChangeService enmityChange,
-            ICombatRecorderService combatRecorder,
-            ICombatAbilityOffenseEffectsService offenseEffects)
+            ICombatHeavyVibrobladeActivationService heavyVibrobladeActivation,
+            IAbilityTargetingService abilityTargeting)
         {
             _queries = queries;
             _resources = resources;
@@ -44,8 +45,8 @@ namespace SWLOR.Game.Server.Domain.Combat
             _statusEffectApplication = statusEffectApplication;
             _temporaryStatModifier = temporaryStatModifier;
             _enmityChange = enmityChange;
-            _combatRecorder = combatRecorder;
-            _offenseEffects = offenseEffects;
+            _heavyVibrobladeActivation = heavyVibrobladeActivation;
+            _abilityTargeting = abilityTargeting;
         }
 
         public void ApplyAbilityActivatedRiders(
@@ -60,7 +61,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             switch (skillType)
             {
                 case SkillType.HeavyVibroblade:
-                    ApplyHeavyVibrobladeActivatedEffects(activator, target, ability);
+                    _heavyVibrobladeActivation.ApplyHeavyVibrobladeActivatedEffects(activator, target, ability);
                     break;
                 case SkillType.BeastMastery:
                     ApplyBeastBalancedAbilityRecovery(activator, ability);
@@ -77,63 +78,6 @@ namespace SWLOR.Game.Server.Domain.Combat
                     ApplyLightsaberWardActivatedEffects(activator, ability);
                     break;
             }
-        }
-
-        private void ApplyGuardiansResolve(uint activator)
-        {
-            var shieldPercent = _stat.GetStatAdjustment(activator, StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent);
-            var duration = _stat.GetStatAdjustment(activator, StatType.HeavyVibrobladeDefenseGuardiansResolveDurationSeconds);
-            var cooldown = _stat.GetStatAdjustment(activator, StatType.HeavyVibrobladeDefenseGuardiansResolveCooldownSeconds);
-            if (shieldPercent <= 0 || duration <= 0 || !_resources.TryUseStatTrigger(activator, StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent, cooldown))
-                return;
-
-            // The pool can be smaller than requested under the temporary HP cap or at the engine's HP limit.
-            using var recorderAttribution = _combatRecorder.BeginStatTriggerAttribution(
-                activator, StatType.HeavyVibrobladeDefenseGuardiansResolveShieldPercent);
-            var shieldAmount = TemporaryHitPointEffects.ApplyFlat(
-                activator,
-                TemporaryHitPointEffectKey.GuardiansResolve,
-                GameMath.PercentOf(GetMaxHitPoints(activator), shieldPercent),
-                duration);
-            if (shieldAmount <= 0)
-                return;
-
-            var poolGeneration = TemporaryHitPointEffects.GetGrantGeneration(activator, TemporaryHitPointEffectKey.GuardiansResolve);
-            _statusEffectApplication.ApplyStatusEffect(activator, activator, _statusEffectApplication.CreateGuardiansResolve(shieldAmount, poolGeneration), duration);
-        }
-
-        private void ApplyHeavyVibrobladeActivatedEffects(
-            uint activator,
-            uint target,
-            AbilityDetail ability)
-        {
-            if (_queries.AbilityMatchesAnyPerkTypeStat(
-                    activator,
-                    ability,
-                    StatType.HeavyVibrobladeDefenseAbilityNextAutoAttackDamageTriggerPrimaryPerkType,
-                    StatType.HeavyVibrobladeDefenseAbilityNextAutoAttackDamageTriggerSecondaryPerkType,
-                    StatType.HeavyVibrobladeDefenseAbilityNextAutoAttackDamageTriggerTertiaryPerkType,
-                    StatType.HeavyVibrobladeDefenseAbilityNextAutoAttackDamageTriggerQuaternaryPerkType,
-                    StatType.HeavyVibrobladeDefenseAbilityNextAutoAttackDamageTriggerQuinaryPerkType,
-                    StatType.HeavyVibrobladeDefenseAbilityNextAutoAttackDamageTriggerSenaryPerkType))
-            {
-                _offenseEffects.ApplyNextAutoAttackDamageBonus(
-                    activator,
-                    StatType.HeavyVibrobladeDefenseAbilityNextAutoAttackDamageBonus,
-                    StatType.HeavyVibrobladeDefenseAbilityNextAutoAttackDamageDurationSeconds);
-            }
-
-            if (_queries.AbilityMatchesAnyPerkTypeStat(
-                    activator,
-                    ability,
-                    StatType.HeavyVibrobladeDefenseGuardiansResolveTriggerPrimaryPerkType,
-                    StatType.HeavyVibrobladeDefenseGuardiansResolveTriggerSecondaryPerkType,
-                    StatType.HeavyVibrobladeDefenseGuardiansResolveTriggerTertiaryPerkType,
-                    StatType.HeavyVibrobladeDefenseGuardiansResolveTriggerQuaternaryPerkType))
-            {
-                ApplyGuardiansResolve(activator);
-            }
-
         }
 
         private void ApplyBeastBalancedAbilityRecovery(uint activator, AbilityDetail ability)
@@ -282,7 +226,7 @@ namespace SWLOR.Game.Server.Domain.Combat
             if (deflectionStatType == StatType.Invalid || attackDeflection <= 0)
                 return;
 
-            foreach (var friendly in AbilityTargeting.GetFriendlyTargetsNearLocation(activator, GetLocation(activator), 5f, false))
+            foreach (var friendly in _abilityTargeting.GetFriendlyTargetsNearLocation(activator, GetLocation(activator), 5f, false))
             {
                 _temporaryStatModifier.Replace(
                     friendly,

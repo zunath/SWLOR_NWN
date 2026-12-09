@@ -21,16 +21,18 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
     {
         private ICombatActivityService CombatActivity { get; }
         private ICombatDefenseMemoryService CombatDefenseMemory { get; }
+        private ICombatGuardTrackingService CombatGuardTracking { get; }
         private ICombatQueriesService CombatQueries { get; }
         private ICombatSuppressionService CombatSuppression { get; }
         private IStatusEffectService StatusEffect { get; }
         private IStatusEffectApplicationService StatusEffectApplication { get; }
         private IStatusEffectCatalogService StatusEffectCatalog { get; }
 
-        public WeaponAbilityStatusRiders(ICombatActivityService combatActivity, ICombatDefenseMemoryService combatDefenseMemory, ICombatQueriesService combatQueries, ICombatSuppressionService combatSuppression, IStatusEffectService statusEffect, IStatusEffectApplicationService statusEffectApplication, IStatusEffectCatalogService statusEffectCatalog)
+        public WeaponAbilityStatusRiders(ICombatActivityService combatActivity, ICombatDefenseMemoryService combatDefenseMemory, ICombatGuardTrackingService combatGuardTracking, ICombatQueriesService combatQueries, ICombatSuppressionService combatSuppression, IStatusEffectService statusEffect, IStatusEffectApplicationService statusEffectApplication, IStatusEffectCatalogService statusEffectCatalog)
         {
             CombatActivity = combatActivity;
             CombatDefenseMemory = combatDefenseMemory;
+            CombatGuardTracking = combatGuardTracking;
             CombatQueries = combatQueries;
             CombatSuppression = combatSuppression;
             StatusEffect = statusEffect;
@@ -93,13 +95,13 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
 
             var window = profile.ProtectedTargetHitWindowSeconds;
             if (profile.RequireRecentGuardedAllyHitForConditionalStatus &&
-                !GuardedStatusEffect.HasRecentGuardedAllyHit(activator, target, window))
+                !CombatGuardTracking.HasRecentGuardedAllyHit(activator, target, window))
             {
                 return null;
             }
 
             if (profile.RequireRecentWardHitForConditionalStatus &&
-                !WardBondStatusEffect.HasRecentWardHit(activator, target, window))
+                !CombatGuardTracking.HasRecentWardHit(activator, target, window))
             {
                 return null;
             }
@@ -178,7 +180,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
             if (duration <= 0f || !GetIsObjectValid(sourceTarget))
                 return;
 
-            foreach (var nearby in AbilityTargeting.GetHostileTargetsNearLocation(
+            foreach (var nearby in AbilityTargetingService.GetHostileTargetsNearLocation(
                          activator,
                          GetLocation(sourceTarget),
                          5f,

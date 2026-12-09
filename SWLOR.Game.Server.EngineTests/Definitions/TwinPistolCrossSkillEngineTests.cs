@@ -79,14 +79,14 @@ public static class TwinPistolCrossSkillEngineTests
                     _itemHitCallbacks = 0;
                     _ordinaryDamageEvents = 0;
                     AbilityImpactState.ClearLastCompletedAbilityImpactSummary(actor);
-                    ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
+                    ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
                         $"The existing queued weapon ability accepts its damageable target: {AbilityActivation.GetLastActivationDenialReason()}");
                     ActionAttack(target);
                 });
                 await ctx.WaitUntilAsync(() => !CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor) &&
                     AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor) != null, 8f, "the native item-hit callback to resolve the queued replacement");
                 await ctx.ExecuteInCreatureContextAsync(actor, () => ClearAllActions());
-                CombatOffHandCycle.Cancel(actor);
+                CombatPairedRangedCycle.Cancel(actor);
                 await ctx.DelaySecondsAsync(.3f);
                 var summary = AbilityImpactState.GetLastCompletedAbilityImpactSummary(actor);
                 ctx.AssertEqual(1, _itemHitCallbacks, "One launched native projectile dispatches its queued item-hit callback once");
@@ -164,7 +164,7 @@ public static class TwinPistolCrossSkillEngineTests
             }, 3f, "the replacement DMG property to be the only native weapon damage property");
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
-                ctx.AssertEqual(CombatDamageType.Physical, WeaponDamage.GetDamageType(weapon),
+                ctx.AssertEqual(CombatDamageType.Physical, WeaponDamageService.GetDamageType(weapon),
                     "The native return value contains all of this fixture's weapon damage");
 
                 baseline = Sample(64, 0, false);
@@ -425,7 +425,7 @@ public static class TwinPistolCrossSkillEngineTests
                         CombatPairedRangedPresentation.Release(actor);
                         CombatPairedRangedPresentation.Prepare(actor);
                     }
-                    ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.PairedVolley1, GetLocation(target)),
+                    ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.PairedVolley1, GetLocation(target)),
                         $"Paired Volley accepts {mainResref}/{offResref}: {AbilityActivation.GetLastActivationDenialReason()}");
                 });
                 await ctx.WaitUntilAsync(() => (killingShot ? GetIsDead(target) : _damageEvents >= impacts) &&
@@ -501,7 +501,7 @@ public static class TwinPistolCrossSkillEngineTests
             CreatureStat.SetNPCMaxHitPoints(target, 20000, true);
             ApplyEffectToObject(DurationType.Temporary, EffectCutsceneParalyze(), target, 90f);
             ctx.MakeHostile(target);
-            ctx.Assert(UsePerkFeat.TryUseAbility(actor, actor, FeatType.AkimboStance, GetLocation(actor)),
+            ctx.Assert(AbilityUse.TryUseAbility(actor, actor, FeatType.AkimboStance, GetLocation(actor)),
                 $"Akimbo activates through the normal stance pipeline: {AbilityActivation.GetLastActivationDenialReason()}");
         });
         GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(true);
@@ -531,7 +531,7 @@ public static class TwinPistolCrossSkillEngineTests
                 CreaturePlugin.RunUnequip(actor, saber);
                 CreaturePlugin.RunEquip(actor, rifle, InventorySlot.RightHand);
                 ctx.AssertEqual(70, GameServices.CombatDamageModifiers.ApplyOrdinaryAttackDamageMultiplier(actor, 100), "The rifle inherits the same ordinary damage cost");
-                ctx.Assert(UsePerkFeat.TryUseAbility(actor, actor, FeatType.CrossfireStance, GetLocation(actor)),
+                ctx.Assert(AbilityUse.TryUseAbility(actor, actor, FeatType.CrossfireStance, GetLocation(actor)),
                     $"Crossfire can activate with a rifle: {AbilityActivation.GetLastActivationDenialReason()}");
             });
             await ctx.WaitUntilAsync(() => StatusEffect.GetStatusEffect<CrossfireStanceStatusEffect>(actor) != null,
@@ -549,7 +549,7 @@ public static class TwinPistolCrossSkillEngineTests
                 ctx.Assert(TwinPistolEquipment.IsActivePair(actor), "The original owned pair can be restored");
                 ctx.Assert(StatusEffect.GetStatusEffect<CrossfireStanceStatusEffect>(actor) != null, "Restoring the pair preserves the active cross-trained stance");
                 ctx.AssertEqual(80, GameServices.CombatDamageModifiers.ApplyOrdinaryAttackDamageMultiplier(actor, 100), "Restoring the pair cannot shed the stance penalty");
-                ctx.Assert(!UsePerkFeat.TryUseAbility(actor, actor, FeatType.AkimboStance, GetLocation(actor)), "Equipment changes cannot reset Akimbo's original recast");
+                ctx.Assert(!AbilityUse.TryUseAbility(actor, actor, FeatType.AkimboStance, GetLocation(actor)), "Equipment changes cannot reset Akimbo's original recast");
                 ClearAllActions();
             });
         }

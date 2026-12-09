@@ -41,7 +41,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
                 .HasMaxRange(15f)
                 .RequiresTarget()
                 .HasCustomValidation((activator, target, _, _) =>
-                    AbilityTargeting.ValidateFriendlyTarget(activator, target, false))
+                    AbilityTargetingService.ValidateFriendlyTarget(activator, target, false))
                 .HasImpactAction(ForceIntercept1ImpactAction)
                 .IsCastedAbility()
                 .PreservesNativeAnimationChoreography()
@@ -51,7 +51,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Force
 
         private static void ForceIntercept1ImpactAction(uint activator, uint target, int level, Location targetLocation)
         {
-            var friendly = AbilityTargeting.ResolveFriendlyTarget(activator, target, false);
+            var friendly = AbilityTargetingService.ResolveFriendlyTarget(activator, target, false);
             if (!GetIsObjectValid(friendly))
                 return;
 

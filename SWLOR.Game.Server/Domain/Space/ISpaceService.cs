@@ -26,63 +26,16 @@ namespace SWLOR.Game.Server.Domain.Space
     {
         Dictionary<FeatType, ShipModuleFeat> ShipModuleFeats { get; }
 
+        /// <summary>The status of each NPC ship, by creature: the registry the spawn, death and leash handlers keep (the same instance).</summary>
+        Dictionary<uint, ShipStatus> NpcShips { get; }
+
+        /// <summary>The ships in space by ship id: an invalid object while a pilot flies it, the creature it is left as once the pilot leaves (the same instance).</summary>
+        Dictionary<string, uint> ShipClones { get; }
+
+        /// <summary>The players in space mode: the registry entering and leaving space keep (the same instance).</summary>
+        HashSet<uint> PlayersInSpace { get; }
+
         void LoadSpaceSystem();
-
-        void EnterServer();
-
-        void ExitServer();
-
-        /// <summary>
-        /// At boot, before <see cref="LoadLandingPoints"/>: gives each dock waypoint of a recognized planet whose id is not
-        /// registered a new id.
-        /// </summary>
-        void AssignLandingPointIds();
-
-        /// <summary>
-        /// Registers each dock waypoint of a recognized planet as an NPC landing point under the id it carries. Writes
-        /// nothing; a hot reload runs it again.
-        /// </summary>
-        void LoadLandingPoints();
-
-        /// <summary>
-        /// Registers a waypoint as a landing point.
-        /// Once added, this location will become available for players to land at.
-        /// </summary>
-        /// <param name="waypoint">The waypoint to register.</param>
-        /// <param name="area">The area to use for registration.</param>
-        /// <param name="isNPC">If true, will be marked as an NPC dock. Otherwise will be marked as a PC dock.</param>
-        /// <param name="propertyId">If specified, references the world property Id of this landing point.</param>
-        void RegisterLandingPoint(uint waypoint, uint area, bool isNPC, string propertyId);
-
-        /// <summary>
-        /// On a hot reload: registers a landing point under the id its waypoint already carries, never a new one.
-        /// </summary>
-        /// <param name="waypoint">The dock waypoint.</param>
-        /// <param name="area">The area whose planet the dock belongs to.</param>
-        /// <param name="isNPC">If true, the dock is an NPC dock; otherwise a player's.</param>
-        /// <param name="propertyId">The world property Id of the dock, if any.</param>
-        void AdoptLandingPoint(uint waypoint, uint area, bool isNPC, string propertyId);
-
-        /// <summary>
-        /// Removes a waypoint from the landing point registration.
-        /// Once removed, this location will no longer be available to land at.
-        /// </summary>
-        /// <param name="waypoint">The waypoint to remove.</param>
-        /// <param name="cityArea">The area to remove from.</param>
-        void RemoveLandingPoint(uint waypoint, uint cityArea);
-
-        /// <summary>
-        /// Removes a player starport landing point by its property Id.
-        /// </summary>
-        /// <param name="propertyId">The property Id to remove.</param>
-        void RemoveLandingPointByPropertyId(string propertyId);
-
-        /// <summary>
-        /// Retrieves all of the registered dock points for a given planet.
-        /// </summary>
-        /// <param name="planetType">The planet to search.</param>
-        /// <returns>A dictionary of dock points.</returns>
-        Dictionary<string, ShipDockPoint> GetDockPointsByPlanet(PlanetType planetType);
 
         /// <summary>
         /// Retrieves a ship's detail by type.
@@ -132,19 +85,26 @@ namespace SWLOR.Game.Server.Domain.Space
         bool IsStarshipAmmo(uint item);
 
         /// <summary>
+        /// Sets a player's current target.
+        /// </summary>
+        /// <param name="creature">The creature whose target will be set.</param>
+        /// <param name="target">The target to set.</param>
+        void SetCurrentTarget(uint creature, uint target);
+
+        /// <summary>
         /// Retrieves the currently selected target of a player. Returns OBJECT_INVALID if not set.
         /// </summary>
         /// <param name="player">The player whose target to retrieve.</param>
         /// <returns>The selected target or OBJECT_INVALID.</returns>
         (uint, ShipStatus) GetCurrentTarget(uint player);
 
+        /// <summary>
+        /// Clears a creature's current target.
+        /// </summary>
+        /// <param name="creature">The creature whose target will be cleared.</param>
+        void ClearCurrentTarget(uint creature);
+
         void SelectTarget();
-
-        void UpdateSpacePosition();
-
-        void ClearTargetOnAreaExit();
-
-        void UseShipComputer();
 
         /// <summary>
         /// Retrieves the slot number (1-30) of the ship module feat.
@@ -191,25 +151,11 @@ namespace SWLOR.Game.Server.Domain.Space
         bool IsPlayerInSpaceMode(uint player);
 
         /// <summary>
-        /// Makes the player enter space mode which changes the player's appearance, loads the ship's hot bar, etc.
+        /// Determines whether an appearance type belongs to a registered ship.
         /// </summary>
-        /// <param name="player">The player entering space mode.</param>
-        /// <param name="shipId">The Id of the ship to enter space with.</param>
-        /// <param name="pilotLocation">The interior location where the Pilot clone should remain.</param>
-        void EnterSpaceMode(uint player, string shipId, Location pilotLocation);
-
-        /// <summary>
-        /// When a player enters the module, if they were piloting a ship, send them to the instance.
-        /// Note that if the server rebooted since they logged off, the normal persistent locations script
-        /// will take over and send them to the last dock they were at.
-        /// </summary>
-        void WarpPlayerInsideShip(uint player);
-
-        /// <summary>
-        /// Makes the player exit space mode which reverts the player's appearance, loads the character's hot bar, etc.
-        /// </summary>
-        /// <param name="player">The player exiting space mode.</param>
-        void ExitSpaceMode(uint player);
+        /// <param name="appearance">The appearance type to check.</param>
+        /// <returns>true if the appearance is used by a ship, false otherwise</returns>
+        bool IsShipAppearance(AppearanceType appearance);
 
         /// <summary>
         /// Determines if player can use the specified ship.
@@ -242,10 +188,7 @@ namespace SWLOR.Game.Server.Domain.Space
 
         void ExamineShipItem();
 
-        void HandleShipModuleFeats();
-
-        /// <summary>Validates and activates the fitted module, then publishes its paid hardware deadline through the regular recast display.</summary>
-        void ActivateShipModule(uint activator, FeatType feat);
+        void ApplyAutoShipRecovery(uint player, ShipStatus shipStatus);
 
         void RestoreShield(uint creature, ShipStatus shipStatus, int amount);
 
@@ -273,79 +216,15 @@ namespace SWLOR.Game.Server.Domain.Space
         ShipStatus GetShipStatus(uint creature);
 
         /// <summary>
-        /// Calculates attacker's chance to hit target.
-        /// </summary>
-        /// <param name="attacker">The creature attacking.</param>
-        /// <param name="defender">The creature being targeted.</param>
-        int CalculateChanceToHit(uint attacker, uint defender);
-
-        /// <summary>
-        /// Calculates the attack of a ship.
-        /// Does not take into account any equipped gear on the player, only modules attached to the ship.
-        /// </summary>
-        /// <param name="attacker">The attacker to check</param>
-        /// <param name="attackBonus">The attack bonus to apply</param>
-        /// <returns>The attack of the ship</returns>
-        int GetShipAttack(uint attacker, int attackBonus);
-
-        /// <summary>
-        /// Calculates the defense of a ship.
-        /// Does not take into account any equipped gear on the player, only modules attached to the ship.
-        /// </summary>
-        /// <param name="defender">The defender to check</param>
-        /// <param name="defenseBonus">The defense bonus to apply</param>
-        /// <returns>The defense of the ship</returns>
-        int GetShipDefense(uint defender, int defenseBonus);
-
-        /// <summary>
-        /// Gets the ability score stat used by the attacking ship.
-        /// If attacker can use Willpower for module effectiveness and WIL > PER, then WIL is returned.
-        /// Otherwise returns PER
-        /// </summary>
-        /// <param name="attacker">The attacker to check</param>
-        /// <returns>The raw stat value of the attacker. This will be either WIL or PER depending on available stat adjustments.</returns>
-        int GetAttackStat(uint attacker);
-
-        /// <summary>
-        /// Applies damage to a ship target. Damage will first be taken to the shields.
-        /// When shields reaches zero, damage will be taken on the hull.
-        /// When hull reaches zero, the ship will explode.
-        /// </summary>
-        /// <param name="attacker">The attacking ship</param>
-        /// <param name="target">The defending, targeted ship</param>
-        /// <param name="amount">The amount of damage to apply to the target.</param>
-        void ApplyShipDamage(uint attacker, uint target, int amount);
-
-        /// <summary>
-        /// Applies damage to a ship target's armor only. This bypasses shields.
-        /// When hull reaches zero, the ship will explode.
-        /// </summary>
-        /// <param name="attacker">The attacking ship</param>
-        /// <param name="target">The defending, targeted ship</param>
-        /// <param name="amount">The amount of damage to apply to the target.</param>
-        void ApplyHullDamage(uint attacker, uint target, int amount);
-
-        void ApplyDeath();
-
-        /// <summary>Applies the existing ship destruction and pilot cleanup to the specified creature.</summary>
-        void ApplyDeath(uint creature);
-
-        /// <summary>
         /// Whether a ship can keep firing a delayed salvo. Dead and leashed ships stop.
         /// </summary>
         bool CanShipFire(uint ship);
 
         void RestoreLeashedShip();
 
-        void TargetSpaceObject();
+        bool IsOffensiveShipModule(ShipModuleType type);
 
-        /// <summary>
-        /// Performs an emergency exit on a ship.
-        /// This will send the ship back to the last place it docked if there are no players in the property
-        /// and no one is currently piloting the ship.
-        /// </summary>
-        /// <param name="instance">The area instance</param>
-        void PerformEmergencyExit(uint instance);
+        void TargetSpaceObject();
 
         /// <summary>
         /// Retrieves the module bonus item property off a given item.
@@ -364,7 +243,13 @@ namespace SWLOR.Game.Server.Domain.Space
 
         void PreventSpaceStealth();
 
+        /// <summary>Publishes a timed active module; older records retain their deadline and infer their original start.</summary>
+        void ApplyShipModuleRecast(uint player, ShipModuleFeat feat, ShipStatus.ShipStatusModule module, ShipStatus status);
+
         /// <summary>Replaces stale slot displays with fitted artwork and resumes unexpired hardware cooldowns.</summary>
         void RestoreShipModuleRecasts(uint player);
+
+        /// <summary>Clears ship-slot timers and texture overrides while preserving regular ability recasts.</summary>
+        void ClearShipModuleRecasts(uint player, Player dbPlayer = null);
     }
 }

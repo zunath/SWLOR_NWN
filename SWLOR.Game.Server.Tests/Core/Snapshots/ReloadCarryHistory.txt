@@ -14,6 +14,7 @@ SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._analysisObservers
 SWLOR.Game.Server.Domain.Abilities.MimicryWitnessService._witnesses
 SWLOR.Game.Server.Domain.Abilities.ReviveHistoryService._deathAt
 SWLOR.Game.Server.Domain.Abilities.ReviveHistoryService._lastMidFightReviveAt
+SWLOR.Game.Server.Domain.Administration.DMPresenceControlService._windowTargets
 SWLOR.Game.Server.Domain.Administration.DMPresenceService._windowTargets
 SWLOR.Game.Server.Domain.Character.PlayerIntroductionService._inbox
 SWLOR.Game.Server.Domain.Character.PlayerNameOverrideService.AfkPlayers
@@ -46,6 +47,7 @@ SWLOR.Game.Server.Domain.Combat.ReviveHistoryService._lastMidFightReviveAt
 SWLOR.Game.Server.Domain.Combat.StealthService._lastTimedExitGeneration
 SWLOR.Game.Server.Domain.Combat.TemporaryStatModifierService._modifiers
 SWLOR.Game.Server.Domain.Combat.TwinPistolEquipmentService._pairs
+SWLOR.Game.Server.Domain.Economy.StoreStockService._stores
 SWLOR.Game.Server.Domain.Quests.QuestEncounterService._activeCreaturesByEncounterId
 SWLOR.Game.Server.Domain.Quests.QuestEncounterService._lastActivityByCreature
 SWLOR.Game.Server.Domain.Social.PartyRosterService._creatureToParty
@@ -54,6 +56,8 @@ SWLOR.Game.Server.Domain.Social.PartyRosterService._partyLeaders
 SWLOR.Game.Server.Domain.Social.PartyService._creatureToParty
 SWLOR.Game.Server.Domain.Social.PartyService._parties
 SWLOR.Game.Server.Domain.Social.PartyService._partyLeaders
+SWLOR.Game.Server.Domain.Social.StandingOvationService._lastOvationByPlayer
+SWLOR.Game.Server.Domain.Space.SpaceLaunchService._pendingShipLaunches
 SWLOR.Game.Server.Domain.Space.SpaceService._pendingShipLaunches
 SWLOR.Game.Server.Domain.Space.SpaceService._playersInSpace
 SWLOR.Game.Server.Domain.Space.SpaceService._shipClones

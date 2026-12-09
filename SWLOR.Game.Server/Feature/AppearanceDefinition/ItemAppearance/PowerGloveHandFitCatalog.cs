@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 
 namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
@@ -6,7 +7,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 /// <summary>Measured native hand proportions for the compact Power Glove appearances.</summary>
 public static class PowerGloveHandFitCatalog
 {
-    private static readonly Dictionary<string, float> HandSizes = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenDictionary<string, float> HandSizes = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
     {
         ["pfd0_handl001"] = 1.14f,
         ["pfd0_handl002"] = 1.14f,
@@ -86,7 +87,7 @@ public static class PowerGloveHandFitCatalog
         ["pmz0_handr001"] = 1.29f,
         ["pmz0_handr002"] = 1.29f,
         ["pmz0_handr201"] = 1.36f,
-    };
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     public static float GetScale(string handModel, int appearanceId)
     {

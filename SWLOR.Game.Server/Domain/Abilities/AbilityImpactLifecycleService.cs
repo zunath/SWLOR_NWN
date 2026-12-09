@@ -9,9 +9,10 @@ namespace SWLOR.Game.Server.Domain.Abilities
 {
     /// <summary>
     /// The lifecycle of each ability impact (part 5 of the ability split, Readmes/MaintainabilityRefactorAbilitySplit.md), moved
-    /// from <c>AbilityService</c> unchanged: begin (with the damage bonuses it defers until a damaging payload), the recurring and
-    /// batched impacts a cast captures, end and abort. It writes the impact state store (<see cref="IAbilityImpactState"/>) the
-    /// Combat services read. The start of a telegraph that resolves later is here too, so the telegraphed impact
+    /// from <c>AbilityService</c> unchanged: begin (with the damage bonuses it defers until a damaging payload), end and abort.
+    /// It writes the impact state store (<see cref="IAbilityImpactState"/>) the Combat services read. The recurring and batched
+    /// impacts a cast captures are <see cref="IAbilityRepeatedImpactService"/>'s, which begins each of them here with the
+    /// bonuses already resolved. The start of a telegraph that resolves later is here too, so the telegraphed impact
     /// (<see cref="IAbilityService"/>) keeps to ten services. Calls into the combat services sit behind <c>protected virtual</c>
     /// methods whose bodies are the original calls, so a unit test can answer them.
     /// </summary>
@@ -19,40 +20,37 @@ namespace SWLOR.Game.Server.Domain.Abilities
     {
         private readonly IAbilityImpactState _impactState;
         private readonly IMeleeTechniqueService _meleeTechnique;
-        private readonly ICombatRecorderService _combatRecorder;
         private readonly IAbilityDamageDeliveryService _damageDelivery;
         private readonly IStatusEffectCombatEventService _statusEffectCombatEvents;
         private readonly ICombatQueriesService _queries;
         private readonly ICombatAbilityBonusService _abilityBonus;
         private readonly ICombatQueuedAbilityBonusService _queuedAbilityBonus;
-        private readonly ICombatAbilityHitRidersService _hitRiders;
         private readonly ICombatResourcesService _resources;
         private readonly ICombatCriticalHitEffectsService _criticalHitEffects;
+        private readonly IWeaponDamageService _weaponDamage;
 
         public AbilityImpactLifecycleService(
             IAbilityImpactState impactState,
             IMeleeTechniqueService meleeTechnique,
-            ICombatRecorderService combatRecorder,
             IAbilityDamageDeliveryService damageDelivery,
             IStatusEffectCombatEventService statusEffectCombatEvents,
             ICombatQueriesService queries,
             ICombatAbilityBonusService abilityBonus,
             ICombatQueuedAbilityBonusService queuedAbilityBonus,
-            ICombatAbilityHitRidersService hitRiders,
             ICombatResourcesService resources,
-            ICombatCriticalHitEffectsService criticalHitEffects)
+            ICombatCriticalHitEffectsService criticalHitEffects,
+            IWeaponDamageService weaponDamage)
         {
             _impactState = impactState;
             _meleeTechnique = meleeTechnique;
-            _combatRecorder = combatRecorder;
             _damageDelivery = damageDelivery;
             _statusEffectCombatEvents = statusEffectCombatEvents;
             _queries = queries;
             _abilityBonus = abilityBonus;
             _queuedAbilityBonus = queuedAbilityBonus;
-            _hitRiders = hitRiders;
             _resources = resources;
             _criticalHitEffects = criticalHitEffects;
+            _weaponDamage = weaponDamage;
         }
 
         /// <summary>
@@ -130,7 +128,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         /// <summary>
         /// Registers an impact using already-resolved bonuses and activation-marker geometry.
         /// </summary>
-        private void BeginAbilityImpact(
+        public void BeginAbilityImpact(
             uint activator,
             AbilityDetail ability,
             int nextAbilityDamageBonus,
@@ -189,138 +187,6 @@ namespace SWLOR.Game.Server.Domain.Abilities
                         sequenceOwner.NextAbilityCriticalDamagePercentAdjustment);
                 };
             }
-        }
-
-        /// <summary>
-        /// Retains the originating ability and cast sequence for recurring impacts without
-        /// consuming another activation's pending bonuses or replacing its impact tracker.
-        /// </summary>
-        public Action CaptureRepeatedAbilityImpact(
-            uint activator, Action impactAction, int baseDamage = 0, bool requiresLivingActivator = true)
-        {
-            ArgumentNullException.ThrowIfNull(impactAction);
-            var applyImpact = CaptureRepeatedAbilityImpact<Action>(
-                activator, action => action(), baseDamage, requiresLivingActivator);
-            return () => applyImpact(impactAction);
-        }
-
-        /// <summary>
-        /// Captures one cast's recurring impact context while allowing each delayed impact
-        /// to retain its own target or payload. Bonuses are consumed only when an impact lands.
-        /// </summary>
-        public Action<T> CaptureRepeatedAbilityImpact<T>(
-            uint activator, Action<T> impactAction, int baseDamage = 0, bool requiresLivingActivator = true,
-            bool retainCapturedBonuses = false)
-        {
-            ArgumentNullException.ThrowIfNull(impactAction);
-            // Scheduled damage belongs to this cast. Resolve its armed bonuses now so
-            // later pulses cannot consume bonuses earned after the field was created.
-            PrepareCombatImpactDamageBonuses(activator, baseDamage);
-            var originatingImpact = _impactState.GetTrackedAbilityImpact(activator);
-            if (originatingImpact == null)
-                return impactAction;
-
-            var ability = originatingImpact.Ability;
-            var sequence = originatingImpact.Sequence;
-            var copyPartitionedBonuses = retainCapturedBonuses
-                ? originatingImpact.CapturePartitionedDamageBonuses() : null;
-            return payload =>
-            {
-                if (!GetIsObjectValid(activator) || requiresLivingActivator && GetCurrentHitPoints(activator) <= 0)
-                    return;
-
-                using var recorderAttribution = _combatRecorder.BeginAbilityAttribution(activator, ability);
-                var previousImpact = _impactState.GetTrackedAbilityImpact(activator);
-                BeginAbilityImpact(activator, ability, 0, 0, countsAsAttackAttempt: false, sequence: sequence,
-                    triggeringWeaponDamage: originatingImpact.TriggeringWeaponDamage,
-                    triggeringWeaponDamageType: originatingImpact.TriggeringWeaponDamageType);
-                if (copyPartitionedBonuses != null)
-                    copyPartitionedBonuses(_impactState.GetTrackedAbilityImpact(activator));
-                else
-                    _impactState.GetTrackedAbilityImpact(activator).CopyRepeatedDamageBonusesFrom(originatingImpact);
-                var completed = false;
-                try
-                {
-                    impactAction(payload);
-                    var summary = EndAbilityImpact(activator);
-                    if (!retainCapturedBonuses)
-                        originatingImpact.CompleteRepeatedDamageBonusImpact(summary.ImpactedTargetCount > 0);
-                    completed = true;
-                    if (_combatRecorder.IsRecording)
-                        _combatRecorder.RecordRecurringAbilityImpact(activator, ability, summary);
-                    ApplyAbilityImpactEffects(activator, summary);
-                }
-                finally
-                {
-                    if (!completed)
-                        AbortAbilityImpact(activator);
-                    if (previousImpact != null)
-                        _impactState.Track(activator, previousImpact);
-                }
-            };
-        }
-
-        public Func<int, Action<T>> CaptureRepeatedAbilityImpactBatch<T>(
-            uint activator, Action<T> impactAction, int baseDamage = 0)
-        {
-            ArgumentNullException.ThrowIfNull(impactAction);
-            PrepareCombatImpactDamageBonuses(activator, baseDamage);
-            var originatingImpact = _impactState.GetTrackedAbilityImpact(activator);
-
-            return count =>
-            {
-                AbilityImpactTracker batchImpact = null;
-                var batch = new AbilityImpactBatch<T>(count, (payload, isFinalImpact) =>
-                {
-                    if (originatingImpact == null)
-                    {
-                        impactAction(payload);
-                        return;
-                    }
-
-                    if (!GetIsObjectValid(activator) || GetCurrentHitPoints(activator) <= 0)
-                        return;
-
-                    using var recorderAttribution = _combatRecorder.BeginAbilityAttribution(activator, originatingImpact.Ability);
-                    var previousImpact = _impactState.GetTrackedAbilityImpact(activator);
-                    try
-                    {
-                        if (batchImpact == null)
-                        {
-                            BeginAbilityImpact(activator, originatingImpact.Ability, 0, 0,
-                                countsAsAttackAttempt: false, sequence: originatingImpact.Sequence,
-                                triggeringWeaponDamage: originatingImpact.TriggeringWeaponDamage,
-                                triggeringWeaponDamageType: originatingImpact.TriggeringWeaponDamageType);
-                            batchImpact = _impactState.GetTrackedAbilityImpact(activator);
-                            batchImpact.CopyRepeatedDamageBonusesFrom(originatingImpact);
-                        }
-                        else
-                        {
-                            _impactState.Track(activator, batchImpact);
-                        }
-
-                        impactAction(payload);
-                        _impactState.Remove(activator);
-                        _damageDelivery.FlushDamageEffects(batchImpact, activator);
-                        originatingImpact.CompleteRepeatedDamageBonusImpact(batchImpact.Summary.ImpactedTargetCount > 0);
-                        if (isFinalImpact)
-                        {
-                            _impactState.Track(activator, batchImpact);
-                            var summary = EndAbilityImpact(activator);
-                            if (_combatRecorder.IsRecording)
-                                _combatRecorder.RecordRecurringAbilityImpact(activator, originatingImpact.Ability, summary);
-                            ApplyAbilityImpactEffects(activator, summary);
-                        }
-                    }
-                    finally
-                    {
-                        _impactState.Remove(activator);
-                        if (previousImpact != null)
-                            _impactState.Track(activator, previousImpact);
-                    }
-                });
-                return batch.Apply;
-            };
         }
 
         public AbilityImpactSummary EndAbilityImpact(uint activator)
@@ -417,9 +283,9 @@ namespace SWLOR.Game.Server.Domain.Abilities
                 impact.EnsureDamageBonuses();
         }
 
-        protected virtual int GetAbilityDMG(uint creature, uint weapon, SkillType abilitySkill) => WeaponDamage.GetAbilityDMG(creature, weapon, abilitySkill);
+        protected virtual int GetAbilityDMG(uint creature, uint weapon, SkillType abilitySkill) => _weaponDamage.GetAbilityDMG(creature, weapon, abilitySkill);
 
-        protected virtual CombatDamageType GetWeaponDamageType(uint weapon) => WeaponDamage.GetDamageType(weapon);
+        protected virtual CombatDamageType GetWeaponDamageType(uint weapon) => WeaponDamageService.GetDamageType(weapon);
 
         protected virtual SkillType GetAbilitySkillType(uint creature, AbilityDetail ability) => _queries.GetAbilitySkillType(creature, ability);
 
@@ -443,8 +309,6 @@ namespace SWLOR.Game.Server.Domain.Abilities
 
         protected virtual CombatDamageType GetCombatImpactWeaponDamageType(uint activator, SkillType skillType, bool usesQueuedNaturalWeapon) =>
             _queries.GetCombatImpactWeaponDamageType(activator, skillType, usesQueuedNaturalWeapon);
-
-        protected virtual void ApplyAbilityImpactEffects(uint activator, AbilityImpactSummary summary) => _hitRiders.ApplyAbilityImpactEffects(activator, summary);
 
         protected virtual int RefundCriticalRangedAbilityStaminaCost(uint creature, AbilityDetail ability) => _resources.RefundCriticalRangedAbilityStaminaCost(creature, ability);
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Core.Bioware;
@@ -24,15 +25,13 @@ public static class BasicVibrobladeCompatibility
         string DefaultName = null,
         string DisplayName = null);
 
-    private static readonly BasicWeaponProfile[] Profiles =
-    {
+    private static readonly ImmutableArray<BasicWeaponProfile> Profiles = ImmutableArray.Create<BasicWeaponProfile>(
         new(BaseItem.Longsword, "longsword_b", SkillType.Vibroblade, 5, 23, "Basic Longsword", DisplayName),
         new(BaseItem.Longsword, "b_longsword", SkillType.Vibroblade, 5, 23),
         new(BaseItem.Dagger, "dagger_b", SkillType.Vibroknife, 5, 22),
         new(BaseItem.Dagger, "b_knife", SkillType.Vibroknife, 5, 22),
         new(BaseItem.DoubleAxe, "doubleaxe_b", SkillType.TwinBlade, 5, 23),
-        new(BaseItem.TwoBladedSword, "twinblade_b", SkillType.TwinBlade, 5, 23),
-    };
+        new(BaseItem.TwoBladedSword, "twinblade_b", SkillType.TwinBlade, 5, 23));
 
     public static IReadOnlyList<(ItemPropertyType Type, int Subtype, int Value)> GetMissingProperties(
         BaseItem baseItem,

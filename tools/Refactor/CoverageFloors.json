@@ -51,7 +51,12 @@
     {
       "pattern": "SWLOR.Game.Server/Domain/Combat/CombatOffHandCycleService.cs",
       "area": "Engine-only code",
-      "reason": "The dual-wield and paired ranged swing cycles (CNWSCreature.ResolveAttack on a native combat round, the visible list and line checks, the delayed off-hand and companion shots); the DualWield, DoubleWeapon, PowerGlovePair and TwinPistol in-engine tests cover it. It moved here from Native in P5-16b6."
+      "reason": "The dual-wield swing cycle (CNWSCreature.ResolveAttack on a native combat round, the visible list and line checks, the delayed off-hand); the DualWield, DoubleWeapon and PowerGlovePair in-engine tests cover it. It moved here from Native in P5-16b6."
+    },
+    {
+      "pattern": "SWLOR.Game.Server/Domain/Combat/CombatPairedRangedCycleService.cs",
+      "area": "Engine-only code",
+      "reason": "The paired ranged swing cycle (CNWSCreature.ResolveAttack on a native combat round, the delayed companion shot and its ammunition); the TwinPistol and PairedRangedConversion in-engine tests cover it. It was split from CombatOffHandCycleService.cs, an engine-only file, in P5-12o."
     },
     {
       "pattern": "SWLOR.Game.Server/Domain/Combat/CombatPairedRangedShotService.cs",

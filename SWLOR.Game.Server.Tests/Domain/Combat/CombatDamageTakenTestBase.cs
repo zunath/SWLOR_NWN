@@ -49,6 +49,8 @@ public abstract class CombatDamageTakenTestBase
     protected CombatGuardedHitEffectsService _guardedEffects = null!;
     protected TestGuardRetaliation _retaliation = null!;
     protected CombatDamageTakenEffectsService _effects = null!;
+    protected CombatMeleeDamageTakenEffectsService _meleeEffects = null!;
+    protected CombatDeflectionAllyGuardService _deflectionAllyGuard = null!;
     protected readonly RecordingAbilityInterruption _interruption = new();
     protected CombatDamageReflectionService _reflection = null!;
     protected CombatDefenseMemoryService _defenseMemory = null!;
@@ -94,8 +96,8 @@ public abstract class CombatDamageTakenTestBase
     protected Func<int, int> _triggered = null!;
     protected BuildMessageDelegate? _message;
 
-    // The ally search of the deflection guard asks the party roster (GameServices.PartyRoster) whether a nearby creature
-    // is in the creature's party.
+    // The ally search of the deflection guard asks the party roster (the container's ability targeting service takes it) whether a
+    // nearby creature is in the creature's party.
     [OneTimeSetUp]
     public void BuildFacades()
     {
@@ -366,9 +368,15 @@ public abstract class CombatDamageTakenTestBase
         var playerName = ScriptedProxy.Create<IPlayerNameService>(out var playerNameCalls);
         playerNameCalls.On(nameof(IPlayerNameService.GetColoredDisplayName), args => $"<{args[0]}:{args[1]}>");
 
-        _effects = new CombatDamageTakenEffectsService(resources, timing, activity, triggeredDamage, stat, statusEffect, statusApplication, temporary, recorder, _defenseMemory, new[] { _interruption });
-        _reflection = new CombatDamageReflectionService(queries, resources, triggeredDamage, stat, statusApplication, recorder, messaging, playerName);
-        var taken = new CombatDamageTakenService(queries, resources, stat, statusEffect, recorder, recordDamage, pvp, enmity);
+        // Embattled reads and writes through the container's guard tracking part, as it reached the container's services before the move.
+        var guardTracking = _facades.Get<ICombatGuardTrackingService>();
+        var temporaryHitPoints = _facades.Get<ITemporaryHitPointEffectsService>();
+        var abilityEffectScaling = _facades.Get<IAbilityEffectScalingService>();
+        _effects = new CombatDamageTakenEffectsService(resources, timing, activity, stat, statusEffect, statusApplication, temporary, recorder, temporaryHitPoints, new[] { _interruption }, new IEmbattledPressureListener[] { guardTracking });
+        _meleeEffects = new CombatMeleeDamageTakenEffectsService(resources, triggeredDamage, stat, temporary, recorder, abilityEffectScaling);
+        _deflectionAllyGuard = new CombatDeflectionAllyGuardService(_defenseMemory, stat, temporary, _facades.Get<IAbilityTargetingService>());
+        _reflection = new CombatDamageReflectionService(queries, resources, triggeredDamage, stat, statusApplication, recorder, messaging, playerName, guardTracking);
+        var taken = new CombatDamageTakenService(queries, resources, stat, statusEffect, recorder, recordDamage, pvp, enmity, temporaryHitPoints, abilityEffectScaling);
         _guardedEffects = new CombatGuardedHitEffectsService(queries, timing, stat, temporary, _defenseMemory);
         _retaliation = new TestGuardRetaliation(_log, () => _calculated, queries, modifiers, triggeredDamage, stat, rating, recorder, enmity, taken);
         _guardedHit = new CombatGuardedHitService(feedback, rating, statusCombat, taken, _guardedEffects, _retaliation, stat, resources, enmity);

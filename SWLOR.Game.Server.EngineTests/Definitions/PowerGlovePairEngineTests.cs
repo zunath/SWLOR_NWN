@@ -92,7 +92,7 @@ public static class PowerGlovePairEngineTests
             var companion = await WaitForPair(ctx, actor, main);
             AssertCosmeticCompanion(ctx, companion);
             AssertOwnedItems(ctx, actor, main, 1);
-            ctx.Assert(!Item.IsEconomyRestricted(main), "The real glove remains the one usable economy item");
+            ctx.Assert(!ItemDisplay.IsEconomyRestricted(main), "The real glove remains the one usable economy item");
             ctx.AssertEqual(equippedProperties, Properties(main), "Equip preserves every real upgrade and adds exactly one standard on-hit transport property");
             var equipped = DB.Get<Player>(player.Id);
             ctx.AssertEqual(hp + 14, equipped.MaxHP, "The real glove's HP property counts once per hand");
@@ -660,7 +660,7 @@ public static class PowerGlovePairEngineTests
             foreach (var column in new[] { "EquipableSlots", "WeaponWield", "WeaponType", "NumDice", "DieToRoll", "ReqFeat0" })
                 ctx.Log($"Native base543 {column}={Get2DAString("baseitems", column, (int)BaseItem.CompanionPowerGlove)}.");
             foreach (var item in OwnedItems(actor).Where(item => PowerGloveEquipment.IsPairItem(item) || PowerGloveEquipment.IsGeneratedCompanion(item)))
-                ctx.Log($"Owned glove={item:X8}, base={(int)GetBaseItemType(item)}, directOwner={GetItemPossessor(item, true):X8}, owner={GetItemPossessor(item):X8}, slot={Item.GetItemSlot(actor, item)}, companion={GetLocalObject(item, PowerGloveEquipmentService.CompanionVariable):X8}, main={GetLocalObject(item, PowerGloveEquipmentService.MainWeaponVariable):X8}, linkedOwner={GetLocalObject(item, PowerGloveEquipmentService.OwnerVariable):X8}, useError={Item.GetCreatureItemUseError(actor, item)}, properties={Properties(item)}.");
+                ctx.Log($"Owned glove={item:X8}, base={(int)GetBaseItemType(item)}, directOwner={GetItemPossessor(item, true):X8}, owner={GetItemPossessor(item):X8}, slot={Item.GetItemSlot(actor, item)}, companion={GetLocalObject(item, PowerGloveEquipmentService.CompanionVariable):X8}, main={GetLocalObject(item, PowerGloveEquipmentService.MainWeaponVariable):X8}, linkedOwner={GetLocalObject(item, PowerGloveEquipmentService.OwnerVariable):X8}, useError={ItemRequirement.GetCreatureItemUseError(actor, item)}, properties={Properties(item)}.");
         });
     }
 
@@ -737,7 +737,7 @@ public static class PowerGlovePairEngineTests
         ctx.AssertEqual(BaseItem.CompanionPowerGlove, GetBaseItemType(companion), "The other hand uses the nonweapon cosmetic base item");
         ctx.Assert(!GetIsItemPropertyValid(GetFirstItemProperty(companion)), "The cosmetic hand has zero DMG, ACC, global stat, enhancement or on-hit properties");
         ctx.Assert(!Item.IsAttackWeaponType(GetBaseItemType(companion)), "The cosmetic base is excluded from attack weapon classification");
-        ctx.Assert(Item.IsEconomyRestricted(companion), "The cosmetic item is excluded by the shared economy classifier");
+        ctx.Assert(ItemDisplay.IsEconomyRestricted(companion), "The cosmetic item is excluded by the shared economy classifier");
         ctx.Assert(!GetDroppableFlag(companion), "The cosmetic glove cannot become death loot");
         ctx.Assert(GetPlotFlag(companion), "The native plot flag restricts removing the generated item");
         ctx.AssertEqual(0, GetWeight(companion), "The cosmetic glove adds no carried weight");

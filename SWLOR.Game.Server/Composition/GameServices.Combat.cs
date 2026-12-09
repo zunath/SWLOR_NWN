@@ -10,6 +10,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The explicit throw play that keeps the pistol animation remap suspended, for callers that cannot name <c>PistolAnimationRemap</c>.</summary>
         public static IPistolAnimationService PistolAnimation => FacadeAccessor.Resolve<IPistolAnimationService>();
 
+        /// <summary>The former static <c>PistolAnimationRemap</c>, folded into <see cref="IPistolAnimationService"/> (a temporary alias: content calls it statically; it goes when content takes the service through its constructors).</summary>
+        public static IPistolAnimationService PistolAnimationRemap => FacadeAccessor.Resolve<IPistolAnimationService>();
+
         /// <summary>The ability impacts in progress and the last completed summary of each activator (<c>IAbilityImpactState</c>).</summary>
         public static IAbilityImpactState AbilityImpactState => FacadeAccessor.Resolve<IAbilityImpactState>();
 
@@ -73,6 +76,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The weapon family riders of an ability activation (Heavy Vibroblade, Beast, Vibroknife, Pistol, Lightsaber), a part of combat.</summary>
         public static ICombatAbilityWeaponActivationService CombatAbilityWeaponActivation => FacadeAccessor.Resolve<ICombatAbilityWeaponActivationService>();
 
+        /// <summary>The Heavy Vibroblade riders of an ability activation, a part of combat.</summary>
+        public static ICombatHeavyVibrobladeActivationService CombatHeavyVibrobladeActivation => FacadeAccessor.Resolve<ICombatHeavyVibrobladeActivationService>();
+
         /// <summary>The combat activity records, a part of combat.</summary>
         public static ICombatActivityService CombatActivity => FacadeAccessor.Resolve<ICombatActivityService>();
 
@@ -114,8 +120,14 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The damage taken part of combat, a part of combat.</summary>
         public static ICombatDamageTakenService CombatDamageTaken => FacadeAccessor.Resolve<ICombatDamageTakenService>();
 
-        /// <summary>The damage taken handler, low HP, melee damage taken, avoided attack and deflection effects, a part of combat.</summary>
+        /// <summary>The damage taken handler, low HP, avoided attack and deflection effects, a part of combat.</summary>
         public static ICombatDamageTakenEffectsService CombatDamageTakenEffects => FacadeAccessor.Resolve<ICombatDamageTakenEffectsService>();
+
+        /// <summary>The melee damage taken effects and poison, a part of combat.</summary>
+        public static ICombatMeleeDamageTakenEffectsService CombatMeleeDamageTakenEffects => FacadeAccessor.Resolve<ICombatMeleeDamageTakenEffectsService>();
+
+        /// <summary>The deflection record and its nearby ally guard, a part of combat.</summary>
+        public static ICombatDeflectionAllyGuardService CombatDeflectionAllyGuard => FacadeAccessor.Resolve<ICombatDeflectionAllyGuardService>();
 
         /// <summary>Damage reflection, the physical-to-Force conversion and Deflecting Return, a part of combat.</summary>
         public static ICombatDamageReflectionService CombatDamageReflection => FacadeAccessor.Resolve<ICombatDamageReflectionService>();
@@ -128,6 +140,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The damage a guard returns on a guarded hit, a part of combat.</summary>
         public static ICombatGuardRetaliationService CombatGuardRetaliation => FacadeAccessor.Resolve<ICombatGuardRetaliationService>();
+
+        /// <summary>Who pressures, guards and wards whom: Embattled, the Guarded links and the recent hits on a protected ally, a part of combat.</summary>
+        public static ICombatGuardTrackingService CombatGuardTracking => FacadeAccessor.Resolve<ICombatGuardTrackingService>();
 
         /// <summary>The random damage roll, a part of combat.</summary>
         public static ICombatDamageRollService CombatDamageRoll => FacadeAccessor.Resolve<ICombatDamageRollService>();
@@ -207,6 +222,12 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The dual-wield and paired ranged swing cycles of the attack action, a part of combat. Content and engine tests call it statically; it goes when they take it through their constructors.</summary>
         public static ICombatOffHandCycleService CombatOffHandCycle => FacadeAccessor.Resolve<ICombatOffHandCycleService>();
 
+        /// <summary>The paired ranged swing cycle of the attack action, a part of combat. Content and engine tests call it statically; it goes when they take it through their constructors.</summary>
+        public static ICombatPairedRangedCycleService CombatPairedRangedCycle => FacadeAccessor.Resolve<ICombatPairedRangedCycleService>();
+
+        /// <summary>The weapon shot values captured when a weapon action starts, a part of combat.</summary>
+        public static ICombatShotProfileService CombatShotProfile => FacadeAccessor.Resolve<ICombatShotProfileService>();
+
         /// <summary>The companion pistol's shot of a paired ranged swing, a part of combat. The engine tests call it by reflection; it goes with the other hook part properties when they take it through their constructors.</summary>
         public static ICombatPairedRangedShotService CombatPairedRangedShot => FacadeAccessor.Resolve<ICombatPairedRangedShotService>();
 
@@ -254,6 +275,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>Player dying, death and respawn (the facade <c>Service.Death</c> until it was removed).</summary>
         public static IDeathService Death => FacadeAccessor.Resolve<IDeathService>();
+
+        /// <summary>The moment a player starts dying, a part of death.</summary>
+        public static IDeathDyingService DeathDying => FacadeAccessor.Resolve<IDeathDyingService>();
 
         /// <summary>The respawn point, the respawn location, the death penalties and the death audit lines, a part of death.</summary>
         public static IDeathRespawnService DeathRespawn => FacadeAccessor.Resolve<IDeathRespawnService>();
@@ -306,8 +330,26 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>When players and beasts died and when a player was last revived mid-fight (the facade <c>Service.ReviveHistory</c> until it was removed).</summary>
         public static IReviveHistoryService ReviveHistory => FacadeAccessor.Resolve<IReviveHistoryService>();
 
+        /// <summary>The rules shared by Resuscitation and Revive Beast (the static class <c>ReviveRules</c> until it was converted).</summary>
+        public static IReviveRulesService ReviveRules => FacadeAccessor.Resolve<IReviveRulesService>();
+
+        /// <summary>How heals, shields and direct ability effects scale (the static class <c>AbilityEffectScaling</c> until it was converted).</summary>
+        public static IAbilityEffectScalingService AbilityEffectScaling => FacadeAccessor.Resolve<IAbilityEffectScalingService>();
+
+        /// <summary>The party searches of the ability target queries (the static class <c>AbilityTargeting</c> until it was converted).</summary>
+        public static IAbilityTargetingService AbilityTargeting => FacadeAccessor.Resolve<IAbilityTargetingService>();
+
+        /// <summary>How far and how long a Leadership command reaches (the static class <c>LeadershipCommandScaling</c> until it was converted).</summary>
+        public static ILeadershipCommandScalingService LeadershipCommandScaling => FacadeAccessor.Resolve<ILeadershipCommandScalingService>();
+
         /// <summary>Stealth entry, detection and granted stealth (the facade <c>Service.Stealth</c> until it was removed).</summary>
         public static IStealthService Stealth => FacadeAccessor.Resolve<IStealthService>();
+
+        /// <summary>Whether a creature is in stealth or invisible and whether invisibility hides it, a part of stealth.</summary>
+        public static IStealthConcealmentService StealthConcealment => FacadeAccessor.Resolve<IStealthConcealmentService>();
+
+        /// <summary>The granted stealth window and blocked detection reads Espionage makes, a part of stealth.</summary>
+        public static IStealthEspionageQueryService StealthEspionageQuery => FacadeAccessor.Resolve<IStealthEspionageQueryService>();
 
         /// <summary>Player targeting mode (the facade <c>Service.Targeting</c> until it was removed).</summary>
         public static ITargetingService Targeting => FacadeAccessor.Resolve<ITargetingService>();
@@ -326,5 +368,17 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The attack delay each weapon category carries (the facade <c>Service.WeaponDelay</c> until it was removed).</summary>
         public static IWeaponDelayService WeaponDelay => FacadeAccessor.Resolve<IWeaponDelayService>();
+
+        /// <summary>Which weapons a creature wields (the static <c>EquipmentPredicates</c> until it was converted).</summary>
+        public static IEquipmentPredicatesService EquipmentPredicates => FacadeAccessor.Resolve<IEquipmentPredicatesService>();
+
+        /// <summary>A weapon's effective and ability DMG and damage type (the static <c>WeaponDamage</c> until it was converted).</summary>
+        public static IWeaponDamageService WeaponDamage => FacadeAccessor.Resolve<IWeaponDamageService>();
+
+        /// <summary>The skill whose timing drives a swing and its limited timing budgets (the static <c>WeaponAttackTiming</c> until it was converted).</summary>
+        public static IWeaponAttackTimingService WeaponAttackTiming => FacadeAccessor.Resolve<IWeaponAttackTimingService>();
+
+        /// <summary>The refusal a creature's current hands earn (the static <c>TwinPistolEquipmentErrors</c> until it was converted).</summary>
+        public static ITwinPistolEquipmentErrorsService TwinPistolEquipmentErrors => FacadeAccessor.Resolve<ITwinPistolEquipmentErrorsService>();
     }
 }

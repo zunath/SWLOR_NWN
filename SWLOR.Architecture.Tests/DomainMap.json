@@ -35,9 +35,12 @@
         "Combat", "CombatPoint", "CombatRecordAbility", "CombatRecordDamage", "CombatRecorder", "Enmity", "EnmityAttack", "EnmityChange", "PvpCombat", "Resistance", "Recast",
         "Telegraph", "Targeting", "QueuedAttackAnimation",
         "WeaponAttackEligibility", "WeaponDelay", "OrdinaryAttackTraits",
+        "StealthConcealment", "StealthEspionageQuery",
         "PairedRangedTraits", "MeleeTechnique", "TwinPistolEquipment",
-        "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathRespawn", "Poisons", "BattleGrid", "PistolAnimation",
-        "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory"
+        "TwinPistolMastery", "PowerGloveEquipment", "LightsaberAudio", "Stealth", "Death", "DeathDying", "DeathRespawn", "Poisons", "BattleGrid", "PistolAnimation",
+        "CombatRating", "CombatDeflectionReaction", "ResourceRestoredEffects", "ReviveHistory", "ReviveRules", "AbilityEffectScaling",
+        "EquipmentPredicates", "WeaponDamage", "WeaponAttackTiming", "TwinPistolEquipmentErrors",
+        "AbilityTargeting", "LeadershipCommandScaling"
       ],
       "featureFolders": []
     },
@@ -52,10 +55,11 @@
     },
     "Character": {
       "services": [
-        "Stat", "Skill", "SkillRank", "SkillXP", "Perk", "PerkStatBonus", "PerkForceAffinity", "PerkGrantedFeat", "PerkRefund", "StatusEffect", "StatusEffectApplication", "StatusEffectCatalog", "StatusEffectCombatEvent", "StatusEffectDuration", "StatusEffectNative", "StatusEffectSession", "Race", "Achievement", "Activity",
-        "PlayerDescriptor", "PlayerName", "PlayerKnownName", "PlayerNameOverride", "PlayerIntroduction", "Disguise",
+        "Stat", "Skill", "SkillRank", "SkillWeapon", "SkillXP", "Perk", "PerkStatBonus", "PerkForceAffinity", "PerkGrantedFeat", "PerkRefund", "StatusEffect", "StatusEffectApplication", "StatusEffectCatalog", "StatusEffectCombatEvent", "StatusEffectDuration", "StatusEffectNative", "StatusEffectSession", "Race", "Achievement", "Activity",
+        "PlayerDescriptor", "PlayerName", "PlayerKnownName", "PlayerNameOverride", "PlayerTemporaryEffects", "PlayerIntroduction", "Disguise",
         "EspionageInfiltration", "Language", "RoleplayXPDetection", "AppearanceRenderState", "TintMapState",
-        "TemporaryStatModifier", "MimicryTraitStats", "CreatureStat", "StatRecord"
+        "TemporaryStatModifier", "MimicryTraitStats", "CreatureStat", "StatRecord", "StatRestoreListeners",
+        "DisguiseIdentity", "PlayerDescriptorEdit", "TemporaryHitPointEffects"
       ],
       "featureFolders": [
         "PerkDefinition", "StatusEffectDefinition", "AppearanceDefinition"
@@ -80,7 +84,7 @@
     },
     "Economy": {
       "services": [
-        "Bank", "Currency", "PlayerMarket", "Guild", "CasinoSlot", "GuildTaskXp"
+        "Bank", "Currency", "PlayerMarket", "Guild", "CasinoSlot", "GuildTaskXp", "BankWaypoint", "MarketCategory", "StoreStock"
       ],
       "featureFolders": []
     },
@@ -119,7 +123,7 @@
     },
     "Companions": {
       "services": [
-        "BeastMastery", "BeastResistanceCalculator", "BeastStableCapacity", "BeastSpawn", "BeastEvent", "BeastIncubation", "IncubationFieldNote", "Droid", "DroidInstructions", "DroidEvent", "DroidDespawn", "DroidSpawn", "DroidRestore", "DroidInventory", "DroidEquipmentDiagnostics", "ProgFxCoat", "TintMap", "ItemAppearanceRefresh"
+        "BeastMastery", "BeastResistanceCalculator", "BeastStableCapacity", "BeastSpawn", "BeastEvent", "BeastIncubation", "IncubationFieldNote", "Droid", "DroidInstructions", "DroidEvent", "DroidDespawn", "DroidSpawn", "DroidRestore", "DroidInventory", "DroidEquipmentDiagnostics", "ProgFxCoat", "TintMap", "ItemAppearanceRefresh", "BeastEggHelp"
       ],
       "featureFolders": [
         "BeastDefinition"
@@ -127,7 +131,7 @@
     },
     "Social": {
       "services": [
-        "ChatCommand", "ChatPortraitTells", "Communication", "ExtraHotbar", "ExtraHotbars", "Party", "PlayerList", "ChatPortraitTell", "Performance", "HostedEvent", "HostedEvents"
+        "ChatCommand", "ChatPortraitTells", "Communication", "ExtraHotbar", "ExtraHotbars", "Party", "PlayerList", "ChatPortraitTell", "Performance", "HostedEvent", "HostedEvents", "StandingOvation"
       ],
       "featureFolders": [
         "ChatCommandDefinition"
@@ -136,7 +140,8 @@
     "Administration": {
       "services": [
         "DMActions", "DMBlueprintCatalog", "DMCreatorFavorite", "DMCreatureManagerFavorite", "DMObjectDetails",
-        "DMObjectSearch", "DMPlayerDirectory", "DMPreference", "DMPresence"
+        "DMObjectSearch", "DMPlayerDirectory", "DMPreference", "DMPresence",
+        "DMPresenceControl"
       ],
       "featureFolders": []
     },

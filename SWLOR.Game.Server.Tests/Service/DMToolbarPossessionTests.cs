@@ -61,7 +61,7 @@ public class DMToolbarPossessionTests
                 }
             }
 
-            // The presence instance reaches the GUI service through a lazy field; the harness answers it with the static stand-in above.
+            // The presence instance reaches the GUI service through a field; the harness answers it with the static stand-in above.
             public sealed class GuiService
             {
                 public bool IsWindowOpen(uint player, GuiWindowType type) => Gui.IsWindowOpen(player, type);
@@ -69,16 +69,25 @@ public class DMToolbarPossessionTests
                 public void TogglePlayerWindow(uint player, GuiWindowType type, object payload = null, uint tetherObject = OBJECT_INVALID, uint uiTarget = OBJECT_INVALID) => Gui.TogglePlayerWindow(player, type, payload, tetherObject, uiTarget);
             }
 
+            // The presence instance records the window targets through its control part; the harness answers it with the part's
+            // own methods, compiled into the static stand-in below.
+            public sealed class DMPresenceControlService
+            {
+                public void SetWindowTarget(uint dm, GuiWindowType type, uint controlled) => DMPresence.SetWindowTarget(dm, type, controlled);
+            }
+
             public static class DMPresence
             {
-                private static readonly Lazy<GuiService> _gui = new(() => new GuiService());
+                private static readonly GuiService _gui = new();
+                private static readonly DMPresenceControlService _control = new();
 
-                {{InstanceField("Domain/Administration/DMPresenceService.cs", "_windowTargets")}}
-                {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "GetDM")}}
-                {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "GetControlledCreature")}}
+                {{InstanceField("Domain/Administration/DMPresenceControlService.cs", "_windowTargets")}}
+                {{InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "GetDM")}}
+                {{InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "GetControlledCreature")}}
                 {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "ShowWindow")}}
                 {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "CloseWindow")}}
-                {{InstanceMethod("Domain/Administration/DMPresenceService.cs", "GetWindowTargets")}}
+                {{InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "GetWindowTargets")}}
+                {{InstanceMethod("Domain/Administration/DMPresenceControlService.cs", "SetWindowTarget")}}
 
                 // The engine finds the DM's client from the avatar only while the DM controls it.
                 public static readonly List<uint> AvatarFadesSent = new();

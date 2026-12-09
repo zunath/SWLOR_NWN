@@ -5,6 +5,7 @@ using SWLOR.Game.Server.Feature.AppearanceDefinition.Preview;
 using SWLOR.Game.Server.Feature.GuiDefinition.ViewModel;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.UI.Component;
+using System.Collections.Immutable;
 using System.Linq.Expressions;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.Game.Server.Domain.Items;
@@ -264,12 +265,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
         }
 
         // ---------------------------------------------------------------- body map
-        private static readonly string[] SlotNames =
-        {
+        private static readonly ImmutableArray<string> SlotNames = ImmutableArray.Create(
             "Head", "Neck", "Chest", "Belt", "Pelvis", "Robe", "Cloak", "Right Shoulder", "Left Shoulder",
             "Right Bicep", "Left Bicep", "Right Forearm", "Left Forearm", "Right Hand", "Left Hand",
-            "Right Thigh", "Left Thigh", "Right Shin", "Left Shin", "Right Foot", "Left Foot"
-        };
+            "Right Thigh", "Left Thigh", "Right Shin", "Left Shin", "Right Foot", "Left Foot");
 
         private void AddSlot(GuiColumn<AppearanceEditorViewModel> col, AppearanceEditorSlot slot, bool equipment, float size)
         {

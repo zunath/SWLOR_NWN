@@ -20,15 +20,17 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
     public class WeaponAbilityHitEffects
     {
         private ICombatActivityService CombatActivity { get; }
+        private ICombatGuardTrackingService CombatGuardTracking { get; }
         private ICombatResourcesService CombatResources { get; }
         private IStatService Stat { get; }
         private IStatusEffectApplicationService StatusEffectApplication { get; }
         private WeaponAbilityStatusRiders WeaponAbilityStatusRiders { get; }
         private WeaponAbilityTemporaryModifiers WeaponAbilityTemporaryModifiers { get; }
 
-        public WeaponAbilityHitEffects(ICombatActivityService combatActivity, ICombatResourcesService combatResources, IStatService stat, IStatusEffectApplicationService statusEffectApplication, WeaponAbilityStatusRiders weaponAbilityStatusRiders, WeaponAbilityTemporaryModifiers weaponAbilityTemporaryModifiers)
+        public WeaponAbilityHitEffects(ICombatActivityService combatActivity, ICombatGuardTrackingService combatGuardTracking, ICombatResourcesService combatResources, IStatService stat, IStatusEffectApplicationService statusEffectApplication, WeaponAbilityStatusRiders weaponAbilityStatusRiders, WeaponAbilityTemporaryModifiers weaponAbilityTemporaryModifiers)
         {
             CombatActivity = combatActivity;
+            CombatGuardTracking = combatGuardTracking;
             CombatResources = combatResources;
             Stat = stat;
             StatusEffectApplication = statusEffectApplication;
@@ -91,13 +93,13 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.WeaponAbility
         {
             var window = profile.ProtectedTargetHitWindowSeconds;
             if (profile.SelfGuardPercentIfRecentGuardedAllyHit != 0 &&
-                GuardedStatusEffect.HasRecentGuardedAllyHit(activator, target, window))
+                CombatGuardTracking.HasRecentGuardedAllyHit(activator, target, window))
             {
                 WeaponAbilityTemporaryModifiers.ReplaceTemporary(activator, StatType.Guard, profile.SelfGuardPercentIfRecentGuardedAllyHit, profile.SelfGuardDurationSecondsIfRecentGuardedAllyHit);
             }
 
             if (profile.SelfEnmityPercentIfRecentWardHit != 0 &&
-                WardBondStatusEffect.HasRecentWardHit(activator, target, window))
+                CombatGuardTracking.HasRecentWardHit(activator, target, window))
             {
                 StatusEffectApplication.ApplyStatusEffect(activator, target,
                     new ChallengeEnmityStatusEffect(profile.SelfEnmityPercentIfRecentWardHit), profile.SelfEnmityDurationSecondsIfRecentWardHit);

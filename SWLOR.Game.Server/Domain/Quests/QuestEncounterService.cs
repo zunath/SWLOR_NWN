@@ -40,19 +40,23 @@ namespace SWLOR.Game.Server.Domain.Quests
         [ReloadState(ReloadStateKind.Carried)]
         private readonly Dictionary<uint, DateTime> _lastActivityByCreature = new();
 
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IQuestRules> _rules = new();
+
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<IQuestLifecycleSteps> _lifecycles = new();
+
         private readonly IDBService _db;
         private readonly IDMPresenceService _presence;
         private readonly IEnmityService _enmity;
         private readonly IEnmityChangeService _enmityChange;
-        private readonly Lazy<IQuestService> _quest;
 
-        public QuestEncounterService(IDBService db, IDMPresenceService presence, IEnmityService enmity, IEnmityChangeService enmityChange, Lazy<IQuestService> quest)
+        public QuestEncounterService(IDBService db, IDMPresenceService presence, IEnmityService enmity, IEnmityChangeService enmityChange)
         {
             _db = db;
             _presence = presence;
             _enmity = enmity;
             _enmityChange = enmityChange;
-            _quest = quest;
         }
 
         [PlayerSession(PlayerReload.LoginOnly,
@@ -167,13 +171,13 @@ namespace SWLOR.Game.Server.Domain.Quests
             return GetLocalBool(encounterCreature, EncounterCreatureFlagVariable);
         }
 
-        public void ProgressKillCredit(uint encounterCreature, NPCGroupType npcGroupType, IReadOnlyCollection<string> possibleQuests)
+        public void ProgressKillCredit(uint encounterCreature, NPCGroupType npcGroupType, IReadOnlyCollection<string> possibleQuests, IQuestService quests)
         {
             var participants = GetParticipantPlayers(encounterCreature);
 
             foreach (var participant in participants)
             {
-                ProgressKillCredit(participant, encounterCreature, npcGroupType, possibleQuests);
+                ProgressKillCredit(participant, encounterCreature, npcGroupType, possibleQuests, quests);
             }
         }
 
@@ -243,7 +247,8 @@ namespace SWLOR.Game.Server.Domain.Quests
             uint player,
             uint encounterCreature,
             NPCGroupType npcGroupType,
-            IReadOnlyCollection<string> possibleQuests)
+            IReadOnlyCollection<string> possibleQuests,
+            IQuestService quests)
         {
             if (!GetIsPC(player) ||
                 GetIsDM(player) ||
@@ -259,7 +264,7 @@ namespace SWLOR.Game.Server.Domain.Quests
             {
                 if (!dbPlayer.Quests.TryGetValue(questId, out var playerQuest)) continue;
 
-                var questDetail = _quest.Value.GetQuestById(questId);
+                var questDetail = quests.GetQuestById(questId);
                 if (!questDetail.States.TryGetValue(playerQuest.CurrentState, out var questState)) continue;
 
                 var killRequiredForQuestAndState = false;
@@ -272,14 +277,42 @@ namespace SWLOR.Game.Server.Domain.Quests
                     }
 
                     killRequiredForQuestAndState = true;
-                    killTargetObjective.Advance(player, questId);
+                    RequireQuestRules().Advance(killTargetObjective, player, questId);
                 }
 
                 if (killRequiredForQuestAndState)
                 {
-                    questDetail.Advance(player, encounterCreature);
+                    RequireQuestLifecycle().Advance(questDetail, player, encounterCreature);
                 }
             }
+        }
+
+        public void RegisterQuestRules(IQuestRules rules)
+        {
+            if (!_rules.Contains(rules))
+                _rules.Add(rules);
+        }
+
+        private IQuestRules RequireQuestRules()
+        {
+            if (_rules.Count == 0)
+                throw new InvalidOperationException("No quest rule checker is registered; its boot handler has not run.");
+
+            return _rules[0];
+        }
+
+        public void RegisterQuestLifecycle(IQuestLifecycleSteps lifecycle)
+        {
+            if (!_lifecycles.Contains(lifecycle))
+                _lifecycles.Add(lifecycle);
+        }
+
+        private IQuestLifecycleSteps RequireQuestLifecycle()
+        {
+            if (_lifecycles.Count == 0)
+                throw new InvalidOperationException("No quest lifecycle is registered; its boot handler has not run.");
+
+            return _lifecycles[0];
         }
 
         private IReadOnlyList<uint> GetParticipantPlayers(uint encounterCreature)

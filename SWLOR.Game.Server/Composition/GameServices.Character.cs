@@ -25,6 +25,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Disguises: saving, activating and retiring them, and their limits and cooldowns (the static facade <c>Disguise</c> until it was removed).</summary>
         public static IDisguiseService Disguise => FacadeAccessor.Resolve<IDisguiseService>();
 
+        /// <summary>A player's active disguise, identity key and account name scramble, a part of disguises.</summary>
+        public static IDisguiseIdentityService DisguiseIdentity => FacadeAccessor.Resolve<IDisguiseIdentityService>();
+
         /// <summary>One infiltration attempt per player and hostile pair (the static facade <c>EspionageInfiltration</c> until it was removed).</summary>
         public static IEspionageInfiltrationService EspionageInfiltration => FacadeAccessor.Resolve<IEspionageInfiltrationService>();
 
@@ -58,6 +61,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The public descriptors players see for unknown characters (the static facade <c>PlayerDescriptor</c> until it was removed).</summary>
         public static IPlayerDescriptorService PlayerDescriptor => FacadeAccessor.Resolve<IPlayerDescriptorService>();
 
+        /// <summary>A player setting their own public descriptor, a part of the descriptors.</summary>
+        public static IPlayerDescriptorEditService PlayerDescriptorEdit => FacadeAccessor.Resolve<IPlayerDescriptorEditService>();
+
         /// <summary>Player introductions and the offers a player has pending (the static facade <c>PlayerIntroduction</c> until it was removed).</summary>
         public static IPlayerIntroductionService PlayerIntroduction => FacadeAccessor.Resolve<IPlayerIntroductionService>();
 
@@ -70,6 +76,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The name overrides, the chat display names, the AFK flag and the tell handler.</summary>
         public static IPlayerNameOverrideService PlayerNameOverride => FacadeAccessor.Resolve<IPlayerNameOverrideService>();
 
+        /// <summary>The effects a player keeps for a session and the ghost restore after a revive (the static class <c>PlayerTemporaryEffects</c> until it was converted).</summary>
+        public static IPlayerTemporaryEffectsService PlayerTemporaryEffects => FacadeAccessor.Resolve<IPlayerTemporaryEffectsService>();
+
         /// <summary>Racial appearances and race rules (the static facade <c>Race</c> until it was removed).</summary>
         public static IRaceService Race => FacadeAccessor.Resolve<IRaceService>();
 
@@ -81,6 +90,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The skill rank rules: the cap total, rank limits and ceilings, decay and the XP a skill can still take.</summary>
         public static ISkillRankService SkillRank => FacadeAccessor.Resolve<ISkillRankService>();
+
+        /// <summary>The skill an equipped weapon attacks with (<c>GetWeaponSkill</c>), which reads the Twin Pistol pairing.</summary>
+        public static ISkillWeaponService SkillWeapon => FacadeAccessor.Resolve<ISkillWeaponService>();
 
         /// <summary>Skill XP awards and the formulas that size them: <c>GiveSkillXP</c>, the delta, practice and Espionage XP.</summary>
         public static ISkillXPService SkillXP => FacadeAccessor.Resolve<ISkillXPService>();
@@ -106,6 +118,12 @@ namespace SWLOR.Game.Server.Composition
         public static IStatRecordService StatRecord => FacadeAccessor.Resolve<IStatRecordService>();
 
         /// <summary>
+        /// The relay that tells every registered listener when the pools restore FP or Stamina (the pools' restore listener,
+        /// which <c>ResourceRestoredEffects</c> registers with at boot).
+        /// </summary>
+        public static IStatRestoreListenersService StatRestoreListeners => FacadeAccessor.Resolve<IStatRestoreListenersService>();
+
+        /// <summary>
         /// Status effects: the catalog, applying, reading and removing them, and their ticks (the static
         /// facade <c>StatusEffect</c> until it was removed). The pure duration rules and their constant are on
         /// <c>StatusEffectRules</c>.
@@ -129,6 +147,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The native effect that carries each status effect, the three effect scripts and the ticks (part 5 of the status effect split).</summary>
         public static IStatusEffectNativeService StatusEffectNative => FacadeAccessor.Resolve<IStatusEffectNativeService>();
+
+        /// <summary>Keyed temporary hit point pools (the static class <c>TemporaryHitPointEffects</c> until it was converted).</summary>
+        public static ITemporaryHitPointEffectsService TemporaryHitPointEffects => FacadeAccessor.Resolve<ITemporaryHitPointEffectsService>();
 
         /// <summary>
         /// Timed stat modifiers a creature carries (the facade <c>Service.TemporaryStatModifier</c> until it was removed). Combat and content

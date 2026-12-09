@@ -126,7 +126,7 @@ public class QuestContractBoardServiceTests
     private sealed class TestBoard : QuestContractBoardService
     {
         public TestBoard(IDBService db, IQuestService quests)
-            : base(db, quests, FacadeForwarder.For<IAuthorizationService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IItemService>())
+            : base(db, quests, FacadeForwarder.For<IAuthorizationService>(), FacadeForwarder.For<ICacheService>(), FacadeForwarder.For<IGuiService>(), FacadeForwarder.For<IItemService>(), FacadeForwarder.For<IItemDisplayService>())
         {
         }
 
@@ -753,7 +753,7 @@ public class QuestContractBoardServiceTests
     {
         var contract = Published(Author, credits: 750);
         contract.RewardItems.Add(new QuestContractItem { Data = "escrowed" });
-        _quests.RegisterRuntimeQuest(QuestContractFactory.BuildQuest(contract));
+        _quests.RegisterRuntimeQuest(new QuestContractFactory(_db, FacadeForwarder.For<IItemDisplayService>(), _service).BuildQuest(contract));
 
         _service.CancelContract(Author, contract.Id).Should().BeEmpty();
 
@@ -1093,7 +1093,7 @@ public class QuestContractBoardServiceTests
     {
         var contract = Published(Author, credits: 400);
         contract.RewardItems.Add(new QuestContractItem { Data = "prize" });
-        _quests.RegisterRuntimeQuest(QuestContractFactory.BuildQuest(contract));
+        _quests.RegisterRuntimeQuest(new QuestContractFactory(_db, FacadeForwarder.For<IItemDisplayService>(), _service).BuildQuest(contract));
         var submission = Delivery(Worker, contract.Id, 0, "turned in");
         submission.HeldForCompletion = true;
         _db.With(submission);

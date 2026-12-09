@@ -28,6 +28,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
         private readonly IStatService _stat;
         private readonly ICombatQueriesService _queries;
         private readonly IAbilityTargetCheckService _targetCheck;
+        private readonly ITwinPistolEquipmentErrorsService _twinPistolEquipmentErrors;
 
         public AbilityActivationService(
             IAbilityCatalog catalog,
@@ -37,7 +38,8 @@ namespace SWLOR.Game.Server.Domain.Abilities
             IActivityService activity,
             IStatService stat,
             ICombatQueriesService queries,
-            IAbilityTargetCheckService targetCheck)
+            IAbilityTargetCheckService targetCheck,
+            ITwinPistolEquipmentErrorsService twinPistolEquipmentErrors)
         {
             _catalog = catalog;
             _spaceMode = spaceMode;
@@ -47,6 +49,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             _stat = stat;
             _queries = queries;
             _targetCheck = targetCheck;
+            _twinPistolEquipmentErrors = twinPistolEquipmentErrors;
         }
 
         [ReloadState(ReloadStateKind.Runtime)]
@@ -190,7 +193,7 @@ namespace SWLOR.Game.Server.Domain.Abilities
             return string.Empty;
         }
 
-        protected virtual string GetUnusableEquipmentError(uint creature) => TwinPistolEquipmentErrors.GetUnusableEquipmentError(creature);
+        protected virtual string GetUnusableEquipmentError(uint creature) => _twinPistolEquipmentErrors.GetUnusableEquipmentError(creature);
 
         protected virtual bool IsPlayerInSpaceMode(uint player) => _spaceMode.IsPlayerInSpaceMode(player);
 

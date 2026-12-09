@@ -505,7 +505,7 @@ public class ResistanceServiceTests
         private readonly CreatureStatusEffect _statusEffects = new() { StatGroup = new StatGroup() };
 
         public TestResistance(IDBService db)
-            : base(db, CreateMimicry(out var script), FacadeForwarder.LazyFor<IStatService>(), FacadeForwarder.For<IStatusEffectService>())
+            : base(db, CreateMimicry(out var script), FacadeForwarder.For<IStatService>(), FacadeForwarder.For<IStatusEffectService>())
         {
             // `this.` names the property below: tools/Refactor/SWLOR.FacadeRemoval writes a bare Mimicry.X as GameServices.Mimicry.X.
             script.On("GetResistanceBonus", args => this.Mimicry.TryGetValue((ResistanceType)args[1]!, out var value) ? value : 0);
@@ -532,9 +532,9 @@ public class ResistanceServiceTests
             return group;
         }
 
-        private static IMimicryService CreateMimicry(out ScriptedProxy script)
+        private static IMimicryResistanceQuery CreateMimicry(out ScriptedProxy script)
         {
-            return ScriptedProxy.Create<IMimicryService>(out script);
+            return ScriptedProxy.Create<IMimicryResistanceQuery>(out script);
         }
 
         protected override NPCStats GetNPCStats(uint npc) => NpcStats;

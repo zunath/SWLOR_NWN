@@ -71,6 +71,8 @@ public class QuestServiceTests
     private readonly List<uint> _faction = new();
     private InMemoryDBService _db = null!;
     private TestQuestService _service = null!;
+    private ICapstoneProofService _capstoneProof = null!;
+    private ScriptedProxy _capstoneProofScript = null!;
     private uint _self;
     private uint _entering;
     private uint _killer;
@@ -135,7 +137,11 @@ public class QuestServiceTests
         _scopes.Add(ObjectPluginRuntime.Override(_objects));
 
         _db = new InMemoryDBService();
-        _service = new TestQuestService(_db, QuestServices.CreateEncounters(_db));
+        var encounters = QuestServices.CreateEncounters(_db);
+        _service = new TestQuestService(_db, encounters);
+        _capstoneProof = ScriptedProxy.Create<ICapstoneProofService>(out _capstoneProofScript);
+        var rules = QuestServices.RegisterRules(_db, _service, encounters, _capstoneProof);
+        QuestServices.RegisterLifecycle(_db, _service, encounters, rules);
     }
 
     [TearDown]
@@ -1178,15 +1184,20 @@ public class QuestServiceTests
     public void ProgressKillTargetObjectives_asks_the_objective_whether_the_kill_counts_for_each_member()
     {
         RegisterHunt();
-        var objective = new RefusingObjective();
-        _service.RegisterRuntimeQuest(HuntQuest(objective));
+        var asked = new List<(uint Player, uint Creature)>();
+        _capstoneProofScript.On("HasOwnedBeastHit", arguments =>
+        {
+            asked.Add(((uint)arguments[0]!, (uint)arguments[1]!));
+            return false;
+        });
+        _service.RegisterRuntimeQuest(HuntQuest(new BeastAssistedKillObjective(NPCGroupType.Korriban_AlchemizedFrog, 3)));
         _faction.Add(Hero);
         _db.With(new Player("uuid-" + Hero) { Quests = { ["story"] = new PlayerQuest { CurrentState = 1 } } });
 
         var progress = () => _service.ProgressKillTargetObjectives();
 
         progress.Should().NotThrow("a refused kill is never advanced");
-        objective.Asked.Should().Equal((Hero, Beast));
+        asked.Should().Equal((Hero, Beast));
         _db.Saved.Should().BeEmpty();
     }
 
@@ -1206,29 +1217,30 @@ public class QuestServiceTests
         _locals.Object(Giver, QuestEncounterService.ActiveCreatureVariable).Should().Be(ObjectInvalid, "the activator is free for the next call");
     }
 
+    [Test]
+    public void ProgressKillTargetObjectives_gives_the_encounter_kill_credit_this_registry()
+    {
+        var encounters = ScriptedProxy.Create<IQuestEncounterService>(out var encounterScript);
+        encounterScript.On(nameof(IQuestEncounterService.IsQuestEncounterCreature), _ => true);
+        encounterScript.On(nameof(IQuestEncounterService.ProgressKillCredit), _ => null);
+        encounterScript.On(nameof(IQuestEncounterService.ClearEncounterForCreature), _ => null);
+        _service = new TestQuestService(_db, encounters);
+        RegisterHunt();
+
+        _service.ProgressKillTargetObjectives();
+
+        var credit = encounterScript.Calls.Should().ContainSingle(call => call.Member == nameof(IQuestEncounterService.ProgressKillCredit)).Which;
+        credit.Arguments[0].Should().Be(Beast);
+        credit.Arguments[1].Should().Be(NPCGroupType.Korriban_AlchemizedFrog);
+        credit.Arguments[3].Should().BeSameAs(_service);
+    }
+
     private static QuestDetail HuntQuest(IQuestObjective objective)
     {
         var quest = new QuestDetail { QuestId = "story", Name = "story" };
         quest.States[1] = new QuestStateDetail { JournalText = "Hunt." };
         quest.States[1].AddObjective(objective);
         return quest;
-    }
-
-    /// <summary>A kill objective for the frog group that refuses every kill and records who it was asked about.</summary>
-    private sealed class RefusingObjective : KillTargetObjective
-    {
-        public RefusingObjective()
-            : base(NPCGroupType.Korriban_AlchemizedFrog, 3)
-        {
-        }
-
-        public List<(uint Player, uint Creature)> Asked { get; } = new();
-
-        public override bool CountsKill(uint player, uint creature)
-        {
-            Asked.Add((player, creature));
-            return false;
-        }
     }
 
     /// <summary>Registers the sample hunt (four quests that want the frog group killed) and makes the beast a frog.</summary>

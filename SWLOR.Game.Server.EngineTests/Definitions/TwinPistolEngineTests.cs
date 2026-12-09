@@ -59,8 +59,8 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     AddItemProperty(DurationType.Permanent, ItemPropertyCustom(ItemPropertyType.Accuracy, -1, 19), companion);
                     ctx.AssertEqual(mainAccuracy + 7, CombatRating.GetAccuracy(actor, main, AbilityType.Agility, SkillType.TwinPistol), "Main ACC counts only its own property");
                     ctx.AssertEqual(companionAccuracy + 19, CombatRating.GetAccuracy(actor, companion, AbilityType.Agility, SkillType.TwinPistol), "Companion ACC counts only its own property");
-                    ctx.Assert(WeaponShotProfile.Capture(actor, main, SkillType.TwinPistol).Damage !=
-                               WeaponShotProfile.Capture(actor, companion, SkillType.TwinPistol).Damage,
+                    ctx.Assert(CombatShotProfile.Capture(actor, main, SkillType.TwinPistol).Damage !=
+                               CombatShotProfile.Capture(actor, companion, SkillType.TwinPistol).Damage,
                         "The fixture has independently budgeted gun damage");
                 });
                 Observe(actor);
@@ -402,7 +402,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     ctx.SetNPCResources(actor, 100, 100);
                     ctx.SetNPCPerkLevel(actor, PerkType.Headshot, 1);
                     CreaturePlugin.AddFeat(actor, FeatType.Headshot1);
-                    ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)), "Cross-trained Headshot queues through the normal feat pipeline");
+                    ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)), "Cross-trained Headshot queues through the normal feat pipeline");
                     ctx.Assert(CombatQueuedWeaponAbility.HasQueuedWeaponAbility(actor), "The replacement waits for a landed weapon roll");
                     ActionAttack(target);
                 });
@@ -462,7 +462,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                 var initial = native.m_pcCombatRound.m_nCurrentAttack;
                 await ctx.ExecuteInCreatureContextAsync(actor, () =>
                 {
-                    ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
+                    ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.Headshot1, GetLocation(target)),
                         "The cross-trained ability queues for the first landed hand");
                     ActionAttack(target);
                 });
@@ -629,7 +629,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     AssignCommand(actor, () => ActionAttack(target));
                     await ctx.WaitUntilAsync(() => native.m_pcCombatRound.m_nCurrentAttack != initial, 6f, "the independently mitigated main roll");
                     // The companion fires at its place in the stretched swing clip, then travels.
-                    await ctx.WaitUntilAsync(() => !CombatOffHandCycle.HasPendingCompanion(actor), 4f, "the companion roll");
+                    await ctx.WaitUntilAsync(() => !CombatPairedRangedCycle.HasPendingCompanion(actor), 4f, "the companion roll");
                     await ctx.DelaySecondsAsync(PairedRangedPresentation.FlightSeconds(GetDistanceBetween(actor, target)) + .2f);
                     ctx.AssertEqual(penetration ? 1 : 0, Hits.Count(x => x.Weapon == main),
                         "The real launcher preserves its native Piercing flag and main-hand penetration");
@@ -715,7 +715,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
                     {
                         SWLOR.Game.Server.Domain.Abilities.HostileAbilityDelay.EndForTesting(actor);
                         GameServices.AbilityImpactState.ClearLastCompletedAbilityImpactSummary(actor);
-                        ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, feat, GetLocation(target)),
+                        ctx.Assert(AbilityUse.TryUseAbility(actor, target, feat, GetLocation(target)),
                             $"{feat} validation: {GameServices.AbilityActivation.GetLastActivationDenialReason()}");
                         ctx.Assert(TwinPistolAbility.HasActiveActivation(actor), "The cast captures its weapon and trait state");
                         TwinPistolCombatLifecycle.Reconcile();
@@ -820,7 +820,7 @@ namespace SWLOR.Game.Server.EngineTests.Definitions
         private static void Stop(uint actor)
         {
             if (GetIsObjectValid(actor)) AssignCommand(actor, () => ClearAllActions());
-            CombatOffHandCycle.Cancel(actor);
+            CombatPairedRangedCycle.Cancel(actor);
             GameServices.CombatAbilityHit.SetAutoAttackHitResolutionOverride(null);
             _observed = OBJECT_INVALID;
             Hits.Clear();

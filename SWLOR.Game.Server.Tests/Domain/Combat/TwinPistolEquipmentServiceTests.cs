@@ -36,7 +36,7 @@ public class TwinPistolEquipmentServiceTests
     private FakeCreaturePlugin _creaturePlugin = null!;
     private ItemWorld _world = null!;
     private LocalVariables _locals = null!;
-    private ScriptedProxy _items = null!;
+    private ScriptedProxy _itemRequirement = null!;
     private TestEquipment _equipment = null!;
     private string _useError = string.Empty;
     private bool _storageExists;
@@ -90,9 +90,9 @@ public class TwinPistolEquipmentServiceTests
         });
         _scopes.Add(CreaturePluginRuntime.Override(_creaturePlugin));
 
-        var item = ScriptedProxy.Create<IItemService>(out _items);
-        _items.On("GetCreatureItemUseError", _ => _useError);
-        _equipment = new TestEquipment(item, _world);
+        var itemRequirement = ScriptedProxy.Create<IItemRequirementService>(out _itemRequirement);
+        _itemRequirement.On("GetCreatureItemUseError", _ => _useError);
+        _equipment = new TestEquipment(itemRequirement, _world);
         MarkMainAsPair();
     }
 
@@ -408,8 +408,9 @@ public class TwinPistolEquipmentServiceTests
         _equipment.IsPair(BaseItem.Pistol, BaseItem.CompanionPistol).Should().BeTrue();
         _equipment.GetPairCompatibilityError(BaseItem.LegacyPistol, BaseItem.CompanionPistol).Should().NotBeEmpty();
         _equipment.GetPairCompatibilityError(BaseItem.Pistol, BaseItem.CompanionPistol).Should().BeEmpty();
-        _equipment.ResolveRequirementSkill(BaseItem.Pistol, SkillType.Pistol, true).Should().Be(SkillType.TwinPistol);
-        _equipment.ResolveRequirementSkill(BaseItem.Pistol, SkillType.Pistol, false).Should().Be(SkillType.Pistol);
+        var requirement = new ItemRequirementService(null!, null!);
+        requirement.ResolveRequirementSkill(BaseItem.Pistol, SkillType.Pistol, true).Should().Be(SkillType.TwinPistol);
+        requirement.ResolveRequirementSkill(BaseItem.Pistol, SkillType.Pistol, false).Should().Be(SkillType.Pistol);
         _equipment.ResolveSkill(BaseItem.CompanionPistol, null, null).Should().Be(SkillType.Invalid);
         _equipment.ResolveSkill(BaseItem.Rifle, null, null).Should().Be(SkillType.Rifle);
         _equipment.ResolveSkill(BaseItem.Pistol, BaseItem.Pistol, BaseItem.CompanionPistol).Should().Be(SkillType.TwinPistol);
@@ -444,8 +445,8 @@ public class TwinPistolEquipmentServiceTests
         public bool IsChangingDuringUnequip;
         public uint DroidOwner;
 
-        public TestEquipment(IItemService item, ItemWorld world)
-            : base(item, FacadeForwarder.LazyFor<ISkillService>(), ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService())
+        public TestEquipment(IItemRequirementService itemRequirement, ItemWorld world)
+            : base(itemRequirement, FacadeForwarder.For<ISkillService>(), ScriptedProxy.Create<ICompanionLookup>(out _), new ItemAppearanceRefreshService())
         {
             _itemWorld = world;
         }

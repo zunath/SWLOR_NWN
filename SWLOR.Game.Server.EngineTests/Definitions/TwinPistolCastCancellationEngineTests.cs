@@ -114,12 +114,12 @@ public static class TwinPistolCastCancellationEngineTests
                     TemporaryStatModifier.Add(actor, StatType.FatalDamageTemporaryHPDurationSeconds, 30, 30f);
                     ObjectPlugin.SetCurrentHitPoints(actor, 1);
                     ctx.AssertEqual(1, GetCurrentHitPoints(actor), "Native fatal-save setup starts at one HP");
-                    ctx.AssertEqual(0, TemporaryHitPointEffects.GetRemaining(actor), "No shield exists before the native dying event");
+                    ctx.AssertEqual(0, TemporaryHitPointEffectsService.GetRemaining(actor), "No shield exists before the native dying event");
                 }
                 AbilityImpactState.ClearLastCompletedAbilityImpactSummary(actor);
                 ctx.Assert(CombatRecorder.Start(GetArea(actor), "Twin capstone death regression", out var message), message);
                 writer = CombatRecorder.LastWriter;
-                ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, feat, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(actor, target, feat, GetLocation(target)),
                     $"The real two-second cast starts: {AbilityActivation.GetLastActivationDenialReason()}");
                 ctx.Assert(TwinPistolAbility.HasActiveActivation(actor) && Activity.IsBusy(actor),
                     "The captured activation is unpaid and active before death");
@@ -130,7 +130,7 @@ public static class TwinPistolCastCancellationEngineTests
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
                 ApplyEffectToObject(DurationType.Instant, fatalSave ? EffectDamage(2) : EffectDeath(), actor));
             await ctx.WaitUntilAsync(() => !Activity.IsBusy(actor) && (fatalSave
-                    ? !GetIsDead(actor) && GetCurrentHitPoints(actor) > 0 && TemporaryHitPointEffects.GetRemaining(actor) > 0
+                    ? !GetIsDead(actor) && GetCurrentHitPoints(actor) > 0 && TemporaryHitPointEffectsService.GetRemaining(actor) > 0
                     : GetIsDead(actor)), 1f,
                 "the native death/dying event to release the cast before its two-second deadline");
             ctx.Assert(!TwinPistolAbility.HasActiveActivation(actor), "The native event releases the captured Twin activation");
@@ -233,7 +233,7 @@ public static class TwinPistolCastCancellationEngineTests
                 stamina = Stat.GetCurrentStamina(actor);
                 haste = Stat.GetStatAdjustment(actor, StatType.AttackDelayReductionPercent);
                 AbilityImpactState.ClearLastCompletedAbilityImpactSummary(actor);
-                ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, feat, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(actor, target, feat, GetLocation(target)),
                     $"The real two-second cast starts: {AbilityActivation.GetLastActivationDenialReason()}");
                 ctx.Assert(TwinPistolAbility.HasActiveActivation(actor) && Activity.IsBusy(actor), "The unpaid capture belongs to the active cast");
                 ctx.AssertEqual(stamina, Stat.GetCurrentStamina(actor), "Starting the cast does not pay stamina");
@@ -275,13 +275,13 @@ public static class TwinPistolCastCancellationEngineTests
             var (target, main, companion, replacement) = await Prepare(ctx, player, PerkType.FinalSalvo);
             await ctx.ExecuteInCreatureContextAsync(actor, () =>
             {
-                ctx.Assert(UsePerkFeat.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
+                ctx.Assert(AbilityUse.TryUseAbility(actor, target, FeatType.FinalSalvo, GetLocation(target)),
                     $"The first cast starts: {AbilityActivation.GetLastActivationDenialReason()}");
                 var oldId = AbilityImpactState.GetActiveAbilityActivationId(actor);
                 ctx.Assert(!string.IsNullOrWhiteSpace(oldId), "The Twin capture has a real shared identity");
                 ctx.Assert(AbilityInterruption.InterruptAbilityActivation(actor), "A generic interruption cancels the first shared cast");
                 ctx.Assert(!TwinPistolAbility.HasActiveActivation(actor), "A stale capture is not an active cast");
-                ctx.Assert(UsePerkFeat.TryUseAbility(actor, actor, FeatType.WatchfulPresence1, GetLocation(actor)),
+                ctx.Assert(AbilityUse.TryUseAbility(actor, actor, FeatType.WatchfulPresence1, GetLocation(actor)),
                     $"The unrelated two-second cast starts: {AbilityActivation.GetLastActivationDenialReason()}");
                 var newId = AbilityImpactState.GetActiveAbilityActivationId(actor);
                 ctx.Assert(!string.IsNullOrWhiteSpace(newId) && newId != oldId, "The later cast owns a distinct identity");
@@ -381,7 +381,7 @@ public static class TwinPistolCastCancellationEngineTests
         TwinPistolAbility.Cancel(actor);
         AbilityInterruption.InterruptAbilityActivation(actor);
         CombatQueuedWeaponAbility.ClearQueuedAbility(actor);
-        CombatOffHandCycle.Cancel(actor);
+        CombatPairedRangedCycle.Cancel(actor);
         PairedRangedTraits.ClearActor(actor);
         OrdinaryAttackTraits.ClearActor(actor);
     }

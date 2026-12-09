@@ -19,7 +19,7 @@ namespace SWLOR.Game.Server.Tests.Domain.Character;
 
 /// <summary>
 /// Unit tests of the skill instance: the catalog caches, the rank rules and the weapon skill mappings. The XP award path is
-/// in <see cref="SkillXPServiceTests"/>.
+/// in <see cref="SkillXPServiceTests"/>, and the skill an equipped weapon attacks with in <see cref="SkillWeaponServiceTests"/>.
 /// </summary>
 [TestFixture]
 public class SkillServiceTests : SkillTestBase
@@ -235,55 +235,6 @@ public class SkillServiceTests : SkillTestBase
         _service.Catalog.GetAttackSkillTypeByBaseItem(BaseItem.Bracer).Should().Be(SkillType.Unarmed);
         _service.Catalog.GetSkillTypeByBaseItem(BaseItem.Gloves).Should().Be(SkillType.Katar);
         _service.Catalog.GetAttackSkillTypeByBaseItem(BaseItem.Katar).Should().Be(SkillType.Katar);
-    }
-
-    [Test]
-    public void GetWeaponSkill_PrefersAnExplicitOverride()
-    {
-        _service.Catalog.GetWeaponSkill(Creature, Weapon, SkillType.Force).Should().Be(SkillType.Force);
-        _service.Catalog.GetWeaponSkill(Creature, OBJECT_INVALID, SkillType.Force).Should().Be(SkillType.Force);
-    }
-
-    [Test]
-    public void GetWeaponSkill_IgnoresAnInvalidOverride()
-    {
-        _engine.SetReturn("GetIsObjectValid", false);
-
-        _service.Catalog.GetWeaponSkill(Creature, Weapon, SkillType.Invalid).Should().Be(SkillType.Invalid);
-        _service.Catalog.GetWeaponSkill(Creature, Weapon).Should().Be(SkillType.Invalid);
-    }
-
-    [Test]
-    public void GetWeaponSkill_ReadsTheBaseItemOfAValidWeapon()
-    {
-        _engine.SetReturn("GetIsObjectValid", true);
-        _engine.SetReturn("GetBaseItemType", BaseItem.Rifle);
-
-        _service.Catalog.GetWeaponSkill(Creature, Weapon).Should().Be(SkillType.Rifle);
-        _twinProxy.Calls.Should().BeEmpty("the pair is only asked about when the weapon is held");
-    }
-
-    [Test]
-    public void GetWeaponSkill_AHeldPistolOfAnActivePairTrainsTwinPistol()
-    {
-        _engine.SetReturn("GetIsObjectValid", true);
-        _engine.SetReturn("GetBaseItemType", BaseItem.Pistol);
-        _engine.SetReturnHandler("GetItemInSlot", args => (InventorySlot)args[0]! == InventorySlot.RightHand ? Weapon : OBJECT_INVALID);
-
-        _twinPair = true;
-        _service.Catalog.GetWeaponSkill(Creature, Weapon).Should().Be(SkillType.TwinPistol);
-
-        _twinPair = false;
-        _service.Catalog.GetWeaponSkill(Creature, Weapon).Should().Be(SkillType.Pistol);
-    }
-
-    [Test]
-    public void GetWeaponSkill_ACompanionPistolOutsideAPairTrainsNothing()
-    {
-        _engine.SetReturn("GetIsObjectValid", true);
-        _engine.SetReturn("GetBaseItemType", BaseItem.CompanionPistol);
-
-        _service.Catalog.GetWeaponSkill(Creature, Weapon).Should().Be(SkillType.Invalid);
     }
 
     // ---- the seams

@@ -8,6 +8,8 @@ using SWLOR.Game.Server.Feature.AbilityDefinition.Force;
 using SWLOR.Game.Server.Domain.Abilities;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.Game.Server.Domain.Items;
+using SWLOR.Game.Server.Tests.Support;
 
 namespace SWLOR.Game.Server.Tests.Service;
 
@@ -118,7 +120,10 @@ public class NativeAnimationPreviewTests
         var builder = new AbilityBuilder().Create(FeatType.ThrowLightsaber1, SWLOR.Game.Server.Domain.Foundation.PerkType.ThrowLightsaber);
         Action configure = () => builder.UsesNativeAnimationPreview(Animation.SaberThrow, 3.833f, speed);
         configure.Should().Throw<ArgumentOutOfRangeException>();
-        Action preview = () => new NamedAnimationService(new PistolAnimationService()).PlayNativePreview(0, Animation.SaberThrow, speed);
+        var named = new NamedAnimationService();
+        named.RegisterExplicitThrowAnimation(new PistolAnimationService(FacadeForwarder.For<IItemService>(), named,
+            FacadeForwarder.For<ITwinPistolEquipmentService>(), FacadeForwarder.For<ICombatPairedRangedPresentationService>()));
+        Action preview = () => named.PlayNativePreview(0, Animation.SaberThrow, speed);
         preview.Should().Throw<ArgumentOutOfRangeException>();
     }
 

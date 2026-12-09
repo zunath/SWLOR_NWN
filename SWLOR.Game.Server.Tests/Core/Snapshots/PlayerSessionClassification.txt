@@ -60,7 +60,7 @@ mod_enter (59)
               Adds missing skills in Redis; the login already did.
   LoginOnly   SWLOR.Game.Server.Domain.Character.SkillXPService.ResetLimitWarningsOnEnter
               Forgets the login's rank limit warnings; a reload skips this login handler and the set starts empty, so a player online through a reload can see the warning again.
-  LoginOnly   SWLOR.Game.Server.Domain.Space.SpaceService.EnterServer
+  LoginOnly   SWLOR.Game.Server.Domain.Space.SpaceEntryService.EnterServer
               Takes a pilot out of space at login; the players in space and the ship clones are carried.
   LoginOnly   SWLOR.Game.Server.Domain.Character.CreatureStatService.ApplyPlayerStats
               The movement rate and walk setting stay in the engine.
@@ -98,7 +98,7 @@ mod_enter (59)
               Initializes or upgrades a character at login; the schema gate refuses a build that needs a migration.
   LoginOnly   SWLOR.Game.Server.Feature.PlayerStatusWindow.LoadPlayerStatusWindow
               Opens the vitals window at login; the reload reopens the windows that were open.
-  LoginOnly   SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffects.ApplyTemporaryEffects
+  LoginOnly   SWLOR.Game.Server.Domain.Character.PlayerTemporaryEffectsService.ApplyTemporaryEffects
               The ghost, scale and movement effects stay in the engine; a rerun would free a player held by a craft, a call or a refinery.
   LoginOnly   SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnEnter
               Recreates the companion glove at login; the glove stays equipped and the pairs are carried.
@@ -174,7 +174,7 @@ mod_exit (46)
               Forgets the boarding time; the boarding times are carried.
   LogoutOnly  SWLOR.Game.Server.Domain.Character.SkillXPService.ResetLimitWarningsOnExit
               Forgets the player's rank limit warnings in the old build's memory.
-  LogoutOnly  SWLOR.Game.Server.Domain.Space.SpaceService.ExitServer
+  LogoutOnly  SWLOR.Game.Server.Domain.Space.SpaceLaunchService.ExitServer
               Leaves the ship clone at logout; the players in space and the clones are carried.
   LogoutOnly  SWLOR.Game.Server.Domain.Character.CreatureStatService.ForgetOutOfCombatMovementState
               Forgets a value the next movement refresh recomputes.

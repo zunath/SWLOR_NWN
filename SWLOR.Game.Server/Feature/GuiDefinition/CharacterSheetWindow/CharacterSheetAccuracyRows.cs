@@ -26,10 +26,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
         private ICombatDamageModifiersService CombatDamageModifiers { get; }
         private ICombatRatingService CombatRating { get; }
         private IDBService DB { get; }
-        private ISkillService Skill { get; }
+        private ISkillWeaponService SkillWeapon { get; }
         private IStatService Stat { get; }
 
-        public CharacterSheetAccuracyRows(IBeastMasteryService beastMastery, CharacterSheetWeaponTiming characterSheetWeaponTiming, ICombatAbilityBonusService combatAbilityBonus, ICombatAbilityHitAdjustmentService combatAbilityHitAdjustment, ICombatDamageModifiersService combatDamageModifiers, ICombatRatingService combatRating, IDBService db, ISkillService skill, IStatService stat)
+        public CharacterSheetAccuracyRows(IBeastMasteryService beastMastery, CharacterSheetWeaponTiming characterSheetWeaponTiming, ICombatAbilityBonusService combatAbilityBonus, ICombatAbilityHitAdjustmentService combatAbilityHitAdjustment, ICombatDamageModifiersService combatDamageModifiers, ICombatRatingService combatRating, IDBService db, ISkillWeaponService skillWeapon, IStatService stat)
         {
             BeastMastery = beastMastery;
             CharacterSheetWeaponTiming = characterSheetWeaponTiming;
@@ -38,7 +38,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
             CombatDamageModifiers = combatDamageModifiers;
             CombatRating = combatRating;
             DB = db;
-            Skill = skill;
+            SkillWeapon = skillWeapon;
             Stat = stat;
         }
 
@@ -52,7 +52,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
             var offhandWeapon = BeastMastery.IsPlayerBeast(host.Target) ? OBJECT_INVALID : CharacterSheetWeaponTiming.GetOffhandAttackWeapon(host);
             addStat("Critical Rate", FormatPercent(GetCriticalRate(host, skill)), FormatOffHandTooltip(
                 "Increases the chance to score a critical hit. Actual chance varies by target Vitality.",
-                GetIsObjectValid(offhandWeapon) ? FormatPercent(GetCriticalRate(host, Skill.GetWeaponSkill(host.Target, offhandWeapon))) : null));
+                GetIsObjectValid(offhandWeapon) ? FormatPercent(GetCriticalRate(host, SkillWeapon.GetWeaponSkill(host.Target, offhandWeapon))) : null));
             addStat("Next Ability Crit", FormatPercent(CombatAbilityBonus.GetPersistentNextSkillAbilityCriticalRateBonus(host.Target, skill)), "Conditional Critical Rate reserved for the next matching ability. It does not affect ordinary auto-attacks and is consumed only when the ability critically hits.");
             addStat("Assault Gadget Crit", FormatPercent(GetAssaultGadgetCriticalRate(host)), "Current Assault Gadget ability critical chance before target-specific bonuses. Includes the 5% baseline, Gadget Harness, Tactical Uplink, and other Devices ability bonuses; capped at 50%.");
             addStat("Gadget DMG", DeviceAbilityEffects.GetAssaultGadgetWeaponDamageEquivalent(host.Target).ToString(), "DMG added to every Assault Gadget ability, the way weapon DMG is added to weapon abilities; Overload Barrage adds it only to its single-target strike. Rises with Devices rank: 6 below rank 10, then 10, 15, 19, 24, and 28 at ranks 10, 20, 30, 40, and 50. Droids use their level in place of Devices rank.");

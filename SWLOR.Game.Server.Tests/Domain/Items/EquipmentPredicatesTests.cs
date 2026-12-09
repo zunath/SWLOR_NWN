@@ -6,6 +6,7 @@ using SWLOR.NWN.API.NWScript;
 using SWLOR.NWN.API.NWScript.Enum;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 using SWLOR.NWN.API.Testing;
+using SWLOR.Game.Server.Domain.Combat;
 
 namespace SWLOR.Game.Server.Tests.Domain.Items;
 
@@ -19,6 +20,8 @@ public class EquipmentPredicatesTests
     private const uint LeftItem = 2002;
 
     private FacadeContainer _container = null!;
+
+    private IEquipmentPredicatesService EquipmentPredicates => _container.Get<IEquipmentPredicatesService>();
     private IDisposable _facades = null!;
     private IDisposable _engineScope = null!;
     private readonly Dictionary<InventorySlot, uint> _slots = new();
@@ -99,13 +102,13 @@ public class EquipmentPredicatesTests
     public void AMainHandItemOfTheTypeMatchesItsPredicateOnly(BaseItem type, string predicate)
     {
         Right(type);
-        var predicates = typeof(EquipmentPredicates).GetMethods().Where(m =>
+        var predicates = typeof(IEquipmentPredicatesService).GetMethods().Where(m =>
             m.GetParameters().Length == 1 && m.ReturnType == typeof(bool) && m.Name.StartsWith("Has") &&
             m.GetParameters()[0].ParameterType == typeof(uint));
 
         foreach (var method in predicates)
         {
-            var result = (bool)method.Invoke(null, new object[] { Creature })!;
+            var result = (bool)method.Invoke(EquipmentPredicates, new object[] { Creature })!;
             if (method.Name == predicate)
                 result.Should().BeTrue(method.Name);
             else if (method.Name is nameof(EquipmentPredicates.HasSingleWeapon) or nameof(EquipmentPredicates.HasDualWield))
@@ -201,9 +204,9 @@ public class EquipmentPredicatesTests
     [Test]
     public void ThePowerGloveGripNeedsTheGloveAndItsCompanion()
     {
-        EquipmentPredicates.HasUnarmedGrip(BaseItem.PowerGlove, BaseItem.CompanionPowerGlove).Should().BeTrue();
-        EquipmentPredicates.HasUnarmedGrip(BaseItem.PowerGlove, null).Should().BeFalse();
-        EquipmentPredicates.HasUnarmedGrip(null, BaseItem.CompanionPowerGlove).Should().BeFalse();
-        EquipmentPredicates.HasUnarmedGrip(BaseItem.PowerGlove, BaseItem.PowerGlove).Should().BeFalse();
+        EquipmentPredicatesService.HasUnarmedGrip(BaseItem.PowerGlove, BaseItem.CompanionPowerGlove).Should().BeTrue();
+        EquipmentPredicatesService.HasUnarmedGrip(BaseItem.PowerGlove, null).Should().BeFalse();
+        EquipmentPredicatesService.HasUnarmedGrip(null, BaseItem.CompanionPowerGlove).Should().BeFalse();
+        EquipmentPredicatesService.HasUnarmedGrip(BaseItem.PowerGlove, BaseItem.PowerGlove).Should().BeFalse();
     }
 }

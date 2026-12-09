@@ -277,7 +277,7 @@ public class CombatPairedRangedPresentationServiceTests
         using var provider = ContainerHost.Create(collection);
         var part = provider.GetRequiredService<ICombatPairedRangedPresentationService>();
 
-        Held(provider.GetRequiredService<ICombatOffHandCycleService>(), "_pairedRangedPresentation").Should().BeSameAs(part);
+        Held(provider.GetRequiredService<ICombatPairedRangedCycleService>(), "_pairedRangedPresentation").Should().BeSameAs(part);
         Held(provider.GetRequiredService<ICombatPairedRangedShotService>(), "_pairedRangedPresentation").Should().BeSameAs(part);
         Held(provider.GetRequiredService<ITwinPistolAbilityService>(), "_pairedRangedPresentation").Should().BeSameAs(part);
         GameServicesPropertyType("CombatPairedRangedPresentation").Should().Be(typeof(ICombatPairedRangedPresentationService));
@@ -289,13 +289,13 @@ public class CombatPairedRangedPresentationServiceTests
         var server = FindServerFolder();
         string Text(params string[] path) => File.ReadAllText(Path.Combine([server, .. path]));
 
-        Text("Domain", "Combat", "CombatOffHandCycleService.cs").Should().Contain("_pairedRangedPresentation.Park(actor);")
+        Text("Domain", "Combat", "CombatPairedRangedCycleService.cs").Should().Contain("_pairedRangedPresentation.Park(actor);")
             .And.NotContain("PairedRangedPresentation.Park(");
         Text("Domain", "Combat", "CombatPairedRangedShotService.cs").Should().Contain("_pairedRangedPresentation.OnCompanionLaunch(")
             .And.Contain("PairedRangedPresentation.FlightSeconds(");
         Text("Domain", "Abilities", "TwinPistolAbilityService.cs").Should().Contain("_pairedRangedPresentation.OnAbilityWeaponLaunch(");
-        Text("Domain", "Combat", "PistolAnimationRemap.cs").Should().Contain("CombatPairedRangedPresentation.Prepare(creature);")
-            .And.Contain("CombatPairedRangedPresentation.Release(creature);");
+        Text("Domain", "Combat", "PistolAnimationService.cs").Should().Contain("_combatPairedRangedPresentation.Prepare(creature);")
+            .And.Contain("_combatPairedRangedPresentation.Release(creature);");
         Text("Feature", "TwinPistolCombatLifecycle.cs").Should().Contain("CombatPairedRangedPresentation.Release(actor);");
         var native = Text("Native", "PairedRangedPresentation.cs");
         native.Should().NotContain("GameServices").And.NotContain("ReloadState").And.NotContain("Clock.")

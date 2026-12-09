@@ -1,4 +1,5 @@
 using SWLOR.Game.Server.Domain.Character;
+using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.NWN.API.NWScript.Enum;
 
 namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
@@ -12,7 +13,6 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
     public sealed class PerfectAegisStatusEffect : StatusEffectBase
     {
         public const int ConversionPercent = 40;
-        public const int TreatedAsEmbattledStacks = 5;
         public const int ReflectionPercent = 50;
         public const int ReflectionCapPercent = 125;
 
@@ -25,8 +25,8 @@ namespace SWLOR.Game.Server.Feature.StatusEffectDefinition
         {
             // Base capstone buff plus five Embattled stacks (2% Defense / 2% Force Defense each).
             StatGroup.Stats[StatType.IncomingPhysicalToForceConversionPercent] = ConversionPercent;
-            StatGroup.Stats[StatType.PhysicalDefensePercentAdjustment] = 8 + TreatedAsEmbattledStacks * 2;
-            StatGroup.Stats[StatType.ForceDefensePercentAdjustment] = 12 + TreatedAsEmbattledStacks * 2;
+            StatGroup.Stats[StatType.PhysicalDefensePercentAdjustment] = 8 + CombatGuardTrackingService.TreatedAsEmbattledStacks * 2;
+            StatGroup.Stats[StatType.ForceDefensePercentAdjustment] = 12 + CombatGuardTrackingService.TreatedAsEmbattledStacks * 2;
             StatGroup.Stats[StatType.EnmityPercentAdjustment] = 25;
 
             // These are final overrides rather than additive bonuses: ordinary perk reflection and

@@ -114,18 +114,20 @@ public sealed partial class AbilityBench : IDisposable
         // In the container's order: the capstone proof service registers before the music service.
         var observers = new IAbilityImpactObserver[] { CapstoneProof(), Music() };
         ImpactMessage = new TestAbilityImpactMessageService(Messaging(), CombatRecorder);
-        ImpactVisual = new AbilityImpactVisualService(Stealth(), NamedAnimation());
+        ImpactVisual = new AbilityImpactVisualService(Stealth(), NamedAnimation(), FacadeForwarder.For<IPistolAnimationService>());
         DarkForce = new TestAbilityDarkForceService(this, ImpactState, CombatRecorder);
         DamageDelivery = new TestAbilityDamageDeliveryService(this, StatusCombatEvents(), CombatRecorder, DarkForce);
         StatusApplication = new TestAbilityStatusApplicationService(this, statusEffects, statusApplications, resistance, ImpactState);
-        DamageInput = new TestAbilityDamageInputService(this, ImpactState, Magnitude, resistance);
-        DamageStage = new TestAbilityDamageStageService(this, DamageInput, ImpactState, Magnitude, resistance);
-        Lifecycle = new TestAbilityImpactLifecycleService(this, ImpactState, meleeTechnique, CombatRecorder, DamageDelivery, StatusCombatEvents());
+        IncomingDamage = new TestAbilityIncomingDamageService(this, ImpactState, Magnitude, resistance);
+        DamageInput = new TestAbilityDamageInputService(this, ImpactState);
+        DamageStage = new TestAbilityDamageStageService(this, DamageInput, ImpactState, IncomingDamage);
+        Lifecycle = new TestAbilityImpactLifecycleService(this, ImpactState, meleeTechnique, DamageDelivery, StatusCombatEvents());
+        RepeatedImpact = new TestAbilityRepeatedImpactService(this, Lifecycle, ImpactState, CombatRecorder, DamageDelivery);
         HostileImpact = new TestAbilityHostileImpactService(this, ImpactState, observers, combatPoints, enmity, DamageDelivery,
             StatusApplication, DarkForce, ImpactVisual);
         HitRoll = new TestAbilityHitRollService(this, observers, meleeTechnique, DamageInput, StatusApplication, ImpactMessage,
             combatPoints, enmity);
-        TargetImpact = new TestAbilityTargetImpactService(this, ImpactState, HitRoll, HostileImpact, DarkForce, DamageInput, DamageStage);
+        TargetImpact = new TestAbilityTargetImpactService(this, ImpactState, HitRoll, HostileImpact, DarkForce, IncomingDamage, DamageStage);
         Service = new TestAbilityService(this, ImpactState, Lifecycle, TargetImpact, ImpactMessage, ImpactVisual, Geometry, telegraph,
             NamedAnimation());
     }
@@ -160,6 +162,9 @@ public sealed partial class AbilityBench : IDisposable
     /// <summary>The impact lifecycle (part 5, <c>IAbilityImpactLifecycleService</c>).</summary>
     public TestAbilityImpactLifecycleService Lifecycle { get; }
 
+    /// <summary>The recurring and batched impacts a cast captures (<c>IAbilityRepeatedImpactService</c>), over the lifecycle.</summary>
+    public TestAbilityRepeatedImpactService RepeatedImpact { get; }
+
     /// <summary>The activation checks (part 6, <c>IAbilityActivationService</c>), over the target checks (part 7).</summary>
     public TestAbilityActivationService Activation { get; }
 
@@ -190,11 +195,14 @@ public sealed partial class AbilityBench : IDisposable
     /// <summary>The success visual playback (<c>IAbilityImpactVisualService</c>): the real part over the stealth stand-in.</summary>
     public AbilityImpactVisualService ImpactVisual { get; }
 
-    /// <summary>The damage inputs and the unscaled damage formula (part 16, <c>IAbilityDamageInputService</c>).</summary>
+    /// <summary>The damage inputs (part 16, <c>IAbilityDamageInputService</c>).</summary>
     public TestAbilityDamageInputService DamageInput { get; }
 
-    /// <summary>The player and NPC damage formulas (part 17, <c>IAbilityDamageStageService</c>), over the damage inputs.</summary>
+    /// <summary>The player and NPC damage formulas (part 17, <c>IAbilityDamageStageService</c>), over the damage inputs and the late stages.</summary>
     public TestAbilityDamageStageService DamageStage { get; }
+
+    /// <summary>The late damage stages and the unscaled damage formula (<c>IAbilityIncomingDamageService</c>).</summary>
+    public TestAbilityIncomingDamageService IncomingDamage { get; }
 
     /// <summary>The status application (part 18, <c>IAbilityStatusApplicationService</c>).</summary>
     public TestAbilityStatusApplicationService StatusApplication { get; }

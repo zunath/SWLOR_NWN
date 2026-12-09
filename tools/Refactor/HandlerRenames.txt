@@ -200,7 +200,7 @@ SWLOR.Game.Server.Service.Fishing.CacheData SWLOR.Game.Server.Domain.World.Fishi
 SWLOR.Game.Server.Service.Fishing.ClickFishingPoint SWLOR.Game.Server.Domain.World.FishingService.ClickFishingPoint
 SWLOR.Game.Server.Service.FishingService.FishingFights.AbandonOnDeath SWLOR.Game.Server.Domain.World.FishingFightsService.AbandonOnDeath
 SWLOR.Game.Server.Service.FishingService.FishingFights.AbandonOnExit SWLOR.Game.Server.Domain.World.FishingFightsService.AbandonOnExit
-SWLOR.Game.Server.Service.Gui.CacheData SWLOR.Game.Server.Domain.UI.GuiService.CacheData
+SWLOR.Game.Server.Service.Gui.CacheData SWLOR.Game.Server.Domain.UI.GuiService.CacheData SWLOR.Game.Server.Domain.Social.PlayerListService.RegisterPlayerListRefresh
 SWLOR.Game.Server.Service.Gui.CloseAllWindows SWLOR.Game.Server.Domain.UI.GuiService.CloseAllWindows
 SWLOR.Game.Server.Service.Gui.CreatePlayerWindows SWLOR.Game.Server.Domain.UI.GuiService.CreatePlayerWindows
 SWLOR.Game.Server.Service.Gui.HandleNuiEvents SWLOR.Game.Server.Domain.UI.GuiService.HandleNuiEvents

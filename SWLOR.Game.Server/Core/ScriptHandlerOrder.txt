@@ -94,6 +94,7 @@ mod_cache_aft  # run by EventRegistration.OnModulePreload through ExecuteScript,
   action      SWLOR.Game.Server.Domain.Foundation.ConversationService.CacheData
   action      SWLOR.Game.Server.Domain.Administration.DMBlueprintCatalogService.LoadCustomPalettes
   action      SWLOR.Game.Server.Domain.UI.GuiService.CacheData
+  action      SWLOR.Game.Server.Domain.Social.PlayerListService.RegisterPlayerListRefresh
   action      SWLOR.Game.Server.Domain.Companions.IncubationFieldNoteService.LoadDisplayText
   action      SWLOR.Game.Server.Domain.Foundation.MigrationService.AfterCacheLoaded
   action      SWLOR.Game.Server.Domain.Abilities.MimicryService.CacheData

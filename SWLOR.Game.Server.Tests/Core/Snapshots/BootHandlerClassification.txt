@@ -87,7 +87,7 @@ mod_cache_bef (67)
   Rerun       SWLOR.Game.Server.Domain.Companions.TintMapCatalogService.LoadShoulderCatalog
   Rerun       SWLOR.Game.Server.Domain.Companions.TintMapCatalogService.LoadMaterials
 
-mod_cache_aft (19)
+mod_cache_aft (20)
   Rerun       SWLOR.Game.Server.Domain.Abilities.AbilityCooldownVisualService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Creatures.AIService.CacheAIData
   Rerun       SWLOR.Game.Server.Domain.Creatures.AIAggroService.RegisterStealthAggroListener
@@ -95,6 +95,7 @@ mod_cache_aft (19)
   Rerun       SWLOR.Game.Server.Domain.Foundation.ConversationService.CacheData
   Rerun       SWLOR.Game.Server.Domain.Administration.DMBlueprintCatalogService.LoadCustomPalettes
   Rerun       SWLOR.Game.Server.Domain.UI.GuiService.CacheData
+  Rerun       SWLOR.Game.Server.Domain.Social.PlayerListService.RegisterPlayerListRefresh
   Rerun       SWLOR.Game.Server.Domain.Companions.IncubationFieldNoteService.LoadDisplayText
   BootOnly    SWLOR.Game.Server.Domain.Foundation.MigrationService.AfterCacheLoaded
   Rerun       SWLOR.Game.Server.Domain.Abilities.MimicryService.CacheData
@@ -166,5 +167,5 @@ app_shutdown (2)
 == TOTALS ==
 BootOnly    19
 NativeHook  16
-Rerun       107
+Rerun       108
 Retire      2

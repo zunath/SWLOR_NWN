@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Domain.UI;
 using SWLOR.Game.Server.Domain.UI.Component;
@@ -24,8 +25,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public const string DanceTabPartial = "PERFORMANCE_OPTIONS_TAB_DANCE";
         public const string InstrumentTabPartial = "PERFORMANCE_OPTIONS_TAB_INSTRUMENT";
 
-        private static readonly PerformanceRoutineType[] AllRoutines = System.Enum.GetValues<PerformanceRoutineType>();
-        private static readonly PerformanceSetType[] AllSets = System.Enum.GetValues<PerformanceSetType>();
+        private static readonly ImmutableArray<PerformanceRoutineType> AllRoutines = System.Enum.GetValues<PerformanceRoutineType>().ToImmutableArray();
+        private static readonly ImmutableArray<PerformanceSetType> AllSets = System.Enum.GetValues<PerformanceSetType>().ToImmutableArray();
 
         private static readonly GuiTabGroup<PerformanceOptionsViewModel, GuiPayloadBase> Tabs =
             new GuiTabGroup<PerformanceOptionsViewModel, GuiPayloadBase>()

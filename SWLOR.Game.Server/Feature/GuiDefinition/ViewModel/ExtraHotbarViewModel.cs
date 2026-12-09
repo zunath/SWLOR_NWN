@@ -1,5 +1,6 @@
 using SWLOR.Game.Server.Domain.Social;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using SWLOR.Game.Server.Core.Beamdog;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
@@ -77,7 +78,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public static string MiddleLayerProperty(int slot, string stack) => $"Slot{slot}{stack}Middle";
         public static string TopLayerProperty(int slot, string stack) => $"Slot{slot}{stack}Top";
         public static string HasLayersProperty(int slot, string stack) => $"Slot{slot}{stack}HasLayers";
-        private static readonly string[] _stacks = { FullStack, PairMainStack, PairOffStack };
+        private static readonly ImmutableArray<string> _stacks = ImmutableArray.Create(FullStack, PairMainStack, PairOffStack);
         public static string SlotsPartial(ExtraHotbarLayout layout, int slotCount) =>
             $"EXTRA_HOTBAR_{layout.ToString().ToUpperInvariant()}_{slotCount}";
 

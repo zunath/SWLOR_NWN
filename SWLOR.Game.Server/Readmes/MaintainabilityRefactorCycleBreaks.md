@@ -570,6 +570,11 @@ Each has a recommendation; the coordinator may settle them under the standing ru
   messages and costs on both sides; the requirement objects report `Domain.Abilities` at the base and `Domain.Character` at the head.
 ## Progress
 
+P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d4a: the roleplay
+XP setting defaults move to `Core` (2026-12-08, "P5-15d4a" under "As built").
+P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d3b: the
+disguise identity part, the descriptor edit part and `PlayerNameRules`, freeing the three Character lazies (2026-12-08, "P5-15d3b" under
+"As built").
 P5-15c: this map. P5-15d1a: the restore relay and the four lazies it frees (2026-12-07, "P5-15d1a as built" below). P5-15d3e: the instance template push (2026-12-08, "As built" below).
 
 ### P5-15d1a as built (2026-12-07)
@@ -674,6 +679,83 @@ the handler snapshots and baselines; this record. 28 files, 294 lines added and 
   the observer's recorded audio; peak pixel change at the looter 20-25 against 179-188); a clouded looter does not spot a player at Stealth 0
   beside it, then detects at once when the cloud ends (with the Espionage infiltration XP).
 
+### P5-15d4a
+
+Branch `claude/mr-p5-15d4a`, base `5412ad5447`. Commits: the move, the baselines, this record. 9 files, 146 lines added and 29 removed before
+this record.
+
+- **Part.** `RoleplayXPSettingDefaults` (`Core`, static, 17 lines, 0 services) holds the five fallbacks `ApplicationSettings` reads for the
+  roleplay XP settings: `DefaultDailyAllowance`, `DefaultDMPresentAllowance`, `DefaultEventAreaAllowance`, `DefaultPenaltyPercentPerMessage`
+  and `DefaultFilePath`. It has the form of `PlayerFileFieldNames`: a constants class, not a service, so no interface, registration,
+  `GameServices` property or `ConvertedServices.json` and `DomainMap.json` entry. The `StaticState` guard passes it (`const` fields and one
+  `static readonly int?`).
+- **Sites (11).** `ApplicationSettings.cs` 167 -> 166 lines: the `Domain.Character` using goes and the five reads (79, 81, 83, 85, 88) name
+  `RoleplayXPSettingDefaults`. `OOCAllowance.cs` 84 -> 86: its four setting constants alias the Core ones (`using SWLOR.Game.Server.Core`
+  added). `OOCDetectionLoader.cs` 62 -> 63: `DefaultFilePath` aliases the Core one (the same using). No lazy is involved.
+- **Baselines.** `UpwardEdges.txt` loses `ApplicationSettings.cs: Platform -> Character | 1`, `DomainCycles.txt` loses
+  `Character <-> Platform | 5` and `CrossDomainEdges.txt` loses its `Platform -> Character` block (`Platform/Root -> Domain/Character | 1`).
+  `DebtReport.md` is regenerated: domain cycles 10 pairs and 37 edges -> 9 and 32, upward edges 32 rows and 56 members -> 31 and 55, members
+  both ways 1,255 -> 1,121, and Platform is in no pair. The other `CrossDomainEdges.txt` lines and `EdgesIntoCoreAndPlatform.txt` changed in
+  member counts only, which the guard does not compare, and were put back.
+- **Moved code.** Roslyn, base against head, the three files and the new class: 43 members token-identical (38 unchanged members, and the
+  five constants at their old homes against their Core declarations), 6 different, 5 new (the Core constants). The differences are the named
+  rewrites: the `ApplicationSettings` constructor's five receivers and the five alias initializers. Usings: `Domain.Character` leaves
+  `ApplicationSettings`; `Core` joins `OOCAllowance` and `OOCDetectionLoader`.
+- **Departures.** (1) `OOCAllowance`'s class doc comment now says its fallbacks are the Core class's, which its constants alias. (2) The unit
+  filter `OOCAllowance` matches no test; `RoleplayXPOOCPenaltyTests` (under `RoleplayXP`) and the new tests cover the defaults. (3) The
+  `Domain/Character -> Platform/Core` count rise the map expected is put back with the other member counts.
+- **Tests.** Old names are kept. New: `RoleplayXPSettingDefaultsTests` (`SWLOR.Game.Server.Tests/Core`, 7): with nothing set each setting
+  parses to its Core default and to the Character constant it read before; a blank, whitespace or unreadable value parses to the Core default;
+  the Character constants alias the Core defaults; each default is a value the settings keep as given. Unit tests (`--no-build`, 2 workers),
+  one filter over the general filters and d4a's (20 names): 1,594 of 1,594 passed (`ApplicationSettings` 29, `RoleplayXP` 157,
+  `RoleplayXPSettingDefaults` 7, `OOCAllowance` 0). `SWLOR.Game.Server.CharacterizationTests` 148 of 148, no expectation changed.
+  `SWLOR.Architecture.Tests` 300 of 300 after the baselines were regenerated. The seven mechanical scripts with `-Check` change nothing.
+- **Engine.** Filter `RoleplayXP|Composition|Characterization`, base and head: host entry 45 of 45 at both, native entry 45 of 45 at both, no
+  outcome differs and no characterization snapshot was written. No hot reload check (the row moves no handler or reload state).
+- **Client** (base and head Release builds of the same module and haks, one client each in turn, the same character, the test environment,
+  the settings left at their defaults). The boot line names the default detection file path at both. The character says in-character Talk
+  lines to 53 RP points and sets `RP_SYSTEM_TICKS` to 299 on itself with `/setlocalint`; the next heartbeat shows "You gained 1575 roleplay
+  XP." at both, and Redis moves RP points 53 -> 0 and unallocated XP 0 -> 1575 at both, with no out-of-character count. At the base the first
+  command line lost its slash to the shell and went out as a Talk line (one RP point), so the head said 53 lines to match.
+### P5-15d3b
+
+- **Parts.** `DisguiseIdentityService` (Character, 1 service: `IDBService`, 81 lines) answers `IDisguiseIdentityService` with
+  `BuildIdentityKey`, `IsDisguiseIdentityKey`, `GetIdentityKey`, `ShouldScrambleAccountName` and both `GetActiveDisguise`.
+  `PlayerDescriptorEditService` (Character, 4 services: `IDBService`, `IPlayerKnownNameService`, `IPlayerNameOverrideService`,
+  `IDisguiseIdentityService`, 61 lines) answers `IPlayerDescriptorEditService` with `SetUnknownDisplayName` and its two seams
+  (`WriteStructuredLog`, `GetDisguiseIdentityKey`). `PlayerNameRules` (static, 40 lines) holds `SanitizeKnownName`. Each part has a
+  `GameServices` property (`DisguiseIdentity`, `PlayerDescriptorEdit`), a `ConvertedServices.json` and `DomainMap.json` entry and its own
+  tests (`DisguiseIdentityServiceTests` 11, `PlayerNameRulesTests` 10, three new `PlayerDescriptorServiceTests`).
+- **Holders.** `DisguiseService.cs` 884 -> 851 lines, 9 -> 10 services (the identity part); its seven moved members are one-line forwards
+  (`GetDisplayDescriptor` to the descriptor service). `PlayerDescriptorService.cs` 334 -> 315 lines, 5 -> 2 services (`IDBService`, the identity
+  part); it gains `GetDisplayDescriptor` and loses `SetUnknownDisplayName`. `PlayerNameService.cs` 447 -> 425 lines, 3 -> 3 services (the
+  database, the identity part, the descriptor service plain); `SanitizeKnownName` forwards to the rule. `CharacterSocialChatCommand` 228 calls
+  the edit part. `ServiceRegistrations.cs` 170 and 180 register the parts; `RegisterAbilitiesToCharacter` is 120 lines.
+- **Baselines.** `DeferredResolution.txt` loses `PlayerDescriptorService.cs -> Character (inside) | 1` and
+  `PlayerNameService.cs -> Character (inside) | 2` (16 -> 13 deferred parameters); `DebtReport.md` follows and counts one more Character
+  member reaching Platform (the edit part's own `WriteStructuredLog` seam: `Character <-> Platform` 133 -> 134, members both ways
+  1,255 -> 1,256). No debt line is added. `CrossDomainEdges.txt` and `EdgesIntoCoreAndPlatform.txt` changed only in member counts (most from
+  earlier merges) and were left as they were. `PlayerMessageAudit.json` is unchanged (no moved body sends a player message).
+- **Moved code.** 144 members compared base against head (the moved members and every member of the four files that stay): 115
+  token-identical, 29 different, each a named rewrite: `DisguiseService.IdentityKeyPrefix` in the part's two key members; the display
+  descriptor through `_identity.GetActiveDisguise` and its own `GetUnknownDisplayName`; `PlayerNameRules.SanitizeKnownName` in the five
+  descriptor sites; `static` on the rule; the seams and `GetAuditIdentity` reading `_identity` or `_playerDescriptor`; the forwards, fields and
+  constructors; the chat command's receiver.
+- **Departures.** (1) `PlayerDescriptorService.GetDisguiseIdentityKey` (the lazy seam 329-331) reads `_identity.GetIdentityKey`, the same
+  member the edit part's copy reads; the map names no text for it. (2) Test files the map does not list: `PlayerTellTranscriptTests` scripts
+  the two parts' leaves, and its `PlayerTell.txt` transcript relabels 45 lines (27 `Disguise.GetIdentityKey` -> `DisguiseIdentity.GetIdentityKey`,
+  18 `Disguise.GetDisplayDescriptor` -> `PlayerDescriptor.GetDisplayDescriptor`; arguments, results and order unchanged);
+  `DisguiseServiceTests` passes the identity part to its two `BenchDisguises`; the `PlayerIdentityAuditTests` harness renames its descriptor
+  shim to `PlayerDescriptorEdit` (the chat command's call) and gains a `PlayerNameRules` shim. (3) `PlayerDescriptorServiceTests` scripts
+  `UtilPlugin.StripColors`, since the descriptor now calls the static rule.
+- **Engine.** 65/65 on both entries at base and head with identical outcomes; no hot reload check (the row moves no handler or reload state).
+- **Client** (base and head, two clients, same steps, identical results). `/name A tall scarred pilot` aimed at oneself: the player sees
+  "Agan Tarn [A tall scarred pilot]", and the observer sees the gray "A tall scarred pilot" over the player, on the player's chat lines
+  and in the native Player List. `/name Cale` aimed at the observer: the player sees "Cale [Quiet Humanoid]" over the observer and on the
+  observer's chat lines, while the observer still sees its own name. With the player's own account setting off, a disguise ("A hooded
+  spacer", Hide Account Name on) was activated through `/disguises`, Activate and Yes: the observer sees "A hooded spacer" over the player,
+  on the player's chat lines and in the Player List, and the player's leave message shows a random account name. The driver's name and
+  scramble readbacks and the PublicDescriptors, PrivateNames and PlayerName logs match line for line once times and IDs are masked.
 ### P5-15d3e
 
 - **Push.** `IAreaService.RecordInstanceTemplateResrefs(IEnumerable<string>)` (51 -> 58 lines) records the instance template area resrefs;

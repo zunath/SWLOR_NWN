@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
@@ -25,14 +26,12 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         /// <summary>The number of action buttons: Measure, Charge, Refine, Dampen and Stabilize.</summary>
         public const int ActionCount = 5;
 
-        private static readonly string[] ActionIds =
-        {
+        private static readonly ImmutableArray<string> ActionIds = ImmutableArray.Create(
             ReactionEngine.Measure,
             ReactionEngine.Charge,
             ReactionEngine.Refine,
             ReactionEngine.Dampen,
-            ReactionEngine.Stabilize
-        };
+            ReactionEngine.Stabilize);
 
         private static readonly GuiColor Amber = new(255, 200, 0);
 

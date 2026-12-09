@@ -170,6 +170,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IActivityService, ActivityService>();
             services.AddSingleton<IAppearanceRenderStateService, AppearanceRenderStateService>();
             services.AddSingleton<IDisguiseService, DisguiseService>();
+            services.AddSingleton<IDisguiseIdentityService, DisguiseIdentityService>();
             services.AddSingleton<IEspionageInfiltrationService, EspionageInfiltrationService>();
             services.AddSingleton<ILanguageService, LanguageService>();
             services.AddSingleton<IMimicryTraitStatsService, MimicryTraitStatsService>();
@@ -179,6 +180,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IPerkGrantedFeatService, PerkGrantedFeatService>();
             services.AddSingleton<IPerkRefundService, PerkRefundService>();
             services.AddSingleton<IPlayerDescriptorService, PlayerDescriptorService>();
+            services.AddSingleton<IPlayerDescriptorEditService, PlayerDescriptorEditService>();
             services.AddSingleton<IPlayerIntroductionService, PlayerIntroductionService>();
             services.AddSingleton<IPlayerNameService, PlayerNameService>();
             services.AddSingleton<IDisplayNameLookup>(provider => provider.GetRequiredService<IPlayerNameService>());

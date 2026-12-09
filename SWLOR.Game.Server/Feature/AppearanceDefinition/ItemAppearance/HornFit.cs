@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Social;
@@ -41,8 +42,8 @@ public static class HornFit
     private static HornFitOffset JessoonInHand(float x, float y, float z) =>
         new(x, y, z, JessoonHold.RotateY, JessoonHold.RotateZ, JessoonHold.RotateX);
 
-    private static readonly Dictionary<(string Resref, AppearanceType Appearance, Gender Gender), HornFitOffset> _playingFits =
-        BuildPlayingFits();
+    private static readonly FrozenDictionary<(string Resref, AppearanceType Appearance, Gender Gender), HornFitOffset> _playingFits =
+        BuildPlayingFits().ToFrozenDictionary();
 
     private static Dictionary<(string, AppearanceType, Gender), HornFitOffset> BuildPlayingFits()
     {

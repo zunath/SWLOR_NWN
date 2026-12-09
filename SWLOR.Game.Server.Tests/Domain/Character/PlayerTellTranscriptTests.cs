@@ -31,7 +31,7 @@ public class PlayerTellTranscriptTests
 
     private static readonly Type[] Leaves =
     {
-        typeof(IPlayerListService), typeof(IChatPortraitTellsService), typeof(IDisguiseService), typeof(IPlayerDescriptorService)
+        typeof(IPlayerListService), typeof(IChatPortraitTellsService), typeof(IDisguiseService), typeof(IDisguiseIdentityService), typeof(IPlayerDescriptorService)
     };
 
     private readonly List<IDisposable> _scopes = new();
@@ -83,8 +83,8 @@ public class PlayerTellTranscriptTests
             arguments[3] = _portraitConfirmed;
             return _portraitRefused;
         });
-        _bench.Leaf<IDisguiseService>().Script(nameof(IDisguiseService.GetDisplayDescriptor), arguments => _descriptors.GetValueOrDefault((uint)arguments[0]!, "Tall Stranger"));
-        _bench.Leaf<IDisguiseService>().Script(nameof(IDisguiseService.GetIdentityKey), arguments => "id-of-" + _bench.Name((uint)arguments[0]!));
+        _bench.Leaf<IPlayerDescriptorService>().Script(nameof(IPlayerDescriptorService.GetDisplayDescriptor), arguments => _descriptors.GetValueOrDefault((uint)arguments[0]!, "Tall Stranger"));
+        _bench.Leaf<IDisguiseIdentityService>().Script(nameof(IDisguiseIdentityService.GetIdentityKey), arguments => "id-of-" + _bench.Name((uint)arguments[0]!));
         _bench.Engine.SetReturnHandler("GetName", arguments => _names.GetValueOrDefault((uint)arguments[0]!, _bench.Name((uint)arguments[0]!)));
         foreach (var id in new[] { "uuid-Attacker", "uuid-Defender", "uuid-Other" })
             _db.Store.With(new Player(id) { Settings = { ShowDescriptorsForNamedPlayers = false } });

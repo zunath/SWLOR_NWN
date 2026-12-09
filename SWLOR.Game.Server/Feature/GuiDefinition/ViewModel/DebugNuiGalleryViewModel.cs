@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Domain.UI;
@@ -78,22 +79,18 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private static readonly GuiToggleGroupSync RowBToggles = new(ListsTabId, GroupsTabId, DrawingTabId, ChartsTabId);
         private static readonly GuiToggleGroupSync RowCToggles = new(BindingsTabId, ModalsTabId, HazardsTabId);
 
-        private static readonly GuiColor[] ColorCycle =
-        {
+        private static readonly ImmutableArray<GuiColor> ColorCycle = ImmutableArray.Create(
             GuiColor.White,
             GuiColor.Red,
             GuiColor.Green,
             GuiColor.Cyan,
-            GuiColor.Grey
-        };
+            GuiColor.Grey);
 
-        private static readonly string[] ImageCycle =
-        {
+        private static readonly ImmutableArray<string> ImageCycle = ImmutableArray.Create(
             "arrow_up",
             "arrow_right",
             "arrow_down",
-            "arrow_left"
-        };
+            "arrow_left");
 
         private bool _isInitializing;
         private int _eventCount;

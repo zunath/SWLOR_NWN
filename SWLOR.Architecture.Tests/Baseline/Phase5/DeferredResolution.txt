@@ -13,8 +13,6 @@
 
 SWLOR.Game.Server/Domain/Administration/DMPresenceService.cs -> Administration (inside) | 1
 SWLOR.Game.Server/Domain/Administration/DMPresenceService.cs -> UI (down) | 1
-SWLOR.Game.Server/Domain/Character/PlayerDescriptorService.cs -> Character (inside) | 1
-SWLOR.Game.Server/Domain/Character/PlayerNameService.cs -> Character (inside) | 2
 SWLOR.Game.Server/Domain/Combat/CombatRecorderService.cs -> Character (down) | 1
 SWLOR.Game.Server/Domain/Combat/CombatRecorderService.cs -> Combat (inside) | 1
 SWLOR.Game.Server/Domain/Combat/TwinPistolEquipmentService.cs -> Character (down) | 1

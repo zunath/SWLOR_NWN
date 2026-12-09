@@ -995,6 +995,19 @@ Base `8cd6c291c0` (the int1208 merges, P5-6c1 among them); commits `3af4c27520` 
   line `ScheduleSpaceNpcAI` holds) and the five services leaving `SpaceService`'s constructor. Compared strictly, 22 are identical and the
   other 12 add only the `_space.` receiver and `_shipNPCs` -> `_space.NpcShips`. Callers (every member of the 14 caller files): 14
   identical with receivers ignored; strictly, all 14 differ only by `Space.` -> `SpaceDamage.` or `SpaceModuleActivation.`.
+- **After the feature merge** (feature at `78f8d87828`: P5-15d3b, P5-15d4a and P5-16v5, none of which touches a Space, ship module or
+  weapon module file; the one conflict, `DebtReport.md`, is regenerated): the same 31 filters ran 1,573 tests, 1,571 passed (the same two
+  haks-texture failures): `SpaceDamage` 17, `SpaceModuleActivation` 13, `SpaceNpcAI` 15, `SpaceService` 29, `SpaceSource` 71,
+  `SpaceTranscript` 2, `SpaceCombatStat` 13, `ShipModule` 58, `ModuleDefinition` 1, `SplitBootHandler` 4, `ReloadDigest` 10, `Reload`
+  148, `BootHandler` 18, `ScriptHandler` 41, `ConvertedService` 1108, `FacadeRemovalData` 7, `PlayerMessageAudit` 54,
+  `SupportCombatPoint` 10, `ShipModuleRangeRule` 12, `SpaceModeQuery` 7, `LazyDependencyCycle` 4, `ScriptHandlerOrder` 7,
+  `BootHandlerClassification` 3, `PlayerSessionClassification` 4, `HandlerRename` 377, `ReloadHooks` 5, `ReloadStateCarrier` 50,
+  `ReloadAdoption` 4, `ReloadCarryHistory` 3, `GameServicesAllocation` 8, `ShipModuleSlotFeats` 6. The boot snapshot's counts
+  (`mod_cache_bef` 64, `Rerun` 104 of 141) are what the merged tree registers. `SWLOR.Game.Server.CharacterizationTests` 148 passed.
+  `SWLOR.Architecture.Tests` 300 passed after regenerating on the merged tree: `DebtReport.md` takes this PR's totals on the feature's
+  (5,527 lines, 3 long methods, 12 services, `Space <-> World` 15 Space-side members, 982 members both ways), while `CrossDomainEdges.txt`
+  and `EdgesIntoCoreAndPlatform.txt` changed only counts and stay at the feature's. The seven scripts pass `-Check`. The engine, hot
+  reload and client runs below are on the pre-merge head `440c54b839`.
 - **Engine and hot reload** (Docker slot stack-2, 2026-12-08 UTC): base `8cd6c291c0` against head `440c54b839`, filter
   `SupportXP|SpaceModuleRange|SpaceRecast|SpaceNPCAI|StripMiner|Characterization|ShipSupportCombatPoint|SpaceNPCShipLeash`
   (`Characterization` 41, `SupportXP` 8, `SpaceNPCAI` 7, `SpaceModuleRange` 4, `SpaceRecast` 4, `StripMiner` 2). Host entry 66 of 66

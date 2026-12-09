@@ -25,6 +25,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>Disguises: saving, activating and retiring them, and their limits and cooldowns (the static facade <c>Disguise</c> until it was removed).</summary>
         public static IDisguiseService Disguise => FacadeAccessor.Resolve<IDisguiseService>();
 
+        /// <summary>A player's active disguise, identity key and account name scramble, a part of disguises.</summary>
+        public static IDisguiseIdentityService DisguiseIdentity => FacadeAccessor.Resolve<IDisguiseIdentityService>();
+
         /// <summary>One infiltration attempt per player and hostile pair (the static facade <c>EspionageInfiltration</c> until it was removed).</summary>
         public static IEspionageInfiltrationService EspionageInfiltration => FacadeAccessor.Resolve<IEspionageInfiltrationService>();
 
@@ -57,6 +60,9 @@ namespace SWLOR.Game.Server.Composition
 
         /// <summary>The public descriptors players see for unknown characters (the static facade <c>PlayerDescriptor</c> until it was removed).</summary>
         public static IPlayerDescriptorService PlayerDescriptor => FacadeAccessor.Resolve<IPlayerDescriptorService>();
+
+        /// <summary>A player setting their own public descriptor, a part of the descriptors.</summary>
+        public static IPlayerDescriptorEditService PlayerDescriptorEdit => FacadeAccessor.Resolve<IPlayerDescriptorEditService>();
 
         /// <summary>Player introductions and the offers a player has pending (the static facade <c>PlayerIntroduction</c> until it was removed).</summary>
         public static IPlayerIntroductionService PlayerIntroduction => FacadeAccessor.Resolve<IPlayerIntroductionService>();

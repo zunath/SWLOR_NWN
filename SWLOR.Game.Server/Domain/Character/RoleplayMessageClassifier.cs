@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 using SWLOR.Game.Server.Enumeration;
 
@@ -11,8 +12,8 @@ namespace SWLOR.Game.Server.Domain.Character
     /// </summary>
     public static class RoleplayMessageClassifier
     {
-        private static readonly string[] OOCMarkers = { "((", "))", "[[", "]]", "{{", "}}", @"\\" };
-        private static readonly string[] OOCLabels = { "OOC:", "[OOC]", "(OOC)" };
+        private static readonly ImmutableArray<string> OOCMarkers = ImmutableArray.Create("((", "))", "[[", "]]", "{{", "}}", @"\\");
+        private static readonly ImmutableArray<string> OOCLabels = ImmutableArray.Create("OOC:", "[OOC]", "(OOC)");
 
         /// <summary>
         /// Words and emoticons treated as OOC outside quoted speech when the detection file does not

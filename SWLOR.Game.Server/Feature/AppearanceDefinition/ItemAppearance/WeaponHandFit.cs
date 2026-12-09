@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using SWLOR.Game.Server.Core;
 using SWLOR.NWN.API.NWNX;
 using SWLOR.NWN.API.NWScript.Enum;
@@ -27,12 +28,10 @@ public static class WeaponHandFit
     private static readonly Turn RifleReadyTurn = new(.4155f, -.1652f, .0770f, .8911f);
     private static readonly Turn RifleReadyTurnShortFrames = new(.3120f, -.1728f, .0578f, .9324f);
 
-    private static readonly (ObjectVisualTransform Transform, string Variable)[] Axes =
-    {
+    private static readonly ImmutableArray<(ObjectVisualTransform Transform, string Variable)> Axes = ImmutableArray.Create(
         (ObjectVisualTransform.TranslateX, "WEAPON_HAND_FIT_X"),
         (ObjectVisualTransform.TranslateY, "WEAPON_HAND_FIT_Y"),
-        (ObjectVisualTransform.TranslateZ, "WEAPON_HAND_FIT_Z"),
-    };
+        (ObjectVisualTransform.TranslateZ, "WEAPON_HAND_FIT_Z"));
 
     [NWNEventHandler(ScriptName.OnModuleEquip)]
     public static void OnModuleEquip() => Apply(GetPCItemLastEquippedBy());

@@ -48,7 +48,7 @@ public class WeaponDelayServiceTests
         _engine.SetReturnHandler("GetItemPropertyType", _ => _cursor < _properties.Length ? _properties[_cursor] : ItemPropertyType.Invalid);
         _scope = NWScriptRuntime.Override(_engine);
 
-        _items = new MappingOnlyItemService(null!, new InMemoryDBService());
+        _items = new MappingOnlyItemService();
         _delay = new WeaponDelayService(_items);
     }
 

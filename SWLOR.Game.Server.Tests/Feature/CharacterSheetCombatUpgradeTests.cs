@@ -151,13 +151,13 @@ public class CharacterSheetCombatUpgradeTests
         refresh.Should().Contain("var offhandAttackWeapon = CharacterSheetWeaponTiming.GetOffhandAttackWeapon(host);");
         refresh.Should().Contain("host.AttackTooltip = FormatOffHandTooltip(host.AttackDescription, hasOffhandAttack");
         refresh.Should().Contain("CombatRating.GetAttack(host.Target, CharacterSheetDamageEstimate.GetEquipmentDamageAbility(host.Target, offhandAttackWeapon),");
-        refresh.Should().Contain("Skill.GetWeaponSkill(host.Target, offhandAttackWeapon)).ToString()");
+        refresh.Should().Contain("SkillWeapon.GetWeaponSkill(host.Target, offhandAttackWeapon)).ToString()");
         ExtractMethod(timing, "public uint GetOffhandAttackWeapon(ICharacterSheetHost host)")
             .Should().Contain("TwinPistolEquipment.GetCompanionWeapon(host.Target)")
             .And.Contain("EquipmentPredicates.GetOffhandAttackWeapon(host.Target)");
         var stats = ExtractMethod(ReadWindowSource("CharacterSheetAccuracyRows.cs"), "public void AddRows(");
         stats.Should().Contain("addStat(\"Critical Rate\", FormatPercent(GetCriticalRate(host, skill)), FormatOffHandTooltip(");
-        stats.Should().Contain("GetIsObjectValid(offhandWeapon) ? FormatPercent(GetCriticalRate(host, Skill.GetWeaponSkill(host.Target, offhandWeapon))) : null");
+        stats.Should().Contain("GetIsObjectValid(offhandWeapon) ? FormatPercent(GetCriticalRate(host, SkillWeapon.GetWeaponSkill(host.Target, offhandWeapon))) : null");
         stats.Should().NotContain("addStat(\"Off-hand", "off-hand values join the existing rows instead of adding rows");
         ExtractMethod(timing, "public (string Value, string Tooltip) GetAttackDelayInfo(ICharacterSheetHost host)")
             .Should().Contain("if (mainHandDelay > 0 && offHandDelay > 0)");

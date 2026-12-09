@@ -238,6 +238,9 @@ public class ConvertedServiceContainerTests
             .Concat(new[] { "IRecastDelayDisplay", "IMimicryResistanceQuery" })
             // The temporary hit point recording port Character owns, which the combat record damage service answers (the record damage service is the service).
             .Concat(new[] { "ITemporaryHitPointRecording" })
+            // The equip limit reads Items owns: the Twin Pistol pair rules, which the Combat equipment service answers, and the open
+            // crafting window, which the crafting window routing answers (each of them is the service).
+            .Concat(new[] { "ITwinPistolPairRules", "ICraftWindowQuery" })
             .ToArray();
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);

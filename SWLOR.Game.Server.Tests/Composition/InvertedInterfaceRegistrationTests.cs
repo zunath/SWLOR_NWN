@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Domain.Administration;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Combat;
 using SWLOR.Game.Server.Domain.Companions;
+using SWLOR.Game.Server.Domain.Crafting;
 using SWLOR.Game.Server.Domain.Creatures;
 using SWLOR.Game.Server.Domain.Economy;
 using SWLOR.Game.Server.Domain.Foundation;
@@ -51,6 +52,8 @@ public class InvertedInterfaceRegistrationTests
         (typeof(IRecastDelayDisplay), typeof(IAbilityCooldownVisualService)),
         (typeof(IMimicryResistanceQuery), typeof(IMimicryService)),
         (typeof(IItemCacheInfo), typeof(IItemDisplayService)),
+        (typeof(ITwinPistolPairRules), typeof(ITwinPistolEquipmentService)),
+        (typeof(ICraftWindowQuery), typeof(ICraftMinigameRoutingService)),
     };
 
     private static ContainerHost Build()

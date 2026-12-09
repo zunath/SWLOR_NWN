@@ -30,7 +30,7 @@ public class CombatOffHandCycleServiceTests
         new(ScriptedService.Create<IStatusEffectCombatEventService>(calls),
             ScriptedService.Create<IPowerGloveEquipmentService>(calls),
             ScriptedService.Create<ICombatPointService>(calls),
-            ScriptedService.Create<ISkillService>(calls),
+            ScriptedService.Create<ISkillWeaponService>(calls),
             ScriptedService.Create<ILeadershipWeaponHitRecording>(calls),
             ScriptedService.Create<ILootService>(calls),
             ScriptedService.Create<ICombatSwingAnimationService>(calls),

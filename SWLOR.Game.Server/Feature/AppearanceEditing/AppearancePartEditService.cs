@@ -27,7 +27,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         private IArmorPartAppearanceService ArmorPartAppearance { get; }
         private INeckAppearanceService NeckAppearance { get; }
 
-        public AppearancePartEditService(AppearanceTintEditorService appearanceTintEditorService, ITintMapCarryService tintMapCarry, IWeaponAppearanceCatalog iWeaponAppearanceCatalog, IRobeAppearanceService robeAppearance, IArmorPartAppearanceService armorPartAppearance, INeckAppearanceService neckAppearance)
+        public AppearancePartEditService(AppearanceTintEditorService appearanceTintEditorService, IArmorPartAppearanceService armorPartAppearance, INeckAppearanceService neckAppearance, IRobeAppearanceService robeAppearance, ITintMapCarryService tintMapCarry, IWeaponAppearanceCatalog iWeaponAppearanceCatalog)
         {
             AppearanceTintEditorService = appearanceTintEditorService;
             TintMapCarry = tintMapCarry;

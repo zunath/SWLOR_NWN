@@ -15,15 +15,21 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly ITintMapApplyService _apply;
         private readonly IDBService _db;
         private readonly ITintMapDroidOverrideService _droidOverrides;
+        private readonly ITintMapModelResolverService _tintMapModelResolver;
+        private readonly ITintMapColorResolverService _tintMapColorResolver;
 
         public TintMapCreatureColorService(
             ITintMapApplyService apply,
             IDBService db,
-            ITintMapDroidOverrideService droidOverrides)
+            ITintMapDroidOverrideService droidOverrides,
+            ITintMapModelResolverService tintMapModelResolver,
+            ITintMapColorResolverService tintMapColorResolver)
         {
             _apply = apply;
             _db = db;
             _droidOverrides = droidOverrides;
+            _tintMapModelResolver = tintMapModelResolver;
+            _tintMapColorResolver = tintMapColorResolver;
         }
 
         public void CarryStoredCreatureCustomColors(uint creature)
@@ -36,7 +42,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             {
                 if (!TintMapVariable.IsCreatureColorLayer(layer) ||
                     !TintMapColor.TryFromStoredValue(
-                        GetLocalInt(creature, TintMapColorResolver.GetCreatureCustomColorStateVariable(layer)),
+                        GetLocalInt(creature, TintMapColorResolverService.GetCreatureCustomColorStateVariable(layer)),
                         out var color))
                 {
                     continue;
@@ -53,12 +59,12 @@ namespace SWLOR.Game.Server.Domain.Companions
             if (!GetIsObjectValid(creature) || !TintMapVariable.IsCreatureColorLayer(layer))
                 return;
 
-            var variableNames = TintMapColorResolver.GetCreatureCustomColorVariables(creature)
+            var variableNames = TintMapColorResolverService.GetCreatureCustomColorVariables(creature)
                 .Where(variableName =>
                     TintMapVariable.TryGetLayer(variableName, out var variableLayer) &&
                     variableLayer == layer)
                 .ToList();
-            variableNames.Add(TintMapColorResolver.GetCreatureCustomColorStateVariable(layer));
+            variableNames.Add(TintMapColorResolverService.GetCreatureCustomColorStateVariable(layer));
             foreach (var variableName in variableNames)
             {
                 DeleteLocalInt(creature, variableName);
@@ -83,9 +89,9 @@ namespace SWLOR.Game.Server.Domain.Companions
             }
 
             var savedColor = color.ToStoredValue();
-            var stateVariable = TintMapColorResolver.GetCreatureCustomColorStateVariable(layer);
+            var stateVariable = TintMapColorResolverService.GetCreatureCustomColorStateVariable(layer);
             SetLocalInt(creature, stateVariable, savedColor);
-            var variableNames = TintMapColorResolver.GetCreatureCustomColorVariables(creature)
+            var variableNames = TintMapColorResolverService.GetCreatureCustomColorVariables(creature)
                 .Where(variableName =>
                     TintMapVariable.TryGetLayer(variableName, out var variableLayer) &&
                     variableLayer == layer)
@@ -95,7 +101,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             // Persist every currently rendered semantic material so model swaps and droid
             // snapshots retain the edit. ApplyCurrentColors publishes the semantic layer through
             // the model-wide material target without rebuilding the creature appearance.
-            var currentSelections = TintMapModelResolver.GetCurrentSelections(creature);
+            var currentSelections = _tintMapModelResolver.GetCurrentSelections(creature);
             foreach (var selection in selections.Concat(currentSelections))
             {
                 if (selection.GetPaletteSource(layer) != creature ||
@@ -132,7 +138,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             if (colors.Count == 0)
                 return;
 
-            var selections = TintMapModelResolver.GetCurrentSelections(creature);
+            var selections = _tintMapModelResolver.GetCurrentSelections(creature);
             foreach (var (layer, color) in colors)
             {
                 SetCreatureCustomColor(creature, selections, layer, color);
@@ -148,7 +154,7 @@ namespace SWLOR.Game.Server.Domain.Companions
             if (player == null)
                 return;
 
-            var colors = TintMapColorResolver.GetCreatureTintSnapshotVariables(creature)
+            var colors = TintMapColorResolverService.GetCreatureTintSnapshotVariables(creature)
                 .Select(name => new KeyValuePair<string, int>(name, GetLocalInt(creature, name)))
                 .Where(entry => entry.Value > 0)
                 .ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
@@ -179,7 +185,7 @@ namespace SWLOR.Game.Server.Domain.Companions
                 return;
 
             // A saved clear must win over stale locals from an older character export.
-            foreach (var name in TintMapColorResolver.GetCreatureTintSnapshotVariables(creature).ToList())
+            foreach (var name in TintMapColorResolverService.GetCreatureTintSnapshotVariables(creature).ToList())
                 DeleteLocalInt(creature, name);
             foreach (var (name, value) in player.CreatureTintOverrides)
             {

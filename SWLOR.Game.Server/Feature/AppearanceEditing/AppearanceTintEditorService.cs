@@ -21,19 +21,25 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
     {
         private ITintMapCreatureColorService TintMapCreatureColor { get; }
         private ITintMapItemColorService TintMapItemColor { get; }
+        private IRobeModelRendererService RobeModelRenderer { get; }
+        private ITintMapColorResolverService TintMapColorResolver { get; }
+        private ITintMapModelResolverService TintMapModelResolver { get; }
 
-        public AppearanceTintEditorService(ITintMapCreatureColorService tintMapCreatureColor, ITintMapItemColorService tintMapItemColor)
+        public AppearanceTintEditorService(ITintMapCreatureColorService tintMapCreatureColor, ITintMapItemColorService tintMapItemColor, IRobeModelRendererService robeModelRenderer, ITintMapColorResolverService tintMapColorResolver, ITintMapModelResolverService tintMapModelResolver)
         {
             TintMapCreatureColor = tintMapCreatureColor;
             TintMapItemColor = tintMapItemColor;
+            RobeModelRenderer = robeModelRenderer;
+            TintMapColorResolver = tintMapColorResolver;
+            TintMapModelResolver = tintMapModelResolver;
         }
 
-        public static IReadOnlyList<TintMapMaterialSelection> GetCurrentTintMapSelections(IAppearanceEditorHost host)
+        public IReadOnlyList<TintMapMaterialSelection> GetCurrentTintMapSelections(IAppearanceEditorHost host)
         {
             return TintMapModelResolver.GetCurrentSelections(host.Session.Target);
         }
 
-        public static void RefreshTintMapAvailability(IAppearanceEditorHost host)
+        public void RefreshTintMapAvailability(IAppearanceEditorHost host)
         {
             host.Session.TintMapSelections = GetCurrentTintMapSelections(host);
             host.IsTintMapAvailable = host.Session.TintMapSelections.Count > 0;
@@ -125,10 +131,10 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             SetSelectedTintColor(host, new GuiColor(color.Red, color.Green, color.Blue));
         }
 
-        public static bool SupportsRgb(TintMapMaterialSelection selection) =>
-            RobeModelRenderer.SupportsRgb(selection) && HelmetModelRenderer.SupportsRgb(selection);
+        public bool SupportsRgb(TintMapMaterialSelection selection) =>
+            RobeModelRenderer.SupportsRgb(selection) && HelmetModelRendererService.SupportsRgb(selection);
 
-        public static bool TryGetSelectedCustomColor(IAppearanceEditorHost host, IReadOnlyList<TintMapMaterialSelection> selections,
+        public bool TryGetSelectedCustomColor(IAppearanceEditorHost host, IReadOnlyList<TintMapMaterialSelection> selections,
             TintMapLayerType layer, out TintMapColor color)
         {
             if (host.IsAppearanceSelected)
@@ -354,7 +360,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
                     (!restrictToArmorPart || selection.ArmorPart == armorPart))
                 .ToList();
             // The native channel exists independently of the currently visible material.
-            layer = TintMapMaterialRegistry.GetLayer(layerType);
+            layer = TintMapMaterialRegistryService.GetLayer(layerType);
             return true;
         }
 

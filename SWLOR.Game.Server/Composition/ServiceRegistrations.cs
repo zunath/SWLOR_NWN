@@ -176,6 +176,7 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<IAchievementService, AchievementService>();
             services.AddSingleton<IActivityService, ActivityService>();
             services.AddSingleton<IAppearanceRenderStateService, AppearanceRenderStateService>();
+            services.AddSingleton<IRobeModelRendererService, RobeModelRendererService>();
             services.AddSingleton<IDisguiseService, DisguiseService>();
             services.AddSingleton<IDisguiseIdentityService, DisguiseIdentityService>();
             services.AddSingleton<IEspionageInfiltrationService, EspionageInfiltrationService>();
@@ -433,8 +434,9 @@ namespace SWLOR.Game.Server.Composition
             services.AddSingleton<ICompanionLookup>(provider => provider.GetRequiredService<CompanionLookup>());
             // The same instance, which the droid instruction rules register with at boot (they read the perks that take the lookup).
             services.AddSingleton<IDroidInstructionsRegistry>(provider => provider.GetRequiredService<CompanionLookup>());
-            // The head scale Character's login effects ask for; the adapter takes no service.
-            services.AddSingleton<IHeadScaleAppearance, HeadScaleAppearance>();
+            // The helmet renderer, which holds the base head scale of a helmet render; the same instance, seen through the head scale Character's login effects ask for.
+            services.AddSingleton<IHelmetModelRendererService, HelmetModelRendererService>();
+            services.AddSingleton<IHeadScaleAppearance>(provider => provider.GetRequiredService<IHelmetModelRendererService>());
             services.AddSingleton<IBeastMasteryService, BeastMasteryService>();
             services.AddSingleton<IBeastResistanceCalculatorService, BeastResistanceCalculatorService>();
             services.AddSingleton<IBeastStableCapacityService, BeastStableCapacityService>();
@@ -456,6 +458,16 @@ namespace SWLOR.Game.Server.Composition
             // The same instance, seen through the field note read the key item icons own.
             services.AddSingleton<IKeyItemFieldNoteLookup>(provider => provider.GetRequiredService<IIncubationFieldNoteService>());
             services.AddSingleton<ITintMapDroidOverrideService, TintMapDroidOverrideService>();
+            services.AddSingleton<ITintMapMaterialRegistryService, TintMapMaterialRegistryService>();
+            services.AddSingleton<ITintMapColorResolverService, TintMapColorResolverService>();
+            services.AddSingleton<IRobeAppearanceService, RobeAppearanceService>();
+            services.AddSingleton<INeckAppearanceService, NeckAppearanceService>();
+            services.AddSingleton<IArmorPartAppearanceService, ArmorPartAppearanceService>();
+            services.AddSingleton<INeckModelRendererService, NeckModelRendererService>();
+            services.AddSingleton<IShoulderModelRendererService, ShoulderModelRendererService>();
+            services.AddSingleton<IPartSkinModelRendererService, PartSkinModelRendererService>();
+            services.AddSingleton<ITintMapProjectionRenderService, TintMapProjectionRenderService>();
+            services.AddSingleton<ITintMapModelResolverService, TintMapModelResolverService>();
             services.AddSingleton<IProgFxCoatService, ProgFxCoatService>();
             services.AddSingleton<ITintMapApplyService, TintMapApplyService>();
             services.AddSingleton<IItemAppearanceRefreshService, ItemAppearanceRefreshService>();

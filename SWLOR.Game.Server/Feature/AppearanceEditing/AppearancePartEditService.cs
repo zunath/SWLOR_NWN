@@ -23,12 +23,14 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         private AppearanceTintEditorService AppearanceTintEditorService { get; }
         private ITintMapCarryService TintMapCarry { get; }
         private IWeaponAppearanceCatalog IWeaponAppearanceCatalog { get; }
+        private IRobeAppearanceService RobeAppearance { get; }
 
-        public AppearancePartEditService(AppearanceTintEditorService appearanceTintEditorService, ITintMapCarryService tintMapCarry, IWeaponAppearanceCatalog iWeaponAppearanceCatalog)
+        public AppearancePartEditService(AppearanceTintEditorService appearanceTintEditorService, ITintMapCarryService tintMapCarry, IWeaponAppearanceCatalog iWeaponAppearanceCatalog, IRobeAppearanceService robeAppearance)
         {
             AppearanceTintEditorService = appearanceTintEditorService;
             TintMapCarry = tintMapCarry;
             IWeaponAppearanceCatalog = iWeaponAppearanceCatalog;
+            RobeAppearance = robeAppearance;
         }
 
         public static InventorySlot GetInventorySlot(IAppearanceEditorHost host)

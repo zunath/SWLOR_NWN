@@ -222,14 +222,14 @@ public sealed class SwlorAreaViewportMaterialProvider :
                 : Vector4.Zero;
             var paletteColor = hasCustomColor
                 ? TintMapPaletteColors.GetClosestColorId(layer, custom)
-                : savedValue > 0 && savedValue <= TintMapMaterialRegistry.PaletteColorCount
+                : savedValue > 0 && savedValue <= TintMapMaterialRegistryService.PaletteColorCount
                     ? savedValue - 1
                     : layerColors is not null && layerColors.TryGetValue(layerValue, out var standardColor)
                         ? standardColor
                         : 0;
-            var paletteRow = TintMapMaterialRegistry.GetPaletteCoordinate(
+            var paletteRow = TintMapMaterialRegistryService.GetPaletteCoordinate(
                 layer,
-                Math.Clamp(paletteColor, 0, TintMapMaterialRegistry.PaletteColorCount - 1));
+                Math.Clamp(paletteColor, 0, TintMapMaterialRegistryService.PaletteColorCount - 1));
             layers[layerValue] = new AreaViewportTintLayer(customColor, paletteRow);
         }
 

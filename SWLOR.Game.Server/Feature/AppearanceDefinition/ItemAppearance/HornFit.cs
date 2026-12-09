@@ -233,7 +233,7 @@ public static class HornFit
             return;
         var performing = GameServices.PerformanceRegistry.TryGetSession(creature, out var session) && session.Kind == PerformanceKind.Music;
         ApplyFit(item, ResolveFit(GetResRef(item), GetAppearanceType(creature),
-            RobeModelRenderer.GetBasePhenotype(creature), GetGender(creature), performing));
+            GameServices.RobeModelRenderer.GetBasePhenotype(creature), GetGender(creature), performing));
     }
 
     /// <summary>

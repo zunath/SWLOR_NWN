@@ -224,13 +224,13 @@ namespace SWLOR.Toolset.Editors.TintMaps
                 if (mesh.LayerColorIndices.TryGetValue((int)layer, out var meshColor))
                 {
                     return new MaterialContext(
-                        Math.Clamp(meshColor, 0, TintMapMaterialRegistry.PaletteColorCount - 1),
+                        Math.Clamp(meshColor, 0, TintMapMaterialRegistryService.PaletteColorCount - 1),
                         armorPart);
                 }
             }
 
             var paletteColorId = model.LayerColorIndices.TryGetValue((int)layer, out var modelColor)
-                ? Math.Clamp(modelColor, 0, TintMapMaterialRegistry.PaletteColorCount - 1)
+                ? Math.Clamp(modelColor, 0, TintMapMaterialRegistryService.PaletteColorCount - 1)
                 : 0;
             return new MaterialContext(paletteColorId, armorPart);
         }
@@ -429,7 +429,7 @@ namespace SWLOR.Toolset.Editors.TintMaps
         private static bool IsStoredColorOverride(int savedColor)
         {
             return TintMapColor.TryFromStoredValue(savedColor, out _) ||
-                   savedColor is > 0 and <= TintMapMaterialRegistry.PaletteColorCount;
+                   savedColor is > 0 and <= TintMapMaterialRegistryService.PaletteColorCount;
         }
 
         public void ReloadCatalog(TintMapCatalog? catalog)

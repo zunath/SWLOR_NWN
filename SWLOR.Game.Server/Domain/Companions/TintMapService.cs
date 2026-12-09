@@ -21,17 +21,29 @@ namespace SWLOR.Game.Server.Domain.Companions
         private readonly ITintMapCarryService _carry;
         private readonly ITintMapCreatureColorService _creatureColor;
         private readonly IGuiService _gui;
+        private readonly IHelmetModelRendererService _helmetModelRenderer;
+        private readonly INeckAppearanceService _neckAppearance;
+        private readonly IArmorPartAppearanceService _armorPartAppearance;
+        private readonly IRobeAppearanceService _robeAppearance;
 
         public TintMapService(
             ITintMapApplyService apply,
             ITintMapCarryService carry,
             ITintMapCreatureColorService creatureColor,
-            IGuiService gui)
+            IGuiService gui,
+            IHelmetModelRendererService helmetModelRenderer,
+            INeckAppearanceService neckAppearance,
+            IArmorPartAppearanceService armorPartAppearance,
+            IRobeAppearanceService robeAppearance)
         {
             _apply = apply;
             _carry = carry;
             _creatureColor = creatureColor;
             _gui = gui;
+            _helmetModelRenderer = helmetModelRenderer;
+            _neckAppearance = neckAppearance;
+            _armorPartAppearance = armorPartAppearance;
+            _robeAppearance = robeAppearance;
         }
 
         [PlayerSession(PlayerReload.LoginOnly,
@@ -100,7 +112,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         [NWNEventHandler(ScriptName.OnModuleUnequip)]
         public void OnModuleUnequip()
         {
-            HelmetModelRenderer.Release(GetPCItemLastUnequipped());
+            _helmetModelRenderer.Release(GetPCItemLastUnequipped());
             QueueRefresh(GetPCItemLastUnequippedBy());
         }
 
@@ -109,7 +121,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         {
             var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
             if (GetIsObjectValid(item) && GetItemInSlot(InventorySlot.Head, OBJECT_SELF) != item)
-                HelmetModelRenderer.Release(item);
+                _helmetModelRenderer.Release(item);
         }
 
         [NWNEventHandler(ScriptName.OnItemEquipValidateBefore)]
@@ -117,7 +129,7 @@ namespace SWLOR.Game.Server.Domain.Companions
         {
             var item = StringToObject(EventsPlugin.GetEventData("ITEM"));
             if (GetIsObjectValid(item) && GetItemInSlot(InventorySlot.Head, OBJECT_SELF) != item)
-                HelmetModelRenderer.ClearStaleProjectionMarker(item);
+                HelmetModelRendererService.ClearStaleProjectionMarker(item);
         }
 
         [NWNEventHandler(ScriptName.OnItemEquipValidateAfter)]
@@ -154,11 +166,11 @@ namespace SWLOR.Game.Server.Domain.Companions
                 // change without invoking another equipment lifecycle.
                 var armor = GetItemInSlot(InventorySlot.Chest, creature);
                 var recoveredRobe = GetIsObjectValid(armor) &&
-                    RobeAppearance.RemoveUnavailableRobe(creature, armor);
+                    _robeAppearance.RemoveUnavailableRobe(creature, armor);
                 var recoveredNeck = GetIsObjectValid(armor) &&
-                    NeckAppearance.RemoveUnavailableNeck(creature, armor);
+                    _neckAppearance.RemoveUnavailableNeck(creature, armor);
                 var recoveredParts = GetIsObjectValid(armor) &&
-                    ArmorPartAppearance.RemoveUnavailableParts(creature, armor);
+                    _armorPartAppearance.RemoveUnavailableParts(creature, armor);
                 _carry.CarryStoredEquipmentCustomColors(creature);
                 _creatureColor.CarryStoredCreatureCustomColors(creature);
                 if (recoveredRobe || recoveredNeck || recoveredParts)

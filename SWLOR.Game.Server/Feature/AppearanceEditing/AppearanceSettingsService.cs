@@ -26,12 +26,14 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         private IDBService DB { get; }
         private IDMPresenceService DMPresence { get; }
         private IGuiService Gui { get; }
+        private IHelmetModelRendererService HelmetModelRenderer { get; }
 
-        public AppearanceSettingsService(IDBService dB, IDMPresenceService dMPresence, IGuiService gui)
+        public AppearanceSettingsService(IDBService dB, IDMPresenceService dMPresence, IGuiService gui, IHelmetModelRendererService helmetModelRenderer)
         {
             DB = dB;
             DMPresence = dMPresence;
             Gui = gui;
+            HelmetModelRenderer = helmetModelRenderer;
         }
 
         public void CloseForUnsupportedAppearance(IAppearanceEditorHost host)

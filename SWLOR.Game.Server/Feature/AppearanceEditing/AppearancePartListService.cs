@@ -38,8 +38,11 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
         private ITintMapCreatureColorService TintMapCreatureColor { get; }
         private ITwinPistolEquipmentService TwinPistolEquipment { get; }
         private IWeaponAppearanceCatalog IWeaponAppearanceCatalog { get; }
+        private IArmorPartAppearanceService ArmorPartAppearance { get; }
+        private INeckAppearanceService NeckAppearance { get; }
+        private IRobeAppearanceService RobeAppearance { get; }
 
-        public AppearancePartListService(AppearanceItemEligibility appearanceItemEligibility, AppearancePartBrowserService appearancePartBrowserService, AppearancePartEditService appearancePartEditService, AppearanceSettingsService appearanceSettingsService, AppearanceSwatchService appearanceSwatchService, AppearanceTintEditorService appearanceTintEditorService, IPowerGloveEquipmentService powerGloveEquipment, ITintMapCreatureColorService tintMapCreatureColor, ITwinPistolEquipmentService twinPistolEquipment, IWeaponAppearanceCatalog iWeaponAppearanceCatalog)
+        public AppearancePartListService(AppearanceItemEligibility appearanceItemEligibility, AppearancePartBrowserService appearancePartBrowserService, AppearancePartEditService appearancePartEditService, AppearanceSettingsService appearanceSettingsService, AppearanceSwatchService appearanceSwatchService, AppearanceTintEditorService appearanceTintEditorService, IPowerGloveEquipmentService powerGloveEquipment, ITintMapCreatureColorService tintMapCreatureColor, ITwinPistolEquipmentService twinPistolEquipment, IWeaponAppearanceCatalog iWeaponAppearanceCatalog, IArmorPartAppearanceService armorPartAppearance, INeckAppearanceService neckAppearance, IRobeAppearanceService robeAppearance)
         {
             AppearanceItemEligibility = appearanceItemEligibility;
             AppearancePartBrowserService = appearancePartBrowserService;
@@ -51,6 +54,9 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             TintMapCreatureColor = tintMapCreatureColor;
             TwinPistolEquipment = twinPistolEquipment;
             IWeaponAppearanceCatalog = iWeaponAppearanceCatalog;
+            ArmorPartAppearance = armorPartAppearance;
+            NeckAppearance = neckAppearance;
+            RobeAppearance = robeAppearance;
         }
 
         public void LoadColorCategoryOptions(IAppearanceEditorHost host)

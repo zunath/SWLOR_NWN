@@ -49,10 +49,10 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                 .ActivatedAction((activator, activatorShipStatus, target, targetShipStatus, moduleBonus) =>
                 {
                     var attackBonus = activatorShipStatus.ThermalDamage;
-                    var attackerStat = Space.GetAttackStat(activator);
-                    var attack = Space.GetShipAttack(activator, attackBonus);
+                    var attackerStat = SpaceCombatStat.GetAttackStat(activator);
+                    var attack = SpaceCombatStat.GetShipAttack(activator, attackBonus);
                     var defenseBonus = targetShipStatus.ThermalDefense * 2;
-                    var defense = Space.GetShipDefense(target, defenseBonus);
+                    var defense = SpaceCombatStat.GetShipDefense(target, defenseBonus);
                     var defenderStat = GetAbilityScore(target, AbilityType.Vitality);
                     var moduleDamage = dmg + moduleBonus / 3;
                     var damage = GameServices.CombatDamageRoll.CalculateDamage(
@@ -63,7 +63,7 @@ namespace SWLOR.Game.Server.Feature.ShipModuleDefinition
                         defenderStat,
                         0);
 
-                    var chanceToHit = Space.CalculateChanceToHit(activator, target);
+                    var chanceToHit = SpaceCombatStat.CalculateChanceToHit(activator, target);
                     var roll = Random.D100(1);
                     var isHit = roll <= chanceToHit;
                     var missile = EffectVisualEffect(VisualEffect.Mirv_StarWars_Bolt2);

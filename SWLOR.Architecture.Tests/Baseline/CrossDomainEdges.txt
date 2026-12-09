@@ -212,9 +212,7 @@ Feature/SnippetDefinition -> Domain/Quests | 7
 # Foundation -> Space (1 edge)
 Feature/DialogDefinition -> Domain/Space | 13
 
-# Foundation -> UI (5 edges)
-Domain/Foundation -> Domain/UI | 6
-Domain/Foundation -> Feature/GuiDefinition | 3
+# Foundation -> UI (3 edges)
 Feature/DialogDefinition -> Domain/UI | 12
 Feature/DialogDefinition -> Feature/GuiDefinition | 1
 Feature/SnippetDefinition -> Feature/GuiDefinition | 2
@@ -294,8 +292,9 @@ Feature.SlicingTerminal -> Domain/Crafting | 1
 # Gameplay -> Creatures (1 edge)
 Feature.ScavengePoint -> Domain/Creatures | 1
 
-# Gameplay -> Economy (1 edge)
+# Gameplay -> Economy (2 edges)
 Feature.PlaceableScripts -> Domain/Economy | 4
+Feature.StoreManagement -> Domain/Economy | 1
 
 # Gameplay -> Items (13 edges)
 Feature.EquipmentRestrictions -> Domain/Items | 4
@@ -377,9 +376,6 @@ Feature/ItemDefinition -> Feature/GuiDefinition | 2
 
 # Items -> World (1 edge)
 Feature/ItemDefinition -> Domain/World | 3
-
-# Platform -> Character (1 edge)
-Platform/Root -> Domain/Character | 1
 
 # Quests -> Abilities (1 edge)
 Domain/Quests -> Domain/Abilities | 2

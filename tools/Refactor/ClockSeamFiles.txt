@@ -107,9 +107,9 @@ Domain/Abilities/AbilityImpactBatch.cs
 Domain/Combat/AbilityImpactSequence.cs
 Domain/Character/AbilityImpactSummary.cs
 Domain/Combat/AbilityImpactVisualEffects.cs
-Domain/Abilities/AbilityRequirementFP.cs
+Domain/Character/AbilityRequirementFP.cs
 Domain/Abilities/AbilityRequirementItem.cs
-Domain/Abilities/AbilityRequirementStamina.cs
+Domain/Character/AbilityRequirementStamina.cs
 Domain/Character/AbilityTargetingDetail.cs
 Domain/Character/AbilityTargetingFlags.cs
 Domain/Character/AbilityTargetingShapeType.cs

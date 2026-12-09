@@ -14,7 +14,6 @@ namespace SWLOR.Game.Server.Domain.World
     public class AreaService : IAreaService
     {
         private readonly IDBService _db;
-        private readonly Lazy<IPropertyService> _property;
 
         // Built from the areas of the world at boot. Carried, not rebuilt, on a hot reload: the world by then may hold area
         // instances made since boot (CreateArea), which a server that never reloads keeps out of this cache.
@@ -23,10 +22,14 @@ namespace SWLOR.Game.Server.Domain.World
         [field: ReloadState(ReloadStateKind.Carried)]
         private Dictionary<uint, List<uint>> PlayersByArea { get; } = new();
 
-        public AreaService(IDBService db, Lazy<IPropertyService> property)
+        // The area resrefs of the property instance templates. The property catalog records them as the module cache builds
+        // it (mod_cache_bef, on boot and on a reload), before RemoveInstancesFromCache reads them (mod_load).
+        [ReloadState(ReloadStateKind.Runtime)]
+        private readonly List<string> _instanceTemplateResrefs = new();
+
+        public AreaService(IDBService db)
         {
             _db = db;
-            _property = property;
         }
 
         public uint CreateInstance(string sourceResref, string newTag = "", string newName = "")
@@ -75,11 +78,17 @@ namespace SWLOR.Game.Server.Domain.World
             // Keep flight coordinates out of persistent player locations.
             AreasByResref.Remove(ShuttleFlightService.ShuttleInteriorResref);
 
-            foreach (var areaResref in _property.Value.GetAllInstanceAreaResrefs())
+            foreach (var areaResref in _instanceTemplateResrefs)
             {
                 if (AreasByResref.ContainsKey(areaResref))
                     AreasByResref.Remove(areaResref);
             }
+        }
+
+        public void RecordInstanceTemplateResrefs(IEnumerable<string> resrefs)
+        {
+            _instanceTemplateResrefs.Clear();
+            _instanceTemplateResrefs.AddRange(resrefs);
         }
 
         public uint GetAreaByResref(string resref)

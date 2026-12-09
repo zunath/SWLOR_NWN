@@ -17,8 +17,8 @@ public sealed record WorldLog(LogGroup Group, string Template, object[] Values);
 /// <summary>
 /// A small world for the tests of the disguise and descriptor services: a player (id 1), a staff character (2), a DM
 /// possessed creature (3) and a DM (4) on a fake engine, an in-memory database that evaluates the disguise searches,
-/// scripted neighbours (cache, GUI, DM presence, player names) and the real disguise and descriptor instances with
-/// their calls into unconverted services replaced: the clock, the stat bonus and the log.
+/// scripted neighbours (cache, GUI, DM presence, player names) and the real disguise, identity, descriptor and descriptor edit
+/// instances with their calls into unconverted services replaced: the clock, the stat bonus and the log.
 /// </summary>
 public sealed class DisguiseWorld : IDisposable
 {
@@ -108,9 +108,10 @@ public sealed class DisguiseWorld : IDisposable
                 return 3;
             });
 
-        Descriptors = new BenchDescriptors(Db, PlayerName, PlayerNameOverride, PlayerKnownName, Logs);
-        Disguises = new BenchDisguises(Db, Cache, Gui, DmPresence, PlayerName, PlayerNameOverride, PlayerKnownName, Descriptors, Logs);
-        Descriptors.Disguises = Disguises;
+        Identity = new DisguiseIdentityService(Db);
+        Descriptors = new BenchDescriptors(Db, Identity, Logs);
+        DescriptorEdits = new BenchDescriptorEdits(Db, PlayerKnownName, PlayerNameOverride, Identity, Logs);
+        Disguises = new BenchDisguises(Db, Cache, Gui, DmPresence, PlayerName, PlayerNameOverride, PlayerKnownName, Descriptors, Identity, Logs);
     }
 
     public string OwnerName { get; set; } = "Canonical Player";
@@ -132,8 +133,10 @@ public sealed class DisguiseWorld : IDisposable
     public List<string> DeletedReferences { get; } = new();
     public List<uint> NameRefreshes { get; } = new();
     public RefreshRecord Refreshes { get; } = new();
+    public DisguiseIdentityService Identity { get; }
     public BenchDisguises Disguises { get; }
     public BenchDescriptors Descriptors { get; }
+    public BenchDescriptorEdits DescriptorEdits { get; }
 
     public Player DbPlayer => Db.Get<Player>(OwnerId);
 
@@ -168,8 +171,9 @@ public sealed class DisguiseWorld : IDisposable
         private readonly List<WorldLog> _logs;
 
         public BenchDisguises(IDBService db, ICacheService cache, IGuiService gui, IDMPresenceService dm,
-            IPlayerNameService names, IPlayerNameOverrideService nameOverrides, IPlayerKnownNameService knownNames, IPlayerDescriptorService descriptors, List<WorldLog> logs)
-            : base(db, cache, gui, dm, names, knownNames, nameOverrides, descriptors, FacadeForwarder.For<IStatService>())
+            IPlayerNameService names, IPlayerNameOverrideService nameOverrides, IPlayerKnownNameService knownNames, IPlayerDescriptorService descriptors,
+            IDisguiseIdentityService identity, List<WorldLog> logs)
+            : base(db, cache, gui, dm, names, knownNames, nameOverrides, descriptors, FacadeForwarder.For<IStatService>(), identity)
         {
             _logs = logs;
         }
@@ -189,15 +193,26 @@ public sealed class DisguiseWorld : IDisposable
     {
         private readonly List<WorldLog> _logs;
 
-        public BenchDescriptors(IDBService db, IPlayerNameService names, IPlayerNameOverrideService nameOverrides, IPlayerKnownNameService knownNames, List<WorldLog> logs)
-            : base(db, names, nameOverrides, knownNames, FacadeForwarder.LazyFor<IDisguiseService>())
+        public BenchDescriptors(IDBService db, IDisguiseIdentityService identity, List<WorldLog> logs)
+            : base(db, identity)
         {
             _logs = logs;
         }
 
-        public IDisguiseService? Disguises { get; set; }
+        protected override void WriteStructuredLog(LogGroup group, string messageTemplate, params object[] propertyValues) =>
+            _logs.Add(new WorldLog(group, messageTemplate, propertyValues));
+    }
 
-        protected override string GetDisguiseIdentityKey(uint player) => Disguises!.GetIdentityKey(player);
+    public sealed class BenchDescriptorEdits : PlayerDescriptorEditService
+    {
+        private readonly List<WorldLog> _logs;
+
+        public BenchDescriptorEdits(IDBService db, IPlayerKnownNameService knownNames, IPlayerNameOverrideService nameOverrides,
+            IDisguiseIdentityService identity, List<WorldLog> logs)
+            : base(db, knownNames, nameOverrides, identity)
+        {
+            _logs = logs;
+        }
 
         protected override void WriteStructuredLog(LogGroup group, string messageTemplate, params object[] propertyValues) =>
             _logs.Add(new WorldLog(group, messageTemplate, propertyValues));

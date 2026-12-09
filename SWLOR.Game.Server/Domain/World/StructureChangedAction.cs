@@ -178,7 +178,7 @@ namespace SWLOR.Game.Server.Domain.World
 
                 // The dock point needs to be unregistered from the space service so it no longer displays in the list
                 // of docking points.
-                GameServices.Space.RemoveLandingPointByPropertyId(interiorId);
+                GameServices.SpaceLandingPoint.RemoveLandingPointByPropertyId(interiorId);
 
                 var dbInterior = DB.Get<WorldProperty>(interiorId);
                 if (dbInterior == null)
@@ -217,7 +217,7 @@ namespace SWLOR.Game.Server.Domain.World
 
                 var dockPoint = GetLandingWaypoint(instance.Area);
 
-                GameServices.Space.RemoveLandingPoint(dockPoint, cityArea);
+                GameServices.SpaceLandingPoint.RemoveLandingPoint(dockPoint, cityArea);
             };
         }
 

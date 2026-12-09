@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Domain.Foundation;
 using SWLOR.Game.Server.Entity;
@@ -15,10 +14,10 @@ namespace SWLOR.Game.Server.Domain.Character
     /// container's instance.
     /// </summary>
     /// <remarks>
-    /// The descriptors call <c>PlayerName</c> back (through <see cref="IPlayerNameService"/>), so this service reaches
-    /// them through the <c>PlayerDescriptor</c> facade in two one-line <c>protected virtual</c> methods. The
-    /// script-context hook that clears the descriptor setting cache is registered the first time the cache is filled
-    /// (the static class registered it when it was first used), not in the constructor.
+    /// The disguise and descriptor reads go through one-line <c>public virtual</c> methods to <see cref="IDisguiseIdentityService"/>
+    /// and <see cref="IPlayerDescriptorService"/>, neither of which takes this service; names are cleaned by
+    /// <see cref="PlayerNameRules"/>. The script-context hook that clears the descriptor setting cache is registered the first time
+    /// the cache is filled (the static class registered it when it was first used), not in the constructor.
     /// </remarks>
     public class PlayerNameService : IPlayerNameService
     {
@@ -33,16 +32,16 @@ namespace SWLOR.Game.Server.Domain.Character
         private bool _scriptContextHooked;
 
         private readonly IDBService _db;
-        private readonly Lazy<IDisguiseService> _disguise;
-        private readonly Lazy<IPlayerDescriptorService> _playerDescriptor;
+        private readonly IDisguiseIdentityService _identity;
+        private readonly IPlayerDescriptorService _playerDescriptor;
 
         public PlayerNameService(
             IDBService db,
-            Lazy<IDisguiseService> disguise,
-            Lazy<IPlayerDescriptorService> playerDescriptor)
+            IDisguiseIdentityService identity,
+            IPlayerDescriptorService playerDescriptor)
         {
             _db = db;
-            _disguise = disguise;
+            _identity = identity;
             _playerDescriptor = playerDescriptor;
         }
 
@@ -80,7 +79,7 @@ namespace SWLOR.Game.Server.Domain.Character
 
             var playerId = GetObjectUUID(target);
             var disguise = GetActiveDisguise(target);
-            var identityKey = disguise == null ? playerId : _disguise.Value.BuildIdentityKey(disguise.Id);
+            var identityKey = disguise == null ? playerId : _identity.BuildIdentityKey(disguise.Id);
             return $"{name} [PlayerId={playerId} IdentityKey={identityKey} Disguised={disguise != null} DisguiseId={disguise?.Id ?? "none"} DisguiseName={disguise?.PrivateName ?? "none"}]";
         }
 
@@ -199,28 +198,7 @@ namespace SWLOR.Game.Server.Domain.Character
 
         public string SanitizeKnownName(string name)
         {
-            if (string.IsNullOrWhiteSpace(name))
-                return string.Empty;
-
-            var strippedName = UtilPlugin.StripColors(name).Trim();
-            var builder = new StringBuilder();
-
-            foreach (var character in strippedName)
-            {
-                if (char.IsControl(character))
-                    continue;
-
-                builder.Append(character);
-            }
-
-            var sanitizedName = builder.ToString().Trim();
-
-            while (sanitizedName.Contains("  "))
-            {
-                sanitizedName = sanitizedName.Replace("  ", " ");
-            }
-
-            return sanitizedName;
+            return PlayerNameRules.SanitizeKnownName(name);
         }
 
         public PlayerKnownName GetKnownNames(uint observer, bool createIfMissing)
@@ -402,46 +380,46 @@ namespace SWLOR.Game.Server.Domain.Character
             ServerManager.OnScriptContextEnd += handler;
         }
 
-        /// <summary>The active disguise of a player: <c>Disguise.GetActiveDisguise</c>.</summary>
+        /// <summary>The active disguise of a player: <c>DisguiseIdentity.GetActiveDisguise</c>.</summary>
         public virtual PlayerDisguise GetActiveDisguise(uint player)
         {
-            return _disguise.Value.GetActiveDisguise(player);
+            return _identity.GetActiveDisguise(player);
         }
 
-        /// <summary>The descriptor others see: <c>Disguise.GetDisplayDescriptor</c>.</summary>
+        /// <summary>The descriptor others see: <c>PlayerDescriptor.GetDisplayDescriptor</c>.</summary>
         public virtual string GetDisplayDescriptor(uint player)
         {
-            return _disguise.Value.GetDisplayDescriptor(player);
+            return _playerDescriptor.GetDisplayDescriptor(player);
         }
 
-        /// <summary>The identity key of the player's active identity: <c>Disguise.GetIdentityKey</c>.</summary>
+        /// <summary>The identity key of the player's active identity: <c>DisguiseIdentity.GetIdentityKey</c>.</summary>
         public virtual string GetIdentityKey(uint player)
         {
-            return _disguise.Value.GetIdentityKey(player);
+            return _identity.GetIdentityKey(player);
         }
 
-        /// <summary>Whether an identity key names a disguise: <c>Disguise.IsDisguiseIdentityKey</c>.</summary>
+        /// <summary>Whether an identity key names a disguise: <c>DisguiseIdentity.IsDisguiseIdentityKey</c>.</summary>
         public virtual bool IsDisguiseIdentityKey(string identityKey)
         {
-            return _disguise.Value.IsDisguiseIdentityKey(identityKey);
+            return _identity.IsDisguiseIdentityKey(identityKey);
         }
 
-        /// <summary>Whether the account name is scrambled: <c>Disguise.ShouldScrambleAccountName</c>.</summary>
+        /// <summary>Whether the account name is scrambled: <c>DisguiseIdentity.ShouldScrambleAccountName</c>.</summary>
         public virtual bool ShouldScrambleAccountName(uint player)
         {
-            return _disguise.Value.ShouldScrambleAccountName(player);
+            return _identity.ShouldScrambleAccountName(player);
         }
 
         /// <summary>Generates a missing base descriptor: <c>PlayerDescriptor.EnsureUnknownDisplayName</c>.</summary>
         public virtual bool EnsureUnknownDisplayName(uint player)
         {
-            return _playerDescriptor.Value.EnsureUnknownDisplayName(player);
+            return _playerDescriptor.EnsureUnknownDisplayName(player);
         }
 
         /// <summary>The base descriptor of a stored player: <c>PlayerDescriptor.GetUnknownDisplayNameByPlayerId</c>.</summary>
         public virtual string GetUnknownDisplayNameByPlayerId(string targetPlayerId)
         {
-            return _playerDescriptor.Value.GetUnknownDisplayNameByPlayerId(targetPlayerId);
+            return _playerDescriptor.GetUnknownDisplayNameByPlayerId(targetPlayerId);
         }
     }
 }

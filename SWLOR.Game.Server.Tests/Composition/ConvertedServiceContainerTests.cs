@@ -232,6 +232,8 @@ public class ConvertedServiceContainerTests
             // The attack cycle ports Combat owns: the channel's cancellation of a pending swing and the attack action's target change,
             // which the off-hand and paired ranged cycles and the two attack traits services answer (each of them is the service).
             .Concat(new[] { "IAttackCycleCancellation", "IAttackTargetTraits" })
+            // The conversation window port Foundation owns, which the conversation window content answers.
+            .Concat(new[] { "IConversationWindow" })
             .ToArray();
         var services = new ServiceCollection();
         CompositionRoot.RegisterServerServices(services);

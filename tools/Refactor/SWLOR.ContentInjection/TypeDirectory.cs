@@ -167,8 +167,7 @@ internal sealed class TypeDirectory
         return space.Length == 0 || VisibleNamespaces(creator).Contains(space) ? simple : space + "." + simple;
     }
 
-    public static bool HasAlias(TreeFile file, string name) =>
-        file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name);
+    public static bool HasAlias(TreeFile file, string name) => SyntaxHelpers.HasAnyAlias(file.Root, name);
 
     /// <summary>
     /// The full name of the simple type <paramref name="name"/> as <paramref name="file"/> sees it, or null when it is unknown or ambiguous.

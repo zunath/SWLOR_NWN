@@ -682,7 +682,10 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   converted at all. A call through a using alias of `System.Activator` (`A.CreateInstance`) is checked like one through the
   name and refused only when it may build made content with services, which the tool then does not rewrite. `System` in
   `System.Activator` (or in an alias target) is the framework namespace unless a using alias named `System` binds another
-  there; the target of an alias sees no alias of its own body.
+  there; the target of an alias sees no alias of its own body. Wherever the tool reads a using alias, the file's level
+  holds the global aliases of its project too: a `global using X = ...;` in any of its files, and a `<Using Alias="X">`
+  item of its project file or of the `Directory.Build.props`/`.targets` MSBuild imports for it. An item whose condition is
+  anything but `'$(MSBuildProjectName)' == '...'` terms joined by `Or` stops the run.
 - *Leading services.* The content factory injects every leading constructor parameter of a registered type, so made content
   whose constructor takes a registered type it does not use as a service before its values is refused, and so is a
   constructor that takes one after a value or writes one nullable (`IBankService?`), and a class with two constructors that

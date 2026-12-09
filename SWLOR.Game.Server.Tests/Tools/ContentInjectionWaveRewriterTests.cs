@@ -2077,6 +2077,55 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
     }
 
+    // A global using alias binds in every file of its project: written in another file, or a Using item of the project's build files.
+    [TestCase("SWLOR.Game.Server/GlobalAliases.cs", "global using Activator = Vendor.Activator;\n")]
+    [TestCase("SWLOR.Game.Server/SWLOR.Game.Server.csproj", "<Project>\n  <ItemGroup>\n    <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n  </ItemGroup>\n</Project>\n")]
+    [TestCase("Directory.Build.props", "<Project>\n  <ItemGroup Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Toolset' Or '$(MSBuildProjectName)' == 'SWLOR.Game.Server'\">\n" +
+                                       "    <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n  </ItemGroup>\n</Project>\n")]
+    public void A_bare_Activator_that_a_global_alias_of_the_project_binds_to_another_type_is_not_the_framework_one(string path, string text)
+    {
+        Write(PayloadPath, Payload);
+        Write(path, text);
+        const string creator = "namespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n        public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload));\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
+
+        Text("SWLOR.Game.Server/Domain/PayloadMaker.cs").Should().Be(creator);
+    }
+
+    [Test]
+    public void A_global_alias_of_another_project_does_not_bind_in_the_server()
+    {
+        Write(PayloadPath, Payload);
+        Write("Directory.Build.props", "<Project>\n  <ItemGroup Condition=\"'$(MSBuildProjectName)' == 'SWLOR.Toolset'\">\n    <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n  </ItemGroup>\n</Project>\n");
+        Write("SWLOR.Game.Server.Tests/GlobalAliases.cs", "global using Activator = Vendor.Activator;\n");
+        const string creator = "namespace SWLOR.Game.Server.Domain\n{\n    public class PayloadMaker\n    {\n        public object Make() => Activator.CreateInstance(typeof(ExamineItemPayload), true);\n    }\n}\n";
+        Write("SWLOR.Game.Server/Domain/PayloadMaker.cs", creator);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("PayloadMaker.cs:5: Activator.CreateInstance of ExamineItemPayload with extra arguments");
+    }
+
+    [Test]
+    public void A_global_alias_under_a_condition_the_tool_cannot_evaluate_stops_the_run()
+    {
+        Write(PayloadPath, Payload);
+        Write("Directory.Build.props", "<Project>\n  <ItemGroup Condition=\"'$(Configuration)' == 'Debug'\">\n    <Using Include=\"Vendor.Activator\" Alias=\"Activator\" />\n  </ItemGroup>\n</Project>\n");
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Failed);
+
+        log.ToString().Should().Contain("Directory.Build.props adds the global using alias Activator under the condition '$(Configuration)' == 'Debug'");
+        Text(PayloadPath).Should().Be(Payload);
+    }
+
     [Test]
     public void An_alias_of_System_Activator_beside_an_alias_named_System_is_the_framework_one()
     {

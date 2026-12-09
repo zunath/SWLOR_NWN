@@ -14,6 +14,22 @@ internal static class SyntaxHelpers
         "bool", "byte", "sbyte", "char", "decimal", "double", "float", "int", "uint", "long", "ulong", "short", "ushort", "object", "string", "nint", "nuint"
     };
 
+    /// <summary>
+    /// The global using aliases of the project of each file the tree loaded (<see cref="SourceTree.Load"/>): those written in any of its
+    /// files and the <c>Using</c> items with an <c>Alias</c> in its build files. C# reads them in every file's compilation unit.
+    /// </summary>
+    public static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SyntaxTree, IReadOnlyList<UsingDirectiveSyntax>> ProjectAliases = new();
+
+    /// <summary>The using alias named <paramref name="name"/> of the compilation unit <paramref name="unit"/>: its own, else a global one of its project.</summary>
+    private static UsingDirectiveSyntax? UnitAlias(CompilationUnitSyntax unit, string name) =>
+        unit.Usings.FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name) ??
+        (ProjectAliases.TryGetValue(unit.SyntaxTree, out var aliases) ? aliases.FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name) : null);
+
+    /// <summary>True when a using alias named <paramref name="name"/> reaches some part of <paramref name="root"/>: one the file declares, or a global one of its project.</summary>
+    public static bool HasAnyAlias(SyntaxNode root, string name) =>
+        root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(directive => directive.Alias?.Name.Identifier.ValueText == name) ||
+        ProjectAliases.TryGetValue(root.SyntaxTree, out var aliases) && aliases.Any(directive => directive.Alias?.Name.Identifier.ValueText == name);
+
     /// <summary>A class declared directly in a namespace or the file, not nested in another type.</summary>
     public static bool IsTopLevel(ClassDeclarationSyntax syntax) => syntax.Parent is BaseNamespaceDeclarationSyntax or CompilationUnitSyntax;
 
@@ -122,7 +138,7 @@ internal static class SyntaxHelpers
                 case CompilationUnitSyntax unit:
                     if (AccessorPath(string.Empty, name) is { } root)
                         return root;
-                    return unit.Usings.FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name)?.NamespaceOrType.ToString();
+                    return UnitAlias(unit, name)?.NamespaceOrType.ToString();
             }
         }
 
@@ -261,7 +277,8 @@ internal static class SyntaxHelpers
     /// The using alias named <paramref name="name"/> that binds where <paramref name="site"/> is. Lookup goes outward one namespace body
     /// at a time, then the file: at each, an alias of the name binds first. With <paramref name="gameServicesBinds"/> (the name is a
     /// <c>GameServices</c> member), a <c>using static GameServices</c> of a body binds the name there, before any alias further out.
-    /// An alias of a sibling namespace never reaches the site. Null when no alias binds.
+    /// An alias of a sibling namespace never reaches the site. The file's level holds the global aliases of its project too. Null when
+    /// no alias binds.
     /// </summary>
     public static UsingDirectiveSyntax? AliasDirective(SyntaxNode site, string name, bool gameServicesBinds = false)
     {
@@ -273,7 +290,7 @@ internal static class SyntaxHelpers
                 CompilationUnitSyntax unit => unit.Usings,
                 _ => default
             };
-            if (usings.FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name) is { } directive)
+            if ((node is CompilationUnitSyntax file ? UnitAlias(file, name) : usings.FirstOrDefault(directive => directive.Alias?.Name.Identifier.ValueText == name)) is { } directive)
                 return directive;
             if (gameServicesBinds && usings.Any(directive => directive.StaticKeyword.ValueText.Length > 0 && SimpleName(directive.NamespaceOrType) == AccessorClass))
                 return null;

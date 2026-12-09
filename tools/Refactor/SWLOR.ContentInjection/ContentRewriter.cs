@@ -960,10 +960,10 @@ internal static class ContentRewriter
 
     /// <summary>
     /// A type parameter constrained to <c>new()</c> takes only a type with a public constructor without parameters, which made content
-    /// with services no longer has, so the call would not compile: a made type written as the type argument of a generic the tree
-    /// declares with <c>new()</c> at that place (<c>AIScore.SelfBuff&lt;BolsterAttack1StatusEffect&gt;(1)</c>, matched by name and arity,
-    /// a made type by simple name or through a using alias), and a generic method or local function whose <c>new()</c> type parameter a
-    /// caller may give through an argument (it appears in a parameter's type) while its constraints let made content in, are refused.
+    /// with services no longer has, so the call would not compile: a made type (by simple name or through a using alias) written as the
+    /// type argument of a generic the name may bind that has <c>new()</c> at that place (<c>AIScore.SelfBuff&lt;BolsterAttack1StatusEffect&gt;(1)</c>,
+    /// <see cref="DeclarationIndex.NewConstrained"/>), and a generic method or local function whose <c>new()</c> type parameter a caller
+    /// may give through an argument (it appears in a parameter's type) while its constraints let made content in, are refused.
     /// </summary>
     private static void RefuseNewConstrained(TreeFile file, IReadOnlyDictionary<string, ContentClass> made, List<Refusal> refusals, Func<DeclarationIndex> declarations)
     {
@@ -978,7 +978,7 @@ internal static class ContentRewriter
                 var madeName = made.ContainsKey(name) ? name
                     : argument is IdentifierNameSyntax && SyntaxHelpers.AliasTarget(argument, name) is { } aliased && made.ContainsKey(aliased) ? aliased
                     : null;
-                if (madeName == null || !declarations().NewConstrained(generic.Identifier.ValueText, arguments.Count, position))
+                if (madeName == null || !declarations().NewConstrained(generic, file, position))
                     continue;
 
                 refusals.Add(file.Refuse(generic, $"{argument} is the type argument of {generic.Identifier.ValueText}<...> where it must meet new(), and {madeName} takes services, " +

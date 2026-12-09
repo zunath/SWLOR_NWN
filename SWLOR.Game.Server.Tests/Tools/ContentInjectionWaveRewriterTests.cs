@@ -3174,13 +3174,20 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         log.ToString().Should().Contain(reason);
     }
 
-    // Without new(), or with a constraint no made type meets, the made type is free to take services.
-    [TestCase("public static int Score<T>(int level) => level;", "Scorer.Score<Buff>(1)")]
-    [TestCase("public static int Score<T>(T value) where T : System.Exception, new() => 1;", "Scorer.Score(new System.Exception())")]
-    public void A_made_type_where_new_is_not_required_converts(string scorer, string call)
+    // Without new(), or with a constraint no made type meets, the made type is free to take services; a Score<T> with new() that the
+    // call cannot bind (in a test project the server cannot see, or in another type than the one the call names) does not count.
+    [TestCase("public static int Score<T>(int level) => level;", "Scorer.Score<Buff>(1)", "", "")]
+    [TestCase("public static int Score<T>(T value) where T : System.Exception, new() => 1;", "Scorer.Score(new System.Exception())", "", "")]
+    [TestCase("public static int Score<T>(int level) => level;", "Scorer.Score<Buff>(1)", "SWLOR.Game.Server.Tests/Probes.cs",
+              "namespace SWLOR.Game.Server.Tests\n{\n    public static class Probes\n    {\n        public static int Score<T>(int level) where T : new() => level;\n    }\n}\n")]
+    [TestCase("public static int Score<T>(int level) => level;", "Scorer.Score<Buff>(1)", "SWLOR.Game.Server/Domain/Other.cs",
+              "namespace SWLOR.Game.Server.Domain\n{\n    public static class Other\n    {\n        public static int Score<T>(int level) where T : new() => level;\n    }\n}\n")]
+    public void A_made_type_where_new_is_not_required_converts(string scorer, string call, string otherPath, string other)
     {
         Write("SWLOR.Game.Server/Feature/Buff.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Buff\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");
         Write("SWLOR.Game.Server/Domain/Scorer.cs", "namespace SWLOR.Game.Server.Domain\n{\n    public static class Scorer\n    {\n        " + scorer + "\n    }\n}\n");
+        if (otherPath.Length > 0)
+            Write(otherPath, other);
         Write("SWLOR.Game.Server/Feature/User.cs", "using SWLOR.Game.Server.Domain;\n\nnamespace SWLOR.Game.Server.Feature\n{\n    public class User\n    {\n        public int Go() => " + call + ";\n    }\n}\n");
         Converted("SWLOR.Game.Server/Feature/Buff.cs");
 
@@ -3188,6 +3195,40 @@ public class ContentInjectionWaveRewriterTests : ContentInjectionTestRepository
         Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Ok, log.ToString());
 
         Text("SWLOR.Game.Server/Feature/Buff.cs").Should().Contain("public Buff(IItemService item)");
+    }
+
+    // A test project sees its own declarations beside the server's, so there the same call binds the new() one.
+    [Test]
+    public void A_made_type_passed_where_a_test_project_generic_requires_new_is_refused_in_that_project()
+    {
+        Write("SWLOR.Game.Server/Feature/Buff.cs", "namespace SWLOR.Game.Server.Feature\n{\n    public class Buff\n    {\n        public string Name() => Item.GetName(1);\n    }\n}\n");
+        Write("SWLOR.Game.Server.Tests/Probes.cs", "namespace SWLOR.Game.Server.Tests\n{\n    public static class Probes\n    {\n        public static int Score<T>(int level) where T : new() => level;\n    }\n}\n");
+        Write("SWLOR.Game.Server.Tests/BuffTests.cs", "using SWLOR.Game.Server.Feature;\n\nnamespace SWLOR.Game.Server.Tests\n{\n    public class BuffTests\n    {\n" +
+                                                     "        public int Go() => Probes.Score<Buff>(1);\n    }\n}\n");
+        Converted("SWLOR.Game.Server/Feature/Buff.cs");
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("BuffTests.cs:7: Buff is the type argument of Score<...> where it must meet new()");
+    }
+
+    // C# gives an int no implicit conversion to char, but the tool does not drop a char overload on a number: the call stays untyped.
+    [Test]
+    public void A_target_typed_new_beside_a_char_overload_given_a_number_is_not_typed()
+    {
+        Write(PayloadPath, Payload);
+        const string maker = "namespace SWLOR.Game.Server.Feature\n{\n    public class Shelf\n    {\n        public Shelf(uint size)\n        {\n        }\n    }\n\n    public class Maker\n    {\n" +
+                             "        public void Go() => Use(new(5u), 65);\n\n        private void Use(ExamineItemPayload payload, object other)\n        {\n        }\n\n" +
+                             "        private void Use(Shelf shelf, char letter)\n        {\n        }\n    }\n}\n";
+        Write("SWLOR.Game.Server/Feature/Maker.cs", maker);
+        Converted(PayloadPath);
+
+        var log = new StringWriter();
+        Run(RunMode.Apply, log).Should().Be(ContentInjectionRunner.Refused);
+
+        log.ToString().Should().Contain("A target-typed new() whose type the tool cannot tell");
+        Text("SWLOR.Game.Server/Feature/Maker.cs").Should().Be(maker);
     }
 
     [TestCase("this.Use", "1", "double amount")]

@@ -750,9 +750,12 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   and holds such a collection; a property that computes its value is not read as state.
 - *`new()` constraints:* made content with services has no constructor without parameters, so it no longer meets `new()`.
   A made type written as a type argument (by name or through a using alias) where a generic of that name and arity the
-  tree declares requires `new()` is refused (`AIScore.SelfBuff<BolsterAttack1StatusEffect>(1)`), and so is a generic method
+  name may bind requires `new()` is refused (`AIScore.SelfBuff<BolsterAttack1StatusEffect>(1)`), and so is a generic method
   or local function whose `new()` type parameter a caller may give through an argument while its constraints let made
-  content in.
+  content in. A server file binds nothing a project that references the server declares; a call binds a local function
+  of its member or a method, a bare one only of the enclosing types, the types a static import names and their bases, and
+  one on a type name (no alias, no value or static member of that name) only of that type and its bases; any other call
+  may bind any method of the name.
 - *Locals:* a local, parameter, loop, catch or type parameter hides a service, singleton or member of its name only where
   it is in scope (its block, a switch's sections, its method, lambda, local function or statement); a service read outside
   that scope is injected. A pattern, `out`, deconstruction or query variable is in scope in a part of its block the tool
@@ -766,7 +769,8 @@ test in `ContentInjectionWaveRewriterTests.cs`):
   `using static` import), and through `this.` never from a local function; an explicit interface implementation is never
   a candidate. A call that names any argument is left untyped, and so is one a `params` overload of the name may take in
   its normal or expanded form (it gives every fixed parameter without a default, and no fixed parameter refuses another
-  argument), since that overload may win in a way the syntax cannot rank. An element of a collection is typed only for the framework
+  argument), since that overload may win in a way the syntax cannot rank. A number given to a `char` parameter leaves that
+  overload a candidate (undecided), so such a call is left untyped too. An element of a collection is typed only for the framework
   collections (`List`, `Dictionary` and the like), written bare or qualified by the namespace that declares each
   (`System.Collections.Generic`, also after `global::`); any other qualification (`System.Custom.List<T>`) leaves it untyped. Expression-bodied constructors gain a block body; an internal
   singleton a public class takes becomes public.

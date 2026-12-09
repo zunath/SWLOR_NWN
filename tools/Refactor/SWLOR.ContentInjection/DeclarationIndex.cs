@@ -29,7 +29,10 @@ internal sealed class DeclarationIndex
     private readonly Dictionary<string, HashSet<string>> _inheritable = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _nestedTypes = new(StringComparer.Ordinal);
     private readonly HashSet<string> _outsideServer = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, List<bool[]>> _newConstrained = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<NewShape>> _newConstrained = new(StringComparer.Ordinal);
+
+    /// <summary>A generic declaration with a type parameter constrained to <c>new()</c>: which ones, and where it is declared.</summary>
+    private sealed record NewShape(bool[] NewAt, bool IsType, string? Container, bool OutsideServer);
     private (IReadOnlyDictionary<string, ContentClass>? Types, IReadOnlySet<string> Names) _reaching = (null, new HashSet<string>());
 
     public DeclarationIndex(IEnumerable<TreeFile> files)
@@ -46,27 +49,24 @@ internal sealed class DeclarationIndex
                 (declared is InterfaceDeclarationSyntax ? _interfaces : _otherKinds).Add(declared.Identifier.ValueText);
             }
 
-            // Every generic method, local function, type and delegate by name: which of its type parameters are constrained to new().
+            // Every generic method, type and delegate by name: which of its type parameters are constrained to new(), the type that
+            // declares a method, and whether a project that references the server declares it (which the server cannot see). A local
+            // function is read where it is called (NewConstrained).
             foreach (var generic in file.Root.DescendantNodes())
             {
-                var (name, list, clauses) = generic switch
+                var (name, list, clauses, isType) = generic switch
                 {
-                    MethodDeclarationSyntax method => (method.Identifier.ValueText, method.TypeParameterList, method.ConstraintClauses),
-                    LocalFunctionStatementSyntax local => (local.Identifier.ValueText, local.TypeParameterList, local.ConstraintClauses),
-                    TypeDeclarationSyntax type => (type.Identifier.ValueText, type.TypeParameterList, type.ConstraintClauses),
-                    DelegateDeclarationSyntax declared => (declared.Identifier.ValueText, declared.TypeParameterList, declared.ConstraintClauses),
-                    _ => (string.Empty, null, default)
+                    MethodDeclarationSyntax method => (method.Identifier.ValueText, method.TypeParameterList, method.ConstraintClauses, false),
+                    TypeDeclarationSyntax type => (type.Identifier.ValueText, type.TypeParameterList, type.ConstraintClauses, true),
+                    DelegateDeclarationSyntax declared => (declared.Identifier.ValueText, declared.TypeParameterList, declared.ConstraintClauses, true),
+                    _ => (string.Empty, null, default, false)
                 };
-                if (list == null)
-                    continue;
-
-                var constrained = list.Parameters.Select(parameter => clauses.Any(clause => clause.Name.Identifier.ValueText == parameter.Identifier.ValueText &&
-                                                                                             clause.Constraints.Any(constraint => constraint is ConstructorConstraintSyntax))).ToArray();
-                if (!constrained.Any(isNew => isNew))
+                if (list == null || NewAt(list, clauses) is not { } constrained)
                     continue;
                 if (!_newConstrained.TryGetValue(name, out var shapes))
-                    _newConstrained[name] = shapes = new List<bool[]>();
-                shapes.Add(constrained);
+                    _newConstrained[name] = shapes = new List<NewShape>();
+                var container = isType ? null : generic.Parent is BaseTypeDeclarationSyntax owner ? owner.Identifier.ValueText : null;
+                shapes.Add(new NewShape(constrained, isType, container, file.Kind is not ProjectKind.Server and not ProjectKind.Unrelated));
             }
 
             // A project that references the server (tests, tools) sees its own types beside the server's, which TypeDirectory does not hold.
@@ -242,12 +242,105 @@ internal sealed class DeclarationIndex
     }
 
     /// <summary>
-    /// True when a generic method, local function, type or delegate the tree declares under <paramref name="name"/> with
-    /// <paramref name="arity"/> type parameters constrains the one at <paramref name="position"/> to <c>new()</c> (any of that name, read
-    /// by simple name, so more than the call may bind).
+    /// True when <paramref name="generic"/>, written in <paramref name="file"/>, may bind a generic the tree declares with as many type
+    /// parameters that constrains the one at <paramref name="position"/> to <c>new()</c>. A server file sees nothing a project that
+    /// references the server declares. A call binds a method or a local function of its member; a bare call reaches the methods of
+    /// the enclosing types, of the types a static import names, and of their bases, and a call on a type name (no alias, no value of
+    /// that name, no static import that may give one) those of that type and its bases. Any other call may bind any method of the
+    /// name (an extension method takes a value), and a name that is not called any type, delegate or method.
     /// </summary>
-    public bool NewConstrained(string name, int arity, int position) =>
-        _newConstrained.TryGetValue(name, out var shapes) && shapes.Any(shape => shape.Length == arity && shape[position]);
+    public bool NewConstrained(GenericNameSyntax generic, TreeFile file, int position)
+    {
+        var name = generic.Identifier.ValueText;
+        var arity = generic.TypeArgumentList.Arguments.Count;
+        SyntaxNode called = generic.Parent is MemberAccessExpressionSyntax access && access.Name == generic ? access
+            : generic.Parent is MemberBindingExpressionSyntax binding ? binding
+            : generic;
+        var invoked = called.Parent is InvocationExpressionSyntax invocation && invocation.Expression == called;
+
+        if (invoked && called == generic &&
+            generic.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault(member => member is not BaseTypeDeclarationSyntax) is { } enclosing &&
+            enclosing.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Any(local => local.Identifier.ValueText == name &&
+                local.TypeParameterList?.Parameters.Count == arity && NewAt(local.TypeParameterList, local.ConstraintClauses) is { } at && at[position]))
+        {
+            return true;
+        }
+
+        if (!_newConstrained.TryGetValue(name, out var shapes))
+            return false;
+
+        var candidates = shapes.Where(shape => shape.NewAt.Length == arity && shape.NewAt[position] && !(file.Kind == ProjectKind.Server && shape.OutsideServer));
+        if (invoked)
+        {
+            candidates = candidates.Where(shape => !shape.IsType);
+            if (Containers(called, file) is { } containers)
+                candidates = candidates.Where(shape => shape.Container != null && containers.Contains(shape.Container));
+        }
+
+        return candidates.Any();
+    }
+
+    /// <summary>The types (with their bases) whose methods the call <paramref name="called"/> may bind, or null when it may bind any (<see cref="NewConstrained"/>).</summary>
+    private HashSet<string>? Containers(SyntaxNode called, TreeFile file)
+    {
+        var statics = file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>().Where(directive => directive.StaticKeyword.ValueText.Length > 0)
+            .Concat(SyntaxHelpers.ProjectStaticUsings.TryGetValue(file.Root.SyntaxTree, out var project) ? project : Enumerable.Empty<UsingDirectiveSyntax>())
+            .ToList();
+        List<string> roots;
+        if (called is GenericNameSyntax)
+        {
+            roots = called.Ancestors().OfType<TypeDeclarationSyntax>().Select(type => type.Identifier.ValueText).ToList();
+            foreach (var directive in statics)
+            {
+                if (directive.Name == null || SyntaxHelpers.BaseClassName(directive.Name) is not { } imported)
+                    return null;
+                roots.Add(imported);
+            }
+
+            if (file.ImportsGameServicesGlobally)
+                roots.Add("GameServices");
+        }
+        else if (called is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax receiver } && _typeIdentities.ContainsKey(receiver.Identifier.ValueText) &&
+                 !MayBindValue(called, receiver.Identifier.ValueText) && !SyntaxHelpers.HasAnyAlias(file.Root, receiver.Identifier.ValueText) &&
+                 !StaticMayGive(receiver.Identifier.ValueText, statics, file))
+        {
+            roots = new List<string> { receiver.Identifier.ValueText };
+        }
+        else
+        {
+            return null;
+        }
+
+        var containers = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var root in roots)
+        {
+            containers.Add(root);
+            containers.UnionWith(Ancestors(root));
+        }
+
+        return containers;
+    }
+
+    /// <summary>
+    /// True when a static import of the file may give a member named <paramref name="name"/>: one of a type the tree does not declare,
+    /// or of one that, or a base of which, declares a member of that name.
+    /// </summary>
+    private bool StaticMayGive(string name, IEnumerable<UsingDirectiveSyntax> statics, TreeFile file)
+    {
+        var imported = statics.Select(directive => directive.Name == null ? null : SyntaxHelpers.BaseClassName(directive.Name)).ToList();
+        if (file.ImportsGameServicesGlobally)
+            imported.Add("GameServices");
+        return imported.Any(type => type == null || !_typeIdentities.ContainsKey(type) ||
+                                    Ancestors(type).Prepend(type).Any(declaring => _typeMembers.TryGetValue(declaring, out var members) && members.Contains(name)));
+    }
+
+    /// <summary>For each type parameter of <paramref name="list"/>, whether <paramref name="clauses"/> constrain it to <c>new()</c>; null when none is.</summary>
+    private static bool[]? NewAt(TypeParameterListSyntax list, SyntaxList<TypeParameterConstraintClauseSyntax> clauses)
+    {
+        var constrained = list.Parameters.Select(parameter => clauses.Any(clause => clause.Name.Identifier.ValueText == parameter.Identifier.ValueText &&
+                                                                                     clause.Constraints.Any(constraint => constraint is ConstructorConstraintSyntax))).ToArray();
+        return constrained.Any(isNew => isNew) ? constrained : null;
+    }
 
     /// <summary>True when the receiver of the copy by type that <see cref="IsCopy"/> recognizes in <paramref name="method"/> may be a value.</summary>
     private bool CopyMayCallValue(MethodDeclarationSyntax method) =>

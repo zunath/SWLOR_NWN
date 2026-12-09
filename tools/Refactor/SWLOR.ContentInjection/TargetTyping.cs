@@ -288,7 +288,8 @@ internal static class TargetTyping
     /// <summary>
     /// Whether <paramref name="argument"/> binds to <paramref name="parameter"/>. False for another <c>ref</c>, <c>out</c> or <c>in</c>, or
     /// a literal (in parentheses or not) a predefined parameter type cannot take (<c>"x"</c>, <c>1.5</c> or <c>5L</c> for an <c>int</c>,
-    /// <c>300</c> for a <c>byte</c>); true for a literal it takes, or <c>default</c>; null whenever the syntax cannot tell.
+    /// <c>300</c> for a <c>byte</c>); true for a literal it takes, or <c>default</c>; null whenever the syntax cannot tell, and for a
+    /// number given to a <c>char</c>, so a <c>char</c> overload is never dropped on it.
     /// </summary>
     private static bool? Accepts(ParameterSyntax parameter, ArgumentSyntax argument)
     {
@@ -321,6 +322,8 @@ internal static class TargetTyping
             SyntaxKind.Utf8StringLiteralExpression => false,
             SyntaxKind.CharacterLiteralExpression => type is "char" or "ushort" or "int" or "uint" or "long" or "ulong" or "float" or "double" or "decimal" or "nint" or "nuint",
             SyntaxKind.TrueLiteralExpression or SyntaxKind.FalseLiteralExpression => type == "bool",
+            // The tool does not rule a char overload out for a number: it stays a candidate, so the call is left untyped there.
+            SyntaxKind.NumericLiteralExpression when type == "char" => null,
             SyntaxKind.NumericLiteralExpression => NumberConverts(literal.Token.Value, type),
             SyntaxKind.NullLiteralExpression => type == "string" || nullable,
             _ => null

@@ -1322,6 +1322,8 @@ namespace SWLOR.Game.Server.Feature.ChatCommandDefinition
                     var finalValue = float.TryParse(args[0], out var value) ? value : 1f;
 
                     SetObjectVisualTransform(target, ObjectVisualTransform.Scale, finalValue);
+                    // Lets linked objects, such as the other gun of a Twin Pistols pair, follow the new scale.
+                    ExecuteScript(ScriptName.OnObjectScaled, target);
 
                     // Lets the DM know what he set the scale to, but round it to the third decimal place.
                     var targetName = GetName(target);

@@ -136,7 +136,7 @@ public class ShipComponentTests
         first.Should().BeGreaterThan(9347);
         recipes.Select(x => (int)x.RecipeType).Should().Equal(Enumerable.Range(first, 130), "numbered after every module and hull");
         ((int)RecipeType.ShipGasHarvester45).Should().Be(9347, "the W6a recipes keep their numbers");
-        ((int)RecipeType.ShipDeedRepublicCenturion).Should().Be(9327);
+        ((int)RecipeType.ShipDeedRepublicHammerhead).Should().Be(9327);
 
         var all = RevampModuleCatalog.Steps.Select(x => x.RecipeType)
             .Concat(RevampShipCatalog.Hulls.Select(x => x.RecipeType))
@@ -375,7 +375,7 @@ public class ShipComponentTests
     // W11o: the top band of hull recipes (plan section 14 and Appendix D), held to the W11e cost band
 
     private const string Aurek = "sd_aurekstrikefi";
-    private const string Centurion = "sd_republiccentu";
+    private const string CapitalHammerhead = "sd_rephammerhead";
     private const string Striker = "sd_striker";
 
     private static int Cost(string resref)
@@ -399,7 +399,7 @@ public class ShipComponentTests
             ShipRareComponentRules.HasRareSlot(hull.Tag).Should().BeTrue(hull.Tag);
         }
 
-        ShipRareComponentRules.HasRareSlot(Centurion).Should().BeFalse("a Capital Advanced hull takes its crafted rare component");
+        ShipRareComponentRules.HasRareSlot(CapitalHammerhead).Should().BeFalse("a Capital Advanced hull takes its crafted rare component");
         ShipRareComponentRules.HasRareSlot(Striker).Should().BeFalse();
     }
 
@@ -408,7 +408,7 @@ public class ShipComponentTests
     {
         var standard = Hull("sd_czerkaarmored").Components;
         var expected = standard.Where(x => x.Resref is not ("capc_react" or "elec_high")).Append(("sc_thorcore", 1));
-        Hull(Centurion).Components.Should().BeEquivalentTo(expected, "the Command Ship bill with the Thorilide Core for the reactor and electronics");
+        Hull(CapitalHammerhead).Components.Should().BeEquivalentTo(expected, "the Command Ship bill with the Thorilide Core for the reactor and electronics");
     }
 
     [Test]
@@ -512,7 +512,7 @@ public class ShipComponentTests
     public void StandInTier_IsTheAdvancedHullsComponentTier()
     {
         ShipRareComponentRules.StandInTier(Aurek).Should().Be(2);
-        ShipRareComponentRules.StandInTier(Centurion).Should().Be(5);
+        ShipRareComponentRules.StandInTier(CapitalHammerhead).Should().Be(5);
         ShipRareComponentRules.StandInTier(Striker).Should().Be(0, "a Standard hull takes no rare part");
         ShipRareComponentRules.StandInTier("sc_hframe_2").Should().Be(0);
         foreach (var hull in RevampShipCatalog.Hulls.Where(x => x.Advanced))
@@ -528,7 +528,7 @@ public class ShipComponentTests
         {
             ShipComponentFamily.HullFrame, ShipComponentFamily.ShipReactor, ShipComponentFamily.ThrusterAssembly, ShipComponentFamily.EnergyEmitter,
         });
-        ShipRareComponentRules.StandInFamilies(Centurion).Should().BeEquivalentTo(RevampComponentCatalog.SalvageFamilies.Where(x => x != ShipComponentFamily.LifeSupportSystem));
+        ShipRareComponentRules.StandInFamilies(CapitalHammerhead).Should().BeEquivalentTo(RevampComponentCatalog.SalvageFamilies.Where(x => x != ShipComponentFamily.LifeSupportSystem));
         ShipRareComponentRules.StandInFamilies(Striker).Should().BeEmpty();
     }
 
@@ -539,12 +539,12 @@ public class ShipComponentTests
         ShipRareComponentRules.CanStandIn(Aurek, "sc_emitter_3", RareTrait).Should().BeFalse("only the hull's tier, which keeps the cost band");
         ShipRareComponentRules.CanStandIn(Aurek, "sc_emitter_1", RareTrait).Should().BeFalse("below the hull's tier");
         ShipRareComponentRules.CanStandIn(Aurek, "sc_extract_2", RareTrait).Should().BeFalse("a family the Fighter's recipe does not take");
-        ShipRareComponentRules.CanStandIn(Centurion, "sc_extract_5", RareTrait).Should().BeTrue("any family on a Capital hull");
+        ShipRareComponentRules.CanStandIn(CapitalHammerhead, "sc_extract_5", RareTrait).Should().BeTrue("any family on a Capital hull");
         ShipRareComponentRules.CanStandIn(Aurek, "sc_emitter_2", new[] { ShipComponentTraitType.Tuned }).Should().BeFalse("a common trait");
         ShipRareComponentRules.CanStandIn(Aurek, "sc_emitter_2", new[] { ShipComponentTraitType.SithTargetingCore })
             .Should().BeFalse("a manufacturer trait is not a rare trait");
         ShipRareComponentRules.CanStandIn(Aurek, "sc_emitter_2", Array.Empty<ShipComponentTraitType>()).Should().BeFalse();
-        ShipRareComponentRules.CanStandIn(Centurion, "sc_thorcore", RareTrait).Should().BeFalse("the rare component itself is not a stand-in");
+        ShipRareComponentRules.CanStandIn(CapitalHammerhead, "sc_thorcore", RareTrait).Should().BeFalse("the rare component itself is not a stand-in");
         ShipRareComponentRules.CanStandIn(Aurek, "ref_currian", RareTrait).Should().BeFalse();
         ShipRareComponentRules.CanStandIn(Striker, "sc_emitter_1", RareTrait).Should().BeFalse("not an Advanced recipe");
     }
@@ -578,8 +578,8 @@ public class ShipComponentTests
     public void ReserveStandIns_OnACapitalTakesNothingWhenTheRealRareComponentIsHeld()
     {
         var standIn = Held("sc_extract_5", ShipComponentTraitType.SithTuned);
-        ShipRareComponentRules.ReserveStandIns(Centurion, Bill(Centurion), new[] { Held("sc_thorcore"), standIn }).Should().BeEmpty();
-        ShipRareComponentRules.ReserveStandIns(Centurion, Bill(Centurion), new[] { standIn }).Should().Equal(0);
+        ShipRareComponentRules.ReserveStandIns(CapitalHammerhead, Bill(CapitalHammerhead), new[] { Held("sc_thorcore"), standIn }).Should().BeEmpty();
+        ShipRareComponentRules.ReserveStandIns(CapitalHammerhead, Bill(CapitalHammerhead), new[] { standIn }).Should().Equal(0);
 
         ShipRareComponentRules.ReserveStandIns(Striker, Bill(Striker), new[] { Held("sc_hframe_1", ShipComponentTraitType.MandalorianForged) })
             .Should().BeEmpty("a Standard recipe has no rare part");
@@ -590,7 +590,7 @@ public class ShipComponentTests
     {
         ShipRareComponentRules.StandInText(Aurek, null)
             .Should().Be("1x Tier 2 component with a rare trait (Hull Frame, Ship Reactor, Thruster Assembly, Energy Emitter)");
-        ShipRareComponentRules.StandInText(Centurion, "Thorilide Core")
+        ShipRareComponentRules.StandInText(CapitalHammerhead, "Thorilide Core")
             .Should().Be("(or, for the Thorilide Core, a tier 5 component with a rare trait)");
         ShipRareComponentRules.StandInText(Striker, null).Should().BeNull();
     }

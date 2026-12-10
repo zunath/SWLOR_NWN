@@ -114,7 +114,7 @@ public class AstromechModuleContentTests
         Text(item, "TemplateResRef").Should().Be(module.Resref);
 
         // Chassis Plating paints the chassis with its dyes, so it wears a paint job in place of its source's dyes.
-        var paint = new[] { "Cloth2Color", "Cloth1Color", "Metal2Color", "Metal1Color" };
+        var paint = new[] { "Cloth2Color", "Cloth1Color", "Metal2Color", "Metal1Color", "Leather1Color" };
         var plating = module.Resref.Contains("_plat_");
         var changed = new[] { "LocalizedName", "Tag", "TemplateResRef", "PropertiesList", "Description", "DescIdentified" }
             .Concat(plating ? paint : Array.Empty<string>())
@@ -160,11 +160,11 @@ public class AstromechModuleContentTests
     }
 
     [Test]
-    public void EveryPaintJobLightsTheDomeLampsInTheMetalSwatchNearestItsAccent()
+    public void EveryPaintJobStartsTheLensGlassInItsTrimAndTheLampsInItsAccent()
     {
-        // The lamps of four domes take the first Metal dye. A paint job that left it to the copied source would
-        // light them in a dye picked for armor (black, on the starter's source), so each job names its own:
-        // the accent's color, which is what the lamps wore while they shared the accent's dye.
+        // A dome's lens glass takes the first Metal dye and its lamps the first Leather dye. A paint job that left
+        // them to the copied source would show dyes picked for armor there, so each job names its own: the colors
+        // the glass and the lamps wore while they shared the trim's and the accent's dyes.
         var painted = Modules.Where(module => module.Resref.Contains("_plat_")).Select(module => module.Resref)
             .Append(Astromech.StarterPlatingResref)
             .ToList();
@@ -173,9 +173,10 @@ public class AstromechModuleContentTests
         foreach (var resref in painted)
         {
             var item = ReadBlueprint(resref);
-            var accent = TintMapPaletteColors.GetColor(TintMapLayerType.Cloth1, Number(item, "Cloth1Color"));
-            Number(item, "Metal1Color").Should().Be(
-                TintMapPaletteColors.GetClosestColorId(TintMapLayerType.Metal1, accent), resref);
+            TintMapPaletteColors.GetColor(TintMapLayerType.Metal1, Number(item, "Metal1Color")).Should().Be(
+                TintMapPaletteColors.GetColor(TintMapLayerType.Metal2, Number(item, "Metal2Color")), resref);
+            TintMapPaletteColors.GetColor(TintMapLayerType.Leather1, Number(item, "Leather1Color")).Should().Be(
+                TintMapPaletteColors.GetColor(TintMapLayerType.Cloth1, Number(item, "Cloth1Color")), resref);
         }
     }
 

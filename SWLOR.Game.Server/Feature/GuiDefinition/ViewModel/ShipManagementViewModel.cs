@@ -990,6 +990,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             WatchOnClient(model => model.ShipName);
             WatchOnClient(model => model.SalePrice);
             WatchOnClient(model => model.SelectedPageIndex);
+            // The Refit button reads the design the player picked, which only reaches the server through this watch.
+            WatchOnClient(model => model.SelectedHullDesignIndex);
             _skipPageLoad = false;
         }
 

@@ -335,14 +335,32 @@ def with_module_icon(text: str, source: str) -> str:
 
 def painted(text: str, source: str, job: tuple) -> str:
     """The blueprint with a paint job in place of the dyes its source wore."""
-    rows = dict(zip(PAINT_FIELDS, job))
-    rows.update({eye: rows[paint] for eye, paint in EYE_FIELDS.items()})
+    return with_eye_dyes(dyed(text, source, dict(zip(PAINT_FIELDS, job))), source)
+
+
+def dye_field(field: str) -> re.Pattern:
+    return re.compile(rf'(  "{field}": \{{\r\n    "type": "byte",\r\n    "value": )(\d+)(\r\n  \}})')
+
+
+def dyed(text: str, source: str, rows: dict) -> str:
+    """The blueprint with these dye fields set to these palette rows."""
     for field, row in rows.items():
-        pattern = re.compile(rf'(  "{field}": \{{\r\n    "type": "byte",\r\n    "value": )\d+(\r\n  \}})')
+        pattern = dye_field(field)
         if len(pattern.findall(text)) != 1:
             raise SystemExit(f"{source}: {field} has an unexpected shape")
-        text = pattern.sub(lambda m, row=row: f"{m.group(1)}{row}{m.group(2)}", text)
+        text = pattern.sub(lambda m, row=row: f"{m.group(1)}{row}{m.group(3)}", text)
     return text
+
+
+def with_eye_dyes(text: str, source: str) -> str:
+    """The plating with a dome's lens glass in its trim's row and its lamps in its accent's row (EYE_FIELDS)."""
+    rows = {}
+    for eye, paint in EYE_FIELDS.items():
+        found = dye_field(paint).findall(text)
+        if len(found) != 1:
+            raise SystemExit(f"{source}: {paint} has an unexpected shape")
+        rows[eye] = int(found[0][1])
+    return dyed(text, source, rows)
 
 
 def starter_blueprint() -> str:

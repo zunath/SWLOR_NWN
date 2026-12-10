@@ -126,7 +126,7 @@
   },
   "Leather1Color": {
     "type": "byte",
-    "value": 24
+    "value": 22
   },
   "Leather2Color": {
     "type": "byte",

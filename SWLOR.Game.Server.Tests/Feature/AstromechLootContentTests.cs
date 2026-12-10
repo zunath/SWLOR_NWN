@@ -161,6 +161,14 @@ public class AstromechLootContentTests
                     if (value.GetProperty("value").GetInt32() != wanted)
                         problems.Add($"{form}: {field.Name} is not {wanted}");
                 }
+                else if (field.Name is "Metal1Color" or "Leather1Color" && to.TryGetProperty("ArmorPart_Torso", out _))
+                {
+                    // A plating's dyes are the chassis paint. A dome's lens glass and lamps take these two dyes,
+                    // which the paint leaves unused: they start as the trim and the accent.
+                    var paint = field.Name == "Metal1Color" ? "Metal2Color" : "Cloth1Color";
+                    if (Number(to, field.Name) != Number(to, paint))
+                        problems.Add($"{form}: {field.Name} is not its {paint}");
+                }
                 else if (isTool && IsWeaponPart(field.Name))
                 {
                     if (value.GetProperty("value").GetInt32() != PlainToolPart)

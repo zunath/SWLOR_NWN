@@ -226,6 +226,23 @@ public class PendingTradeTests
             "purchases refresh on the queue as sales do, so Sell is enabled once the first unit is bought");
     }
 
+    [Test]
+    public void TheExchangeWindow_RefreshesAgainAfterAFreightDepositIsTakenOnThePlayersQueue()
+    {
+        var window = ReadServerSource("Feature", "GuiDefinition", "ViewModel", "TradeExchangeViewModel.cs");
+        var accept = window[window.IndexOf("public Action OnClickAcceptOffer()", StringComparison.Ordinal)..];
+        accept = accept[..accept.IndexOf("public Action OnClickDeliver()", StringComparison.Ordinal)];
+
+        var call = accept.IndexOf("Trade.AcceptFreight(Player, shipId, _exchange, _dockId, _offerIds[index]);", StringComparison.Ordinal);
+        var queued = accept.IndexOf("AssignCommand(Player, Refresh);", StringComparison.Ordinal);
+        call.Should().BeGreaterThanOrEqualTo(0);
+        queued.Should().BeGreaterThan(call, "the refresh is queued behind the deposit AcceptFreight queued, so it reads the credits after it");
+
+        var freight = ReadServerSource("Service", "TradeFreight.cs");
+        freight.Should().Contain("AssignCommand(player, () => PayFreightDeposit(player, contractId, offer.Deposit));",
+            "the deposit is the queued action the window's refresh follows");
+    }
+
     private static string ReadServerSource(params string[] path)
     {
         var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);

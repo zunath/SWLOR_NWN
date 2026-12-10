@@ -477,6 +477,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             Trade.AcceptFreight(Player, shipId, _exchange, _dockId, _offerIds[index]);
             Refresh();
+
+            // The deposit is taken on the player's queue (TakeGoldFromCreature does nothing from a NUI handler), so the
+            // window refreshes again once it has run and shows the credits without it.
+            AssignCommand(Player, Refresh);
         };
 
         public Action OnClickDeliver() => () =>

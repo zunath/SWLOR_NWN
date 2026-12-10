@@ -440,6 +440,7 @@ public class AstromechSpeciesTests
         var registered = Rows(Path.Combine(haks, "sw_2da", "portraits.2da"))
             .Where(row => row.Length > 3 && row[3] == ((int)RacialType.Astromech).ToString())
             .Select(row => "po_" + row[1])
+            .Distinct()
             .ToList();
 
         registered.Should().HaveCount(AstromechBody.DesignCount);

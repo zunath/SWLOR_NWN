@@ -725,8 +725,9 @@ The rest of this section is the exporter:
 - **Portraits.** `tools/BuildAstromechPortraits.py` builds a chassis portrait from two client captures taken from one
   camera in a still scene: the chassis in its default paint, and the same view with the chassis hidden. It cuts the
   chassis out by the difference (shadows are left out), sets it on a drawn backdrop and writes the four portrait sizes.
-  Register each in `portraits.2da` under the astromech race; `Astromech.DefaultPortrait` names the one a new
-  character starts with.
+  Register each in `portraits.2da` under the astromech race, once with `Sex` 0 and once with `Sex` 1, so character
+  creation offers it to both genders. A new character keeps the one picked there; `Astromech.DefaultPortrait`
+  replaces any other portrait.
 - **Paint colors.** Pick a paint by looking at it in the client. The tint shaders light a color from its nearest
   palette swatch, so some values (light greys near 228, pure white) do not render as entered.
 

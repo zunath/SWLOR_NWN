@@ -139,8 +139,7 @@ sol_mandaloriani,_mdrn_pl_kyru09,8.07,66.70,phod_weirdo,ScaleX=0.47 ScaleY=0.47 
 sol_mandaloriani,_mdrn_pl_kyru09,8.46,77.96,phod_weirdo,ScaleX=0.472 ScaleY=0.472 ScaleZ=0.472,invisible collision in open ground; no path door NPC or station cut off
 sol_swampstemple,_mdrn_pl_bar,100.76,4.89,purp_bar,ScaleX=0.698 ScaleY=0.698 ScaleZ=0.698,invisible collision in open ground; no path door NPC or station cut off
 tat_anc_junix,swlor_0221,10.55,54.32,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
-tat_anc_junix,swlor_0221,14.92,2.99,swc_wall_tat_gt1,RotateX=90,turned 90 deg visually so its collision blocks the street door; zunath/SWLOR_NWN#3751 turns it with Bearing
-tat_anc_junix,swlor_0221,14.96,7.04,swc_wall_tat_gt1,RotateX=90 ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,turned 90 deg visually so its collision blocks the street door; zunath/SWLOR_NWN#3751 turns it with Bearing and its 0.75 scale then leaves the corridor open
+tat_anc_junix,swlor_0221,14.96,7.04,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,scaled arch in the entrance corridor; zunath/SWLOR_NWN#3751 showed the street door reachable with it
 tat_anc_junix,swlor_0221,20.50,27.11,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
 tat_anc_junix,swlor_0221,20.82,9.15,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
 tat_anc_junix,swlor_0221,60.51,53.93,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off

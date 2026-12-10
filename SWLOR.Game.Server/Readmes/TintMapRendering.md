@@ -1159,8 +1159,8 @@ environment-map lookups in `inc_standard` and `inc_lighting` pick a sharper mip
 level from the footprint's minor axis. Reflection coordinates come from vertex
 normals, so that level changes at every triangle edge and dyed metal breaks into
 pale triangular patches (reported on female bicep 61, forearm 58 and hand 63;
-every metal dye and every part showed it). Matte dyes hide it because they have
-no environment coverage.
+every metal dye on every tint-shader part tested showed it). Matte dyes hide it
+because they have no environment coverage.
 
 The generated tint shaders (`fs_plt_tinter`, `fs_plt_tinter_nm`,
 `fs_plt_hair_nm`, and `fs_cloaktint` through `CloakTintAssets.py`) wrap
@@ -1169,8 +1169,12 @@ biased reads use `textureLod` at the isotropic level
 `log2(max(length(dFdx(texels)), length(dFdy(texels)))) + bias`, the level they
 have with the option off, and unbiased reads keep the client's filtering. Keep the
 wrapper in these shaders, and check reflection changes in the client at 1 and 16
-(`--anisotropic-filtering`, `InEngineVisualVerification.md`). The `fs_hav_*`
-shaders do not have it yet.
+(`--anisotropic-filtering`, `InEngineVisualVerification.md`).
+
+Known gap: `fs_hav_emit` (forearm 282) also has environment coverage and does not
+carry the wrapper, so its metal can still show the patches. The other `fs_hav_*`
+shaders have no environment coverage. Wrapping `fs_hav_emit` changes its dye
+baseline and needs its own before/after captures and owner approval.
 
 ## Check a shader or mask change in the client
 

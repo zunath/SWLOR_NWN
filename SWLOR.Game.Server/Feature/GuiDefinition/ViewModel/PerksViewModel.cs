@@ -526,7 +526,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 : Perk.GetActivePerksInCategory(group, (PerkCategoryType)SelectedPerkCategoryId);
 
             perkList = perkList
-                .Where(x => Perk.GetPerkCategoryDetails(x.Value.Category).BodyFrameRestriction.Allows(dbPlayer.BodyFrame))
+                .Where(x => PerkBodyFrames.IsOpenTo(x.Value, dbPlayer.BodyFrame))
                 .ToDictionary(x => x.Key, y => y.Value);
 
             // Filter down to just perks with a name partially matching the search text

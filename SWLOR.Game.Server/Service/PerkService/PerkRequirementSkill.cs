@@ -1,4 +1,5 @@
 using SWLOR.Game.Server.Entity;
+using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Service.SkillService;
 
 namespace SWLOR.Game.Server.Service.PerkService
@@ -28,12 +29,29 @@ namespace SWLOR.Game.Server.Service.PerkService
 
         public string CheckRequirements(uint player) => CheckRequirements(DB.Get<Player>(GetObjectUUID(player)), null);
 
+        /// <summary>
+        /// The skill whose rank meets this requirement for a body frame.
+        /// </summary>
+        public SkillType GetSkillFor(BodyFrame frame)
+        {
+            return AcceptsFrameEquivalent
+                ? SkillBodyFrames.GetFrameEquivalent(Type, frame)
+                : Type;
+        }
+
+        /// <summary>
+        /// Whether a character with the given body frame can ever meet this requirement: false when the skill it
+        /// reads is one that body cannot train.
+        /// </summary>
+        public bool CanBeMetBy(BodyFrame frame)
+        {
+            return SkillBodyFrames.IsOpenTo(GetSkillFor(frame), frame);
+        }
+
         public string CheckRequirements(Player dbPlayer, Beast activeBeast)
         {
-            var type = AcceptsFrameEquivalent
-                ? SkillBodyFrames.GetFrameEquivalent(Type, dbPlayer.BodyFrame)
-                : Type;
-            if (!SkillBodyFrames.IsOpenTo(type, dbPlayer.BodyFrame))
+            var type = GetSkillFor(dbPlayer.BodyFrame);
+            if (!CanBeMetBy(dbPlayer.BodyFrame))
                 return SkillBodyFrames.GetRefusal(type);
 
             var rank = dbPlayer.Skills.TryGetValue(type, out var skill) ? skill.Rank : 0;

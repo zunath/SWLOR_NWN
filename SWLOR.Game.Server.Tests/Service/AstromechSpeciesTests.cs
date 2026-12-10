@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Feature.AppearanceDefinition.AppearancePreview;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.ItemAppearance;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.RacialAppearance;
 using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
+using SWLOR.Game.Server.Native;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AstromechService;
 using SWLOR.Game.Server.Service.PerkService;
@@ -197,6 +198,43 @@ public class AstromechSpeciesTests
             .SelectMany(level => level.Requirements)
             .Select(requirement => requirement.CheckRequirements(humanoid, null))
             .Should().OnlyContain(error => string.IsNullOrWhiteSpace(error));
+    }
+
+    [Test]
+    public void ThePerkListOffersAnAstromechOnlyPerksItCanTake()
+    {
+        using var perks = new DroidPerkCacheScope();
+        var astromech = MaxedAstromech();
+        var humanoid = MaxedAstromech();
+        humanoid.BodyFrame = BodyFrame.Humanoid;
+        var hiddenFromSharedLines = new List<PerkType>();
+
+        foreach (var (perk, detail) in Perk.GetAllPerks().Where(entry => entry.Value.GroupType == PerkGroupType.Player))
+        {
+            var firstLevel = detail.PerkLevels.OrderBy(level => level.Key).First().Value;
+            var skillRefusals = firstLevel.Requirements.OfType<PerkRequirementSkill>()
+                .Select(requirement => requirement.CheckRequirements(astromech, null))
+                .Where(error => !string.IsNullOrWhiteSpace(error))
+                .ToList();
+            var category = detail.Category.GetAttribute<PerkCategoryType, PerkCategoryAttribute>();
+            var lineOpen = category.BodyFrameRestriction.Allows(BodyFrame.Astromech);
+
+            // Listed exactly when a maxed astromech's skills meet the first rank of a line its body may use.
+            PerkBodyFrames.IsOpenTo(detail, BodyFrame.Astromech).Should().Be(lineOpen && skillRefusals.Count == 0,
+                $"{perk} is listed for an astromech only if it can be bought");
+            if (lineOpen && skillRefusals.Count > 0)
+                hiddenFromSharedLines.Add(perk);
+
+            // Nothing a humanoid could take before is taken off its list.
+            PerkBodyFrames.IsOpenTo(detail, BodyFrame.Humanoid).Should().Be(
+                category.BodyFrameRestriction.Allows(BodyFrame.Humanoid),
+                $"{perk} stays listed for a humanoid wherever its line is");
+        }
+
+        hiddenFromSharedLines.Should().BeEquivalentTo(new[] { PerkType.DualWield, PerkType.Doublehand },
+            "the hand perks are the only shared-line perks an astromech can never take");
+        PerkBodyFrames.IsOpenTo(Perk.GetAllPerks()[PerkType.Provoke], BodyFrame.Astromech).Should().BeTrue(
+            "General perks that Chassis rank opens stay listed");
     }
 
     [Test]
@@ -474,6 +512,32 @@ public class AstromechSpeciesTests
         AstromechAnimations.CanPlay(Animation.LoopingSitCross).Should().BeFalse();
         AstromechAnimations.CanPlay(Animation.FireForgetBow).Should().BeFalse();
         AstromechAnimations.CanPlay(Animation.LoopingMeditate).Should().BeFalse();
+    }
+
+    [Test]
+    public void FiringAnAstromechToolNeverSpendsIt()
+    {
+        var baseItems = Path.Combine(FindRepositoryRoot().FullName, "SWLOR_Haks", "sw_2da", "baseitems.2da");
+        var columns = Columns(baseItems);
+        // The engine feeds ammunition only to these native base items (bows, crossbows, the sling). Any other
+        // ranged weapon in hand is spent itself on each shot, the way a dart is.
+        var fedByTheEngine = new[] { 6, 7, 8, 11, 61 };
+        var rangedTools = 0;
+
+        foreach (var tool in new[] { BaseItem.ShockProd, BaseItem.BlasterMount })
+        {
+            if (Row(baseItems, (int)tool)[columns["RangedWeapon"]] == "****")
+                continue;
+
+            rangedTools++;
+            fedByTheEngine.Should().NotContain((int)tool);
+            BlasterMountAmmunition.IsNeverSpent(tool).Should().BeTrue(
+                $"the engine would spend the {tool} itself on its first shot");
+        }
+
+        rangedTools.Should().Be(1, "the blaster mount is the astromech's ranged tool");
+        foreach (var weapon in new[] { BaseItem.Rifle, BaseItem.Sling, BaseItem.Shuriken, BaseItem.Dart, BaseItem.ThrowingAxe })
+            BlasterMountAmmunition.IsNeverSpent(weapon).Should().BeFalse($"the engine's own ammunition rules still apply to the {weapon}");
     }
 
     [Test]

@@ -409,11 +409,20 @@ namespace SWLOR.Game.Server.Feature
             Race.SetDefaultRaceAppearance(player);
             dbPlayer.OriginalAppearanceType = raceAppearance.AppearanceType;
             dbPlayer.BodyFrame = Race.GetBodyFrame(player);
+
+            // A voice offered to both genders has a row per gender; the character keeps the row the pickers list.
+            var voice = GetSoundset(player);
+            var listedVoice = Cache.GetListedSoundSetId(voice);
+            if (listedVoice != voice)
+                SetSoundset(player, listedVoice);
+
             if (dbPlayer.BodyFrame == BodyFrame.Astromech)
             {
-                // Character creation offers every voice and portrait; an astromech starts with its own.
+                // Character creation offers every voice; an astromech starts with its own. It keeps an astromech
+                // portrait picked there and gets the default one in place of any other.
                 SetSoundset(player, Astromech.SoundSetId);
-                SetPortraitResRef(player, Astromech.DefaultPortrait);
+                var portrait = GetPortraitResRef(player);
+                SetPortraitResRef(player, Astromech.IsAstromechPortrait(portrait) ? portrait : Astromech.DefaultPortrait);
             }
         }
 

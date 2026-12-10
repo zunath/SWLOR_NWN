@@ -66,9 +66,6 @@ namespace SWLOR.Game.Server.Service
                 : entry;
         }
 
-        /// <summary>Whether the player flies their own ship, not crewing another's station or viewport.</summary>
-        private static bool IsFlyingOwnShip(uint player) => IsPlayerInSpaceMode(player) && IsShipInSpace(player);
-
         /// <summary>
         /// Why a ship cannot go into a pocket now, or empty. The key user and every party ship entering with them pass
         /// these checks, so a party member never pulls a ship out of an Interdictor's hold or a fight.

@@ -41,6 +41,9 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static bool RetargetShipToggle(uint player, int slotNumber)
         {
+            if (!IsFlyingOwnShip(player))
+                return false;
+
             var status = GetShipStatus(player);
             var active = status == null ? null : GetActiveToggle(status, slotNumber);
             if (active == null || !TryGetFittedModule(status, slotNumber, out var module))
@@ -97,7 +100,9 @@ namespace SWLOR.Game.Server.Service
         /// </summary>
         public static void ToggleAllWeapons(uint player)
         {
-            if (!IsPlayerInSpaceMode(player))
+            // Only the pilot of their own ship works its pilot seat: a station crew member keeps the ActiveShipId of
+            // their parked ship, whose weapons must not start from the host ship.
+            if (!IsFlyingOwnShip(player))
                 return;
 
             var status = GetShipStatus(player);

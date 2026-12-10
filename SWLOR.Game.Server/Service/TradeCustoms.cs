@@ -141,10 +141,11 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Runs on the pilot's queue: takes the fine (no more than they carry) with a mark naming the scanned ship, then
-        /// saves the confiscation on the ship with the payment's id, confiscates from the ships docked aboard, and retires
-        /// the mark. A restart before that save returns the fine at the next login and leaves the goods, so the patrol's
-        /// encounter is undone whole (<see cref="CreditPayments"/>). The scanned ship is read by id, so a pilot who docked
-        /// or took another ship before answering still loses the goods the patrol found.
+        /// confiscates from the ships docked aboard, saves the scanned ship's confiscation with the payment's id, and retires
+        /// the mark. That save is the last one, so a fine the next login keeps always has every docked bay's seizure saved
+        /// with it; a restart before it returns the fine and leaves the scanned ship its goods (<see cref="CreditPayments"/>).
+        /// The scanned ship is read by id, so a pilot who docked or took another ship before answering still loses the goods
+        /// the patrol found.
         /// </summary>
         private static (int Fine, Dictionary<CommodityType, int> Taken) CollectCustomsFine(uint player, string shipId, TradeAuthority authority, int fine, bool confiscate)
         {
@@ -158,18 +159,10 @@ namespace SWLOR.Game.Server.Service
                 return (0, new Dictionary<CommodityType, int>());
             }
 
-            var taken = ship == null || !confiscate
-                ? new Dictionary<CommodityType, int>()
-                : CustomsRules.Confiscate(ship.Cargo, authority);
-            if (ship != null)
-            {
-                if (mark != null)
-                    CreditPayments.RecordOn(ship, player, mark);
-                DB.Set(ship);
-            }
-
-            // The ships docked aboard lose their banned goods too, after the host's save: a restart in between leaves
-            // them their goods rather than taking goods without the fine.
+            // The ships docked aboard lose their banned goods first. The scanned ship's save below holds the payment's id,
+            // which is what keeps the fine, so a restart before it returns the fine rather than keeping it with banned
+            // goods still aboard a docked ship that was never saved.
+            var taken = new Dictionary<CommodityType, int>();
             var docked = ship == null || !confiscate ? new List<PlayerShip>() : Space.GetDockedShips(ship.Id);
             foreach (var visitor in docked.Where(x => x.Id != ship.Id))
             {
@@ -180,6 +173,19 @@ namespace SWLOR.Game.Server.Service
                 DB.Set(visitor);
                 foreach (var (commodity, units) in seized)
                     taken[commodity] = taken.GetValueOrDefault(commodity) + units;
+            }
+
+            if (ship != null)
+            {
+                if (confiscate)
+                {
+                    foreach (var (commodity, units) in CustomsRules.Confiscate(ship.Cargo, authority))
+                        taken[commodity] = taken.GetValueOrDefault(commodity) + units;
+                }
+
+                if (mark != null)
+                    CreditPayments.RecordOn(ship, player, mark);
+                DB.Set(ship);
             }
 
             if (mark != null)

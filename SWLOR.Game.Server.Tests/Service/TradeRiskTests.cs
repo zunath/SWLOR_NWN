@@ -475,9 +475,11 @@ public class TradeRiskTests
         collect = collect.Substring(0, collect.IndexOf("private static void RollCustomsScan(", StringComparison.Ordinal));
         var hostSave = collect.IndexOf("DB.Set(ship);", StringComparison.Ordinal);
         var dockedSeize = collect.IndexOf("CustomsRules.Confiscate(visitor.Cargo, authority);", StringComparison.Ordinal);
-        dockedSeize.Should().BeGreaterThan(hostSave, "the docked bays are taken after the host saves the payment's id");
-        collect.IndexOf("DB.Set(visitor);", StringComparison.Ordinal).Should().BeGreaterThan(dockedSeize)
-            .And.BeLessThan(collect.IndexOf("CreditPayments.Retire(player);", StringComparison.Ordinal));
+        var visitorSave = collect.IndexOf("DB.Set(visitor);", StringComparison.Ordinal);
+        dockedSeize.Should().BeGreaterThanOrEqualTo(0);
+        visitorSave.Should().BeGreaterThan(dockedSeize)
+            .And.BeLessThan(hostSave, "the host's save holds the payment's id that keeps the fine, so every docked bay's seizure is saved before it");
+        hostSave.Should().BeLessThan(collect.IndexOf("CreditPayments.Retire(player);", StringComparison.Ordinal));
     }
 
     [Test]

@@ -352,8 +352,8 @@ public class RiftRunTests
             .And.Contain("SendMessageToPC(pilot, ColorToken.Red(refusal));")
             .And.NotContain("RiftRunRules.PickParty(user, nearby);");
         // Crew at a station or viewport keep an active ship but fly aboard the pilot's: they are not party ships.
-        runs.Should().Contain("private static bool IsFlyingOwnShip(uint player) => IsPlayerInSpaceMode(player) && IsShipInSpace(player);")
-            .And.Contain("!IsFlyingOwnShip(member)")
+        ReadSource("Service", "Space.cs").Should().Contain("public static bool IsFlyingOwnShip(uint player) => IsPlayerInSpaceMode(player) && IsShipInSpace(player);");
+        runs.Should().Contain("!IsFlyingOwnShip(member)")
             .And.Contain("RiftRunRules.GetEntryRefusal(\n                IsFlyingOwnShip(pilot),")
             .And.NotContain("!IsPlayerInSpaceMode(member)");
         var open = runs.Substring(runs.IndexOf("private static string GetRiftOpenRefusal(", StringComparison.Ordinal));

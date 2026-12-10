@@ -22,6 +22,22 @@ public class ScanningTests
     private static ScanSignature Signature(SignatureType type = SignatureType.CombatSite, int tier = 3) =>
         SignatureSiteRules.Create("sig-1", "hutlar_orbit", tier, type, 100f, 250f, 0f, Now);
 
+    [Test]
+    public void PilotSeatControls_RefuseAStationCrewMemberWhoKeepsTheirOwnActiveShip()
+    {
+        var toggles = File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "SpaceToggleControls.cs")).Replace("\r\n", "\n");
+        var all = toggles.Substring(toggles.IndexOf("public static void ToggleAllWeapons(uint player)", StringComparison.Ordinal));
+        all.IndexOf("if (!IsFlyingOwnShip(player))", StringComparison.Ordinal)
+            .Should().BeInRange(0, all.IndexOf("var status = GetShipStatus(player);", StringComparison.Ordinal),
+                "a crew member's own parked ship must not start its pilot weapons from the host ship");
+        var retarget = toggles.Substring(toggles.IndexOf("public static bool RetargetShipToggle(uint player, int slotNumber)", StringComparison.Ordinal));
+        retarget.IndexOf("if (!IsFlyingOwnShip(player))", StringComparison.Ordinal)
+            .Should().BeInRange(0, retarget.IndexOf("var status = GetShipStatus(player);", StringComparison.Ordinal));
+
+        var hud = File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "SpaceHud.cs")).Replace("\r\n", "\n");
+        hud.Should().Contain("if (!Space.IsFlyingOwnShip(player))\n            {\n                SendMessageToPC(player, \"The Ship HUD can only be used while piloting a starship.\");");
+    }
+
     private static string RepositoryFile(params string[] parts)
     {
         var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
@@ -373,7 +389,7 @@ public class ScanningTests
         sweep.Should().Contain("var launcher = GetBestWorkedProbeLauncher(player, status);");
         sweep.Should().Contain("if (!IsFlyingOwnShip(player))", "station crew and viewport passengers keep their own ActiveShipId while riding the host ship");
         var jumpSource = File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "SpaceSignatureJump.cs")).Replace("\r\n", "\n");
-        File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "SpaceRiftRuns.cs")).Should().Contain("private static bool IsFlyingOwnShip(uint player) => IsPlayerInSpaceMode(player) && IsShipInSpace(player);");
+        File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "Space.cs")).Should().Contain("public static bool IsFlyingOwnShip(uint player) => IsPlayerInSpaceMode(player) && IsShipInSpace(player);");
         jumpSource.Should().Contain("IsFlyingOwnShip(player),\n                signature,", "a rider must not spool a jump drive");
         jumpSource.Should().Contain("if (!GetIsObjectValid(player) || !IsFlyingOwnShip(player))");
         sweep.IndexOf("if (IsAtCrewStation(ship))", StringComparison.Ordinal)

@@ -949,6 +949,12 @@ namespace SWLOR.Game.Server.Service
         }
 
         /// <summary>
+        /// Whether the player flies their own ship, not crewing another's station or viewport. Station crew and viewport
+        /// passengers keep their own ActiveShipId while riding the host ship, so space mode alone does not say who pilots.
+        /// </summary>
+        public static bool IsFlyingOwnShip(uint player) => IsPlayerInSpaceMode(player) && IsShipInSpace(player);
+
+        /// <summary>
         /// Checks whether a player is in Space mode.
         /// </summary>
         /// <param name="player">The player to check</param>

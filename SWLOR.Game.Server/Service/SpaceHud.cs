@@ -77,7 +77,7 @@ namespace SWLOR.Game.Server.Service
         /// <summary>Opens the HUD, or closes it when it is open. Only works while piloting a ship.</summary>
         public static void Toggle(uint player)
         {
-            if (!Space.IsPlayerInSpaceMode(player))
+            if (!Space.IsFlyingOwnShip(player))
             {
                 SendMessageToPC(player, "The Ship HUD can only be used while piloting a starship.");
                 return;

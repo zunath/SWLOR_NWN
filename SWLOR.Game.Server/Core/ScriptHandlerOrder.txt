@@ -627,7 +627,11 @@ interval_pc_6s
   action      SWLOR.Game.Server.Feature.OrdinaryAttackCombatLifecycle.Reconcile
   action      SWLOR.Game.Server.Feature.TwinPistolCombatLifecycle.Reconcile
 
+item_acquire_aft
+  action      SWLOR.Game.Server.Domain.Items.LootService.AfterAcquire
+
 item_acquire_bef
+  action      SWLOR.Game.Server.Domain.Items.LootService.BeforeAcquire
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.BeforeAcquire
   action      SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.BeforeAcquire
 
@@ -723,6 +727,7 @@ mod_acquire
   action      SWLOR.Game.Server.Domain.Companions.DroidInventoryService.OnAcquireItem
   action      SWLOR.Game.Server.Domain.Social.ExtraHotbarsStatusService.RefreshOnAcquire
   action      SWLOR.Game.Server.Domain.Items.ItemUseService.EnsureAcquiredItemActivation
+  action      SWLOR.Game.Server.Domain.Items.LootService.RecordTake
   action      SWLOR.Game.Server.Feature.PowerGlovePairLifecycle.OnAcquire
   action      SWLOR.Game.Server.Feature.StoreManagement.AcquireItem
   action      SWLOR.Game.Server.Feature.TwinPistolEquipmentValidation.OnAcquire
@@ -960,6 +965,9 @@ object_destroyed
   action      SWLOR.Game.Server.Feature.TwinPistolEquipmentValidation.OnDestroyed
   action      SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.OnDestroyed
   action      SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ForgetDestroyedQueuedWeaponAbility
+
+object_scaled
+  action      SWLOR.Game.Server.Feature.TwinPistolPairLifecycle.AfterScale
 
 on_nwnx_chat
   action      SWLOR.Game.Server.Domain.Social.ChatCommandService.HandleChatMessage

@@ -44,6 +44,9 @@ public interface ITwinPistolEquipmentService : ITwinPistolPairQuery, ITwinPistol
     /// <summary>Copies the owned pistol's model parts and colors onto its equipped generated gun.</summary>
     void RefreshAppearance(uint creature);
 
+    /// <summary>A scaled gun of a linked pair passes its scale to the other gun.</summary>
+    void ShareScale(uint scaled);
+
     /// <summary>Safely returns the owned item and destroys only its generated second gun.</summary>
     bool RemovePair(uint creature, uint removedItem = OBJECT_INVALID);
 

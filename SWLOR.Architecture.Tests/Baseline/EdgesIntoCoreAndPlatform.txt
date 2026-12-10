@@ -3,7 +3,7 @@
 # Same format as CrossDomainEdges.txt. Regenerate with SWLOR_UPDATE_SNAPSHOTS=1 dotnet test SWLOR.Architecture.Tests --no-build.
 
 # Abilities -> Foundation (5 edges)
-Domain/Abilities -> Domain/Foundation | 267
+Domain/Abilities -> Domain/Foundation | 268
 Domain/Abilities -> Platform/Entity | 43
 Domain/Abilities -> Platform/Enumeration | 1
 Feature/AbilityDefinition -> Domain/Foundation | 103
@@ -34,8 +34,8 @@ Feature/StatusEffectDefinition -> Domain/Foundation | 129
 Feature/StatusEffectDefinition -> Platform/Entity | 3
 
 # Character -> Platform (9 edges)
-Domain/Character -> Platform/Composition | 7
-Domain/Character -> Platform/Core | 114
+Domain/Character -> Platform/Composition | 9
+Domain/Character -> Platform/Core | 115
 Domain/Character -> Platform/Extension | 6
 Domain/Character -> Platform/Native | 2
 Feature/AppearanceDefinition -> Platform/Composition | 4
@@ -45,7 +45,7 @@ Feature/StatusEffectDefinition -> Platform/Composition | 127
 Feature/StatusEffectDefinition -> Platform/Core | 5
 
 # Combat -> Foundation (2 edges)
-Domain/Combat -> Domain/Foundation | 926
+Domain/Combat -> Domain/Foundation | 925
 Domain/Combat -> Platform/Entity | 37
 
 # Combat -> Platform (4 edges)
@@ -55,17 +55,17 @@ Domain/Combat -> Platform/Native | 29
 Domain/Combat -> Platform/Root | 1
 
 # Companions -> Foundation (3 edges)
-Domain/Companions -> Domain/Foundation | 203
+Domain/Companions -> Domain/Foundation | 205
 Domain/Companions -> Platform/Entity | 51
 Feature/BeastDefinition -> Domain/Foundation | 177
 
 # Companions -> Platform (3 edges)
-Domain/Companions -> Platform/Composition | 17
+Domain/Companions -> Platform/Composition | 19
 Domain/Companions -> Platform/Core | 80
 Domain/Companions -> Platform/Extension | 1
 
 # Crafting -> Foundation (3 edges)
-Domain/Crafting -> Domain/Foundation | 414
+Domain/Crafting -> Domain/Foundation | 415
 Domain/Crafting -> Platform/Entity | 99
 Feature/RecipeDefinition -> Domain/Foundation | 89
 
@@ -95,15 +95,14 @@ Domain/Economy -> Platform/Enumeration | 36
 Domain/Economy -> Platform/Core | 22
 Domain/Economy -> Platform/Extension | 8
 
-# Foundation -> Platform (12 edges)
+# Foundation -> Platform (11 edges)
 Domain/Foundation -> Platform/Core | 73
 Domain/Foundation -> Platform/Extension | 8
 Domain/Foundation -> Platform/Native | 1
 Domain/Foundation -> Platform/Root | 4
 Feature/DialogDefinition -> Platform/Core | 5
-Feature/MigrationDefinition -> Platform/Composition | 27
-Feature/MigrationDefinition -> Platform/Core | 6
-Feature/MigrationDefinition -> Platform/Extension | 1
+Feature/MigrationDefinition -> Platform/Composition | 23
+Feature/MigrationDefinition -> Platform/Core | 4
 Feature/MigrationDefinition -> Platform/Native | 1
 Feature/SnippetDefinition -> Platform/Composition | 20
 Feature/SnippetDefinition -> Platform/Core | 26
@@ -273,8 +272,8 @@ Feature.TwinPistolCombatLifecycle -> Platform/Composition | 7
 Feature.TwinPistolCombatLifecycle -> Platform/Core | 9
 Feature.TwinPistolEquipmentValidation -> Platform/Composition | 6
 Feature.TwinPistolEquipmentValidation -> Platform/Core | 8
-Feature.TwinPistolPairLifecycle -> Platform/Composition | 9
-Feature.TwinPistolPairLifecycle -> Platform/Core | 8
+Feature.TwinPistolPairLifecycle -> Platform/Composition | 10
+Feature.TwinPistolPairLifecycle -> Platform/Core | 9
 Feature.UnarmedMastery -> Platform/Composition | 2
 Feature.UnarmedMastery -> Platform/Core | 1
 Feature.UnarmedTechniqueProfile -> Platform/Composition | 1
@@ -285,15 +284,16 @@ Feature/EquipmentStatActions -> Platform/Composition | 20
 Feature/EquipmentStatActions -> Platform/Core | 3
 
 # Items -> Foundation (6 edges)
-Domain/Items -> Domain/Foundation | 89
+Domain/Items -> Domain/Foundation | 96
 Domain/Items -> Platform/Entity | 35
 Feature/ItemDefinition -> Domain/Foundation | 19
 Feature/ItemDefinition -> Platform/Entity | 5
 Feature/ItemDefinition -> Platform/Enumeration | 1
 Feature/LootTableDefinition -> Domain/Foundation | 2
 
-# Items -> Platform (5 edges)
-Domain/Items -> Platform/Core | 25
+# Items -> Platform (6 edges)
+Domain/Items -> Platform/Composition | 2
+Domain/Items -> Platform/Core | 34
 Domain/Items -> Platform/Extension | 2
 Feature/ItemDefinition -> Platform/Composition | 34
 Feature/ItemDefinition -> Platform/Core | 8
@@ -312,15 +312,15 @@ Domain/Quests -> Platform/Extension | 1
 Feature/QuestDefinition -> Platform/Composition | 156
 
 # Social -> Foundation (6 edges)
-Domain/Social -> Domain/Foundation | 178
+Domain/Social -> Domain/Foundation | 180
 Domain/Social -> Platform/Entity | 111
-Domain/Social -> Platform/Enumeration | 20
+Domain/Social -> Platform/Enumeration | 23
 Feature/ChatCommandDefinition -> Domain/Foundation | 42
 Feature/ChatCommandDefinition -> Platform/Entity | 17
 Feature/ChatCommandDefinition -> Platform/Enumeration | 104
 
 # Social -> Platform (6 edges)
-Domain/Social -> Platform/Core | 80
+Domain/Social -> Platform/Core | 84
 Domain/Social -> Platform/Extension | 1
 Domain/Social -> Platform/Root | 3
 Feature/ChatCommandDefinition -> Platform/Composition | 75
@@ -328,8 +328,8 @@ Feature/ChatCommandDefinition -> Platform/Core | 13
 Feature/ChatCommandDefinition -> Platform/Root | 7
 
 # Space -> Foundation (5 edges)
-Domain/Space -> Domain/Foundation | 122
-Domain/Space -> Platform/Entity | 33
+Domain/Space -> Domain/Foundation | 131
+Domain/Space -> Platform/Entity | 35
 Domain/Space -> Platform/Enumeration | 10
 Feature/ShipModuleDefinition -> Domain/Foundation | 43
 Feature/ShipModuleDefinition -> Platform/Entity | 4
@@ -344,7 +344,7 @@ Feature/ShipModuleDefinition -> Platform/Core | 4
 Domain/UI -> Domain/Foundation | 168
 Domain/UI -> Platform/Entity | 3
 Domain/UI -> Platform/Enumeration | 7
-Feature/AppearanceEditing -> Domain/Foundation | 34
+Feature/AppearanceEditing -> Domain/Foundation | 33
 Feature/AppearanceEditing -> Platform/Entity | 15
 Feature/GuiDefinition -> Domain/Foundation | 816
 Feature/GuiDefinition -> Platform/Entity | 388

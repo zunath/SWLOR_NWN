@@ -20,8 +20,8 @@ public class AppearanceEditorSizeTests
     // Owner decision 2026-11-18 (MaintainabilityRefactorAppearanceEditorSplit.md, section 6): the view model's declared bindings keep it
     // above MaximumTypeLines once the real moves are done; it is exempt from the type size measure (Exemptions.json) and held at its
     // measured size so it does not grow. Its services and methods keep their limits. Owner decision 2026-11-23: it is the one size
-    // exception, so lines that master's own changes add raise this cap to the new measured size (1,458 after the paired whole-body and part color swatch lists of #3545).
-    private const int MaximumViewModelLines = 1458;
+    // exception, so lines that master's own changes add raise this cap to the new measured size (1,458 after the paired whole-body and part color swatch lists of #3545, 1,462 after the picker hue hold of #3693).
+    private const int MaximumViewModelLines = 1462;
     private const int MaximumMethodLines = 150;
 
     [Test]

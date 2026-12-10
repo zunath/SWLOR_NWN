@@ -448,3 +448,6 @@ SWLOR.Game.Server.Feature.UsePerkFeat.ClearTemporaryQueuedVariablesOnRest SWLOR.
 SWLOR.Game.Server.Feature.UsePerkFeat.ForgetDestroyedQueuedWeaponAbility SWLOR.Game.Server.Domain.Combat.CombatQueuedWeaponAbilityService.ForgetDestroyedQueuedWeaponAbility
 SWLOR.Game.Server.Feature.UsePerkFeat.ProcessQueuedWeaponAbility SWLOR.Game.Server.Domain.Abilities.AbilityQueuedWeaponHitService.ProcessQueuedWeaponAbility
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.MarketBuyViewModel.LoadCategories SWLOR.Game.Server.Domain.Economy.MarketCategoryService.LoadCategories
+SWLOR.Game.Server.Service.LootService.LootAudit.BeforeAcquire SWLOR.Game.Server.Domain.Items.LootService.BeforeAcquire
+SWLOR.Game.Server.Service.LootService.LootAudit.AfterAcquire SWLOR.Game.Server.Domain.Items.LootService.AfterAcquire
+SWLOR.Game.Server.Service.LootService.LootAudit.RecordTake SWLOR.Game.Server.Domain.Items.LootService.RecordTake

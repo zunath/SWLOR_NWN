@@ -55,6 +55,9 @@ namespace SWLOR.Game.Server.Composition
         /// <summary>The ProgFX coatings (stoneskin, barkskin, Shadow Shield) drawn on tint-map materials.</summary>
         public static IProgFxCoatService ProgFxCoat => FacadeAccessor.Resolve<IProgFxCoatService>();
 
+        /// <summary>The cached answers to "does this model load" and "which phenotype shares these parts".</summary>
+        public static IModelLookupService ModelLookup => FacadeAccessor.Resolve<IModelLookupService>();
+
         /// <summary>The redraw of a worn item for the client and the copy of a saved outfit or helmet onto it, for callers that cannot name <c>EquippedItemAppearance</c>.</summary>
         public static IItemAppearanceRefreshService ItemAppearanceRefresh => FacadeAccessor.Resolve<IItemAppearanceRefreshService>();
 

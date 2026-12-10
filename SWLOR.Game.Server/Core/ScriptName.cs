@@ -258,6 +258,8 @@ namespace SWLOR.Game.Server.Core
 
         // Appearance events
         public const string OnAppearanceEdit = "appearance_edit";
+        // Runs on an object after a staff command changes its scale.
+        public const string OnObjectScaled = "object_scaled";
 
         // SWLOR specific events
         public const string OnSwlorSkillCache = "swlor_skl_cache";

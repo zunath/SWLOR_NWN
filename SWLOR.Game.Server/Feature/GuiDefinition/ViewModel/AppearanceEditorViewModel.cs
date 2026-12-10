@@ -881,6 +881,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _session.HasTintComponentDraft = false;
             _session.TintComponentApply = null;
             _session.TintComponentCorrection = null;
+            _session.TintPickerHue = null;
             _session.TintEditGeneration++;
             _session.ArmorBindingGeneration++;
             _session.ArmorClientBindingsWatched = false;
@@ -963,6 +964,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             var payload = NuiGetEventPayload();
             var button = JsonGetInt(JsonObjectGet(payload, "mouse_btn"));
+            if ((NuiMouseButton)button == NuiMouseButton.Left)
+                AppearanceTintEditorService.PrepareTintPickerGesture(this, JsonGetFloat(JsonObjectGet(JsonObjectGet(payload, "mouse_pos"), "x")));
             AppearanceTintEditorService.BeginTintPickerGesture(this, (NuiMouseButton)button,
                 (NuiMouseButton)button == NuiMouseButton.Left ? AppearanceTintEditorService.CaptureTintColorEdit(this) : null);
         };
@@ -971,7 +974,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         {
             var payload = NuiGetEventPayload();
             var button = JsonGetInt(JsonObjectGet(payload, "mouse_btn"));
-            AppearanceTintEditorService.ReleaseTintPickerGesture(this, (NuiMouseButton)button);
+            AppearanceTintEditorService.ReleaseTintPickerGesture(this, (NuiMouseButton)button,
+                JsonGetFloat(JsonObjectGet(JsonObjectGet(payload, "mouse_pos"), "y")));
         };
         protected override void OnClientPropertyUpdated(string propertyName)
         {

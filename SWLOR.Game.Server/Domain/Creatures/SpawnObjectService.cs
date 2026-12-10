@@ -290,6 +290,10 @@ namespace SWLOR.Game.Server.Domain.Creatures
 
                 var spawn = CreateObject(spawnObject.Type, spawnObject.Resref, location);
                 SetLocalString(spawn, "SPAWN_ID", spawnId.ToString());
+                if (spawnObject.RespawnDelayMinutes.HasValue)
+                {
+                    SetLocalInt(spawn, SpawnService.RespawnDelayVariable, spawnObject.RespawnDelayMinutes.Value);
+                }
 
                 _ai.SetAIFlag(spawn, spawnObject.AIFlags);
                 if (spawnObject.AIProfile != AIProfileType.Invalid)

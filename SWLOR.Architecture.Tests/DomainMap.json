@@ -123,7 +123,7 @@
     },
     "Companions": {
       "services": [
-        "BeastMastery", "BeastResistanceCalculator", "BeastStableCapacity", "BeastSpawn", "BeastEvent", "BeastIncubation", "IncubationFieldNote", "Droid", "DroidInstructions", "DroidEvent", "DroidDespawn", "DroidSpawn", "DroidRestore", "DroidInventory", "DroidEquipmentDiagnostics", "ProgFxCoat", "TintMap", "ItemAppearanceRefresh", "BeastEggHelp"
+        "BeastMastery", "BeastResistanceCalculator", "BeastStableCapacity", "BeastSpawn", "BeastEvent", "BeastIncubation", "IncubationFieldNote", "Droid", "DroidInstructions", "DroidEvent", "DroidDespawn", "DroidSpawn", "DroidRestore", "DroidInventory", "DroidEquipmentDiagnostics", "ProgFxCoat", "TintMap", "ItemAppearanceRefresh", "ModelLookup", "BeastEggHelp"
       ],
       "featureFolders": [
         "BeastDefinition"

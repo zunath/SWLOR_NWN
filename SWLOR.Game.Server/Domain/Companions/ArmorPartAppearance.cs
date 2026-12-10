@@ -7,6 +7,7 @@ using SWLOR.Game.Server.Domain.UI.Component;
 using SWLOR.Game.Server.Domain.Character;
 using SWLOR.Game.Server.Domain.Items;
 using SWLOR.NWN.API.NWScript.Enum;
+using static SWLOR.Game.Server.Composition.GameServices;
 using SWLOR.NWN.API.NWScript.Enum.Item;
 
 namespace SWLOR.Game.Server.Domain.Companions
@@ -163,7 +164,6 @@ namespace SWLOR.Game.Server.Domain.Companions
             FilterOptions(NeckAppearance.GetBodyModel(creature, true), part, options, DefaultPhenotype,
                 ModelResource.Exists);
 
-        private static int DefaultPhenotype(int phenotype) =>
-            int.TryParse(Get2DAString("phenotype", "DefaultPhenoType", phenotype), out var value) ? value : 0;
+        private static int DefaultPhenotype(int phenotype) => ModelLookup.GetDefaultPhenotype(phenotype);
     }
 }

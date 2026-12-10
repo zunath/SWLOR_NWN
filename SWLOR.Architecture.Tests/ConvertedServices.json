@@ -114,6 +114,7 @@
     { "name": "MimicryLoadout", "domain": "Abilities" },
     { "name": "MimicryTraitStats", "domain": "Character" },
     { "name": "MimicryWitness", "domain": "Abilities" },
+    { "name": "ModelLookup", "domain": "Companions" },
     { "name": "Music", "domain": "World" },
     { "name": "NPCGroup", "domain": "Creatures" },
     { "name": "NamedAnimation", "domain": "Foundation" },

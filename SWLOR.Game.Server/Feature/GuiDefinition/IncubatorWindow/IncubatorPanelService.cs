@@ -44,6 +44,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
         private static readonly GuiColor UnmetColor = new(225, 100, 100);
         private static readonly GuiColor HintColor = new(230, 180, 70);
         private static readonly GuiColor PenaltyColor = new(225, 100, 100);
+        public static readonly GuiColor OverCapColor = HintColor;
 
         public void RefreshHeader(IIncubatorHost host, IncubationJob job)
         {
@@ -162,41 +163,46 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             var tooltips = new GuiBindingList<string>();
             var values = new GuiBindingList<float>();
             var texts = new GuiBindingList<string>();
+            var overCapTexts = new GuiBindingList<string>();
 
-            void AddRow(string name, string tooltip, float percent, float gain, GuiColor color)
+            void AddRow(string name, GuiColor color, float percent, (string Text, string OverCap, string Tooltip) row)
             {
                 names.Add(name);
-                tooltips.Add(tooltip);
+                tooltips.Add(row.Tooltip);
                 colors.Add(color);
                 values.Add(Math.Clamp(percent / 100f, 0f, 1f));
-                texts.Add(gain > 0f ? $"{percent:0.0}% (+{gain:0.0})" : $"{percent:0.0}%");
+                texts.Add(row.Text);
+                overCapTexts.Add(row.OverCap);
             }
 
             foreach (var stat in IncubationProjection.MainPurityStats)
             {
-                var (percent, gain) = GetProjectedPercent(host, stat, hasPendingStage);
-                var color = stat == IncubationStatType.XPPenalty ? PenaltyColor : GuiColor.White;
-                AddRow(IncubationProjection.GetStatName(stat), IncubationProjection.GetStatTooltip(stat), percent, gain, color);
+                var stage = IncubatorJobCalculator.GetProjectedStage(host, stat, hasPendingStage);
+                var isPenalty = stat == IncubationStatType.XPPenalty;
+                // Penalty past the cap is discarded, which helps the beast, so it is not flagged as lost.
+                if (isPenalty)
+                    stage.OverCap = 0;
+
+                AddRow(IncubationProjection.GetStatName(stat), isPenalty ? PenaltyColor : GuiColor.White, stage.Total / 10f,
+                    IncubationProjection.FormatPurityRow(IncubationProjection.GetStatTooltip(stat), stage));
             }
 
+            var resistances = IncubationProjection.ResistancePurityStats
+                .Select(stat => IncubatorJobCalculator.GetProjectedStage(host, stat, hasPendingStage))
+                .ToList();
             if (host.Session.ShowResistances)
             {
-                foreach (var stat in IncubationProjection.ResistancePurityStats)
+                for (var index = 0; index < resistances.Count; index++)
                 {
-                    var (percent, gain) = GetProjectedPercent(host, stat, hasPendingStage);
-                    AddRow(IncubationProjection.GetStatName(stat), IncubationProjection.GetStatTooltip(stat), percent, gain, GuiColor.White);
+                    var stat = IncubationProjection.ResistancePurityStats[index];
+                    AddRow(IncubationProjection.GetStatName(stat), GuiColor.White, resistances[index].Total / 10f,
+                        IncubationProjection.FormatPurityRow(IncubationProjection.GetStatTooltip(stat), resistances[index]));
                 }
             }
             else
             {
-                var projected = IncubationProjection.ResistancePurityStats
-                    .Select(stat => GetProjectedPercent(host, stat, hasPendingStage))
-                    .ToList();
-                AddRow($"Resistances ({projected.Count})",
-                    "Average of the eight resistance purities. Use Show resistances to see each one.",
-                    projected.Average(x => x.Percent),
-                    projected.Average(x => x.Gain),
-                    GuiColor.Grey);
+                AddRow($"Resistances ({resistances.Count})", GuiColor.Grey, (float)resistances.Average(x => x.Total) / 10f,
+                    IncubationProjection.FormatResistanceSummaryRow(resistances));
             }
 
             host.PurityHeader = hasPendingStage
@@ -209,23 +215,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             host.PurityTooltips = tooltips;
             host.PurityValues = values;
             host.PurityTexts = texts;
-        }
-
-        private (float Percent, float Gain) GetProjectedPercent(IIncubatorHost host, IncubationStatType stat, bool hasPendingStage)
-        {
-            host.Session.BaseStats.TryGetValue(stat, out var baseValue);
-            host.Session.StageStats.TryGetValue(stat, out var stageValue);
-            var gain = hasPendingStage ? Math.Clamp(stageValue, 0, IncubatorJobCalculator.MaxStageIncrease) : 0;
-            var total = Math.Min(baseValue + gain, IncubatorJobCalculator.MaxStat);
-            return (total / 10f, (total - Math.Min(baseValue, IncubatorJobCalculator.MaxStat)) / 10f);
+            host.PurityOverCapTexts = overCapTexts;
         }
 
         public void RefreshMutation(IIncubatorHost host, IncubationJob job, bool hasPendingStage)
         {
-            var chance = IncubatorJobCalculator.GetProjectedMutationChance(host, job, hasPendingStage);
-            host.Session.BaseStats.TryGetValue(IncubationStatType.MutationChance, out var baseValue);
-            var gain = (chance - baseValue) / 10f;
-
             if (!host.IsMutationAllowed)
             {
                 host.MutationChanceText = "Mutation off - beast type is kept";
@@ -233,10 +227,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
                 return;
             }
 
-            host.MutationChanceText = gain > 0f
-                ? $"Chance: {chance / 10f:0.0}% (+{gain:0.0} this stage)"
-                : $"Chance: {chance / 10f:0.0}%";
-            host.MutationChanceColor = GuiColor.White;
+            var mutation = IncubatorJobCalculator.GetProjectedMutation(host, job, hasPendingStage);
+            host.MutationChanceText = IncubationProjection.FormatMutationChance(mutation);
+            host.MutationChanceColor = mutation.OverCap > 0 ? OverCapColor : GuiColor.White;
         }
 
         public void RefreshRecipes(IIncubatorHost host, IncubationJob job, bool hasPendingStage)
@@ -260,7 +253,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
                 hasPendingStage && !string.IsNullOrWhiteSpace(host.Session.LyaseItem) ? host.Session.LyaseColor : EnzymeColorType.Invalid,
                 hasPendingStage && !string.IsNullOrWhiteSpace(host.Session.IsomeraseItem) ? host.Session.IsomeraseColor : EnzymeColorType.Invalid,
                 hasPendingStage && !string.IsNullOrWhiteSpace(host.Session.HydrolaseItem) ? host.Session.HydrolaseColor : EnzymeColorType.Invalid,
-                IncubatorJobCalculator.GetProjectedMutationChance(host, job, hasPendingStage),
+                IncubatorJobCalculator.GetProjectedMutation(host, job, hasPendingStage).Total,
                 hasPendingStage);
 
             var unknown = 0;
@@ -293,7 +286,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             {
                 lines.Add(beast.PossibleMutations.Count == 0
                     ? "This beast cannot mutate."
-                    : "You have no field notes for this beast.");
+                    : "No field notes for this beast.");
                 colors.Add(GuiColor.Grey);
             }
 

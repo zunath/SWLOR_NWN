@@ -15,6 +15,12 @@ namespace SWLOR.Toolset.Settings
         [JsonPropertyName("nwnInstallOverride")]
         public string NwnInstallOverride { get; set; } = string.Empty;
 
+        [JsonPropertyName("gameClientPath")]
+        public string GameClientPath { get; set; } = string.Empty;
+
+        [JsonPropertyName("localServerPath")]
+        public string LocalServerPath { get; set; } = string.Empty;
+
         [JsonPropertyName("recentModules")]
         public List<string> RecentModules { get; set; } = new();
 
@@ -68,6 +74,9 @@ namespace SWLOR.Toolset.Settings
         [JsonPropertyName("showMaterialMaps")]
         public bool ShowMaterialMaps { get; set; } = true;
 
+        [JsonPropertyName("showShadows")]
+        public bool ShowShadows { get; set; }
+
         [JsonPropertyName("dockProportions")]
         public Dictionary<string, double> DockProportions { get; set; } = new();
 
@@ -106,6 +115,9 @@ namespace SWLOR.Toolset.Settings
         private bool _showFog;
         private bool _showCeilings;
         private bool _showMaterialMaps = true;
+        private bool _showShadows;
+        private string _gameClientPath = string.Empty;
+        private string _localServerPath = string.Empty;
         private Dictionary<string, double> _dockProportions = new(StringComparer.Ordinal);
         private double _paletteCategoryProportion;
         private bool _suppressSave;
@@ -154,6 +166,40 @@ namespace SWLOR.Toolset.Settings
                     return;
 
                 _nwnInstallOverride = value ?? string.Empty;
+                Save();
+            }
+        }
+
+        /// <summary>
+        /// Optional explicit path to the NWN:EE game client (nwmain.exe) that Build > Test Module
+        /// launches; empty means auto-detect from the game installation.
+        /// </summary>
+        public string GameClientPath
+        {
+            get => _gameClientPath;
+            set
+            {
+                if (_gameClientPath == value)
+                    return;
+
+                _gameClientPath = value ?? string.Empty;
+                Save();
+            }
+        }
+
+        /// <summary>
+        /// Optional explicit debugserver folder (the one holding docker-compose.yml) that Build > Pack
+        /// deploys to and Build > Test Module runs; empty means the debugserver folder beside the module.
+        /// </summary>
+        public string LocalServerPath
+        {
+            get => _localServerPath;
+            set
+            {
+                if (_localServerPath == value)
+                    return;
+
+                _localServerPath = value ?? string.Empty;
                 Save();
             }
         }
@@ -299,6 +345,20 @@ namespace SWLOR.Toolset.Settings
                     return;
 
                 _showMaterialMaps = value;
+                Save();
+            }
+        }
+
+        /// <summary>Whether the viewport draws sun/moon shadows in areas that enable them.</summary>
+        public bool ShowShadows
+        {
+            get => _showShadows;
+            set
+            {
+                if (_showShadows == value)
+                    return;
+
+                _showShadows = value;
                 Save();
             }
         }
@@ -463,6 +523,8 @@ namespace SWLOR.Toolset.Settings
                     {
                         settings._moduleRoot = data.ModuleRoot ?? string.Empty;
                         settings._nwnInstallOverride = data.NwnInstallOverride ?? string.Empty;
+                        settings._gameClientPath = data.GameClientPath ?? string.Empty;
+                        settings._localServerPath = data.LocalServerPath ?? string.Empty;
                         settings._recentModules = data.RecentModules ?? new List<string>();
                         settings._recentErfArchives = data.RecentErfArchives ?? new List<string>();
                         settings._window = new WindowPlacement(
@@ -478,6 +540,7 @@ namespace SWLOR.Toolset.Settings
                         settings._showFog = data.ShowFog;
                         settings._showCeilings = data.ShowCeilings;
                         settings._showMaterialMaps = data.ShowMaterialMaps;
+                        settings._showShadows = data.ShowShadows;
                         settings._paletteCategoryProportion =
                             data.PaletteCategoryProportion > 0 && data.PaletteCategoryProportion < 1
                                 ? data.PaletteCategoryProportion
@@ -555,6 +618,8 @@ namespace SWLOR.Toolset.Settings
                 {
                     ModuleRoot = _moduleRoot,
                     NwnInstallOverride = _nwnInstallOverride,
+                    GameClientPath = _gameClientPath,
+                    LocalServerPath = _localServerPath,
                     RecentModules = _recentModules,
                     RecentErfArchives = _recentErfArchives,
                     // Every double on the way out is filtered: System.Text.Json throws on NaN and
@@ -574,6 +639,7 @@ namespace SWLOR.Toolset.Settings
                     ShowFog = _showFog,
                     ShowCeilings = _showCeilings,
                     ShowMaterialMaps = _showMaterialMaps,
+                    ShowShadows = _showShadows,
                     DockProportions = new Dictionary<string, double>(_dockProportions, StringComparer.Ordinal),
                     PaletteCategoryProportion = Finite(_paletteCategoryProportion) ?? 0
                 };

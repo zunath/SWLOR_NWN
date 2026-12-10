@@ -25,23 +25,6 @@
   sequence
   (Unarmed(128), [Katar(122), Staff(123)])
   (TwinPistol(129), [Pistol(124), Rifle(125), Throwing(126)])
-== SWLOR.Game.Server.Feature.MigrationDefinition.EnzymeBaseItemMigration.Enzymes
-  map ignore-case
-  "hydrolase_blue" => (Electronics5(519), 1)
-  "hydrolase_orange" => (Electronics5(519), 2)
-  "hydrolase_purple" => (Electronics5(519), 3)
-  "hydrolase_red" => (Electronics5(519), 4)
-  "hydrolase_white" => (Electronics5(519), 5)
-  "isomerase_blue" => (Electronics4(518), 11)
-  "isomerase_green" => (Electronics4(518), 12)
-  "isomerase_orange" => (Electronics4(518), 13)
-  "isomerase_red" => (Electronics4(518), 14)
-  "isomerase_yellow" => (Electronics4(518), 15)
-  "lyase_black" => (Electronics5(519), 6)
-  "lyase_blue" => (Electronics5(519), 7)
-  "lyase_green" => (Electronics5(519), 8)
-  "lyase_orange" => (Electronics5(519), 9)
-  "lyase_red" => (Electronics5(519), 10)
 == SWLOR.Game.Server.Feature.MigrationDefinition.EquipmentTypeMigration.Corrections
   map ignore-case
   "absdef_l3" => (Gloves(36), Helmet(17), 33, Head(0))
@@ -155,9 +138,6 @@
   Rename("bpstructure0409", "Resonant Crystal", "Resonant Display Plinth", ResonantCrystal(409), "structure_0409")
   Rename("bpstructure0419", "Fieldline Display Case", "Fieldline Display Plinth", FieldlineDisplayCase(419), "structure_0419")
   Rename("bpstructure0429", "Commandline Bust", "Commandline Display Plinth", CommandlineBust(429), "structure_0429")
-== SWLOR.Game.Server.Feature.MigrationDefinition.GaderffiiAppearanceMigration.Revisions
-  map ignore-case
-  "sandstorm_gaffi" => (QuarterStaff(50), [53, 11, 11], [62, 62, 62])
 == SWLOR.Game.Server.Feature.MigrationDefinition.HeadgearSlotMigration.LegacyHeadgear
   map ignore-case
   "beaconmarkscr" => 110
@@ -567,114 +547,6 @@
   "worldbrk_w1" => [LootStatChange(20, 5, 0, Attack(111))]
   "worldbrk_w3" => [LootStatChange(12, 8, 0, Attack(111))]
   "worldbrk_w4" => [LootStatChange(12, 8, 0, Attack(111))]
-== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration.DroidParts
-  map
-  Belt(8) => Belt(2)
-  LeftBicep(13) => Bicep(6)
-  LeftFoot(1) => Foot(11)
-  LeftForearm(11) => Forearm(7)
-  LeftHand(17) => Hand(8)
-  LeftShin(3) => Shin(10)
-  LeftShoulder(15) => Shoulder(5)
-  LeftThigh(4) => Thigh(9)
-  Neck(9) => Neck(1)
-  Pelvis(6) => Pelvis(3)
-  RightBicep(12) => Bicep(6)
-  RightFoot(0) => Foot(11)
-  RightForearm(10) => Forearm(7)
-  RightHand(16) => Hand(8)
-  RightShin(2) => Shin(10)
-  RightShoulder(14) => Shoulder(5)
-  RightThigh(5) => Thigh(9)
-  Torso(7) => Torso(0)
-== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration.ModelLetters
-  map
-  0 => 'd'
-  1 => 'e'
-  10000 => 'e'
-  10001 => 'h'
-  10002 => 'h'
-  10003 => 'e'
-  10004 => 'h'
-  10005 => 'h'
-  10006 => 'o'
-  10007 => 'h'
-  10008 => 'h'
-  10009 => 'h'
-  10010 => 'h'
-  10033 => 'd'
-  10095 => 'e'
-  10096 => 'h'
-  10097 => 'h'
-  10098 => 'z'
-  10180 => 'h'
-  10219 => 'd'
-  2 => 'g'
-  3 => 'a'
-  4 => 'h'
-  5 => 'o'
-  6 => 'h'
-== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration.RaceHeads
-  map
-  (10000, false) => 31
-  (10000, true) => 12
-  (10001, false) => 1
-  (10001, true) => 1
-  (10002, false) => 56
-  (10002, true) => 38
-  (10003, false) => 117
-  (10003, true) => 110
-  (10004, false) => 65
-  (10004, true) => 79
-  (10005, false) => 74
-  (10005, true) => 41
-  (10006, false) => 1
-  (10006, true) => 1
-  (10007, false) => 2
-  (10007, true) => 24
-  (10008, false) => 1
-  (10008, true) => 1
-  (10009, false) => 1
-  (10009, true) => 1
-  (10010, false) => 6
-  (10010, true) => 3
-  (10033, false) => 100
-  (10033, true) => 100
-  (10095, false) => 39
-  (10095, true) => 1
-  (10096, false) => 212
-  (10096, true) => 200
-  (10097, false) => 223
-  (10097, true) => 226
-  (10098, false) => 1
-  (10098, true) => 1
-  (10180, false) => 235
-  (10180, true) => 235
-  (10219, false) => 111
-  (10219, true) => 111
-  (6, false) => 1
-  (6, true) => 1
-== SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearanceMigration.Slots
-  sequence
-  ("Neck", Neck(1))
-  ("Torso", Torso(0))
-  ("Belt", Belt(2))
-  ("Pelvis", Pelvis(3))
-  ("Robe", Robe(4))
-  ("LShoul", Shoulder(5))
-  ("RShoul", Shoulder(5))
-  ("LBicep", Bicep(6))
-  ("RBicep", Bicep(6))
-  ("LFArm", Forearm(7))
-  ("RFArm", Forearm(7))
-  ("LHand", Hand(8))
-  ("RHand", Hand(8))
-  ("LThigh", Thigh(9))
-  ("RThigh", Thigh(9))
-  ("LShin", Shin(10))
-  ("RShin", Shin(10))
-  ("LFoot", Foot(11))
-  ("RFoot", Foot(11))
 == SWLOR.Game.Server.Feature.MigrationDefinition.RetiredAppearances.ArmorParts
   map
   Belt(2) => set {120, 121, 167, 168, 18}

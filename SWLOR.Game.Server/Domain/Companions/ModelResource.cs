@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using SWLOR.NWN.API.NWScript.Enum;
+using static SWLOR.Game.Server.Composition.GameServices;
 
 namespace SWLOR.Game.Server.Domain.Companions
 {
     public static class ModelResource
     {
-        public static bool Exists(string model) => Exists(model,
-            (name, type) => !string.IsNullOrEmpty(ResManGetAliasFor(name, type)),
-            name => ResManGetFileContents(name, (int)ResType.LOD));
+        // The cached answer for the live resources; the instance holds the cache.
+        public static bool Exists(string model) => ModelLookup.ModelExists(model);
 
         public static bool Exists(string model, Func<string, ResType, bool> hasResource,
             Func<string, string> readLod)

@@ -5,7 +5,7 @@ using SWLOR.Toolset.Services;
 namespace SWLOR.Toolset.Shell.Panels;
 
 /// <summary>Applies shared contents actions through SWLOR's active area editor.</summary>
-public sealed class AreaContentsActions : IAreaContentsActions
+public sealed class AreaContentsActions : IAreaContentsActions, IAreaContentsVisibilityActions, IAreaContentsEditActions
 {
     private readonly AreaEditorViewModel _editor;
     private readonly IEditorPromptService? _prompts;
@@ -24,6 +24,14 @@ public sealed class AreaContentsActions : IAreaContentsActions
 
     public void OpenProperties(AreaContentsIdentity identity) =>
         _editor.OpenInstanceProperties(identity.ResourceType, identity.InstanceIndex);
+
+    public void SetKindHidden(ResourceType resourceType, bool hidden) =>
+        _editor.SetInstanceKindHidden(resourceType, hidden);
+
+    public bool Duplicate(IReadOnlyList<AreaContentsIdentity> identities) =>
+        _editor.DuplicateInstances(identities
+            .Select(identity => (identity.ResourceType, identity.InstanceIndex))
+            .ToArray());
 
     public async Task<bool> DeleteAsync(
         IReadOnlyList<AreaContentsIdentity> identities,

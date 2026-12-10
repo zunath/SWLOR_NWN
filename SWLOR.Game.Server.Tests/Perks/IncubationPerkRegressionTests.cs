@@ -99,13 +99,13 @@ public class IncubationPerkRegressionTests
         var jobService = ReadSource("Feature", "GuiDefinition", "IncubatorWindow", "IncubatorJobService.cs");
         var bonus = ExtractMethod(calculator, "public int GetErraticGeniusBonus(IIncubatorHost host)");
         var startJob = ExtractMethod(jobService, "private void StartJob(IIncubatorHost host, IncubationJob job)");
-        var projectedChance = ExtractMethod(calculator, "public int GetProjectedMutationChance(IIncubatorHost host, IncubationJob job, bool hasPendingStage)");
+        var projectedChance = ExtractMethod(calculator, "public (int Total, int Gain, int OverCap) GetProjectedMutation(IIncubatorHost host, IncubationJob job, bool hasPendingStage)");
 
         bonus.Should().Contain("1 => 2,");
         bonus.Should().Contain("2 => 4,");
         bonus.Should().Contain("3 => 8,");
         // Erratic Genius applies only while the job has not started (no job yet, or stage 0).
-        startJob.Should().Contain("GetProjectedMutationChance(host, job.CurrentStage <= 0 ? null : job");
+        startJob.Should().Contain("GetProjectedMutation(host, job.CurrentStage <= 0 ? null : job");
         projectedChance.Should().Contain("job == null && host.IsErraticGeniusChecked ? GetErraticGeniusBonus(host) * 10 : 0");
     }
 

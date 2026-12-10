@@ -49,8 +49,8 @@ SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.PlayerGuideTopicCatalog | 1
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.ResearchViewModel | 1
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.SettingsViewModel | 1
 SWLOR.Game.Server.Feature.GuiDefinition.ViewModel.TrainingStoreViewModel | 1
-SWLOR.Game.Server.Feature.MigrationDefinition.CharacterMigration._26_ConvertCraftingPerksToRanks | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.EngineStoredItemConverter | 1
+SWLOR.Game.Server.Feature.MigrationDefinition.RetiredWeaponParts | 1
 SWLOR.Game.Server.Feature.MigrationDefinition.SavedDataStoredItemConverter | 1
 SWLOR.Game.Server.Feature.QuestDefinition.CapstoneProofDefinitions | 1
 SWLOR.Game.Server.Native.ClientJsonUtf8Guard | 2

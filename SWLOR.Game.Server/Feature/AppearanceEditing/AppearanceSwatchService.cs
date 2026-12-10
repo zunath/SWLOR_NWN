@@ -356,12 +356,22 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             return ArmorColorRegionCatalog.BuildPaletteRegion(colorId);
         }
 
+        // Sending an unchanged region costs a bind; a full refresh would resend all 120.
+        private void SetColorRegion(IAppearanceEditorHost host, AppearanceColorTarget target, AppearanceArmorColor channel, string propertyName)
+        {
+            var region = BuildColorRegion(host, target, channel);
+            var previous = host.Get<GuiRectangle>(propertyName);
+            if (previous == null || previous.X != region.X || previous.Y != region.Y ||
+                previous.Width != region.Width || previous.Height != region.Height)
+                host.Set(region, propertyName);
+        }
+
         public void UpdateAllColors(IAppearanceEditorHost host)
         {
             AppearanceTintEditorService.RefreshTintMapAvailability(host);
             foreach (var swatch in ArmorColorRegionCatalog.Entries)
             {
-                host.Set(BuildColorRegion(host, swatch.Target, swatch.Channel), swatch.RegionName);
+                SetColorRegion(host, swatch.Target, swatch.Channel, swatch.RegionName);
                 UpdateColorSwatch(host, swatch.Target, swatch.Channel, swatch.RegionName);
             }
         }
@@ -375,11 +385,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
                 if (host.Session.ColorTarget != AppearanceColorTarget.Global && target != host.Session.ColorTarget)
                     continue;
                 var swatch = ArmorColorRegionCatalog.Get(target, host.Session.SelectedColorChannel);
-                var region = BuildColorRegion(host, target, host.Session.SelectedColorChannel);
-                var previous = host.Get<GuiRectangle>(swatch.RegionName);
-                if (previous == null || previous.X != region.X || previous.Y != region.Y ||
-                    previous.Width != region.Width || previous.Height != region.Height)
-                    host.Set(region, swatch.RegionName);
+                SetColorRegion(host, target, host.Session.SelectedColorChannel, swatch.RegionName);
                 UpdateColorSwatch(host, target, host.Session.SelectedColorChannel, swatch.RegionName);
             }
         }

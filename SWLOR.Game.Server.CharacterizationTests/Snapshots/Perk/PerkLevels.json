@@ -753,7 +753,7 @@
     [733, "PerfectFlurry", 1, 6, 0, ["PerfectFlurry1"], ["Skill(Throwing, 50)", "Quest(perfect_flurry_mastery)"], [], 106, "49279d3ada68"],
     [742, "InterruptingSweep", 1, 3, 1, ["InterruptingSweep1"], ["Skill(Katar, 18)"], [], 96, "3ccef60a0a76"],
     [742, "InterruptingSweep", 2, 3, 2, ["InterruptingSweep2"], ["Skill(Katar, 32)"], [], 96, "ba6d45ead702"],
-    [743, "IronGuardTraining", 1, 2, 0, ["IronGuardTrainingTrait"], ["Skill(Katar, 5)"], ["Guard=15"], 169, "5c2ab0c0e244"],
+    [743, "IronGuardTraining", 1, 2, 0, ["IronGuardTrainingTrait"], ["Skill(Katar, 5)"], ["Guard=15"], 183, "552455713f4f"],
     [743, "IronGuardTraining", 2, 3, 0, [], ["Skill(Katar, 15)"], ["Guard=25", "GuardStaminaRestore=2", "GuardStaminaRestoreCooldownSeconds=6"], 100, "00e8d8b32661"],
     [743, "IronGuardTraining", 3, 4, 0, [], ["Skill(Katar, 28)"], ["Guard=35", "GuardDamageReductionPercentAdjustment=10", "GuardStaminaRestore=2", "GuardStaminaRestoreCooldownSeconds=6"], 77, "989fafbc7d39"],
     [744, "RedirectingCounter", 1, 2, 0, ["RedirectingCounterTrait"], ["Skill(Katar, 8)"], ["GuardedHitNextAttackCriticalRatePercentAdjustment=10", "GuardedHitNextAttackDMGBonus=10", "GuardedHitNextAttackWindowSeconds=30"], 106, "0c416d8aff21"],

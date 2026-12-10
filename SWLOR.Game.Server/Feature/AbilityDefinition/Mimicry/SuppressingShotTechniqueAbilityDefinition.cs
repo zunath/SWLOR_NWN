@@ -21,7 +21,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition.Mimicry
                 "Suppressing Shot",
                 Animation.PointPistol,
                 InnateAbilityProfile.Mimicry,
-                RecastGroup.SuppressingShot,
+                RecastGroup.SuppressingShotTechnique,
                 1.2f,
                 24f,
                 5,

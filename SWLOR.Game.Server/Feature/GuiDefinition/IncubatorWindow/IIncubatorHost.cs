@@ -61,6 +61,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
         GuiBindingList<string> PurityNames { get; set; }
         GuiBindingList<string> PurityTooltips { get; set; }
         GuiBindingList<string> PurityTexts { get; set; }
+        GuiBindingList<string> PurityOverCapTexts { get; set; }
         GuiBindingList<string> RecipeLines { get; set; }
         GuiBindingList<string> OutcomeNames { get; set; }
         GuiBindingList<string> OutcomeChances { get; set; }

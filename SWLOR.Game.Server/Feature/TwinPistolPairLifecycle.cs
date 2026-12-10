@@ -38,6 +38,9 @@ public static class TwinPistolPairLifecycle
             TwinPistolEquipment.RemovePair(OBJECT_SELF, item);
     }
 
+    [NWNEventHandler(ScriptName.OnObjectScaled)]
+    public static void AfterScale() => TwinPistolEquipment.ShareScale(OBJECT_SELF);
+
     [PlayerSession(PlayerReload.LoginOnly,
         "Recreates the spare pistol at login; the spare stays equipped and the pairs are carried.")]
     [NWNEventHandler(ScriptName.OnModuleEnter)]

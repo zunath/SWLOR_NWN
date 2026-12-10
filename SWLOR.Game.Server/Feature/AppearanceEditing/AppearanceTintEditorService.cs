@@ -1,3 +1,4 @@
+using SWLOR.Game.Server.Feature.GuiDefinition;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -150,6 +151,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             bool synchronizeComponents = true)
         {
             CancelTintPickerGesture(host);
+            LoadTintPickerHue(host, color);
             SynchronizeTintControlBindings(host, () =>
             {
                 host.Session.LoadingTintColor = true;
@@ -457,12 +459,14 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             return true;
         }
 
-        public void ReleaseTintPickerGesture(IAppearanceEditorHost host, NuiMouseButton button)
+        public void ReleaseTintPickerGesture(IAppearanceEditorHost host, NuiMouseButton button, float? releaseY = null)
         {
             if (button != NuiMouseButton.Left || !host.Session.TintPickerActive)
                 return;
 
             FlushPendingPickerColor(host);
+            if (releaseY is { } y)
+                ReleaseTintPickerHueBar(host, y);
             CancelTintPickerGesture(host);
         }
 
@@ -474,6 +478,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             host.Session.TintPickerApply = null;
             host.Session.PendingPickerColor = null;
             host.Session.PendingPickerApply = null;
+            EndTintPickerHueGesture(host);
         }
 
         public void FlushPendingPickerColor(IAppearanceEditorHost host)
@@ -482,8 +487,100 @@ namespace SWLOR.Game.Server.Feature.AppearanceEditing
             var apply = host.Session.PendingPickerApply;
             host.Session.PendingPickerColor = null;
             host.Session.PendingPickerApply = null;
-            if (color != null && apply != null)
-                ApplyCustomTintColor(host, color, synchronizeComponents: true, synchronizePicker: false, capturedEdit: apply);
+            if (color == null || apply == null)
+                return;
+
+            var resolved = ResolveTintPickerColor(host, color);
+            ApplyCustomTintColor(host, resolved, synchronizeComponents: true, synchronizePicker: false, capturedEdit: apply);
+            if (!ReferenceEquals(resolved, color))
+                PublishTintPickerColor(host, resolved);
+        }
+
+        // The native picker re-derives its hue from the 8-bit colour on every drag step, so a slow
+        // drag on its square walks the hue away from the one the player chose (worst near greys,
+        // where 8-bit channels carry almost no hue). The editor keeps the hue at full precision:
+        // a drag on the square only changes saturation and value, and the corrected colour is sent
+        // back so the picker keeps showing the chosen hue.
+
+        // Below this chroma the hue bar's position is more precise than the hue the colour carries.
+        private const int MinimumHueChroma = 8;
+
+        private static AppearanceTintPickerLayout GetTintPickerLayout(IAppearanceEditorHost host) =>
+            host.IsEquipmentSelected ? AppearanceTintPickerLayout.Equipment : AppearanceTintPickerLayout.Body;
+
+        /// <summary>
+        /// Records which part of the picker a left press landed on, before the press's colour applies.
+        /// </summary>
+        public static void PrepareTintPickerGesture(IAppearanceEditorHost host, float x)
+        {
+            var layout = GetTintPickerLayout(host);
+            host.Session.TintPickerHoldsHue = layout.IsOnSquare(x);
+            host.Session.TintPickerSetsHue = layout.IsOnHueBar(x);
+            host.Session.TintPickerHueChroma = 0;
+        }
+
+        private static void EndTintPickerHueGesture(IAppearanceEditorHost host)
+        {
+            host.Session.TintPickerHoldsHue = false;
+            host.Session.TintPickerSetsHue = false;
+            host.Session.TintPickerHueChroma = 0;
+        }
+
+        /// <summary>
+        /// A hue bar release names the hue exactly, even for colours too grey to carry one.
+        /// </summary>
+        private static void ReleaseTintPickerHueBar(IAppearanceEditorHost host, float y)
+        {
+            if (host.Session.TintPickerSetsHue && host.Session.TintPickerHueChroma < MinimumHueChroma)
+                host.Session.TintPickerHue = GetTintPickerLayout(host).GetHueBarHue(y);
+        }
+
+        /// <summary>
+        /// The colour a picker drag should apply. A drag on the square keeps the held hue; any other
+        /// colour with a hue becomes the held hue.
+        /// </summary>
+        private static GuiColor ResolveTintPickerColor(IAppearanceEditorHost host, GuiColor reported)
+        {
+            var color = new TintMapColor(reported.R, reported.G, reported.B);
+            if (host.Session.TintPickerHoldsHue && host.Session.TintPickerHue is { } hue)
+            {
+                color = TintMapColorHue.WithHue(color, hue);
+                return color.Red == reported.R && color.Green == reported.G && color.Blue == reported.B
+                    ? reported
+                    : new GuiColor(color.Red, color.Green, color.Blue);
+            }
+
+            if (TintMapColorHue.TryGetHue(color, out var reportedHue))
+            {
+                host.Session.TintPickerHue = reportedHue;
+                host.Session.TintPickerHueChroma = TintMapColorHue.GetChroma(color);
+            }
+
+            return reported;
+        }
+
+        /// <summary>
+        /// A colour the server shows in the picker carries the hue the picker will derive from it.
+        /// A black, grey or near-grey colour cannot name a hue (the native square turns red on it),
+        /// so it keeps the hue already held: dragging out of it returns to the player's hue, not red.
+        /// </summary>
+        private static void LoadTintPickerHue(IAppearanceEditorHost host, GuiColor color)
+        {
+            if (color == null)
+                return;
+
+            var loaded = new TintMapColor(color.R, color.G, color.B);
+            if (TintMapColorHue.TryGetHue(loaded, out var hue) &&
+                (host.Session.TintPickerHue == null || TintMapColorHue.GetChroma(loaded) >= MinimumHueChroma))
+                host.Session.TintPickerHue = hue;
+        }
+
+        /// <summary>
+        /// Shows a corrected drag colour in the picker without ending the drag or echoing a watch.
+        /// </summary>
+        private static void PublishTintPickerColor(IAppearanceEditorHost host, GuiColor color)
+        {
+            SynchronizeTintControlBindings(host, () => host.Set(color, AppearanceEditorBindings.SelectedTintColor));
         }
 
         public static void StartArmorClientWatches(IAppearanceEditorHost host)

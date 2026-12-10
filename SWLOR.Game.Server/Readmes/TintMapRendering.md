@@ -150,8 +150,14 @@ colors and material selections; it must not retain the earlier edit's color or
 selection, which could overwrite a newer edit or miss a replacement head/robe.
 
 `TintMapShaderColor.Encode` carries all 24 RGB bits through the existing scalar
-row parameter. Atlas coordinates occupy [0,1). Custom values occupy [1,4),
-using the two float exponent ranges' 2^24 distinct values. Every tint shader
+row parameter. Atlas coordinates occupy [0,1). A custom value is the packed RGB
+plus one, a whole number in [1, 2^24]. The client never uploads the float it
+receives: `CNWCAnimBase::SetMaterialShaderParamList` prints the four values with
+`"%f %f %f %f"` and parses that text again, so only six decimals survive. The
+former fractional encoding in [1,4) lost its low two or three bits there, and
+colors with a blue byte near 0 or 255 wrapped (RGB 21,11,1 arrived as 21,10,254,
+bright blue). Whole numbers up to 2^24 print and parse exactly. The GPU tests
+pass every script-set row through the same text (`client_parameter`). Every tint shader
 (`fs_plt_tinter`, `_nm`, `fs_plt_hair_nm`, `fs_cloaktint`, `fs_hav_*`) decodes
 this value before lighting.
 
@@ -190,6 +196,31 @@ different rates, and row zero (a light blond for hair) left dark RGB hair two
 to four times brighter and flatter than the same palette color on head 053's
 low-shade hair (bug "Hair Color Palette", 2026-11).
 
+Custom colors never take the rust swatch, color 175 of every palette (midtone
+114,97,32). Its row interleaves two ramps, so its shade alternates at every
+step and the PLT's smooth shading turns into a rusted texture. Olive-brown
+picker colors (about 0.1% of the RGB cube) chose it as their nearest swatch
+and rendered rusted (bug report 2026-12). The lookup leaves it out
+(`PALETTE_TEXTURED_COLORS` in `GenerateTintMapAssets.py`), and
+`TintMapPaletteColors.GetClosestColorId` skips `TexturedColorId`, which keeps
+the Toolset previews and the robes' nearest-preset projection in step. A
+color at its midtone takes the next nearest smooth swatch. The swatch stays a
+preset with its texture.
+
+Custom metal never takes the metal palette's effect rows 48-55 either. They
+are not ramps of their midtone: 50-53 rise through copper to a grey midtone,
+51 and 53-55 jump between bands, and 48 and 49 cycle through a rainbow under a
+dark blue midtone. Dark picker colors from the bottom-left of the colour
+square chose them: 56,43,43 took row 52 and rendered bright peach, 46,56,54
+took row 53 and rendered gold, and navy took 48 or 49 and rendered teal and
+white bands (bug report 2026-12-09). The metal lookup group leaves them out
+(`PALETTE_METAL_EFFECT_COLORS`), and `TintMapPaletteColors.IsTexturedColor`
+skips them on Metal1 and Metal2 only; the same IDs are smooth rows on the
+other palettes. `TestPaletteSwatchLookup` and `TintRgbShadingTests` fail if
+another palette row ripples, jumps more than 30 levels between neighbouring
+shades, or carries a hue its near-neutral midtone lacks; exclude it in both
+places.
+
 Atlas rows 1536-2047 hold the swatch lookup the shaders read: four groups
 (skin; hair; metal, shared by Metal1/Metal2; cloth, shared by leather and
 tattoo) of 128 rows, one texel per 32-level RGB cell, listing up to three
@@ -197,7 +228,7 @@ candidate color IDs in red, green and blue. A candidate is every swatch whose
 midtone falls in the cell plus the swatches nearest the cell centre; the
 shader keeps the nearest candidate, the earlier on a tie. Equal midtones keep
 the lowest color ID, like `GetClosestColorId`, so the fully reflective black
-row 61 is never chosen. About 0.2% of other colors get a swatch a few levels
+row 61 is never chosen; neither is the rust row 175 nor a metal effect row. About 0.2% of other colors get a swatch a few levels
 farther than the true nearest. `GenerateTintMapAssets.py
 --refresh-palette-lookup` rewrites these rows; the asset audit rejects stale
 rows, nonempty rows 1232-1535, and shared palette blocks that diverge. Rows

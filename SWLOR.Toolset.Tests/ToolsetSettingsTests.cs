@@ -236,6 +236,19 @@ namespace SWLOR.Toolset.Tests
         }
 
         [Test]
+        public void TheTestModulePathsSurviveARestart()
+        {
+            var settings = ToolsetSettings.Load(_file);
+
+            settings.GameClientPath = @"C:\Games\NWN\bin\win32\nwmain.exe";
+            settings.LocalServerPath = @"D:\SWLOR_NWN\debugserver";
+
+            var reloaded = Reload();
+            reloaded.GameClientPath.Should().Be(@"C:\Games\NWN\bin\win32\nwmain.exe");
+            reloaded.LocalServerPath.Should().Be(@"D:\SWLOR_NWN\debugserver");
+        }
+
+        [Test]
         public void ASettingsFileFromBeforeTheLayoutWasSavedStillLoads()
         {
             // Written by a build that had no dockProportions or paletteCategoryProportion key.

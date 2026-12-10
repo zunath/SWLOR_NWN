@@ -32,8 +32,6 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
 
         public const int BaseSecondsBetweenStages = 129600; // 129600 = 36 hours
         public const int NumberOfStages = IncubationProjection.NumberOfStages;
-        public const int MaxStageIncrease = 100; // 10.0%
-        public const int MaxStat = 1000; // 100.0%
 
         /// <summary>A job can be completed once its last stage has run its full time.</summary>
         public static bool IsJobComplete(IncubationJob job, DateTime now)
@@ -61,13 +59,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             };
         }
 
-        public int GetProjectedMutationChance(IIncubatorHost host, IncubationJob job, bool hasPendingStage)
+        /// <summary>
+        /// The mutation chance with the enzymes in the slots added and, when a job is about to start with the box
+        /// checked, Erratic Genius's bonus.
+        /// </summary>
+        public (int Total, int Gain, int OverCap) GetProjectedMutation(IIncubatorHost host, IncubationJob job, bool hasPendingStage)
         {
             host.Session.BaseStats.TryGetValue(IncubationStatType.MutationChance, out var baseValue);
             host.Session.StageStats.TryGetValue(IncubationStatType.MutationChance, out var stageValue);
-            var gain = hasPendingStage ? Math.Clamp(stageValue, 0, MaxStageIncrease) : 0;
             var erraticGenius = job == null && host.IsErraticGeniusChecked ? GetErraticGeniusBonus(host) * 10 : 0;
-            return Math.Min(baseValue + gain + erraticGenius, MaxStat);
+            return IncubationProjection.ApplyStage(baseValue, hasPendingStage ? stageValue : 0, erraticGenius);
         }
 
         public int CalculateIncubationSeconds(IIncubatorHost host)
@@ -81,11 +82,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             return BaseSecondsBetweenStages - (int)(BaseSecondsBetweenStages * timeReductionPercentage);
         }
 
-        public static int GetStageTotal(IIncubatorHost host, IncubationStatType stat)
+        /// <summary>A stat with the enzymes in the slots added, when a stage is waiting for them.</summary>
+        public static (int Total, int Gain, int OverCap) GetProjectedStage(IIncubatorHost host, IncubationStatType stat, bool hasPendingStage)
         {
             host.Session.BaseStats.TryGetValue(stat, out var baseValue);
             host.Session.StageStats.TryGetValue(stat, out var stageValue);
-            return Math.Min(baseValue + Math.Clamp(stageValue, 0, MaxStageIncrease), MaxStat);
+            return IncubationProjection.ApplyStage(baseValue, hasPendingStage ? stageValue : 0);
+        }
+
+        public static int GetStageTotal(IIncubatorHost host, IncubationStatType stat)
+        {
+            return GetProjectedStage(host, stat, true).Total;
         }
     }
 }

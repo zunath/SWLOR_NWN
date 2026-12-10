@@ -172,6 +172,7 @@ namespace SWLOR.Game.Server.Domain.Items
                 lootList.Add(loot);
 
                 item.OnSpawn?.Invoke(loot);
+                LootAudit.RecordLootTableItem(source, receiver, lootTableName, loot, item.Resref, quantity);
             }
 
             return lootList;

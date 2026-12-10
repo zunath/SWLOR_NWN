@@ -80,7 +80,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.IncubatorWindow
             var validationError = ValidateCreateJob(host);
             if (string.IsNullOrWhiteSpace(validationError))
             {
-                job.MutationChance = IncubatorJobCalculator.GetProjectedMutationChance(host, job.CurrentStage <= 0 ? null : job, hasPendingStage);
+                job.MutationChance = IncubatorJobCalculator.GetProjectedMutation(host, job.CurrentStage <= 0 ? null : job, hasPendingStage).Total;
                 if (job.CurrentStage <= 0)
                     job.DNAIconResref = host.DNAItemResref;
                 job.CurrentStage++;

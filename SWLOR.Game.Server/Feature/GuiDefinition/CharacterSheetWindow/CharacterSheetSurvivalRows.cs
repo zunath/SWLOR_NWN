@@ -41,8 +41,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.CharacterSheetWindow
             addStat("Melee Deflection", FormatPercent(CombatRating.GetMeleeDeflectionChance(host.Target)), "Chance to negate a hostile melee weapon auto-attack while wielding a weapon without a shield.");
             addStat("Ranged Deflection", FormatPercent(CombatRating.GetRangedDeflectionChance(host.Target)), "Chance to negate a hostile ranged weapon auto-attack while wielding a weapon without a shield.");
             addStat("Shield Deflection", FormatPercent(CombatRating.GetShieldDeflectionChance(host.Target)), "Chance to negate either a hostile melee or ranged weapon auto-attack while equipped with a shield. Shield Deflection replaces weapon deflection while the shield is equipped.");
-            addStat("Guard", FormatPercent(CombatRating.GetGuardChance(host.Target)), "Chance to reduce damage and increase enmity gain.");
-            addStat("Guard Reduction", FormatPercent(CombatDamageTaken.GetGuardDamageReductionPercent(host.Target)), "Amount of damage removed from a hit when Guard succeeds.");
+            addStat("Guard", FormatPercent(CombatRating.GetGuardChance(host.Target)), "Chance to reduce a hit's physical damage and increase enmity gain.");
+            addStat("Guard Reduction", FormatPercent(CombatDamageTaken.GetGuardDamageReductionPercent(host.Target)), "Amount of physical damage removed from a hit when Guard succeeds.");
             addStat("Phys. Taken", FormatPercent(GetDamageTakenPercent(host, CombatDamageType.Physical)), "Incoming physical damage modifier after damage-taken effects. Lower is better.");
             addStat("Force Taken", FormatPercent(GetDamageTakenPercent(host, CombatDamageType.Force)), "Incoming Force damage modifier after damage-taken effects. Lower is better.");
             addStat("Physical DEF %", FormatPercent(CombatRating.GetDefensePercentAdjustment(host.Target, CombatDamageType.Physical)), "Bonus or penalty applied to Physical DEF. Already included in the Physical DEF shown on the Attributes tab.");

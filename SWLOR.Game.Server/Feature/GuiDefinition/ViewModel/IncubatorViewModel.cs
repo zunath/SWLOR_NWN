@@ -45,6 +45,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public const string StageCompleteJobPartial = "STAGE_COMPLETE_PARTIAL";
         public const string CompleteJobPartial = "COMPLETE_JOB_PARTIAL";
 
+        public static readonly GuiColor OverCapColor = IncubatorPanelService.OverCapColor;
+
         private const string HeldElsewhereMessage = "Your inventory is full. Items you left in another incubator are still there; make room first.";
 
         private readonly IncubatorSession _session = new();
@@ -86,6 +88,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public GuiBindingList<string> PurityTooltips { get => Get<GuiBindingList<string>>(); set => Set(value); }
         public GuiBindingList<float> PurityValues { get => Get<GuiBindingList<float>>(); set => Set(value); }
         public GuiBindingList<string> PurityTexts { get => Get<GuiBindingList<string>>(); set => Set(value); }
+        public GuiBindingList<string> PurityOverCapTexts { get => Get<GuiBindingList<string>>(); set => Set(value); }
 
         public string MutationChanceText { get => Get<string>(); set => Set(value); }
         public GuiColor MutationChanceColor { get => Get<GuiColor>(); set => Set(value); }
@@ -356,6 +359,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         GuiBindingList<string> IIncubatorHost.PurityNames { get => PurityNames; set => PurityNames = value; }
         GuiBindingList<string> IIncubatorHost.PurityTooltips { get => PurityTooltips; set => PurityTooltips = value; }
         GuiBindingList<string> IIncubatorHost.PurityTexts { get => PurityTexts; set => PurityTexts = value; }
+        GuiBindingList<string> IIncubatorHost.PurityOverCapTexts { get => PurityOverCapTexts; set => PurityOverCapTexts = value; }
         GuiBindingList<string> IIncubatorHost.RecipeLines { get => RecipeLines; set => RecipeLines = value; }
         GuiBindingList<string> IIncubatorHost.OutcomeNames { get => OutcomeNames; set => OutcomeNames = value; }
         GuiBindingList<string> IIncubatorHost.OutcomeChances { get => OutcomeChances; set => OutcomeChances = value; }

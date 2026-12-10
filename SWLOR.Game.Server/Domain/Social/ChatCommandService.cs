@@ -195,6 +195,11 @@ namespace SWLOR.Game.Server.Domain.Social
                 }
                 else
                 {
+                    if (ChatCommandAudit.IsAudited(command))
+                    {
+                        ChatCommandAudit.Write(commandName, argsArr, authorization, sender, target, targetLocation);
+                    }
+
                     command.DoAction?.Invoke(sender, target, targetLocation, argsArr);
                 }
             }

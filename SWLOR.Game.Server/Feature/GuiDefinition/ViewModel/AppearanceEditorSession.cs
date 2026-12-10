@@ -49,6 +49,10 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         public GuiColor UnclaimedPickerColor { get; set; }
         public int UnclaimedPickerGeneration { get; set; }
         public bool TintControlBindingsWatched { get; set; }
+        public double? TintPickerHue { get; set; }
+        public bool TintPickerHoldsHue { get; set; }
+        public bool TintPickerSetsHue { get; set; }
+        public int TintPickerHueChroma { get; set; }
         public string TintComponentCorrection { get; set; }
         public uint Target { get; set; }
         public AppearanceArmorColor SelectedColorChannel { get; set; }

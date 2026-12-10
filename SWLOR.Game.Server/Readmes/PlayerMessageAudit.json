@@ -3116,6 +3116,13 @@
   },
   {
     "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ShipManagementViewModel.cs",
+    "Line": 1665,
+    "Member": "CompleteRefit",
+    "Delivery": "Retained",
+    "Call": "FloatingTextStringOnCreature(\"The ship already has that design.\", player, false)"
+  },
+  {
+    "File": "SWLOR.Game.Server/Feature/GuiDefinition/ViewModel/ShipManagementViewModel.cs",
     "Line": 1663,
     "Member": "CompleteRefit",
     "Delivery": "Retained",

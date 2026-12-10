@@ -40,6 +40,12 @@ public class ShipHullDesignRefitTests
 
         var refit = ExtractMethod(viewModel, "public Action OnClickRefitDesign", "private void CompleteRefit");
         refit.Should().Contain("_hullDesignAppearances[SelectedHullDesignIndex]");
+
+        // A second confirmation for a design another refit already gave the ship must not take the fee again.
+        var complete = ExtractMethod(viewModel, "private void CompleteRefit", "/// <summary>");
+        var recheck = complete.IndexOf("appearance == Space.GetShipAppearance(dbShip, shipDetail)", StringComparison.Ordinal);
+        recheck.Should().BeGreaterThan(complete.IndexOf("GetShipToRefit(shipId)", StringComparison.Ordinal));
+        recheck.Should().BeLessThan(complete.IndexOf("CreditPayments.NewMark", StringComparison.Ordinal));
     }
 
     [Test]

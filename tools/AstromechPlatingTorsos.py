@@ -12,7 +12,9 @@ as torso 340 + the wearer's barrel design instead (AstromechBody.GetWornTorso), 
 - `ip?_chest341` .. `ip?_chest348`: copies of the plating icon `ip?_chest240`, the icon a worn plating shows.
 - parts_chest.2da rows 341 to 348, filled like row 240.
 
-Run it after a barrel model or the plating icon changes; AstromechSpeciesTests fails until the copies match.
+Run it after a barrel model or the plating icon changes, then refresh the tint rows the copies need (the same
+material rows as their barrels) with `SWLOR_Haks/tools/GenerateTintMapAssets.py --refresh-model-bindings`.
+AstromechSpeciesTests fails until the copies and their tint rows match.
 `--check` writes nothing and exits 1 when a file is out of step.
 """
 from __future__ import annotations

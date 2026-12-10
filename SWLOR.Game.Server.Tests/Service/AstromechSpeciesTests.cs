@@ -429,6 +429,21 @@ public class AstromechSpeciesTests
             }
         }
 
+        // The copies name their barrels' materials, so each is painted through the same tint rows.
+        var tintRows = Rows(Path.Combine(haks, "sw_2da", "tintmap.2da"))
+            .Where(row => row.Length > 3 && row[1] != "****")
+            .ToLookup(row => row[1], row => (Material: row[2], Layers: row[3]));
+        foreach (var gender in new[] { "m", "f" })
+        {
+            for (var design = 1; design <= AstromechBody.DesignCount; design++)
+            {
+                var barrel = $"p{gender}r0_chest{design:D3}";
+                var worn = $"p{gender}r0_chest{AstromechBody.WornPlatingTorsoBase + design:D3}";
+                tintRows[worn].Should().BeEquivalentTo(tintRows[barrel], $"{worn} is painted like {barrel}");
+                tintRows[worn].Should().NotBeEmpty();
+            }
+        }
+
         foreach (var number in numbers)
         {
             Row(Path.Combine(haks, "sw_2da", "parts_chest.2da"), number).Skip(1).Should()

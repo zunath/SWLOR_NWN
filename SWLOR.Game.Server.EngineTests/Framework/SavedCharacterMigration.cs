@@ -134,7 +134,7 @@ namespace SWLOR.Game.Server.EngineTests.Framework
         /// <summary>
         /// Saves <paramref name="creature"/>, then runs the named character migrations over the saved file and a copy
         /// of <paramref name="record"/> in order, as the boot-time upgrade does. Names are the migration classes,
-        /// for example <c>_26_ConvertCraftingPerksToRanks</c>. Must run inside an engine script (<c>ExecuteInCreatureContextAsync</c>).
+        /// for example <c>_28_NextReleaseCharacterMigration</c>. Must run inside an engine script (<c>ExecuteInCreatureContextAsync</c>).
         /// </summary>
         public static Upgraded Run(uint creature, Player record, params string[] migrations) =>
             Run(SaveFile(creature), record, migrations);

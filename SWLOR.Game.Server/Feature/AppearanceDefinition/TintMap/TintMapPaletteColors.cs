@@ -51,9 +51,37 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
         }
 
         /// <summary>
-        /// Resolves an arbitrary picker color to the closest row in the layer's PLT palette.
-        /// The runtime shader accepts palette rows only, so this keeps picker edits on the same
-        /// rendering and persistence path as clicking a preset swatch.
+        /// The rust swatch (color 175 of every palette) interleaves two ramps, so its shade
+        /// alternates at every step and renders as a rusted texture. Custom colors never resolve
+        /// to it; it stays a preset. Matches PALETTE_TEXTURED_COLORS in the haks'
+        /// GenerateTintMapAssets.py, which keeps it out of the shaders' RGB swatch lookup.
+        /// </summary>
+        public const int TexturedColorId = 175;
+
+        /// <summary>
+        /// The metal palette's effect rows 48-55 are not ramps of their midtone: 50-53 rise through
+        /// copper to a grey midtone, 51 and 53-55 jump between bands, and 48 and 49 cycle through a
+        /// rainbow under a dark blue midtone. Custom metal colors never resolve to them; they stay
+        /// presets. Matches PALETTE_METAL_EFFECT_COLORS in the haks' GenerateTintMapAssets.py.
+        /// </summary>
+        public const int FirstMetalEffectColorId = 48;
+
+        /// <inheritdoc cref="FirstMetalEffectColorId"/>
+        public const int LastMetalEffectColorId = 55;
+
+        /// <summary>
+        /// Whether custom colors on the layer never borrow the palette row: the rust swatch on every
+        /// layer and the effect rows on the metal layers.
+        /// </summary>
+        public static bool IsTexturedColor(TintMapLayerType layer, int colorId) =>
+            colorId == TexturedColorId ||
+            (layer is TintMapLayerType.Metal1 or TintMapLayerType.Metal2 &&
+             colorId is >= FirstMetalEffectColorId and <= LastMetalEffectColorId);
+
+        /// <summary>
+        /// Resolves an arbitrary picker color to the closest smooth row in the layer's PLT palette:
+        /// the row the game shades the custom color with, and its nearest-preset projection.
+        /// Textured rows (<see cref="IsTexturedColor"/>) are never chosen.
         /// </summary>
         public static int GetClosestColorId(TintMapLayerType layer, TintMapColor color)
         {
@@ -64,6 +92,9 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             var closestDistance = int.MaxValue;
             for (var colorId = 0; colorId < TintMapMaterialRegistry.PaletteColorCount; colorId++)
             {
+                if (IsTexturedColor(layer, colorId))
+                    continue;
+
                 var offset = colorId * 3;
                 var redDifference = color.Red - colors[offset];
                 var greenDifference = color.Green - colors[offset + 1];

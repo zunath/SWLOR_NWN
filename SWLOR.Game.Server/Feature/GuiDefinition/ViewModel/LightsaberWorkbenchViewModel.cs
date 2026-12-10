@@ -25,6 +25,13 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
         private int _topIndex;
         private int _bottomIndex;
 
+        // The top the player last picked with the top arrows. Browsing hilts or switching weapon
+        // type passes through configurations that cannot take every emitter (shoto and crossguard
+        // emitters fit straight hilts only); the pick is kept and restored once a configuration
+        // takes it again, instead of being replaced by the first top for good.
+        private SaberBladeColor _chosenTop;
+        private bool _isChosenTopWarningShown;
+
         // Selection never removes an item from the inventory. UUIDs prevent a destroyed item's
         // recycled object handle from silently selecting a different input.
         private readonly uint[] _enhancementItems = { OBJECT_INVALID, OBJECT_INVALID };
@@ -164,6 +171,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             _weaponType = BaseItem.Lightsaber;
             _topIndex = 0;
             _bottomIndex = 0;
+            _chosenTop = null;
+            _isChosenTopWarningShown = false;
 
             for (var slot = 0; slot < EnhancementSlotCount; slot++)
             {
@@ -186,6 +195,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             StatusColor = GuiColor.Green;
 
             RefreshWeaponType();
+            _chosenTop = SelectedTop;
             SelectedLightColor = LightsaberWorkbench.MatchBladeLightColor;
             // Dim (5m) by default; the larger Normal (15m) light is opt-in.
             SelectedLightBrightnessIndex = 0;
@@ -223,6 +233,28 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             TopName = SelectedTop.Name;
             TopPreview = SelectedTop.PreviewResref;
             TopCountText = $"{_topIndex + 1} / {tops.Count}";
+            RefreshChosenTopWarning();
+        }
+
+        // Tells the player when the shown top is a stand-in for a pick this hilt cannot take,
+        // so a construct never silently builds a different blade than the one they chose.
+        private void RefreshChosenTopWarning()
+        {
+            var isChosenTopUnavailable = _chosenTop != null &&
+                LightsaberWorkbench.FindTopIndex(AvailableTops, _chosenTop) < 0;
+            if (isChosenTopUnavailable)
+            {
+                // The status label fits one short line.
+                StatusText = $"{_chosenTop.Name} does not fit this hilt.";
+                StatusColor = GuiColor.Red;
+                _isChosenTopWarningShown = true;
+            }
+            else if (_isChosenTopWarningShown)
+            {
+                StatusText = string.Empty;
+                StatusColor = GuiColor.Green;
+                _isChosenTopWarningShown = false;
+            }
         }
 
         private void SwitchWeaponType(BaseItem weaponType)
@@ -233,10 +265,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
             }
 
-            var topKey = SelectedTop.PreviewResref;
             _weaponType = weaponType;
             _bottomIndex = 0;
-            RetainTopByKey(topKey);
+            RestoreChosenTop();
             RefreshWeaponType();
         }
 
@@ -245,10 +276,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             if (_isConstructing)
                 return;
 
-            var topKey = SelectedTop.PreviewResref;
             var count = Bottoms.Count;
             _bottomIndex = (_bottomIndex + direction + count) % count;
-            RetainTopByKey(topKey);
+            RestoreChosenTop();
             RefreshBottom();
         }
 
@@ -259,24 +289,16 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             var count = AvailableTops.Count;
             _topIndex = (_topIndex + direction + count) % count;
+            _chosenTop = SelectedTop;
             RefreshTop();
         }
 
-        // Retains the selected top across bottom/weapon changes by its unique preview
-        // resref rather than its display name, since some colors share a display name.
-        private void RetainTopByKey(string topKey)
+        // Shows the player's chosen top on the current hilt and weapon type, or the first top
+        // while this configuration cannot take it. The choice itself only changes through the
+        // top arrows, so it comes back as soon as a hilt that takes it is selected again.
+        private void RestoreChosenTop()
         {
-            var tops = AvailableTops;
-            var index = -1;
-            for (var i = 0; i < tops.Count; i++)
-            {
-                if (tops[i].PreviewResref == topKey)
-                {
-                    index = i;
-                    break;
-                }
-            }
-
+            var index = LightsaberWorkbench.FindTopIndex(AvailableTops, _chosenTop);
             _topIndex = index > -1 ? index : 0;
         }
 
@@ -508,7 +530,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             var consumed = _submissionItem == OBJECT_INVALID
                 ? "The Kyber Token and socketed enhancements will be consumed."
                 : "The Kyber Token, socketed enhancements, and Weapon Submission Token will be consumed.";
-            ShowModal($"Construct this {weaponName}? {consumed}", () =>
+            // Name the parts that will be built so the player confirms the exact blade and hilt.
+            ShowModal($"Construct this {weaponName} ({SelectedTop.Name} top, {SelectedBottom.Name})? {consumed}", () =>
             {
                 _isConstructing = true;
                 try { ConstructSaber(); }

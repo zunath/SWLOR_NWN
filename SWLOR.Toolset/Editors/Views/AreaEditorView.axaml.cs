@@ -6,8 +6,13 @@ using System.Numerics;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Nwn.Toolset.Avalonia.Areas.Inspector;
+using Nwn.Toolset.Avalonia.Areas.Properties.Views;
+using Nwn.Toolset.Avalonia.Areas.Tiles;
+using Nwn.Toolset.Avalonia.Areas.Tiles.Views;
 using SWLOR.Toolset.Domain.Render;
 
 namespace SWLOR.Toolset.Editors
@@ -16,28 +21,36 @@ namespace SWLOR.Toolset.Editors
     {
         private AreaEditorViewModel? _viewModel;
         private Viewport.SwlorAreaViewportMaterialProvider? _materialProvider;
-        private SelectionContextMenuState? _selectionMenuState;
+        private AreaSelectionMenuState? _selectionMenuState;
         private bool _viewportStateRestored;
+        private readonly AreaSettingsView _areaSettings = new();
+        private readonly AreaInstanceSelectionView _selectionView = new();
+        private readonly TileInspectorView _tileView = new();
+        private TileInspectorViewModel? _tileInspector;
         private AreaEditorSurface AreaView => SceneView.Surface;
 
         public AreaEditorView()
         {
             InitializeComponent();
             AreaView.ContextRequested += OnViewportContextRequested;
-            SceneView.RaiseTileRequested += (sender, args) => _viewModel?.RaiseTileCommand.Execute(null);
-            SceneView.LowerTileRequested += (sender, args) => _viewModel?.LowerTileCommand.Execute(null);
             AreaView.Viewport.InstancePicked += OnInstancePicked;
             AreaView.Viewport.InstanceMoved += OnInstanceMoved;
             AreaView.Viewport.InstanceRotated += OnInstanceRotated;
             AreaView.Viewport.PlacementPointPicked += OnPlacementPointPicked;
             AreaView.Viewport.PlacementCancelled += OnPlacementCancelled;
             AreaView.Viewport.TileCellPicked += OnTileCellPicked;
+            AreaView.Viewport.TileCellSecondaryPicked += (column, row) => _viewModel?.CommitTileSecondary(column, row);
             AreaView.Viewport.TileEdgePicked += OnTileEdgePicked;
             AreaView.Viewport.TileSelected += OnTileSelected;
             AreaView.Viewport.TilePlacementCancelled += OnTilePlacementCancelled;
             AreaView.Viewport.TileRotateRequested += OnTileRotateRequested;
             AreaView.Viewport.TileVariantRequested += (column, row) => _viewModel?.CycleTileVariant(column, row);
             AreaView.Viewport.SelectionPicked += selection => _viewModel?.SelectSceneSelection(selection);
+            AreaView.Viewport.TriggerGeometryEdited += edit => _viewModel?.ReshapeTrigger(edit.Instance, edit.LocalPoints);
+            AreaView.Viewport.TriggerPolygonDrawn += result => _viewModel?.CommitTriggerPolygon(result.WorldPoints);
+            AreaView.Viewport.TriggerDrawCancelled += () => _viewModel?.CancelTriggerDraw();
+            AreaView.Viewport.SelectionScaled += OnSelectionScaled;
+            InspectorSplitter.DragCompleted += (_, _) => RememberInspectorWidth();
             DataContextChanged += (_, _) => AttachViewModel();
 
             // Display switches are global, not per-area (Aurora treats them the same way), so the
@@ -69,10 +82,13 @@ namespace SWLOR.Toolset.Editors
                 SaveViewState(_viewModel);
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
                 _viewModel.CameraFocusRequested -= OnCameraFocusRequested;
-                _viewModel.InstancePropertiesRequested -= OnInstancePropertiesRequested;
                 _viewModel.PaintRejected -= OnPaintRejected;
+                _viewModel.TriggerDrawRequested -= OnTriggerDrawRequested;
+                _viewModel.TriggerDrawEnded -= OnTriggerDrawEnded;
+                AreaView.Viewport.CancelTriggerDraw();
             }
             DetachSelectionContextMenu();
+            DetachInspector();
 
             _viewModel = null;
 
@@ -84,10 +100,8 @@ namespace SWLOR.Toolset.Editors
 
         private void ApplyDisplayOptions()
         {
-            if (_display == null)
-                return;
-
-            _display.ApplyTo(AreaView.Viewport);
+            if (_display != null)
+                _display.ApplyTo(AreaView.Viewport);
         }
 
         private void AttachViewModel()
@@ -101,18 +115,24 @@ namespace SWLOR.Toolset.Editors
                 SaveViewState(_viewModel);
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
                 _viewModel.CameraFocusRequested -= OnCameraFocusRequested;
-                _viewModel.InstancePropertiesRequested -= OnInstancePropertiesRequested;
                 _viewModel.PaintRejected -= OnPaintRejected;
+                _viewModel.TriggerDrawRequested -= OnTriggerDrawRequested;
+                _viewModel.TriggerDrawEnded -= OnTriggerDrawEnded;
+                AreaView.Viewport.CancelTriggerDraw();
             }
             DetachSelectionContextMenu();
+            DetachInspector();
 
             _viewModel = next;
             UpdateSceneOverlay();
+            ApplyDisplayOptions();
             if (_viewModel == null)
                 return;
 
-            _selectionMenuState = new SelectionContextMenuState(_viewModel);
-            SceneView.SurfaceContextMenu = new AreaSelectionContextMenu(_selectionMenuState);
+            AttachInspector(_viewModel);
+
+            _selectionMenuState = new AreaSelectionMenuState(_viewModel);
+            SceneView.SurfaceContextMenu = AreaSelectionMenus.Create(_selectionMenuState);
             _viewportStateRestored = false;
 
             _materialProvider = _viewModel.ResourceIndex is { } resources
@@ -131,6 +151,7 @@ namespace SWLOR.Toolset.Editors
             AreaView.Viewport.IsPlacementActive = _viewModel.IsPlacementPending;
             AreaView.Viewport.IsTilePlacementActive = _viewModel.IsTilePlacementPending;
             AreaView.Viewport.TilePlacementTargetsVertex = _viewModel.TilePlacementTargetsVertex;
+            AreaView.Viewport.TilePlacementUsesRightClick = _viewModel.TilePlacementUsesRightClick;
             AreaView.Viewport.TilePlacementTargetsEdge = _viewModel.TilePlacementTargetsEdge;
             AreaView.Viewport.TilePlacementFootprint = _viewModel.TilePlacementFootprint;
             AreaView.Viewport.TilePlacementModels = _viewModel.TilePlacementModels;
@@ -139,10 +160,12 @@ namespace SWLOR.Toolset.Editors
             AreaView.Viewport.TilePlacementValidator = _viewModel.CanPlaceArmedTileAt;
             AreaView.Viewport.TilePlacementEdgeValidator = _viewModel.CanPlaceArmedCrosserAt;
             AreaView.Viewport.SelectedTileCell = _viewModel.SelectedTile;
+            AreaView.Viewport.HiddenInstanceKinds = _viewModel.HiddenInstanceKinds;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.CameraFocusRequested += OnCameraFocusRequested;
-            _viewModel.InstancePropertiesRequested += OnInstancePropertiesRequested;
             _viewModel.PaintRejected += OnPaintRejected;
+            _viewModel.TriggerDrawRequested += OnTriggerDrawRequested;
+            _viewModel.TriggerDrawEnded += OnTriggerDrawEnded;
 
             ConsumePendingCameraFocus();
 
@@ -150,36 +173,161 @@ namespace SWLOR.Toolset.Editors
             // (it is the first tab), and reading IsSelected here raced the TabControl's own setup - the
             // case where a second area opened to an empty viewport that never built.
             _viewModel.EnsureSceneBuilt();
-
-            // Layout owns the scrollable extent, so wait until this view has measured before
-            // restoring the document's last offset.
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (_viewModel != null)
-                {
-                    var offset = _viewModel.PropertiesScrollOffset;
-                    PropertiesScroll.Offset = new Avalonia.Vector(offset.X, offset.Y);
-                }
-            });
         }
 
         private void SaveViewState(AreaEditorViewModel viewModel)
         {
             viewModel.ViewportState = AreaView.Viewport.CaptureViewportState() ?? viewModel.ViewportState;
-            viewModel.PropertiesScrollOffset = new Vector2(
-                (float)PropertiesScroll.Offset.X,
-                (float)PropertiesScroll.Offset.Y);
+            RememberInspectorWidth();
         }
 
-        private void OnInstancePropertiesRequested(InstanceListSectionViewModel section)
+        // ----- the inspector beside the map -----
+
+        /// <summary>
+        /// Points the inspector's tabs at this document: the area settings, the selected object's
+        /// editors and the selected tiles' settings. The views are this view's own and are reused
+        /// across documents; only their data changes.
+        /// </summary>
+        private void AttachInspector(AreaEditorViewModel viewModel)
         {
-            Dispatcher.UIThread.Post(() =>
+            _areaSettings.DataContext = viewModel.PropertiesPage;
+            Inspector.AreaContent = _areaSettings;
+            _tileInspector = viewModel.TileInspector;
+            if (_tileInspector != null)
             {
-                if (_viewModel == null)
+                _tileView.DataContext = _tileInspector;
+                _tileInspector.PropertyChanged += OnTileInspectorPropertyChanged;
+            }
+
+            UpdateLightingExtra();
+            if (viewModel.PropertiesPage.CardFor(GeneralCardId) is { } general)
+                general.Extra = CreateResizeButton();
+            UpdateSelectionContent();
+            UpdateTileContent();
+            ApplyInspectorLayout();
+        }
+
+        private const string GeneralCardId = "Identity";
+
+        /// <summary>The General card's way to change the area's size, which Aurora kept in Area Properties.</summary>
+        private Button CreateResizeButton()
+        {
+            var button = new Button { Content = "Resize area...", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
+            ToolTip.SetTip(button, "Change the area's width and height, choosing which part of the map stays put.");
+            button.Click += async (_, _) =>
+            {
+                if (_viewModel is not { CanResizeArea: true } viewModel)
                     return;
 
-                PropertiesPage.BringSectionIntoView(section);
-            }, DispatcherPriority.Render);
+                var (width, height) = viewModel.AreaSize;
+                var request = await Shell.Views.AreaResizeDialog.ShowAsync(
+                    viewModel.AreaResRef, width, height, viewModel.PreviewResize).ConfigureAwait(true);
+                if (request != null && ReferenceEquals(_viewModel, viewModel))
+                    viewModel.ResizeArea(request.Width, request.Height, request.Anchor);
+            };
+            return button;
+        }
+
+        private void DetachInspector()
+        {
+            if (_tileInspector != null)
+                _tileInspector.PropertyChanged -= OnTileInspectorPropertyChanged;
+            _tileInspector = null;
+            if (_viewModel?.PropertiesPage.CardFor(LightingCardId) is { } lighting)
+                lighting.Extra = null;
+            if (_viewModel?.PropertiesPage.CardFor(GeneralCardId) is { } general)
+                general.Extra = null;
+
+            Inspector.AreaContent = null;
+            Inspector.SelectionContent = null;
+            Inspector.TileContent = null;
+            _areaSettings.DataContext = null;
+            _selectionView.DataContext = null;
+            _tileView.DataContext = null;
+        }
+
+        private const string LightingCardId = "Lighting";
+
+        /// <summary>
+        /// The Lighting card's own switches above its fields: whether the map shows the area's
+        /// light at all, and for a day/night area whether it shows the moon colours. Lighting is
+        /// judged by looking at the map, so these sit where the colours are edited.
+        /// </summary>
+        private void UpdateLightingExtra()
+        {
+            if (_viewModel?.PropertiesPage.CardFor(LightingCardId) is not { } lighting)
+                return;
+
+            var panel = new StackPanel { Spacing = 2 };
+            if (_display != null)
+            {
+                var showLighting = new CheckBox
+                {
+                    Content = "Light the map with these colours",
+                    DataContext = _display,
+                };
+                showLighting.Bind(ToggleButton.IsCheckedProperty, new Avalonia.Data.Binding(
+                    nameof(AreaViewportDisplayOptions.ShowAreaLighting)) { Mode = Avalonia.Data.BindingMode.TwoWay });
+                ToolTip.SetTip(showLighting,
+                    "The same switch as Display area lighting on the toolbar. Off, the map uses a flat work light.");
+                panel.Children.Add(showLighting);
+            }
+
+            if (_viewModel.CanPreviewNight)
+            {
+                var night = new CheckBox { Content = "Show the night colours", DataContext = _viewModel };
+                night.Bind(ToggleButton.IsCheckedProperty, new Avalonia.Data.Binding(
+                    nameof(AreaEditorViewModel.PreviewNightLighting)) { Mode = Avalonia.Data.BindingMode.TwoWay });
+                ToolTip.SetTip(night,
+                    "This area runs the day/night cycle. Light the map with its moon colours instead of its sun colours. Nothing is saved.");
+                panel.Children.Add(night);
+            }
+
+            lighting.Extra = panel.Children.Count == 0 ? null : panel;
+        }
+
+        /// <summary>The Selection tab edits the selected object; with nothing selected it says so.</summary>
+        private void UpdateSelectionContent()
+        {
+            var section = _viewModel?.SelectedSection;
+            _selectionView.DataContext = section;
+            Inspector.SelectionContent = section == null ? null : _selectionView;
+        }
+
+        private void OnTileInspectorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(TileInspectorViewModel.HasSelection))
+                UpdateTileContent();
+        }
+
+        /// <summary>The Tile tab edits the selected tiles; with none selected it says so.</summary>
+        private void UpdateTileContent() =>
+            Inspector.TileContent = _tileInspector?.HasSelection == true ? _tileView : null;
+
+        /// <summary>
+        /// Gives the inspector its column, or the map the whole width while it is closed. The
+        /// column is sized here rather than bound because the splitter writes it directly.
+        /// </summary>
+        private void ApplyInspectorLayout()
+        {
+            var open = _viewModel?.IsInspectorOpen ?? true;
+            var width = _viewModel?.InspectorWidth ?? AreaEditorViewModel.DefaultInspectorWidth;
+            InspectorColumn.MinWidth = open ? MinimumInspectorWidth : 0;
+            InspectorColumn.MaxWidth = open ? MaximumInspectorWidth : 0;
+            InspectorColumn.Width = new GridLength(open ? Math.Clamp(width, MinimumInspectorWidth, MaximumInspectorWidth) : 0);
+        }
+
+        /// <summary>The inspector's column; a column definition gets no generated field.</summary>
+        private ColumnDefinition InspectorColumn => EditorGrid.ColumnDefinitions[2];
+
+        private const double MinimumInspectorWidth = 300;
+        private const double MaximumInspectorWidth = 760;
+
+        /// <summary>Keeps a dragged inspector width on the document, so switching tabs keeps it.</summary>
+        private void RememberInspectorWidth()
+        {
+            if (_viewModel is { IsInspectorOpen: true } viewModel && InspectorColumn.ActualWidth > 0)
+                viewModel.InspectorWidth = InspectorColumn.ActualWidth;
         }
 
         private void RestoreViewportStateWhenReady()
@@ -199,7 +347,13 @@ namespace SWLOR.Toolset.Editors
 
             UpdateSceneOverlay();
 
-            if (e.PropertyName == nameof(AreaEditorViewModel.AreaScene))
+            if (e.PropertyName == nameof(AreaEditorViewModel.IsInspectorOpen))
+                ApplyInspectorLayout();
+            else if (e.PropertyName == nameof(AreaEditorViewModel.SelectedSection))
+                UpdateSelectionContent();
+            else if (e.PropertyName == nameof(AreaEditorViewModel.CanPreviewNight))
+                UpdateLightingExtra();
+            else if (e.PropertyName == nameof(AreaEditorViewModel.AreaScene))
             {
                 AreaView.Viewport.Scene = _viewModel.AreaScene;
                 RestoreViewportStateWhenReady();
@@ -217,16 +371,26 @@ namespace SWLOR.Toolset.Editors
             else if (e.PropertyName == nameof(AreaEditorViewModel.SelectedTiles))
                 AreaView.Viewport.SelectedTileCells = _viewModel.SelectedTiles;
             else if (e.PropertyName == nameof(AreaEditorViewModel.IsPlacementPending))
+            {
                 AreaView.Viewport.IsPlacementActive = _viewModel.IsPlacementPending;
+                if (_viewModel.IsPlacementPending)
+                    AreaView.Viewport.CancelTriggerDraw();
+            }
             else if (e.PropertyName == nameof(AreaEditorViewModel.PlacementGhost))
             {
                 AreaView.Viewport.PlacementGhost = _viewModel.PlacementGhost;
                 AreaView.Viewport.PlacementGhosts = _viewModel.PlacementGhosts;
             }
             else if (e.PropertyName == nameof(AreaEditorViewModel.IsTilePlacementPending))
+            {
                 AreaView.Viewport.IsTilePlacementActive = _viewModel.IsTilePlacementPending;
+                if (_viewModel.IsTilePlacementPending)
+                    AreaView.Viewport.CancelTriggerDraw();
+            }
             else if (e.PropertyName == nameof(AreaEditorViewModel.TilePlacementTargetsVertex))
                 AreaView.Viewport.TilePlacementTargetsVertex = _viewModel.TilePlacementTargetsVertex;
+            else if (e.PropertyName == nameof(AreaEditorViewModel.TilePlacementUsesRightClick))
+                AreaView.Viewport.TilePlacementUsesRightClick = _viewModel.TilePlacementUsesRightClick;
             else if (e.PropertyName == nameof(AreaEditorViewModel.TilePlacementTargetsEdge))
                 AreaView.Viewport.TilePlacementTargetsEdge = _viewModel.TilePlacementTargetsEdge;
             else if (e.PropertyName == nameof(AreaEditorViewModel.TilePlacementFootprint))
@@ -239,18 +403,13 @@ namespace SWLOR.Toolset.Editors
                 AreaView.Viewport.TilePlacementOrientations = _viewModel.TilePlacementOrientations;
                 AreaView.Viewport.TilePlacementHeightOffsets = _viewModel.TilePlacementHeightOffsets;
             }
+            else if (e.PropertyName == nameof(AreaEditorViewModel.HiddenInstanceKinds))
+                AreaView.Viewport.HiddenInstanceKinds = _viewModel.HiddenInstanceKinds;
             else if (e.PropertyName == nameof(AreaEditorViewModel.SelectedTile))
                 AreaView.Viewport.SelectedTileCell = _viewModel.SelectedTile;
         }
 
-        /// <summary>
-        /// The Area Contents tree asked for an object to be shown: bring the map to the front if the
-        /// Properties tab is, then send the camera.
-        /// </summary>
-        /// <remarks>
-        /// The tab switch is not optional. Double-clicking a row while Properties is in front would
-        /// otherwise move a camera nobody can see, which reads as the row having done nothing.
-        /// </remarks>
+        /// <summary>The Area Contents tree asked for an object to be shown: send the camera.</summary>
         private void OnCameraFocusRequested(Vector3 _)
         {
             ConsumePendingCameraFocus();
@@ -272,13 +431,7 @@ namespace SWLOR.Toolset.Editors
             ApplyCameraFocus(position);
         }
 
-        private void ApplyCameraFocus(Vector3 position)
-        {
-            if (_viewModel != null)
-                _viewModel.SelectedRootTabIndex = 0;
-
-            AreaView.Viewport.FocusOn(position);
-        }
+        private void ApplyCameraFocus(Vector3 position) => AreaView.Viewport.FocusOn(position);
 
         /// <summary>
         /// Area-object shortcuts that remain after the focused control has had first refusal. Delete
@@ -305,6 +458,8 @@ namespace SWLOR.Toolset.Editors
             {
                 if (e.Key == Avalonia.Input.Key.C)
                     e.Handled = _viewModel.CopySelectedSceneInstance();
+                else if (e.Key == Avalonia.Input.Key.D)
+                    e.Handled = _viewModel.DuplicateSelectedSceneInstances();
                 else if (e.Key == Avalonia.Input.Key.V)
                     e.Handled = _viewModel.PasteCopiedSceneInstance();
                 else if (e.Key == Avalonia.Input.Key.X)
@@ -321,10 +476,19 @@ namespace SWLOR.Toolset.Editors
                 e.Handled = _viewModel.DeleteSelectedSceneInstance();
             else if (e.Key == Avalonia.Input.Key.Space)
                 e.Handled = _viewModel.DropSelectedSceneInstanceToGround();
+            else if (e.Key == Avalonia.Input.Key.F && _viewModel.CanFocusSelection)
+            {
+                _viewModel.FocusSelectionCommand.Execute(null);
+                e.Handled = true;
+            }
             else if (e.Key == Avalonia.Input.Key.Escape)
             {
                 e.Handled = _viewModel.IsPlacementPending || _viewModel.IsTilePlacementPending ||
+                            _viewModel.IsTriggerDrawPending ||
                             _viewModel.HasSceneSelection || _viewModel.HasTileSelection;
+                // Focus can be outside the map (the inspector) while a trigger outline is armed;
+                // Escape ends the draw there too, and the view model tells the map to drop it.
+                _viewModel.CancelTriggerDraw();
                 _viewModel.CancelPlacement();
                 _viewModel.CancelTilePlacement();
                 _viewModel.SelectSceneInstance(null);
@@ -398,7 +562,24 @@ namespace SWLOR.Toolset.Editors
         private void OnViewportContextRequested(object? sender, ContextRequestedEventArgs e)
         {
             if (_viewModel?.HasSceneSelection != true)
+            {
                 e.Handled = true;
+                return;
+            }
+
+            // Paste follows a clipboard another area may have filled, so re-read every flag now.
+            _selectionMenuState?.NotifyEditState();
+        }
+
+        private void OnTriggerDrawRequested(string resRef) => AreaView.Viewport.BeginTriggerDraw(resRef);
+
+        private void OnTriggerDrawEnded() => AreaView.Viewport.CancelTriggerDraw();
+
+        /// <summary>Ctrl+wheel settled; a refused scale drops the viewport's preview.</summary>
+        private void OnSelectionScaled(IReadOnlyList<InstanceScaleChange> changes)
+        {
+            if (_viewModel?.ScaleSelection(changes) != true)
+                AreaView.Viewport.ClearScalePreview();
         }
 
         private void DetachSelectionContextMenu()
@@ -406,56 +587,6 @@ namespace SWLOR.Toolset.Editors
             _selectionMenuState?.Dispose();
             _selectionMenuState = null;
             SceneView.SurfaceContextMenu = null;
-        }
-
-        private sealed class SelectionContextMenuState : IAreaSelectionContextMenuState, IDisposable
-        {
-            private readonly AreaEditorViewModel _viewModel;
-            public event PropertyChangedEventHandler? PropertyChanged;
-
-            public string SelectionName => _viewModel.SelectionName;
-            public string SelectionGlyph => _viewModel.SelectionGlyph;
-            public string SelectionKindLabel => _viewModel.SelectionKindLabel;
-            public string SelectionResRef => _viewModel.SelectionResRef;
-            public bool CanOpenProperties => OpenPropertiesCommand.CanExecute(null);
-            public bool CanEditBlueprint => EditBlueprintCommand.CanExecute(null);
-            public bool CanEditCopy => EditCopyCommand.CanExecute(null);
-            public ICommand OpenPropertiesCommand => _viewModel.OpenSelectedInstancePropertiesCommand;
-            public ICommand EditBlueprintCommand => _viewModel.EditSelectedBlueprintCommand;
-            public ICommand EditCopyCommand => _viewModel.EditCopySelectedBlueprintCommand;
-
-            public SelectionContextMenuState(AreaEditorViewModel viewModel)
-            {
-                _viewModel = viewModel;
-                _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-                OpenPropertiesCommand.CanExecuteChanged += OnCommandCanExecuteChanged;
-                EditBlueprintCommand.CanExecuteChanged += OnCommandCanExecuteChanged;
-                EditCopyCommand.CanExecuteChanged += OnCommandCanExecuteChanged;
-            }
-
-            public void Dispose()
-            {
-                _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-                OpenPropertiesCommand.CanExecuteChanged -= OnCommandCanExecuteChanged;
-                EditBlueprintCommand.CanExecuteChanged -= OnCommandCanExecuteChanged;
-                EditCopyCommand.CanExecuteChanged -= OnCommandCanExecuteChanged;
-            }
-
-            private void OnCommandCanExecuteChanged(object? sender, EventArgs args)
-            {
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanOpenProperties)));
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanEditBlueprint)));
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanEditCopy)));
-            }
-
-            private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
-            {
-                if (args.PropertyName is nameof(AreaEditorViewModel.SelectionName)
-                    or nameof(AreaEditorViewModel.SelectionGlyph)
-                    or nameof(AreaEditorViewModel.SelectionKindLabel)
-                    or nameof(AreaEditorViewModel.SelectionResRef))
-                    PropertyChanged?.Invoke(this, args);
-            }
         }
     }
 }

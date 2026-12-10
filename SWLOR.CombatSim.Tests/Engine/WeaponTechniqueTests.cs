@@ -33,25 +33,73 @@ public class WeaponTechniqueTests
         c.Weapon.Complete(info, use, activation, enemy, landed, at);
         return activation;
     }
-    [Test] public void Catalog_ReadsActualTechniquePowerAndSharedRecasts()
+    [Test] public void Catalog_ReadsActualTechniquePowerAndOwnRecasts()
     {
         var finish = _catalog.Get(FeatType.FinishingCombination2);
         finish.SourceWeaponPower.Should().Be(14);
         finish.Technique.ImpactCount.Should().Be(2);
         finish.Technique.WeaponDamagePercent.Should().Be(50);
-        finish.RecastGroup.Should().Be(_catalog.Get(FeatType.LowKick2).RecastGroup);
-        _catalog.Get(FeatType.Jab4).RecastGroup.Should().Be(_catalog.Get(FeatType.DirtyJab4).RecastGroup);
+        finish.RecastGroup.Should().NotBe(_catalog.Get(FeatType.LowKick2).RecastGroup, "each attack keeps its own cooldown");
+        _catalog.Get(FeatType.Jab4).RecastGroup.Should().NotBe(_catalog.Get(FeatType.DirtyJab4).RecastGroup, "each attack keeps its own cooldown");
+    }
+    [Test] public void Lines_KeepTheirOwnSetups_SoNeitherClearsTheOther()
+    {
+        var c = Fighter("c",1,"None","DirtyFighting"); var enemy = Fighter("e",2); var other = Fighter("o",3);
+        Use(c,enemy,FeatType.DirtyJab4,0);
+        Use(c,enemy,FeatType.Jab4,1);
+        c.Weapon.Stage(enemy,1).Should().Be(MeleeTechniqueStage.Opening | MeleeTechniqueStage.Distraction);
+        enemy.Weapon.Rattled.Should().ContainKey(c.SimId, "a Martial Artist opener leaves the Brawler's Rattled");
+        Use(c,enemy,FeatType.Uppercut3,2);
+        c.Weapon.Stage(enemy,2,MeleeTechniqueLine.MartialArtist).Should().Be(MeleeTechniqueStage.Opening, "a Brawler strike leaves Opening");
+        var palm = Use(c,enemy,FeatType.PalmStrike3,3);
+        palm.Stage.Should().Be(MeleeTechniqueStage.Opening, "Palm Strike still spends its own line's Opening");
+        c.Weapon.Stage(enemy,3).Should().Be(MeleeTechniqueStage.Finish | MeleeTechniqueStage.Distraction);
+        enemy.Weapon.Rattled.Should().ContainKey(c.SimId, "a Martial Artist spender leaves Rattled");
+        c.Weapon.TakeOrdinarySetup(enemy,3).Accuracy.Should().Be(6, "Finish's +3 and Dirty Fighting's +3 both apply to auto-attacks");
+        c.Weapon.Target(other,4);
+        c.Weapon.Stage(enemy,4).Should().Be(MeleeTechniqueStage.None, "turning on another enemy clears both lines' setups");
+        enemy.Weapon.Rattled.Should().NotContainKey(c.SimId);
+    }
+    [Test] public void NamedSetupRequirement_PassesWhileAnotherLinesSetupIsAlsoLive()
+    {
+        var c = Fighter("c",1); var enemy = Fighter("e",2);
+        var foreign = _catalog.Get(FeatType.HookingStrike4);
+        AbilityUseSpec Needs(string setup) => new() { Feat = nameof(FeatType.HookingStrike4), RequiredSetup = setup };
+        c.Weapon.CanUse(foreign, Needs("None"), enemy, 0).Should().BeTrue("no setup is live yet");
+        Use(c,enemy,FeatType.DirtyJab4,0);
+        Use(c,enemy,FeatType.Jab4,1);
+        c.Weapon.CanUse(foreign, Needs("Opening"), enemy, 2).Should().BeTrue("Opening is live beside Rattled");
+        c.Weapon.CanUse(foreign, Needs("Distraction"), enemy, 2).Should().BeTrue("Rattled is live beside Opening");
+        c.Weapon.CanUse(foreign, Needs("Finish"), enemy, 2).Should().BeFalse("no Finish is live");
+        c.Weapon.CanUse(foreign, Needs("None"), enemy, 2).Should().BeFalse("two setups are live");
+        c.Weapon.CanUse(foreign, Needs("Any"), enemy, 2).Should().BeTrue();
+    }
+    [Test] public void Jab_MissKeepsAtMostSixSecondsOfItsCooldown()
+    {
+        var c = Fighter("c",1); var enemy = Fighter("e",2);
+        var jab = _catalog.Get(FeatType.Jab4).RecastGroup;
+        var dirtyJab = _catalog.Get(FeatType.DirtyJab4).RecastGroup;
+        c.RecastReadyAt[jab] = 10 + 18;
+        Use(c,enemy,FeatType.Jab4,10,landed:false);
+        c.RecastReadyAt[jab].Should().Be(16);
+        c.Weapon.Stage(enemy,10).Should().Be(MeleeTechniqueStage.None, "a missed Jab grants no Opening");
+        c.RecastReadyAt[jab] = 30 + 18;
+        Use(c,enemy,FeatType.Jab4,30);
+        c.RecastReadyAt[jab].Should().Be(48, "a landed Jab keeps its full cooldown");
+        c.RecastReadyAt[dirtyJab] = 50 + 18;
+        Use(c,enemy,FeatType.DirtyJab4,50,landed:false);
+        c.RecastReadyAt[dirtyJab].Should().Be(68, "only Jab has a miss cooldown");
     }
     [Test] public void Opening_UnlocksWeaveAndAccuracyForOtherSkills()
     {
         var c = Fighter("c",1,"None","Jab:4","FlowingForm","MeasuredTechnique"); var enemy = Fighter("e",2);
         Use(c,enemy,FeatType.Jab4,0);
-        c.Weapon.Sequence.WeavePower.Should().Be(16);
+        c.Weapon.SequenceFor(MeleeTechniqueLine.MartialArtist).WeavePower.Should().Be(16);
         var foreign = Use(c,enemy,FeatType.HookingStrike4,1);
         foreign.Accuracy.Should().Be(10);
         c.Weapon.Stage(enemy,1).Should().Be(MeleeTechniqueStage.Opening);
-        c.Weapon.Sequence.TakeWeave(enemy.SimId,WeaponCombatState.At(1)).Should().Be(16);
-        c.Weapon.Sequence.TakeWeave(enemy.SimId,WeaponCombatState.At(2)).Should().Be(0);
+        c.Weapon.SequenceFor(MeleeTechniqueLine.MartialArtist).TakeWeave(enemy.SimId,WeaponCombatState.At(1)).Should().Be(16);
+        c.Weapon.SequenceFor(MeleeTechniqueLine.MartialArtist).TakeWeave(enemy.SimId,WeaponCombatState.At(2)).Should().Be(0);
         c.Weapon.SetupAccuracy(enemy,1).Should().Be(10);
     }
     [Test] public void MissedSpender_ConsumesSetupWithoutRefundOrFlow()
@@ -108,7 +156,7 @@ public class WeaponTechniqueTests
         c.Weapon.HoldSetupForCast(interrupted, 4.5);
         c.Casting = null;
         c.Weapon.Stage(enemy, 5.5).Should().Be(MeleeTechniqueStage.None);
-        c.Weapon.Sequence.Stage.Should().Be(MeleeTechniqueStage.None, "an interrupted cast holds nothing past the normal expiry");
+        c.Weapon.SequenceFor(MeleeTechniqueLine.MartialArtist).Stage.Should().Be(MeleeTechniqueStage.None, "an interrupted cast holds nothing past the normal expiry");
 
         Use(c,enemy,FeatType.Jab4,6); Use(c,enemy,FeatType.PalmStrike3,7);
         var cast = new PendingCast { Ability = perfect, Use = use, Target = enemy };

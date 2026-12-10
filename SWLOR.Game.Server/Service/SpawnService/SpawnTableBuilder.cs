@@ -61,6 +61,21 @@ namespace SWLOR.Game.Server.Service.SpawnService
         }
 
         /// <summary>
+        /// Sets the number of minutes before this spawn object respawns after it dies, overriding the
+        /// table's respawn window for this object only. RespawnDelay applies to the whole table, so use
+        /// this when one spawn in a table needs a different delay than the others.
+        /// Values less than 1 will default to 1.
+        /// </summary>
+        /// <param name="minutes">The number of minutes before this spawn object respawns.</param>
+        public SpawnTableBuilder WithRespawnDelay(int minutes)
+        {
+            if (minutes < 1) minutes = 1;
+            ActiveSpawn.RespawnDelayMinutes = minutes;
+
+            return this;
+        }
+
+        /// <summary>
         /// Sets the number of minutes before a resource despawns naturally.
         /// This only applies to resource spawns (placeables).
         /// Values less than 1 will default to 180 minutes (3 hours).

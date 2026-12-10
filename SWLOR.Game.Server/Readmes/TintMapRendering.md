@@ -150,8 +150,14 @@ colors and material selections; it must not retain the earlier edit's color or
 selection, which could overwrite a newer edit or miss a replacement head/robe.
 
 `TintMapShaderColor.Encode` carries all 24 RGB bits through the existing scalar
-row parameter. Atlas coordinates occupy [0,1). Custom values occupy [1,4),
-using the two float exponent ranges' 2^24 distinct values. Every tint shader
+row parameter. Atlas coordinates occupy [0,1). A custom value is the packed RGB
+plus one, a whole number in [1, 2^24]. The client never uploads the float it
+receives: `CNWCAnimBase::SetMaterialShaderParamList` prints the four values with
+`"%f %f %f %f"` and parses that text again, so only six decimals survive. The
+former fractional encoding in [1,4) lost its low two or three bits there, and
+colors with a blue byte near 0 or 255 wrapped (RGB 21,11,1 arrived as 21,10,254,
+bright blue). Whole numbers up to 2^24 print and parse exactly. The GPU tests
+pass every script-set row through the same text (`client_parameter`). Every tint shader
 (`fs_plt_tinter`, `_nm`, `fs_plt_hair_nm`, `fs_cloaktint`, `fs_hav_*`) decodes
 this value before lighting.
 
@@ -190,6 +196,31 @@ different rates, and row zero (a light blond for hair) left dark RGB hair two
 to four times brighter and flatter than the same palette color on head 053's
 low-shade hair (bug "Hair Color Palette", 2026-11).
 
+Custom colors never take the rust swatch, color 175 of every palette (midtone
+114,97,32). Its row interleaves two ramps, so its shade alternates at every
+step and the PLT's smooth shading turns into a rusted texture. Olive-brown
+picker colors (about 0.1% of the RGB cube) chose it as their nearest swatch
+and rendered rusted (bug report 2026-12). The lookup leaves it out
+(`PALETTE_TEXTURED_COLORS` in `GenerateTintMapAssets.py`), and
+`TintMapPaletteColors.GetClosestColorId` skips `TexturedColorId`, which keeps
+the Toolset previews and the robes' nearest-preset projection in step. A
+color at its midtone takes the next nearest smooth swatch. The swatch stays a
+preset with its texture.
+
+Custom metal never takes the metal palette's effect rows 48-55 either. They
+are not ramps of their midtone: 50-53 rise through copper to a grey midtone,
+51 and 53-55 jump between bands, and 48 and 49 cycle through a rainbow under a
+dark blue midtone. Dark picker colors from the bottom-left of the colour
+square chose them: 56,43,43 took row 52 and rendered bright peach, 46,56,54
+took row 53 and rendered gold, and navy took 48 or 49 and rendered teal and
+white bands (bug report 2026-12-09). The metal lookup group leaves them out
+(`PALETTE_METAL_EFFECT_COLORS`), and `TintMapPaletteColors.IsTexturedColor`
+skips them on Metal1 and Metal2 only; the same IDs are smooth rows on the
+other palettes. `TestPaletteSwatchLookup` and `TintRgbShadingTests` fail if
+another palette row ripples, jumps more than 30 levels between neighbouring
+shades, or carries a hue its near-neutral midtone lacks; exclude it in both
+places.
+
 Atlas rows 1536-2047 hold the swatch lookup the shaders read: four groups
 (skin; hair; metal, shared by Metal1/Metal2; cloth, shared by leather and
 tattoo) of 128 rows, one texel per 32-level RGB cell, listing up to three
@@ -197,7 +228,7 @@ candidate color IDs in red, green and blue. A candidate is every swatch whose
 midtone falls in the cell plus the swatches nearest the cell centre; the
 shader keeps the nearest candidate, the earlier on a tie. Equal midtones keep
 the lowest color ID, like `GetClosestColorId`, so the fully reflective black
-row 61 is never chosen. About 0.2% of other colors get a swatch a few levels
+row 61 is never chosen; neither is the rust row 175 nor a metal effect row. About 0.2% of other colors get a swatch a few levels
 farther than the true nearest. `GenerateTintMapAssets.py
 --refresh-palette-lookup` rewrites these rows; the asset audit rejects stale
 rows, nonempty rows 1232-1535, and shared palette blocks that diverge. Rows
@@ -336,7 +367,19 @@ the generator does not cover.
 The native helmet slot scales the helmet by appearance.2da `HELMET_SCALE_M/F`; a head
 does not. While projected, `HelmetModelRenderer` sets the creature-head visual transform
 to the creature's own head size times that helmet scale, and restores the head size
-when the helmet hides or is removed. The captured head size is runtime state. All head
+when the helmet hides or is removed. The head transform is saved with the creature (character
+files, the DM Creature Manager, `CopyObject`), so the captured head size is kept beside it in the
+creature's `HELMET_RENDER_BASE_HEAD_SCALE` local while projected; without it every saved spawn read
+the projected head as its own size and multiplied the helmet scale in again, until DM creatures had
+huge (scale above 1) or tiny (below 1) heads. A creature saved before that local existed is
+recognized by its helmet's `HELMET_RENDER_HEAD_HIDDEN` marker, and
+`HelmetModelRenderer.RecoverSavedHeadScale` removes one helmet scale, then more only while the head is
+outside the editor's head-size range, so a chosen size that is itself a power of the helmet scale is
+never lost. Recovery runs only in the state such a save leaves (marker on the worn helmet, no stored
+base): show/hide choices and unequips recover before they clear the marker, restoring the head clears
+the marker in the same step, an authoritative head size (player data at login, the editor,
+`/headscale`) set in that state becomes the base, and equipping a helmet drops a marker it carried
+from another wearer. All head
 size reads and writes (appearance editor, `/headscale`, login, space exit) go through
 `HelmetModelRenderer.GetHeadScale`/`SetHeadScale` so the saved head size never includes
 the helmet scale.
@@ -1127,6 +1170,30 @@ little. It only shows once a texel is smaller than a pixel.
 Robes render native palette colors through `useNativePalette`, but they still run
 the tint shader, so every sampling bug above shows on them. A robe is the quickest
 place to see grain and border fizz.
+
+## Sample reflections isotropically
+
+With the client's Anisotropic Filtering option above 1, the engine's biased
+environment-map lookups in `inc_standard` and `inc_lighting` pick a sharper mip
+level from the footprint's minor axis. Reflection coordinates come from vertex
+normals, so that level changes at every triangle edge and dyed metal breaks into
+pale triangular patches (reported on female bicep 61, forearm 58 and hand 63;
+every metal dye on every tint-shader part tested showed it). Matte dyes hide it
+because they have no environment coverage.
+
+The generated tint shaders (`fs_plt_tinter`, `fs_plt_tinter_nm`,
+`fs_plt_hair_nm`, and `fs_cloaktint` through `CloakTintAssets.py`) wrap
+`#include "inc_standard"` in a `texture2D` macro under `#if __VERSION__ >= 130`:
+biased reads use `textureLod` at the isotropic level
+`log2(max(length(dFdx(texels)), length(dFdy(texels)))) + bias`, the level they
+have with the option off, and unbiased reads keep the client's filtering. Keep the
+wrapper in these shaders, and check reflection changes in the client at 1 and 16
+(`--anisotropic-filtering`, `InEngineVisualVerification.md`).
+
+Known gap: `fs_hav_emit` (forearm 282) also has environment coverage and does not
+carry the wrapper, so its metal can still show the patches. The other `fs_hav_*`
+shaders have no environment coverage. Wrapping `fs_hav_emit` changes its dye
+baseline and needs its own before/after captures and owner approval.
 
 ## Check a shader or mask change in the client
 

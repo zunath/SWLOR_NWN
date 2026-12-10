@@ -256,7 +256,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                             .BindOnClicked(model => model.OnClickBuyUpgrade());
 
                         row.AddButton()
-                            .SetText("Refund")
+                            .BindText(model => model.RefundText)
                             .BindIsEnabled(model => model.IsRefundEnabled)
                             .BindOnClicked(model => model.OnClickRefund());
 

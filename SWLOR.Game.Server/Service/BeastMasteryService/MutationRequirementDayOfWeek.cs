@@ -44,7 +44,10 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
             return $"Only on {DescribeDays()} (server time, UTC)";
         }
 
-        /// <summary>Lists the days in week order (Monday first), for example "Wednesday or Thursday".</summary>
+        /// <summary>
+        /// Lists the days in week order (Monday first), for example "Wednesday or Thursday". Short names are joined
+        /// with slashes to fit narrow lists, for example "Mon/Wed/Fri".
+        /// </summary>
         public string DescribeDays(bool shortNames = false)
         {
             var names = _daysOfWeek
@@ -52,6 +55,9 @@ namespace SWLOR.Game.Server.Service.BeastMasteryService
                 .OrderBy(day => ((int)day + 6) % 7)
                 .Select(day => shortNames ? day.ToString()[..3] : day.ToString())
                 .ToList();
+
+            if (shortNames)
+                return string.Join("/", names);
 
             if (names.Count == 1)
                 return names[0];

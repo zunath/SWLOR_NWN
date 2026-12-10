@@ -104,37 +104,13 @@ namespace SWLOR.Toolset.Editors
 
         public ObservableCollection<InstanceListSectionViewModel> Sections { get; } = new();
 
-        /// <summary>
-        /// The front page of this area document (0 = Scene, 1 = Properties). This belongs to the
-        /// document rather than its transient view so changing document tabs returns the builder to
-        /// the page they were using.
-        /// </summary>
-        [ObservableProperty]
-        private int _selectedRootTabIndex;
-
-        /// <summary>Whether the top-level Area Properties card is expanded in this open document.</summary>
-        public bool AreaPropertiesExpanded
-        {
-            get => PropertiesPage.AreaPropertiesExpanded;
-            set
-            {
-                if (PropertiesPage.AreaPropertiesExpanded == value)
-                    return;
-
-                PropertiesPage.AreaPropertiesExpanded = value;
-                OnPropertyChanged();
-            }
-        }
-
-        /// <summary>The Properties page's retained scroll position, stored without an Avalonia dependency.</summary>
-        public Vector2 PropertiesScrollOffset { get; set; }
-
         /// <summary>The last camera owned by this open area tab, restored when its view is recreated.</summary>
         public AreaViewportState? ViewportState { get; set; }
 
         public bool IsDirty =>
             _areSession.UndoStack.IsDirty ||
             _gitSession.UndoStack.IsDirty ||
+            _gitBytesDirty ||
             _gicDirty;
 
         /// <summary>Resource index used by the 3D View tab to resolve mesh/tile textures; null when game data services aren't loaded.</summary>
@@ -299,7 +275,7 @@ namespace SWLOR.Toolset.Editors
 
         /// <summary>Where the selection stands, for the status bar - Aurora put coordinates there too.</summary>
         public string SelectionCoordinates => SelectedSceneInstance is { } instance
-            ? $"x {instance.Position.X:0.00}  y {instance.Position.Y:0.00}  z {instance.Position.Z:0.00}"
+            ? $"x {instance.Position.X:0.000}  y {instance.Position.Y:0.000}  z {instance.Position.Z:0.000}"
             : string.Empty;
 
         /// <summary>A one-letter stand-in for the selection's icon until blueprint thumbnails exist.</summary>
@@ -447,8 +423,8 @@ namespace SWLOR.Toolset.Editors
                 }
                 OnPropertyChanged(nameof(CanRotateSelection));
 
-                // An object and a tile are never selected together - raise/lower would have no way to
-                // say which one it meant. Cleared here rather than only in the viewport so a
+                // An object and a tile are never selected together - copy or delete would have no way
+                // to say which one it meant. Cleared here rather than only in the viewport so a
                 // list-driven selection drops the tile highlight too.
                 if (instance != null)
                     SelectedTile = null;
@@ -475,7 +451,19 @@ namespace SWLOR.Toolset.Editors
             {
                 _syncingSelection = false;
             }
+
+            OnPropertyChanged(nameof(SelectedInstanceIdentity));
         }
+
+        /// <summary>
+        /// The selected placement as Area Contents names it (kind and list index), or null when no
+        /// object is selected. Announced once a selection change has settled into the sections,
+        /// unlike <see cref="SelectedSceneInstance"/>, which changes first.
+        /// </summary>
+        public (ResourceType Type, int Index)? SelectedInstanceIdentity =>
+            Sections.FirstOrDefault(section => section.SelectedRow != null) is { SelectedRow: { } row } selected
+                ? (selected.BlueprintType, row.Index)
+                : null;
 
         /// <summary>Called by the view when a 3D-view click lands on an instance (or empty space - instance is null).</summary>
         public void SelectSceneInstance(InstanceMarker? instance) => ApplySelection(instance);
@@ -512,6 +500,7 @@ namespace SWLOR.Toolset.Editors
                     _syncingSelection = false;
                 }
 
+                OnPropertyChanged(nameof(SelectedInstanceIdentity));
                 return;
             }
 
@@ -555,7 +544,9 @@ namespace SWLOR.Toolset.Editors
                     ? $"Click an empty doorway to hang {_pendingPlacementResRef}... (Esc or right-click to cancel)"
                     : $"Click to place {_pendingPlacementResRef}... (Esc or right-click to cancel)"
             : _pendingTile is { } tile
-                ? tile.Terrain != null
+                ? tile.IsElevation
+                    ? "Left click raises, right click lowers (Esc to stop)"
+                : tile.Terrain != null
                     ? $"Click to paint {tile.Label}... (Esc or right-click to stop)"
                 : tile.Crosser != null
                     ? $"Click a grid edge to paint {tile.Label}... (Esc or right-click to stop)"
@@ -591,7 +582,17 @@ namespace SWLOR.Toolset.Editors
         /// nearest vertex, draws the red vertex-centred paint square, and reports vertex
         /// coordinates through the pick event.
         /// </summary>
-        public bool TilePlacementTargetsVertex => _pendingTile?.Terrain is { Length: > 0 };
+        public bool TilePlacementTargetsVertex => _pendingTile is { } entry && IsVertexBrush(entry);
+
+        /// <summary>
+        /// True while the Raise/Lower brush is armed: a right click on the map lowers the ground
+        /// instead of disarming, as in the reference toolset. Drives
+        /// AreaViewportControl.TilePlacementUsesRightClick.
+        /// </summary>
+        public bool TilePlacementUsesRightClick => _pendingTile?.IsElevation == true;
+
+        /// <summary>A brush that paints vertices and stays armed between clicks: a terrain, or Raise/Lower.</summary>
+        private static bool IsVertexBrush(TilePaletteEntry entry) => entry.IsElevation || entry.Terrain is { Length: > 0 };
 
         /// <summary>
         /// True while the armed palette entry is a crosser brush (road, bridge, wall - or the
@@ -710,6 +711,7 @@ namespace SWLOR.Toolset.Editors
             _tilePlacementModels = ResolveTileModels(entry);
             OnPropertyChanged(nameof(IsTilePlacementPending));
             OnPropertyChanged(nameof(TilePlacementTargetsVertex));
+            OnPropertyChanged(nameof(TilePlacementUsesRightClick));
             OnPropertyChanged(nameof(TilePlacementTargetsEdge));
             OnPropertyChanged(nameof(TilePlacementFootprint));
             OnPropertyChanged(nameof(TilePlacementModels));
@@ -733,6 +735,7 @@ namespace SWLOR.Toolset.Editors
             InvalidateTilePlacementValidity();
             OnPropertyChanged(nameof(IsTilePlacementPending));
             OnPropertyChanged(nameof(TilePlacementTargetsVertex));
+            OnPropertyChanged(nameof(TilePlacementUsesRightClick));
             OnPropertyChanged(nameof(TilePlacementTargetsEdge));
             OnPropertyChanged(nameof(TilePlacementModels));
             OnPropertyChanged(nameof(PlacementStatus));
@@ -753,27 +756,80 @@ namespace SWLOR.Toolset.Editors
             if (entry == null || entry.Crosser != null || _tileEditor == null)
                 return;
 
-            if (entry.Terrain == null)
+            var brush = IsVertexBrush(entry);
+            if (!brush)
                 _pendingTile = null;
-            var label = entry.Terrain is { Length: > 0 }
-                ? $"Paint {entry.Label} at vertex ({anchorColumn},{anchorRow})"
-                : $"Place {entry.Label} at ({anchorColumn},{anchorRow})";
+            var label = entry.IsElevation
+                ? $"Raise ground at vertex ({anchorColumn},{anchorRow})"
+                : entry.Terrain is { Length: > 0 }
+                    ? $"Paint {entry.Label} at vertex ({anchorColumn},{anchorRow})"
+                    : $"Place {entry.Label} at ({anchorColumn},{anchorRow})";
             var outcome = _tileEditor.CommitAt(anchorColumn, anchorRow, label);
-            if (entry.Terrain == null)
+            if (!brush)
                 _tileEditor.Cancel();
             if (outcome == AreaTileEditOutcome.OutOfBounds)
                 SceneStatus = $"'{entry.Label}' does not fit at ({anchorColumn},{anchorRow}).";
             else if (outcome == AreaTileEditOutcome.MissingTileset)
                 SceneStatus = "Terrain painting is unavailable (this area's tileset could not be read).";
-            if (entry.Terrain == null)
+            else if (outcome == AreaTileEditOutcome.Rejected && entry.IsElevation)
+                SceneStatus = ElevationRefusal(anchorColumn, anchorRow, raise: true);
+            if (!brush)
                 CompleteTilePlacementUi();
-            if (outcome == AreaTileEditOutcome.Changed)
-            {
-                InvalidateTilePlacementValidity();
-                Interlocked.Increment(ref _sceneInputRevision);
-                RequestSceneRefresh(immediate: true);
-                AfterHistoryChange();
-            }
+            PublishTileEdit(outcome);
+        }
+
+        /// <summary>
+        /// The armed brush's right click: the Raise/Lower brush lowers the ground at the vertex.
+        /// Called by the view; other brushes never receive it, because the viewport only reports a
+        /// right click while AreaViewportControl.TilePlacementUsesRightClick is on.
+        /// </summary>
+        public void CommitTileSecondary(int vertexColumn, int vertexRow)
+        {
+            if (_pendingTile is not { IsElevation: true } || _tileEditor == null)
+                return;
+
+            var outcome = _tileEditor.CommitSecondaryAt(
+                vertexColumn, vertexRow, $"Lower ground at vertex ({vertexColumn},{vertexRow})");
+            if (outcome == AreaTileEditOutcome.Rejected)
+                SceneStatus = ElevationRefusal(vertexColumn, vertexRow, raise: false);
+            else if (outcome == AreaTileEditOutcome.MissingTileset)
+                SceneStatus = "Raise/Lower is unavailable (this area's tileset could not be read).";
+            PublishTileEdit(outcome);
+        }
+
+        private void PublishTileEdit(AreaTileEditOutcome outcome)
+        {
+            if (outcome != AreaTileEditOutcome.Changed)
+                return;
+
+            InvalidateTilePlacementValidity();
+            Interlocked.Increment(ref _sceneInputRevision);
+            RequestSceneRefresh(immediate: true);
+            OnPropertyChanged(nameof(TileSelectionStatus));
+            AfterHistoryChange();
+        }
+
+        /// <summary>
+        /// Why a raise or lower changed nothing. The ground around a moved vertex becomes the
+        /// tileset's cliff pieces, so a change the tileset has no pieces for is refused as a whole.
+        /// </summary>
+        private string ElevationRefusal(int vertexColumn, int vertexRow, bool raise)
+        {
+            var verb = raise ? "raised" : "lowered";
+            if (!raise && LowestHeightAround(vertexColumn, vertexRow) is <= AreaTiles.MinimumHeightLevel)
+                return $"The ground at ({vertexColumn},{vertexRow}) is already at the lowest level.";
+
+            return $"The ground at ({vertexColumn},{vertexRow}) cannot be {verb}: " +
+                   "the tileset has no cliff pieces that fit the tiles around it.";
+        }
+
+        private int? LowestHeightAround(int vertexColumn, int vertexRow)
+        {
+            var area = new AreDocument(_areSession.Document);
+            return new[] { (vertexColumn, vertexRow), (vertexColumn - 1, vertexRow), (vertexColumn, vertexRow - 1), (vertexColumn - 1, vertexRow - 1) }
+                .Select(cell => AreaTiles.StateAt(area, cell.Item1, cell.Item2)?.HeightLevel)
+                .Where(level => level != null)
+                .Min();
         }
 
         private void CompleteTilePlacementUi()
@@ -783,6 +839,7 @@ namespace SWLOR.Toolset.Editors
             _tilePlacementModels = Array.Empty<RenderModel?>();
             OnPropertyChanged(nameof(IsTilePlacementPending));
             OnPropertyChanged(nameof(TilePlacementTargetsVertex));
+            OnPropertyChanged(nameof(TilePlacementUsesRightClick));
             OnPropertyChanged(nameof(TilePlacementTargetsEdge));
             OnPropertyChanged(nameof(TilePlacementModels));
             OnPropertyChanged(nameof(CanRotatePendingTile));
@@ -799,8 +856,8 @@ namespace SWLOR.Toolset.Editors
 
         /// <summary>
         /// The grid cell the builder has selected in the 3D view, or null when none is. The view
-        /// mirrors it onto <c>AreaViewportControl.SelectedTileCell</c> for the highlight, and the raise and
-        /// lower commands act on it.
+        /// mirrors it onto <c>AreaViewportControl.SelectedTileCell</c> for the highlight, and the tile
+        /// commands (copy, cut, variants) act on it.
         /// </summary>
         /// <remarks>
         /// Selecting a tile is what a click on open ground means, so it and
@@ -822,8 +879,7 @@ namespace SWLOR.Toolset.Editors
                 OnPropertyChanged(nameof(HasTileSelection));
                 OnPropertyChanged(nameof(TileSelectionStatus));
                 OnPropertyChanged(nameof(HasViewportHud));
-                RaiseTileCommand.NotifyCanExecuteChanged();
-                LowerTileCommand.NotifyCanExecuteChanged();
+                OnInspectorTileSelectionChanged();
             }
         }
 
@@ -854,46 +910,6 @@ namespace SWLOR.Toolset.Editors
             OnPropertyChanged(nameof(SelectedTiles));
         }
 
-        [RelayCommand(CanExecute = nameof(HasTileSelection))]
-        private void RaiseTile() => AdjustSelectedTileElevation(1);
-
-        [RelayCommand(CanExecute = nameof(HasTileSelection))]
-        private void LowerTile() => AdjustSelectedTileElevation(-1);
-
-        /// <summary>
-        /// Moves the selected tile one height level, immediately. Aurora's model: the tile you can see
-        /// highlighted is the tile that moves, so pressing again steps it another level - rather than
-        /// arming a mode that the next map click resolves, which showed nothing about which cell was
-        /// going to change and cost a click per level.
-        /// </summary>
-        private void AdjustSelectedTileElevation(int delta)
-        {
-            if (_selectedTile is not { } cell || _tileEditor == null)
-                return;
-
-            var area = new AreDocument(_areSession.Document);
-            var current = AreaTiles.StateAt(area, cell.Column, cell.Row);
-            if (current == null)
-                return;
-            var direction = Math.Sign(delta);
-            if (current.Value.HeightLevel + direction < AreaTiles.MinimumHeightLevel)
-            {
-                SceneStatus = $"Tile ({cell.Column},{cell.Row}) is already at the minimum height " +
-                              $"{AreaTiles.MinimumHeightLevel}.";
-                return;
-            }
-
-            var verb = direction > 0 ? "Raise" : "Lower";
-            if (_tileEditor.AdjustSelectedHeight(
-                    direction, $"{verb} tile at ({cell.Column},{cell.Row})") != AreaTileEditOutcome.Changed)
-                return;
-
-            InvalidateTilePlacementValidity();
-            Interlocked.Increment(ref _sceneInputRevision);
-            RequestSceneRefresh(immediate: true);
-            OnPropertyChanged(nameof(TileSelectionStatus));
-            AfterHistoryChange();
-        }
         /// <summary>Drops the memoised answers - the grid they were computed against has changed.</summary>
         private void InvalidateTilePlacementValidity() => _tileEditor?.InvalidatePlacementValidity();
 
@@ -927,6 +943,10 @@ namespace SWLOR.Toolset.Editors
             var section = Sections.FirstOrDefault(candidate => candidate.BlueprintType == type);
             if (section == null || string.IsNullOrWhiteSpace(resRef) || !CanArmObjectPlacement(type, resRef))
                 return false;
+
+            // A trigger is an outline on the ground, so it is drawn rather than dropped.
+            if (type == ResourceType.Utt)
+                return ArmTriggerDraw(resRef, source == Shell.Panels.PaletteSource.Standard);
 
             CancelTilePlacement();
             _pendingPlacementSection = section;
@@ -1372,8 +1392,11 @@ namespace SWLOR.Toolset.Editors
             AreaInstanceClipboard? instanceClipboard = null,
             Action<uint>? openTlkRow = null,
             Triggers.TriggerEditorServices? triggerEditorServices = null,
-            ModuleEntryEditor? moduleEntry = null)
+            ModuleEntryEditor? moduleEntry = null,
+            Nwn.Toolset.Avalonia.Areas.Tiles.ITileLightColorSource? tileLightColors = null,
+            Func<ResourceType, JsonGffStruct, string?>? createBlueprintFromInstance = null)
         {
+            _createBlueprintFromInstance = createBlueprintFromInstance;
             _scriptSlotHost = scriptSlotHost;
             _resolveBlueprintModel = resolveBlueprintModel;
             _resolvePlacedCreatureModel = resolvePlacedCreatureModel;
@@ -1420,6 +1443,8 @@ namespace SWLOR.Toolset.Editors
             _sceneInstanceEditor = new AreaSceneInstanceEditor(_instanceEditor);
             _tileEditor = new AreaTileEditor(_documentEdits, ResolveTilesetForEditing);
             _tileEditor.PaintRejected += () => PaintRejected?.Invoke();
+            CreateTileInspector(tileLightColors);
+            CreateResizeEditor();
             _savedGicBytes = _gicSession.ToBytes();
 
             var areContext = new EditorFieldContext(
@@ -1428,7 +1453,19 @@ namespace SWLOR.Toolset.Editors
                 resolveStrRef,
                 openTlkRow,
                 Domain.GameData.Tlk.TlkService.IsEditableCustomStrRef);
-            PropertiesPage = new AreaPropertiesPageViewModel(areContext);
+            // Music and ambient sound live in the .git file's AreaProperties struct, not the .are.
+            var gitContext = new EditorFieldContext(
+                _gitSession.Document,
+                (description, mutation) => RunGitEdit(description, mutation),
+                resolveStrRef,
+                openTlkRow,
+                Domain.GameData.Tlk.TlkService.IsEditableCustomStrRef);
+            PropertiesPage = new AreaPropertiesPageViewModel(
+                areContext,
+                choices: new SwlorAreaPropertyChoiceSource(lookups, _areSession.Document, _gitSession.Document),
+                scriptSlotHost: scriptSlotHost,
+                instanceContext: gitContext,
+                audioPreview: soundPreview == null ? null : new SwlorAreaAudioPreview(lookups, soundPreview));
 
             foreach (var definition in AreaInstanceSectionCatalog.All)
             {
@@ -1452,9 +1489,11 @@ namespace SWLOR.Toolset.Editors
             {
                 section.PropertyChanged += (_, e) =>
                 {
-                    if (e.PropertyName == nameof(InstanceListSectionViewModel.SelectedRow))
-                        OnSectionSelectionChanged(section);
+                    if (e.PropertyName != nameof(InstanceListSectionViewModel.SelectedRow))
+                        return;
 
+                    OnSectionSelectionChanged(section);
+                    OnInspectorSelectionChanged();
                 };
 
                 // Every path that changes a list ends in that section's RefreshFromDocument, so this
@@ -1493,9 +1532,6 @@ namespace SWLOR.Toolset.Editors
 
         /// <summary>Asks Area Contents to expand, select, and scroll to one exact placement.</summary>
         public event Action<ResourceType, int>? AreaContentsRevealRequested;
-
-        /// <summary>Asks the view to scroll the requested instance editor into view.</summary>
-        public event Action<InstanceListSectionViewModel>? InstancePropertiesRequested;
 
         /// <summary>
         /// Consumes the newest camera request. The request remains here when Go To opens an area
@@ -1604,9 +1640,8 @@ namespace SWLOR.Toolset.Editors
                 return;
 
             RevealInstance(type, index, frameCamera: false);
-            section.IsExpanded = true;
-            SelectedRootTabIndex = 1;
-            InstancePropertiesRequested?.Invoke(section);
+            IsInspectorOpen = true;
+            InspectorTab = Nwn.Toolset.Avalonia.Areas.Inspector.AreaInspectorTab.Selection;
         }
 
         /// <summary>
@@ -1717,6 +1752,9 @@ namespace SWLOR.Toolset.Editors
             AreaScene = null;
             GameResourceRevision++;
             _ = BuildSceneAsync(CaptureReselectKey());
+
+            // Lighting schemes, sky boxes and load screens are named from the HAK stack's 2DAs.
+            PropertiesPage.RefreshTlkLabels();
         }
 
         /// <summary>
@@ -1853,6 +1891,7 @@ namespace SWLOR.Toolset.Editors
 
             var tilesetCatalog = _tilesetCatalog;
             var tileModelCache = _tileModelCache;
+            var previewNight = PreviewNightLighting;
 
             try
             {
@@ -1861,8 +1900,10 @@ namespace SWLOR.Toolset.Editors
                 var scene = await Task.Run(() =>
                 {
                     var snapshots = DocumentSession.CaptureSnapshots(_areSession, _gitSession);
+                    var area = AreDocument.Parse(snapshots[0]);
+                    ApplyLightingPreview(area, previewNight);
                     return AreaSceneBuilder.Build(
-                        AreDocument.Parse(snapshots[0]), GitDocument.Parse(snapshots[1]),
+                        area, GitDocument.Parse(snapshots[1]),
                         tilesetCatalog, tileModelCache, _placeableAppearances, _doorTypes, _tileWalkmeshCache,
                         _waypointAppearances, ResolveCreatureModel);
                 });
@@ -1981,6 +2022,9 @@ namespace SWLOR.Toolset.Editors
         /// </remarks>
         public async Task<bool> TrySaveAsync()
         {
+            // A weather slider writes after a short pause; a save inside that pause must keep it.
+            PropertiesPage.CommitPendingEdits();
+
             // A Map Note instance requires MapNoteEnabled before it is written. The blueprint
             // editor already performs this normalization; embedded waypoint editors must get the
             // same save hook or the area silently writes an incomplete placement.
@@ -1994,7 +2038,8 @@ namespace SWLOR.Toolset.Editors
             // instances, so treating a GIT-only save as an area catalog change makes Explorer and
             // Search rebuild their catalog views for a file they never read.
             var catalogEntryChanged = _areSession.UndoStack.IsDirty;
-            var placementsChanged = _gitSession.UndoStack.IsDirty;
+            // A resize rewrites GIT bytes without an undo entry, and still moves placements.
+            var placementsChanged = _gitSession.UndoStack.IsDirty || _gitBytesDirty;
             var instancePairReloaded = false;
             var tilesetBefore = TilesetResRef;
 
@@ -2007,10 +2052,11 @@ namespace SWLOR.Toolset.Editors
             // external tool reordered the GIT used to write the stale GIC straight over it without
             // noticing - exactly the correspondence ReloadInstancePair exists to protect - because
             // the clean half returned Nothing before it ever looked at the file.
-            var pairWillBeWritten = _gitSession.UndoStack.IsDirty || _gicDirty;
+            var gitDirty = _gitSession.UndoStack.IsDirty || _gitBytesDirty;
+            var pairWillBeWritten = gitDirty || _gicDirty;
 
             var gitPlan = await PlanSaveAsync(
-                _gitSession, checkExternalWhenClean: pairWillBeWritten).ConfigureAwait(true);
+                _gitSession, gitDirty, checkExternalWhenClean: pairWillBeWritten).ConfigureAwait(true);
             if (gitPlan == SavePlan.Cancel)
                 return false;
 
@@ -2094,6 +2140,8 @@ namespace SWLOR.Toolset.Editors
             var gitResult = ApplySavePlan(_gitSession, gitPlan);
             if (!gitResult.Success)
                 return false;
+            if (gitPlan == SavePlan.Write || gitResult.Reloaded)
+                MarkGitBytesSaved();
 
             var gicResult = ApplySavePlan(_gicSession, gicPlan);
             if (!gicResult.Success)
@@ -2317,12 +2365,14 @@ namespace SWLOR.Toolset.Editors
         [RelayCommand(CanExecute = nameof(CanUndoAre))]
         private void UndoAre()
         {
+            PropertiesPage.CommitPendingEdits();
             var reselect = CaptureReselectKey();
 
             _documentEdits.UndoArea();
             _moduleEntry?.NotifyChanged();
             _tileEditor?.InvalidatePlacementValidity();
             RefreshAreaPropertyFields();
+            AfterInstancesChangedByAreaHistory();
 
             if (_sceneBuildRequested)
                 _ = BuildSceneAsync(reselect);
@@ -2335,12 +2385,14 @@ namespace SWLOR.Toolset.Editors
         [RelayCommand(CanExecute = nameof(CanRedoAre))]
         private void RedoAre()
         {
+            PropertiesPage.CommitPendingEdits();
             var reselect = CaptureReselectKey();
 
             _documentEdits.RedoArea();
             _moduleEntry?.NotifyChanged();
             _tileEditor?.InvalidatePlacementValidity();
             RefreshAreaPropertyFields();
+            AfterInstancesChangedByAreaHistory();
 
             if (_sceneBuildRequested)
                 _ = BuildSceneAsync(reselect);
@@ -2357,10 +2409,13 @@ namespace SWLOR.Toolset.Editors
         [RelayCommand(CanExecute = nameof(CanUndoInstances))]
         private void UndoInstances()
         {
+            PropertiesPage.CommitPendingEdits();
             var reselect = CaptureReselectKey();
 
             _documentEdits.UndoInstances();
             RefreshInstanceSections();
+            // The area's music and ambient sound live in the .git's AreaProperties struct.
+            RefreshAreaPropertyFields();
             RefreshGicDirty();
 
             if (_sceneBuildRequested)
@@ -2374,10 +2429,13 @@ namespace SWLOR.Toolset.Editors
         [RelayCommand(CanExecute = nameof(CanRedoInstances))]
         private void RedoInstances()
         {
+            PropertiesPage.CommitPendingEdits();
             var reselect = CaptureReselectKey();
 
             _documentEdits.RedoInstances();
             RefreshInstanceSections();
+            // The area's music and ambient sound live in the .git's AreaProperties struct.
+            RefreshAreaPropertyFields();
             RefreshGicDirty();
 
             if (_sceneBuildRequested)
@@ -2414,6 +2472,8 @@ namespace SWLOR.Toolset.Editors
 
         void IEditorDocument.Undo()
         {
+            // A pending slider edit is the newest edit: write it before choosing a history.
+            PropertiesPage.CommitPendingEdits();
             var newest = _documentEdits.LastUndoableTarget;
             if (newest == AreaDocumentEditTarget.Area)
                 UndoAre();
@@ -2427,6 +2487,8 @@ namespace SWLOR.Toolset.Editors
 
         void IEditorDocument.Redo()
         {
+            // A pending slider edit is the newest edit: write it before choosing a history.
+            PropertiesPage.CommitPendingEdits();
             var newest = _documentEdits.LastRedoableTarget;
             if (newest == AreaDocumentEditTarget.Area)
                 RedoAre();
@@ -2475,6 +2537,7 @@ namespace SWLOR.Toolset.Editors
             foreach (var section in Sections)
                 section.Dispose();
             if (_moduleEntry != null) _moduleEntry.Changed -= OnModuleEntryChanged;
+            _tileInspector?.Dispose();
             _documentEdits.Dispose();
             Closed?.Invoke(this);
             return base.OnClose();
@@ -2504,7 +2567,12 @@ namespace SWLOR.Toolset.Editors
             }
         }
 
-        private void RefreshAreaPropertyFields() => PropertiesPage.RefreshAreaPropertyFields();
+        private void RefreshAreaPropertyFields()
+        {
+            PropertiesPage.RefreshAreaPropertyFields();
+            // Tile lights, heights and variants live in the .are too, so its undo moves them.
+            _tileInspector?.Refresh();
+        }
 
         /// <summary>Re-resolves custom-TLK watermarks after the shared table is regenerated.</summary>
         public void RefreshTlkLabels() => PropertiesPage.RefreshTlkLabels();
@@ -2521,7 +2589,7 @@ namespace SWLOR.Toolset.Editors
         /// unsaved terrain or area-property work.
         /// </summary>
         public bool HasUnsavedInstanceChanges =>
-            _gitSession.UndoStack.IsDirty || _gicDirty;
+            _gitSession.UndoStack.IsDirty || _gitBytesDirty || _gicDirty;
 
         /// <summary>
         /// Picks up instance files written by a blueprint rename without closing a clean open area.
@@ -2560,7 +2628,9 @@ namespace SWLOR.Toolset.Editors
                 _gicSession.ReloadFrom(externalGic, externalGicBytes);
                 _savedGicBytes = _gicSession.ToBytes();
                 _gicDirty = false;
+                MarkGitBytesSaved();
                 RefreshInstanceSections();
+                RefreshAreaPropertyFields();
                 _log.AppendLine(
                     $"Reloaded externally changed instance pair {_gitSession.FilePath} and {_gicSession.FilePath}.");
                 return true;
@@ -2575,6 +2645,7 @@ namespace SWLOR.Toolset.Editors
         private void AfterHistoryChange()
         {
             UpdateTitle();
+            OnPropertyChanged(nameof(CanPreviewNight));
             UndoAreCommand.NotifyCanExecuteChanged();
             RedoAreCommand.NotifyCanExecuteChanged();
             UndoInstancesCommand.NotifyCanExecuteChanged();

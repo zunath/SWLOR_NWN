@@ -225,6 +225,33 @@ namespace SWLOR.Game.Server.Service
             }
         }
 
+        /// <summary>
+        /// Shortens a running cooldown so no more than <paramref name="maxRemainingSeconds"/> remain.
+        /// A shorter or finished cooldown is left alone, so this never lengthens one.
+        /// </summary>
+        public static void LimitRecastDelay(uint activator, RecastGroup group, float maxRemainingSeconds)
+        {
+            if (!GetIsObjectValid(activator) || group == RecastGroup.Invalid || GetIsDM(activator) ||
+                !TryGetRecastEndsAt(activator, group, out var endsAt))
+                return;
+
+            var excessSeconds = (endsAt - DateTime.UtcNow).TotalSeconds - Math.Max(0f, maxRemainingSeconds);
+            if (excessSeconds > 0)
+                ReduceRecastDelay(activator, group, (float)excessSeconds);
+        }
+
+        private static bool TryGetRecastEndsAt(uint creature, RecastGroup group, out DateTime endsAt)
+        {
+            if (GetIsPC(creature) && !GetIsDMPossessed(creature))
+            {
+                endsAt = default;
+                var dbPlayer = DB.Get<Player>(GetObjectUUID(creature));
+                return dbPlayer?.RecastTimes != null && dbPlayer.RecastTimes.TryGetValue(group, out endsAt);
+            }
+
+            return TryGetNpcRecastTime(creature, group, out endsAt);
+        }
+
         private static bool TryGetNpcRecastTime(uint creature, RecastGroup group, out DateTime endsAt)
         {
             var localName = $"ABILITY_RECAST_ID_{(int)group}";

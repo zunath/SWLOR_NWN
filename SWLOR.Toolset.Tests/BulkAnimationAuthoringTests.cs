@@ -52,6 +52,18 @@ public class BulkAnimationAuthoringTests
         duplicates.Should().BeEmpty("changing duration or beat labels does not create a distinct motion");
     }
 
+    [TestCase("BastionStance", "Stance", "2hreadyr")]
+    [TestCase("FortressStrike", "Combat", "2hslashr")]
+    public void WiderHeavyBladePlaybackKeepsTheAuthoringGrip(string id, string type, string source)
+    {
+        var motion = new ActiveMotion(id, "sw_test", "Heavy Vibroblade", type, "",
+            EquipmentRequirement: "HeavyBladeWithFreeOffHand");
+
+        BulkMotionAuthor.Select(motion).Source.Should().Be(source);
+        BulkMotionAuthor.Select(motion).Should().Be(
+            BulkMotionAuthor.Select(motion with { EquipmentRequirement = "TwoHanded" }));
+    }
+
     [Test]
     public void ProjectProvenanceIgnoresCheckoutLineEndingsButDetectsContentChanges()
     {

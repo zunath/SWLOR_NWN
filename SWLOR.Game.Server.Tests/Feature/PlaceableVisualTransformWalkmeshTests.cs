@@ -15,15 +15,22 @@ namespace SWLOR.Game.Server.Tests.Feature;
 /// tilted or moved through its visual transform collides where nothing is drawn. The Junix's Joint
 /// entrance arches were turned that way and closed off the street door.
 ///
-/// This audit finds every placement whose collision at body height reaches more than half a metre past
-/// its drawn shape. Each one must be listed in the reviewed fixture with the reason it does not block a
-/// path players use; a new one fails until it is fixed (turn it with Bearing) or reviewed. Tilted
-/// placements (RotateY/RotateZ) are always listed: their collision stays upright.
+/// This audit measures transform drift: it moves the walkmesh itself by the visual transform as a proxy
+/// for the drawn shape, then finds every placement whose collision at body height reaches more than half a
+/// metre past that proxy in the same body-height band. Body height is taken above both the placement's Z and the
+/// drawn base (Z plus TranslateZ), since the floor is not known here. Each such placement must be listed in
+/// the reviewed fixture, with its geometry and the reason it does not block a path players use; a new or
+/// changed one fails until it is fixed (turn it with Bearing) or reviewed. A tilted placement (RotateY or
+/// RotateZ) with collision at body height is always listed, because its collision stays upright.
 /// </summary>
 public class PlaceableVisualTransformWalkmeshTests
 {
     private const float Tolerance = .5f;
+    private const float Sample = .1f;
+    private const float Epsilon = .0001f;
     private static readonly float[] BodyHeights = { .5f, 1f, 1.5f };
+    private static readonly string[] TransformNames =
+        { "RotateX", "RotateY", "RotateZ", "ScaleX", "ScaleY", "ScaleZ", "TranslateX", "TranslateY", "TranslateZ" };
 
     [Test]
     public void PlaceableWalkmeshes_MatchWhatIsDrawnOrAreReviewed()
@@ -58,14 +65,18 @@ public class PlaceableVisualTransformWalkmeshTests
                 if (!collisionCache.TryGetValue(model, out var triangles))
                     collisionCache[model] = triangles = ReadBlockingTriangles(mesh, surfaces);
 
-                var protrusion = Protrusion(placeable, transform, triangles);
-                if (protrusion <= Tolerance)
+                var position = new Vector3(Number(placeable, "X"), Number(placeable, "Y"), Number(placeable, "Z"));
+                var bearing = Number(placeable, "Bearing");
+                var (protrusion, finding) = Measure(triangles, position, bearing, transform);
+                if (!Exceeds(protrusion))
                     continue;
 
-                var key = Key(area, Text(placeable, "TemplateResRef"), Number(placeable, "X"), Number(placeable, "Y"));
+                // The key holds the inspected geometry, so a moved, re-modelled or re-transformed placement
+                // needs a fresh review. Identical stacked copies share one key and one review.
+                var key = Key(area, Text(placeable, "TemplateResRef"), position, bearing, model, Describe(transform));
                 flagged.Add(key);
                 if (!reviewed.Contains(key))
-                    unreviewed.Add($"{key},{model},{Describe(transform)},{(float.IsPositiveInfinity(protrusion) ? "tilted" : protrusion.ToString("0.0", CultureInfo.InvariantCulture) + " m")}");
+                    unreviewed.Add($"{key}  ({finding})");
             }
         }
 
@@ -75,103 +86,223 @@ public class PlaceableVisualTransformWalkmeshTests
             TestContext.Out.WriteLine($"No longer needs review (remove from the fixture): {stale}");
         unreviewed.Should().BeEmpty(
             "a placeable whose model ships a walkmesh must be turned with Bearing, and a scaled, tilted or moved one must be checked not to block a path " +
-            "(door or transition approach, corridor, NPC, station) and added to Fixtures/PlaceableWalkmesh/VisualTransformReviewed.csv:" +
+            "(door or transition approach, corridor, NPC, station) and added to Fixtures/PlaceableWalkmesh/VisualTransformReviewed.csv " +
+            "(the walkmesh moved by the visual transform stands in for the drawn shape):" +
             Environment.NewLine + string.Join(Environment.NewLine, unreviewed));
     }
 
-    // Collision is sliced at body height above the drawn base (Z plus TranslateZ, so a placement sunk
-    // below the floor and lifted back up visually collides underground). Returns how far the collision
-    // reaches past the drawn shape, or infinity when the drawn shape is tilted.
-    private static float Protrusion(JsonElement placeable, Dictionary<string, float> transform, List<Vector3[]> triangles)
+    // A one metre wide, two metre tall wall in the plane y = 0.
+    private static readonly List<Vector3[]> Wall = new()
     {
-        var bearing = Number(placeable, "Bearing");
-        var position = new Vector3(Number(placeable, "X"), Number(placeable, "Y"), Number(placeable, "Z"));
-        var baseHeight = position.Z + Get(transform, "TranslateZ", 0);
-        var placement = Matrix4x4.CreateRotationZ(bearing) * Matrix4x4.CreateTranslation(position);
-        var collision = Slice(triangles, placement, baseHeight);
-        if (collision.Count == 0)
-            return 0;
-        if (Tilt(Get(transform, "RotateY", 0)) > 1 || Tilt(Get(transform, "RotateZ", 0)) > 1)
-            return float.PositiveInfinity;
+        new[] { new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(1, 0, 2) },
+        new[] { new Vector3(0, 0, 0), new Vector3(1, 0, 2), new Vector3(0, 0, 2) },
+    };
 
-        // RotateX turns the drawn model about the vertical axis, like Bearing. The translation is tried in
-        // both the object's and the world's frame; the smaller mismatch counts.
-        var shape = Matrix4x4.CreateScale(Get(transform, "ScaleX", 1), Get(transform, "ScaleY", 1), Get(transform, "ScaleZ", 1))
-            * Matrix4x4.CreateRotationZ(Get(transform, "RotateX", 0) * MathF.PI / 180);
-        var translation = new Vector3(Get(transform, "TranslateX", 0), Get(transform, "TranslateY", 0), Get(transform, "TranslateZ", 0));
-        var best = float.PositiveInfinity;
-        foreach (var drawnPlacement in new[]
-                 {
-                     shape * Matrix4x4.CreateTranslation(translation) * placement,
-                     shape * placement * Matrix4x4.CreateTranslation(translation),
-                 })
-        {
-            var drawn = Slice(triangles, drawnPlacement, baseHeight);
-            if (drawn.Count == 0)
-                continue;
-            var grid = drawn.GroupBy(p => Cell(p)).ToDictionary(g => g.Key, g => g.ToArray());
-            var worst = 0f;
-            foreach (var point in collision)
-            {
-                worst = MathF.Max(worst, Nearest(grid, point));
-                if (worst >= best)
-                    break;
-            }
-            best = MathF.Min(best, worst);
-        }
-        return best;
+    [TestCase("TranslateY", .5f, false, TestName = "Drift of exactly half a metre is allowed")]
+    [TestCase("TranslateY", .6f, true, TestName = "Drift just over half a metre is flagged")]
+    [TestCase("RotateY", .5f, true, TestName = "Any tilt of a walkmesh at body height is flagged")]
+    [TestCase("RotateX", 360f, false, TestName = "A full turn is no turn")]
+    public void Measure_FlagsDriftPastTheTolerance(string name, float value, bool flaggedExpected)
+    {
+        var (protrusion, _) = Measure(Wall, new Vector3(10, 10, 0), .7f, new Dictionary<string, float> { [name] = value });
+
+        Exceeds(protrusion).Should().Be(flaggedExpected);
     }
 
-    private static float Nearest(Dictionary<(int, int), Vector2[]> grid, Vector2 point)
+    [Test]
+    public void Measure_TranslatesRelativeToTheFacing()
+    {
+        // A wall from local x 1 to 2, drawn at half scale and moved back out along its own length, stays
+        // within 0.25 m of its collision. Turned 90 degrees, a world-axis move would put it 0.75 m off.
+        var offsetWall = Wall.Select(t => t.Select(v => v + Vector3.UnitX).ToArray()).ToList();
+        var transform = new Dictionary<string, float> { ["ScaleX"] = .5f, ["TranslateX"] = .75f };
+
+        Measure(offsetWall, Vector3.Zero, MathF.PI / 2, transform).Protrusion.Should().BeApproximately(.25f, .01f);
+    }
+
+    [Test]
+    public void Measure_ComparesGroundFootprintsInTheBodyHeightBand()
+    {
+        // Collision crosses only the 1 m slice; scaled by half, the drawn copy crosses only the 0.5 m slice,
+        // over the same ground. Players see something where they collide, so it is not drift.
+        var sliver = new List<Vector3[]> { new[] { new Vector3(0, 0, .875f), new Vector3(1, 0, .875f), new Vector3(0, 0, 1.125f) } };
+
+        Measure(sliver, Vector3.Zero, 0, new Dictionary<string, float> { ["ScaleZ"] = .5f }).Protrusion.Should().Be(0);
+    }
+
+    [Test]
+    public void Measure_FlagsATiltedPlacementWhoseCollisionEndsBelowTheLowestSample()
+    {
+        var kerb = Wall.Select(t => t.Select(v => v with { Z = v.Z * .15f }).ToArray()).ToList();
+
+        Measure(kerb, Vector3.Zero, 0, new Dictionary<string, float> { ["RotateZ"] = 90 }).Finding.Should().Be("tilted");
+    }
+
+    [Test]
+    public void Measure_FlagsCollisionWhereNothingIsDrawnInTheBodyHeightBand()
+    {
+        var sliver = new List<Vector3[]> { new[] { new Vector3(0, 0, .875f), new Vector3(1, 0, .875f), new Vector3(0, 0, 1.125f) } };
+
+        Measure(sliver, Vector3.Zero, 0, new Dictionary<string, float> { ["ScaleZ"] = .2f }).Finding.Should().Be("nothing drawn at body height");
+    }
+
+    [Test]
+    public void Measure_IncludesFacesLevelWithABodyHeight()
+    {
+        var tableTop = new List<Vector3[]> { new[] { new Vector3(0, 0, 1), new Vector3(1, 0, 1), new Vector3(0, 1, 1) } };
+
+        Measure(tableTop, Vector3.Zero, 0, new Dictionary<string, float> { ["TranslateX"] = 2 }).Protrusion.Should().BeApproximately(2, .01f);
+    }
+
+    [TestCase(-10f, 10f, TestName = "A placement sunk and lifted back visually is checked at its own height too")]
+    [TestCase(0f, 5f, TestName = "A placement lifted visually is checked where its collision stays")]
+    public void Measure_ChecksBodyHeightAboveThePlacementAndTheDrawnBase(float z, float translateZ)
+    {
+        var lifted = new Dictionary<string, float> { ["TranslateZ"] = translateZ };
+
+        Measure(Wall, new Vector3(0, 0, z), 0, lifted).Finding.Should().Be("nothing drawn at body height");
+    }
+
+    // True when any triangle, placed, has a part between the two heights.
+    private static bool Reaches(List<Vector3[]> triangles, Matrix4x4 placement, float bottom, float top) =>
+        triangles.Any(t =>
+        {
+            var heights = t.Select(v => Vector3.Transform(v, placement).Z).ToArray();
+            return heights.Max() >= bottom && heights.Min() <= top;
+        });
+
+    // Returns how far the collision reaches past the drawn proxy in the body-height band. Infinity means the
+    // proxy is tilted or draws nothing in a band where there is collision.
+    private static (float Protrusion, string Finding) Measure(
+        List<Vector3[]> triangles, Vector3 position, float bearing, Dictionary<string, float> transform)
+    {
+        var placement = Matrix4x4.CreateRotationZ(bearing) * Matrix4x4.CreateTranslation(position);
+        // RotateX turns the drawn model about the vertical axis, like Bearing; translations follow the facing.
+        var drawnPlacement = Matrix4x4.CreateScale(Get(transform, "ScaleX", 1), Get(transform, "ScaleY", 1), Get(transform, "ScaleZ", 1))
+            * Matrix4x4.CreateRotationZ(Get(transform, "RotateX", 0) * MathF.PI / 180)
+            * Matrix4x4.CreateTranslation(Get(transform, "TranslateX", 0), Get(transform, "TranslateY", 0), Get(transform, "TranslateZ", 0))
+            * placement;
+        var tilted = Angle(Get(transform, "RotateY", 0)) > Epsilon || Angle(Get(transform, "RotateZ", 0)) > Epsilon;
+
+        var references = new List<float> { position.Z };
+        if (MathF.Abs(Get(transform, "TranslateZ", 0)) > Epsilon)
+            references.Add(position.Z + Get(transform, "TranslateZ", 0));
+
+        var worst = 0f;
+        var finding = "";
+        // Compare ground footprints: collision anywhere in the body-height band against anything drawn in
+        // the same band. Collision over ground where something is drawn, even lower, is not invisible.
+        foreach (var reference in references)
+        {
+            // A tilted drawing is flagged whenever collision stands anywhere from the ground to the top of the
+            // band, even below the lowest sampled height, because the drawing no longer shows where it is.
+            if (tilted && Reaches(triangles, placement, reference, reference + BodyHeights.Max()))
+                return (float.PositiveInfinity, "tilted");
+            var collision = BodyHeights.SelectMany(h => Slice(triangles, placement, reference + h)).ToList();
+            if (collision.Count == 0)
+                continue;
+            var drawn = BodyHeights.SelectMany(h => Slice(triangles, drawnPlacement, reference + h)).ToList();
+            if (drawn.Count == 0)
+                return (float.PositiveInfinity, "nothing drawn at body height");
+
+            var grid = new Dictionary<(int, int), List<(Vector2, Vector2)>>();
+            foreach (var segment in drawn)
+            {
+                var (i0, j0) = Cell(Vector2.Min(segment.Item1, segment.Item2));
+                var (i1, j1) = Cell(Vector2.Max(segment.Item1, segment.Item2));
+                for (var i = i0; i <= i1; i++)
+                for (var j = j0; j <= j1; j++)
+                {
+                    if (!grid.TryGetValue((i, j), out var cell))
+                        grid[(i, j)] = cell = new List<(Vector2, Vector2)>();
+                    cell.Add(segment);
+                }
+            }
+            foreach (var (a, b) in collision)
+            {
+                var steps = (int)MathF.Ceiling(Vector2.Distance(a, b) / Sample) + 1;
+                for (var s = 0; s < steps; s++)
+                {
+                    var distance = Nearest(grid, Vector2.Lerp(a, b, steps == 1 ? 0 : s / (float)(steps - 1)));
+                    if (distance > worst)
+                    {
+                        worst = distance;
+                        finding = distance.ToString("0.0", CultureInfo.InvariantCulture) + " m past the drawn shape";
+                    }
+                }
+            }
+        }
+        return (worst, finding);
+    }
+
+    // Allow float rounding at the boundary: exactly half a metre passes.
+    private static bool Exceeds(float protrusion) => protrusion > Tolerance + .001f;
+
+    private static float Nearest(Dictionary<(int, int), List<(Vector2, Vector2)>> grid, Vector2 point)
     {
         var (ci, cj) = Cell(point);
         var nearest = float.PositiveInfinity;
-        for (var ring = 0; ring <= 40; ring++)
+        for (var ring = 0; ring <= 60; ring++)
         {
             for (var i = ci - ring; i <= ci + ring; i++)
             for (var j = cj - ring; j <= cj + ring; j++)
             {
-                if (Math.Max(Math.Abs(i - ci), Math.Abs(j - cj)) != ring || !grid.TryGetValue((i, j), out var points))
+                if (Math.Max(Math.Abs(i - ci), Math.Abs(j - cj)) != ring || !grid.TryGetValue((i, j), out var segments))
                     continue;
-                foreach (var p in points)
-                    nearest = MathF.Min(nearest, Vector2.Distance(p, point));
+                foreach (var (a, b) in segments)
+                    nearest = MathF.Min(nearest, DistanceToSegment(point, a, b));
             }
-            // A point found in this ring can be beaten by one at most one cell further out.
+            // Anything not yet seen lies in a cell at least `ring` cells away.
             if (nearest <= ring * Tolerance)
                 return nearest;
         }
         return nearest;
     }
 
+    private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+    {
+        var ab = b - a;
+        var length = ab.LengthSquared();
+        var t = length < Epsilon * Epsilon ? 0 : Math.Clamp(Vector2.Dot(p - a, ab) / length, 0, 1);
+        return Vector2.Distance(p, a + ab * t);
+    }
+
     private static (int, int) Cell(Vector2 p) => ((int)MathF.Floor(p.X / Tolerance), (int)MathF.Floor(p.Y / Tolerance));
 
-    private static List<Vector2> Slice(List<Vector3[]> triangles, Matrix4x4 placement, float baseHeight)
+    // The cross-section of the triangles at one height, as 2D segments. A face lying in the plane
+    // contributes its edges.
+    private static List<(Vector2, Vector2)> Slice(List<Vector3[]> triangles, Matrix4x4 placement, float height)
     {
-        var points = new List<Vector2>();
+        var segments = new List<(Vector2, Vector2)>();
         foreach (var local in triangles)
         {
             var t = local.Select(v => Vector3.Transform(v, placement)).ToArray();
-            foreach (var height in BodyHeights.Select(h => baseHeight + h))
+            var d = t.Select(v => v.Z - height).ToArray();
+            if (d.All(x => MathF.Abs(x) < Epsilon))
             {
-                var crossings = new List<Vector3>();
                 for (var e = 0; e < 3; e++)
-                {
-                    var a = t[e]; var b = t[(e + 1) % 3];
-                    if (a.Z - height < 0 != b.Z - height < 0)
-                        crossings.Add(Vector3.Lerp(a, b, (height - a.Z) / (b.Z - a.Z)));
-                }
-                if (crossings.Count != 2)
-                    continue;
-                var steps = (int)(Vector2.Distance(new(crossings[0].X, crossings[0].Y), new(crossings[1].X, crossings[1].Y)) / .1f) + 2;
-                for (var s = 0; s < steps; s++)
-                {
-                    var p = Vector3.Lerp(crossings[0], crossings[1], s / (float)(steps - 1));
-                    points.Add(new Vector2(p.X, p.Y));
-                }
+                    segments.Add((Flat(t[e]), Flat(t[(e + 1) % 3])));
+                continue;
             }
+
+            var points = new List<Vector2>();
+            for (var e = 0; e < 3; e++)
+            {
+                var (a, b) = (e, (e + 1) % 3);
+                if (MathF.Abs(d[a]) < Epsilon)
+                    points.Add(Flat(t[a]));
+                else if (MathF.Abs(d[b]) >= Epsilon && d[a] < 0 != d[b] < 0)
+                    points.Add(Flat(Vector3.Lerp(t[a], t[b], d[a] / (d[a] - d[b]))));
+            }
+            if (points.Count == 1)
+                segments.Add((points[0], points[0]));
+            else if (points.Count >= 2)
+                segments.Add((points[0], points[1]));
         }
-        return points;
+        return segments;
     }
+
+    private static Vector2 Flat(Vector3 v) => new(v.X, v.Y);
 
     // Faces with a walkable surface are floors the placeable adds, not collision.
     private static List<Vector3[]> ReadBlockingTriangles(string file, TwoDAFile surfaces)
@@ -215,29 +346,30 @@ public class PlaceableVisualTransformWalkmeshTests
         {
             if (entry.TryGetProperty("Scope", out var scope) && scope.GetProperty("value").GetInt32() != 0)
                 continue;
-            foreach (var name in new[] { "RotateX", "RotateY", "RotateZ", "ScaleX", "ScaleY", "ScaleZ", "TranslateX", "TranslateY", "TranslateZ" })
+            foreach (var name in TransformNames)
                 if (entry.TryGetProperty(name, out var value))
                     values[name] = value.GetProperty("value").GetProperty("ValueTo").GetProperty("value").GetSingle();
         }
         return values;
     }
 
-    private static string Describe(Dictionary<string, float> transform) => string.Join(" ", transform
-        .Where(t => t.Key.StartsWith("Scale") ? MathF.Abs(t.Value - 1) > .001f : MathF.Abs(t.Value) > .001f)
-        .Select(t => $"{t.Key}={t.Value.ToString("0.###", CultureInfo.InvariantCulture)}"));
+    private static string Describe(Dictionary<string, float> transform) => string.Join(" ", TransformNames
+        .Where(transform.ContainsKey)
+        .Where(n => n.StartsWith("Scale") ? MathF.Abs(transform[n] - 1) > .001f : MathF.Abs(transform[n]) > .001f)
+        .Select(n => $"{n}={transform[n].ToString("0.###", CultureInfo.InvariantCulture)}"));
 
     private static HashSet<string> ReadReviewed(string root)
     {
         var fixture = Path.Combine(root, "SWLOR.Game.Server.Tests", "Fixtures", "PlaceableWalkmesh", "VisualTransformReviewed.csv");
         var entries = File.ReadLines(fixture).Skip(1).Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Split(',')).ToList();
-        entries.Should().OnlyContain(f => f.Length == 7 && f[6].Length > 0, "every reviewed placement states why it does not block players");
-        return entries.Select(f => Key(f[0], f[1], Parse(f[2]), Parse(f[3]))).ToHashSet();
+        entries.Should().OnlyContain(f => f.Length == 9 && !string.IsNullOrWhiteSpace(f[8]), "every reviewed placement states why it does not block players");
+        return entries.Select(f => string.Join(",", f.Take(8))).ToHashSet();
     }
 
-    private static string Key(string area, string resref, float x, float y) =>
-        string.Create(CultureInfo.InvariantCulture, $"{area},{resref},{x:0.00},{y:0.00}");
+    private static string Key(string area, string resref, Vector3 position, float bearing, string model, string transform) =>
+        string.Create(CultureInfo.InvariantCulture, $"{area},{resref},{position.X:0.00},{position.Y:0.00},{position.Z:0.00},{bearing:0.00},{model.ToLowerInvariant()},{transform}");
 
-    private static float Tilt(float degrees)
+    private static float Angle(float degrees)
     {
         var a = Math.Abs(degrees % 360);
         return Math.Min(a, 360 - a);

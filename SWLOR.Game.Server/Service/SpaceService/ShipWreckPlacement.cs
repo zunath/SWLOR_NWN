@@ -37,9 +37,13 @@ namespace SWLOR.Game.Server.Service.SpaceService
         public static float Offset(ShipSize size) =>
             (size == ShipSize.Capital ? CapitalWreckRadius : WreckRadius) * Scale(size) + LootClearance;
 
+        /// <summary>The directions tried for the wreck, relative to the ship's facing: behind, ahead, the sides, then the diagonals.</summary>
+        private static readonly float[] _directions = { 180f, 0f, 90f, 270f, 135f, 225f, 45f, 315f };
+
         /// <summary>
-        /// The wreck's position: <see cref="Offset"/> meters behind the ship, or ahead of it when behind would leave
-        /// the area, kept inside the area's boundary.
+        /// The wreck's position: <see cref="Offset"/> meters from where the ship died, behind it when that is inside the
+        /// area, otherwise in the first of the other <see cref="_directions"/> that is. When none fits (an area smaller
+        /// than the wreck), the spot kept inside the area that lies farthest from the loot.
         /// </summary>
         /// <param name="shipPosition">Where the ship died.</param>
         /// <param name="facing">The ship's facing in degrees (0 is east, counter-clockwise).</param>
@@ -48,18 +52,35 @@ namespace SWLOR.Game.Server.Service.SpaceService
         /// <param name="areaHeight">The area's height in meters.</param>
         public static Vector3 GetPosition(Vector3 shipPosition, float facing, ShipSize size, float areaWidth, float areaHeight)
         {
-            var radians = facing * MathF.PI / 180f;
-            var heading = new Vector3(MathF.Cos(radians), MathF.Sin(radians), 0f);
+            // The loot container is kept inside the area the same way (CorpsePlacement), so measure from there.
+            var loot = Clamp(shipPosition, areaWidth, areaHeight);
             var offset = Offset(size);
+            var best = loot;
+            var bestDistance = -1f;
 
-            var behind = shipPosition - heading * offset;
-            var position = IsInside(behind, areaWidth, areaHeight) ? behind : shipPosition + heading * offset;
+            foreach (var direction in _directions)
+            {
+                var radians = (facing + direction) * MathF.PI / 180f;
+                var candidate = loot + new Vector3(MathF.Cos(radians), MathF.Sin(radians), 0f) * offset;
+                if (IsInside(candidate, areaWidth, areaHeight))
+                    return candidate;
 
-            return new Vector3(
-                Math.Clamp(position.X, EdgeMargin, Math.Max(EdgeMargin, areaWidth - EdgeMargin)),
-                Math.Clamp(position.Y, EdgeMargin, Math.Max(EdgeMargin, areaHeight - EdgeMargin)),
-                shipPosition.Z);
+                var clamped = Clamp(candidate, areaWidth, areaHeight);
+                var distance = Vector2.Distance(new Vector2(clamped.X, clamped.Y), new Vector2(loot.X, loot.Y));
+                if (distance > bestDistance)
+                {
+                    best = clamped;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
         }
+
+        private static Vector3 Clamp(Vector3 position, float areaWidth, float areaHeight) =>
+            new(Math.Clamp(position.X, EdgeMargin, Math.Max(EdgeMargin, areaWidth - EdgeMargin)),
+                Math.Clamp(position.Y, EdgeMargin, Math.Max(EdgeMargin, areaHeight - EdgeMargin)),
+                position.Z);
 
         private static bool IsInside(Vector3 position, float areaWidth, float areaHeight) =>
             position.X >= EdgeMargin && position.X <= areaWidth - EdgeMargin &&

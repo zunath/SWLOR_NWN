@@ -50,6 +50,24 @@ public class ShipWreckPlacementTests
         position.Y.Should().BeApproximately(nearSouthEdge.Y + ShipWreckPlacement.Offset(ShipSize.Large), 0.001f);
     }
 
+    [TestCase(135f)]
+    [TestCase(45f)]
+    [TestCase(225f)]
+    [TestCase(315f)]
+    public void GetPosition_KeepsTheFullClearanceWhenTheShipDiesInACorner(float facing)
+    {
+        // A corner can rule out both behind and ahead; a side direction must then keep the whole distance.
+        var corner = new Vector3(0.3f, 0.3f, 0f);
+        var loot = new Vector2(ShipWreckPlacement.EdgeMargin, ShipWreckPlacement.EdgeMargin);
+
+        var position = ShipWreckPlacement.GetPosition(corner, facing, ShipSize.Capital, AreaSize, AreaSize);
+
+        Vector2.Distance(new Vector2(position.X, position.Y), loot)
+            .Should().BeApproximately(ShipWreckPlacement.Offset(ShipSize.Capital), 0.001f);
+        position.X.Should().BeInRange(ShipWreckPlacement.EdgeMargin, AreaSize - ShipWreckPlacement.EdgeMargin);
+        position.Y.Should().BeInRange(ShipWreckPlacement.EdgeMargin, AreaSize - ShipWreckPlacement.EdgeMargin);
+    }
+
     [Test]
     public void GetPosition_StaysInsideAnAreaTooSmallForEitherSide()
     {

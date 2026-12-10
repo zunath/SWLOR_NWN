@@ -48,7 +48,7 @@ public class AstromechDescriptionContentTests
                 problems.Add($"{Path.GetFileName(file).Split('.')[0]} \"{name}\" says {string.Join(", ", words)}");
         }
 
-        files.Length.Should().BeGreaterThan(1200);
+        files.Length.Should().BeGreaterThan(1000);
         problems.Should().BeEmpty("name the form in tools/AstromechLootNames.json and rerun the generators" +
                                   Environment.NewLine + string.Join(Environment.NewLine, problems.Take(40)));
     }

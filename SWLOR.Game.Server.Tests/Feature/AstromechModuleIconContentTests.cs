@@ -58,7 +58,7 @@ public class AstromechModuleIconContentTests
             }
         }
 
-        modules.Should().BeGreaterThan(900);
+        modules.Should().BeGreaterThan(800);
         problems.Should().BeEmpty("rerun the astromech generators, or give the humanoid piece another model" +
                                   Environment.NewLine + string.Join(Environment.NewLine, problems.Take(40)));
     }
@@ -93,7 +93,7 @@ public class AstromechModuleIconContentTests
                 problems.Add($"{Path.GetFileName(file).Split('.')[0]}: metal {Dye("Metal1Color")}, glow {Dye("Cloth1Color")}");
         }
 
-        modules.Should().BeGreaterThan(300);
+        modules.Should().BeGreaterThan(250);
         problems.Should().BeEmpty("rerun the astromech generators" + Environment.NewLine +
                                   string.Join(Environment.NewLine, problems.Take(40)));
     }

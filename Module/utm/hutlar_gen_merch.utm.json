@@ -1963,44 +1963,6 @@
               }
             },
             {
-              "__struct_id": 100,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_gr_tunic"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 0
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 40
-              }
-            },
-            {
-              "__struct_id": 101,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_asc_chn_tunic"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 40
-              }
-            },
-            {
               "__struct_id": 102,
               "Infinite": {
                 "type": "byte",
@@ -2070,44 +2032,6 @@
               "Repos_PosX": {
                 "type": "word",
                 "value": 0
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 42
-              }
-            },
-            {
-              "__struct_id": 106,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_gr_cap"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 42
-              }
-            },
-            {
-              "__struct_id": 107,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_asc_chn_cap"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 4
               },
               "Repos_Posy": {
                 "type": "word",
@@ -2229,44 +2153,6 @@
               }
             },
             {
-              "__struct_id": 114,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_gre_belt"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 8
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 44
-              }
-            },
-            {
-              "__struct_id": 115,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_asc_chn_belt"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 0
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 46
-              }
-            },
-            {
               "__struct_id": 116,
               "Infinite": {
                 "type": "byte",
@@ -2340,44 +2226,6 @@
               "Repos_Posy": {
                 "type": "word",
                 "value": 46
-              }
-            },
-            {
-              "__struct_id": 120,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_gr_boots"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 0
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 48
-              }
-            },
-            {
-              "__struct_id": 121,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_asc_chn_boots"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 48
               }
             },
             {
@@ -2495,44 +2343,6 @@
               }
             },
             {
-              "__struct_id": 128,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_gre_cloak"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 6
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 50
-              }
-            },
-            {
-              "__struct_id": 129,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_asc_chn_cloak"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 8
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 50
-              }
-            },
-            {
               "__struct_id": 130,
               "Infinite": {
                 "type": "byte",
@@ -2564,44 +2374,6 @@
               "Repos_PosX": {
                 "type": "word",
                 "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 52
-              }
-            },
-            {
-              "__struct_id": 132,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_gr_gloves"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 4
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 52
-              }
-            },
-            {
-              "__struct_id": 133,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_ascchngloves"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 6
               },
               "Repos_Posy": {
                 "type": "word",
@@ -6026,44 +5798,6 @@
               }
             },
             {
-              "__struct_id": 16,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_gr_necklace"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 6
-              }
-            },
-            {
-              "__struct_id": 17,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_asc_chn_neck"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 4
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 6
-              }
-            },
-            {
               "__struct_id": 18,
               "Infinite": {
                 "type": "byte",
@@ -6133,44 +5867,6 @@
               "Repos_PosX": {
                 "type": "word",
                 "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 8
-              }
-            },
-            {
-              "__struct_id": 22,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_gr_ring"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 4
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 8
-              }
-            },
-            {
-              "__struct_id": 23,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_asc_chn_ring"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 6
               },
               "Repos_Posy": {
                 "type": "word",

@@ -65,8 +65,9 @@ def _refresh(tabs: list, resref: str, blueprint: dict) -> bool:
     return changed
 
 
-def stock(additions: dict, blueprint, git: Path | None = None) -> dict:
-    """{path: new bytes} for every area file whose placed stores need an item added or brought up to date.
+def stock(additions: dict, blueprint, git: Path | None = None, retired: set | None = None) -> dict:
+    """{path: new bytes} for every area file whose placed stores need an item added, brought up to date or, when it
+    is in `retired`, taken out.
 
     `additions` maps a store blueprint name to (source resref, new resref) pairs. In each placed copy of that store
     (found by its ResRef, or by its tag when it has none) the new item
@@ -75,15 +76,23 @@ def stock(additions: dict, blueprint, git: Path | None = None) -> dict:
     `blueprint` returns the bytes of an item blueprint by resref.
     """
     git = git or GIT
+    retired = retired or set()
     outputs = {}
     tags = [tag.encode("latin-1") for tag in additions]
+    gone = [resref.encode("latin-1") for resref in retired]
     for path in sorted(git.glob("*.git.json")):
         raw = path.read_bytes()
-        if not any(b'"' + tag + b'"' in raw for tag in tags):
+        if not any(b'"' + tag + b'"' in raw for tag in tags) and not any(b'"' + r + b'"' in raw for r in gone):
             continue
         data = load(raw)
         changed = False
         for store in data.get("StoreList", {}).get("value", []):
+            for tab in store["StoreList"]["value"]:
+                items = tab.get("ItemList", {}).get("value", [])
+                kept = [item for item in items if item["TemplateResRef"]["value"] not in retired]
+                if len(kept) != len(items):
+                    tab["ItemList"]["value"] = kept
+                    changed = True
             # A placed store keeps the name of its blueprint in ResRef; its tag is often another name.
             pairs = additions.get(store.get("ResRef", {}).get("value")) or additions.get(store.get("Tag", {}).get("value"))
             if not pairs:

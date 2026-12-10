@@ -5,7 +5,9 @@ rewards, and the hand-listed quest-reward and Hunters Guild forms): "Equipment -
 "Equipment - Weapons" for Shock Prod and Blaster Mount tools. Each row copies the humanoid row the form copies (stats,
 level, slot, credits and the sources columns, since the form is found wherever the piece is) and changes the name,
 resref and required skill (Chassis, or Armaments with the tool's base item). Source resrefs with no row on their tab
-are skipped and listed at the end.
+are skipped and listed at the end. An astromech is never Force-sensitive, so a form's FP, FP Regen and Force Attack
+are 0, and the rows of retired forms (GenerateAstromechRewards.RETIRED: Force pieces a Stamina form already covers)
+are deleted.
 
 Edits only the two target tabs at the zip/XML level and copies every other workbook entry byte-for-byte. Safe to rerun:
 rows are found by resref and rewritten in place, new ones are appended.
@@ -33,16 +35,22 @@ import UpdateCraftingProgressionBible as bible  # noqa: E402
 DEFAULT_WORKBOOK = modbible.DEFAULT_WORKBOOK
 ARMOR_TAB = modbible.EQUIPMENT_TAB
 WEAPON_TAB = toolbible.EQUIPMENT_TAB
+# The columns of Force stats, which a form does not carry (GenerateAstromechRewards.FORCE_PROPERTIES).
+FORCE_HEADERS = ("FP", "FP Regen", "Force Attack")
 
 
 def tab_for(twin) -> str:
     return ARMOR_TAB if twin.weapon is None else WEAPON_TAB
 
 
-def form_cells(source: dict, number: int, twin, style: str) -> dict:
-    """The cells of a form's row: the source row's cells moved to `number`, with the form's own identity columns."""
+def form_cells(source: dict, number: int, twin, style: str, force_columns: list) -> dict:
+    """The cells of a form's row: the source row's cells moved to `number`, with the form's own identity columns and
+    no Force stats."""
     columns = modbible.EQUIPMENT_COLUMNS if twin.weapon is None else toolbible.EQUIPMENT_COLUMNS
     cells = {c: modbible.reref(source[c], c, number) for c in columns if c in source}
+    for column in force_columns:
+        if column in cells:
+            cells[column] = bible.num_cell(f"{column}{number}", bible.cell_style(cells[column], style), 0)
     cells["A"] = bible.text_cell(f"A{number}", style, twin.name)
     cells["B"] = bible.text_cell(f"B{number}", style, twin.resref)
     if twin.weapon is None:
@@ -54,6 +62,10 @@ def form_cells(source: dict, number: int, twin, style: str) -> dict:
 
 
 def update_tab(sheet, twins: list, missing: list) -> None:
+    retired = [number for resref, number in modbible.column_index(sheet, "B").items() if resref in rewards.RETIRED_RESREFS]
+    bible.remove_rows(sheet, retired)
+    headers = sheet.header_columns(1)
+    force_columns = [headers[name] for name in FORCE_HEADERS if name in headers]
     next_row = sheet.last_data_row() + 1
     rows = modbible.column_index(sheet, "B")
     for twin in twins:
@@ -64,7 +76,7 @@ def update_tab(sheet, twins: list, missing: list) -> None:
         source = sheet.row_cells(source_number)
         existing = rows.get(twin.resref)
         number = existing or next_row
-        cells = form_cells(source, number, twin, bible.cell_style(source["A"], "6"))
+        cells = form_cells(source, number, twin, bible.cell_style(source["A"], "6"), force_columns)
         sheet.write_row(number, cells, after=None if existing else number - 1)
         if not existing:
             next_row += 1

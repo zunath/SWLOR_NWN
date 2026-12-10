@@ -1507,44 +1507,6 @@
               }
             },
             {
-              "__struct_id": 76,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_viv_tunic"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 30
-              }
-            },
-            {
-              "__struct_id": 77,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_vet_chn_tunic"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 4
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 30
-              }
-            },
-            {
               "__struct_id": 78,
               "Infinite": {
                 "type": "byte",
@@ -1614,44 +1576,6 @@
               "Repos_PosX": {
                 "type": "word",
                 "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 32
-              }
-            },
-            {
-              "__struct_id": 82,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_viv_cap"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 4
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 32
-              }
-            },
-            {
-              "__struct_id": 83,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_vet_chn_cap"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 6
               },
               "Repos_Posy": {
                 "type": "word",
@@ -1773,44 +1697,6 @@
               }
             },
             {
-              "__struct_id": 90,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_viv_belt"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 0
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 36
-              }
-            },
-            {
-              "__struct_id": 91,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_vet_chn_belt"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 36
-              }
-            },
-            {
               "__struct_id": 92,
               "Infinite": {
                 "type": "byte",
@@ -1880,44 +1766,6 @@
               "Repos_PosX": {
                 "type": "word",
                 "value": 0
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 38
-              }
-            },
-            {
-              "__struct_id": 96,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_viv_boots"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 38
-              }
-            },
-            {
-              "__struct_id": 97,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_vet_chn_boots"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 4
               },
               "Repos_Posy": {
                 "type": "word",
@@ -2039,44 +1887,6 @@
               }
             },
             {
-              "__struct_id": 104,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_viv_cloak"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 8
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 40
-              }
-            },
-            {
-              "__struct_id": 105,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_vet_chn_cloak"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 0
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 42
-              }
-            },
-            {
               "__struct_id": 106,
               "Infinite": {
                 "type": "byte",
@@ -2108,44 +1918,6 @@
               "Repos_PosX": {
                 "type": "word",
                 "value": 4
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 42
-              }
-            },
-            {
-              "__struct_id": 108,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_viv_gloves"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 6
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 42
-              }
-            },
-            {
-              "__struct_id": 109,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_vetchngloves"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 8
               },
               "Repos_Posy": {
                 "type": "word",
@@ -3898,44 +3670,6 @@
               }
             },
             {
-              "__struct_id": 16,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_viv_necklace"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 6
-              }
-            },
-            {
-              "__struct_id": 17,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_vet_chn_neck"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 4
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 6
-              }
-            },
-            {
               "__struct_id": 18,
               "Infinite": {
                 "type": "byte",
@@ -4005,44 +3739,6 @@
               "Repos_PosX": {
                 "type": "word",
                 "value": 2
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 8
-              }
-            },
-            {
-              "__struct_id": 22,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_viv_ring"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 4
-              },
-              "Repos_Posy": {
-                "type": "word",
-                "value": 8
-              }
-            },
-            {
-              "__struct_id": 23,
-              "Infinite": {
-                "type": "byte",
-                "value": 1
-              },
-              "InventoryRes": {
-                "type": "resref",
-                "value": "am_vet_chn_ring"
-              },
-              "Repos_PosX": {
-                "type": "word",
-                "value": 6
               },
               "Repos_Posy": {
                 "type": "word",

@@ -19,6 +19,7 @@ public class AstromechRewardContentTests
     private const int AstromechRace = 170;
     private const int RacialProperty = 64;
     private const int RequiresSkillProperty = 131;
+    private static readonly int[] ForceProperties = { 91, 112, 119 }; // FP, Force Attack, FP regeneration: an astromech has no Force
     private const int ArmorSkill = 6, StaffSkill = 44, RifleSkill = 46, ChassisSkill = 61, ArmamentsSkill = 63;
     private const int StaffBaseItem = 50, RifleBaseItem = 7, ShockProdBaseItem = 545, BlasterMountBaseItem = 546;
     private const int HelmetBaseItem = 17, CloakBaseItem = 80;
@@ -103,7 +104,7 @@ public class AstromechRewardContentTests
                 .Should().Be(field.Name.EndsWith("_Torso") ? AstromechBody.PlatingTorso : 0, $"{twin} {field.Name}");
         }
 
-        var expected = Properties(from).Select(property => property.Number == RequiresSkillProperty
+        var expected = Properties(from).Where(property => !ForceProperties.Contains(property.Number)).Select(property => property.Number == RequiresSkillProperty
             ? property with
             {
                 Subtype = property.Subtype switch

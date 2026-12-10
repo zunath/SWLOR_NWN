@@ -12,7 +12,8 @@ namespace SWLOR.Game.Server.Tests.Feature;
 /// Astromech gear in stores and slicing rewards (tools/GenerateAstromechRewards.py). A store that sells a piece of
 /// gear sells an astromech piece with the same stats beside it, in its blueprint and in every copy placed in an area;
 /// a slicing cache hands an astromech the astromech form of the piece it rolled. These tests fail when a store or the
-/// slicing rewards gain a piece until the generator is rerun.
+/// slicing rewards gain a piece until the generator is rerun. An astromech piece carries no Force stat; a piece with
+/// one and no form is one whose use a Stamina form already covers (AstromechLootContentTests), and its store sells none.
 /// </summary>
 public class AstromechStoreContentTests
 {
@@ -20,6 +21,7 @@ public class AstromechStoreContentTests
     private const int RacialProperty = 64, RequiresSkillProperty = 131;
     private const int ArmorSkill = 6, StaffSkill = 44, RifleSkill = 46, ChassisSkill = 61, ArmamentsSkill = 63;
     private const int StaffBaseItem = 50, RifleBaseItem = 7, ShockProdBaseItem = 545, BlasterMountBaseItem = 546;
+    private static readonly string[] ForceProperties = { "91", "112", "119" }; // FP, Force Attack, FP regeneration
 
     // The base items that have an astromech form: the eight module slots, and the two weapons with an astromech tool.
     private static readonly HashSet<int> GearBaseItems = new() { 17, 16, 36, 78, 26, 21, 19, 52, 80, StaffBaseItem, RifleBaseItem };
@@ -164,6 +166,8 @@ public class AstromechStoreContentTests
                 continue;
             if (AstromechItemTwins.HasTwin(resref) && !astromech.Contains(AstromechItemTwins.Resolve(resref, BodyFrame.Astromech)))
                 problems.Add($"{resref} is sold without its form {AstromechItemTwins.Resolve(resref, BodyFrame.Astromech)}");
+            else if (!AstromechItemTwins.HasTwin(resref) && HasForceStat(stats))
+                continue;
             else if (!offered.Contains(Wanted(stats)))
                 problems.Add($"{resref} is sold with no astromech piece of its stats");
         }
@@ -211,7 +215,7 @@ public class AstromechStoreContentTests
             RifleBaseItem => BlasterMountBaseItem,
             _ => gear.BaseItem
         };
-        var properties = gear.Properties.Split(';').Select(property =>
+        var properties = gear.Properties.Split(';').Where(property => !ForceProperties.Contains(property.Split(',')[0])).Select(property =>
         {
             var numbers = property.Split(',');
             if (numbers[0] == RequiresSkillProperty.ToString())
@@ -228,6 +232,9 @@ public class AstromechStoreContentTests
         });
         return new Stats(baseItem, string.Join(';', properties.OrderBy(property => property, StringComparer.Ordinal)), true, false);
     }
+
+    private static bool HasForceStat(Stats stats) =>
+        stats.Properties.Split(';').Any(property => ForceProperties.Contains(property.Split(',')[0]));
 
     private record Stats(int BaseItem, string Properties, bool AsksForRank, bool Astromech);
 

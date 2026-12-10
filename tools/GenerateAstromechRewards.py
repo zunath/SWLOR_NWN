@@ -13,6 +13,11 @@ rank gets a form, named by putting the module name in place of the humanoid slot
 "Overcharge Power Cell"; tools/AstromechLootNames.json names the pieces that rule cannot). Clothing and other pieces
 that ask for no rank are not gear and get no form; weapons of other kinds have no astromech tool to become.
 
+An astromech is never Force-sensitive, so no form carries a Force stat (FP, FP regeneration, Force Attack). A found piece
+with one gets no form when the same slot at the same rank already has a form or crafted module without Force stats that
+gives Stamina (retired_twins); any other form, and every hand-listed one, drops its Force lines. A retired form is taken
+out of every store and its blueprint is deleted.
+
 Stores also sell droid-only gear, which is the droid copy of a humanoid piece: the same stats under a droid name. It
 gets no form of its own. The store sells the form of the humanoid piece beside it (store_equals).
 
@@ -117,6 +122,9 @@ LOOT_WEAPONS = {STAFF[0]: STAFF, RIFLE[0]: RIFLE}
 # A found tool keeps no part numbers of the staff or rifle it copies: every tool is drawn from one model set.
 LOOT_TOOL_PART = 11
 RESERVED_PREFIXES = ("am_h_", "am_t_", "am_w_", "am_q_", "am_plat_")
+# Force stats an astromech can never use: FP, Force Attack and FP regeneration. Stamina is what its abilities spend.
+FORCE_PROPERTIES = (91, 112, 119)
+STAMINA_PROPERTY = 92
 
 
 def looted_resrefs() -> list:
@@ -172,6 +180,21 @@ def stats(item: dict) -> tuple:
     return item["BaseItem"]["value"], tuple(
         tuple(p[field]["value"] for field in ("PropertyName", "Subtype", "CostTable", "CostValue", "Param1", "Param1Value"))
         for p in properties(item) if p["PropertyName"]["value"] != mod.RACIAL_PROPERTY)
+
+
+def has_force_stats(item: dict) -> bool:
+    return any(p["PropertyName"]["value"] in FORCE_PROPERTIES for p in properties(item))
+
+
+def slot_and_rank(item: dict) -> tuple:
+    """The base item of a piece and the rank it asks for, which together say what it competes with."""
+    ranks = [p["CostValue"]["value"] for p in properties(item) if p["PropertyName"]["value"] == mod.REQUIRES_SKILL_PROPERTY]
+    return item["BaseItem"]["value"], (ranks[0] if ranks else None)
+
+
+def gives_stamina_without_force(item: dict) -> bool:
+    return (not has_force_stats(item)
+            and any(p["PropertyName"]["value"] == STAMINA_PROPERTY for p in properties(item)))
 
 
 def read_item(resref: str):
@@ -233,6 +256,8 @@ def found_twins(taken: list) -> list:
         names.setdefault(name, source)
         twins.append(Twin(source, resref, name, LOOT_WEAPONS.get(base), found=True))
     unused = sorted(set(overrides) - {t.source for t in twins})
+    twins, retired = split_force_twins(twins)
+    RETIRED.extend(retired)
     if unused:
         problems.append(f"{LOOT_NAMES.name} names pieces that are not found gear: {', '.join(unused)}")
     if problems:
@@ -240,7 +265,26 @@ def found_twins(taken: list) -> list:
     return twins
 
 
+def split_force_twins(twins: list) -> tuple:
+    """(kept, retired): a found piece with a Force stat is retired when a form or crafted module of the same slot and
+    rank gives Stamina without one, since an astromech has that piece's use already and could never use the Force stat."""
+    covered = set()
+    sources = [t.source for t in twins] + [m.source for m in mod.MODULES] + [t.source for t in tools.TOOLS]
+    for source in sources:
+        item = read_item(source)
+        if item is not None and gives_stamina_without_force(item):
+            covered.add(slot_and_rank(item))
+    kept, retired = [], []
+    for twin in twins:
+        item = read_item(twin.source)
+        (retired if has_force_stats(item) and slot_and_rank(item) in covered else kept).append(twin)
+    return kept, retired
+
+
+# The found pieces whose forms were retired (split_force_twins): no form, taken out of the stores, blueprint deleted.
+RETIRED: list = []
 TWINS += found_twins(TWINS)
+RETIRED_RESREFS = {t.resref for t in RETIRED}
 
 
 # ---------------------------------------------------------------- blueprints
@@ -303,6 +347,16 @@ def twin_blueprint(twin: Twin) -> str:
         if not found:
             continue  # a list entry that is not an item property (a local variable)
         number = int(found.group(1))
+        if number in FORCE_PROPERTIES:
+            # An astromech is never Force-sensitive: the line goes, with the comma that joins it to its neighbour.
+            after = text[match.end():]
+            if after.startswith(","):
+                text = text[:match.start()] + text[match.end() + 1:]
+            elif text[:match.start()].endswith(","):
+                text = text[:match.start() - 1] + text[match.end():]
+            else:
+                raise SystemExit(f"{twin.source}: a Force stat is its only property")
+            continue
         new_block = block
         if number == mod.RACIAL_PROPERTY:
             # Gear made for the humanoid Droid species: its astromech form is limited to astromechs instead.
@@ -375,8 +429,28 @@ def store_equals(stock: list, forms: dict) -> list:
     return pairs
 
 
+STORE_ITEM = re.compile(r"\r\n            \{\r\n(?:(?!\r\n            \}).)*?\"InventoryRes\": \{\r\n"
+                        r"                \"type\": \"resref\",\r\n                \"value\": \"([^\"]*)\"\r\n.*?\r\n            \}", re.S)
+
+
+def without_retired(current: str) -> str:
+    """The store blueprint without the retired forms (split_force_twins), each taken out with its joining comma."""
+    for match in reversed(list(STORE_ITEM.finditer(current))):
+        if match.group(1) not in RETIRED_RESREFS:
+            continue
+        if current[match.end():].startswith(","):
+            current = current[:match.start()] + current[match.end() + 1:]
+        elif current[:match.start()].endswith(","):
+            current = current[:match.start() - 1] + current[match.end():]
+        else:
+            raise SystemExit(f"store: {match.group(1)} is the only item of its tab")
+    return current
+
+
 def store_text(current: str, pairs: list) -> str:
-    """The store blueprint with each astromech form listed once, in the tab that sells the piece it copies."""
+    """The store blueprint with each astromech form listed once, in the tab that sells the piece it copies, and no
+    retired form."""
+    current = without_retired(current)
     data = json.loads(current)
     tabs = [[i["InventoryRes"]["value"] for i in s.get("ItemList", {}).get("value", [])] for s in data["StoreList"]["value"]]
     positions = [[(i["Repos_Posy"]["value"], i["Repos_PosX"]["value"]) for i in s.get("ItemList", {}).get("value", [])]
@@ -451,17 +525,19 @@ def expected_outputs() -> dict:
     for store, stock in store_stock().items():
         stock = list(dict.fromkeys(stock))
         pairs = [(source, forms[source]) for source in stock if source in forms] + store_equals(stock, forms)
+        path = UTM / f"{store}.utm.json"
         if not pairs:
+            if RETIRED_RESREFS & set(stock):
+                outputs[path] = without_retired(mod.read(path)).encode("latin-1")
             continue
         additions[store] = pairs
-        path = UTM / f"{store}.utm.json"
         outputs[path] = store_text(mod.read(path), pairs).encode("latin-1")
 
     def blueprint(resref: str) -> bytes:
         path = UTI / f"{resref}.uti.json"
         return outputs[path] if path in outputs else mod.read(path).encode("latin-1")
 
-    outputs.update(mod.placed.stock(additions, blueprint))
+    outputs.update(mod.placed.stock(additions, blueprint, retired=RETIRED_RESREFS))
     return mod.localize(outputs)
 
 
@@ -476,6 +552,12 @@ def main() -> int:
         stale.append(path)
         if not args.check:
             path.write_bytes(content)
+    for twin in RETIRED:
+        path = UTI / f"{twin.resref}.uti.json"
+        if path.exists():
+            stale.append(path)
+            if not args.check:
+                path.unlink()
     for path in stale:
         print(("stale: " if args.check else "wrote: ") + str(path.relative_to(ROOT)))
     if not stale:

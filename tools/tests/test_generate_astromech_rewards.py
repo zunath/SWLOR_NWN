@@ -35,7 +35,7 @@ class LootFormRuleTests(unittest.TestCase):
 
     def test_every_found_form_is_distinct_and_listed_once(self):
         loot = [twin for twin in rewards.TWINS if twin.found]
-        self.assertGreater(len(loot), 1000)
+        self.assertGreater(len(loot), 800)
         self.assertEqual(len({twin.resref for twin in rewards.TWINS}), len(rewards.TWINS))
         self.assertEqual(len({twin.source for twin in rewards.TWINS}), len(rewards.TWINS))
         self.assertEqual(len({twin.name for twin in rewards.TWINS}), len(rewards.TWINS))

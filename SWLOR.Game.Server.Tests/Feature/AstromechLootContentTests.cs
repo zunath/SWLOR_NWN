@@ -14,8 +14,9 @@ namespace SWLOR.Game.Server.Tests.Feature;
 /// <summary>
 /// Astromech forms of found gear: every armor-slot piece, staff and rifle that asks for a rank and is found in a loot
 /// table, a store or the slicing rewards has an astromech form with the same stats (tools/GenerateAstromechRewards.py),
-/// and the form drops wherever a looted piece does (AstromechLoot). AstromechStoreContentTests covers how stores and
-/// slicing hand the forms out. These tests fail when a source gains a piece, or a piece changes, until the generator
+/// and the form drops wherever a looted piece does (AstromechLoot). An astromech is never Force-sensitive: no form
+/// carries a Force stat, and a piece with one has no form when an astromech form of the same slot and rank already gives
+/// Stamina without one. AstromechStoreContentTests covers how stores and slicing hand the forms out. These tests fail when a source gains a piece, or a piece changes, until the generator
 /// is rerun.
 /// </summary>
 public class AstromechLootContentTests
@@ -27,6 +28,8 @@ public class AstromechLootContentTests
     private const int HelmetBaseItem = 17, CloakBaseItem = 80;
     private const int ArmorBaseItem = 16, StaffBaseItem = 50, RifleBaseItem = 7, ShockProdBaseItem = 545, BlasterMountBaseItem = 546;
     private const int PlainToolPart = 11;
+    private const int StaminaProperty = 92;
+    private static readonly int[] ForceProperties = { 91, 112, 119 }; // FP, Force Attack, FP regeneration
 
     // The base items that have an astromech form: the eight module slots, and the two weapons with an astromech tool.
     private static readonly Dictionary<int, string> ModuleNames = new()
@@ -39,6 +42,7 @@ public class AstromechLootContentTests
     private static readonly string Root = FindRepositoryRoot();
     private static readonly Lazy<Dictionary<string, JsonElement>> LootedGear = new(ReadLootedGear);
     private static readonly Lazy<Dictionary<string, JsonElement>> FoundGear = new(ReadFoundGear);
+    private static readonly Lazy<HashSet<(int, int)>> StaminaForms = new(ReadStaminaForms);
 
     // Forms of crafted gear and forms listed by hand: AstromechModuleContentTests and AstromechRewardContentTests cover them.
     private static readonly string[] OtherForms = { "am_h_", "am_t_", "am_w_", "am_q_", "am_plat_" };
@@ -48,9 +52,32 @@ public class AstromechLootContentTests
     {
         LootedGear.Value.Count.Should().BeGreaterThan(700);
         FoundGear.Value.Count.Should().BeGreaterThan(LootedGear.Value.Count + 250, "stores and slicing rewards hold gear of their own");
-        var missing = FoundGear.Value.Keys.Where(resref => !AstromechItemTwins.HasTwin(resref)).OrderBy(resref => resref).ToList();
+        var missing = FoundGear.Value
+            .Where(piece => !AstromechItemTwins.HasTwin(piece.Key) && !IsCoveredForcePiece(piece.Value))
+            .Select(piece => piece.Key).OrderBy(resref => resref).ToList();
 
         missing.Should().BeEmpty("rerun tools/GenerateAstromechRewards.py");
+    }
+
+    [Test]
+    public void AForcePieceHasNoFormOnlyWhenAStaminaFormOfItsSlotAndRankExists()
+    {
+        var retired = FoundGear.Value.Where(piece => !AstromechItemTwins.HasTwin(piece.Key)).ToList();
+
+        retired.Should().NotBeEmpty("found pieces with Force stats and a Stamina form of their slot and rank get no form");
+        retired.Where(piece => !IsCoveredForcePiece(piece.Value)).Select(piece => piece.Key)
+            .Should().BeEmpty("only a Force piece whose use a Stamina form already covers goes without a form");
+    }
+
+    [Test]
+    public void NoAstromechBlueprint_CarriesAForceStat()
+    {
+        var forms = Directory.GetFiles(Path.Combine(Root, "Module", "uti"), "am_*.uti.json");
+        forms.Length.Should().BeGreaterThan(800);
+
+        forms.Where(path => Properties(ReadBlueprint(path)).Any(property => ForceProperties.Contains(property.Number)))
+            .Select(Path.GetFileName)
+            .Should().BeEmpty("an astromech is never Force-sensitive, so FP, FP regeneration and Force Attack are dead stats on its gear");
     }
 
     [Test]
@@ -97,7 +124,7 @@ public class AstromechLootContentTests
                 problems.Add($"{form}: shares the name '{name}' with {names[name]}");
 
             // The stats: every property is the source's, with the astromech skill and the astromech race limit.
-            var expected = Properties(from).Select(property => property switch
+            var expected = Properties(from).Where(property => !ForceProperties.Contains(property.Number)).Select(property => property switch
             {
                 { Number: RequiresSkillProperty, Subtype: ArmorSkill } => property with { Subtype = ChassisSkill },
                 { Number: RequiresSkillProperty, Subtype: StaffSkill or RifleSkill } => property with { Subtype = ArmamentsSkill },
@@ -192,6 +219,41 @@ public class AstromechLootContentTests
 
         loot.Should().Contain("AstromechLoot.Roll(table, attempts, () => Random.D100(1) <= chance,");
         loot.Should().Contain("rolled => rolled.GetRandomItemWithRareBonus(rareBonusChance));");
+    }
+
+    /// <summary>A piece with a Force stat whose slot and rank already has an astromech form giving Stamina without one.</summary>
+    private static bool IsCoveredForcePiece(JsonElement piece) =>
+        Properties(piece).Any(property => ForceProperties.Contains(property.Number)) &&
+        StaminaForms.Value.Contains(SlotAndRank(piece));
+
+    /// <summary>The slot and rank of a piece, with an astromech tool counted as the staff or rifle it stands for.</summary>
+    private static (int, int) SlotAndRank(JsonElement piece)
+    {
+        var slot = Number(piece, "BaseItem") switch
+        {
+            ShockProdBaseItem => StaffBaseItem,
+            BlasterMountBaseItem => RifleBaseItem,
+            var other => other
+        };
+        var rank = Properties(piece).Where(property => property.Number == RequiresSkillProperty)
+            .Select(property => property.CostValue).FirstOrDefault(-1);
+        return (slot, rank);
+    }
+
+    /// <summary>The slots and ranks at which some astromech blueprint gives Stamina without a Force stat.</summary>
+    private static HashSet<(int, int)> ReadStaminaForms()
+    {
+        var covered = new HashSet<(int, int)>();
+        foreach (var path in Directory.GetFiles(Path.Combine(Root, "Module", "uti"), "am_*.uti.json"))
+        {
+            var form = ReadBlueprint(path);
+            var properties = Properties(form);
+            if (properties.Any(property => property.Number == StaminaProperty) &&
+                properties.All(property => !ForceProperties.Contains(property.Number)))
+                covered.Add(SlotAndRank(form));
+        }
+
+        return covered;
     }
 
     private static bool IsArmorPart(string field) => field.StartsWith("ArmorPart_") || field.StartsWith("xArmorPart_");

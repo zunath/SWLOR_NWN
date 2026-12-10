@@ -2,6 +2,7 @@ using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Enumeration;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
 using SWLOR.Game.Server.Service;
+using SWLOR.Game.Server.Service.CityStoreService;
 using SWLOR.Game.Server.Service.ConversationService;
 using SWLOR.Game.Server.Service.GuiService;
 using SWLOR.Game.Server.Service.HoldingService;
@@ -88,7 +89,7 @@ namespace SWLOR.Game.Server.Feature.DialogDefinition
             page.AddResponse("View Shop", () =>
             {
                 // A city's dockmaster sells its own store, with the city's Sales tax. An NPC dock sells the dockhand store.
-                var store = CityStores.FindNearest(Owner);
+                var store = CityStores.FindNearest(Owner, CityStoreKind.Starport);
                 if (!GetIsObjectValid(store))
                     store = GetNearestObjectByTag("dockhand_store", Owner);
 

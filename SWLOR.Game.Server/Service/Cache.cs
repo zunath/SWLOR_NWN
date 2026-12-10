@@ -24,6 +24,7 @@ namespace SWLOR.Game.Server.Service
         private static Dictionary<string, int> PortraitInternalIdsByPortraitResref { get; } = new();
         private static Dictionary<int, string> SoundSets { get; set; } = new();
         private static Dictionary<int, string> SoundSetPreviewSoundResrefs { get; set; } = new();
+        private static Dictionary<int, int> ListedSoundSetIds { get; set; } = new();
         private static readonly ReadOnlyDictionary<string, string> CustomSoundSetPreviewSoundResrefs = new(
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -232,6 +233,15 @@ namespace SWLOR.Game.Server.Service
                 if (!string.IsNullOrWhiteSpace(baseResref) &&
                     !string.IsNullOrWhiteSpace(race))
                 {
+                    // Character creation lists a portrait only under its own gender, so the astromech portraits
+                    // have a row per gender. The pickers list each once: the repeat resolves to the first row.
+                    if (Astromech.IsAstromechPortrait("po_" + baseResref) &&
+                        PortraitInternalIdsByPortraitResref.TryGetValue("po_" + baseResref, out var listedInternalId))
+                    {
+                        PortraitInternalIdsByPortraitId[row] = listedInternalId;
+                        continue;
+                    }
+
                     PortraitIdsByInternalId[internalId] = row;
                     PortraitInternalIdsByPortraitId[row] = internalId;
                     PortraitResrefByInternalId[internalId] = "po_" + baseResref;
@@ -247,6 +257,8 @@ namespace SWLOR.Game.Server.Service
             var soundSetCount = Get2DARowCount(SoundSets2DA);
             var soundSets = new Dictionary<int, string>();
             var previewSoundResrefs = new Dictionary<int, string>();
+            var listedRowsByVoice = new Dictionary<(string, string), int>();
+            var listedSoundSetIds = new Dictionary<int, int>();
 
             for (var row = 0; row < soundSetCount; row++)
             {
@@ -256,13 +268,25 @@ namespace SWLOR.Game.Server.Service
                 if (!string.IsNullOrWhiteSpace(strRef) &&
                     !string.IsNullOrWhiteSpace(resref))
                 {
-                    soundSets.Add(row, GetStringByStrRef(Convert.ToInt32(strRef)));
                     previewSoundResrefs[row] = ResolveSoundSetPreviewSoundResref(resref);
+
+                    // Character creation lists a voice set only under its own gender, so a voice offered to both
+                    // has a second row with the same sounds and name. The pickers list it once, as its first row.
+                    var voice = (resref.Trim().ToLowerInvariant(), strRef.Trim());
+                    if (listedRowsByVoice.TryGetValue(voice, out var listedRow))
+                    {
+                        listedSoundSetIds[row] = listedRow;
+                        continue;
+                    }
+
+                    listedRowsByVoice[voice] = row;
+                    soundSets.Add(row, GetStringByStrRef(Convert.ToInt32(strRef)));
                 }
             }
 
             SoundSets = soundSets.OrderBy(o => o.Value).ToDictionary(x => x.Key, y => y.Value);
             SoundSetPreviewSoundResrefs = previewSoundResrefs;
+            ListedSoundSetIds = listedSoundSetIds;
         }
 
         private static string ResolveSoundSetPreviewSoundResref(string soundSetResref)
@@ -324,6 +348,17 @@ namespace SWLOR.Game.Server.Service
         public static Dictionary<int, string> GetSoundSets()
         {
             return SoundSets.ToDictionary(x => x.Key, y => y.Value);
+        }
+
+        /// <summary>
+        /// The voice set the pickers list for a soundset.2da row: the row itself, or the first row of the same
+        /// voice when the row is its repeat for the other gender.
+        /// </summary>
+        public static int GetListedSoundSetId(int soundSetId)
+        {
+            return ListedSoundSetIds.TryGetValue(soundSetId, out var listed)
+                ? listed
+                : soundSetId;
         }
 
         public static string GetSoundSetPreviewSoundResref(int soundSetId)

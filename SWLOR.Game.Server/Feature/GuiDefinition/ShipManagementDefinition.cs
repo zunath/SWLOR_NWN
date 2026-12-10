@@ -505,6 +505,14 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
 
                     details.AddRow(row =>
                     {
+                        row.AddText()
+                            .BindText(model => model.StationSlotsText)
+                            .BindIsVisible(model => model.IsStationSlotsVisible)
+                            .SetHeight(44f);
+                    });
+
+                    details.AddRow(row =>
+                    {
                         row.AddLabel()
                             .SetText("Config")
                             .BindIsVisible(model => model.IsConfigurationVisible)

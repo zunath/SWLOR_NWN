@@ -786,6 +786,19 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             set => Set(value);
         }
 
+        /// <summary>Which slots of the selected ship are crew stations, offline until crewed (empty for a solo hull).</summary>
+        public string StationSlotsText
+        {
+            get => Get<string>();
+            set => Set(value);
+        }
+
+        public bool IsStationSlotsVisible
+        {
+            get => Get<bool>();
+            set => Set(value);
+        }
+
         public bool IsMyShipsToggled
         {
             get => Get<bool>();
@@ -1121,6 +1134,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 ShipLocation = string.Empty;
                 HullTraitsText = string.Empty;
                 HullTraitsTooltip = string.Empty;
+                StationSlotsText = string.Empty;
+                IsStationSlotsVisible = false;
                 IsRepairEnabled = false;
                 RepairText = "Repair";
                 LoadHullDesigns(null, null, false);
@@ -1561,6 +1576,9 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 IsPermissionsEnabled = hasAccess && permission.GrantPermissions.Any(x => x.Value) && isAtCurrentLocation;
                 HullTraitsText = ShipTraitRules.HullTraitsText(ship.Status.HullTraits);
                 HullTraitsTooltip = ShipTraitRules.HullTraitsTooltip(ship.Status.HullTraits);
+                ApplyStationSlotTooltips(ship.Status);
+                StationSlotsText = ShipStationSlotRules.GetStationSummary(ship.Status.Size, ship.Status.SlotTags);
+                IsStationSlotsVisible = !string.IsNullOrEmpty(StationSlotsText);
                 ShipLocation = isDockedAboard
                     ? $"Docked aboard {hostName}"
                     : isInSpace
@@ -1696,6 +1714,41 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             FloatingTextStringOnCreature(ColorToken.Green($"Ship refitted to the {designName} design!"), player, false);
             if (Gui.IsWindowOpen(player, GuiWindowType.ShipManagement))
                 LoadShip();
+        }
+
+        /// <summary>
+        /// Adds each station slot's seat to its tooltip (plan section 10), so a player sees which slots work only while
+        /// crewed. Runs after the slot tooltips are filled.
+        /// </summary>
+        private void ApplyStationSlotTooltips(ShipStatus status)
+        {
+            string Tip(string tooltip, ShipModulePowerType row, int slot) =>
+                ShipStationSlotRules.GetSlotTooltip(tooltip, status.Size, status.SlotTags, ShipStatCalculator.GetHotbarSlot(row, slot));
+
+            HighPower1Tooltip = Tip(HighPower1Tooltip, ShipModulePowerType.High, 1);
+            HighPower2Tooltip = Tip(HighPower2Tooltip, ShipModulePowerType.High, 2);
+            HighPower3Tooltip = Tip(HighPower3Tooltip, ShipModulePowerType.High, 3);
+            HighPower4Tooltip = Tip(HighPower4Tooltip, ShipModulePowerType.High, 4);
+            HighPower5Tooltip = Tip(HighPower5Tooltip, ShipModulePowerType.High, 5);
+            HighPower6Tooltip = Tip(HighPower6Tooltip, ShipModulePowerType.High, 6);
+            HighPower7Tooltip = Tip(HighPower7Tooltip, ShipModulePowerType.High, 7);
+            HighPower8Tooltip = Tip(HighPower8Tooltip, ShipModulePowerType.High, 8);
+            MidPower1Tooltip = Tip(MidPower1Tooltip, ShipModulePowerType.Mid, 1);
+            MidPower2Tooltip = Tip(MidPower2Tooltip, ShipModulePowerType.Mid, 2);
+            MidPower3Tooltip = Tip(MidPower3Tooltip, ShipModulePowerType.Mid, 3);
+            MidPower4Tooltip = Tip(MidPower4Tooltip, ShipModulePowerType.Mid, 4);
+            MidPower5Tooltip = Tip(MidPower5Tooltip, ShipModulePowerType.Mid, 5);
+            MidPower6Tooltip = Tip(MidPower6Tooltip, ShipModulePowerType.Mid, 6);
+            MidPower7Tooltip = Tip(MidPower7Tooltip, ShipModulePowerType.Mid, 7);
+            MidPower8Tooltip = Tip(MidPower8Tooltip, ShipModulePowerType.Mid, 8);
+            LowPower1Tooltip = Tip(LowPower1Tooltip, ShipModulePowerType.Low, 1);
+            LowPower2Tooltip = Tip(LowPower2Tooltip, ShipModulePowerType.Low, 2);
+            LowPower3Tooltip = Tip(LowPower3Tooltip, ShipModulePowerType.Low, 3);
+            LowPower4Tooltip = Tip(LowPower4Tooltip, ShipModulePowerType.Low, 4);
+            LowPower5Tooltip = Tip(LowPower5Tooltip, ShipModulePowerType.Low, 5);
+            LowPower6Tooltip = Tip(LowPower6Tooltip, ShipModulePowerType.Low, 6);
+            LowPower7Tooltip = Tip(LowPower7Tooltip, ShipModulePowerType.Low, 7);
+            LowPower8Tooltip = Tip(LowPower8Tooltip, ShipModulePowerType.Low, 8);
         }
 
         private void SetMidSlot(int slot, bool visible, string resref, string tooltip)
@@ -2336,6 +2389,11 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
                     DestroyObject(item);
                     LoadShip();
+
+                    var stationNotice = ShipStationSlotRules.GetInstallNotice(dbShip.Status.Size, dbShip.Status.SlotTags,
+                        ShipStatCalculator.GetHotbarSlot(row, slot));
+                    if (!string.IsNullOrEmpty(stationNotice))
+                        SendMessageToPC(Player, ColorToken.Yellow(stationNotice));
                 });
             }
             // A module exists. Prompt user whether they'd like to uninstall it.

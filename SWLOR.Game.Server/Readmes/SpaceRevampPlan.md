@@ -1256,6 +1256,7 @@ Everything merges to one integration branch and releases together.
   - Done: the integration branch `feature/space-revamp` started from the plan branch (`claude/festive-edison-bbnnxi`), which carried the proposed space perk tabs. If master's Bible changes in the meantime, redo the tabs on the new base with the same rows instead of merging the binary.
   - Merge `origin/master` into the integration branch regularly.
   - The final pull request goes to `master`.
+  - `.gitmodules` sets the haks submodule branch to `feature/space-revamp`, because the test server deploys this branch and refuses haks pinned to another branch. Set it back to `master` in the final pull request.
 
 | # | Workstream | Contents | Needs |
 |---|---|---|---|

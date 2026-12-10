@@ -12,8 +12,10 @@ clipping checks and dependent robe/part-skin regeneration.
   what it looks like. Use the relevant appearance definition under
   `Feature/AppearanceDefinition/ItemAppearance/` as the catalog of player choices.
 - **Armor torso 240 belongs to astromech Chassis Plating.** It has an inventory icon (`ip?_chest240.plt`) and no
-  model on any body, so plating shows the chassis underneath. Never add a chest model numbered 240 for any body, and
-  never offer 240 in another species' armor catalog (`AstromechBody.PlatingTorso`, `BlasterModelImport.md`).
+  model on any body. A client that has to load a model for 240 draws no barrel, so the server sends worn plating to
+  clients as torso 0, the wearer's own barrel (`AstromechPlatingProjection`); the item keeps 240 for its icon. Never
+  add a chest model numbered 240 for any body, and never offer 240 in another species' armor catalog
+  (`AstromechBody.PlatingTorso`, `BlasterModelImport.md`).
 - **The other astromech modules own four model numbers each, for their inventory icons** (`MODULE_ICONS` in
   `tools/GenerateAstromechModules.py`): helmet 200-203, gloves 200-203, bracer 200-203, boots 200-203 (all three
   parts), belt 200-203, amulet 140-143, ring 240-243 and cloak rows 200-203. A module keeps the humanoid piece's

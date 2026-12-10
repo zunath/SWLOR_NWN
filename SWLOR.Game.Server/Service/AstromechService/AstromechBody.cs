@@ -45,6 +45,18 @@ namespace SWLOR.Game.Server.Service.AstromechService
         }
 
         /// <summary>
+        /// The torso number game clients are sent for an armor torso worn by an astromech. Plating carries
+        /// <see cref="PlatingTorso"/> for its icon, but a client that has to load that number draws no barrel: it has
+        /// no model, and the client only keeps a barrel it had already drawn before the plating went on. A new
+        /// astromech, or one seen again after a relog or an area change, would stand without its barrel. Torso 0
+        /// draws the wearer's own barrel.
+        /// </summary>
+        public static int GetWornTorso(int armorTorso)
+        {
+            return armorTorso == PlatingTorso ? 0 : armorTorso;
+        }
+
+        /// <summary>
         /// How far the dome of one design has to move up (or down, when negative) to sit on the barrel of another.
         /// </summary>
         public static float GetDomeOffset(int domeDesign, int barrelDesign)

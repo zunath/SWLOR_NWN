@@ -310,6 +310,15 @@ public class AstromechSpeciesTests
     }
 
     [Test]
+    public void WornPlatingDrawsTheWearersOwnBarrel()
+    {
+        // Torso 240 has no model on any body; a client that first meets the plating with it draws no barrel.
+        AstromechBody.GetWornTorso(AstromechBody.PlatingTorso).Should().Be(0, "torso 0 draws the wearer's own barrel");
+        AstromechBody.GetWornTorso(0).Should().Be(0);
+        AstromechBody.GetWornTorso(3).Should().Be(3, "only the plating number is replaced");
+    }
+
+    [Test]
     public void ADomeIsSeatedOnTheBarrelItIsWornWith()
     {
         for (var design = 1; design <= AstromechBody.DesignCount; design++)

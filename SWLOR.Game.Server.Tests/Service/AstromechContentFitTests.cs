@@ -172,11 +172,14 @@ public class AstromechContentFitTests
     public void StatusMessages_UseTheNameOfTheApplyingAbility()
     {
         var source = File.ReadAllText(Path.Combine(Root, "SWLOR.Game.Server", "Service", "StatusEffect.cs"));
-        source.Should().Contain("var effectName = AstromechStatusEffectNames.Resolve(statusEffect, source);");
-        source.Should().Contain("var effectName = AstromechStatusEffectNames.Resolve(statusEffect, statusEffect.Source);");
+        // Messages and icons go through the holder-aware display helpers, which fall back to the astromech names.
+        source.Should().Contain("var effectName = GetDisplayName(statusEffect, creature, source);");
+        source.Should().Contain("var effectName = GetDisplayName(statusEffect, creature, statusEffect.Source);");
+        source.Should().Contain(": AstromechStatusEffectNames.Resolve(statusEffect, source);");
         source.Should().NotContain("var effectName = statusEffect.Name;");
-        source.Should().Contain("var icon = AstromechStatusEffectNames.ResolveIcon(statusEffect, statusEffect.Source);");
-        source.Should().Contain(".Where(effect => AstromechStatusEffectNames.ResolveIcon(effect, effect.Source) == effectIcon)");
+        source.Should().Contain("var icon = GetDisplayIcon(statusEffect, creature);");
+        source.Should().Contain(": AstromechStatusEffectNames.ResolveIcon(statusEffect, statusEffect.Source);");
+        source.Should().Contain(".Where(effect => GetDisplayIcon(effect, creature) == effectIcon)");
 
         var timer = File.ReadAllText(Path.Combine(Root, "SWLOR.Game.Server", "Feature", "BuffTimer.cs"));
         timer.Should().Contain("StatusEffect.GetStatusEffectName(player, statusType)");

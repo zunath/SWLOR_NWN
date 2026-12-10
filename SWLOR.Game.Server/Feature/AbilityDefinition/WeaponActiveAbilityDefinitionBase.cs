@@ -2162,7 +2162,7 @@ namespace SWLOR.Game.Server.Feature.AbilityDefinition
                 return true;
 
             StatusEffect.RemoveStatusEffect(activator, type, false);
-            ToggleDeactivationNotice.SendStance(Service.SpaceService.SpaceCrew.GetAbilityUser(activator), type);
+            ToggleDeactivationNotice.SendStance(Service.SpaceService.SpaceCrew.GetAbilityUser(activator), type, holder: activator);
             if (CombatRecorder.IsRecording)
                 CombatRecorder.NoteToggleDeactivated(activator);
             return false;

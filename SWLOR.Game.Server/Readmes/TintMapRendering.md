@@ -150,8 +150,14 @@ colors and material selections; it must not retain the earlier edit's color or
 selection, which could overwrite a newer edit or miss a replacement head/robe.
 
 `TintMapShaderColor.Encode` carries all 24 RGB bits through the existing scalar
-row parameter. Atlas coordinates occupy [0,1). Custom values occupy [1,4),
-using the two float exponent ranges' 2^24 distinct values. Every tint shader
+row parameter. Atlas coordinates occupy [0,1). A custom value is the packed RGB
+plus one, a whole number in [1, 2^24]. The client never uploads the float it
+receives: `CNWCAnimBase::SetMaterialShaderParamList` prints the four values with
+`"%f %f %f %f"` and parses that text again, so only six decimals survive. The
+former fractional encoding in [1,4) lost its low two or three bits there, and
+colors with a blue byte near 0 or 255 wrapped (RGB 21,11,1 arrived as 21,10,254,
+bright blue). Whole numbers up to 2^24 print and parse exactly. The GPU tests
+pass every script-set row through the same text (`client_parameter`). Every tint shader
 (`fs_plt_tinter`, `_nm`, `fs_plt_hair_nm`, `fs_cloaktint`, `fs_hav_*`) decodes
 this value before lighting.
 

@@ -6,6 +6,7 @@ using SWLOR.NWN.API.Engine;
 using SWLOR.Game.Server.Service.SlicingService;
 using SWLOR.Game.Server.Service.SpaceService;
 using SWLOR.NWN.API.NWScript.Enum;
+using SWLOR.NWN.API.NWScript.Enum.Area;
 
 namespace SWLOR.Game.Server.Service
 {
@@ -55,10 +56,17 @@ namespace SWLOR.Game.Server.Service
             var tier = ShipSalvageRules.WreckTier(GetTag(creature), preset.Level);
             RollSpaceLockbox(creature, difficulty, tier);
 
-            var resref = size == ShipSize.Capital ? CapitalWreckResref : WreckResref;
-            var wreck = CreateObject(ObjectType.Placeable, resref, GetLocation(creature));
+            // The ship's loot container is created where it died, so the wreck is set behind it, clear of the loot.
+            var area = GetArea(creature);
+            var facing = GetFacing(creature);
+            var position = ShipWreckPlacement.GetPosition(GetPosition(creature), facing, size,
+                GetAreaSize(Dimension.Width, area) * 10f, GetAreaSize(Dimension.Height, area) * 10f);
+            var wreck = CreateObject(ObjectType.Placeable, WreckResrefFor(size), Location(area, position, facing));
             if (!GetIsObjectValid(wreck))
                 return;
+
+            // One wreck model serves every Small, Medium and Large ship, so it is drawn at the dead ship's size.
+            SetObjectVisualTransform(wreck, ObjectVisualTransform.Scale, ShipWreckPlacement.Scale(size));
 
             SetName(wreck, $"{GetName(creature)} Wreck");
             _wrecks[wreck] = new ShipWreck
@@ -89,8 +97,7 @@ namespace SWLOR.Game.Server.Service
         {
             ForgetVanishedWrecks();
 
-            var resref = size == ShipSize.Capital ? CapitalWreckResref : WreckResref;
-            var wreck = CreateObject(ObjectType.Placeable, resref, location);
+            var wreck = CreateObject(ObjectType.Placeable, WreckResrefFor(size), location);
             if (!GetIsObjectValid(wreck))
                 return OBJECT_INVALID;
 
@@ -110,6 +117,8 @@ namespace SWLOR.Game.Server.Service
             AssignCommand(wreck, () => DelayCommand(seconds, () => RemoveWreck(wreck)));
             return wreck;
         }
+
+        private static string WreckResrefFor(ShipSize size) => size == ShipSize.Capital ? CapitalWreckResref : WreckResref;
 
         /// <summary>The wreck a placeable is, or null when it is not a wreck (or has been stripped).</summary>
         public static ShipWreck GetWreck(uint placeable)

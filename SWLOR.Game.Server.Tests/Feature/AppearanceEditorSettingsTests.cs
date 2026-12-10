@@ -15,6 +15,7 @@ public class AppearanceEditorSettingsTests
     private MethodInfo _adjustScale = null!;
     private MethodInfo _loadDMItems = null!;
     private MethodInfo _commandThenSave = null!;
+    private MethodInfo _adjustAstromechHead = null!;
 
     [OneTimeSetUp]
     public void CompileSettingsWithRecordingEngineAndDatabase()
@@ -26,7 +27,7 @@ public class AppearanceEditorSettingsTests
         var source = File.ReadAllText(Path.Combine(directory!.FullName,
             "SWLOR.Game.Server", "Feature", "GuiDefinition", "ViewModel", "AppearanceEditorViewModel.cs"));
         var names = new[] { "InitializeSettings", "LoadSettings", "LoadDMArmorDisplay", "OnClickSaveSettings", "SendScaleMessage",
-            "OnIncreaseAppearanceScale", "OnDecreaseAppearanceScale", "OnIncreaseHeadScale", "OnDecreaseHeadScale" };
+            "OnIncreaseAppearanceScale", "OnDecreaseAppearanceScale", "OnIncreaseHeadScale", "OnDecreaseHeadScale", "ReportHeadScaleLimit" };
         var methods = string.Concat(CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes()
             .OfType<MethodDeclarationSyntax>().Where(node => names.Contains(node.Identifier.Text) ||
                 node.Identifier.Text == "Refresh" &&
@@ -36,6 +37,7 @@ public class AppearanceEditorSettingsTests
             "SWLOR.Game.Server", "Feature", "ArmorDisplay.cs"));
         var getDMArmorDisplay = CSharpSyntaxTree.ParseText(armorDisplaySource).GetRoot().DescendantNodes()
             .OfType<MethodDeclarationSyntax>().Single(node => node.Identifier.Text == "GetDMArmorDisplay").ToFullString();
+        var headScaleMessage = DMPossessionHarness.Field("Service/Astromech.cs", "HeadScaleMessage");
         var dmPresence = DMPossessionHarness.Method("Service/DMPresence.cs", "GetControlledCreature") +
                          DMPossessionHarness.Method("Service/DMPresence.cs", "SendMessage");
         var harness = $$"""
@@ -49,7 +51,7 @@ public class AppearanceEditorSettingsTests
             using static World;
             public static class World
             {
-                public static bool ViewerDM, ViewerPossessed, TargetPC, TargetDM, TargetPossessed;
+                public static bool ViewerDM, ViewerPossessed, TargetPC, TargetDM, TargetPossessed, TargetAstromech;
                 public static bool WearsHelmet, HelmetShown, WearsCloak, CloakHidden;
                 public static float Height, Head;
                 public static uint Recipient;
@@ -59,7 +61,8 @@ public class AppearanceEditorSettingsTests
                 public static bool GetIsDM(uint creature) => creature == 1 ? ViewerDM : TargetDM;
                 public static bool GetIsDMPossessed(uint creature) => creature == 1 ? ViewerPossessed : TargetPossessed;
                 public static uint GetMaster(uint creature) => 3;
-                public static AppearanceType GetAppearanceType(uint creature) => AppearanceType.Human;
+                public static AppearanceType GetAppearanceType(uint creature) =>
+                    TargetAstromech ? AppearanceType.Astromech : AppearanceType.Human;
                 public static string GetObjectUUID(uint creature) => "test-player";
                 public static void SendMessageToPC(uint creature, string message) { Recipient = creature; Message = message; }
                 public static float GetObjectVisualTransform(uint creature, ObjectVisualTransform transform) => Height;
@@ -102,6 +105,11 @@ public class AppearanceEditorSettingsTests
                 public static float GetHeadScale(uint creature) => Head;
                 public static void SetHeadScale(uint creature, float scale) => Head = scale;
                 public static bool IsShownByOwner(uint helmet) => HelmetShown;
+            }
+            public static class Astromech
+            {
+                {{headScaleMessage}}
+                public static bool IsAstromech(uint creature) => TargetAstromech;
             }
             public static class ColorToken { public static string Green(string text) => text; }
             public static class PlayerPlugin { public static uint GetGameObject(uint player) => player; }
@@ -177,11 +185,20 @@ public class AppearanceEditorSettingsTests
                     AdjustScale(string operation, bool possessed, float scale)
                 {
                     ViewerPossessed = possessed; Height = scale; Head = scale;
-                    Recipient = 0; Message = "";
+                    Recipient = 0; Message = ""; TargetAstromech = false;
                     var harness = new Harness();
                     var action = (Action)typeof(Harness).GetMethod(operation).Invoke(harness, null);
                     action();
                     return (Recipient, Message, Height, Head);
+                }
+                public static (uint Recipient, string Message, float Head) AdjustAstromechHead(string operation)
+                {
+                    ViewerPossessed = false; Head = 1f;
+                    Recipient = 0; Message = ""; TargetAstromech = true;
+                    var harness = new Harness();
+                    ((Action)typeof(Harness).GetMethod(operation).Invoke(harness, null))();
+                    TargetAstromech = false;
+                    return (Recipient, Message, Head);
                 }
             }
             """;
@@ -200,6 +217,7 @@ public class AppearanceEditorSettingsTests
         _loadDMItems = harnessType.GetMethod("LoadDMItems")!;
         _adjustScale = harnessType.GetMethod("AdjustScale")!;
         _commandThenSave = harnessType.GetMethod("CommandThenSave")!;
+        _adjustAstromechHead = harnessType.GetMethod("AdjustAstromechHead")!;
     }
 
     [TestCase(true)]
@@ -335,6 +353,17 @@ public class AppearanceEditorSettingsTests
         result.Message.Should().Contain("any further");
         result.Head.Should().Be(limit);
         result.Height.Should().Be(limit);
+    }
+
+    [TestCase("OnIncreaseHeadScale")]
+    [TestCase("OnDecreaseHeadScale")]
+    public void AnAstromechIsToldWhyItsDomeKeepsItsSize(string operation)
+    {
+        var (recipient, message, head) = ((uint, string, float))_adjustAstromechHead.Invoke(null, [operation])!;
+
+        recipient.Should().Be(1u);
+        message.Should().Be(SWLOR.Game.Server.Service.Astromech.HeadScaleMessage, "the editor explains the lock as /headscale does");
+        head.Should().Be(1f);
     }
 
     private (uint Recipient, string Message, float Height, float Head) AdjustScale(string operation, bool possessed, float scale)

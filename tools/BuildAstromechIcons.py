@@ -8,8 +8,9 @@ the dynamic body, and this tool draws them from the game models with the Appeara
 
 - Chassis Plating. Plating is an armor item without part models, and an armor icon is built from its part numbers,
   so it showed the bare torso of an armor with no parts. Plating now carries torso PLATING_TORSO, a number no body
-  has a model for (the chassis still shows through), and this tool draws that number's icon: a chassis body as a
-  palette icon, so the icon wears the plating's own dyes (cloth 2 main paint, cloth 1 accents, metal 2 trim). The
+  has a model for (clients are sent a worn plating as the wearer's barrel, torso 341-348), and this tool draws that
+  number's icon: a chassis body as a palette icon, so the icon wears the plating's own dyes (cloth 2 main paint,
+  cloth 1 accents, metal 2 trim). Run tools/AstromechPlatingTorsos.py afterwards to copy it to torsos 341-348. The
   Appearance Editor's picture of that number comes from tools/GenerateAppearancePreviews.py like any part picture.
 - Shock prod and blaster mount. A weapon icon is three stacked part icons. The tool's bottom part gets the picture
   of the held tool and the other parts are empty, one set per part number an `am_w_*` blueprint uses. Every icon is

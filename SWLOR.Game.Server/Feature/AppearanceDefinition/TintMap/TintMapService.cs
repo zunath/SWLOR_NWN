@@ -164,6 +164,7 @@ namespace SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap
             TwinPistolEquipment.RefreshAppearance(creature);
             WeaponHandFit.Apply(creature);
             AstromechBody.FitDome(creature);
+            AstromechPlatingProjection.Apply(creature);
 
             // Rebuild the complete tint state in one pass. Parameter-scoped wildcard resets are
             // not reliable for modular creatures: on the game client they can discard palette

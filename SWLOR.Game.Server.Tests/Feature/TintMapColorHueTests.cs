@@ -159,7 +159,7 @@ public class TintMapColorHueTests
     [TestCase(400f, 360.0)]
     public void BodyHueBarPositionsMapToTheirHue(float y, double hue)
     {
-        // Measured live: the bar is 100 rows tall and starts at the 2 px inset, so it ends at y=102;
+        // The bar is 100 rows tall and starts at the 2 px inset, so it ends at y=102;
         // its last row (mouse y 101) is hue 356.4, still red.
         AppearanceTintPickerLayout.Body.GetHueBarHue(y).Should().BeApproximately(hue, 0.001);
     }
@@ -174,7 +174,7 @@ public class TintMapColorHueTests
     [TestCase(400f, 360.0)]
     public void EquipmentHueBarPositionsMapToTheirHue(float y, double hue)
     {
-        // Measured live: the bar is 96 rows tall and starts at the 2 px inset, so it ends at y=98;
+        // The bar is 96 rows tall and starts at the 2 px inset, so it ends at y=98;
         // its last row (mouse y 97) is hue 356.25.
         AppearanceTintPickerLayout.Equipment.GetHueBarHue(y).Should().BeApproximately(hue, 0.001);
     }

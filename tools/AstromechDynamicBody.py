@@ -26,6 +26,7 @@ DIR holds `c_astro_01.mdl` .. `c_astro_08.mdl` and `c_astromech.mdl`, compiled o
 CleanModels and copied into the hak folders. Rows in appearance.2da and the pictures are separate steps. The parts
 name the chassis materials, so after installing them run `SWLOR_Haks/tools/GenerateTintMapAssets.py
 --refresh-model-bindings`, which gives each part folder its own copy of the material and writes the tintmap.2da rows.
+Then run `tools/AstromechPlatingTorsos.py`, which copies the barrels to the torsos a worn plating is drawn with.
 `--tools-only` rebuilds the held tools without touching the parts.
 """
 from __future__ import annotations

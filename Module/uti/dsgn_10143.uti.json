@@ -27,13 +27,13 @@
   "DescIdentified": {
     "type": "cexolocstring",
     "value": {
-      "0": "Unlocks the Pattern D Hull Design of the Republic Centurion. A starport Refit in Ship Management can then change any of your ships of that model to it."
+      "0": "Unlocks the Pattern C Hull Design of the Republic Hammerhead. A starport Refit in Ship Management can then change any of your ships of that model to it."
     }
   },
   "Description": {
     "type": "cexolocstring",
     "value": {
-      "0": "Unlocks the Pattern D Hull Design of the Republic Centurion. A starport Refit in Ship Management can then change any of your ships of that model to it."
+      "0": "Unlocks the Pattern C Hull Design of the Republic Hammerhead. A starport Refit in Ship Management can then change any of your ships of that model to it."
     }
   },
   "Identified": {
@@ -43,7 +43,7 @@
   "LocalizedName": {
     "type": "cexolocstring",
     "value": {
-      "0": "Design Schematic: Republic Centurion - Pattern D"
+      "0": "Design Schematic: Republic Hammerhead - Pattern C"
     }
   },
   "ModelPart1": {

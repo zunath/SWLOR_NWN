@@ -240,7 +240,7 @@ def rare_resref(short):
 # - Capital Advanced hulls take their maker's crafted rare component in place of the part it is built on (a Thorilide
 #   Core for the Capital Class Reactor, an Aurodium Plating for one Capital Class Structural Components, a Prototype Core
 #   for the Sensor Suite) and the hull's electronics; a tier 5 component with a rare trait of any salvage family may stand
-#   in for it. Republic Centurion: 4,758 with the Thorilide Core (1.21x), at most 4,995 with a stand-in (1.27x).
+#   in for it. Republic Hammerhead (Command Ship): 4,758 with the Thorilide Core (1.21x), at most 4,995 with a stand-in (1.27x).
 # The slot's or stand-in's rare trait becomes a hull trait like any traited component's.
 RARE_BY_MAKER = {"Republic": "ThorilideCore", "Sith": "ThorilideCore", "Corellian": "ThorilideCore",
                  "Chiss": "ThorilideCore", "Mandalorian": "AurodiumPlating", "Hutt": "AurodiumPlating",

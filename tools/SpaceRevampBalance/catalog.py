@@ -551,7 +551,15 @@ LAYOUT = {"Fighter": "Striker", "Interceptor": "Condor", "Bomber": "Fighter", "E
 STORE_SHIPS = {"Striker", "XS Freighter"}
 
 
+# Hulls whose name-derived tag a retired hull already used: a fresh tag, so a deed or ship registered under the old tag
+# never turns into this hull. The Republic Hammerhead Frigate became the Republic Foray and the Centurion's Command
+# Ship slot took the Hammerhead name (2026-12-10).
+TAG_OVERRIDES = {"Republic Hammerhead": "sd_rephammerhead"}
+
+
 def ship_tag(name):
+    if name in TAG_OVERRIDES:
+        return TAG_OVERRIDES[name]
     t = "sd_" + "".join(c for c in name.lower() if c.isalnum())
     return t[:16]
 

@@ -17,8 +17,8 @@ public class SpaceHullBonusTests
 {
     private static ShipHullEntry Hull(string name) => RevampShipCatalog.Hulls.Single(hull => hull.Name == name);
 
-    [TestCase("Republic Hammerhead", 120)]
-    [TestCase("Sith Hammerhead", 132)]
+    [TestCase("Republic Foray", 120)]
+    [TestCase("Sith Foray", 132)]
     [TestCase("Mandalorian Raider", 162)]
     [TestCase("Raider Marauder", 144)]
     public void UnfittedFrigatesIncludeRoleManufacturerAndSignatureHull(string name, int expected)

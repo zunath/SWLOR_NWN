@@ -310,6 +310,18 @@ public class AstromechSpeciesTests
     }
 
     [Test]
+    public void WornPlatingIsDrawnAsTheWearersBarrel()
+    {
+        // Torso 240 has no model on any body; a client that first meets the plating with it draws no barrel.
+        for (var design = 1; design <= AstromechBody.DesignCount; design++)
+            AstromechBody.GetWornTorso(AstromechBody.PlatingTorso, design).Should().Be(340 + design);
+
+        AstromechBody.GetWornTorso(AstromechBody.PlatingTorso, 0).Should().Be(0, "a barrel that is no design draws as itself");
+        AstromechBody.GetWornTorso(0, 3).Should().Be(0);
+        AstromechBody.GetWornTorso(3, 5).Should().Be(3, "only the plating number is replaced");
+    }
+
+    [Test]
     public void ADomeIsSeatedOnTheBarrelItIsWornWith()
     {
         for (var design = 1; design <= AstromechBody.DesignCount; design++)
@@ -386,6 +398,65 @@ public class AstromechSpeciesTests
                 File.Exists(Path.Combine(haks, "sw_part_previews", $"ap{gender}r0_chest{number}{view}.dds")).Should().BeTrue();
             AppearancePartNames.Get($"p{gender}r0_chest{number}", "?").Should().Be("Plating");
         }
+    }
+
+    [Test]
+    public void EveryWornPlatingTorsoIsItsBarrelUnderThePlatingIcon()
+    {
+        // Run tools/AstromechPlatingTorsos.py after a barrel model or the plating icon changes.
+        var haks = Path.Combine(FindRepositoryRoot().FullName, "SWLOR_Haks");
+        var parts = Path.Combine(haks, "sw_pt_chest");
+        var latin1 = System.Text.Encoding.Latin1;
+        var numbers = Enumerable.Range(1, AstromechBody.DesignCount)
+            .Select(design => AstromechBody.WornPlatingTorsoBase + design)
+            .ToArray();
+
+        foreach (var gender in new[] { "m", "f" })
+        {
+            var icon = File.ReadAllBytes(Path.Combine(haks, "sw_pt_root",
+                $"ip{gender}_chest{AstromechBody.PlatingTorso:D3}.plt"));
+            for (var design = 1; design <= AstromechBody.DesignCount; design++)
+            {
+                var number = AstromechBody.WornPlatingTorsoBase + design;
+                var barrel = $"p{gender}r0_chest{design:D3}";
+                var worn = $"p{gender}r0_chest{number:D3}";
+                var expected = latin1.GetString(File.ReadAllBytes(Path.Combine(parts, barrel + ".mdl")))
+                    .Replace(barrel, worn);
+                latin1.GetString(File.ReadAllBytes(Path.Combine(parts, worn + ".mdl"))).Should()
+                    .Be(expected, $"{worn} is {barrel} under the worn plating's number");
+                File.ReadAllBytes(Path.Combine(haks, "sw_pt_root", $"ip{gender}_chest{number:D3}.plt")).Should()
+                    .Equal(icon, "a worn plating keeps the plating icon");
+            }
+        }
+
+        // The copies name their barrels' materials, so each is painted through the same tint rows.
+        var tintRows = Rows(Path.Combine(haks, "sw_2da", "tintmap.2da"))
+            .Where(row => row.Length > 3 && row[1] != "****")
+            .ToLookup(row => row[1], row => (Material: row[2], Layers: row[3]));
+        foreach (var gender in new[] { "m", "f" })
+        {
+            for (var design = 1; design <= AstromechBody.DesignCount; design++)
+            {
+                var barrel = $"p{gender}r0_chest{design:D3}";
+                var worn = $"p{gender}r0_chest{AstromechBody.WornPlatingTorsoBase + design:D3}";
+                tintRows[worn].Should().BeEquivalentTo(tintRows[barrel], $"{worn} is painted like {barrel}");
+                tintRows[worn].Should().NotBeEmpty();
+            }
+        }
+
+        foreach (var number in numbers)
+        {
+            Row(Path.Combine(haks, "sw_2da", "parts_chest.2da"), number).Skip(1).Should()
+                .OnlyContain(cell => cell != "****", "the engine reads the part row of a worn torso");
+            Directory.GetFiles(parts, $"p???_chest{number:D3}.mdl").Select(Path.GetFileName).Should()
+                .BeEquivalentTo(new[] { $"pmr0_chest{number:D3}.mdl", $"pfr0_chest{number:D3}.mdl" },
+                    "the number is reserved for the astromech's worn plating");
+        }
+
+        // Clients are sent these numbers; no item or editor list carries them.
+        new GeneralArmorAppearanceDefinition().Torso.Should().NotIntersectWith(numbers);
+        new DroidArmorAppearanceDefinition().Torso.Should().NotIntersectWith(numbers);
+        new AstromechArmorAppearanceDefinition().Torso.Should().NotIntersectWith(numbers);
     }
 
     [Test]

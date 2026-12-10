@@ -2225,7 +2225,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             if (scale - Increment < appearance.MinimumHeadScale)
             {
-                SendScaleMessage("You cannot decrease your head size any further.");
+                ReportHeadScaleLimit(increase: false);
             }
             else
             {
@@ -2251,7 +2251,7 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
 
             if (scale + Increment > appearance.MaximumHeadScale)
             {
-                SendScaleMessage("You cannot increase your head size any further.");
+                ReportHeadScaleLimit(increase: true);
             }
             else
             {
@@ -2259,6 +2259,17 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 SendScaleMessage($"Head Size: {HelmetModelRenderer.GetHeadScale(_target)}");
             }
         };
+
+        private void ReportHeadScaleLimit(bool increase)
+        {
+            // An astromech's dome is held at one size because it is seated on its barrel: say so, as /headscale does.
+            if (Astromech.IsAstromech(_target))
+                SendScaleMessage(Astromech.HeadScaleMessage);
+            else
+                SendScaleMessage(increase
+                    ? "You cannot increase your head size any further."
+                    : "You cannot decrease your head size any further.");
+        }
 
         private void SendScaleMessage(string message)
         {

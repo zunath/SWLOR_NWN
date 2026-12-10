@@ -101,12 +101,25 @@ public class PlaceableVisualTransformWalkmeshTests
     [TestCase("TranslateY", .5f, false, TestName = "Drift of exactly half a metre is allowed")]
     [TestCase("TranslateY", .6f, true, TestName = "Drift just over half a metre is flagged")]
     [TestCase("RotateY", .5f, true, TestName = "Any tilt of a walkmesh at body height is flagged")]
+    [TestCase("RotateY", .00005f, true, TestName = "A tilt too small to see is still a tilt")]
     [TestCase("RotateX", 360f, false, TestName = "A full turn is no turn")]
     public void Measure_FlagsDriftPastTheTolerance(string name, float value, bool flaggedExpected)
     {
         var (protrusion, _) = Measure(Wall, new Vector3(10, 10, 0), .7f, new Dictionary<string, float> { [name] = value });
 
         Exceeds(protrusion).Should().Be(flaggedExpected);
+    }
+
+    [Test]
+    public void Key_ChangesWithAnyChangeToThePlacement()
+    {
+        var transform = new Dictionary<string, float> { ["ScaleX"] = 1.97993f };
+        var key = Key("area", "resref", new Vector3(86.79557f, 27.4f, 10f), .29f, "Model", Describe(transform));
+
+        Key("area", "resref", new Vector3(86.79557f, 27.4f, 10.004f), .29f, "Model", Describe(transform)).Should().NotBe(key);
+        transform["RotateZ"] = .0005f;
+        Key("area", "resref", new Vector3(86.79557f, 27.4f, 10f), .29f, "Model", Describe(transform)).Should().NotBe(key);
+        key.Should().Be("area,resref,86.79557,27.4,10,0.29,model,ScaleX=1.97993");
     }
 
     [Test]
@@ -182,10 +195,10 @@ public class PlaceableVisualTransformWalkmeshTests
             * Matrix4x4.CreateRotationZ(Get(transform, "RotateX", 0) * MathF.PI / 180)
             * Matrix4x4.CreateTranslation(Get(transform, "TranslateX", 0), Get(transform, "TranslateY", 0), Get(transform, "TranslateZ", 0))
             * placement;
-        var tilted = Angle(Get(transform, "RotateY", 0)) > Epsilon || Angle(Get(transform, "RotateZ", 0)) > Epsilon;
+        var tilted = Angle(Get(transform, "RotateY", 0)) != 0 || Angle(Get(transform, "RotateZ", 0)) != 0;
 
         var references = new List<float> { position.Z };
-        if (MathF.Abs(Get(transform, "TranslateZ", 0)) > Epsilon)
+        if (Get(transform, "TranslateZ", 0) != 0)
             references.Add(position.Z + Get(transform, "TranslateZ", 0));
 
         var worst = 0f;
@@ -353,10 +366,12 @@ public class PlaceableVisualTransformWalkmeshTests
         return values;
     }
 
+    // Every value that differs from no change at all is listed, written exactly (shortest round trip), so any
+    // change to a placement gives it a new key.
     private static string Describe(Dictionary<string, float> transform) => string.Join(" ", TransformNames
         .Where(transform.ContainsKey)
-        .Where(n => n.StartsWith("Scale") ? MathF.Abs(transform[n] - 1) > .001f : MathF.Abs(transform[n]) > .001f)
-        .Select(n => $"{n}={transform[n].ToString("0.###", CultureInfo.InvariantCulture)}"));
+        .Where(n => transform[n] != (n.StartsWith("Scale") ? 1 : 0))
+        .Select(n => $"{n}={Exact(transform[n])}"));
 
     private static HashSet<string> ReadReviewed(string root)
     {
@@ -367,7 +382,9 @@ public class PlaceableVisualTransformWalkmeshTests
     }
 
     private static string Key(string area, string resref, Vector3 position, float bearing, string model, string transform) =>
-        string.Create(CultureInfo.InvariantCulture, $"{area},{resref},{position.X:0.00},{position.Y:0.00},{position.Z:0.00},{bearing:0.00},{model.ToLowerInvariant()},{transform}");
+        $"{area},{resref},{Exact(position.X)},{Exact(position.Y)},{Exact(position.Z)},{Exact(bearing)},{model.ToLowerInvariant()},{transform}";
+
+    private static string Exact(float value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static float Angle(float degrees)
     {

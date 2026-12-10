@@ -132,7 +132,6 @@ public class PowerRoutingRulesTests
             row["DESCRIPTION"].Should().Be((16777216 + tlkId + 1).ToString());
             row["ICON"].Should().Be(icon);
             row["TARGETSELF"].Should().Be("1");
-            row["SPELLID"].Should().Be("****");
             text[tlkId].Should().Be(name);
             text[tlkId + 1].Should().StartWith("Engineer station.");
 

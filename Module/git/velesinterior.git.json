@@ -1200,7 +1200,7 @@
         },
         "PortraitId": {
           "type": "word",
-          "value": 1061
+          "value": 4156
         },
         "Race": {
           "type": "byte",

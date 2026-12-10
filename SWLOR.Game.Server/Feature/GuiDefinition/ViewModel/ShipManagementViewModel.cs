@@ -990,6 +990,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
             WatchOnClient(model => model.ShipName);
             WatchOnClient(model => model.SalePrice);
             WatchOnClient(model => model.SelectedPageIndex);
+            // The Refit button reads the design the player picked, which only reaches the server through this watch.
+            WatchOnClient(model => model.SelectedHullDesignIndex);
             _skipPageLoad = false;
         }
 
@@ -1657,6 +1659,15 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition.ViewModel
                 return;
 
             var shipDetail = Space.GetShipDetailByItemTag(dbShip.Status.ItemTag);
+            // Another confirmed refit may have given the ship this design since the fee was offered.
+            if (appearance == Space.GetShipAppearance(dbShip, shipDetail))
+            {
+                FloatingTextStringOnCreature("The ship already has that design.", player, false);
+                if (Gui.IsWindowOpen(player, GuiWindowType.ShipManagement))
+                    LoadShip();
+                return;
+            }
+
             var dbPlayer = DB.Get<Player>(GetObjectUUID(player));
             if (!HullDesignRules.CanRefitTo(dbShip.Status.ItemTag, shipDetail.Appearance, appearance, dbPlayer.UnlockedHullDesigns))
             {

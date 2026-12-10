@@ -34,7 +34,9 @@ namespace SWLOR.Game.Server.Service.AstromechService
             {
                 [TintMapLayerType.Cloth2] = new(210, 210, 205),
                 [TintMapLayerType.Cloth1] = new(40, 90, 170),
-                [TintMapLayerType.Metal2] = new(80, 82, 88)
+                [TintMapLayerType.Metal2] = new(80, 82, 88),
+                // The lamps and eye lights of the domes that have them: lit in the accent's color until dyed.
+                [TintMapLayerType.Metal1] = new(40, 90, 170)
             };
 
         private static readonly Dictionary<TintMapLayerType, int> BarePaintColorIds = new();

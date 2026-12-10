@@ -285,6 +285,28 @@ class AttachmentTests(unittest.TestCase):
         # give or take the other legs' own tops (0.658 m).
         self.assertLessEqual(0.773 - refit["drop"], 0.658 + 1e-9)
 
+    def test_a_vertex_on_the_struts_end_turns_with_the_strut_faces_it_belongs_to(self):
+        refit = body.LEG_REFITS[1]
+        low, high = refit["strut"]
+        joint = body.PARTS["legr"][1]
+        middle = (low + high) / 2 - joint[2]
+
+        def refitted(a, b, c):
+            return mesh_lists(body.refit_leg(MESH.format(node="legr", a=a, b=b, c=c), refit, joint))
+
+        inside = refitted(f"0.1 0 {middle}", f"0.12 0 {middle}", f"0.1 0 {middle}")
+        for end, beyond in ((high, 0.70), (low, 0.05)):
+            # The third vertex stands exactly on the strut's end, first on a strut face, then on one beyond it.
+            on_end = f"0.1 0 {end - joint[2]}"
+            strut = refitted(f"0.1 0 {middle}", f"0.12 0 {middle}", on_end)
+            other = refitted(f"0.1 0 {beyond - joint[2]}", f"0.12 0 {beyond - joint[2]}", on_end)
+            self.assertEqual(strut["verts"][2], other["verts"][2], "the vertex moves the same either way")
+            self.assertEqual(other["normals"][2], [1.0, 0.0, 0.0], "a face beyond the strut moves without turning")
+            self.assertEqual(other["tangents"][2], [0.0, 0.0, 1.0, -1.0])
+            self.assertNotEqual(strut["normals"][2], [1.0, 0.0, 0.0], "a strut face turns its end vertices too")
+            for key in ("normals", "tangents"):
+                self.assertEqual(strut[key][2], inside[key][2], "by as much as a vertex inside the strut")
+
     def test_a_refitted_part_carries_its_neck_or_drum_in_the_part_model(self):
         head = MESH.format(node="head", a="0 0 0", b="1 0 0", c="0 1 0")
         text = body.part_model("pmr0_head003", head, (0.0, 0.0, 0.0), body.dome_neck(3))

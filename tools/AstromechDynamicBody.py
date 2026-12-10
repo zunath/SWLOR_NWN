@@ -411,24 +411,48 @@ def refit_leg(block: str, refit: dict, joint) -> str:
         size = math.sqrt(sum(value * value for value in vector)) or 1.0
         return [value / size for value in vector]
 
-    in_strut = []
+    heights = []
     for index in rows('verts'):
         indent = re.match(r'\s*', lines[index])[0]
         x, y, z = (float(value) for value in lines[index].split()[:3])
         height = z + joint[2]
         share = min(1.0, max(0.0, (height - low) / length))
-        in_strut.append(low < height < high)
+        heights.append(height)
         lines[index] = f'{indent}{x - side * refit["inset"] * share:.6f} {y:.6f} {z - refit["drop"] * share:.6f}'
+
     # Only the strut changes shape: its faces lean and shorten, so their normals and tangents turn with them.
+    # A vertex on the strut's end belongs to the strut as far as its faces do: a face that lies in the strut
+    # turns, a face of the foot or the hub beyond the end only moves.
+    edge = 1e-6
+    strut_faces, all_faces = [0] * len(heights), [0] * len(heights)
+    for index in rows('faces'):
+        corners = [int(value) for value in lines[index].split()[:3]]
+        spans = [heights[corner] for corner in corners]
+        turns = (all(low - edge <= height <= high + edge for height in spans)
+                 and (any(low + edge < height < high - edge for height in spans)
+                      or max(spans) - min(spans) > length - 2 * edge))
+        for corner in corners:
+            all_faces[corner] += 1
+            strut_faces[corner] += turns
+
+    def turn(vertex):
+        if low + edge < heights[vertex] < high - edge:
+            return 1.0
+        if abs(heights[vertex] - low) <= edge or abs(heights[vertex] - high) <= edge:
+            return strut_faces[vertex] / all_faces[vertex] if all_faces[vertex] else 0.0
+        return 0.0
+
     for key in ('normals', 'tangents'):
-        for bent, index in zip(in_strut, rows(key)):
-            if not bent:
+        for vertex, index in enumerate(rows(key)):
+            weight = turn(vertex)
+            if not weight:
                 continue
             indent = re.match(r'\s*', lines[index])[0]
             values = [float(value) for value in lines[index].split()]
             x, y, z = values[:3]
             turned = unit([x, y, (z - lean * x) / squash] if key == 'normals' else [x + lean * z, y, squash * z])
-            lines[index] = indent + fmt(turned + values[3:])
+            blended = unit([before + (after - before) * weight for before, after in zip((x, y, z), turned)])
+            lines[index] = indent + fmt(blended + values[3:])
     return '\n'.join(lines)
 
 

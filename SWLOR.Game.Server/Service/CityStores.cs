@@ -73,6 +73,23 @@ namespace SWLOR.Game.Server.Service
             return GetNearestObjectByTag(StoreTag, near);
         }
 
+        /// <summary>
+        /// The nearest store a city created of this kind, or an invalid object. A traveler's store and a city's other stores
+        /// are passed over, so a dockmaster never opens the wares of a traveler waiting at the hub beside it.
+        /// </summary>
+        public static uint FindNearest(uint near, CityStoreKind kind)
+        {
+            for (var nth = 1; ; nth++)
+            {
+                var store = GetNearestObjectByTag(StoreTag, near, nth);
+                if (!GetIsObjectValid(store))
+                    return OBJECT_INVALID;
+
+                if (!IsTravelerStore(store) && (CityStoreKind)GetLocalInt(store, KindVariable) == kind)
+                    return store;
+            }
+        }
+
         /// <summary>The level a city's store of this kind is at: its building's level, the city's for City Hall, and 1 for a stall.</summary>
         public static int GetLevel(WorldProperty city, CityStoreKind kind)
         {

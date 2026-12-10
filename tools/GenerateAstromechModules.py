@@ -341,6 +341,7 @@ def painted(text: str, source: str, job: tuple) -> str:
 
 
 def starter_blueprint() -> str:
+    """The starter plating: its source without stats or part models, in the first paint job, lamps included."""
     text = described(renamed(STARTER_SOURCE, STARTER_RESREF, STARTER_NAME), STARTER_SOURCE, STARTER_DESCRIPTION)
     empty = '  "PropertiesList": {\r\n    "type": "list",\r\n    "value": []\r\n  },'
     if text.count(empty) != 1:

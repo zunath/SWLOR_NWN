@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using NUnit.Framework;
+using SWLOR.Game.Server.Feature.AppearanceDefinition.TintMap;
 using SWLOR.Game.Server.Service;
 using SWLOR.Game.Server.Service.AstromechService;
 using SWLOR.Game.Server.Service.CraftService;
@@ -156,6 +157,26 @@ public class AstromechModuleContentTests
         jobs.Should().HaveCount(20);
         for (var tier = 1; tier <= 10; tier++)
             jobs[$"am_h_plat_{tier:00}"].Should().NotBe(jobs[$"am_t_plat_{tier:00}"]);
+    }
+
+    [Test]
+    public void EveryPaintJobLightsTheDomeLampsInTheMetalSwatchNearestItsAccent()
+    {
+        // The lamps of four domes take the first Metal dye. A paint job that left it to the copied source would
+        // light them in a dye picked for armor (black, on the starter's source), so each job names its own:
+        // the accent's color, which is what the lamps wore while they shared the accent's dye.
+        var painted = Modules.Where(module => module.Resref.Contains("_plat_")).Select(module => module.Resref)
+            .Append(Astromech.StarterPlatingResref)
+            .ToList();
+
+        painted.Should().HaveCount(21);
+        foreach (var resref in painted)
+        {
+            var item = ReadBlueprint(resref);
+            var accent = TintMapPaletteColors.GetColor(TintMapLayerType.Cloth1, Number(item, "Cloth1Color"));
+            Number(item, "Metal1Color").Should().Be(
+                TintMapPaletteColors.GetClosestColorId(TintMapLayerType.Metal1, accent), resref);
+        }
     }
 
     [Test]

@@ -432,7 +432,7 @@ to the new owners.
 | Master file and member | Home | From PR |
 |---|---|---|
 | `Service/Item.cs`: icons, `IsEconomyRestricted` (2), `IsEconomyRestrictedName`, `IsLegacyItem` | `ItemDisplayService` | d1 |
-| `Service/Item.cs`: property text (`BuildItemPropertyString`, `BuildItemPropertyList` (2), `BuildSingleItemPropertyString`) | `ItemService` (stayed in d1; its home follows d4's `CraftService` count) | - |
+| `Service/Item.cs`: property text (`BuildItemPropertyString`, `BuildItemPropertyList` (2), `BuildSingleItemPropertyString`) | `ItemInventoryService` (stayed on `ItemService` in d1; moved in d4 to keep `CraftService` at 10 services) | d4 |
 | `Service/Item.cs`: `GetCreatureItemUseError` and the skill and perk reads in it | `ItemRequirementService` | d2 |
 | `Service/Item.cs`: `CanEquip`, `GetRacialEquipError`, `CanEquipForceSensitiveWeapon` | `ItemEquipService` | d2 |
 | `Service/Skill.cs`: `GetWeaponSkill` | `SkillWeaponService` | d2 |

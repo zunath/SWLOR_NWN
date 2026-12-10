@@ -458,13 +458,51 @@ public class ShipHudRulesTests
         rows[3350]["FEAT"].Should().Be("16970348");
         rows[3350]["DESCRIPTION"].Should().Be("16970349");
         rows[3350]["TARGETSELF"].Should().Be("1");
-        rows[3350]["SPELLID"].Should().Be("****");
 
         var icon = rows[3350]["ICON"];
         foreach (var file in new[] { icon, "pr0_allweap", "pr5_allweap" })
         {
             File.Exists(Path.Combine(directory.FullName, "SWLOR_Haks", "sw_ability", file + ".tga")).Should().BeTrue(file);
         }
+    }
+
+    /// <summary>
+    /// A player who takes a ship control button off the quickbar must be able to put it back: the client offers a feat in
+    /// the quickbar's ability menu only when it links to a spells.2da row and has a fighter class-feat row on the menu.
+    /// </summary>
+    [TestCase(FeatType.ShipAllWeapons)]
+    [TestCase(FeatType.ShipPowerBalanced)]
+    [TestCase(FeatType.ShipPowerWeapons)]
+    [TestCase(FeatType.ShipPowerShields)]
+    [TestCase(FeatType.ShipPowerEngines)]
+    [TestCase(FeatType.ShipJumpToSignature)]
+    public void ShipControlFeat_IsOfferedInTheQuickbarAbilityMenu(FeatType feat)
+    {
+        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "SWLOR.Game.Server.sln")))
+            directory = directory.Parent;
+        directory.Should().NotBeNull();
+        var twoDas = Path.Combine(directory!.FullName, "SWLOR_Haks", "sw_2da");
+
+        var featRow = Test2daHelper.Read2da(new FileInfo(Path.Combine(twoDas, "feat.2da")))[(int)feat];
+        featRow["SPELLID"].Should().NotBe("****");
+        featRow["TARGETSELF"].Should().Be("1");
+
+        var spellRow = Test2daHelper.Read2da(new FileInfo(Path.Combine(twoDas, "spells.2da")))[int.Parse(featRow["SPELLID"])];
+        spellRow["Label"].Should().Be(featRow["LABEL"]);
+        spellRow["Name"].Should().Be(featRow["FEAT"]);
+        spellRow["SpellDesc"].Should().Be(featRow["DESCRIPTION"]);
+        spellRow["IconResRef"].Should().Be(featRow["ICON"]);
+        spellRow["FeatID"].Should().Be(((int)feat).ToString());
+        spellRow["TargetType"].Should().Be("0x01");
+        spellRow["ImpactScript"].Should().Be("****", "the feat's own OnFeatUseBefore handler does the work");
+
+        Test2daHelper.Read2da(new FileInfo(Path.Combine(twoDas, "CLS_FEAT_FIGHT.2da"))).Values
+            .Should().ContainSingle(row => row["FeatIndex"] == ((int)feat).ToString())
+            .Which.Should().Contain(new Dictionary<string, string>
+            {
+                ["FeatLabel"] = featRow["LABEL"], ["List"] = "1", ["GrantedOnLevel"] = "99", ["OnMenu"] = "1"
+            });
     }
 
     /// <summary>Checks the pilot's HUD counts every module that is on, including the ones a crew seat or droid runs (null seat).</summary>

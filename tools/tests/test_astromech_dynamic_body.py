@@ -323,6 +323,85 @@ class AttachmentTests(unittest.TestCase):
             for key in ("normals", "tangents"):
                 self.assertEqual(strut[key][2], inside[key][2], "by as much as a vertex inside the strut")
 
+    def test_the_classic_barrel_draws_its_leg_sockets_at_the_shoulder_the_legs_share(self):
+        self.assertEqual(sorted(body.BARREL_SOCKETS), [1])
+        sockets = body.BARREL_SOCKETS[1]
+        self.assertEqual(sockets["drop"], body.LEG_REFITS[1]["drop"], "the socket follows the classic leg's hub down")
+        joint = body.PARTS["chest"][1]
+        low, high, drop = sockets["socket"][0], sockets["socket"][1], sockets["drop"]
+        # A barrel of two flat side panels, each two faces painted from their own patch, and a lid face. The
+        # panel runs from 0.30 to 0.76 m over the ground; a vertex is (x, y, height) and (u, v).
+        corners = ((-0.1, 0.30), (0.1, 0.30), (0.1, 0.76), (-0.1, 0.76))
+        verts, textures, faces = [], [], []
+        paints = {}
+        for side in (-1.0, 1.0):
+            for patch, pick in enumerate(((0, 1, 2), (0, 2, 3))):
+                paint = (lambda y, z, side=side, patch=patch:
+                         (0.5 + side * 0.1 + patch * 0.2 + 0.3 * y, 0.1 + patch * 0.4 + 0.5 * (z - 0.30)))
+                first = len(verts)
+                for corner in pick:
+                    y, z = corners[corner]
+                    verts.append((side * 0.222, y - joint[1], z - joint[2]))
+                    textures.append(paint(y, z))
+                faces.append((first, first + 1, first + 2) if side > 0 else (first, first + 2, first + 1))
+                paints[side, patch] = paint
+        lid = len(verts)
+        verts += [(0.218, -0.1 - joint[1], 0.762 - joint[2]), (0.218, 0.1 - joint[1], 0.762 - joint[2]),
+                  (0.221, 0.1 - joint[1], 0.7585 - joint[2])]
+        textures += [(0.9, 0.9), (0.95, 0.9), (0.9, 0.95)]
+        faces.append((lid, lid + 1, lid + 2))
+        rows = lambda table: "\n".join("    " + " ".join(f"{value:.6f}" for value in row) for row in table)
+        block = "\n".join([
+            "node trimesh body", "  parent torso", "  bitmap c_astro_01", "  materialname c_astro_01",
+            f"  verts {len(verts)}", rows(verts),
+            f"  faces {len(faces)}", "\n".join(f"    {a} {b} {c} 0 {a} {b} {c} 0" for a, b, c in faces),
+            f"  tverts {len(textures)}", rows([(u, v, 0.0) for u, v in textures]),
+            f"  normals {len(verts)}", rows([((1.0 if x > 0 else -1.0), 0.0, 0.0) for x, _, _ in verts]),
+            f"  tangents {len(verts)}", rows([(0.0, 1.0, 0.0, 1.0)] * len(verts)), "endnode"])
+
+        lists = mesh_lists(body.lower_sockets(block, sockets, joint))
+        for key in ("tverts", "normals", "tangents"):
+            self.assertEqual(len(lists[key]), len(lists["verts"]), key)
+        kept = [[int(value) for value in face[:3]] for face in lists["faces"] if max(face[:3]) < len(verts)]
+        self.assertEqual(kept, [[lid, lid + 1, lid + 2]], "only the side panels are cut")
+        self.assertEqual(lists["verts"][:len(verts)], [[round(value, 6) for value in row] for row in verts])
+
+        def patch_of(y, z):
+            # The panel's faces meet on the diagonal from its low front corner to its high back one.
+            return 0 if (z - 0.30) / 0.46 <= (y + 0.1) / 0.2 else 1
+
+        area = {-1.0: 0.0, 1.0: 0.0}
+        for face in lists["faces"]:
+            picked = [int(value) for value in face[:3]]
+            if max(picked) < len(verts):
+                continue
+            self.assertEqual(face[:3], face[4:7])
+            points = [lists["verts"][index] for index in picked]
+            side = 1.0 if points[0][0] > 0 else -1.0
+            for point in points:
+                self.assertAlmostEqual(point[0], side * 0.222, places=6, msg="the panel keeps its shape")
+            flat = [(point[1] + joint[1], point[2] + joint[2]) for point in points]
+            twice = ((flat[1][0] - flat[0][0]) * (flat[2][1] - flat[0][1])
+                     - (flat[2][0] - flat[0][0]) * (flat[1][1] - flat[0][1]))
+            self.assertGreater(twice * side, 0.0, "a cut face still faces outward")
+            area[side] += abs(twice) / 2
+            y, z = (sum(point[axis] for point in flat) / 3 for axis in range(2))
+            # The paint a height shows: the socket band from `drop` higher, and the plain band it replaced above it.
+            source = z + drop if low - drop < z < high - drop else z - (high - low) if high - drop < z < high else z
+            drawn = [sum(lists["tverts"][index][axis] for index in picked) / 3 for axis in range(2)]
+            for got, wanted in zip(drawn, paints[side, patch_of(y, source)](y, source)):
+                self.assertAlmostEqual(got, wanted, places=5, msg=f"height {z:.3f} on side {side:+.0f}")
+            for index in picked:
+                self.assertEqual(lists["normals"][index], [side, 0.0, 0.0])
+        for side in (-1.0, 1.0):
+            self.assertAlmostEqual(area[side], 0.2 * 0.46, places=6, msg="the cut faces cover the whole panel once")
+        # The classic hub (radius 0.082 m on the shared shoulder's 0.551 m) lies inside the lowered socket band.
+        centre = (low + high) / 2 - drop
+        self.assertAlmostEqual(centre, body.LEG_REFITS[1]["drum"]["axis"][1], delta=0.01)
+
+        with self.assertRaises(SystemExit):
+            body.lower_sockets(block.replace("0.222", "0.150"), sockets, joint)
+
     def test_a_refitted_part_carries_its_neck_or_drum_in_the_part_model(self):
         head = MESH.format(node="head", a="0 0 0", b="1 0 0", c="0 1 0")
         text = body.part_model("pmr0_head003", head, (0.0, 0.0, 0.0), body.dome_neck(3))

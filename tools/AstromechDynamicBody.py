@@ -84,6 +84,14 @@ LEG_REFITS = {
         'drum': {'radius': 0.082, 'reach': (0.135, 0.30), 'axis': (0.0, 0.551)},
         'uv': (0.3711, 0.7676, 0.3867, 0.7832)},
 }
+# Barrels painted with a leg socket at the shoulder their own legs once had, on a flat side panel of two faces.
+# The band of the panel that holds the socket (heights in metres from the ground) is drawn `drop` lower, where the
+# shoulder every leg shares meets the barrel, and the plain band from under it is drawn above in its place. Only
+# the faces are cut and their texture coordinates moved: the panel keeps its shape, texture and dyes. `side` is
+# how far from the centre line a face has to lie to be a side panel.
+BARREL_SOCKETS = {
+    1: {'side': 0.21, 'socket': (0.570, 0.760), 'drop': 0.115},
+}
 NECK_SIDES = 12
 ROOT_FOLDER = 'sw_pt_root'
 BANK_FOLDER = 'sw_cr_creature'
@@ -470,6 +478,115 @@ def leg_drum(refit: dict, joint) -> list:
                         drum['axis'][0] - joint[1], drum['axis'][1] - joint[2])]
 
 
+def clipped(polygon: list, a: float, b: float, c: float) -> list:
+    """The part of a convex polygon of (y, z) points where a*y + b*z + c is not negative."""
+    result = []
+    for index, start in enumerate(polygon):
+        end = polygon[(index + 1) % len(polygon)]
+        first, second = a * start[0] + b * start[1] + c, a * end[0] + b * end[1] + c
+        if first >= 0:
+            result.append(start)
+        if (first >= 0) != (second >= 0):
+            share = first / (first - second)
+            result.append((start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * share))
+    # A corner that lies on the line is met twice: keep it once.
+    return [point for index, point in enumerate(result)
+            if len(result) == 1 or math.dist(point, result[index - 1]) > 1e-7]
+
+
+def weights(point, corners) -> tuple:
+    """How much of each corner of a (y, z) triangle a point is; they also place a point just outside it."""
+    (y0, z0), (y1, z1), (y2, z2) = corners
+    whole = (y1 - y0) * (z2 - z0) - (y2 - y0) * (z1 - z0)
+    second = ((point[0] - y0) * (z2 - z0) - (y2 - y0) * (point[1] - z0)) / whole
+    third = ((y1 - y0) * (point[1] - z0) - (point[0] - y0) * (z1 - z0)) / whole
+    return 1.0 - second - third, second, third
+
+
+def lower_sockets(block: str, sockets: dict, joint) -> str:
+    """The barrel mesh (in metres from its joint) with the socket band of each flat side panel drawn lower."""
+    low, high = (height - joint[2] for height in sockets['socket'])
+    drop = sockets['drop']
+    # (from, to, lift): what is drawn between two heights is the paint found `lift` higher on the panel.
+    bands = [(-math.inf, low - drop, 0.0), (low - drop, high - drop, drop), (high - drop, high, low - high),
+             (high, math.inf, 0.0)]
+    lines = block.splitlines()
+
+    def table(key):
+        start = next((i for i, line in enumerate(lines) if re.match(rf'\s*{key}\s+\d+\s*$', line)), None)
+        if start is None:
+            return None, []
+        return start, [[float(value) for value in line.split()]
+                       for line in lines[start + 1:start + 1 + int(lines[start].split()[1])]]
+
+    (_, verts), (_, textures), (_, normals), (_, tangents) = (table(key) for key in
+                                                              ('verts', 'tverts', 'normals', 'tangents'))
+    face_start, faces = table('faces')
+    panels = {}
+    for number, face in enumerate(faces):
+        corners = [int(value) for value in face[:3]]
+        reach = [verts[corner][0] + joint[0] for corner in corners]
+        heights = [verts[corner][2] for corner in corners]
+        # A side panel lies wholly on one side and runs from under the lowered socket to over the socket as built.
+        if (all(abs(value) >= sockets['side'] for value in reach) and len({value > 0 for value in reach}) == 1
+                and min(heights) < low - drop and max(heights) > high - drop):
+            panels.setdefault(reach[0] > 0, []).append((number, corners))
+    if sorted(panels) != [False, True] or any(len(pair) != 2 for pair in panels.values()):
+        raise SystemExit('a barrel with a socket to lower needs one side panel of two faces on each side')
+
+    def unit(vector):
+        size = math.sqrt(sum(value * value for value in vector)) or 1.0
+        return [value / size for value in vector]
+
+    rows, added = [], []
+    for right, pair in panels.items():
+        flat = [[(verts[corner][1], verts[corner][2]) for corner in corners] for _, corners in pair]
+        # The two faces meet on a diagonal: a point belongs to the face whose third corner lies on its side of it.
+        shared = [point for point in flat[0] if any(math.dist(point, other) < 1e-4 for other in flat[1])]
+        if len(shared) != 2:
+            raise SystemExit('the two faces of a side panel have to share an edge')
+        a, b = shared[1][1] - shared[0][1], shared[0][0] - shared[1][0]
+        c = -(a * shared[0][0] + b * shared[0][1])
+        sides = []
+        for triangle in flat:
+            apex = next(point for point in triangle if all(math.dist(point, other) >= 1e-4 for other in shared))
+            sides.append(1.0 if a * apex[0] + b * apex[1] + c > 0 else -1.0)
+        for target, (_, corners) in enumerate(pair):
+            for bottom, top, lift in bands:
+                band = flat[target]
+                if bottom > -math.inf:
+                    band = clipped(band, 0.0, 1.0, -bottom)
+                if top < math.inf:
+                    band = clipped(band, 0.0, -1.0, top)
+                for source, (_, painted) in enumerate(pair):
+                    # The part of the band whose paint, `lift` higher, lies on this face.
+                    piece = clipped(band, sides[source] * a, sides[source] * b, sides[source] * (c + b * lift))
+                    area = sum(piece[i - 1][0] * piece[i][1] - piece[i][0] * piece[i - 1][1]
+                               for i in range(len(piece))) / 2
+                    if len(piece) < 3 or abs(area) < 1e-8:
+                        continue
+                    first = len(rows)
+                    for point in piece:
+                        place = weights(point, flat[target])
+                        paint = weights((point[0], point[1] + lift), flat[source])
+                        mix = lambda table: [sum(weight * table[corner][axis] for weight, corner in zip(paint, painted))
+                                             for axis in range(len(table[painted[0]]))]
+                        x = sum(weight * verts[corner][0] for weight, corner in zip(place, corners))
+                        normal = unit(mix(normals)) if normals else [1.0 if right else -1.0, 0.0, 0.0]
+                        tangent = (unit(mix(tangents)[:3]) + tangents[painted[0]][3:]) if tangents else [0.0, 1.0, 0.0, 1.0]
+                        rows.append(((x, point[0], point[1]), normal, tangent, mix(textures)[:2]))
+                    for index in range(1, len(piece) - 1):
+                        (y0, z0), (y1, z1), (y2, z2) = piece[0], piece[index], piece[index + 1]
+                        if abs((y1 - y0) * (z2 - z0) - (y2 - y0) * (z1 - z0)) > 1e-9:
+                            added.append((first, first + index, first + index + 1))
+
+    removed = sorted((number for pair in panels.values() for number, _ in pair), reverse=True)
+    for number in removed:
+        del lines[face_start + 1 + number]
+    lines[face_start] = re.sub(r'\d+\s*$', str(len(faces) - len(removed)), lines[face_start])
+    return append_geometry('\n'.join(lines), [{'rows': rows, 'faces': added}])
+
+
 def dome_neck(number: int) -> list:
     neck = DOME_NECKS.get(number)
     if not neck:
@@ -507,6 +624,8 @@ def chassis_parts(number: int, text: str) -> dict:
         if refit:
             extra = leg_drum(refit, joint)
             reshape = lambda block, refit=refit, joint=joint: refit_leg(block, refit, joint)
+        if stem == 'chest' and number in BARREL_SOCKETS:
+            reshape = lambda block, joint=joint: lower_sockets(block, BARREL_SOCKETS[number], joint)
         for root in ROOTS:
             name = f'{root}_{stem}{number:03d}'
             result[name] = (part_model(name, nodes[mesh]['block'], offset, extra, reshape), folder)

@@ -23,7 +23,7 @@ namespace SWLOR.Game.Server.Service.SpaceService
 
         /// <summary>
         /// A slot's tooltip: the module's own tooltip (empty for an empty slot), followed on a station slot by the
-        /// seat it belongs to and that it works only while that seat is crewed.
+        /// seat it belongs to and that it is offline until that seat is crewed.
         /// </summary>
         public static string GetSlotTooltip(string moduleTooltip, ShipSize size, IReadOnlyDictionary<int, ShipSlotTag> tags, int hotbarSlot)
         {
@@ -31,8 +31,9 @@ namespace SWLOR.Game.Server.Service.SpaceService
             if (seat == ShipCrewSeat.Pilot)
                 return moduleTooltip ?? string.Empty;
 
-            var line = $"{ShipCrewSeats.GetSeatName(seat)} station: works only while crew or a droid takes it.";
-            return string.IsNullOrEmpty(moduleTooltip) ? line : $"{moduleTooltip}\n{line}";
+            // One line: NUI tooltips show a newline as "?".
+            var station = $"{ShipCrewSeats.GetSeatName(seat)} station, offline until crewed";
+            return string.IsNullOrEmpty(moduleTooltip) ? station : $"{moduleTooltip} ({station})";
         }
 
         /// <summary>

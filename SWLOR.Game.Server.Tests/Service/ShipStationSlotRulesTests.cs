@@ -76,9 +76,9 @@ public class ShipStationSlotRulesTests
         var tags = ShipStatCalculator.BuildSlotTags(hull);
 
         ShipStationSlotRules.GetSlotTooltip("Light Laser", hull.Size, tags, ShipStatCalculator.GetHotbarSlot(ShipModulePowerType.High, 3))
-            .Should().Be("Light Laser\nGunner station: works only while crew or a droid takes it.");
+            .Should().Be("Light Laser (Gunner station, offline until crewed)");
         ShipStationSlotRules.GetSlotTooltip(string.Empty, hull.Size, tags, ShipStatCalculator.GetHotbarSlot(ShipModulePowerType.Low, 4))
-            .Should().Be("Engineer station: works only while crew or a droid takes it.");
+            .Should().Be("Engineer station, offline until crewed");
     }
 
     [Test]

@@ -4,6 +4,7 @@ using System.Linq;
 using SWLOR.Game.Server.Core;
 using SWLOR.Game.Server.Entity;
 using SWLOR.Game.Server.Feature.GuiDefinition.Payload;
+using SWLOR.Game.Server.Service.DBService;
 using SWLOR.Game.Server.Service.GuiService;
 using SWLOR.Game.Server.Service.LogService;
 using SWLOR.Game.Server.Service.SlicingService;
@@ -141,11 +142,11 @@ namespace SWLOR.Game.Server.Service
 
         /// <summary>
         /// Runs on the pilot's queue: takes the fine (no more than they carry) with a mark naming the scanned ship, then
-        /// confiscates from the ships docked aboard, saves the scanned ship's confiscation with the payment's id, and retires
-        /// the mark. That save is the last one, so a fine the next login keeps always has every docked bay's seizure saved
-        /// with it; a restart before it returns the fine and leaves the scanned ship its goods (<see cref="CreditPayments"/>).
-        /// The scanned ship is read by id, so a pilot who docked or took another ship before answering still loses the goods
-        /// the patrol found.
+        /// saves the scanned ship's confiscation with the payment's id and the list of ships docked aboard still to seize,
+        /// seizes from those, and retires the mark. A restart before that save returns the fine at the next login and leaves
+        /// every bay its goods (<see cref="CreditPayments"/>); a restart after it keeps the fine, and the next module load
+        /// finishes the docked seizures (<see cref="FinishPendingCustomsSeizures"/>). The scanned ship is read by id, so a
+        /// pilot who docked or took another ship before answering still loses the goods the patrol found.
         /// </summary>
         private static (int Fine, Dictionary<CommodityType, int> Taken) CollectCustomsFine(uint player, string shipId, TradeAuthority authority, int fine, bool confiscate)
         {
@@ -159,38 +160,81 @@ namespace SWLOR.Game.Server.Service
                 return (0, new Dictionary<CommodityType, int>());
             }
 
-            // The ships docked aboard lose their banned goods first. The scanned ship's save below holds the payment's id,
-            // which is what keeps the fine, so a restart before it returns the fine rather than keeping it with banned
-            // goods still aboard a docked ship that was never saved.
-            var taken = new Dictionary<CommodityType, int>();
-            var docked = ship == null || !confiscate ? new List<PlayerShip>() : Space.GetDockedShips(ship.Id);
-            foreach (var visitor in docked.Where(x => x.Id != ship.Id))
+            var taken = ship == null || !confiscate
+                ? new Dictionary<CommodityType, int>()
+                : CustomsRules.Confiscate(ship.Cargo, authority);
+            var visitors = ship == null || !confiscate
+                ? new List<PlayerShip>()
+                : Space.GetDockedShips(ship.Id).Where(x => x.Id != ship.Id).ToList();
+            if (ship != null)
             {
-                var seized = CustomsRules.Confiscate(visitor.Cargo, authority);
-                if (seized.Count == 0)
-                    continue;
+                // The payment's id keeps the fine, so the docked ships still to seize are saved with it: the scanned ship's
+                // save either holds both or neither, and no docked bay is touched before it.
+                if (mark != null)
+                    CreditPayments.RecordOn(ship, player, mark);
+                if (visitors.Count > 0)
+                {
+                    ship.PendingCustomsSeizureShipIds = visitors.Select(x => x.Id).ToList();
+                    ship.PendingCustomsAuthority = authority;
+                }
+                DB.Set(ship);
+            }
 
-                DB.Set(visitor);
-                foreach (var (commodity, units) in seized)
+            foreach (var visitor in visitors)
+            {
+                foreach (var (commodity, units) in SeizeDockedContraband(visitor, authority))
                     taken[commodity] = taken.GetValueOrDefault(commodity) + units;
             }
 
-            if (ship != null)
+            if (visitors.Count > 0)
             {
-                if (confiscate)
-                {
-                    foreach (var (commodity, units) in CustomsRules.Confiscate(ship.Cargo, authority))
-                        taken[commodity] = taken.GetValueOrDefault(commodity) + units;
-                }
-
-                if (mark != null)
-                    CreditPayments.RecordOn(ship, player, mark);
+                ship.PendingCustomsSeizureShipIds.Clear();
+                ship.PendingCustomsAuthority = TradeAuthority.None;
                 DB.Set(ship);
             }
 
             if (mark != null)
                 CreditPayments.Retire(player);
             return (fine, taken);
+        }
+
+        /// <summary>Seizes a docked ship's goods banned by the authority and saves it when anything was taken.</summary>
+        private static Dictionary<CommodityType, int> SeizeDockedContraband(PlayerShip visitor, TradeAuthority authority)
+        {
+            var seized = CustomsRules.Confiscate(visitor.Cargo, authority);
+            if (seized.Count > 0)
+                DB.Set(visitor);
+            return seized;
+        }
+
+        /// <summary>
+        /// Finishes the docked seizures of customs fines a restart interrupted after the fine was kept. Seizing banned goods
+        /// is safe to repeat: a docked ship already saved has none left under that authority.
+        /// </summary>
+        [NWNEventHandler(ScriptName.OnModuleLoad)]
+        public static void FinishPendingCustomsSeizures()
+        {
+            var count = (int)DB.SearchCount(new DBQuery<PlayerShip>());
+            if (count <= 0)
+                return;
+
+            foreach (var ship in DB.Search(new DBQuery<PlayerShip>().AddPaging(count, 0)))
+            {
+                if (ship.PendingCustomsSeizureShipIds == null || ship.PendingCustomsSeizureShipIds.Count == 0)
+                    continue;
+
+                foreach (var visitorId in ship.PendingCustomsSeizureShipIds)
+                {
+                    var visitor = DB.Get<PlayerShip>(visitorId);
+                    if (visitor != null)
+                        SeizeDockedContraband(visitor, ship.PendingCustomsAuthority);
+                }
+
+                ship.PendingCustomsSeizureShipIds.Clear();
+                ship.PendingCustomsAuthority = TradeAuthority.None;
+                DB.Set(ship);
+                Log.Write(LogGroup.Space, $"CUSTOMS SEIZURE - finished the docked seizures of ship {ship.Id} after a restart");
+            }
         }
 
         private static void RollCustomsScan(uint player, uint area, TradeOrbitDetail orbit)

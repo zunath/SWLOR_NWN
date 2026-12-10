@@ -29,6 +29,7 @@ namespace SWLOR.Game.Server.Entity
             PendingSaleTradeId = string.Empty;
             PendingHoldingDeliveryId = string.Empty;
             PendingHoldingDeliveryHoldingId = string.Empty;
+            PendingCustomsSeizureShipIds = new List<string>();
         }
 
         [Indexed]
@@ -170,5 +171,15 @@ namespace SWLOR.Game.Server.Entity
 
         /// <summary>The launch point in space of the jump to <see cref="PendingJumpDock"/>.</summary>
         public PropertyLocation PendingJumpSpace { get; set; }
+
+        /// <summary>
+        /// The ships docked aboard whose banned goods a kept customs fine still has to seize, or none. It is saved with
+        /// the fine's payment id, so a restart before every docked ship is saved finishes the seizures at the next module
+        /// load. Older records load null.
+        /// </summary>
+        public List<string> PendingCustomsSeizureShipIds { get; set; }
+
+        /// <summary>The authority whose contraband list <see cref="PendingCustomsSeizureShipIds"/> are seized under.</summary>
+        public TradeAuthority PendingCustomsAuthority { get; set; }
     }
 }

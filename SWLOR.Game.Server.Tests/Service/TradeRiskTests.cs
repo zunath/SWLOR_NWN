@@ -473,13 +473,24 @@ public class TradeRiskTests
             .And.Contain("Goods = CustomsRules.GetBannedUnits(ship, docked, authority),");
         var collect = customs.Substring(customs.IndexOf("private static (int Fine, Dictionary<CommodityType, int> Taken) CollectCustomsFine(", StringComparison.Ordinal));
         collect = collect.Substring(0, collect.IndexOf("private static void RollCustomsScan(", StringComparison.Ordinal));
+        var journal = collect.IndexOf("ship.PendingCustomsSeizureShipIds = visitors.Select(x => x.Id).ToList();", StringComparison.Ordinal);
         var hostSave = collect.IndexOf("DB.Set(ship);", StringComparison.Ordinal);
-        var dockedSeize = collect.IndexOf("CustomsRules.Confiscate(visitor.Cargo, authority);", StringComparison.Ordinal);
-        var visitorSave = collect.IndexOf("DB.Set(visitor);", StringComparison.Ordinal);
-        dockedSeize.Should().BeGreaterThanOrEqualTo(0);
-        visitorSave.Should().BeGreaterThan(dockedSeize)
-            .And.BeLessThan(hostSave, "the host's save holds the payment's id that keeps the fine, so every docked bay's seizure is saved before it");
-        hostSave.Should().BeLessThan(collect.IndexOf("CreditPayments.Retire(player);", StringComparison.Ordinal));
+        var dockedSeize = collect.IndexOf("SeizeDockedContraband(visitor, authority)", StringComparison.Ordinal);
+        journal.Should().BeInRange(0, hostSave, "the docked ships still to seize are saved with the payment's id that keeps the fine");
+        collect.IndexOf("CreditPayments.RecordOn(ship, player, mark);", StringComparison.Ordinal).Should().BeInRange(0, hostSave);
+        dockedSeize.Should().BeGreaterThan(hostSave, "no docked bay is touched before the fine is kept, so a refunded fine seizes nothing");
+        collect.IndexOf("ship.PendingCustomsSeizureShipIds.Clear();", StringComparison.Ordinal).Should().BeGreaterThan(dockedSeize)
+            .And.BeLessThan(collect.IndexOf("CreditPayments.Retire(player);", StringComparison.Ordinal));
+
+        var seize = customs.Substring(customs.IndexOf("private static Dictionary<CommodityType, int> SeizeDockedContraband(", StringComparison.Ordinal));
+        seize.Should().Contain("var seized = CustomsRules.Confiscate(visitor.Cargo, authority);")
+            .And.Contain("DB.Set(visitor);");
+        var finish = customs.Substring(customs.IndexOf("[NWNEventHandler(ScriptName.OnModuleLoad)]\n        public static void FinishPendingCustomsSeizures()", StringComparison.Ordinal));
+        finish = finish.Substring(0, finish.IndexOf("private static void RollCustomsScan(", StringComparison.Ordinal));
+        finish.Should().Contain("SeizeDockedContraband(visitor, ship.PendingCustomsAuthority);")
+            .And.Contain("ship.PendingCustomsSeizureShipIds.Clear();")
+            .And.Contain("DB.Set(ship);", "a restart after the fine was kept finishes the docked seizures at the next module load");
+        new PlayerShip().PendingCustomsSeizureShipIds.Should().BeEmpty();
     }
 
     [Test]

@@ -336,7 +336,8 @@ namespace SWLOR.Game.Server.Service
                 return "Only players can take a crew station.";
             if (GetIsDead(player))
                 return "You cannot take a station while dead.";
-            if (IsPlayerInSpaceMode(player))
+            // A passenger or crew member may keep the ActiveShipId of their parked ship; only a pilot is refused.
+            if (IsFlyingOwnShip(player))
                 return "You are already flying a ship.";
             if (IsAtCrewStation(player))
                 return "You are already at a station.";

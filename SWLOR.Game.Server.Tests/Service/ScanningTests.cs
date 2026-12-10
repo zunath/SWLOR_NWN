@@ -41,6 +41,11 @@ public class ScanningTests
                 "a crew member entering orbit must not move their own parked ship there");
         position.Substring(0, position.IndexOf("DB.Set(dbProperty);", StringComparison.Ordinal)).Should().NotContain("if (!IsPlayerInSpaceMode(player)) return;");
 
+        var crew = File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "SpaceCrewStations.cs")).Replace("\r\n", "\n");
+        crew.Should().Contain("if (IsFlyingOwnShip(player))\n                return \"You are already flying a ship.\";",
+            "a passenger who keeps their parked ship's ActiveShipId may still take a station")
+            .And.NotContain("if (IsPlayerInSpaceMode(player))\n                return \"You are already flying a ship.\";");
+
         var hud = File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "SpaceHud.cs")).Replace("\r\n", "\n");
         hud.Should().Contain("if (!Space.IsFlyingOwnShip(player))\n            {\n                SendMessageToPC(player, \"The Ship HUD can only be used while piloting a starship.\");");
     }

@@ -1085,9 +1085,23 @@ namespace SWLOR.Game.Server.Service
 
             RegisterShipPilot(shipId, player);
             AnnounceDroidCrew(player, dbPlayerShip, droidCrew);
+            AnnounceUncrewedStations(player, launchStatus);
             LoadDockedShipInteriors(shipId);
             RestoreShipModuleRecasts(player);
             ExecuteScript("space_enter", player);
+        }
+
+        /// <summary>
+        /// Tells a pilot who launches with station modules nobody works that those modules stay offline (plan section
+        /// 10: a solo pilot runs the Helm slots only), so a solo Large or Capital hull does not look broken.
+        /// </summary>
+        private static void AnnounceUncrewedStations(uint player, ShipStatus status)
+        {
+            var uncrewed = ShipStationSlotRules.GetUncrewedSeats(status,
+                seat => GetIsObjectValid(SpaceCrew.GetSeatOccupant(player, seat)) || SpaceCrew.GetSeatDroid(player, seat) != null);
+            var notice = ShipStationSlotRules.GetUncrewedLaunchNotice(uncrewed);
+            if (!string.IsNullOrEmpty(notice))
+                SendMessageToPC(player, ColorToken.Yellow(notice));
         }
 
         /// <summary>

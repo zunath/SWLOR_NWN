@@ -672,7 +672,8 @@ namespace SWLOR.Game.Server.Native
                 var playerId = attacker.m_pUUID.GetOrAssignRandom().ToString();
                 var dbPlayer = DB.Get<Player>(playerId);
 
-                return dbPlayer?.Skills.TryGetValue(skillType, out var skill) == true
+                // An astromech's tools act as Staff and Rifle; the rank behind them is Armaments.
+                return dbPlayer?.Skills.TryGetValue(SkillBodyFrames.GetTrainedSkill(skillType, dbPlayer.BodyFrame), out var skill) == true
                     ? skill.Rank
                     : 0;
             }

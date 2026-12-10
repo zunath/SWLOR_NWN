@@ -1,0 +1,183 @@
+Area,TemplateResRef,X,Y,Model,Transform,Review
+dan_centcolony,_mdrn_pl_windmil,86.80,27.40,phod_baobabt,ScaleX=1.98 ScaleY=1.98 ScaleZ=1.98,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_frcfw,12.88,63.22,force_field_wall,ScaleX=0.77 ScaleY=0.77 ScaleZ=0.77,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_frcfw,16.55,66.99,force_field_wall,ScaleX=0.77 ScaleY=0.77 ScaleZ=0.77,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_frcfw,16.61,59.35,force_field_wall,ScaleX=0.77 ScaleY=0.77 ScaleZ=0.77,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_frcfw,20.38,63.09,force_field_wall,ScaleX=0.77 ScaleY=0.77 ScaleZ=0.77,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_frcfw,70.96,73.26,force_field_wall,ScaleX=0.77 ScaleY=0.77 ScaleZ=0.77,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_frcfw,74.81,77.15,force_field_wall,ScaleX=0.77 ScaleY=0.77 ScaleZ=0.77,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_frcfw,74.85,69.61,force_field_wall,ScaleX=0.77 ScaleY=0.77 ScaleZ=0.77,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_frcfw,78.67,73.45,force_field_wall,ScaleX=0.77 ScaleY=0.77 ScaleZ=0.77,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_windmil,116.29,24.94,phod_baobabt,ScaleX=0.735 ScaleY=0.735 ScaleZ=0.735,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_windmil,48.82,36.06,phod_baobabt,ScaleX=5.13 ScaleY=5.13 ScaleZ=5.13,invisible collision in open ground; no path door NPC or station cut off
+dan_colonyfarms,_mdrn_pl_windmil,67.80,2.21,phod_baobabt,ScaleX=0.815 ScaleY=0.815 ScaleZ=0.815,invisible collision in open ground; no path door NPC or station cut off
+dan_enclosemount,_mdrn_pl_windmil,136.31,114.58,phod_baobabt,ScaleX=1.551 ScaleY=1.551 ScaleZ=1.551,invisible collision in open ground; no path door NPC or station cut off
+dan_enclosemount,_mdrn_pl_windmil,177.66,55.59,phod_baobabt,ScaleX=1.98 ScaleY=1.98 ScaleZ=1.98,invisible collision in open ground; no path door NPC or station cut off
+dan_enclosemount,_mdrn_pl_windmil,25.22,50.90,phod_baobabt,ScaleX=1.276 ScaleY=1.276 ScaleZ=1.276,invisible collision in open ground; no path door NPC or station cut off
+dan_enclosemount,_mdrn_pl_windmil,36.77,78.58,phod_baobabt,ScaleX=1.629 ScaleY=1.629 ScaleZ=1.629,invisible collision in open ground; no path door NPC or station cut off
+dan_fieldtrail,_mdrn_pl_windmil,35.38,79.70,phod_baobabt,ScaleX=4.765 ScaleY=4.765 ScaleZ=4.765,invisible collision in open ground; no path door NPC or station cut off
+dan_iriazfarm,_mdrn_pl_windmil,24.93,99.57,phod_baobabt,ScaleX=1.477 ScaleY=1.477 ScaleZ=1.477,invisible collision in open ground; no path door NPC or station cut off
+dan_jedienclave,_mdrn_pl_windmil,10.98,54.79,phod_baobabt,ScaleX=0.54 ScaleY=0.54 ScaleZ=0.54,invisible collision in open ground; no path door NPC or station cut off
+dan_jedienclave,_mdrn_pl_windmil,66.18,98.01,phod_baobabt,ScaleX=1.276 ScaleY=1.276 ScaleZ=1.276,invisible collision in open ground; no path door NPC or station cut off
+dan_jedienclave,_mdrn_pl_windmil,9.99,73.31,phod_baobabt,ScaleX=0.418 ScaleY=0.418 ScaleZ=0.418,invisible collision in open ground; no path door NPC or station cut off
+dan_jedienclave,_mdrn_pl_windmil,90.94,44.85,phod_baobabt,ScaleX=0.599 ScaleY=0.599 ScaleZ=0.599,invisible collision in open ground; no path door NPC or station cut off
+dan_jedienclave,_mdrn_pl_windmil,96.02,43.28,phod_baobabt,ScaleX=1.407 ScaleY=1.407 ScaleZ=1.407,invisible collision in open ground; no path door NPC or station cut off
+dan_jedienclave,_mdrn_pl_windmil,99.43,46.00,phod_baobabt,ScaleX=0.54 ScaleY=0.54 ScaleZ=0.54,invisible collision in open ground; no path door NPC or station cut off
+dan_jedienclave,swlor_0030,5.73,64.63,swc_dome_jedi01,ScaleX=0.757 ScaleY=0.757 ScaleZ=0.757,invisible collision in open ground; no path door NPC or station cut off
+dan_jedienlibry,_mdrn_pl_windmil,40.30,60.10,phod_baobabt,ScaleX=0.77 ScaleY=0.77 ScaleZ=0.77,invisible collision in open ground; no path door NPC or station cut off
+dan_jedienlibry,_mdrn_pl_windmil,40.69,40.24,phod_baobabt,ScaleX=0.6 ScaleY=0.6 ScaleZ=0.6,invisible collision in open ground; no path door NPC or station cut off
+dan_medical,_mdrn_pl_windmil,63.58,13.86,phod_baobabt,ScaleX=3.556 ScaleY=3.556 ScaleZ=3.556,invisible collision in open ground; no path door NPC or station cut off
+dan_medical,_mdrn_pl_windmil,64.06,104.09,phod_baobabt,ScaleX=1.216 ScaleY=1.216 ScaleZ=1.216,invisible collision in open ground; no path door NPC or station cut off
+dan_medical,_mdrn_pl_windmil,97.34,15.47,phod_baobabt,ScaleX=1.551 ScaleY=1.551 ScaleZ=1.551,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,_mdrn_pl_windmil,102.15,207.01,phod_baobabt,ScaleX=6.322 ScaleY=6.322 ScaleZ=6.322,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,_mdrn_pl_windmil,105.24,146.74,phod_baobabt,ScaleX=1.551 ScaleY=1.551 ScaleZ=1.551,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,_mdrn_pl_windmil,18.82,113.05,phod_baobabt,ScaleX=2.079 ScaleY=2.079 ScaleZ=2.079,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,_mdrn_pl_windmil,285.43,121.84,phod_baobabt,ScaleX=1.844 ScaleY=1.844 ScaleZ=1.844,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,_mdrn_pl_windmil,291.03,212.10,phod_baobabt,ScaleX=1.98 ScaleY=1.98 ScaleZ=1.98,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,_mdrn_pl_windmil,52.78,120.81,phod_baobabt,ScaleX=1.276 ScaleY=1.276 ScaleZ=1.276,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,_mdrn_pl_windmil,57.46,151.04,phod_baobabt,ScaleX=3.556 ScaleY=3.556 ScaleZ=3.556,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,_mdrn_pl_windmil,93.21,91.53,phod_baobabt,ScaleX=2.079 ScaleY=2.079 ScaleZ=2.079,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,zep_fence004,309.35,141.28,swc_wall_tat_08,ScaleX=2.079 ScaleY=2.079 ScaleZ=2.079,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,zep_fence004,310.85,165.34,swc_wall_tat_08,ScaleX=2.292 ScaleY=2.292 ScaleZ=2.292,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,zep_fence004,311.88,150.66,swc_wall_tat_08,ScaleX=2.85 ScaleY=2.85 ScaleZ=2.85,invisible collision in open ground; no path door NPC or station cut off
+dan_playerlands,zep_fence004,311.88,159.01,swc_wall_tat_08,ScaleX=2.85 ScaleY=2.85 ScaleZ=2.85,invisible collision in open ground; no path door NPC or station cut off
+dan_wildplain,_mdrn_pl_windmil,2.57,35.13,phod_baobabt,ScaleX=1.881 ScaleY=1.881 ScaleZ=1.881,invisible collision in open ground; no path door NPC or station cut off
+dan_wildplain,_mdrn_pl_windmil,69.88,95.17,phod_baobabt,ScaleX=1.98 ScaleY=1.98 ScaleZ=1.98,invisible collision in open ground; no path door NPC or station cut off
+dan_wildplain,_mdrn_pl_windmil,86.84,60.18,phod_baobabt,ScaleX=1.629 ScaleY=1.629 ScaleZ=1.629,invisible collision in open ground; no path door NPC or station cut off
+dan_wildplain,_mdrn_pl_windmil,87.79,38.61,phod_baobabt,ScaleX=1.551 ScaleY=1.551 ScaleZ=1.551,invisible collision in open ground; no path door NPC or station cut off
+dan_wildplain,swlor_0222,58.85,15.98,swc_wall_tat_gt2,ScaleX=0.8 ScaleY=0.8 ScaleZ=0.8,invisible collision in open ground; no path door NPC or station cut off
+dath_grottos,_mdrn_pl_mushtr7,89.16,44.16,PLC_MWEP03,ScaleX=2.1 ScaleY=2.1 ScaleZ=2.1,invisible collision in open ground; no path door NPC or station cut off
+dath_mountains,_mdrn_pl_awningd,152.76,305.90,phod_africa2horn,ScaleX=2.6 ScaleY=2.6 ScaleZ=2.6,invisible collision in open ground; no path door NPC or station cut off
+dath_mountains,_mdrn_pl_awningd,175.75,306.28,phod_africa2horn,ScaleX=2.6 ScaleY=2.6 ScaleZ=2.6,invisible collision in open ground; no path door NPC or station cut off
+dath_mountains,_mdrn_pl_colony5,176.79,192.86,swc_wall_dwgate1,ScaleX=1.6 ScaleY=1.6 ScaleZ=1.6,invisible collision in open ground; no path door NPC or station cut off
+moncaladaccitysu,_mdrn_pl_cargof1,60.15,106.11,phod_vessel02,ScaleX=0.839 ScaleY=0.839 ScaleZ=0.839,invisible collision in open ground; no path door NPC or station cut off
+narshadaar_pr001,_mdrn_pl_hologm,125.90,48.97,holo2,ScaleX=0.142 ScaleY=0.142 ScaleZ=0.142,invisible collision in open ground; no path door NPC or station cut off
+narshadaar_pr001,_mdrn_pl_hologm,126.18,44.50,holo2,ScaleX=0.175 ScaleY=0.175 ScaleZ=0.175,invisible collision in open ground; no path door NPC or station cut off
+narshadaar_pr001,_mdrn_pl_hologs,126.12,65.48,holo1,ScaleX=0.163 ScaleY=0.163 ScaleZ=0.163,invisible collision in open ground; no path door NPC or station cut off
+narshadaar_pr001,_mdrn_pl_hologu,125.91,45.12,holo4,ScaleX=0.122 ScaleY=0.122 ScaleZ=0.122,invisible collision in open ground; no path door NPC or station cut off
+narshadaar_pr001,_mdrn_pl_hologu,126.08,49.42,holo4,ScaleX=0.129 ScaleY=0.129 ScaleZ=0.129,invisible collision in open ground; no path door NPC or station cut off
+nashadaa_czlabin,_mdrn_pl_frcfw,53.32,92.79,force_field_wall,ScaleX=0.211 ScaleY=0.211 ScaleZ=0.211,invisible collision in open ground; no path door NPC or station cut off
+nashadaa_czlabin,_mdrn_pl_frcfw,57.25,92.67,force_field_wall,ScaleX=0.226 ScaleY=0.226 ScaleZ=0.226,invisible collision in open ground; no path door NPC or station cut off
+nashadaa_czlabin,_mdrn_pl_gattgun,28.12,68.33,gattlinggun,ScaleX=0.397 ScaleY=0.397 ScaleZ=0.397,invisible collision in open ground; no path door NPC or station cut off
+ossustemp,zep_arch004,46.96,19.78,zlc_m42,ScaleX=2.1 ScaleY=2.1 ScaleZ=2.1,invisible collision in open ground; no path door NPC or station cut off
+ossustemp,zep_ruine_bild,47.36,91.30,phod_aegyexth01,ScaleX=1.3 ScaleY=1.3 ScaleZ=1.3,invisible collision in open ground; no path door NPC or station cut off
+prefab_desoutp,_mdrn_pl_mechtwc,89.84,108.38,phod_ztower6f,ScaleX=0.463 ScaleY=0.463 ScaleZ=0.463,area not reachable (no transition or script leads to it)
+prefabgridgrass,_mdrn_pl_carpt04,11.12,57.34,ASWTOR_047,ScaleX=0.18 ScaleY=0.18 ScaleZ=0.18,area not reachable (no transition or script leads to it)
+prefabgridgrass,_mdrn_pl_carpt04,12.71,62.17,ASWTOR_022,ScaleX=0.184 ScaleY=0.184 ScaleZ=0.184,area not reachable (no transition or script leads to it)
+prefabgridgrass,_mdrn_pl_carpt04,14.37,56.13,ASWTOR_022,ScaleX=0.18 ScaleY=0.18 ScaleZ=0.18,area not reachable (no transition or script leads to it)
+prefabgridgrass,_mdrn_pl_carpt04,15.40,54.13,ASWTOR_048,ScaleX=0.513 ScaleY=0.513 ScaleZ=0.513,area not reachable (no transition or script leads to it)
+prefabgridgrass,_mdrn_pl_carpt04,8.90,62.07,ASWTOR_042,ScaleX=0.18 ScaleY=0.18 ScaleZ=0.18,area not reachable (no transition or script leads to it)
+prefabgridgrass,_mdrn_pl_carpt04,8.94,62.46,ASWTOR_022,ScaleX=0.18 ScaleY=0.18 ScaleZ=0.18,area not reachable (no transition or script leads to it)
+prefabgridgrass,_mdrn_pl_carpt04,8.99,58.45,ASWTOR_022,ScaleX=0.18 ScaleY=0.18 ScaleZ=0.18,area not reachable (no transition or script leads to it)
+prefabgridgrass,_mdrn_pl_carpt04,9.48,57.29,ASWTOR_031,ScaleX=0.18 ScaleY=0.18 ScaleZ=0.18,area not reachable (no transition or script leads to it)
+prefabgridsnowy,_mdrn_pl_carpt04,60.40,12.58,ASWTOR_104,ScaleX=0.397 ScaleY=0.397 ScaleZ=0.397,area not reachable (no transition or script leads to it)
+prefabgridsnowy,_mdrn_pl_carpt04,63.41,16.92,ASWTOR_004,ScaleX=0.29 ScaleY=0.29 ScaleZ=0.29,area not reachable (no transition or script leads to it)
+prefabgridsnowy,_mdrn_pl_fac13xc,74.34,22.86,phod_fac133,ScaleX=0.418 ScaleY=0.418 ScaleZ=0.418,area not reachable (no transition or script leads to it)
+prefabgridsnowy,_mdrn_pl_mechtwb,59.46,20.61,phod_ztower5f,ScaleX=0.226 ScaleY=0.226 ScaleZ=0.226,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swd2_kiosk005,46.30,26.55,daf_sw225,ScaleX=0.54 ScaleY=0.54 ScaleZ=0.54,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swd3_consd007,67.79,9.65,daf_sw292,ScaleX=0.54 ScaleY=0.54 ScaleZ=0.54,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swd3_forkl01,65.72,11.64,daf_sw294,ScaleX=0.397 ScaleY=0.397 ScaleZ=0.397,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swd3_wall001,2.16,63.49,daf_sw233,ScaleX=0.569 ScaleY=0.569 ScaleZ=0.569,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swd3_wall001,6.59,63.49,daf_sw233,ScaleX=0.57 ScaleY=0.57 ScaleZ=0.57,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swd_build001,0.53,79.30,daf_sw011,ScaleX=0.307 ScaleY=0.307 ScaleZ=0.307,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swd_conta001,72.05,9.93,daf_sw072,ScaleX=0.565 ScaleY=0.565 ScaleZ=0.565,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swd_conta001,72.06,11.91,daf_sw072,ScaleX=0.54 ScaleY=0.54 ScaleZ=0.54,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swd_conta007,24.98,75.62,daf_sw137,ScaleX=0.324 ScaleY=0.324 ScaleZ=0.324,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swlor_0057,10.13,9.42,swc_fctry_item1,ScaleX=0.77 ScaleY=0.77 ScaleZ=0.77,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swlor_0058,41.76,3.36,swc_fctry_machn1,ScaleX=0.4 ScaleY=0.4 ScaleZ=0.4,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swlor_0313,64.18,36.57,swc_bld_bk_cor01,ScaleX=0.19 ScaleY=0.19 ScaleZ=0.19,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swlor_0313,64.56,48.80,swc_bld_bk_cor01,ScaleX=0.19 ScaleY=0.19 ScaleZ=0.19,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swlor_0313,70.81,36.45,swc_bld_bk_cor01,ScaleX=0.19 ScaleY=0.19 ScaleZ=0.19,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swlor_0313,71.29,48.79,swc_bld_bk_cor01,ScaleX=0.19 ScaleY=0.19 ScaleZ=0.19,area not reachable (no transition or script leads to it)
+prefabgridsnowy,swlor_0314,74.19,42.87,swc_bld_bk_cor02,ScaleX=0.19 ScaleY=0.19 ScaleZ=0.19,area not reachable (no transition or script leads to it)
+prefabgridwaste,swd_build005,47.97,67.00,daf_sw022,ScaleX=0.2 ScaleY=0.2 ScaleZ=0.2,area not reachable (no transition or script leads to it)
+prefabgridwaste,swd_build005,61.34,67.98,daf_sw022,ScaleX=0.2 ScaleY=0.2 ScaleZ=0.2,area not reachable (no transition or script leads to it)
+prefabgridwaste,swd_build007,64.80,59.23,daf_sw101,ScaleX=0.173 ScaleY=0.173 ScaleZ=0.173,area not reachable (no transition or script leads to it)
+prefabgridwater,swlor_0101,49.38,38.22,swc_wall_jedi01,ScaleX=0.262 ScaleY=0.262 ScaleZ=0.262,invisible collision in open ground; no path door NPC or station cut off
+prefabgridwater,swlor_0102,47.98,33.58,swc_wall_jedi02,ScaleX=0.307 ScaleY=0.307 ScaleZ=0.307,invisible collision in open ground; no path door NPC or station cut off
+prefabgridwater,swlor_0103,46.00,25.24,swc_wall_jedi03,ScaleX=0.569 ScaleY=0.569 ScaleZ=0.569,invisible collision in open ground; no path door NPC or station cut off
+prefabgridwater,swlor_0103,51.79,47.18,swc_wall_jedi03,ScaleX=0.463 ScaleY=0.463 ScaleZ=0.463,invisible collision in open ground; no path door NPC or station cut off
+prefabgridwater,swlor_0165,56.76,1.45,swc_bldg_b_nab03,ScaleX=0.25 ScaleY=0.25 ScaleZ=0.25,invisible collision in open ground; no path door NPC or station cut off
+prefabgridwater,swlor_0193,49.44,38.63,swc_wall_nab_10,ScaleX=0.588 ScaleY=0.588 ScaleZ=0.588,invisible collision in open ground; no path door NPC or station cut off
+prefabgridwater,swlor_0199,54.19,1.57,swc_bldg_b_nab07,ScaleX=0.81 ScaleY=0.81 ScaleZ=0.81,invisible collision in open ground; no path door NPC or station cut off
+prefabgridwater,swlor_0203,60.97,31.09,swc_bldg_b_nab11,ScaleX=0.142 ScaleY=0.142 ScaleZ=0.142,invisible collision in open ground; no path door NPC or station cut off
+prefabgridwater,zep_ruine_bild,53.61,2.01,phod_acropolis2,ScaleX=0.418 ScaleY=0.418 ScaleZ=0.418,invisible collision in open ground; no path door NPC or station cut off
+prefabgridwater,zep_ruine_bild,67.90,11.36,p_jruin_06,ScaleX=0.31 ScaleY=0.31 ScaleZ=0.31,invisible collision in open ground; no path door NPC or station cut off
+pw_ar_citbat003,swd3_turet002,28.96,84.75,daf_sw255,RotateX=7 RotateZ=12,area not reachable (no transition or script leads to it)
+pw_ar_citbat003,swd_streel01,39.99,90.00,daf_sw025,RotateZ=17,area not reachable (no transition or script leads to it)
+pw_ar_narshahub,swd_trash01,30.07,13.99,daf_sw062,ScaleX=3 ScaleY=3 ScaleZ=3,invisible collision in open ground; no path door NPC or station cut off
+pw_ar_narslum,swd_conta001,31.87,24.64,daf_sw072,RotateZ=6,tilted; a path stays open even without its collision
+pw_ar_narslum,swd_fence01,16.73,79.55,daf_sw116,RotateZ=355,tilted; a path stays open even without its collision
+pw_ar_narslum,swd_fence01,17.50,69.03,daf_sw116,RotateZ=5,tilted; a path stays open even without its collision
+pw_ar_nsgsidunge,swd3_solar002,120.36,100.00,daf_sw249,RotateY=35,tilted; a path stays open even without its collision
+pw_ar_nsgsidunge,swd3_solar002,129.42,90.35,daf_sw249,RotateY=35,tilted; a path stays open even without its collision
+pw_ar_nsgsidunge,swd3_solar002,129.47,109.63,daf_sw249,RotateY=35,tilted; a path stays open even without its collision
+pw_ar_nsshipyard,swd2_kiosk005,192.51,41.09,daf_sw225,RotateY=30,tilted; a path stays open even without its collision
+pw_ar_nsshipyard,swd2_vehi006,173.20,58.35,daf_sw194,RotateY=183,tilted; a path stays open even without its collision
+pw_ar_nsshipyard,swd2_vehi006,173.95,27.91,daf_sw194,RotateY=20,tilted; a path stays open even without its collision
+pw_ar_nsshipyard,swd2_vehi006,177.33,28.63,daf_sw194,RotateY=-30,tilted; a path stays open even without its collision
+pw_ar_nsshipyard,swd_palet01,65.07,91.69,daf_sw098,ScaleX=1.7 ScaleY=1.7 ScaleZ=1.7,invisible collision in open ground; no path door NPC or station cut off
+pw_ar_nsshipyard,swd_palet01,65.18,91.53,daf_sw098,ScaleX=1.6 ScaleY=1.6 ScaleZ=1.6,invisible collision in open ground; no path door NPC or station cut off
+pw_ar_nsshipyard,swd_palet01,93.72,111.11,daf_sw098,ScaleX=1.7 ScaleY=1.7 ScaleZ=1.7,invisible collision in open ground; no path door NPC or station cut off
+pw_ar_trenchv2,swd3_turet01,75.70,112.49,daf_sw254,RotateZ=270,area not reachable (no transition or script leads to it)
+pw_ar_undrnasha,swd2_kiosk006,64.31,75.77,daf_sw226,RotateZ=90,tilted; a path stays open even without its collision
+pw_ar_undrnasha,swd2_scaf001,50.39,34.08,daf_sw207,RotateZ=-15,tilted; a path stays open even without its collision
+pw_ar_undrnasha,swd_barrel01,123.37,81.39,daf_sw128,RotateX=45 RotateY=45 RotateZ=45,tilted; a path stays open even without its collision
+pw_ar_undrnasha,swd_barrel01,125.61,83.26,daf_sw128,RotateX=45 RotateY=65,tilted; a path stays open even without its collision
+pw_ar_undrnasha,swd_barrel01,129.03,88.54,daf_sw128,RotateY=90,tilted; a path stays open even without its collision
+pw_ar_undrnasha,swd_holot03,158.97,181.50,daf_sw067,RotateX=6 RotateY=6,tilted; a path stays open even without its collision
+pw_sc_aboveland,swlor_0058,106.00,78.76,swc_fctry_machn1,ScaleX=0.513 ScaleY=0.513 ScaleZ=0.513,area not reachable (no transition or script leads to it)
+pw_sc_abovewater,swd_build003,70.31,3.96,daf_sw015,ScaleX=0.324 ScaleY=0.324 ScaleZ=0.324,area not reachable (no transition or script leads to it)
+pw_sc_abovewater,swd_conta002,66.87,0.45,daf_sw071,ScaleX=0.356 ScaleY=0.356 ScaleZ=0.356,area not reachable (no transition or script leads to it)
+pw_sc_abovewater,swd_eleva01,75.53,20.14,daf_sw106,ScaleX=0.44 ScaleY=0.44 ScaleZ=0.44,area not reachable (no transition or script leads to it)
+pw_sc_abovewater,swd_geno01,71.21,0.24,daf_sw009,ScaleX=0.489 ScaleY=0.489 ScaleZ=0.489,area not reachable (no transition or script leads to it)
+r_prax_centralsp,swlor_0249,45.00,45.00,swc_templ_exar02,ScaleX=4 ScaleY=4 ScaleZ=4,invisible collision in open ground; no path door NPC or station cut off
+r_prax_interiors,swlor_0162,20.00,69.00,swc_wall_dath01,ScaleX=1.5 ScaleY=1.5 ScaleZ=1.5,invisible collision in open ground; no path door NPC or station cut off
+sol_mandaloriani,_mdrn_pl_indtwr2,120.00,85.00,phod_pigtower,ScaleX=0.165 ScaleY=0.165 ScaleZ=0.165,invisible collision in open ground; no path door NPC or station cut off
+sol_mandaloriani,_mdrn_pl_indtwr2,120.00,85.00,phod_pigtower,ScaleX=0.17 ScaleY=0.17 ScaleZ=0.17,invisible collision in open ground; no path door NPC or station cut off
+sol_mandaloriani,_mdrn_pl_kyru09,8.07,66.70,phod_weirdo,ScaleX=0.47 ScaleY=0.47 ScaleZ=0.47,invisible collision in open ground; no path door NPC or station cut off
+sol_mandaloriani,_mdrn_pl_kyru09,8.46,77.96,phod_weirdo,ScaleX=0.472 ScaleY=0.472 ScaleZ=0.472,invisible collision in open ground; no path door NPC or station cut off
+sol_swampstemple,_mdrn_pl_bar,100.76,4.89,purp_bar,ScaleX=0.698 ScaleY=0.698 ScaleZ=0.698,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,10.55,54.32,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,14.92,2.99,swc_wall_tat_gt1,RotateX=90,turned 90 deg visually so its collision blocks the street door; zunath/SWLOR_NWN#3751 turns it with Bearing
+tat_anc_junix,swlor_0221,14.96,7.04,swc_wall_tat_gt1,RotateX=90 ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,turned 90 deg visually so its collision blocks the street door; zunath/SWLOR_NWN#3751 turns it with Bearing and its 0.75 scale then leaves the corridor open
+tat_anc_junix,swlor_0221,20.50,27.11,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,20.82,9.15,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,60.51,53.93,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,60.54,36.10,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,69.80,77.12,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,70.84,44.97,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,73.60,42.15,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,73.86,48.38,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,9.36,9.36,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0221,9.38,26.89,swc_wall_tat_gt1,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0222,22.74,17.98,swc_wall_tat_gt2,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0222,57.93,45.01,swc_wall_tat_gt2,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0222,6.93,18.15,swc_wall_tat_gt2,ScaleX=0.75 ScaleY=0.75 ScaleZ=0.75,invisible collision in open ground; no path door NPC or station cut off
+tat_anc_junix,swlor_0246,49.93,77.10,swc_wall_tat_gt6,ScaleX=0.788 ScaleY=0.788 ScaleZ=0.788,invisible collision in open ground; no path door NPC or station cut off
+v_jeditemple_v2,statue_twilek,46.70,27.35,swc_dome_jedi01,ScaleX=0.7 ScaleY=0.7 ScaleZ=0.7,invisible collision in open ground; no path door NPC or station cut off
+v_jeditemple_v2,zep_arch001,109.25,69.20,phod_africa8x,ScaleX=1.4 ScaleY=1.4 ScaleZ=1.4,invisible collision in open ground; no path door NPC or station cut off
+v_jeditemple_v2,zep_arch002,107.28,80.35,zlc_m45,ScaleX=1.9 ScaleY=1.9 ScaleZ=1.9,invisible collision in open ground; no path door NPC or station cut off
+v_jeditemple_v2,zep_arch002,75.10,85.68,zlc_m45,ScaleX=1.2 ScaleY=1.2 ScaleZ=1.2,invisible collision in open ground; no path door NPC or station cut off
+v_jeditemple_v2,zep_tno_cliff_2,106.24,62.81,swc_wall_nab_10,ScaleX=2 ScaleY=2 ScaleZ=2,invisible collision in open ground; no path door NPC or station cut off
+v_repubbase_ext,swd3_barri01,43.30,130.23,daf_sw228,ScaleX=2 ScaleY=2 ScaleZ=2,invisible collision in open ground; no path door NPC or station cut off
+v_repubbase_ext,swd3_barri01,49.34,130.25,daf_sw228,ScaleX=2 ScaleY=2 ScaleZ=2,invisible collision in open ground; no path door NPC or station cut off
+v_repubbase_ext,swd3_barri01,55.46,130.17,daf_sw228,ScaleX=2 ScaleY=2 ScaleZ=2,invisible collision in open ground; no path door NPC or station cut off
+v_repubbase_off,_mdrn_pl_corn003,49.67,0.33,cube,ScaleX=0.903 ScaleY=0.903 ScaleZ=0.903,invisible collision in open ground; no path door NPC or station cut off
+v_repubbase_off,_mdrn_pl_corn003,59.90,0.00,cube,ScaleX=0.86 ScaleY=0.86 ScaleZ=0.86,invisible collision in open ground; no path door NPC or station cut off
+v_sithlake_int,swlor_0077,21.40,32.84,swc_wa_wk_imp01,ScaleX=0.34 ScaleY=0.34 ScaleZ=0.34,invisible collision in open ground; no path door NPC or station cut off
+v_sithlake_int,swlor_0077,22.67,31.49,swc_wa_wk_imp01,ScaleX=0.275 ScaleY=0.275 ScaleZ=0.275,invisible collision in open ground; no path door NPC or station cut off
+v_sithlake_int,swlor_0077,51.67,26.38,swc_wa_wk_imp01,ScaleX=0.3 ScaleY=0.3 ScaleZ=0.3,invisible collision in open ground; no path door NPC or station cut off
+v_sithlake_int,swlor_0077,63.15,5.81,swc_wa_wk_imp01,ScaleX=0.7 ScaleY=0.7 ScaleZ=0.7,invisible collision in open ground; no path door NPC or station cut off
+v_sithlake_int,swlor_0077,63.23,3.02,swc_wa_wk_imp01,ScaleX=0.7 ScaleY=0.7 ScaleZ=0.7,invisible collision in open ground; no path door NPC or station cut off
+v_sithlake_int,swlor_0077,66.75,5.69,swc_wa_wk_imp01,ScaleX=0.7 ScaleY=0.7 ScaleZ=0.7,invisible collision in open ground; no path door NPC or station cut off
+v_sithlake_int,swlor_0077,66.83,2.90,swc_wa_wk_imp01,ScaleX=0.7 ScaleY=0.7 ScaleZ=0.7,invisible collision in open ground; no path door NPC or station cut off
+v_sithlake_int,swlor_0249,12.07,145.55,swc_templ_exar02,ScaleX=0.5 ScaleY=0.5 ScaleZ=0.5,invisible collision in open ground; no path door NPC or station cut off
+v_sithlake_int,swlor_0249,12.20,134.35,swc_templ_exar02,ScaleX=0.5 ScaleY=0.5 ScaleZ=0.5,invisible collision in open ground; no path door NPC or station cut off
+viscara_jedigrou,zep_arch002,224.72,318.52,zlc_m45,ScaleX=2 ScaleY=2 ScaleZ=2,invisible collision in open ground; no path door NPC or station cut off
+viscara_mountasc,_mdrn_pl_mushtr3,5.00,131.00,PLC_MWACT3,RotateY=2 RotateZ=-40,tilted; a path stays open even without its collision
+viscara_mountasc,_mdrn_pl_mushtr6,38.56,78.79,PLC_MWEP02,RotateX=-1 RotateY=12 RotateZ=-21 ScaleX=2 ScaleY=2 ScaleZ=2,tilted; a path stays open even without its collision
+viscara_mountasc,swd2_crane001,26.50,107.50,daf_sw212,ScaleX=0.5 ScaleY=0.5 ScaleZ=0.5,invisible collision in open ground; no path door NPC or station cut off
+visrephanger,_mdrn_pl_bsg_sf,89.09,28.35,c_land_chela,RotateY=-60 ScaleX=1.5 ScaleY=1.5 ScaleZ=1.5,tilted; a path stays open even without its collision
+visrephanger,_mdrn_pl_bsg_sf,89.09,79.17,c_land_chela,RotateY=-60 ScaleX=1.5 ScaleY=1.5 ScaleZ=1.5,tilted; a path stays open even without its collision
+zomb_abanstatio2,_mdrn_pl_frcfw2,38.89,119.99,force_field_wall,ScaleX=0.46 ScaleY=0.46 ScaleZ=0.46,invisible collision in open ground; no path door NPC or station cut off

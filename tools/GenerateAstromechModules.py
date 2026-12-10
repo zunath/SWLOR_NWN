@@ -69,12 +69,13 @@ SLOTS = [
 LADDERS = [("h", "Hardened", HARDENED), ("t", "Tuned", TUNED)]
 
 # Chassis Plating is the chest module, and a worn chest piece dyes the body it covers: on an astromech its second cloth
-# dye is the main paint, its first cloth dye the accent panels and its second metal dye the trim. A copied humanoid piece
-# carries dyes picked for cloth and armor, so each plating takes one of these paint jobs instead (palette rows: main,
-# accent, trim). A Tuned plating starts four jobs after the Hardened one of its tier, so the two never match.
-PAINT_FIELDS = ("Cloth2Color", "Cloth1Color", "Metal2Color")
-PAINT_JOBS = [(20, 27, 132), (35, 133, 126), (106, 93, 132), (171, 90, 1),
-              (7, 143, 126), (20, 90, 1), (27, 20, 132), (93, 171, 1)]
+# dye is the main paint, its first cloth dye the accent panels, its second metal dye the trim and its first metal dye the
+# lamps of the domes that have them. A copied humanoid piece carries dyes picked for cloth and armor, so each plating
+# takes one of these paint jobs instead (palette rows: main, accent, trim, lamps). The lamps wear the metal swatch
+# nearest the accent. A Tuned plating starts four jobs after the Hardened one of its tier, so the two never match.
+PAINT_FIELDS = ("Cloth2Color", "Cloth1Color", "Metal2Color", "Metal1Color")
+PAINT_JOBS = [(20, 27, 132, 136), (35, 133, 126, 133), (106, 93, 132, 93), (171, 90, 1, 90),
+              (7, 143, 126, 143), (20, 90, 1, 90), (27, 20, 132, 4), (93, 171, 1, 171)]
 
 # The plating a new astromech starts in, as others start in Traveler's Clothes: no stats, only paint to change.
 STARTER_SOURCE = "traveler_m"

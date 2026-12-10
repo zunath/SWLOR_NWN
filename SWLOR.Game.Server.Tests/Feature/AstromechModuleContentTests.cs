@@ -113,7 +113,7 @@ public class AstromechModuleContentTests
         Text(item, "TemplateResRef").Should().Be(module.Resref);
 
         // Chassis Plating paints the chassis with its dyes, so it wears a paint job in place of its source's dyes.
-        var paint = new[] { "Cloth2Color", "Cloth1Color", "Metal2Color" };
+        var paint = new[] { "Cloth2Color", "Cloth1Color", "Metal2Color", "Metal1Color" };
         var plating = module.Resref.Contains("_plat_");
         var changed = new[] { "LocalizedName", "Tag", "TemplateResRef", "PropertiesList", "Description", "DescIdentified" }
             .Concat(plating ? paint : Array.Empty<string>())

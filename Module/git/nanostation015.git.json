@@ -240594,7 +240594,7 @@
                     },
                     "Metal1Color": {
                       "type": "byte",
-                      "value": 51
+                      "value": 136
                     },
                     "Metal2Color": {
                       "type": "byte",
@@ -241027,7 +241027,7 @@
                     },
                     "Metal1Color": {
                       "type": "byte",
-                      "value": 12
+                      "value": 143
                     },
                     "Metal2Color": {
                       "type": "byte",

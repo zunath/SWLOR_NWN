@@ -516,7 +516,9 @@ namespace SWLOR.Game.Server.Service
         private static void UpdateSpacePosition(uint player)
         {
             if (!GetIsPC(player) || GetIsDM(player)) return;
-            if (!IsPlayerInSpaceMode(player)) return;
+            // Only the pilot moves their ship: a station crew member or viewport passenger who keeps the ActiveShipId of
+            // their parked ship must not mark it as out in space where they ride the host.
+            if (!IsFlyingOwnShip(player)) return;
 
             var playerId = GetObjectUUID(player);
             var dbPlayer = DB.Get<Player>(playerId);

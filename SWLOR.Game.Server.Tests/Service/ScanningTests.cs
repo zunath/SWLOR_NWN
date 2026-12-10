@@ -34,6 +34,13 @@ public class ScanningTests
         retarget.IndexOf("if (!IsFlyingOwnShip(player))", StringComparison.Ordinal)
             .Should().BeInRange(0, retarget.IndexOf("var status = GetShipStatus(player);", StringComparison.Ordinal));
 
+        var space = File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "Space.cs")).Replace("\r\n", "\n");
+        var position = space.Substring(space.IndexOf("private static void UpdateSpacePosition(uint player)", StringComparison.Ordinal));
+        position.IndexOf("if (!IsFlyingOwnShip(player)) return;", StringComparison.Ordinal)
+            .Should().BeInRange(0, position.IndexOf("dbProperty.Positions[PropertyLocationType.CurrentPosition] = new PropertyLocation", StringComparison.Ordinal),
+                "a crew member entering orbit must not move their own parked ship there");
+        position.Substring(0, position.IndexOf("DB.Set(dbProperty);", StringComparison.Ordinal)).Should().NotContain("if (!IsPlayerInSpaceMode(player)) return;");
+
         var hud = File.ReadAllText(RepositoryFile("SWLOR.Game.Server", "Service", "SpaceHud.cs")).Replace("\r\n", "\n");
         hud.Should().Contain("if (!Space.IsFlyingOwnShip(player))\n            {\n                SendMessageToPC(player, \"The Ship HUD can only be used while piloting a starship.\");");
     }

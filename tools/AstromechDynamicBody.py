@@ -368,7 +368,7 @@ def cylinder(radius: float, bottom: float, top: float, uv) -> dict:
 
 
 def append_geometry(block: str, pieces) -> str:
-    """The mesh block with more vertices and faces, every per-vertex list kept the same length."""
+    """The mesh block with more vertices and faces, every per-vertex list it has kept the same length."""
     lines = block.splitlines()
 
     def section(key):
@@ -376,13 +376,17 @@ def append_geometry(block: str, pieces) -> str:
         return index, int(lines[index].split()[1]), re.match(r'\s*', lines[index + 1])[0]
 
     added = {'verts': [], 'normals': [], 'tangents': [], 'tverts': [], 'faces': []}
+    # An exported ASCII chassis carries no tangents (the compiler derives them): add none to a list it lacks.
+    for key in ('normals', 'tangents'):
+        if not any(re.match(rf'\s*{key}\s+\d+\s*$', line) for line in lines):
+            del added[key]
     base = section('verts')[1]
     for piece in pieces:
         for position, normal, tangent, texture in piece['rows']:
-            added['verts'].append(fmt(position))
-            added['normals'].append(fmt(normal))
-            added['tangents'].append(fmt(tangent))
-            added['tverts'].append(f'{fmt(texture)} 0')
+            for key, row in (('verts', fmt(position)), ('normals', fmt(normal)), ('tangents', fmt(tangent)),
+                             ('tverts', f'{fmt(texture)} 0')):
+                if key in added:
+                    added[key].append(row)
         for a, b, c in piece['faces']:
             a, b, c = a + base, b + base, c + base
             added['faces'].append(f'{a} {b} {c} 0 {a} {b} {c} 0')
@@ -404,8 +408,9 @@ def refit_leg(block: str, refit: dict, joint) -> str:
     lines = block.splitlines()
 
     def rows(key):
-        start = next(i for i, line in enumerate(lines) if re.match(rf'\s*{key}\s+\d+\s*$', line))
-        return range(start + 1, start + 1 + int(lines[start].split()[1]))
+        start = next((i for i, line in enumerate(lines) if re.match(rf'\s*{key}\s+\d+\s*$', line)), None)
+        # A list the mesh does not carry (an exported ASCII chassis has no tangents) has no rows.
+        return range(start + 1, start + 1 + int(lines[start].split()[1])) if start is not None else range(0)
 
     def unit(vector):
         size = math.sqrt(sum(value * value for value in vector)) or 1.0

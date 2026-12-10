@@ -229,6 +229,22 @@ class AttachmentTests(unittest.TestCase):
         second = lists["faces"][1 + len(piece["faces"])]
         self.assertEqual(min(second[:3]), 3 + len(piece["rows"]), "the second piece numbers on from the first")
 
+    def test_an_exported_ascii_mesh_without_tangents_is_refitted_and_extended(self):
+        # AstromechCreatureExport.py writes verts, normals, tverts and faces; the compiler derives the tangents.
+        bare = MESH[:MESH.index("  tangents 3")] + "endnode"
+        refit = body.LEG_REFITS[1]
+        low, high = refit["strut"]
+        joint = body.PARTS["legr"][1]
+        middle = (low + high) / 2 - joint[2]
+        leg = body.refit_leg(bare.format(node="legr", a=f"0.1 0 {middle}", b=f"0.12 0 {middle}", c=f"0.1 0 {middle}"),
+                             refit, joint)
+        piece = body.cylinder(0.05, 0.0, 0.1, (0.0, 0.0, 0.1, 0.1))
+        lists = mesh_lists(body.append_geometry(leg, [piece]))
+        self.assertNotIn("tangents", lists)
+        for key in ("verts", "tverts", "normals"):
+            self.assertEqual(len(lists[key]), 3 + len(piece["rows"]), key)
+        self.assertNotEqual(lists["normals"][2], [1.0, 0.0, 0.0], "the strut's normals still turn")
+
     def test_the_survey_dome_stands_on_a_neck_that_reaches_into_every_barrel(self):
         self.assertEqual(sorted(body.DOME_NECKS), [3], "the other domes sit on a flat base of their own")
         post, collar = body.dome_neck(3)

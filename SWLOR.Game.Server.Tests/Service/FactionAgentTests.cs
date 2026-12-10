@@ -125,6 +125,25 @@ public class FactionAgentTests
         }
     }
 
+    [Test]
+    public void Placement_EveryAgentShowsAPortraitOfAPersonNotAClassIcon()
+    {
+        // Two agents copied class icons (the wizard's book, the fighter's sword) from their appearance donors.
+        var portraits = Test2daHelper.Read2da(new FileInfo(Path.Combine(RepositoryRoot(), "SWLOR_Haks", "sw_2da", "portraits.2da")));
+        foreach (var dock in FactionAgentTuning.Agents.GroupBy(x => x.DockId))
+        {
+            var area = JObject.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "Module", "git", $"{dock.Key}.git.json"),
+                System.Text.Encoding.Latin1));
+            foreach (var npc in area["Creature List"]!["value"]!.Where(x => x["Tag"]!["value"]!.Value<string>().StartsWith("fa_")))
+            {
+                var name = npc["FirstName"]!["value"]!["0"]!.Value<string>();
+                var portrait = npc["PortraitId"]!["value"]!.Value<int>();
+                portraits.Should().ContainKey(portrait, name);
+                portraits[portrait]["BaseResRef"].Should().NotStartWith("cls", $"{name} needs a person's portrait");
+            }
+        }
+    }
+
     // The board and mission generation
 
     [Test]

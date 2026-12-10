@@ -8,6 +8,7 @@ import tomllib
 import uuid
 
 MARKER = '.swlor-visual-profile.json'
+ANISOTROPIC_FILTERING = (1, 2, 4, 8, 16)
 SETTINGS = """[sound.effects]
 volume=0.0
 [sound.music]
@@ -94,7 +95,10 @@ def validate_profile(profile, command, timeout):
         raise RuntimeError('Background client must continue rendering without focus')
 
 
-def create_profile():
+def create_profile(anisotropic_filtering=1):
+    """anisotropic_filtering is the client's Anisotropic Filtering option (1 is off)."""
+    if anisotropic_filtering not in ANISOTROPIC_FILTERING:
+        raise ValueError(f'Anisotropic filtering must be one of {ANISOTROPIC_FILTERING}')
     profile = Path(tempfile.mkdtemp(prefix='swlor-nwn-')).resolve()
     try:
         (profile / MARKER).write_text(json.dumps({'profile':str(profile), 'token':uuid.uuid4().hex}))
@@ -103,7 +107,10 @@ def create_profile():
             port = probe.getsockname()[1]
         if port == 5121 or port < 1024:
             raise RuntimeError('No permitted embedded server port')
-        (profile / 'settings.tml').write_text(SETTINGS.format(port=port))
+        # Always write the mode: an absent key leaves the client's own default.
+        settings = SETTINGS.format(port=port) + (
+            f'[graphics.video.anisotropic-filtering]\nmode={anisotropic_filtering}\n')
+        (profile / 'settings.tml').write_text(settings)
         for folder in ('modules','hak','tlk','screenshots'):
             (profile / folder).mkdir()
         return profile

@@ -508,6 +508,8 @@ namespace SWLOR.Game.Server.Feature.GuiDefinition
                         row.AddText()
                             .BindText(model => model.StationSlotsText)
                             .BindIsVisible(model => model.IsStationSlotsVisible)
+                            .SetShowBorder(false)
+                            .SetScrollbars(NuiScrollbars.None)
                             .SetHeight(66f);
                     });
 
